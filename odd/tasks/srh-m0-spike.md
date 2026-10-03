@@ -101,104 +101,15 @@ to find out, and finding out late is what killed the predecessor.
 
 | Task | State | Evidence |
 |---|---|---|
-| T1 | **done** | Ko, Lee & Bathe, *The MITC4+ shell element in geometric nonlinear analysis*, Comput. Struct. 185 (2017) 1–14, `doi:10.1016/j.compstruc.2017.01.015`. Chosen because it is **technical** — equations and numerical results — so it stresses three locator kinds instead of one |
-| T2 | **done** | Three claims extracted read-only, no ledger tooling, in ~6 inspection steps. Friction recorded: (a) the two-column layout mangles headings; (b) finding a quote's page means reading the running footer or counting form feeds; (c) **there is nowhere to record the locator**, so it lived in session context and would be gone tomorrow |
-| T3 | **done** | ~90 lines, zero dependencies. Gate = whitespace-normalised substring match of the quote inside the cited page's extracted text |
-| T4 | **done** | Gate observed **passing on 1 of 4** and **rejecting 3 of 4** — see the verdict: the rejections were false, and that is the finding |
-| T5 | **done** | Status printed with its derivation arrow (below) |
-| T6 | **done** | Verdict below |
-| T7 | **done** | Script deleted; the verdict, this document, is what remains |
-
-## Observed output (T5)
-
-```text
-PASS    C-001  p.1   -> status=supported
-        gate: quote found verbatim on the cited page
-REJECT  C-002  p.12  -> status=unverified
-        gate: quote not found contiguously on any page
-REJECT  C-003  p.9   -> status=unverified
-        gate: quote not found contiguously on any page
-REJECT  C-004  p.5   -> status=unverified   [control: real quote, wrong page]
-        gate: quote not found contiguously on any page
-
-ledger: 1 claim  |  claims/draft: 3 claims
-```
-
-Reading that line is genuinely cheaper than re-reading the paper: it states the
-claim, its evidence, the locator, and the check that admitted it. **The value
-question is answered yes.** The gate question is not.
-
-## Verdict (T6)
-
-**The concept holds. The assumed tooling does not, and the gate was mis-specified.**
-
-What held:
-
-- Deriving status from a real evidence link with a locator produced an artifact
-  that is **worth reading**. `C-001 ... <- evidence-link(-> doi:..., locator={page: 1})
-  <- verified by gate(...)` says what is claimed, on what, where, and why it was
-  admitted. The manual baseline could not express that at all, and the locator had
-  nowhere to live.
-- The gate **did** reject a deliberately corrupted locator (`C-004`, a real quote
-  pointed at the wrong page), so the mechanism can fail — which is the property
-  that matters.
-
-What did not hold — and this is the finding worth the whole exercise:
-
-1. **`pdftotext` cannot produce reading order for a two-column paper in any of its
-   four modes.** Measured on page 12: the longest contiguous fragment of a 22-word
-   sentence was **4 words** with `-layout`, with the default mode, with `-raw`, and
-   with `-bbox-layout` (which returned 73 fragmented blocks, beginning with figure
-   axis labels). The column interleaving is **line by line**: every line of the
-   section is followed by a line of the reference column.
-2. **Therefore the verbatim-quote gate produced false rejections on 3 of 4 real
-   claims.** The claims are correct; they are in the paper; the extractor could not
-   see them contiguously. One claim in four was admitted, which is a 75% false
-   rejection rate on a normal paper.
-3. **False rejections are the expensive error.** §24.3 recorded the asymmetry: in
-   the ledger an extra claim is cheap and a *missing* one is expensive. A brittle
-   gate silently keeps valid knowledge out — which is the failure mode this whole
-   design exists to prevent, reproduced by its own gate.
-
-### The design correction this earned
-
-The gate as specified in §24.4 conflated two different things. Separate them:
-
-| Concept | What it is | How it is checked |
-|---|---|---|
-| **Locator** | A **structural address**: `{page, section, figure, table, span}` | Resolvable by the parser: does section 4 exist, does figure 17 exist, does page 12 exist? **Cheap, robust, deterministic** |
-| **Evidence payload** | The quoted span a human reads | Secondary, **tolerant** signal: normalised token overlap with a lower bound. Never a hard gate |
-
-So the mechanical gate gates on **address resolution**, not on verbatim contiguity.
-Two consequences for the design:
-
-1. **`doc.parse_pdf` must resolve structural addresses.** That is a real
-   requirement, not a thin wrapper — and it justifies treating document parsing as
-   a substantial capability (§10.3) rather than assuming text extraction suffices.
-   A reading-order extractor with block geometry is needed, and Docling (MIT, §18)
-   is the planned route.
-2. **A textual match can never be a hard gate**, because its strength is bounded by
-   the extractor. It is evidence *about* the evidence, not a criterion for entry.
-
-## Falsation
-
-**The gate did not return "no" on the thesis.** Derived status carrying a locator
-produced usable value, and the corrupted control was rejected. The spike instead
-falsified **one assumption inside §24.4** and corrected it above. §6 and §8 stand;
-§12.2 and §24.4 are refined, and the refinement is cheaper than the assumption was.
-
-A "no" would have been a success too. What would have been a failure is discovering
-this in M2, after `verify_locator` had been built on a gate that rejects three
-quarters of true claims.
+| T1 | pending | — |
+| T2 | pending | — |
+| T3 | pending | — |
+| T4 | pending | — |
+| T5 | pending | — |
+| T6 | pending | — |
+| T7 | pending | — |
 
 ## Next step
 
-The correction above changes the scope of two M2 issues and warrants an ADR:
-
-- `doc.parse_pdf` (#30) must produce **reading order with block geometry**, and
-  resolve structural addresses — measured, not assumed.
-- `evidence.verify_locator` (#31) must gate on **address resolution**, with
-  textual match demoted to a tolerant secondary signal.
-- An ADR records why, with the measured 4-of-22-word evidence.
-
-The script is deleted. This document is the artifact.
+T1: pick the paper. Then measure the manual baseline (T2) before writing any code,
+because after writing code the honest baseline is no longer recoverable.
