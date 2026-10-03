@@ -33,7 +33,7 @@ body:
         metric compare). Say which.
     validations:
       required: true
-  - type: textarea>
+  - type: textarea
     id: scope
     attributes:
       label: Allowed edit surfaces
