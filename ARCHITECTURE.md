@@ -879,7 +879,7 @@ p.4 §3.2 Fig.2b                   Artifact (Figura) ──▶ Manuscript §4.2
 |---|---|
 | **Identidad** | `content_hash` (sha256) para Assets; identificador estable para Sources (`doi`/`arxiv`/`s2`/`url` normalizado) |
 | **Derivación automática** | Todo call de capability pasa por el wrapper que emite el evento. El agente **no** puede producir un Asset sin derivación |
-| **Locator obligatorio** | Un `EvidenceLink` sin `locator` es inválido por construcción. `locator` = `{asset, page?, section?, figure?, table?, span?}` |
+| **Locator obligatorio** | Un `EvidenceLink` sin `locator` es inválido por construcción. Un `locator` es una **dirección estructural** `{asset, page?, section?, figure?, table?, span?}`, y el gate mecánico verifica que **resuelva** — no que un texto coincida (§24.4, ADR-0003) |
 | **Estado derivado** | `Claim.status` = `∃ verification ∧ agent ≠ author` ? `verified` : `unverified`. Nunca un campo editable |
 | **Inmutabilidad y corrección** | `retract` / `supersede` como eventos nuevos. Un claim retractado propaga `stale` a sus derivados |
 | **Verificación mecánica preferida** | Si `capability.determinism == deterministic`, la verificación es re-ejecutar y comparar (**P6**) |
@@ -1877,9 +1877,32 @@ Esto resuelve OQ3 sin fricción: el agente nunca espera permiso para *pensar*, y
 
 **Un claim entra al ledger solo si `evidence.verify_locator` pasa.** Ésta sola regla responde las tres preguntas:
 
-1. Es **mecánico** (¿el span existe? ¿el texto coincide? ¿el número aparece en la página citada?): coste cercano a cero ⇒ **se corre en cada claim** ⇒ eso es lo que hace **viable** la granularidad fina de §24.2.
-2. **No juzga la semántica** ("¿este pasaje respalda esta afirmación?"): eso queda para el `verifier` adversarial y para el humano. Juzga solo que **la evidencia citada existe y dice lo que se afirma que dice**.
-3. **Falla ruidosamente**: un claim cuyo locator no valida queda en `claims/draft/`, no en el ledger. La contaminación aguas arriba se corta en la puerta.
+1. Es **mecánico** (¿la dirección existe? ¿la sección 4 existe? ¿la figura 17 existe? ¿la página 12 existe?): coste cercano a cero ⇒ **se corre en cada claim** ⇒ eso es lo que hace **viable** la granularidad fina de §24.2.
+2. **No juzga la semántica** ("¿este pasaje respalda esta afirmación?"): eso queda para el `verifier` adversarial y para el humano. Juzga solo que **la evidencia citada existe donde se la cita**.
+3. **Falla ruidosamente**: un claim cuyo locator no resuelve queda en `claims/draft/`, no en el ledger. La contaminación aguas arriba se corta en la puerta.
+
+#### Corrección medida (M0 · ADR-0003)
+
+El gate **no** puede ser una coincidencia textual verbatim, y esto está medido, no supuesto.
+Sobre el paper del spike (a dos columnas): `pdftotext` **no recupera orden de lectura en
+ninguno de sus cuatro modos** (`-layout`, default, `-raw`, `-bbox-layout`), y el fragmento
+contiguo más largo de una oración de 22 palabras fue de **4 palabras**. Un gate verbatim
+rechazó **3 de 4 claims verdaderos** — 75% de falsos rechazos sobre un paper normal.
+
+Y el rechazo falso es el error caro (§24.3): un claim de más se retracta con un evento, uno
+de menos **excluye conocimiento válido en silencio**, que es precisamente el modo de falla
+que este diseño existe para prevenir.
+
+Por eso los dos conceptos se separan:
+
+| Concepto | Qué es | Cómo se verifica |
+|---|---|---|
+| **Locator** | Una **dirección estructural** `{page, section, figure, table, span}` | El gate verifica que **resuelva**. Barato, robusto, determinista |
+| **Evidence payload** | El span citado que un humano lee | Señal **secundaria y tolerante** (solapamiento de tokens normalizado con cota inferior). **Nunca** criterio de entrada |
+
+Consecuencia para el diseño: `doc.parse_pdf` debe resolver direcciones estructurales y
+necesita **geometría de bloques** para ordenar lectura (§10.3) — es una capability
+sustancial, no un wrapper fino sobre un volcado de texto.
 
 ```text
 extract_claims   →   claims/draft/          barato, ruidoso, no vinculante
