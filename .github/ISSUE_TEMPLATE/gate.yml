@@ -1,0 +1,50 @@
+name: Falsation gate
+description: Challenge a core claim of the design, stating what observation would prove it false.
+title: "[gate] "
+labels: ["gate", "type:decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form when you believe a **core claim of the design is wrong**.
+
+        This is the highest-value issue you can open. Every milestone's exit
+        criterion exists so that a wrong core claim is discovered cheaply, and a
+        gate must be stated in a form that can actually fail — otherwise it is
+        not a test.
+  - type: input
+    id: claim
+    attributes:
+      label: The claim under challenge
+      description: >-
+        Quote it and cite the section of ARCHITECTURE.md, for example "§24.4 — status is derived,
+        never asserted".
+      placeholder: "§… — quote of the claim"
+    validations:
+      required: true
+  - type: textarea
+    id: falsifier
+    attributes:
+      label: What observation would prove it false?
+      description: >-
+        Be concrete. "This produces a verified claim with no verification activity behind it" is a
+        falsifier. "It feels wrong" is not.
+    validations:
+      required: true
+  - type: textarea
+    id: cost
+    attributes:
+      label: What is the cost of discovering this late?
+      description: Which milestone would be invalidated, and how much work would be thrown away.
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: How confident are you that the claim is wrong?
+      options:
+        - "Low — a doubt worth recording"
+        - "Medium — I can construct a plausible counterexample"
+        - "High — I have a concrete counterexample or reproduction"
+    validations:
+      required: true

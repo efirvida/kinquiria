@@ -1,0 +1,50 @@
+name: Feature or task
+description: A bounded change with an observable outcome.
+title: ""
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Observable outcome
+      description: >-
+        What can someone observe when this is done? Describe the behaviour, not the module. "A claim
+        whose locator fails validation never reaches the ledger" — not "add a validator".
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: >-
+        A checklist that can be verified mechanically. Each item should be something a test can
+        assert.
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How will it be verified?
+      description: >-
+        For anything that verifies something, this must be a mechanical oracle (re-run, checksum,
+        metric compare). Say which.
+    validations:
+      required: true
+  - type: textarea>
+    id: scope
+    attributes:
+      label: Allowed edit surfaces
+      description: Repository-relative paths or globs. Never ".", never a bare repo root.
+      placeholder: "packages/ledger/src/**, packages/ledger/test/**"
+    validations:
+      required: true
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: Explicit non-goals
+      description: What is deliberately out of scope here, so it does not creep in.
+    validations:
+      required: false

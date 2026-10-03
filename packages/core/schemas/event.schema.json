@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efirvida/gentle-science/schemas/event.schema.json",
+  "title": "LedgerEvent",
+  "description": "The append-only event envelope. One JSON object per line in ledger/events.jsonl. Evolution is additive-only: new fields must be optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "ts",
+    "type",
+    "activity",
+    "used",
+    "generated",
+    "agent",
+    "outcome"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "ts": { "type": "string", "format": "date-time" },
+    "type": {
+      "enum": ["derivation", "verification", "correction", "retraction", "promotion", "conflict"]
+    },
+    "activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "instrument", "capabilityVersion"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "search",
+            "fetch",
+            "parse",
+            "extraction",
+            "computation",
+            "experiment",
+            "measurement",
+            "simulation",
+            "synthesis",
+            "verification",
+            "replication"
+          ]
+        },
+        "instrument": { "type": "string", "minLength": 1 },
+        "capabilityVersion": { "type": "string", "minLength": 1 }
+      }
+    },
+    "used": { "$ref": "#/$defs/entityRefArray" },
+    "generated": { "$ref": "#/$defs/entityRefArray" },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "model": { "type": "string" },
+        "session": { "type": "string" }
+      }
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest"],
+      "description": "Mandatory for computational activities. A Run without an env digest is unreproducible by construction.",
+      "properties": {
+        "digest": { "type": "string", "minLength": 1 }
+      }
+    },
+    "outcome": { "enum": ["success", "failed", "blocked", "partial"] },
+    "note": { "type": "string" }
+  },
+  "$defs": {
+    "entityKind": {
+      "enum": [
+        "research",
+        "question",
+        "source",
+        "asset",
+        "claim",
+        "evidence-link",
+        "run",
+        "artifact",
+        "decision",
+        "task",
+        "memory-entry"
+      ]
+    },
+    "entityRefArray": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id"],
+        "properties": {
+          "kind": { "$ref": "#/$defs/entityKind" },
+          "id": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

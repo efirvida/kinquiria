@@ -1,0 +1,9 @@
+# Default owner for everything in this repository.
+* @efirvida
+
+# The design document and the decisions behind it warrant the closest review.
+/ARCHITECTURE.md   @efirvida
+/docs/decisions/   @efirvida
+
+# Contract surfaces: a change here affects every capability.
+/packages/core/    @efirvida

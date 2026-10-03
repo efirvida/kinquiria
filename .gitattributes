@@ -1,0 +1,12 @@
+* text=auto eol=lf
+
+*.png  binary
+*.jpg  binary
+*.pdf  binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+
+# Make diffs and language statistics honest about the design document
+ARCHITECTURE.md linguist-documentation
+docs/** linguist-documentation
