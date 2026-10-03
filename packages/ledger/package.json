@@ -1,0 +1,23 @@
+{
+  "name": "@gentle-science/ledger",
+  "version": "0.0.0",
+  "description": "The research ledger: append-only events, a rebuildable derived index, derived verification status, drift detection and lineage queries.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "!dist/**/*.test.*"],
+  "scripts": {
+    "typecheck": "tsc --build"
+  },
+  "dependencies": {
+    "@gentle-science/core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

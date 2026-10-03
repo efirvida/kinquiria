@@ -1,0 +1,27 @@
+{
+  "name": "@gentle-science/core",
+  "version": "0.0.0",
+  "description": "Contracts for gentle-science: entity kinds, the append-only event envelope, and the capability manifest.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schemas/event.schema.json": "./schemas/event.schema.json",
+    "./schemas/capability.schema.json": "./schemas/capability.schema.json"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --build",
+    "test": "tsc --build && node --test dist/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

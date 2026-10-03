@@ -1,0 +1,15 @@
+# GitHub issue forms carry prose descriptions, and an 80-column limit forces
+# folded scalars for a single sentence. 100 is the working limit; anything
+# longer should be wrapped or shortened.
+extends: default
+
+rules:
+  line-length:
+    max: 100
+    allow-non-breakable-words: true
+    allow-non-breakable-inline-mappings: true
+  document-start: disable
+  truthy:
+    allowed-values: ["true", "false"]
+  comments:
+    min-spaces-from-content: 1

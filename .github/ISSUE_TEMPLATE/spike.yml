@@ -1,0 +1,40 @@
+name: Spike
+description: >-
+  A throwaway experiment to reduce one specific uncertainty. Produces knowledge, not code.
+title: "[spike] "
+labels: ["type:spike"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A spike answers **one** question and is then thrown away. Its output is a
+        answer written in this issue, not a merged module.
+  - type: textarea
+    id: question
+    attributes:
+      label: The single question
+      description: One question. If you have two, open two spikes.
+    validations:
+      required: true
+  - type: textarea
+    id: falsifier
+    attributes:
+      label: What result would make this a "no"?
+      description: >-
+        State the negative outcome in advance, so the spike cannot be rationalised afterwards.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Cheapest method
+      description: Hard-coded values, no abstraction, no tests. How cheaply can this be answered?
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: What decision depends on the answer
+      description: Link the issue or ADR that is blocked until this is answered.
+    validations:
+      required: true

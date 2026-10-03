@@ -1,0 +1,27 @@
+{
+  "name": "gentle-science",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Research harness on Pi: a typed provenance ledger for scientific claims, a shareable literature library, and optional computational capabilities.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/efirvida/gentle-science.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "packageManager": "pnpm@11.1.1",
+  "scripts": {
+    "typecheck": "tsc --build --force",
+    "test": "pnpm -r --if-present test",
+    "lint": "biome ci .",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.2.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

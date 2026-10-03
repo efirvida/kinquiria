@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Test and coverage output
+coverage/
+.nyc_output/
+
+# Generated agent assets (skill registry cache — regenerated on demand)
+.atl/
+
+# Local state: ledger index is derived and rebuildable, never committed
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Scratch and local research data
+scratch/
+tmp/
+*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
