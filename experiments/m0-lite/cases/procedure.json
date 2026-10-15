@@ -1,0 +1,22 @@
+{
+  "id": "locator-validity.adr-0006",
+  "version": "1",
+  "frozenBefore": "any check output; committed together with the case drafts",
+  "extractor": "GROBID 0.9.1-crf sentence coordinates (extraction/grobid-run.json)",
+  "structure": "Resolves when the asset hash matches, the page exists (1..14) and every viewrect lies inside the 595.276 x 793.701 pt page.",
+  "quoteSearch": {
+    "normalization": "Unicode NFKC, line-break hyphens joined, lower-case alphanumeric tokens",
+    "unit": "windows of 1 to 4 consecutive GROBID sentences",
+    "similarity": "difflib SequenceMatcher ratio over the normalized token sequences",
+    "threshold": 0.85,
+    "inRegion": "the best match's boxes overlap the locator's FragmentSelector rectangles on the same page by at least 50% of the match's area",
+    "elsewhere": "best match at or above threshold but not in region",
+    "nowhere": "no window reaches the threshold"
+  },
+  "decision": "decideLocatorValidity from packages/core (ADR-0006 table)",
+  "baseline": {
+    "name": "naive verbatim gate, as in the reverted spike",
+    "rule": "pass only if the exact quote string appears in pdftotext default output of the locator's page(s), whitespace collapsed; otherwise fail",
+    "purpose": "measures false rejections of the gate ADR-0006 replaced; not a check of record"
+  }
+}

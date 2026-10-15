@@ -1,0 +1,231 @@
+{
+  "about": "Human reference judgments. Fill every 'expected' with pass | fail | inconclusive | not_run and give a reason, BEFORE any check output exists. Commit this file to freeze it; later changes must keep the original and state why.",
+  "frozenBy": null,
+  "frozenAt": null,
+  "timeBudgetMinutes": {
+    "value": null,
+    "meaning": "Researcher minutes you would accept for auditing a paper of this size with this method."
+  },
+  "judgments": [
+    {
+      "case": "C1",
+      "claim": "C-001",
+      "link": "E-001",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "C1",
+      "claim": "C-001",
+      "link": "E-001",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "C2",
+      "claim": "C-002",
+      "link": "E-002",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "C2",
+      "claim": "C-002",
+      "link": "E-002",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X1",
+      "claim": "C-003",
+      "link": "E-003",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X1",
+      "claim": "C-003",
+      "link": "E-003",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X2",
+      "claim": "C-004",
+      "link": "E-004",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X2",
+      "claim": "C-004",
+      "link": "E-004",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-005",
+      "relation": "mentions",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-005",
+      "relation": "mentions",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-006",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-006",
+      "relation": "supports",
+      "dimension": "execution-reproduction",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-006",
+      "relation": "supports",
+      "dimension": "methodological-assessment",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X4",
+      "claim": "C-001",
+      "link": "E-007",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": "",
+      "note": "Asset revision v2. Give the expected outcome for v2 before re-running, and after re-running, as two judgments.",
+      "phase": "before-rerun"
+    },
+    {
+      "case": "X4",
+      "claim": "C-001",
+      "link": "E-007",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": "",
+      "note": "Asset revision v2. Give the expected outcome for v2 before re-running, and after re-running, as two judgments.",
+      "phase": "after-rerun"
+    },
+    {
+      "case": "X4",
+      "claim": "C-001",
+      "link": "E-007",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-008",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-008",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-009",
+      "relation": "refutes",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-009",
+      "relation": "refutes",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X6",
+      "claim": "C-007",
+      "link": "E-010",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X6",
+      "claim": "C-007",
+      "link": "E-010",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X7",
+      "claim": "C-008",
+      "link": "E-011",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": null,
+      "reason": ""
+    },
+    {
+      "case": "X7",
+      "claim": "C-008",
+      "link": "E-011",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": null,
+      "reason": ""
+    }
+  ]
+}
