@@ -6,7 +6,7 @@ The planned portable research ledger: readable entities, retained revisions, app
 
 **Skeleton types only; no runtime implementation and no proven scientific semantics.** The types follow ADR-0001 and ADR-0006: checks are first-class records per dimension and revision, there is no derived `verified` status, and locators are W3C selectors. The public surface is not yet a stable guarantee.
 
-M0a guarantee contract and M0b falsification + full-cost utility precede **M1 identity/idempotence + durable integrity**. All scientific M0 observations remain pending. See the [M0 protocol](../../odd/tasks/srh-m0-spike.md).
+M0a guarantee contract and M0b dogfood falsification precede **M1 identity/idempotence + durable integrity**. All scientific M0 observations remain pending. See the [M0 protocol](../../odd/tasks/srh-m0-spike.md).
 
 ## Intended contracts
 

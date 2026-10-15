@@ -8,7 +8,7 @@ These records capture accepted **design intent**, alternatives and costs—not i
 |---|---|---|
 | [0001 — Scoped versioned checks](0001-scoped-versioned-checks.md) | Accepted design intent | Four check dimensions; no global scientific `verified`; reviewer limitations |
 | [0002 — Recoverable portable ledger](0002-recoverable-portable-ledger.md) | Accepted design intent | Readable files, events, derived index and explicit recovery/conflict cases |
-| [0003 — Incremental validation roadmap](0003-incremental-validation-roadmap.md) | Accepted planning intent | M0a/M0b falsification and utility before M1–M6 expansion |
+| [0003 — Incremental validation roadmap](0003-incremental-validation-roadmap.md) | Accepted planning intent (M0b amended) | M0a contract and M0b dogfood on one real paper before M1–M6 expansion |
 | [0004 — Local-first scientific extraction](0004-local-first-scientific-extraction.md) | Accepted design intent | Optional conversion; native tables, calibrated charts and equations; untested candidates and explicit permissions |
 | [0005 — Canonical bibliographic ingestion](0005-canonical-bibliographic-ingestion.md) | Accepted design intent | Shared resolver, stable identity, idempotent graph admission, pending conflicts and reversible corrections |
 | [0006 — Structural locators](0006-structural-locators.md) | Proposed (pending M0-lite) | W3C selectors; structural address decides, quote is asymmetric evidence; preliminary spike observation |

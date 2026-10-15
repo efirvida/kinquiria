@@ -54,7 +54,7 @@ Portable JSON/JSONL records with retained revisions/events are the proposed bibl
 |---|---|---|
 | Design commitment | Preserve provenance, counterevidence, uncertainty and revision-bound checks; never promote reproduction to scientific truth | An explicit design revision, not convenience during implementation |
 | Reversible default | Pi first; readable files, append-only events, derived index; local execution first | Recovery or portability failures, or a demonstrated workflow need |
-| Hypothesis | The ledger improves auditing and later reassessment enough to justify its full lifecycle cost | M0b falsification and equal-output manual/system comparison |
+| Hypothesis | The ledger improves auditing and later reassessment enough to justify its full lifecycle cost | M0b dogfood on one real paper; the equal-output manual/system comparison is deferred until after M1 |
 | Hypothesis | Separated reviewer contexts help detect errors | Blind/exposed results, including shared-error cases; no independence guarantee |
 
 Before any future execution, declare and authorize file, network, secret and resource permissions. Proposed code is not an execution record. Artifacts should retain exact executed code, dependencies/environment, inputs, outputs, tolerances and review profile; alternative iterations and failed approaches must remain distinguishable.
@@ -82,7 +82,7 @@ All milestones below are **pending**, including M0a/M0b. Exit criteria are prosp
 | Milestone | Objective | Prospective exit evidence |
 |---|---|---|
 | **M0a** | Guarantee contract | Freeze check dimensions, revision binding, abstention rules and human references before system judgments |
-| **M0b** | Falsification + full-cost utility | Evaluate 12 frozen cases and equal-output manual/system workflows; record go/revise/no-go |
+| **M0b** | Dogfood falsification | Evaluate 9 frozen cases on one real paper against frozen human references, with a time log; record go/revise/no-go |
 | **M1** | Identity + durable integrity | Establish minimum stable-ID, idempotence and revision-binding contracts; demonstrate recovery, reconstruction, drift detection and conflict preservation |
 | **M2** | Bibliography + bounded extraction | Exercise common import/resolution and indexed reference-graph queries; trace support/refutation to versioned locators; retain one native table and one bounded formula-to-LaTeX case |
 | **M3** | Calibrated local computation | Trace one calibrated chart → estimated table → local analysis; retain uncertainty, full costs and exact execution records; reproduce within declared tolerances, not methodological validity |
