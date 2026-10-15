@@ -1,22 +1,15 @@
 # Agents
 
-Subagent definitions, as Markdown with frontmatter — the convention proven independently by both [gentle-shell](https://github.com/efirvida/gentle-shell) (`assets/agents/*.md`) and Feynman (`.feynman/agents/*.md`).
+Planned subagent definitions use Markdown with frontmatter, following the existing gentle/Pi convention. **No operational agents are implemented here.** Bibliographic postures begin at M2, after M0a/M0b and M1; see the [package README](../README.md).
 
-Populated from **M2**. See the package [`README.md`](../README.md) for the posture table and the delegation admission rule.
+## Reviewer separation
 
-Frontmatter fields to use, matching the established convention:
+A verifier receives a bounded brief with research/question identities, subject/input revisions, allowed surfaces, permissions, output contract and review profile—not an unrestricted parent conversation. Record which author rationale or previous judgments were exposed. Blind and exposed review are distinct conditions in the [M0 protocol](../../../odd/tasks/srh-m0-spike.md).
 
-```yaml
----
-name: verifier
-description: Adversarial verification of a claim against its evidence, with an independent context.
-tools: read, bash, grep, find, ls, write, evidence_verify_locator
-thinking: high
-defaultProgress: true
----
-```
+Use separate contexts and, where justified and available, different model families as precautions. Neither identity nor family separation guarantees independence; shared errors remain possible. If separation is unavailable, disclose it rather than invent an independent confirmation.
 
-Two rules that are easy to get wrong:
+## Output boundary
 
-1. **`verifier` must not share the author's context**, and for high-stakes claims must not share its model family. If no alternative model is available the system degrades honestly, recording `verification_degraded` — a claim never silently reaches `verified` on a degraded check (`ARCHITECTURE.md` §17.4).
-2. **A posture receives a bounded brief**, never the parent's conversation: the research id, the relevant questions verbatim, the allowed edit surfaces, the output contracts, and the content hashes of its inputs (§9.3).
+Report **locator validity, semantic support, execution reproduction and methodological assessment** separately, using version-bound `pass`, `fail`, `inconclusive`, `not_run` with reasons and limitations. Never produce a global scientific `verified` badge. Retain counterevidence and unresolved disagreement. A new input revision requires reassessment; it does not make the claim false automatically.
+
+Tool lists and frontmatter permissions must be determined for the real bounded task. File/network/secret/resource authorization is required before execution; this planning document grants no tool or compute access. Durable records must remain interpretable outside the originating Pi session.

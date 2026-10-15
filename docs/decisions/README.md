@@ -1,49 +1,23 @@
 # Architecture Decision Records
 
-Decisions that change the design are recorded here, one file per decision, named
-`NNNN-short-title.md`.
+These records capture accepted **design intent**, alternatives and costs—not implementation or experimental proof. The detailed proposal remains in [ARCHITECTURE.md](../../ARCHITECTURE.md).
 
-## Where the decisions already are
+## Current records
 
-This project did not start with an empty decision log. The seeding decisions live
-in [`ARCHITECTURE.md`](../../ARCHITECTURE.md), which is the authoritative design
-document:
+| Record | Status | Read for |
+|---|---|---|
+| [0001 — Scoped versioned checks](0001-scoped-versioned-checks.md) | Accepted design intent | Four check dimensions; no global scientific `verified`; reviewer limitations |
+| [0002 — Recoverable portable ledger](0002-recoverable-portable-ledger.md) | Accepted design intent | Readable files, events, derived index and explicit recovery/conflict cases |
+| [0003 — Incremental validation roadmap](0003-incremental-validation-roadmap.md) | Accepted planning intent | M0a/M0b falsification and utility before M1–M6 expansion |
+| [0004 — Local-first scientific extraction](0004-local-first-scientific-extraction.md) | Accepted design intent | Optional conversion; native tables, calibrated charts and equations; untested candidates and explicit permissions |
+| [0005 — Canonical bibliographic ingestion](0005-canonical-bibliographic-ingestion.md) | Accepted design intent | Shared resolver, stable identity, idempotent graph admission, pending conflicts and reversible corrections |
 
-| Location | Contents |
-|---|---|
-| §1.3 | The eight decisions that define the system (D1–D8) |
-| §6 | The eleven principles (P1–P11) |
-| §7.4 | The composition of the ledger and the code harness — two loops, one bridge |
-| §20.1 | The closure of every open question, each resolved or deferred with a default and a trigger |
-| §22.3.1 | The library scoping decision |
-| §24 | The ledger write path |
+The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
 
-**Those are not duplicated as ADRs.** Turning an already-written, already-argued
-design into a second parallel set of files would create two sources of truth for
-the same decisions — the exact failure the ledger itself is designed to avoid.
+Accepted commitments do not settle every implementation choice. ADR-0005 refines the portable bibliographic default to JSON/JSONL records/history and derived indexed SQLite, with YAML configuration; detailed serialization, recovery mechanics and UI remain future work. ADR-0004's tools are evaluation candidates, not adopted dependencies or measured improvements. The new ADRs include prospective acceptance examples, not executed tests; M0's 12 cases remain unchanged and pending. Utility, reviewer benefits and handoff practicality remain hypotheses. Existing skeleton types/schemas are not yet aligned normative implementation of these records.
 
-ADRs here are for **new** decisions taken after this point, or for **changes** to
-a decision already in `ARCHITECTURE.md`. When an ADR changes something in the
-design document, the ADR cites the section and the design document is updated in
-the same pull request.
+## Adding a record
 
-## Why an ADR and not just a commit
+Use [0000-template.md](0000-template.md), named `NNNN-short-title.md`. Include context, the decision, rejected alternatives, positive **and negative** consequences, and compliance links. Distinguish acceptance of intent from measured evidence, and state default-reconsideration triggers.
 
-Because the valuable part is not the decision, it is the **rejected alternatives
-and the reason for rejecting them**. A decision without its alternatives cannot be
-revisited later, since nobody can tell whether the constraint that ruled them out
-still holds.
-
-This is not a theoretical concern here. A predecessor project of this one recorded
-nine ADRs and completed none — but the rejected-alternatives sections are still
-the most useful artifact it produced, and the retrieval design that went
-unexamined is the one that had to be re-solved months later, precisely because a
-decision inherited from earlier was never interrogated.
-
-## Process
-
-1. Open an issue with the **Architecture decision** form.
-2. Copy `0000-template.md` to `NNNN-short-title.md`.
-3. Fill in every section. An ADR without stated negative consequences is
-   marketing, not a record.
-4. Link the implementation pull request.
+Normal future development follows the repository contribution process. These preimplementation records are documentation-only corrections; no issue, implementation PR or experiment is claimed by their acceptance.
