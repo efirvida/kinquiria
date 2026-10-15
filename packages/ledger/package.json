@@ -1,7 +1,7 @@
 {
   "name": "@gentle-science/ledger",
   "version": "0.0.0",
-  "description": "The research ledger: append-only events, a rebuildable derived index, derived verification status, drift detection and lineage queries.",
+  "description": "The research ledger: append-only events, a rebuildable derived index, scoped version-bound checks, drift detection and lineage queries.",
   "license": "MIT",
   "type": "module",
   "exports": {

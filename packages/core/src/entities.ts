@@ -20,8 +20,10 @@ export const ENTITY_KIND = {
   asset: "asset",
   /** An atomic falsifiable assertion. */
   claim: "claim",
-  /** A claim-to-evidence relation. Requires a locator. */
+  /** A claim-to-evidence relation. Requires a locator (ADR-0006). */
   evidenceLink: "evidence-link",
+  /** A scoped, version-bound check on one dimension of one subject revision (ADR-0001). */
+  check: "check",
   /** An executed derivation: extraction, analysis, simulation, measurement. */
   run: "run",
   /** A produced deliverable. Distinguished from an asset by having an inbound derivation. */
@@ -40,19 +42,8 @@ export type EntityKind = (typeof ENTITY_KIND)[keyof typeof ENTITY_KIND];
 export const ALL_ENTITY_KINDS: readonly EntityKind[] = Object.freeze(Object.values(ENTITY_KIND));
 
 /**
- * A claim's stance. Not to be confused with verification status — stance is what
- * the claim asserts about the world, status is how well the ledger can support it.
- */
-export const CLAIM_STANCE = {
-  supports: "supports",
-  refutes: "refutes",
-  inconclusive: "inconclusive",
-} as const;
-
-export type ClaimStance = (typeof CLAIM_STANCE)[keyof typeof CLAIM_STANCE];
-
-/**
- * How an evidence link relates a claim to its evidence.
+ * How an evidence link relates a claim to its evidence. Support and refutation
+ * live on the link, not on the claim: one claim can hold both at once.
  */
 export const EVIDENCE_RELATION = {
   supports: "supports",
@@ -61,24 +52,6 @@ export const EVIDENCE_RELATION = {
 } as const;
 
 export type EvidenceRelation = (typeof EVIDENCE_RELATION)[keyof typeof EVIDENCE_RELATION];
-
-/**
- * Where in an asset the evidence actually is — §12.2.
- *
- * A locator is mandatory on every evidence link. This is what separates
- * "cited" from "verifiable", and it is the field that the mechanical gate
- * (`evidence.verify_locator`) checks.
- */
-export interface Locator {
-  /** The asset being pointed into. */
-  readonly assetId: string;
-  readonly page?: number;
-  readonly section?: string;
-  readonly figure?: string;
-  readonly table?: string;
-  /** Character span within an extracted text asset. */
-  readonly span?: readonly [number, number];
-}
 
 /**
  * The kinds of derivation an activity can represent — §11.4.

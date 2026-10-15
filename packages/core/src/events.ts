@@ -61,9 +61,10 @@ export interface AgentDescriptor {
 }
 
 /**
- * The execution environment. Required for computational activities (§12.2):
- * a Run without an env digest is `unreproducible` by construction, and the
- * claims that depend on it can never reach `verified`.
+ * The execution environment, for computational activities (§15.3). A digest
+ * identifies a captured environment; it neither proves the capture complete nor
+ * that a reproduction was attempted. Without a recorded comparison, execution
+ * reproduction stays `not_run` (ADR-0001).
  */
 export interface EnvDescriptor {
   /** Digest of the environment: container image digest plus lockfile digest. */
@@ -134,9 +135,9 @@ function checkEntityRefs(value: unknown, path: string, problems: ValidationProbl
  * An empty array means the event is well-formed.
  *
  * This validates STRUCTURE. It deliberately does not validate meaning — whether
- * a claim may be `verified`, whether an env digest is required, whether a
- * locator resolves. Those belong to the ledger's derivation rules (§12.3) and
- * to the mechanical gate, not to the wire contract.
+ * an env digest is required, whether a locator resolves, what a check concluded.
+ * Those are check records (ADR-0001) and locator decisions (ADR-0006), not the
+ * wire contract.
  */
 export function validateEvent(value: unknown): readonly ValidationProblem[] {
   const problems: ValidationProblem[] = [];

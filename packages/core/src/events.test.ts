@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { ALL_ENTITY_KINDS } from "./entities.js";
 import type { LedgerEvent } from "./events.js";
 import { EVENT_SCHEMA_VERSION, validateEvent } from "./events.js";
 
@@ -84,5 +86,35 @@ describe("validateEvent", () => {
 
   it("accepts a blocked outcome: a recorded failure is a first-class result", () => {
     assert.deepEqual(validateEvent(validEvent({ outcome: "blocked" })), []);
+  });
+
+  it("accepts a verification event that generates a check entity", () => {
+    const event = validEvent({
+      type: "verification",
+      activity: {
+        kind: "verification",
+        instrument: "evidence.verify_locator@0.1.0",
+        capabilityVersion: "0.1.0",
+      },
+      used: [{ kind: "evidence-link", id: "E-004" }],
+      generated: [{ kind: "check", id: "K-0001" }],
+    });
+    assert.deepEqual(validateEvent(event), []);
+  });
+});
+
+describe("JSON schemas", () => {
+  function readSchema(name: string): Record<string, unknown> {
+    return JSON.parse(readFileSync(new URL(`../schemas/${name}`, import.meta.url), "utf8"));
+  }
+
+  it("list exactly the entity kinds the TypeScript contract declares", () => {
+    const event = readSchema("event.schema.json") as { $defs: { entityKind: { enum: string[] } } };
+    const capability = readSchema("capability.schema.json") as {
+      $defs: { entityKindArray: { items: { enum: string[] } } };
+    };
+    const expected = [...ALL_ENTITY_KINDS].sort();
+    assert.deepEqual([...event.$defs.entityKind.enum].sort(), expected);
+    assert.deepEqual([...capability.$defs.entityKindArray.items.enum].sort(), expected);
   });
 });
