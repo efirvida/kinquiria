@@ -1,0 +1,83 @@
+# ADR-0006 — Locators are structural addresses expressed as W3C selectors
+
+**Date:** 2026-10-15
+**Status:** Proposed (pending M0-lite evidence)
+**Supersedes:** —
+**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §12.2, §12.3, §24.4; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0004](0004-local-first-scientific-extraction.md); [M0 protocol](../../odd/tasks/srh-m0-spike.md)
+
+## Context
+
+The only empirical observation this project has comes from a spike that was later reverted for process reasons: it was run without being requested (commit `c4403c6`, reverted by `e0eb0cd`). Its script was deleted, so the observation cannot be reproduced and counts as **preliminary**, not validated. It was run against Ko, Lee & Bathe (Comput. Struct. 185, 2017), a two-column technical paper:
+
+- `pdftotext` did not recover reading order on page 12 in any of its four modes (default, `-layout`, `-raw`, `-bbox-layout`). The longest contiguous fragment of a 22-word sentence was 4 words; lines from the two columns were interleaved.
+- A gate requiring the verbatim quote to appear in the extracted text rejected 3 of 4 real claims. The claims were in the paper; the extractor could not see them contiguously.
+- The same gate did reject a deliberately corrupted locator, where a real quote pointed at the wrong page.
+
+Two forces follow. A false rejection is the expensive error, because it silently excludes valid evidence. But a check that looks only at structure loses the one true positive the spike observed: the corrupted page exists, so it resolves. The skeleton's `Locator` also carried a bare character `span`, which only means something relative to one extractor's output.
+
+## Decision
+
+A **locator** is a structural address into an exact asset revision, plus an optional textual payload. It is serialized with [W3C Web Annotation](https://www.w3.org/TR/annotation-model/) selectors rather than an invented format:
+
+| Selector | Role |
+|---|---|
+| `FragmentSelector` conforming to RFC 3778 (`page=12&viewrect=x,y,w,h`) | Structural address: page and region of the original PDF bytes |
+| `TextQuoteSelector` (`exact`, optional `prefix`/`suffix`) | Evidence payload; matched tolerantly |
+| `TextPositionSelector` (`start`, `end`) | Only valid together with the identity and version of the text representation it indexes |
+
+**Locator validity** (ADR-0001) is decided asymmetrically:
+
+| Observation | Outcome |
+|---|---|
+| Structural address does not resolve (missing page, region outside the page, asset hash mismatch) | `fail` |
+| Address resolves, and the quote matches inside the addressed region | `pass` |
+| Address resolves, the quote is not found inside the region, but it **is** found with confidence elsewhere in the same asset revision | `fail` (misplaced locator) |
+| Address resolves and the quote is found nowhere | `inconclusive`, with extractor identity and version recorded. Extractor blindness is not evidence of absence |
+| Address resolves and no quote was supplied | `pass`, with the limitation "structural only" recorded |
+| Asset unavailable, or the check was not attempted | `inconclusive` / `not_run` |
+
+A textual match never decides admission of a claim or link. It only contributes positive evidence, or evidence of misplacement, to the locator-validity check. Semantic support remains a separate dimension. Extraction for locators must preserve block geometry (for example GROBID TEI coordinates or Docling bounding boxes); a plain-text dump is not sufficient.
+
+## Options considered
+
+### Option A — Verbatim quote as a hard gate
+
+- **Pros:** Simple; caught the corrupted locator in the spike.
+- **Cons:** Its strength is bounded by the extractor. It rejected 3 of 4 real claims.
+- **Rejected because:** It reproduces the silent-exclusion failure the ledger exists to prevent.
+
+### Option B — Structural resolvability only (the reverted spike's correction)
+
+- **Pros:** Cheap, deterministic, robust to extractor quality.
+- **Cons:** It accepts an existing but wrong page, losing the only true positive observed.
+- **Rejected because:** It cannot detect a misplaced locator, which M0 case X1 requires.
+
+### Option C — Structural address plus asymmetric quote evidence (selected)
+
+- **Pros:** No false rejection from extractor blindness, while misplacement can still be detected. The selectors are a standard used by existing annotation tools.
+- **Cons:** It needs fuzzy matching, a confidence threshold and layout-aware extraction. `inconclusive` results need human attention.
+- **Rejected because:** Not rejected.
+
+### Option D — Invented locator fields (`page`, `section`, `span`)
+
+- **Pros:** Already in the skeleton.
+- **Cons:** It duplicates a solved standard, and its `span` is ambiguous across extractors.
+- **Rejected because:** W3C selectors express the same information with defined semantics and interoperability.
+
+## Consequences
+
+### Positive
+
+Evidence survives a poor extractor. A misplaced locator is still detectable. Locators can be exchanged with annotation tools, and character offsets are always tied to a named text representation.
+
+### Negative
+
+The fuzzy-match threshold is a free parameter and has to be declared and versioned with the procedure. Layout-aware extraction adds a dependency, either a container or model weights. Two-column papers may still yield `inconclusive` results that only a human resolves. Searching the whole asset to detect misplacement costs more than a local check.
+
+### Neutral
+
+Section, figure and table labels can still be recorded as descriptive metadata, but the resolvable address is the page and region. The threshold, the matcher and the behaviour on scanned PDFs are left to M0-lite.
+
+## Compliance
+
+Refines locator validity in ADR-0001 without changing its four dimensions or outcomes. Changes ARCHITECTURE.md §12.2 (the locator shape) and §24.4 (the locator check). Implements tracker `odd/tasks/m0-dogfood.md` S1–S2. The spike observation stays preliminary until M0-lite reproduces it with retained materials.
