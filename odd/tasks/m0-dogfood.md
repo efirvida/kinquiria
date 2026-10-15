@@ -11,6 +11,9 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **S5 — Extraction with coordinates.** User decision: "GROBID vía podman (Recommended)" — "Imagen de contenedor (unos GB), servicio local; TEI con coordenadas por oración. No toca tu Python." Retain the executed script, image digest, inputs and outputs; the evidence must not be a deleted throwaway.
 - **S6 — Delivery.** User decision: "Commit base + work-unit (Recommended)" — "Primero un commit con el trabajo de docs pendiente tal cual; después un commit por cada tarea mía. Sin push ni PR."
 
+- **S7 — Apply the corrections.** User: "aplica las correcciones". The four proposed revisions of the M0-lite report: (1) structural selectors per media type, not PDF only; (2) semantic-support definitions for `mentions` that hide a contradiction and for computed outputs; (3) an optional declared claim scope; (4) a time budget.
+- **S8 — Several articles, all by the agent, 5 minutes each.** User: "puedes seleccionar varios articulos del mismo store de articulos que te di para hacer las pruebas, hazlo todo tu usando un presupuesto de maximo 5min por articulo". Select several articles from `_tmp_/papers`; the agent does the whole audit; the time budget is 5 minutes per article.
+
 ## Tasks
 
 - **T0** | S6 | inline | done | commit `24e6052` (baseline of pending docs, as-is)
@@ -20,6 +23,13 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **T4** | S4–S5 | inline | done | extraction on Jeon et al. 2015; run records in `experiments/m0-lite/extraction/`; commit `8fb21e2`
 - **T5** | S4 | inline | done | 9 cases / 11 links drafted, locators authored with poppler (independent of GROBID), procedure frozen, blank `references.json`; commit "feat(m0): draft the nine dogfood cases…" (a commit cannot record its own hash)
 - **T6** | S4 | inline + blind reviewer subagent | done | verdict REVISE, `experiments/m0-lite/results/report.md`; commit "feat(m0): run the dogfood checks…"
+
+- **T7** | S7 | inline, test-first | done | media-type structural selectors in `packages/core` + ADR-0006
+- **T8** | S7 | inline | pending | semantic-support procedure, claim scope (ADR-0001 amendment, ledger type)
+- **T9** | S7 | inline + blind reviewer | pending | rerun the affected cases X3 and X5 on Jeon et al. with the corrections
+- **T10** | S8 | inline | pending | round-2 protocol frozen before outputs; scripts generalized to several articles
+- **T11** | S8 | inline + blind reviewers | pending | run round 2 within 5 min per article
+- **T12** | S7–S8 | inline | pending | report and verdict
 
 ## Log
 
@@ -36,3 +46,5 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **L11 — Copyright fix:** the first T5 commit stored every sentence text in `results/pdftotext-contiguity.json`; amended before any push to keep counts only (same figures: 136/189 intact in default mode). Full text stays in `private/`.
 - **L12 — Delegated references:** user: "haz eso tu por mi". Agent wrote `references.json` (24 judgments: 19 pass, 4 fail, 1 not_run), labelled as author expectations, not independent human references (protocol amendment 3); no time budget (not the agent's to set). Semantic/method dimensions go to a blind reviewer subagent. Procedure v2 (sub-sentence windows) added before any output; v1 kept and also run.
 - **L13 — T6 evidence:** references frozen in `949a6fb` before outputs. Blind reviewer `gentle-ai-verify` mv9zvrif-1-5gzu (self-reported files read: permitted only). 33 CheckRecords, all valid under `validateCheck`; outcomes decided by `decideLocatorValidity`. 21/24 agree with references; 3 semantic disagreements (E-005, E-006, E-009), all expected pass / observed fail. Locator false rejections: v1 0, v2 0; X1 caught; X4 v1 check not carried to v2 (not_run). Verbatim baseline: 5/8 valid quoted locators rejected (hyphenation, math encoding, subscripts, page break). X3 reproduction exact; method fail. Gate: not all cases expressible (gap 1) → REVISE; time not evaluable.
+- **L14 — Round 2 request:** "aplica las correcciones, y puedes seleccionar varios articulos del mismo store de articulos que te di para hacer las pruebas, hazlo todo tu usando un presupuesto de maximo 5min por articulo". The 5-minute budget is the time criterion of the gate, measured as wall-clock per article for the whole agent pipeline (extraction, drafting, checks, blind review).
+- **L15 — T7 evidence:** RED: compile error, `FRAGMENT_SPEC` not exported. GREEN: 45/45 (37 previous unchanged + 8 new: JSON Pointer, CSV and plain-text accept/reject, quote-only still rejected). `FragmentSelector.conformsTo` widened to four specs; PDF syntax unchanged.

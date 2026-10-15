@@ -17,11 +17,12 @@ Two forces follow. A false rejection is the expensive error, because it silently
 
 ## Decision
 
-A **locator** is a structural address into an exact asset revision, plus an optional textual payload. It is serialized with [W3C Web Annotation](https://www.w3.org/TR/annotation-model/) selectors rather than an invented format:
+A **locator** is a structural address into an exact asset revision, plus an optional textual payload. The address uses the fragment syntax of the asset's media type. It is serialized with [W3C Web Annotation](https://www.w3.org/TR/annotation-model/) selectors rather than an invented format:
 
 | Selector | Role |
 |---|---|
-| `FragmentSelector` conforming to RFC 3778 (`page=12&viewrect=x,y,w,h`) | Structural address: page and region of the original PDF bytes |
+| `FragmentSelector` conforming to RFC 3778 (`page=12&viewrect=x,y,w,h`) | Structural address in a PDF: page and region of the original bytes |
+| `FragmentSelector` conforming to RFC 6901 (`/output/w_tip`), RFC 7111 (`row=5`, `cell=4,1-6,2`) or RFC 5147 (`char=10,40`) | Structural address in a JSON run output, a CSV table or plain text |
 | `TextQuoteSelector` (`exact`, optional `prefix`/`suffix`) | Evidence payload; matched tolerantly |
 | `TextPositionSelector` (`start`, `end`) | Only valid together with the identity and version of the text representation it indexes |
 
@@ -80,7 +81,7 @@ Section, figure and table labels can still be recorded as descriptive metadata, 
 
 ## Evidence
 
-M0-lite on Jeon et al. (2015), one paper ([report](../../experiments/m0-lite/results/report.md)): procedure v2 rejected 0 of 8 valid quoted locators and caught the misplaced one; the verbatim gate rejected 5 of 8. The verbatim failures came from hyphenation, math encoding, subscripts and a page break, not from column order. Open gap: locators reach only PDFs (evidence in a run output cannot be located). Status stays Proposed until that gap is resolved.
+M0-lite on Jeon et al. (2015), one paper ([report](../../experiments/m0-lite/results/report.md)): procedure v2 rejected 0 of 8 valid quoted locators and caught the misplaced one; the verbatim gate rejected 5 of 8. The verbatim failures came from hyphenation, math encoding, subscripts and a page break, not from column order. The gap it found, locators reaching only PDFs, is closed by the media-type selectors above (amendment of 2026-10-15). Status stays Proposed until a rerun exercises them.
 
 ## Compliance
 

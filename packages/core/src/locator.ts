@@ -1,9 +1,11 @@
 /**
  * Locators — ADR-0006, ARCHITECTURE.md §12.2.
  *
- * A locator is a STRUCTURAL ADDRESS into an exact asset revision (page and
- * region), plus an optional textual payload. It is serialized with W3C Web
- * Annotation selectors instead of an invented format.
+ * A locator is a STRUCTURAL ADDRESS into an exact asset revision, plus an
+ * optional textual payload. It is serialized with W3C Web Annotation selectors
+ * instead of an invented format. The address depends on the media type: a page
+ * and region of a PDF, a JSON Pointer into a run output, a CSV row/column/cell,
+ * or a character/line range of plain text.
  *
  * The quote is evidence, never an address: its strength is bounded by the
  * extractor that produced the text, so it can only add positive evidence or
@@ -14,13 +16,27 @@
 import type { CheckOutcome } from "./checks.js";
 import type { ValidationProblem } from "./events.js";
 
-/** RFC 3778 fragment identifiers for `application/pdf`: `page=12&viewrect=x,y,w,h`. */
-export const PDF_FRAGMENT_SPEC = "http://tools.ietf.org/rfc/rfc3778";
+/** The fragment specifications a structural address may conform to, one per media type. */
+export const FRAGMENT_SPEC = {
+  /** RFC 3778, `application/pdf`: `page=12&viewrect=x,y,w,h`. */
+  pdf: "http://tools.ietf.org/rfc/rfc3778",
+  /** RFC 6901 JSON Pointer, for run outputs and other JSON assets: `/output/w_tip`. */
+  json: "http://tools.ietf.org/rfc/rfc6901",
+  /** RFC 7111, `text/csv`: `row=5`, `col=2-*`, `cell=4,1-6,2`. */
+  csv: "http://tools.ietf.org/rfc/rfc7111",
+  /** RFC 5147, `text/plain`: `char=10,40`, `line=3,5`. */
+  text: "http://tools.ietf.org/rfc/rfc5147",
+} as const;
 
-/** The structural address: page and optional region of the original PDF bytes. */
+export type FragmentSpec = (typeof FRAGMENT_SPEC)[keyof typeof FRAGMENT_SPEC];
+
+/** Kept for readability at PDF call sites. */
+export const PDF_FRAGMENT_SPEC = FRAGMENT_SPEC.pdf;
+
+/** The structural address into the asset, in the fragment syntax of its media type. */
 export interface FragmentSelector {
   readonly type: "FragmentSelector";
-  readonly conformsTo: typeof PDF_FRAGMENT_SPEC;
+  readonly conformsTo: FragmentSpec;
   readonly value: string;
 }
 
@@ -50,7 +66,7 @@ export interface TextPositionSelector {
 
 export type Selector = FragmentSelector | TextQuoteSelector | TextPositionSelector;
 
-/** Where in an asset the evidence is. At least one PDF fragment selector is required. */
+/** Where in an asset the evidence is. At least one structural fragment selector is required. */
 export interface Locator {
   /** Content hash of the original asset bytes. */
   readonly assetId: string;
@@ -69,8 +85,34 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
-function hasPositivePage(fragment: string): boolean {
-  return fragment.split("&").some((part) => /^page=[1-9]\d*$/.test(part));
+const CSV_PART =
+  /^(?:(?:row|col)=[1-9]\d*(?:-(?:[1-9]\d*|\*))?|cell=[1-9]\d*,[1-9]\d*(?:-(?:[1-9]\d*,[1-9]\d*|\*))?)$/;
+
+/** Whether `value` is well-formed in the fragment syntax of `spec`, and what it must contain if not. */
+const FRAGMENT_SYNTAX: Readonly<
+  Record<FragmentSpec, { readonly valid: (value: string) => boolean; readonly expected: string }>
+> = {
+  [FRAGMENT_SPEC.pdf]: {
+    valid: (value) => value.split("&").some((part) => /^page=[1-9]\d*$/.test(part)),
+    expected: "must contain page=N with N a positive integer",
+  },
+  [FRAGMENT_SPEC.json]: {
+    // RFC 6901: empty (whole document) or "/"-prefixed tokens where "~" is only "~0" or "~1".
+    valid: (value) => value === "" || /^(?:\/(?:[^~/]|~[01])*)+$/.test(value),
+    expected: "must be a JSON Pointer: empty or /-prefixed tokens, with ~ only as ~0 or ~1",
+  },
+  [FRAGMENT_SPEC.csv]: {
+    valid: (value) => value.split(";").every((part) => CSV_PART.test(part)),
+    expected: "must be RFC 7111 row=, col= or cell= selections, 1-based, separated by ;",
+  },
+  [FRAGMENT_SPEC.text]: {
+    valid: (value) => /^(?:char|line)=(?:\d+|\d+,\d*|,\d+)$/.test(value),
+    expected: "must be RFC 5147 char= or line= with a position or a range",
+  },
+};
+
+function isFragmentSpec(value: unknown): value is FragmentSpec {
+  return Object.values(FRAGMENT_SPEC).includes(value as FragmentSpec);
 }
 
 function checkSelector(selector: unknown, at: string, problems: ValidationProblem[]): boolean {
@@ -80,17 +122,18 @@ function checkSelector(selector: unknown, at: string, problems: ValidationProble
   }
   switch (selector.type) {
     case "FragmentSelector": {
-      const conforms = selector.conformsTo === PDF_FRAGMENT_SPEC;
-      if (!conforms) {
-        problems.push({ path: `${at}.conformsTo`, message: `must be ${PDF_FRAGMENT_SPEC}` });
-      }
-      if (typeof selector.value !== "string" || !hasPositivePage(selector.value)) {
+      if (!isFragmentSpec(selector.conformsTo)) {
         problems.push({
-          path: `${at}.value`,
-          message: "must contain page=N with N a positive integer",
+          path: `${at}.conformsTo`,
+          message: `must be one of ${Object.values(FRAGMENT_SPEC).join(", ")}`,
         });
+        return false;
       }
-      return conforms;
+      const syntax = FRAGMENT_SYNTAX[selector.conformsTo];
+      if (typeof selector.value !== "string" || !syntax.valid(selector.value)) {
+        problems.push({ path: `${at}.value`, message: syntax.expected });
+      }
+      return true;
     }
     case "TextQuoteSelector":
       if (!isNonEmptyString(selector.exact)) {
@@ -156,7 +199,8 @@ export function validateLocator(value: unknown): readonly ValidationProblem[] {
   if (!hasStructuralAddress) {
     problems.push({
       path: "$.selectors",
-      message: "must include a PDF FragmentSelector: a quote is evidence, not an address",
+      message:
+        "must include a structural FragmentSelector (PDF, JSON Pointer, CSV or plain text): a quote is evidence, not an address",
     });
   }
 
