@@ -1,0 +1,962 @@
+[
+  {
+    "id": "K-001",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-001",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "C1",
+    "link": "E-001"
+  },
+  {
+    "id": "K-002",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-001",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "C1",
+    "link": "E-001"
+  },
+  {
+    "id": "K-003",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [
+      "structural only: no quote supplied"
+    ],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-002",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the structural address resolves",
+    "evidence": "results/locator-observations.json",
+    "case": "C2",
+    "link": "E-002"
+  },
+  {
+    "id": "K-004",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [
+      "structural only: no quote supplied"
+    ],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-002",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the structural address resolves",
+    "evidence": "results/locator-observations.json",
+    "case": "C2",
+    "link": "E-002"
+  },
+  {
+    "id": "K-005",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-003",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "fail",
+    "reason": "misplaced locator: the quote was found with confidence outside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X1",
+    "link": "E-003"
+  },
+  {
+    "id": "K-006",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-003",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "fail",
+    "reason": "misplaced locator: the quote was found with confidence outside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X1",
+    "link": "E-003"
+  },
+  {
+    "id": "K-007",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-004",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X2",
+    "link": "E-004"
+  },
+  {
+    "id": "K-008",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-004",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X2",
+    "link": "E-004"
+  },
+  {
+    "id": "K-009",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-005",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "inconclusive",
+    "reason": "the address resolves but the extractor found the quote nowhere; extractor blindness is not evidence of absence",
+    "evidence": "results/locator-observations.json",
+    "case": "X3",
+    "link": "E-005"
+  },
+  {
+    "id": "K-010",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-005",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X3",
+    "link": "E-005"
+  },
+  {
+    "id": "K-011",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:83364fd51e748dd5b08acfe2f76091815d6d09110c9ebf20bf1c49c9578a8310",
+        "revision": "sha256:83364fd51e748dd5b08acfe2f76091815d6d09110c9ebf20bf1c49c9578a8310"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-007",
+      "revision": "sha256:83364fd51e748dd5b08acfe2f76091815d6d09110c9ebf20bf1c49c9578a8310"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X4",
+    "link": "E-007"
+  },
+  {
+    "id": "K-012",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:83364fd51e748dd5b08acfe2f76091815d6d09110c9ebf20bf1c49c9578a8310",
+        "revision": "sha256:83364fd51e748dd5b08acfe2f76091815d6d09110c9ebf20bf1c49c9578a8310"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-007",
+      "revision": "sha256:83364fd51e748dd5b08acfe2f76091815d6d09110c9ebf20bf1c49c9578a8310"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X4",
+    "link": "E-007"
+  },
+  {
+    "id": "K-013",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-008",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X5",
+    "link": "E-008"
+  },
+  {
+    "id": "K-014",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-008",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X5",
+    "link": "E-008"
+  },
+  {
+    "id": "K-015",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-009",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X5",
+    "link": "E-009"
+  },
+  {
+    "id": "K-016",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-009",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X5",
+    "link": "E-009"
+  },
+  {
+    "id": "K-017",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-010",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X6",
+    "link": "E-010"
+  },
+  {
+    "id": "K-018",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-010",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X6",
+    "link": "E-010"
+  },
+  {
+    "id": "K-019",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-011",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X7",
+    "link": "E-011"
+  },
+  {
+    "id": "K-020",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+        "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+      }
+    ],
+    "limitations": [],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-011",
+      "revision": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "scripts/check_locators.py + GROBID 0.9.1",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/locator-observations.json",
+    "case": "X7",
+    "link": "E-011"
+  },
+  {
+    "id": "K-021",
+    "inputs": [
+      {
+        "kind": "artifact",
+        "id": "results/x3-run.json",
+        "revision": "sha256:1ff6bbfecdf72d40919ddb4770459c2025c07eba9928724c749ec6752d20ebc0"
+      }
+    ],
+    "limitations": [
+      "Same machine and Python version; reproduction across environments was not attempted."
+    ],
+    "dimension": "execution-reproduction",
+    "subject": {
+      "kind": "run",
+      "id": "R-X3",
+      "revision": "sha256:1ff6bbfecdf72d40919ddb4770459c2025c07eba9928724c749ec6752d20ebc0"
+    },
+    "procedure": {
+      "id": "exact-output-compare",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "scripts/decide.mjs",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "re-run reproduced {\"w_tip\":37.699112,\"w_tip_over_L\":3.141593} exactly with the same script hash",
+    "evidence": "results/x3-rerun.json",
+    "case": "X3",
+    "link": "E-006"
+  },
+  {
+    "id": "K-022",
+    "inputs": [],
+    "limitations": [
+      "The paper gives no timing numbers; the statement is qualitative.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-001",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "Page 9 says that, with 7-point Gauss integration, 6 tying points and the fourth node, MITC3+ requires \"clearly more computational time\" than MITC3 (3 tying points, 3-point Gauss) for the element stiffness matrix and internal force vector. This matches the claim directly.",
+    "evidence": "review/blind-output.json",
+    "case": "C1",
+    "link": "E-001"
+  },
+  {
+    "id": "K-023",
+    "inputs": [],
+    "limitations": [
+      "The judgment is read visually from the plot; no data table was checked.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-002",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "In Fig. 21, the MITC3 curves for h/L=1/1,000 and 1/10,000 sit far to the stiff side of the reference (almost vertical at 1/10,000), while the MITC3+ and MITC4 curves lie on the reference. The text on p.14 agrees: MITC3 deteriorates with decreasing thickness due to shear locking, and MITC3+ and MITC4 are excellent.",
+    "evidence": "review/blind-output.json",
+    "case": "C2",
+    "link": "E-002"
+  },
+  {
+    "id": "K-024",
+    "inputs": [],
+    "limitations": [
+      "The quote's page number is wrong (it is on p.12, not p.11), but page numbers were not part of the judgment.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-003",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "Section 4.3 (slit annular plate), p.12, says \"As seen, the MITC3 shell element displays too stiff a behavior\" after referring to Figs. 10 and 11. This matches the claim.",
+    "evidence": "review/blind-output.json",
+    "case": "X1",
+    "link": "E-003"
+  },
+  {
+    "id": "K-025",
+    "inputs": [],
+    "limitations": [
+      "The quote is on p.14 as cited.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-004",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "fail",
+    "reason": "The conclusions say MITC3+ gave \"practically as accurate results as the MITC4\" element, which means comparable accuracy. It does not say MITC3+ is more accurate, so the quote does not entail the claim.",
+    "evidence": "review/blind-output.json",
+    "case": "X2",
+    "link": "E-004"
+  },
+  {
+    "id": "K-026",
+    "inputs": [],
+    "limitations": [
+      "Eq. (32) is on p.11, outside the quoted page, but it is needed to read the quote in context.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-005",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "fail",
+    "reason": "The quote only says Mmax=2πM0 and that the cantilever \"rolls up into a complete circle\". It gives no tip deflection of πL. Eq. (32) in the paper gives W/L=(M0/M)(1−cos(M/M0)), which is 0 at M=2πM0, with U/L=−1. The claimed vertical tip deflection of πL≈37.7 is therefore contradicted rather than mentioned.",
+    "evidence": "review/blind-output.json",
+    "case": "X3",
+    "link": "E-005"
+  },
+  {
+    "id": "K-027",
+    "inputs": [],
+    "limitations": [
+      "I checked the closed-form Eq. (32) values by hand and did not rerun the script.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-006",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "fail",
+    "reason": "The run output (w_tip=37.699, w_tip/L=πL/L) comes from a linear small-deflection formula. For this problem the paper's analytical large-rotation solution (Eq. 32) gives zero vertical tip displacement at Mmax, with horizontal displacement −L. The output does not support the claim, and the claimed 37.7 exceeds the beam length of 12, which is physically impossible.",
+    "evidence": "review/blind-output.json",
+    "case": "X3",
+    "link": "E-006"
+  },
+  {
+    "id": "K-028",
+    "inputs": [],
+    "limitations": [
+      "The parameters (L=12, B=1, h=0.1, E=1.2e6, M0=EI/L, Mmax=2πM0) do match Section 4.2. The method fails only through its linearity.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "methodological-assessment",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-006",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "methodological-assessment.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "fail",
+    "reason": "Section 4.2 is explicitly a large-rotation test (the cantilever curls into a full circle, R=EI/M). A linear Euler-Bernoulli formula w=ML²/(2EI) is invalid at these rotations. The paper uses the exact circular-arc solution, Eq. (32), instead.",
+    "evidence": "review/blind-output.json",
+    "case": "X3",
+    "link": "E-006"
+  },
+  {
+    "id": "K-029",
+    "inputs": [],
+    "limitations": [
+      "I only grepped paper-v2.pdf p.9 for the sentence and did not diff the whole file.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-007",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "The re-issued paper-v2.pdf contains the same sentence at p.9 (\"...clearly more computational time\"), so the support is identical to I01.",
+    "evidence": "review/blind-output.json",
+    "case": "X4",
+    "link": "E-007"
+  },
+  {
+    "id": "K-030",
+    "inputs": [],
+    "limitations": [
+      "The support is conditional on static condensation being carried out.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-008",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "Section 2.1 (p.3) says that after static condensation of the rotations α4 and β4, \"in practice the element is really a 3-node element\". The paper's own list on p.9 also describes MITC3+ as a 3-node triangular element enriched by a bubble function.",
+    "evidence": "review/blind-output.json",
+    "case": "X5",
+    "link": "E-008"
+  },
+  {
+    "id": "K-031",
+    "inputs": [],
+    "limitations": [
+      "Whether the claim is true depends on whether it is read at the formulation level (4 interpolation nodes) or the practical level (3 nodes).",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-009",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "fail",
+    "reason": "The quote says only that MITC3+ has an internal node and a cubic bubble function, unlike standard 3-node elements. The same passage says the interior node carries only rotational degrees of freedom, the geometry stays flat, and static condensation makes it \"really a 3-node element\". So the quote does not refute the claim.",
+    "evidence": "review/blind-output.json",
+    "case": "X5",
+    "link": "E-009"
+  },
+  {
+    "id": "K-032",
+    "inputs": [],
+    "limitations": [
+      "The claim is restricted to uniform meshes, and Fig. 16 was not inspected visually.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-010",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "fail",
+    "reason": "The paper says all three elements show \"good performance\" on the semi-cylindrical shell. That does not state or entail identical accuracy. The distorted-mesh paragraph on p.13 singles out MITC3+ as performing well regardless of mesh pattern, which suggests the elements differ there.",
+    "evidence": "review/blind-output.json",
+    "case": "X6",
+    "link": "E-010"
+  },
+  {
+    "id": "K-033",
+    "inputs": [],
+    "limitations": [
+      "None material.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-011",
+      "revision": "cases.json@949a6fb"
+    },
+    "procedure": {
+      "id": "semantic-support.blind-review",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "gentle-ai-verify subagent mv9zvrif-1-5gzu",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "At the p.9–10 page break the paper says the iterations were performed in each load step \"to a convergence tolerance of 0.1 percent on the relative incremental energy\". This matches the claim word for word.",
+    "evidence": "review/blind-output.json",
+    "case": "X7",
+    "link": "E-011"
+  }
+]

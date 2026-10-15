@@ -1,6 +1,6 @@
 # srh-m0-spike — M0-lite: dogfood the contract on one real paper
 
-Locator: `odd/tasks/srh-m0-spike.md`. **Status: protocol frozen for execution; no case has been evaluated.** Materials live in [`experiments/m0-lite/`](../../experiments/m0-lite/README.md). Tracker: [`odd/tasks/m0-dogfood.md`](m0-dogfood.md).
+Locator: `odd/tasks/srh-m0-spike.md`. **Status: executed; verdict REVISE** ([report](../../experiments/m0-lite/results/report.md)), with the limits of amendment 3. Materials live in [`experiments/m0-lite/`](../../experiments/m0-lite/README.md). Tracker: [`odd/tasks/m0-dogfood.md`](m0-dogfood.md).
 
 ## Why this replaced the 12-case study
 
@@ -88,6 +88,6 @@ Authorized: reading the PDF from the path the researcher provides, copying it in
 | T1 — Obtain the paper and record its hash and retrieval instructions | done | `asset.json` |
 | T2 — Run GROBID and the `pdftotext` baseline; retain outputs | done | `extraction/*.json`, `results/pdftotext-contiguity.json` |
 | T3 — Draft the nine cases and the reference template | done | `cases/`, `references.json` (blank), `cases/procedure.json` (frozen) |
-| T4 — Researcher freezes `references.json` and the time budget | pending | — |
-| T5 — Run locator checks; researcher records the other dimensions | pending | — |
-| T6 — Compare against references; issue go/revise/no-go | pending | — |
+| T4 — Researcher freezes `references.json` and the time budget | done, delegated | Written by the agent as author expectations (amendment 3); no time budget |
+| T5 — Run locator checks; researcher records the other dimensions | done | Locator checks mechanical; other dimensions by a blind reviewer subagent; `results/checks.json` |
+| T6 — Compare against references; issue go/revise/no-go | done | **Revise**: `results/report.md`, `results/comparison.json` |

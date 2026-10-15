@@ -1,0 +1,1 @@
+review/blind-input.json, review/run-output.json, review/x3_method.py, private/paper.pdf, private/paper-v2.pdf (page 9 grep only). I also rendered /tmp/blind-page-12.png from private/paper.pdf, outside the repository.

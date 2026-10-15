@@ -78,6 +78,10 @@ The fuzzy-match threshold is a free parameter and has to be declared and version
 
 Section, figure and table labels can still be recorded as descriptive metadata, but the resolvable address is the page and region. The threshold, the matcher and the behaviour on scanned PDFs are left to M0-lite.
 
+## Evidence
+
+M0-lite on Jeon et al. (2015), one paper ([report](../../experiments/m0-lite/results/report.md)): procedure v2 rejected 0 of 8 valid quoted locators and caught the misplaced one; the verbatim gate rejected 5 of 8. The verbatim failures came from hyphenation, math encoding, subscripts and a page break, not from column order. Open gap: locators reach only PDFs (evidence in a run output cannot be located). Status stays Proposed until that gap is resolved.
+
 ## Compliance
 
 Refines locator validity in ADR-0001 without changing its four dimensions or outcomes. Changes ARCHITECTURE.md §12.2 (the locator shape) and §24.4 (the locator check). Implements tracker `odd/tasks/m0-dogfood.md` S1–S2. The spike observation stays preliminary until M0-lite reproduces it with retained materials.

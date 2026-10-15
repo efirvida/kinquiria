@@ -7,9 +7,9 @@ Minutes per activity. Researcher time and agent time are kept apart: the gate is
 | Activity | Minutes | What hurt |
 |---|---|---|
 | Paper selection (copying candidates, choosing the substitute) | _to fill_ | |
-| Reviewing drafted cases | | |
-| Freezing `references.json` | | |
-| Recording semantic/method/reproduction checks | | |
+| Reviewing drafted cases | 0 | Not reviewed |
+| Freezing `references.json` | 0 | Delegated to the agent ("haz eso tu por mi"); see amendment 3 |
+| Recording semantic/method/reproduction checks | 0 | Done by a blind reviewer subagent and scripts |
 | Reconciling results against references | | |
 
 ## Agent (wall clock, informational)
