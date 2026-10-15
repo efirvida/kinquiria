@@ -1,28 +1,45 @@
 # @gentle-science/ledger
 
-The research ledger: append-only events, a rebuildable derived index, derived verification status, drift detection and lineage queries.
+The planned portable research ledger: readable entities, retained revisions, append-only events, a rebuildable index, canonical bibliographic identity, scoped version-bound checks and lineage/impact queries.
 
 ## Status
 
-**Contracts only. Not implemented.** Milestone **M1** delivers this package, and its exit criterion is binary: *you rebuild the index from files and detect a deliberately corrupted file*.
+**Skeleton types only; no runtime implementation and no proven scientific semantics.** Existing types/schemas are not yet aligned normative implementation of the revised design. Later work must revise them explicitly rather than treat the current public surface as a stable guarantee.
 
-`src/index.ts` declares the public surface as types so that M1 has a contract to satisfy and so capability packages can be written against a stable interface. There is no stub implementation on purpose — a plausible-looking stub is worse than nothing, because it makes the milestone look closer than it is.
+M0a guarantee contract and M0b falsification + full-cost utility precede **M1 identity/idempotence + durable integrity**. All scientific M0 observations remain pending. See the [M0 protocol](../../odd/tasks/srh-m0-spike.md).
 
-## Invariants
+## Intended contracts
 
-These come from [`ARCHITECTURE.md`](../../ARCHITECTURE.md) and are not negotiable:
-
-| Invariant | Section |
+| Contract | Decision |
 |---|---|
-| Markdown is authoritative for entity *content*; the event log is authoritative for *derivations*; the index is derived and rebuildable | §11.3 |
-| Verification status is **derived**, never asserted | §12.3, §24.4 |
-| The **mechanical oracle gates**; the model review only informs | §7.4 |
-| Events are immutable — a correction is a new event, never an edit | §11.3 |
-| Last-writer-wins is forbidden; conflicts preserve both sides | §20.1 (OQ1) |
-| A `Run` without an `env_digest` is `unreproducible` by construction | §15.3 |
+| Readable entity files + append-only events + rebuildable index | [ADR-0002](../../docs/decisions/0002-recoverable-portable-ledger.md) |
+| Locator validity, semantic support, execution reproduction, methodological assessment | [ADR-0001](../../docs/decisions/0001-scoped-versioned-checks.md) |
+| Each check binds revisions and records `pass`/`fail`/`inconclusive`/`not_run`; no global scientific `verified` | ADR-0001 |
+| Changed dependencies require reassessment; withdrawn support does not imply falsity | ADR-0001 |
+| Conflicts preserve alternatives; corrections append rather than rewrite event history | ADR-0002 |
+| Portable bibliographic JSON/JSONL records/history; derived indexed SQLite; YAML configuration only | [ADR-0005](../../docs/decisions/0005-canonical-bibliographic-ingestion.md) |
+| One normalize–resolve path for BibTeX/RIS/CSL-JSON/API/extracted references before canonical admission | ADR-0005 |
+| Stable internal Source IDs; external IDs and import-scoped citekeys are aliases | ADR-0005 |
 
-## What M1 must not do
+M1 must demonstrate recoverable operations across interrupted writes, manual edits, duplicate/missing events, missing entities and conflicting revisions. Reconcile durable files/events before rebuilding the index; never hide an incomplete operation behind an accepted index entry. This is a required future protocol, not an implemented crash-safety guarantee.
 
-- Not require a heavy dependency on its import path: no model, no network client, no LLM SDK (§23.3, rule R2 and the predecessor's failure mode).
-- Not resolve drift automatically. It reports and surfaces one human decision.
-- Not treat a missing verification activity as a passing check. Absence is `unverified`, and that is the honest default.
+## Bibliographic identity and graph
+
+M1 must fix minimum identity, idempotence and revision-binding contracts; M2 exercises imports/resolution and indexed graph queries without reparsing papers/prose. Same paper/different keys resolves to one canonical Source; same key/different papers remains separate. Repeated imports add no canonical Sources, authorships or CitationEdges while retaining original mentions and field provenance. Exact identifiers require compatible metadata; conflicting identifiers and fuzzy/unresolved matches stay pending, not speculative canonical duplicates.
+
+Keep original reference mentions, directed CitationEdges, claim-level EvidenceLinks (`supports`/`refutes`/`mentions`) and collection membership distinct. A citation does not establish support. Distinguish work, version, hashed asset, preprint/publication and corrections. ORCID/aliases assist author resolution, but name equality does not merge people. Original keyword labels differ from concepts; equivalence must be explicit, never implicit synonym expansion.
+
+Merge/split must be reversible with prior revisions and field-level origins retained. Do not silently retarget locators/EvidenceLinks or transfer checks after correction. Persistent deduplication is library-local; federation is a view over independent, library-qualified IDs, not a cross-library write grant. Provider provenance and incomplete Crossref/OpenAlex coverage remain visible; zero returned references does not mean no citations. See ADR-0005 for prospective acceptance counts and rejection-without-canonical-mutation examples, none executed here.
+
+[ADR-0004](../../docs/decisions/0004-local-first-scientific-extraction.md) governs extraction artifacts: preserve raw assets/hash/version, native table cells versus estimated chart points/calibration/uncertainty, and raw versus normalized LaTeX. Markdown conversion cannot become table or locator authority. The ledger stores provenance and bound results; it does not require an OCR/model/converter stack.
+
+## Boundaries
+
+- Keep the import path lightweight: no model, network client or LLM SDK requirement.
+- Report drift/conflicts; require explicit reconciliation, not last-writer-wins.
+- Preserve historical checks but never transfer a pass silently to a changed revision.
+- Retain counterevidence and uncertainty. Unavailable or unattempted checks do not pass.
+- Distinguish execution reproduction from methodological assessment; missing environment evidence prevents a reproduction assurance.
+- Promote temporary work explicitly; durable records must remain interpretable without Pi sessions.
+
+Detailed rationale is in [ARCHITECTURE.md](../../ARCHITECTURE.md); default persistence mechanics remain subject to M1 evidence.

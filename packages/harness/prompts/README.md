@@ -1,14 +1,17 @@
 # Prompts
 
-Prompt templates for the harness. Populated in **M2**.
+Planned harness prompt templates begin at **M2 bibliography**, after M0a/M0b and M1. **No prompt enforcement or scientific capability is implemented here.**
 
-The first prompt to land here is the **epistemic contract** — the equivalent of Feynman's `SYSTEM.md`, which is the clearest existing statement of what it means to turn a general agent into a research agent. It is rewritten rather than copied, and its rules are what the ledger enforces structurally instead of by request:
+The epistemic contract draws on evidence-first research reporting, but prompts cannot guarantee scientific correctness. Future ledger validation and review must have explicit scope:
 
-| Rule | Enforced by |
-|---|---|
-| Evidence before fluency | `EvidenceLink` requires a locator (§12.2) |
-| Say `verified` only when you checked | Status is derived from an activity, never asserted (§24.4) |
-| Record failures instead of stopping | `outcome: blocked` is first-class (§11.4) |
-| Never fabricate a source | The mechanical gate rejects a locator that does not resolve (§24.4) |
+| Rule | Intended record or check | Limitation |
+|---|---|---|
+| Evidence before fluency | Versioned `EvidenceLink` and locator validity result | A resolving locator does not establish semantic support |
+| State exactly what was checked | Separate locator validity, semantic support, execution reproduction and methodological assessment | No global scientific `verified` |
+| Record failures and uncertainty | `pass`, `fail`, `inconclusive`, `not_run` with reasons and revision binding | Missing work is not a pass |
+| Retain counterevidence | Support/refutation relations and unresolved disagreements | Withdrawing support does not prove falsity |
+| Distinguish proposals from execution | Actual executed code, inputs/outputs, dependencies/environment and review profile | Reproduction does not establish methodological validity |
 
-See `ARCHITECTURE.md` §4.1 for what Feynman's contract does well and §4.4 for what it leaves unsolved.
+Record reviewer exposure and limitations; agent agreement does not guarantee independence. Changed dependencies require reassessment. Temporary results need explicit durable promotion, decoupled from Pi sessions. Declare file/network/secret/resource permissions before execution.
+
+See [ADR-0001](../../../docs/decisions/0001-scoped-versioned-checks.md) and the [M0 protocol](../../../odd/tasks/srh-m0-spike.md). Existing skeleton types/schemas need later alignment; these prompt plans are not proof of enforcement.
