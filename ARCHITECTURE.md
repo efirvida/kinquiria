@@ -14,6 +14,8 @@
 >
 > **Revisión 7 (preimplementación).** Contrato de garantías en §12; recuperación de persistencia en §11.3; permisos y ejecución en §15; comparación documental con Claude Science en §5.8; roadmap por riesgo en §21. Ninguna de estas propuestas tiene validación experimental en este proyecto.
 >
+> **Revisión 9 (locators estructurales).** [ADR-0006](docs/decisions/0006-structural-locators.md) rescata la observación preliminar del spike revertido: el locator es una dirección estructural con selectores W3C y la cita es evidencia asimétrica, nunca gate. Cambia §12.2 y §24.4.
+>
 > **Revisión 8 (extracción e identidad bibliográfica).** §10.7 define conversión opcional, escalera local-first y contratos de tablas/gráficos/LaTeX; §22.2 define registros estructurados e ingesta canónica común. §21 incorpora cortes acotados sin alterar los 12 casos pendientes de M0. Herramientas y matrices de aceptación siguen siendo prospectivas.
 >
 > ---
@@ -973,7 +975,7 @@ p.4 §3.2 Fig.2b                   Artifact (Figura) ──▶ Manuscript §4.2
 |---|---|
 | **Identidad** | `content_hash` (sha256) para Assets; ID interno estable para Sources, separado de identificadores externos, versiones y citekeys (§22.2.1) |
 | **Admisión trazable** | El wrapper propone derivaciones; solo transacciones consistentes admiten revisiones. Archivos externos/manuales se importan con procedencia explícita |
-| **Locator obligatorio** | Un `EvidenceLink` sin `locator` es inválido por construcción. `locator` = `{asset, page?, section?, figure?, table?, span?}` |
+| **Locator obligatorio** | Un `EvidenceLink` sin `locator` es inválido por construcción. `locator` = `{asset, selectors[]}` con selectores W3C Web Annotation: `FragmentSelector` RFC 3778 (página/región, la dirección estructural), `TextQuoteSelector` (payload tolerante) y `TextPositionSelector` solo ligado a una representación de texto versionada ([ADR-0006](docs/decisions/0006-structural-locators.md)) |
 | **Checks versionados** | Cada check refiere sujeto/revisión, dimensión, método y resultado. Identidad distinta del autor no determina validez |
 | **Inmutabilidad y corrección** | `retract` / `supersede` como eventos nuevos. Invalidación de dependencias exige reevaluación, no declara falsos todos los descendientes |
 | **Comparación mecánica acotada** | Re-ejecutar y comparar con criterio predeclarado para execution reproduction; dominio y método siguen requiriendo evaluación (**P6**) |
@@ -2018,7 +2020,7 @@ El reparto correcto no es "quién escribe", sino **dónde está el costo del err
 
 **Contrato:** un EvidenceLink requiere locator a una versión exacta; los claims propuestos, hipótesis sin evidencia y contraevidencia no se pierden por no pasar un checker. Conservarlos no los certifica. Una publicación exige los checks requeridos por su política de uso, no un gate universal que confunda bibliografía con toda investigación.
 
-1. **locator validity:** comprobar span, página y bytes contra Asset versionado. OCR/layout ambiguos pueden producir `inconclusive`; no se presupone coste cero ni disponibilidad de parser. Si no se ejecutó, `not_run`.
+1. **locator validity:** la dirección estructural (página/región) debe resolver contra el Asset versionado; si no, `fail`. La cita es evidencia asimétrica, nunca gate: hallada en la región ⇒ `pass`; hallada con confianza en otro lugar ⇒ `fail` (locator mal ubicado); no hallada en ninguna parte ⇒ `inconclusive` con extractor y versión, porque la ceguera del extractor no prueba ausencia. Si no se ejecutó, `not_run`. Base preliminar: el spike revertido rechazó 3 de 4 claims reales con un gate de cita literal sobre `pdftotext` ([ADR-0006](docs/decisions/0006-structural-locators.md)).
 2. **semantic support:** evaluar por separado si el pasaje implica la aserción y bajo qué alcance, o la refuta/solo menciona. Encontrar el mismo número no prueba causalidad ni interpretación.
 3. **execution reproduction y methodological assessment:** son dimensiones distintas cuando aplican. Un test de locator no las hereda ni reemplaza. Un `fail` se conserva con razón; no se borra el claim ni su desafío.
 

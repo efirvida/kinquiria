@@ -1,0 +1,28 @@
+# M0 dogfood — rescue the spike evidence, align the skeleton, run a feasible M0
+Objective: act on the architecture review's next step (points 1, 3 and 8) without expanding scope.
+Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only, no push/PR. Mirror: Engram `odd/m0-dogfood/tasks`.
+
+## Specs
+
+- **S1 — Rescue the spike evidence.** Review point 1: "Recuperen la única evidencia empírica que tienen ... el locator es una **dirección estructural** (página, bloque, bbox) y la cita textual es un payload tolerante, no un gate." Record the reverted spike (`c4403c6`, reverted by `e0eb0cd`) as a preliminary, non-reproducible observation (its script was deleted), not as a validated result.
+- **S2 — Locator as W3C Web Annotation selectors.** Review point 2: "No inventen el Locator: usen W3C Web Annotation ... `TextQuoteSelector` (con prefix/suffix, anclaje difuso), `TextPositionSelector`, `FragmentSelector` (página/región del PDF)."
+- **S3 — Align the skeleton.** User decision: "Alinearlo (Recommended)" — "Saco `verified`, el gate del oráculo y oracleCoverage; agrego Check/Assessment con 4 dimensiones × 4 outcomes y un Locator con selectores W3C; lo cubro con tests (RED→GREEN)." Review point 4: "Falta la entidad central: `Check`/`Assessment` ... `Claim.stance` y `EvidenceLink.relation` duplican semántica."
+- **S4 — Feasible M0.** Review point 8: "Propongo un **M0 de dogfooding**: 1. Elijan un paper que realmente necesiten auditar. 2. Escriban a mano un ledger en JSON con los selectores W3C y checks según ADR-0001. 3. Usen GROBID o Docling para el layout. 4. Incluyan unos 6 casos adversariales: locator falso, cita que no implica el claim, método inválido pero reproducible, versión cambiada, soporte y refutación simultáneos, y un resultado nulo. 5. Midan el tiempo y anoten qué dolió." Paper decision: "Ko, Lee & Bathe 2017 (el del spike)". Human reference judgments are frozen by the user before any system check output.
+- **S5 — Extraction with coordinates.** User decision: "GROBID vía podman (Recommended)" — "Imagen de contenedor (unos GB), servicio local; TEI con coordenadas por oración. No toca tu Python." Retain the executed script, image digest, inputs and outputs; the evidence must not be a deleted throwaway.
+- **S6 — Delivery.** User decision: "Commit base + work-unit (Recommended)" — "Primero un commit con el trabajo de docs pendiente tal cual; después un commit por cada tarea mía. Sin push ni PR."
+
+## Tasks
+
+- **T0** | S6 | inline | done | commit `24e6052` (baseline of pending docs, as-is)
+- **T1** | S1–S2 | inline | pending | ADR-0006 locator semantics + ARCHITECTURE §12.2/§24.4
+- **T2** | S2–S3 | inline, test-first | pending | align `packages/core` and `packages/ledger` with ADR-0001/0006
+- **T3** | S4 | inline | pending | rewrite M0 protocol as M0-lite dogfood; align ADR-0003 and README roadmap
+- **T4** | S4–S5 | inline | pending | GROBID extraction harness and run on the paper (needs PDF path)
+- **T5** | S4 | inline | pending | draft case materials and the human reference template
+- **T6** | S4 | inline | pending | run locator/structural checks after the user freezes references
+
+## Log
+
+- **L1 — Request:** "puedes hacer eso por mi?" — referring to: "**Mi recomendación para el próximo paso:** los puntos 1, 3 y 8. Rescaten el aprendizaje del spike, alineen o borren el esqueleto y hagan el M0 de dogfooding con un paper real."
+- **L2 — Decisions (questionnaire):** paper "Ko, Lee & Bathe 2017 (el del spike)"; skeleton "Alinearlo (Recommended)"; installs "GROBID vía podman (Recommended)"; commits "Commit base + work-unit (Recommended)".
+- **L3 — Baseline:** pending docs (16 files, +1266/−650, incl. ADR-0001..0005 and two trackers) committed as `24e6052`; `.codegraph/` left untracked. GROBID image `docker.io/grobid/grobid:0.9.1-crf` pull started in background.
