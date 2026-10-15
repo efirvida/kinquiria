@@ -18,5 +18,19 @@
     "name": "naive verbatim gate, as in the reverted spike",
     "rule": "pass only if the exact quote string appears in pdftotext default output of the locator's page(s), whitespace collapsed; otherwise fail",
     "purpose": "measures false rejections of the gate ADR-0006 replaced; not a check of record"
-  }
+  },
+  "amendments": [
+    {
+      "version": "2",
+      "date": "2026-10-15, before any check output",
+      "reason": "While writing references, the author noticed that v1 compares a quote with whole sentence windows, so a quote that is part of a longer GROBID sentence (E-005: GROBID merged two sentences into one of 52 words) can never reach the threshold.",
+      "quoteSearch": {
+        "unit": "windows of the concatenated GROBID sentence token stream whose length is the quote length, minus 20% to plus 20%",
+        "similarity": "difflib SequenceMatcher ratio, autojunk off",
+        "threshold": 0.85,
+        "inRegion": "at least one line box of a sentence that contributes tokens to the best window lies at least 50% inside a FragmentSelector rectangle of the same page"
+      },
+      "record": "v2 is the procedure of record; v1 also runs, unchanged, and both results are reported"
+    }
+  ]
 }
