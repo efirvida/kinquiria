@@ -4,7 +4,7 @@ The planned portable research ledger: readable entities, retained revisions, app
 
 ## Status
 
-**Skeleton types only; no runtime implementation and no proven scientific semantics.** Existing types/schemas are not yet aligned normative implementation of the revised design. Later work must revise them explicitly rather than treat the current public surface as a stable guarantee.
+**Skeleton types only; no runtime implementation and no proven scientific semantics.** The types follow ADR-0001 and ADR-0006: checks are first-class records per dimension and revision, there is no derived `verified` status, and locators are W3C selectors. The public surface is not yet a stable guarantee.
 
 M0a guarantee contract and M0b falsification + full-cost utility precede **M1 identity/idempotence + durable integrity**. All scientific M0 observations remain pending. See the [M0 protocol](../../odd/tasks/srh-m0-spike.md).
 
@@ -16,6 +16,7 @@ M0a guarantee contract and M0b falsification + full-cost utility precede **M1 id
 | Locator validity, semantic support, execution reproduction, methodological assessment | [ADR-0001](../../docs/decisions/0001-scoped-versioned-checks.md) |
 | Each check binds revisions and records `pass`/`fail`/`inconclusive`/`not_run`; no global scientific `verified` | ADR-0001 |
 | Changed dependencies require reassessment; withdrawn support does not imply falsity | ADR-0001 |
+| Locator = structural address (W3C selectors); the quote is asymmetric evidence, never an admission gate | [ADR-0006](../../docs/decisions/0006-structural-locators.md) |
 | Conflicts preserve alternatives; corrections append rather than rewrite event history | ADR-0002 |
 | Portable bibliographic JSON/JSONL records/history; derived indexed SQLite; YAML configuration only | [ADR-0005](../../docs/decisions/0005-canonical-bibliographic-ingestion.md) |
 | One normalize–resolve path for BibTeX/RIS/CSL-JSON/API/extracted references before canonical admission | ADR-0005 |

@@ -63,7 +63,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["digest"],
-      "description": "Mandatory for computational activities. A Run without an env digest is unreproducible by construction.",
+      "description": "Identity of a captured environment for computational activities. It does not prove a complete capture or an attempted reproduction (ADR-0001).",
       "properties": {
         "digest": { "type": "string", "minLength": 1 }
       }
@@ -80,6 +80,7 @@
         "asset",
         "claim",
         "evidence-link",
+        "check",
         "run",
         "artifact",
         "decision",

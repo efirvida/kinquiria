@@ -14,8 +14,8 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 ## Tasks
 
 - **T0** | S6 | inline | done | commit `24e6052` (baseline of pending docs, as-is)
-- **T1** | S1–S2 | inline | pending | ADR-0006 locator semantics + ARCHITECTURE §12.2/§24.4
-- **T2** | S2–S3 | inline, test-first | pending | align `packages/core` and `packages/ledger` with ADR-0001/0006
+- **T1** | S1–S2 | inline | done | commit `bcb6964` (amended to include the ADR index row) — ADR-0006 (Proposed) + ARCHITECTURE §12.2/§24.4 + ADR index; `git diff --check` exit 0
+- **T2** | S2–S3 | inline, test-first | done | align `packages/core` and `packages/ledger` with ADR-0001/0006; commit recorded in L5
 - **T3** | S4 | inline | pending | rewrite M0 protocol as M0-lite dogfood; align ADR-0003 and README roadmap
 - **T4** | S4–S5 | inline | pending | GROBID extraction harness and run on the paper (needs PDF path)
 - **T5** | S4 | inline | pending | draft case materials and the human reference template
@@ -26,3 +26,6 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **L1 — Request:** "puedes hacer eso por mi?" — referring to: "**Mi recomendación para el próximo paso:** los puntos 1, 3 y 8. Rescaten el aprendizaje del spike, alineen o borren el esqueleto y hagan el M0 de dogfooding con un paper real."
 - **L2 — Decisions (questionnaire):** paper "Ko, Lee & Bathe 2017 (el del spike)"; skeleton "Alinearlo (Recommended)"; installs "GROBID vía podman (Recommended)"; commits "Commit base + work-unit (Recommended)".
 - **L3 — Baseline:** pending docs (16 files, +1266/−650, incl. ADR-0001..0005 and two trackers) committed as `24e6052`; `.codegraph/` left untracked. GROBID image `docker.io/grobid/grobid:0.9.1-crf` pull started in background.
+- **L4 — GROBID image:** `docker.io/grobid/grobid:0.9.1-crf`, digest `sha256:eb306e6d494f6f7e89b35bbaf3b4925afd58c6a5638c775f2a1c35bfd3c5db0d`, 1,194,980,944 bytes; pull exit 0.
+- **L5 — T2 evidence:** RED: `pnpm test` in `packages/core` failed to compile because `locator.js`/`checks.js` did not exist. GREEN: 37/37 pass. The schema-sync guard was added with the change; mutation check (removing `check` from capability.schema.json) made it fail 1/37, restored to 37/37. Root `pnpm typecheck`, `pnpm test`, `biome ci` exit 0. Removed `CLAIM_STANCE`, `DERIVED_STATUS`, `deriveStatus`, `OracleCoverage`; added `check` entity, `CheckRecord`/`validateCheck`, W3C `Locator`/`validateLocator`, `decideLocatorValidity` (ADR-0006 table). Unreleased 0.0.0 contracts with no consumers.
+

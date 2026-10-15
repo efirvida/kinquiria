@@ -1,61 +1,43 @@
 /**
  * `@gentle-science/ledger` — the epistemic substrate.
  *
- * STATUS: contracts only. Not implemented. Milestone **M1** delivers this, and
- * its exit criterion is binary: *you rebuild the index from files and detect a
- * deliberately corrupted file* (ARCHITECTURE.md §21).
+ * STATUS: contracts only. Not implemented. M1 delivers this, after the M0-lite
+ * dogfood decides go/revise/no-go (odd/tasks/srh-m0-spike.md).
  *
- * This module currently declares the public surface as types, so that M1 has a
- * contract to satisfy and so that the capability packages can be written against
- * a stable interface. It has no implementation on purpose: the API shape is a
- * design artifact, and shipping a plausible-looking stub would be worse than
- * shipping nothing.
+ * This module declares the public surface as types, so that M1 has a contract
+ * to satisfy. It has no implementation on purpose: shipping a plausible-looking
+ * stub would be worse than shipping nothing.
  *
- * Invariants this implementation must hold (ARCHITECTURE.md):
- *  - The Markdown files are authoritative for entity CONTENT; the event log is
- *    authoritative for DERIVATIONS; the index is derived and rebuildable (§11.3).
- *  - Verification status is DERIVED from derivation activities, never asserted.
- *    `verified` requires a verification activity whose agent differs from the
- *    author, plus a mechanical oracle result (§12.3, P3).
- *  - The mechanical oracle gates; the model review only informs (§7.4).
+ * Invariants this implementation must hold:
+ *  - Readable files, append-only events and a derived, rebuildable index
+ *    (ADR-0002). The index is never an authority.
+ *  - There is no global scientific `verified`. Checks are first-class records,
+ *    one per dimension and subject revision, with `pass`/`fail`/`inconclusive`/
+ *    `not_run` (ADR-0001). Nothing combines them into a single status.
+ *  - A locator is a structural address; the quote is asymmetric evidence, never
+ *    an admission gate (ADR-0006).
+ *  - A changed input makes dependent checks inapplicable to the new revision; it
+ *    neither deletes the historical result nor makes the claim false.
  *  - Events are immutable: a correction is a new event, never an edit.
  *  - Last-writer-wins is forbidden. A conflict preserves both sides and surfaces
- *    exactly one human decision (§20.1, OQ1).
+ *    exactly one human decision.
  */
 
-import type { ClaimStance, EntityKind, EntityRef, Locator, Outcome } from "@gentle-science/core";
+import type {
+  CheckDimension,
+  CheckOutcome,
+  CheckRecord,
+  EntityKind,
+  EntityRef,
+  EvidenceRelation,
+  Locator,
+  Outcome,
+} from "@gentle-science/core";
 
-/**
- * Verification status, DERIVED.
- *
- * There is deliberately no setter for this. The only way a claim becomes
- * `verified` is by an activity that says so, and the derivation of that status
- * is a pure function of the event log (§24.4).
- */
-export const DERIVED_STATUS = {
-  /** Created, no evidence link yet. */
-  proposed: "proposed",
-  /** At least one supporting evidence link with a validated locator. */
-  supported: "supported",
-  /** An independent verification activity exists, with a mechanical oracle result. */
-  verified: "verified",
-  /** Verification and refutation both exist. Surfaced, never averaged away. */
-  contested: "contested",
-  /** An input changed, or a source was retracted. Requires re-checking. */
-  stale: "stale",
-  /** Explicitly withdrawn. Kept, never deleted. */
-  retracted: "retracted",
-  /** No verification activity: the honest default. */
-  unverified: "unverified",
-} as const;
-
-export type DerivedStatus = (typeof DERIVED_STATUS)[keyof typeof DERIVED_STATUS];
-
-/** A claim as the ledger stores it. Status is absent by construction: it is derived. */
+/** A claim as the ledger stores it. Support and refutation live on its evidence links. */
 export interface ClaimRecord {
   readonly id: string;
   readonly text: string;
-  readonly stance: ClaimStance;
   readonly questionIds: readonly string[];
   /** Present when the claim declares how it could be falsified. */
   readonly falsifiableBy?: readonly string[];
@@ -65,7 +47,7 @@ export interface ClaimRecord {
 export interface EvidenceLinkRecord {
   readonly id: string;
   readonly claimId: string;
-  readonly relation: "supports" | "refutes" | "mentions";
+  readonly relation: EvidenceRelation;
   readonly target: EntityRef;
   readonly locator: Locator;
 }
@@ -90,18 +72,22 @@ export interface LineageNode {
   readonly used: readonly EntityRef[];
 }
 
-/** What `impact` returns: everything that would need re-checking if a source were retracted. */
+/** What `impact` returns: everything whose checks need reassessment if a source changes or is withdrawn. Not a falsity verdict. */
 export interface ImpactResult {
   readonly affectedClaims: readonly string[];
   readonly affectedArtifacts: readonly string[];
   readonly affectedQuestions: readonly string[];
 }
 
-/** The share of a question's claims that rest on a mechanically-verifiable Run (§7.4). */
-export interface OracleCoverage {
+/**
+ * Check coverage for a question on one dimension (§7.4): how many applicable
+ * subjects have each outcome. A denominator, not a probability of truth.
+ */
+export interface CheckCoverage {
   readonly questionId: string;
-  readonly withOracle: number;
-  readonly withoutOracle: number;
+  readonly dimension: CheckDimension;
+  /** Subjects whose current revision has no applicable check count as `not_run`. */
+  readonly counts: Readonly<Record<CheckOutcome, number>>;
 }
 
 export interface Ledger {
@@ -109,8 +95,11 @@ export interface Ledger {
   append(
     event: unknown,
   ): Promise<{ readonly accepted: boolean; readonly problems: readonly string[] }>;
-  /** Derive the status of a claim from the event log. Pure: no side effects, no caching. */
-  deriveStatus(claimId: string): Promise<DerivedStatus>;
+  /**
+   * Checks recorded on a subject. With `revision`, only those applicable to that
+   * exact revision; without it, the full history, stale results included.
+   */
+  checks(subject: EntityRef, revision?: string): Promise<readonly CheckRecord[]>;
   /** Rebuild the index from files and the event log. Idempotent by contract. */
   reindex(): Promise<{ readonly entities: number; readonly events: number }>;
   /** Detect drift without resolving it. */
@@ -119,8 +108,8 @@ export interface Ledger {
   lineage(claimId: string): Promise<readonly LineageNode[]>;
   /** What falls if this source is retracted. */
   impact(sourceId: string): Promise<ImpactResult>;
-  /** The integrity metric: how much of this question rests on mechanical verification. */
-  oracleCoverage(questionId: string): Promise<OracleCoverage>;
+  /** Outcome counts for one dimension across a question's claims and links. */
+  checkCoverage(questionId: string, dimension: CheckDimension): Promise<CheckCoverage>;
   /** Reusable entity kinds this ledger stores, for capability compatibility checks. */
   readonly entityKinds: readonly EntityKind[];
   /** Outcomes the ledger recognises, exposed so capability adapters can assert agreement. */

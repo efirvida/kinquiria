@@ -35,7 +35,7 @@
     "emitsDerivation": { "enum": ["required", "optional", "none"] },
     "determinism": {
       "enum": ["deterministic", "stochastic"],
-      "description": "Decides whether a result may serve as a verification oracle (principle P6)."
+      "description": "Declares variability. It does not by itself make a result a check (principle P6, ADR-0001)."
     },
     "network": { "enum": ["none", "optional", "required"] },
     "auth": { "type": "array", "items": { "type": "string" } },
@@ -88,6 +88,7 @@
           "asset",
           "claim",
           "evidence-link",
+          "check",
           "run",
           "artifact",
           "decision",

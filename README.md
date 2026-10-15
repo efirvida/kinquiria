@@ -8,7 +8,7 @@
 
 ## Status
 
-**Design proposal; scientific capabilities are not implemented and their semantics are not proven.** The repository contains planning documents and skeleton types/schemas, not an operational research system. Existing skeleton contracts are **not yet aligned normative implementation** of the revised design; later implementation work must revise them explicitly.
+**Design proposal; scientific capabilities are not implemented and their semantics are not proven.** The repository contains planning documents and skeleton types/schemas, not an operational research system. The skeleton contracts follow [ADR-0001](docs/decisions/0001-scoped-versioned-checks.md) (scoped checks, no global `verified`) and [ADR-0006](docs/decisions/0006-structural-locators.md) (structural locators). They are types and validators, not an implementation.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) provides the detailed design. The [decision records](docs/decisions/README.md) distinguish accepted design intent from reversible defaults and untested hypotheses. No scientific M0 experiment has run, and no experimental validation or measured advantage is claimed.
 

@@ -49,7 +49,7 @@ Four dimensions impose reporting and interpretation costs. Domain expertise may 
 
 ### Neutral
 
-Accepted intent does not settle the serialization or UI. Existing skeleton types/schemas are not yet aligned normative implementation; later work must change them explicitly. The usefulness of this contract and reviewer separation remains a hypothesis tested by M0, not a demonstrated property.
+Accepted intent does not settle the serialization or UI. The skeleton in `packages/core` (`checks.ts`) and `packages/ledger` now follows this record: four dimensions, four outcomes, checks as first-class records and no derived global status. The usefulness of this contract and reviewer separation remains a hypothesis tested by M0, not a demonstrated property.
 
 ## Compliance
 

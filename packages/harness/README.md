@@ -4,7 +4,7 @@ The planned first-host Pi integration: orchestrator contract, review postures, r
 
 ## Status and sequence
 
-**Integration surface reserved; no runtime implementation or proven scientific semantics.** Existing skeleton contracts are not yet aligned normative implementation of the revised design.
+**Integration surface reserved; no runtime implementation or proven scientific semantics.** The core contracts it will use follow ADR-0001 (scoped checks) and ADR-0006 (structural locators).
 
 The shared roadmap is **M0a guarantee contract; M0b falsification + full-cost utility; M1 identity/idempotence + durable integrity; M2 imports/resolution/graph queries, native tables and bounded formula extraction; M3 one calibrated chart-to-table/local-analysis chain; M4 handoff/reuse; M5 demand-driven extensions + remote compute; M6 traceable writing**. All scientific M0 observations and future work remain pending.
 
