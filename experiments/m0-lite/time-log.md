@@ -18,3 +18,4 @@ Minutes per activity. Researcher time and agent time are kept apart: the gate is
 |---|---|---|
 | GROBID image pull (one-time setup) | 549 | 1.19 GB, `0.9.1-crf` |
 | Extraction run (`scripts/extract.py`) | 146 | GROBID 39.5 s of it; the rest is container start and pdftotext |
+| Case drafting and locator authoring | not measured | Several iterations: poppler's XHTML is not well-formed XML; a gap-tolerant matcher started quotes at a stray earlier "the"; a transcription difference (`M0` vs `M 0`) cut matches short; a cross-column quote produced one rectangle over both columns |

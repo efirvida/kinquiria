@@ -17,9 +17,9 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **T1** | S1–S2 | inline | done | commit `bcb6964` (amended to include the ADR index row) — ADR-0006 (Proposed) + ARCHITECTURE §12.2/§24.4 + ADR index; `git diff --check` exit 0
 - **T2** | S2–S3 | inline, test-first | done | align `packages/core` and `packages/ledger` with ADR-0001/0006; commit `3709039`
 - **T3** | S4 | inline | done | M0-lite protocol (9 cases), ADR-0003 amendment, README/architecture/package roadmap lines, `experiments/m0-lite/` layout + gitignored `private/`; commit `54635cd`
-- **T4** | S4–S5 | inline | done | extraction on Jeon et al. 2015; run records in `experiments/m0-lite/extraction/`; commit in L9
-- **T5** | S4 | inline | pending | draft case materials and the human reference template
-- **T6** | S4 | inline | pending | run locator/structural checks after the user freezes references
+- **T4** | S4–S5 | inline | done | extraction on Jeon et al. 2015; run records in `experiments/m0-lite/extraction/`; commit `8fb21e2`
+- **T5** | S4 | inline | done | 9 cases / 11 links drafted, locators authored with poppler (independent of GROBID), procedure frozen, blank `references.json`; commit "feat(m0): draft the nine dogfood cases…" (a commit cannot record its own hash)
+- **T6** | S4 | inline | blocked | waiting for the researcher to fill and commit `experiments/m0-lite/references.json` (24 judgments + time budget)
 
 ## Log
 
@@ -32,3 +32,5 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **L7 — T4 blocked:** extraction script ready (uncommitted until the run). Needs the researcher to provide the PDF path of Ko, Lee & Bathe (2017).
 - **L8 — Paper substitution:** user: "en la carpeta _tmp_ estoy copiando varios articulos que pueden servir de prueba". Ko, Lee & Bathe 2017 not among the 18 PDFs; user chose "Usar Jeon, Lee, Lee & Bathe 2015 (MITC3+ no lineal) — recomendado". Copied to gitignored `private/paper.pdf`, sha256:8006f7eb…082a, 2,312,312 bytes, 14 pages. Protocol amendment 1 recorded before any check output. `_tmp_/` added to `.gitignore`.
 - **L9 — T4 evidence:** `scripts/extract.py` exit 0, wall 146 s (GROBID 39.5 s). TEI sha256:4c5937d9…558b: 239 sentences (all with coordinates), 91 paragraphs, 20 figures/tables, 37 formulas, 34 heads. pdftotext 26.01.0 default/layout/raw outputs hashed. Full texts stay in gitignored `private/`. Known wart: the run record stores GROBID's version as the raw JSON string returned by `/api/version`.
+- **L10 — T5 evidence:** `scripts/author_locators.py` builds W3C locators from poppler word boxes; all 10 PDF locators pass `validateLocator` from `packages/core`. Expressiveness gap 1: X3's link to a run output cannot be a `Locator` (PDF FragmentSelector required). Asset v2 for X4: metadata rewritten with exiftool, sha256:83364fd5…8310. X3 original run: w_tip = 37.699112 (πL). Procedure `locator-validity.adr-0006` v1 frozen (threshold 0.85, 1–4 sentence windows, ≥50% overlap) together with a naive verbatim-gate baseline. Contiguity measurement refutes the spike's "all modes" claim on this paper (protocol amendment 2). `render_cases.py` reproduces `references.json` and `cases/README.md` byte for byte.
+- **L11 — Copyright fix:** the first T5 commit stored every sentence text in `results/pdftotext-contiguity.json`; amended before any push to keep counts only (same figures: 136/189 intact in default mode). Full text stays in `private/`.
