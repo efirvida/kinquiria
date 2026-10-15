@@ -33,7 +33,7 @@
 >
 > Todo lo demás (§2–§6, §8–§10, §12–§19) es justificación y evidencia: se consulta por sección cuando hace falta, no se lee de corrido.
 >
-> **Estado de implementación científica: no iniciada.** Esta revisión es documental. Antes de fijar tipos o schemas: M0a contrato de garantías y M0b falsación + utilidad a coste completo (§21). Los registros deben sobrevivir sin Pi y sin sus sesiones.
+> **Estado de implementación científica: no iniciada.** Esta revisión es documental. M0a está fijado en ADR-0001/ADR-0006 y en los tipos de `packages/core`; M0b es un dogfood sobre un paper real (§21). Los registros deben sobrevivir sin Pi y sin sus sesiones.
 
 > Convención de lectura: el texto va en español; **identificadores, nombres de entidad, claves de configuración, rutas y esquemas van en inglés**, porque son el vocabulario con el que después se escribe el código. Cuando afirmo algo sobre un proyecto, va con evidencia `ruta:línea` o con fuente externa. Las referencias locales describen el relevamiento histórico indicado arriba, no una reinspección en esta revisión. Los contratos y ejemplos son propuestas, no schemas implementados. **[compromiso]** indica una frontera de integridad exigida; **[default reversible]**, una elección inicial con trigger; **[hipótesis]**, algo que requiere evidencia antes de escalar (§20.1). Las decisiones anteriores se leen bajo esa distinción.
 
@@ -279,7 +279,7 @@ Los principios se ordenan por poder de decisión: cuando dos alternativas empata
 | **P6** | **Checks mecánicos bajo límites explícitos.** Usarlos para las propiedades que sí comprueban | Comparador, supuestos, dominio, precisión, semillas y tolerancias quedan registrados; repetir no valida el método |
 | **P7** | **Todo registro durable tiene identidad, versión y procedencia** | Los EvidenceLinks requieren además locator; un claim propuesto sin evidencia puede conservarse sin fingir soporte |
 | **P8** | **El contexto es un presupuesto, no un contenedor.** Lazy loading, retornos acotados, handoff por archivo | Igual que gentle: nada entra al contexto sin justificar su coste (§10.4) |
-| **P9** | **Separar revisión y registrar exposición, sin prometer independencia estadística** | Contextos y familias distintas pueden compartir datos, sesgos y errores. Comparar revisión ciega/expuesta en M0b |
+| **P9** | **Separar revisión y registrar exposición, sin prometer independencia estadística** | Contextos y familias distintas pueden compartir datos, sesgos y errores. Comparar revisión ciega/expuesta en el estudio comparativo posterior a M1 |
 | **P10** | **El humano decide en el nivel epistémico, no en el nivel de proceso** | El humano no aprueba "pasos"; aprueba/desafía **claims, decisiones y promociones** |
 | **P11** | **Cada componente es un paquete independiente: nada se forkea, se vendorea ni se parchea** | Es lo que permite actualizar `gentle-ai`, `gentle-pi`, Pi o una capability **sin tocar código ajeno**, cada uno a su ritmo. El precio se paga en **contrato negociado y versionado** (§23): lo que no se paga en contrato se paga en acoplamiento oculto |
 
@@ -1366,7 +1366,7 @@ Dos decisiones de provisión auditables, no garantías estadísticas:
 1. **Contexto separado**: registrar qué vio el reviewer; otra sesión puede contener la misma conclusión y anclar el juicio.
 2. **Diversidad de modelo**: otra familia puede compartir entrenamiento, datos o fallos. No demuestra independencia.
 
-Si no hay alternativa, registrar `same_model_family` como limitación, no inventar revisión independiente. Los outcomes siguen siendo por dimensión y versión (§12.3). M0b comparará revisión ciega/expuesta y error compartido; ni esa muestra permitirá afirmar independencia general.
+Si no hay alternativa, registrar `same_model_family` como limitación, no inventar revisión independiente. Los outcomes siguen siendo por dimensión y versión (§12.3). El estudio comparativo posterior a M1 contrastará revisión ciega/expuesta y error compartido; ni esa muestra permitirá afirmar independencia general.
 
 ### 17.5 Budget governor
 
@@ -1620,7 +1620,7 @@ No hay cierre empírico de decisiones. Los compromisos de integridad delimitan q
 
 **OQ12 — Compromiso:** locator validity y semantic support separados, sin bloquear la conservación de propuestas (§24.4). **Trigger:** M0b, no-entailment o coste de checking.
 
-**Hipótesis transversal:** separación de reviewers y ledger aportan utilidad neta. M0b debe buscar error correlacionado y medir coste completo. Un resultado favorable no cierra la fiabilidad general. La implementación no se autoriza por el mero hecho de existir defaults.
+**Hipótesis transversal:** separación de reviewers y ledger aportan utilidad neta. El estudio comparativo posterior a M1 debe buscar error correlacionado y medir coste completo; M0b solo mide el tiempo del dogfood. Un resultado favorable no cierra la fiabilidad general. La implementación no se autoriza por el mero hecho de existir defaults.
 
 ---
 
@@ -1635,7 +1635,7 @@ No hay cierre empírico de decisiones. Los compromisos de integridad delimitan q
 ### 21.2 Primer alcance: M0a → M0b → M1
 
 - **M0a — contrato de garantías:** dimensiones, outcomes, versiones, contraevidencia, límites de revisión y permisos. No fijar ahora schemas de código como si las garantías estuvieran probadas.
-- **M0b — falsación + utilidad a coste completo:** congelar casos y juicios humanos de referencia antes de ejecutar; comparar revisión ciega/expuesta y flujos manual/sistema a calidad equivalente. Contar preparación, extracción, revisión, conciliación, correcciones, mantenimiento, tokens, cómputo y tiempo humano, no solo latencia del modelo. Un resultado favorable permite continuación cauta, no fiabilidad poblacional. El plan M0 detalla 12 casos congelados: tres controles válidos y nueve desafíos (locator falso, cita no implicante, causalidad injustificada, método inválido reproducible, evidencia refutatoria, nulo sobreinterpretado, error compartido, cambio de versión y soporte/refutación simultáneos). Esta revisión no los ejecuta.
+- **M0b — falsación por dogfooding:** un paper real (Ko, Lee & Bathe 2017), nueve casos congelados y referencias humanas fijadas antes de los checks: dos controles válidos, locator falso, cita no implicante, método inválido reproducible, cambio de versión, soporte/refutación simultáneos, nulo sobreinterpretado y un claim real en página a dos columnas. Se registra el tiempo por actividad. Un resultado favorable permite continuación cauta, no fiabilidad poblacional. La comparación ciega/expuesta y manual/sistema a coste completo se difiere a después de M1, cuando exista un sistema que comparar ([protocolo](odd/tasks/srh-m0-spike.md)).
 - **M1 — integridad durable e identidad:** corte mínimo de registros versionados, protocolo recuperable §11.3, checks por dimensión, linaje, impacto y salida legible sin Pi. Definir contratos de identidad interna/externa, versiones, idempotencia y merge/split reversible (§22.2), sin implementar todavía todos los importadores. Probar crashes, ediciones manuales, eventos faltantes/duplicados y conflictos Git antes de enriquecer capacidades.
 
 Las cinco posturas, registry completo y paquetes de §23 son posibilidades de composición, no cinco agentes ni decenas de paquetes obligatorios en el primer corte. Empezar con el mínimo que permita evaluar el contrato.
@@ -1655,7 +1655,7 @@ Cada milestone necesita criterios predeclarados y evidencia propia; este documen
 | Hito | Resultado buscado | Condición para continuar |
 |---|---|---|
 | **M0a — contrato de garantías** | Checks acotados por dimensión/versión, límites y permisos | Contrato comprensible sin `verified` científico global |
-| **M0b — falsación + utilidad a coste completo** | Casos congelados, referencia humana, comparación ciega/expuesta y manual/sistema | Evidencia suficiente para continuar cautamente o revisar; sin ejecutar ahora |
+| **M0b — falsación por dogfooding** | Nueve casos congelados sobre un paper real, referencia humana y registro de tiempo | Cero rechazos falsos de locator, X1 detectado, formato expresivo y tiempo dentro del presupuesto congelado |
 | **M1 — integridad durable e identidad** | Escritura recuperable, historial, contratos de identidad/idempotencia y export legible sin Pi | Recuperación/conflictos y preservación de versiones/evidencia, no solo hashes felices |
 | **M2 — bibliografía + extracción acotada** | Ingesta/resolución real, consultas de citas, fuentes versionadas, una tabla nativa y una fórmula → LaTeX | Matrices §22.2.3/§10.7.5; locators y soporte/refutación separados, sin duplicados por reimport |
 | **M3 — gráfico + análisis local** | Un gráfico calibrado → tabla → análisis, grants, registro exacto y reproducción con tolerancias | Incertidumbre/coste visibles; separar ejecución, reproducción y evaluación del método |

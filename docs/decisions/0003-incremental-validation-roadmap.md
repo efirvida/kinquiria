@@ -16,7 +16,7 @@ Use the following incremental sequence for a researcher auditing claims in an ex
 | Milestone | Purpose |
 |---|---|
 | M0a | Guarantee contract |
-| M0b | Falsification + full-cost utility |
+| M0b | Dogfood falsification on one real paper |
 | M1 | Minimum identity/idempotence contracts + durable integrity |
 | M2 | Bibliographic imports/resolution/graph queries + native tables + bounded formula-to-LaTeX case |
 | M3 | One calibrated chart → table → local-analysis chain |
@@ -24,9 +24,11 @@ Use the following incremental sequence for a researcher auditing claims in an ex
 | M5 | Demand-driven extensions + remote compute |
 | M6 | Traceable writing |
 
-M0a freezes four scoped check dimensions, human references and uncertainty rules before system outputs. M0b evaluates 12 frozen cases: three valid controls plus false locator, non-entailing citation, unjustified causality, reproducible invalid method, refutatory evidence, overinterpreted null result, shared agent error, changed version and simultaneous support/refutation. Compare blind/exposed review and equal-quality manual/system outputs at full lifecycle cost. Retain scripts, materials, environments, results and failed iterations.
+M0a freezes four scoped check dimensions, human references and uncertainty rules before system outputs. M0b dogfoods that contract on one real paper with nine frozen cases: two valid controls plus false locator, non-entailing citation, reproducible invalid method, changed version, simultaneous support/refutation, overinterpreted null result and a real claim on a two-column page. The researcher freezes references before check outputs and logs time per activity. Retain scripts, materials, environments, results and failed iterations.
 
-Freeze utility judgments, required output quality, budgets and failure/abstention conditions prospectively. Avoid unsupported numeric speed thresholds. Issue explicit **go/revise/no-go**; go permits cautious M1 work only, never a population reliability claim. All observations remain pending; this decision authorizes no experiment execution.
+**Amendment (2026-10-15, [m0-dogfood](../../odd/tasks/m0-dogfood.md)):** the earlier M0b (12 cases, blind/exposed review, equal-output manual/system comparison) needed several operators and a system that does not exist before M1, so it could not be run. It is deferred until after M1, not dropped; its design remains in git history (`24e6052`).
+
+Freeze utility judgments, required output quality, budgets and failure/abstention conditions prospectively. Avoid unsupported numeric speed thresholds. Issue explicit **go/revise/no-go**; go permits cautious M1 work only, never a population reliability claim. All observations remain pending.
 
 **Extraction/identity refinement (2026-10-15):** [ADR-0004](0004-local-first-scientific-extraction.md) and [ADR-0005](0005-canonical-bibliographic-ingestion.md) refine later gates without replacing the original M0 protocol or its 12 pending cases. M1 must establish stable internal identities, idempotent canonical counts/edges, revision binding and conflict-preserving admission alongside recovery. M2 exercises the shared normalize–resolve ingestion pipeline, indexed citation queries distinct from EvidenceLinks, one native table with raw cells/headers/spans/units and one bounded equation transcription with separate raw/normalized LaTeX. M3 retains chart calibration, scales, series, uncertainty and the exact downstream local execution record, costs and declared reproduction tolerances; this does not establish methodological validity. M4 handoff must preserve these records without the originating session. M6 writing must trace assertions, numbers and figures to scoped evidence and artifacts.
 
@@ -68,7 +70,7 @@ Reference preparation and lifecycle comparison consume researcher time. Delayed 
 
 ### Neutral
 
-Accepted roadmap intent is not implementation completion. Existing skeleton contracts need later alignment. Public Claude Science descriptions inform artifact provenance, incremental review, iteration records and tool reuse, not competitor absence or superiority claims; sources and boundaries are listed in the [README comparison](../../README.md#comparison-lessons-from-claude-science).
+Accepted roadmap intent is not implementation completion. The skeleton contracts follow ADR-0001 and ADR-0006. Public Claude Science descriptions inform artifact provenance, incremental review, iteration records and tool reuse, not competitor absence or superiority claims; sources and boundaries are listed in the [README comparison](../../README.md#comparison-lessons-from-claude-science).
 
 ## Compliance
 

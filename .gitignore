@@ -36,3 +36,6 @@ Thumbs.db
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+
+# M0-lite: copyrighted paper and its full-text derivatives
+experiments/m0-lite/private/
