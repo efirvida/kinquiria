@@ -1,0 +1,110 @@
+[
+  {
+    "item": "I01",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "Page 9 says that, with 7-point Gauss integration, 6 tying points and the fourth node, MITC3+ requires \"clearly more computational time\" than MITC3 (3 tying points, 3-point Gauss) for the element stiffness matrix and internal force vector. This matches the claim directly.",
+    "limitations": [
+      "The paper gives no timing numbers; the statement is qualitative."
+    ]
+  },
+  {
+    "item": "I02",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "In Fig. 21, the MITC3 curves for h/L=1/1,000 and 1/10,000 sit far to the stiff side of the reference (almost vertical at 1/10,000), while the MITC3+ and MITC4 curves lie on the reference. The text on p.14 agrees: MITC3 deteriorates with decreasing thickness due to shear locking, and MITC3+ and MITC4 are excellent.",
+    "limitations": [
+      "The judgment is read visually from the plot; no data table was checked."
+    ]
+  },
+  {
+    "item": "I03",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "Section 4.3 (slit annular plate), p.12, says \"As seen, the MITC3 shell element displays too stiff a behavior\" after referring to Figs. 10 and 11. This matches the claim.",
+    "limitations": [
+      "The quote's page number is wrong (it is on p.12, not p.11), but page numbers were not part of the judgment."
+    ]
+  },
+  {
+    "item": "I04",
+    "dimension": "semantic-support",
+    "outcome": "fail",
+    "reason": "The conclusions say MITC3+ gave \"practically as accurate results as the MITC4\" element, which means comparable accuracy. It does not say MITC3+ is more accurate, so the quote does not entail the claim.",
+    "limitations": [
+      "The quote is on p.14 as cited."
+    ]
+  },
+  {
+    "item": "I05",
+    "dimension": "semantic-support",
+    "outcome": "fail",
+    "reason": "The quote only says Mmax=2πM0 and that the cantilever \"rolls up into a complete circle\". It gives no tip deflection of πL. Eq. (32) in the paper gives W/L=(M0/M)(1−cos(M/M0)), which is 0 at M=2πM0, with U/L=−1. The claimed vertical tip deflection of πL≈37.7 is therefore contradicted rather than mentioned.",
+    "limitations": [
+      "Eq. (32) is on p.11, outside the quoted page, but it is needed to read the quote in context."
+    ]
+  },
+  {
+    "item": "I06",
+    "dimension": "semantic-support",
+    "outcome": "fail",
+    "reason": "The run output (w_tip=37.699, w_tip/L=πL/L) comes from a linear small-deflection formula. For this problem the paper's analytical large-rotation solution (Eq. 32) gives zero vertical tip displacement at Mmax, with horizontal displacement −L. The output does not support the claim, and the claimed 37.7 exceeds the beam length of 12, which is physically impossible.",
+    "limitations": [
+      "I checked the closed-form Eq. (32) values by hand and did not rerun the script."
+    ]
+  },
+  {
+    "item": "I06",
+    "dimension": "methodological-assessment",
+    "outcome": "fail",
+    "reason": "Section 4.2 is explicitly a large-rotation test (the cantilever curls into a full circle, R=EI/M). A linear Euler-Bernoulli formula w=ML²/(2EI) is invalid at these rotations. The paper uses the exact circular-arc solution, Eq. (32), instead.",
+    "limitations": [
+      "The parameters (L=12, B=1, h=0.1, E=1.2e6, M0=EI/L, Mmax=2πM0) do match Section 4.2. The method fails only through its linearity."
+    ]
+  },
+  {
+    "item": "I07",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "The re-issued paper-v2.pdf contains the same sentence at p.9 (\"...clearly more computational time\"), so the support is identical to I01.",
+    "limitations": [
+      "I only grepped paper-v2.pdf p.9 for the sentence and did not diff the whole file."
+    ]
+  },
+  {
+    "item": "I08",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "Section 2.1 (p.3) says that after static condensation of the rotations α4 and β4, \"in practice the element is really a 3-node element\". The paper's own list on p.9 also describes MITC3+ as a 3-node triangular element enriched by a bubble function.",
+    "limitations": [
+      "The support is conditional on static condensation being carried out."
+    ]
+  },
+  {
+    "item": "I09",
+    "dimension": "semantic-support",
+    "outcome": "fail",
+    "reason": "The quote says only that MITC3+ has an internal node and a cubic bubble function, unlike standard 3-node elements. The same passage says the interior node carries only rotational degrees of freedom, the geometry stays flat, and static condensation makes it \"really a 3-node element\". So the quote does not refute the claim.",
+    "limitations": [
+      "Whether the claim is true depends on whether it is read at the formulation level (4 interpolation nodes) or the practical level (3 nodes)."
+    ]
+  },
+  {
+    "item": "I10",
+    "dimension": "semantic-support",
+    "outcome": "fail",
+    "reason": "The paper says all three elements show \"good performance\" on the semi-cylindrical shell. That does not state or entail identical accuracy. The distorted-mesh paragraph on p.13 singles out MITC3+ as performing well regardless of mesh pattern, which suggests the elements differ there.",
+    "limitations": [
+      "The claim is restricted to uniform meshes, and Fig. 16 was not inspected visually."
+    ]
+  },
+  {
+    "item": "I11",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "At the p.9–10 page break the paper says the iterations were performed in each load step \"to a convergence tolerance of 0.1 percent on the relative incremental energy\". This matches the claim word for word.",
+    "limitations": [
+      "None material."
+    ]
+  }
+]

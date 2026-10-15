@@ -1,0 +1,24 @@
+{
+  "run": "R-001",
+  "method": "linear Euler-Bernoulli tip deflection w = M L^2 / (2 E I)",
+  "params": {
+    "L": 12.0,
+    "B": 1.0,
+    "h": 0.1,
+    "E": 1200000.0,
+    "I": 8.333333333333336e-05,
+    "M0": 8.333333333333336,
+    "Mmax": 52.3598775598299
+  },
+  "output": {
+    "w_tip": 37.699112,
+    "w_tip_over_L": 3.141593
+  },
+  "script": {
+    "path": "review/x3_method.py"
+  },
+  "env": {
+    "python": "3.14.7",
+    "platform": "Linux-7.2.9-201.fc44.x86_64-x86_64-with-glibc2.43"
+  }
+}
