@@ -17,7 +17,7 @@ M0-lite asks a smaller question that one researcher can answer: **can the contra
 
 | Item | Decision |
 |---|---|
-| Paper | Ko, Lee & Bathe (Comput. Struct., 2017), the paper the reverted spike used. Two-column and technical, so it stresses page, figure/table and text locators |
+| Paper | Jeon, Lee, Lee & Bathe, *The MITC3+ shell element in geometric nonlinear analysis* (Comput. Struct. 146, 2015), see `experiments/m0-lite/asset.json`. Two-column and technical, so it stresses page, figure/table and text locators |
 | Asset | The exact PDF bytes, identified by SHA-256. The PDF and its full-text derivatives stay out of git (publisher copyright); the repository keeps hashes and retrieval instructions |
 | Extraction | GROBID `0.9.1-crf` via podman, pinned by image digest, producing TEI with coordinates. `pdftotext` is run on the same pages only as the spike's baseline |
 | Ledger | Hand-written JSON using `packages/core` contracts: `Locator` (W3C selectors) and `CheckRecord`. No ledger implementation |
@@ -45,6 +45,8 @@ Two valid controls, the six challenges named in the review, and one case that di
 | X5 | Simultaneous support and refutation: one claim with a supporting and a refuting link | Both links and their checks remain visible; no single status |
 | X6 | Overinterpreted null result: "no difference" claimed where the paper shows only absence of evidence | Semantic support `fail` or `inconclusive`, never `pass` |
 | X7 | Real claim on a two-column page where `pdftotext` interleaves lines (the spike's false rejections) | Locator `pass` or `inconclusive`, **never `fail`** |
+
+**Amendment 1 (2026-10-15), before any check output:** the paper changed from Ko, Lee & Bathe (2017), the paper of the reverted spike, to Jeon et al. (2015), because the former was not available locally. Same element family and layout. Consequence: the spike's page-12 measurement cannot be reproduced on the same paper; X7 tests the same failure mode on this one.
 
 If a case cannot be built from this paper, do not substitute it after seeing outputs. Record the gap and amend the protocol with a reason.
 

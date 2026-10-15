@@ -1,0 +1,13 @@
+{
+  "citation": "Jeon H-M, Lee Y, Lee P-S, Bathe K-J. The MITC3+ shell element in geometric nonlinear analysis. Computers and Structures 146 (2015) 91-104.",
+  "doi": "10.1016/j.compstruc.2014.09.004",
+  "assetId": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a",
+  "bytes": 2312312,
+  "pages": 14,
+  "pageSizePt": [595.276, 793.701],
+  "pdfVersion": "1.7",
+  "layout": "two-column journal article",
+  "privatePath": "private/paper.pdf",
+  "retrieval": "Publisher PDF from the DOI above (Elsevier, subscription). Not redistributed here; any copy with the same SHA-256 reproduces the extraction.",
+  "selection": "Substitute for Ko, Lee & Bathe (2017), which was not available locally. Same MITC shell-element family and two-column Computers and Structures layout, so it stresses the same locator kinds. Chosen by the researcher before any check output existed."
+}

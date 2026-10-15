@@ -16,8 +16,8 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **T0** | S6 | inline | done | commit `24e6052` (baseline of pending docs, as-is)
 - **T1** | S1–S2 | inline | done | commit `bcb6964` (amended to include the ADR index row) — ADR-0006 (Proposed) + ARCHITECTURE §12.2/§24.4 + ADR index; `git diff --check` exit 0
 - **T2** | S2–S3 | inline, test-first | done | align `packages/core` and `packages/ledger` with ADR-0001/0006; commit `3709039`
-- **T3** | S4 | inline | done | M0-lite protocol (9 cases), ADR-0003 amendment, README/architecture/package roadmap lines, `experiments/m0-lite/` layout + gitignored `private/`; commit in L6
-- **T4** | S4–S5 | inline | pending | GROBID extraction harness and run on the paper (needs PDF path)
+- **T3** | S4 | inline | done | M0-lite protocol (9 cases), ADR-0003 amendment, README/architecture/package roadmap lines, `experiments/m0-lite/` layout + gitignored `private/`; commit `54635cd`
+- **T4** | S4–S5 | inline | done | extraction on Jeon et al. 2015; run records in `experiments/m0-lite/extraction/`; commit in L9
 - **T5** | S4 | inline | pending | draft case materials and the human reference template
 - **T6** | S4 | inline | pending | run locator/structural checks after the user freezes references
 
@@ -29,4 +29,6 @@ Branch: `docs/preimplementation-design-review`; delivery: work-unit commits only
 - **L4 — GROBID image:** `docker.io/grobid/grobid:0.9.1-crf`, digest `sha256:eb306e6d494f6f7e89b35bbaf3b4925afd58c6a5638c775f2a1c35bfd3c5db0d`, 1,194,980,944 bytes; pull exit 0.
 - **L5 — T2 evidence:** RED: `pnpm test` in `packages/core` failed to compile because `locator.js`/`checks.js` did not exist. GREEN: 37/37 pass. The schema-sync guard was added with the change; mutation check (removing `check` from capability.schema.json) made it fail 1/37, restored to 37/37. Root `pnpm typecheck`, `pnpm test`, `biome ci` exit 0. Removed `CLAIM_STANCE`, `DERIVED_STATUS`, `deriveStatus`, `OracleCoverage`; added `check` entity, `CheckRecord`/`validateCheck`, W3C `Locator`/`validateLocator`, `decideLocatorValidity` (ADR-0006 table). Unreleased 0.0.0 contracts with no consumers.
 - **L6 — T3 evidence:** kept the M0a/M0b names; M0b redefined as a dogfood on one paper with 9 frozen cases (2 controls; false locator, non-entailing citation, reproducible invalid method, changed version, simultaneous support/refutation, overinterpreted null, two-column real claim). Blind/exposed and manual/system comparison deferred until after M1, old design kept in `24e6052`. `git diff --check` and `biome ci` exit 0; local link probe over 9 changed docs: 51 links, 0 broken.
-
+- **L7 — T4 blocked:** extraction script ready (uncommitted until the run). Needs the researcher to provide the PDF path of Ko, Lee & Bathe (2017).
+- **L8 — Paper substitution:** user: "en la carpeta _tmp_ estoy copiando varios articulos que pueden servir de prueba". Ko, Lee & Bathe 2017 not among the 18 PDFs; user chose "Usar Jeon, Lee, Lee & Bathe 2015 (MITC3+ no lineal) — recomendado". Copied to gitignored `private/paper.pdf`, sha256:8006f7eb…082a, 2,312,312 bytes, 14 pages. Protocol amendment 1 recorded before any check output. `_tmp_/` added to `.gitignore`.
+- **L9 — T4 evidence:** `scripts/extract.py` exit 0, wall 146 s (GROBID 39.5 s). TEI sha256:4c5937d9…558b: 239 sentences (all with coordinates), 91 paragraphs, 20 figures/tables, 37 formulas, 34 heads. pdftotext 26.01.0 default/layout/raw outputs hashed. Full texts stay in gitignored `private/`. Known wart: the run record stores GROBID's version as the raw JSON string returned by `/api/version`.
