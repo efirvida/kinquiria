@@ -1,0 +1,35 @@
+{
+  "tool": "pdftotext",
+  "version": "pdftotext version 26.01.0",
+  "input": {
+    "hash": "sha256:8006f7ebb9a8a3d72f29c356f6c9d76668a38cc5dc80a9b48d489fc2a87e082a"
+  },
+  "outputs": [
+    {
+      "mode": "default",
+      "flags": [],
+      "path": "private/pdftotext-default.txt",
+      "hash": "sha256:9f593641c8255f8f4bb2cc52f7480c1c8be5c9f4ed1c756ce46d8b652893b3cf",
+      "exitCode": 0
+    },
+    {
+      "mode": "layout",
+      "flags": [
+        "-layout"
+      ],
+      "path": "private/pdftotext-layout.txt",
+      "hash": "sha256:56a828ecf11822b819799e11fe20ca5ddc63f68e12294f0005ab83381020caa4",
+      "exitCode": 0
+    },
+    {
+      "mode": "raw",
+      "flags": [
+        "-raw"
+      ],
+      "path": "private/pdftotext-raw.txt",
+      "hash": "sha256:f54c5b94aa95a7da7e2aa904e253c18ff72adba9db75fb1a88a2347bcf1459db",
+      "exitCode": 0
+    }
+  ],
+  "ranAt": "2026-10-15T20:16:40+00:00"
+}

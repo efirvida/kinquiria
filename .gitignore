@@ -22,6 +22,7 @@ coverage/
 # Scratch and local research data
 scratch/
 tmp/
+_tmp_/
 *.log
 
 # Environment
@@ -39,3 +40,6 @@ Thumbs.db
 
 # M0-lite: copyrighted paper and its full-text derivatives
 experiments/m0-lite/private/
+
+# Python bytecode
+__pycache__/
