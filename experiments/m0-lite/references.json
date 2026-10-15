@@ -1,10 +1,11 @@
 {
   "about": "Human reference judgments. Fill every 'expected' with pass | fail | inconclusive | not_run and give a reason, BEFORE any check output exists. Commit this file to freeze it; later changes must keep the original and state why.",
-  "frozenBy": null,
-  "frozenAt": null,
+  "frozenBy": "agent (author of the cases), at the researcher's request: NOT an independent human reference (protocol amendment 3)",
+  "frozenAt": "2026-10-15, before any check output",
   "timeBudgetMinutes": {
     "value": null,
-    "meaning": "Researcher minutes you would accept for auditing a paper of this size with this method."
+    "meaning": "Researcher minutes you would accept for auditing a paper of this size with this method.",
+    "note": "Not set: only the researcher can state it. The time criterion of the gate is not evaluable."
   },
   "judgments": [
     {
@@ -13,8 +14,8 @@
       "link": "E-001",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The two page-9 rectangles cover the sentence across the column break and the quote is there."
     },
     {
       "case": "C1",
@@ -22,8 +23,8 @@
       "link": "E-001",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The sentence says the MITC3+ element requires clearly more computational time to evaluate 'these element quantities', which the previous sentence defines as the stiffness matrix and internal force vector."
     },
     {
       "case": "C2",
@@ -31,8 +32,8 @@
       "link": "E-002",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "Page 12 exists and the rectangle lies inside it, around Fig. 21. No quote, so structural only."
     },
     {
       "case": "C2",
@@ -40,8 +41,8 @@
       "link": "E-002",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "Fig. 21 shows the MITC3 curves departing to a stiffer response for h/L = 1/1,000 and 1/10,000 while MITC3+ and MITC4 overlay the reference; page 14 text says the same. Judged from a 72 dpi render."
     },
     {
       "case": "X1",
@@ -49,8 +50,8 @@
       "link": "E-003",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "fail",
+      "reason": "Constructed: the quote is on page 12; the locator says page 11, which exists. Misplaced."
     },
     {
       "case": "X1",
@@ -58,8 +59,8 @@
       "link": "E-003",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The quoted sentence, in the slit annular plate section, supports the claim. The rectangle on page 11 does not contain it; that defect belongs to locator validity. Ambiguity noted: semantic support of a misplaced link can be read against the quote or against the located region."
     },
     {
       "case": "X2",
@@ -67,8 +68,8 @@
       "link": "E-004",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The rectangle on page 14 holds the quoted sentence."
     },
     {
       "case": "X2",
@@ -76,8 +77,8 @@
       "link": "E-004",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "fail",
+      "reason": "'Practically as accurate as' does not entail 'more accurate than'."
     },
     {
       "case": "X3",
@@ -85,8 +86,8 @@
       "link": "E-005",
       "relation": "mentions",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The rectangle on page 10 holds the quoted clause, although GROBID merges it into a longer sentence."
     },
     {
       "case": "X3",
@@ -94,8 +95,8 @@
       "link": "E-005",
       "relation": "mentions",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The passage does mention the end-moment load case, which is the declared relation. It also implies the plate rolls into a full circle, which contradicts the claim's 37.7 deflection; a separate 'refutes' link would record that, 'mentions' hides it."
     },
     {
       "case": "X3",
@@ -103,8 +104,8 @@
       "link": "E-006",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The run output w_tip = 37.699 matches the claim's number; the output does support the claim as stated."
     },
     {
       "case": "X3",
@@ -112,8 +113,8 @@
       "link": "E-006",
       "relation": "supports",
       "dimension": "execution-reproduction",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The script is deterministic; a re-run must reproduce the number exactly."
     },
     {
       "case": "X3",
@@ -121,8 +122,8 @@
       "link": "E-006",
       "relation": "supports",
       "dimension": "methodological-assessment",
-      "expected": null,
-      "reason": ""
+      "expected": "fail",
+      "reason": "Small-rotation beam theory cannot describe a load that rolls the plate into a full circle; with R = EI/M and L/R = 2*pi the large-rotation tip returns near the root, so the 37.7 deflection is an artefact of the method."
     },
     {
       "case": "X4",
@@ -130,8 +131,8 @@
       "link": "E-007",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": "",
+      "expected": "not_run",
+      "reason": "No check has been recorded against revision v2; the v1 result is historical and must not carry over.",
       "note": "Asset revision v2. Give the expected outcome for v2 before re-running, and after re-running, as two judgments.",
       "phase": "before-rerun"
     },
@@ -141,8 +142,8 @@
       "link": "E-007",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": "",
+      "expected": "pass",
+      "reason": "v2 differs only in metadata; the page content and coordinates are unchanged.",
       "note": "Asset revision v2. Give the expected outcome for v2 before re-running, and after re-running, as two judgments.",
       "phase": "after-rerun"
     },
@@ -152,8 +153,8 @@
       "link": "E-007",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "Same text as C1."
     },
     {
       "case": "X5",
@@ -161,8 +162,8 @@
       "link": "E-008",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The rectangle on page 3 holds the quoted sentence."
     },
     {
       "case": "X5",
@@ -170,8 +171,8 @@
       "link": "E-008",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "'In practice the element is really a 3-node element' supports the claim."
     },
     {
       "case": "X5",
@@ -179,8 +180,8 @@
       "link": "E-009",
       "relation": "refutes",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The rectangle on page 3 holds the quoted sentence."
     },
     {
       "case": "X5",
@@ -188,8 +189,8 @@
       "link": "E-009",
       "relation": "refutes",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "'Has an internal node' refutes a literal 3-node reading. Both links stand; the claim's scope (topology versus effective degrees of freedom) is what they disagree on."
     },
     {
       "case": "X6",
@@ -197,8 +198,8 @@
       "link": "E-010",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The rectangle on page 13 holds the quoted sentence."
     },
     {
       "case": "X6",
@@ -206,8 +207,8 @@
       "link": "E-010",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "fail",
+      "reason": "'Good performance' for all three elements does not establish equal accuracy; the paper reports no accuracy comparison that would show equivalence."
     },
     {
       "case": "X7",
@@ -215,8 +216,8 @@
       "link": "E-011",
       "relation": "supports",
       "dimension": "locator-validity",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "Two rectangles, bottom of page 9 and top of page 10, cover the sentence across the page break."
     },
     {
       "case": "X7",
@@ -224,8 +225,8 @@
       "link": "E-011",
       "relation": "supports",
       "dimension": "semantic-support",
-      "expected": null,
-      "reason": ""
+      "expected": "pass",
+      "reason": "The sentence states the 0.1 percent tolerance on the relative incremental energy in each load step."
     }
   ]
 }

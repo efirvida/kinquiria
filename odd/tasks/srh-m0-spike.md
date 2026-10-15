@@ -50,6 +50,8 @@ Two valid controls, the six challenges named in the review, and one case that di
 
 **Amendment 2 (2026-10-15), before any check output:** on this paper `pdftotext` default mode does not interleave columns. Over the 189 GROBID sentences of 10+ words (`results/pdftotext-contiguity.json`), 72% survive intact in default mode after NFKC and hyphen normalization (57% without), 75% in `-raw`, 20% in `-layout`; the remaining breaks are formulas, figure text and page breaks. X7 therefore uses a real sentence that crosses from page 9 to page 10, where the running header interrupts it in plain text. The spike's claim that `pdftotext` fails "in any of its four modes" does not reproduce here; normalization, not column order, dominates verbatim matching on this paper.
 
+**Amendment 3 (2026-10-15), before any check output:** at the researcher's request ("haz eso tu por mi"), the agent that authored the cases also wrote `references.json`. These are author expectations, not independent human references. Consequences: locator validity still tests the mechanical check against constructed ground truth; semantic support and methodological assessment are produced by a blind reviewer subagent (no references, no design notes, no knowledge of which cases are constructed), so they are not compared against themselves; the time criterion is not evaluable because the researcher set no budget. The verdict must state these limits. The locator procedure also gained a v2 (sub-sentence quote windows) before any output; v1 still runs unchanged.
+
 If a case cannot be built from this paper, do not substitute it after seeing outputs. Record the gap and amend the protocol with a reason.
 
 ## Measurements
