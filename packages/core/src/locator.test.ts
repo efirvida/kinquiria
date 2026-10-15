@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Locator } from "./locator.js";
-import { decideLocatorValidity, PDF_FRAGMENT_SPEC, validateLocator } from "./locator.js";
+import {
+  decideLocatorValidity,
+  FRAGMENT_SPEC,
+  PDF_FRAGMENT_SPEC,
+  validateLocator,
+} from "./locator.js";
 
 function validLocator(overrides: Partial<Locator> = {}): unknown {
   return {
@@ -136,6 +141,81 @@ describe("validateLocator", () => {
       "$.selectors[1].exact",
       "$.selectors[2].type",
     ]);
+  });
+});
+
+describe("validateLocator per media type", () => {
+  function only(conformsTo: string, value: string): unknown {
+    return { assetId: "sha256:abcd", selectors: [{ type: "FragmentSelector", conformsTo, value }] };
+  }
+
+  it("names one specification per supported media type", () => {
+    assert.deepEqual(FRAGMENT_SPEC, {
+      pdf: "http://tools.ietf.org/rfc/rfc3778",
+      json: "http://tools.ietf.org/rfc/rfc6901",
+      csv: "http://tools.ietf.org/rfc/rfc7111",
+      text: "http://tools.ietf.org/rfc/rfc5147",
+    });
+    assert.equal(PDF_FRAGMENT_SPEC, FRAGMENT_SPEC.pdf);
+  });
+
+  it("accepts a JSON Pointer into a run output as a structural address", () => {
+    for (const value of ["/output/w_tip", "/a~1b/c~0d", ""]) {
+      assert.deepEqual(validateLocator(only(FRAGMENT_SPEC.json, value)), [], value);
+    }
+  });
+
+  it("rejects a malformed JSON Pointer", () => {
+    for (const value of ["output/w_tip", "/a~2b", "/a~"]) {
+      assert.deepEqual(
+        validateLocator(only(FRAGMENT_SPEC.json, value)).map((p) => p.path),
+        ["$.selectors[0].value"],
+        value,
+      );
+    }
+  });
+
+  it("accepts CSV row, column and cell fragments", () => {
+    for (const value of ["row=5", "row=5-7", "col=2-*", "cell=4,1-6,2", "row=2;row=4"]) {
+      assert.deepEqual(validateLocator(only(FRAGMENT_SPEC.csv, value)), [], value);
+    }
+  });
+
+  it("rejects a malformed CSV fragment", () => {
+    for (const value of ["row=0", "row=abc", "cell=4", "line=3"]) {
+      assert.deepEqual(
+        validateLocator(only(FRAGMENT_SPEC.csv, value)).map((p) => p.path),
+        ["$.selectors[0].value"],
+        value,
+      );
+    }
+  });
+
+  it("accepts plain-text character and line fragments", () => {
+    for (const value of ["char=10,40", "line=3,5", "char=7", "line=,9"]) {
+      assert.deepEqual(validateLocator(only(FRAGMENT_SPEC.text, value)), [], value);
+    }
+  });
+
+  it("rejects a malformed plain-text fragment", () => {
+    for (const value of ["char=a", "page=3", "line="]) {
+      assert.deepEqual(
+        validateLocator(only(FRAGMENT_SPEC.text, value)).map((p) => p.path),
+        ["$.selectors[0].value"],
+        value,
+      );
+    }
+  });
+
+  it("still requires a structural address: a quote alone is not one, whatever the media type", () => {
+    const problems = validateLocator({
+      assetId: "sha256:abcd",
+      selectors: [{ type: "TextQuoteSelector", exact: "37.699112" }],
+    });
+    assert.deepEqual(
+      problems.map((p) => p.path),
+      ["$.selectors"],
+    );
   });
 });
 
