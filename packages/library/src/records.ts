@@ -208,6 +208,8 @@ export interface SourceVersionRecord {
   readonly sourceId: string;
   readonly versionKind: VersionKind;
   readonly title?: string;
+  /** The date this version declares, as declared. Normalized later, never rewritten. */
+  readonly issued?: string;
   readonly relations: readonly VersionRelation[];
   /** Asset record ids holding the exact consulted bytes. */
   readonly assetIds: readonly string[];
@@ -489,6 +491,7 @@ export function validateSourceVersionRecord(value: unknown): readonly Validation
       problems.push({ path: "versionKind", message: "unknown version kind" });
     }
     if (record.title !== undefined) checkNonEmptyString(record.title, "title", problems);
+    if (record.issued !== undefined) checkNonEmptyString(record.issued, "issued", problems);
     if (!Array.isArray(record.relations)) {
       problems.push({ path: "relations", message: "must be an array" });
     } else {

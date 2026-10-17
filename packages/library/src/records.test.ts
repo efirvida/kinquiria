@@ -296,6 +296,13 @@ describe("source version and asset", () => {
     assert.deepEqual(validateSourceVersionRecord(version()), []);
   });
 
+  it("accepts a declared issue date and rejects an empty one", () => {
+    assert.deepEqual(validateSourceVersionRecord(version({ issued: "2015-03-01" })), []);
+    assert.deepEqual(validateSourceVersionRecord(version({ issued: " " })), [
+      { path: "issued", message: "must be a non-empty string" },
+    ]);
+  });
+
   it("requires a version relation to name another version, never itself", () => {
     const problems = validateSourceVersionRecord(
       version({
