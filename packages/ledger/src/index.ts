@@ -1,14 +1,11 @@
 /**
  * `@gentle-science/ledger` — the epistemic substrate.
  *
- * STATUS: contracts only. Not implemented. M1 delivers this, after the M0-lite
- * dogfood decides go/revise/no-go (odd/tasks/srh-m0-spike.md).
+ * M1 implements the file-backed runtime, recoverable transactions, drift and
+ * recovery reporting, and lineage/impact/check queries. This module exports
+ * that runtime alongside its public contracts and validators.
  *
- * This module declares the public surface as types, so that M1 has a contract
- * to satisfy. It has no implementation on purpose: shipping a plausible-looking
- * stub would be worse than shipping nothing.
- *
- * Invariants this implementation must hold:
+ * Invariants the implementation must hold:
  *  - Readable files, append-only events and a derived, rebuildable index
  *    (ADR-0002). The index is never an authority.
  *  - There is no global scientific `verified`. Checks are first-class records,
