@@ -144,6 +144,18 @@ reviewable slice under the review-workload rule.
   folded to lower case so `hyun-min jeon` and `H. M. Jeon` produce one key; the ORCID `X` check-digit
   fixture was replaced with a checksum-valid value (`0000-0002-1694-233X`) because the first fixture
   was invalid and the rule rightly refused it. Commit `819a197`, 441 authored lines.
+- **L7b — T3b evidence.** RED: `Cannot find module './adapters.js'`. GREEN: library 83/83 (RIS
+  format/version/hash/input name, ordered entries with raw text and hash, declared author order,
+  field mapping, PY date kept raw, secondary title as container, missing-title record kept,
+  unterminated record reported while terminated ones survive; CSL item id as key, author rebuild,
+  date-parts year, container, DOI/keywords, missing title, invalid JSON and non-array payload; recorded
+  Crossref and OpenAlex payloads with provider id/field mapping and host stripping, zero-result
+  coverage fact, unreadable payload; extracted references keeping positions and raw text, no citekey
+  problem, missing text, non-array payload; dispatcher routes all five formats). Root `pnpm
+  typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task correction: the RIS `TY` value was consumed by
+  the record opener and never stored, so `entryType` came out undefined; the opener now seeds the tag
+  map. Commit `e1930ce`, 771 authored lines. Context backstop reached: the next unit (T4) is
+  delegated with a bounded handoff.
 - **L7 — T3a evidence.** RED: `Cannot find module './bibtex.js'` and `'./ingest.js'`. GREEN: library
   65/65 (format/version/payload hash, source order and 0-based positions, exact raw text and hash,
   `@string` macro expansion, nested braces, bare numbers, quoted values with `#` concatenation,
