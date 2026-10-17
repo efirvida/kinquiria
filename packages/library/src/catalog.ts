@@ -21,6 +21,7 @@ import {
   type BibliographicIdScheme,
   type CitationEdgeRecord,
   type CitationMentionRecord,
+  type ImportAlias,
   type ImportRecord,
   type KeywordLabelRecord,
   type PendingRecord,
@@ -313,6 +314,11 @@ export class LibraryCatalog {
   /** Sources in one collection. Membership is organization, not identity or citation. */
   inCollection(collectionId: string): readonly SourceRecord[] {
     return this.state.sources.filter((source) => source.collectionIds.includes(collectionId));
+  }
+
+  /** The citekeys one import declared. They are aliases inside that import only. */
+  aliases(importId: string): readonly ImportAlias[] {
+    return this.state.imports.find((record) => record.id === importId)?.aliases ?? [];
   }
 
   /** Everything recorded about where one source came from. */

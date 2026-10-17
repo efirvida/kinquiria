@@ -479,6 +479,37 @@ describe("pending and import records", () => {
     ]);
   });
 
+  it("records the provider and the coverage of a recorded provider response", () => {
+    assert.deepEqual(
+      validateImportRecord(importRecord({ provider: "crossref", coverage: { returned: 0 } })),
+      [],
+    );
+    assert.deepEqual(
+      validateImportRecord(importRecord({ provider: "", coverage: { returned: -2 } })),
+      [
+        { path: "provider", message: "must be a non-empty string" },
+        { path: "coverage.returned", message: "must be a non-negative integer" },
+      ],
+    );
+  });
+
+  it("keeps import-scoped citation keys as aliases with the entry hash", () => {
+    assert.deepEqual(
+      validateImportRecord(
+        importRecord({ aliases: [{ position: 0, key: "jeon2015", rawHash: HASH }] }),
+      ),
+      [],
+    );
+    assert.deepEqual(
+      validateImportRecord(importRecord({ aliases: [{ position: -1, key: "", rawHash: "x" }] })),
+      [
+        { path: "aliases[0].position", message: "must be a non-negative integer" },
+        { path: "aliases[0].key", message: "must be a non-empty string" },
+        { path: "aliases[0].rawHash", message: "must be a sha256 hash" },
+      ],
+    );
+  });
+
   it("records the import attempt with format, adapter version and payload hash", () => {
     assert.deepEqual(validateImportRecord(importRecord()), []);
     assert.deepEqual(

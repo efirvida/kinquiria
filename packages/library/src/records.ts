@@ -343,6 +343,28 @@ export interface PendingRecord {
   readonly detail?: string;
 }
 
+/** A citekey exactly as one import declared it. Scoped to that import, never global. */
+export interface ImportAlias {
+  readonly position: number;
+  readonly key: string;
+  /** sha256 of the entry the alias came from, so the mapping is auditable. */
+  readonly rawHash: string;
+}
+
+/** What a provider response reported. Zero is a coverage fact, not "no citations". */
+export interface ImportCoverage {
+  readonly returned: number;
+}
+
+/** What one entry of an import resolved to. The audit trail of the import. */
+export interface ImportResolution {
+  readonly position: number;
+  readonly action: "admitted-new" | "reused" | "pending";
+  readonly sourceId?: string;
+  readonly versionId?: string;
+  readonly pendingId?: string;
+}
+
 /** One import attempt: what was read, by which adapter, over which bytes. */
 export interface ImportRecord {
   readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
@@ -353,6 +375,14 @@ export interface ImportRecord {
   /** sha256 of the payload exactly as imported. */
   readonly payloadHash: string;
   readonly entries: number;
+  /** Import-scoped citation keys. The same key in two imports is two aliases. */
+  readonly aliases?: readonly ImportAlias[];
+  /** What each entry resolved to, so a reuse is auditable after the fact. */
+  readonly resolutions?: readonly ImportResolution[];
+  /** The provider whose recorded response this import read, when it read one. */
+  readonly provider?: string;
+  /** What that response returned. Absent means the route is not a provider route. */
+  readonly coverage?: ImportCoverage;
   readonly admittedAt?: string;
 }
 
@@ -742,6 +772,64 @@ export function validateImportRecord(value: unknown): readonly ValidationProblem
     }
     if (!isNonNegativeInteger(record.entries)) {
       problems.push({ path: "entries", message: "must be a non-negative integer" });
+    }
+    if (record.aliases !== undefined) {
+      if (!Array.isArray(record.aliases)) {
+        problems.push({ path: "aliases", message: "must be an array" });
+      } else {
+        record.aliases.forEach((alias, index) => {
+          const at = `aliases[${index}]`;
+          if (!isPlainObject(alias)) {
+            problems.push({ path: at, message: "must be an object" });
+            return;
+          }
+          if (!isNonNegativeInteger(alias.position)) {
+            problems.push({ path: `${at}.position`, message: "must be a non-negative integer" });
+          }
+          checkNonEmptyString(alias.key, `${at}.key`, problems);
+          if (typeof alias.rawHash !== "string" || !SHA256_RE.test(alias.rawHash)) {
+            problems.push({ path: `${at}.rawHash`, message: "must be a sha256 hash" });
+          }
+        });
+      }
+    }
+    if (record.resolutions !== undefined) {
+      if (!Array.isArray(record.resolutions)) {
+        problems.push({ path: "resolutions", message: "must be an array" });
+      } else {
+        record.resolutions.forEach((resolution, index) => {
+          const at = `resolutions[${index}]`;
+          if (!isPlainObject(resolution)) {
+            problems.push({ path: at, message: "must be an object" });
+            return;
+          }
+          if (!isNonNegativeInteger(resolution.position)) {
+            problems.push({ path: `${at}.position`, message: "must be a non-negative integer" });
+          }
+          if (!["admitted-new", "reused", "pending"].includes(String(resolution.action))) {
+            problems.push({ path: `${at}.action`, message: "unknown resolution action" });
+          }
+          if (resolution.sourceId !== undefined) {
+            checkInternalId(resolution.sourceId, `${at}.sourceId`, problems);
+          }
+          if (resolution.versionId !== undefined) {
+            checkInternalId(resolution.versionId, `${at}.versionId`, problems);
+          }
+          if (resolution.pendingId !== undefined) {
+            checkInternalId(resolution.pendingId, `${at}.pendingId`, problems);
+          }
+        });
+      }
+    }
+    if (record.provider !== undefined) {
+      checkNonEmptyString(record.provider, "provider", problems);
+    }
+    if (record.coverage !== undefined) {
+      if (!isPlainObject(record.coverage)) {
+        problems.push({ path: "coverage", message: "must be an object" });
+      } else if (!isNonNegativeInteger(record.coverage.returned)) {
+        problems.push({ path: "coverage.returned", message: "must be a non-negative integer" });
+      }
     }
     if (record.admittedAt !== undefined) {
       checkNonEmptyString(record.admittedAt, "admittedAt", problems);
