@@ -1,0 +1,389 @@
+/**
+ * Catalog — ARCHITECTURE.md §22.2.1, ADR-0005.
+ *
+ * The catalog is a read-only projection of the committed library files. Queries
+ * answer from that projection: no paper, no prose and no re-parsing per query.
+ * It is rebuildable — opening the same library twice yields the same snapshot —
+ * and a file that cannot be read is reported without hiding the rest.
+ *
+ * It is deliberately not an authority: nothing here writes, and a projection
+ * that disagrees with the files is a bug in the projection.
+ */
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { canonicalJson } from "@gentle-science/ledger";
+import type { LibraryState } from "./admission.js";
+import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
+import {
+  type AuthorRecord,
+  type AuthorshipRecord,
+  type BibliographicIdScheme,
+  type CitationEdgeRecord,
+  type CitationMentionRecord,
+  type ImportRecord,
+  type KeywordLabelRecord,
+  type PendingRecord,
+  type SourceRecord,
+  type SourceVersionRecord,
+  validateAuthorRecord,
+  validateAuthorshipRecord,
+  validateCitationEdgeRecord,
+  validateCitationMentionRecord,
+  validateImportRecord,
+  validateKeywordLabelRecord,
+  validatePendingRecord,
+  validateSourceRecord,
+  validateSourceVersionRecord,
+} from "./records.js";
+
+/** Everything the library currently holds, as read from the committed files. */
+export interface CatalogState {
+  readonly sources: readonly SourceRecord[];
+  readonly versions: readonly SourceVersionRecord[];
+  readonly authors: readonly AuthorRecord[];
+  readonly authorships: readonly AuthorshipRecord[];
+  readonly keywordLabels: readonly KeywordLabelRecord[];
+  readonly pending: readonly PendingRecord[];
+  readonly edges: readonly CitationEdgeRecord[];
+  readonly mentions: readonly CitationMentionRecord[];
+  readonly imports: readonly ImportRecord[];
+}
+
+/** One citation relation with the mentions that produced it. */
+export interface CitationView {
+  readonly edge: CitationEdgeRecord;
+  readonly citingVersionId: string;
+  readonly citedSourceId: string;
+  readonly citedTitle?: string;
+  readonly mentions: readonly CitationMentionRecord[];
+}
+
+/** Where one source came from, reachable without reading its files. */
+export interface SourceProvenance {
+  readonly sourceId: string;
+  readonly assertions: readonly {
+    readonly scheme: string;
+    readonly value: string;
+    readonly origin: string;
+  }[];
+  readonly versions: readonly {
+    readonly id: string;
+    readonly versionKind: string;
+    readonly issued?: string;
+    readonly assetIds: readonly string[];
+  }[];
+  readonly authorships: readonly {
+    readonly versionId: string;
+    readonly authorId: string;
+    readonly displayName: string;
+    readonly position: number;
+  }[];
+  readonly importIds: readonly string[];
+  readonly edgeIds: readonly string[];
+}
+
+interface Loaded {
+  readonly state: CatalogState;
+  readonly problems: readonly string[];
+}
+
+const DIRECTORIES = {
+  sources: "library/sources",
+  versions: "library/versions",
+  authors: "library/authors",
+  authorships: "library/authorships",
+  keywordLabels: "library/keywords",
+  pending: "library/pending",
+  edges: "library/edges",
+  mentions: "library/mentions",
+  imports: "library/imports",
+} as const;
+
+function readRecords(
+  root: string,
+  directory: string,
+  validate: (value: unknown) => readonly { path: string; message: string }[],
+): { records: unknown[]; problems: string[] } {
+  const full = join(root, directory);
+  if (!existsSync(full)) return { records: [], problems: [] };
+  const records: unknown[] = [];
+  const problems: string[] = [];
+  for (const file of readdirSync(full).sort()) {
+    if (!file.endsWith(".json")) continue;
+    const path = `${directory}/${file}`;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(join(full, file), "utf8")) as unknown;
+    } catch {
+      problems.push(`${path}: not readable as JSON`);
+      continue;
+    }
+    const found = validate(parsed);
+    if (found.length > 0) {
+      problems.push(
+        `${path}: ${found.map((problem) => `${problem.path} ${problem.message}`).join("; ")}`,
+      );
+      continue;
+    }
+    records.push(parsed);
+  }
+  return { records, problems };
+}
+
+function sortById<T extends { readonly id: string }>(records: readonly T[]): T[] {
+  return [...records].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+}
+
+/** Read every committed library file. Invalid files are reported, not fatal. */
+export function loadCatalogState(root: string): Loaded {
+  const problems: string[] = [];
+  const take = <T>(
+    directory: string,
+    validate: (value: unknown) => readonly { path: string; message: string }[],
+  ) => {
+    const result = readRecords(root, directory, validate);
+    problems.push(...result.problems);
+    return result.records as T[];
+  };
+
+  const state: CatalogState = {
+    sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
+    versions: sortById(
+      take<SourceVersionRecord>(DIRECTORIES.versions, validateSourceVersionRecord),
+    ),
+    authors: sortById(take<AuthorRecord>(DIRECTORIES.authors, validateAuthorRecord)),
+    authorships: sortById(
+      take<AuthorshipRecord>(DIRECTORIES.authorships, validateAuthorshipRecord),
+    ),
+    keywordLabels: sortById(
+      take<KeywordLabelRecord>(DIRECTORIES.keywordLabels, validateKeywordLabelRecord),
+    ),
+    pending: sortById(take<PendingRecord>(DIRECTORIES.pending, validatePendingRecord)),
+    edges: sortById(take<CitationEdgeRecord>(DIRECTORIES.edges, validateCitationEdgeRecord)),
+    mentions: sortById(
+      take<CitationMentionRecord>(DIRECTORIES.mentions, validateCitationMentionRecord),
+    ),
+    imports: sortById(take<ImportRecord>(DIRECTORIES.imports, validateImportRecord)),
+  };
+  return { state, problems };
+}
+
+/** Author display names per source, in authorship order. Used by resolution and queries. */
+function authorNamesBySource(state: CatalogState): Map<string, readonly string[]> {
+  const names = new Map<string, readonly string[]>();
+  for (const source of state.sources) {
+    const versions = state.versions.filter((version) => version.sourceId === source.id);
+    const versionIds = new Set(versions.map((version) => version.id));
+    const authorships = state.authorships
+      .filter((authorship) => versionIds.has(authorship.sourceVersionId))
+      .sort((left, right) => left.position - right.position);
+    const displayNames: string[] = [];
+    for (const authorship of authorships) {
+      const author = state.authors.find((candidate) => candidate.id === authorship.authorId);
+      if (author !== undefined) displayNames.push(author.displayName);
+    }
+    if (displayNames.length > 0) names.set(source.id, displayNames);
+  }
+  return names;
+}
+
+/** Load the admission-ready library state: sources with versions and author names. */
+export function loadLibraryState(
+  root: string,
+): LibraryState & { readonly problems: readonly string[] } {
+  const { state, problems } = loadCatalogState(root);
+  const authorNames = authorNamesBySource(state);
+  return {
+    sources: state.sources.map((source) => ({
+      source,
+      versions: state.versions.filter((version) => version.sourceId === source.id),
+      ...(authorNames.get(source.id) === undefined
+        ? {}
+        : { authorNames: authorNames.get(source.id) as readonly string[] }),
+    })),
+    authors: state.authors,
+    keywordLabels: state.keywordLabels,
+    pending: state.pending,
+    edges: state.edges,
+    problems,
+  };
+}
+
+function matchesIdentifier(
+  scheme: BibliographicIdScheme,
+  query: string,
+  assertions: readonly { readonly scheme: string; readonly value: string }[],
+): boolean {
+  const normalized = normalizeIdentifier(scheme, query);
+  return assertions.some((assertion) => {
+    if (assertion.scheme !== scheme) return false;
+    if (normalized === undefined) return assertion.value === query.trim();
+    const stored = normalizeIdentifier(scheme, assertion.value);
+    return (stored?.value ?? assertion.value) === normalized.value;
+  });
+}
+
+/** Read-only queries over the committed library. */
+export class LibraryCatalog {
+  readonly root: string;
+  readonly state: CatalogState;
+  readonly problems: readonly string[];
+  private readonly authorNames: Map<string, readonly string[]>;
+
+  private constructor(root: string, state: CatalogState, problems: readonly string[]) {
+    this.root = root;
+    this.state = state;
+    this.problems = problems;
+    this.authorNames = authorNamesBySource(state);
+  }
+
+  /** Open the library at `root` and build the projection. */
+  static open(root: string): LibraryCatalog {
+    const { state, problems } = loadCatalogState(root);
+    return new LibraryCatalog(root, state, problems);
+  }
+
+  source(id: string): SourceRecord | undefined {
+    return this.state.sources.find((source) => source.id === id);
+  }
+
+  versionsOf(sourceId: string): readonly SourceVersionRecord[] {
+    return this.state.versions.filter((version) => version.sourceId === sourceId);
+  }
+
+  /** Edges whose citing version is `citingVersionId`. */
+  outgoingCitations(citingVersionId: string): readonly CitationView[] {
+    return this.state.edges
+      .filter((edge) => edge.citingVersionId === citingVersionId)
+      .map((edge) => this.view(edge));
+  }
+
+  /** Edges whose cited source is `citedSourceId`. */
+  incomingCitations(citedSourceId: string): readonly CitationView[] {
+    return this.state.edges
+      .filter((edge) => edge.citedSourceId === citedSourceId)
+      .map((edge) => this.view(edge));
+  }
+
+  /** Mentions that never resolved to an edge. */
+  unresolvedMentions(): readonly CitationMentionRecord[] {
+    return this.state.mentions.filter((mention) => mention.edgeId === undefined);
+  }
+
+  /** References that stayed pending: raw text, reason and candidates preserved. */
+  pendingReferences(): readonly PendingRecord[] {
+    return this.state.pending;
+  }
+
+  /** Sources carrying a matching normalized identifier assertion. */
+  byIdentifier(scheme: BibliographicIdScheme, value: string): readonly SourceRecord[] {
+    return this.state.sources.filter((source) => {
+      const assertions = source.externalIds.map((assertion) => ({
+        scheme: assertion.scheme,
+        value: assertion.value,
+      }));
+      return matchesIdentifier(scheme, value, assertions);
+    });
+  }
+
+  /** Sources whose declared authors include the same person comparison key. */
+  byAuthor(name: string): readonly SourceRecord[] {
+    const wanted = personNameKey(name);
+    if (wanted === "|") return [];
+    return this.state.sources.filter((source) =>
+      (this.authorNames.get(source.id) ?? []).some((author) => personNameKey(author) === wanted),
+    );
+  }
+
+  /** Sources declaring this exact label. Synonyms are never expanded implicitly. */
+  byKeyword(label: string): readonly SourceRecord[] {
+    const wanted = titleKey(label);
+    if (wanted.length === 0) return [];
+    const matching = new Set(
+      this.state.keywordLabels
+        .filter((keyword) => titleKey(keyword.label) === wanted)
+        .map((keyword) => keyword.id),
+    );
+    return this.state.sources.filter((source) =>
+      source.keywordLabels.some((labelId) => matching.has(labelId)),
+    );
+  }
+
+  /** Sources in one collection. Membership is organization, not identity or citation. */
+  inCollection(collectionId: string): readonly SourceRecord[] {
+    return this.state.sources.filter((source) => source.collectionIds.includes(collectionId));
+  }
+
+  /** Everything recorded about where one source came from. */
+  provenance(sourceId: string): SourceProvenance | undefined {
+    const source = this.source(sourceId);
+    if (source === undefined) return undefined;
+    const versions = this.versionsOf(sourceId);
+    const versionIds = new Set(versions.map((version) => version.id));
+    const authorships = this.state.authorships
+      .filter((authorship) => versionIds.has(authorship.sourceVersionId))
+      .sort((left, right) => left.position - right.position)
+      .map((authorship) => ({
+        versionId: authorship.sourceVersionId,
+        authorId: authorship.authorId,
+        displayName:
+          this.state.authors.find((author) => author.id === authorship.authorId)?.displayName ??
+          authorship.authorId,
+        position: authorship.position,
+      }));
+    const importIds = new Set<string>([source.provenance.importId]);
+    for (const version of versions) importIds.add(version.provenance.importId);
+    for (const authorship of this.state.authorships) {
+      if (versionIds.has(authorship.sourceVersionId)) importIds.add(authorship.provenance.importId);
+    }
+    const edgeIds = this.state.edges
+      .filter((edge) => edge.citedSourceId === sourceId || versionIds.has(edge.citingVersionId))
+      .map((edge) => edge.id)
+      .sort();
+    return {
+      sourceId,
+      assertions: source.externalIds.map((assertion) => ({
+        scheme: assertion.scheme,
+        value: assertion.value,
+        origin: assertion.origin,
+      })),
+      versions: versions.map((version) => ({
+        id: version.id,
+        versionKind: version.versionKind,
+        ...(version.issued === undefined ? {} : { issued: version.issued }),
+        assetIds: version.assetIds,
+      })),
+      authorships,
+      importIds: [...importIds].sort(),
+      edgeIds,
+    };
+  }
+
+  /** A canonical serialization of the projection, for rebuild-equality checks. */
+  snapshot(): string {
+    return canonicalJson({
+      sources: this.state.sources,
+      versions: this.state.versions,
+      authors: this.state.authors,
+      authorships: this.state.authorships,
+      keywordLabels: this.state.keywordLabels,
+      pending: this.state.pending,
+      edges: this.state.edges,
+      mentions: this.state.mentions,
+      imports: this.state.imports,
+    });
+  }
+
+  private view(edge: CitationEdgeRecord): CitationView {
+    return {
+      edge,
+      citingVersionId: edge.citingVersionId,
+      citedSourceId: edge.citedSourceId,
+      ...(this.source(edge.citedSourceId) === undefined
+        ? {}
+        : { citedTitle: this.source(edge.citedSourceId)?.title as string }),
+      mentions: this.state.mentions.filter((mention) => mention.edgeId === edge.id),
+    };
+  }
+}
