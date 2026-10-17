@@ -1,0 +1,741 @@
+/**
+ * Library record contracts — ARCHITECTURE.md §22.2.1, ADR-0005.
+ *
+ * The Library is the Tier-0 store above a research ledger: reusable
+ * bibliographic identity, versions and assets, plus the reference graph. These
+ * are the portable JSON records that become its authority; queries read a
+ * rebuildable projection of them.
+ *
+ * Invariants this module encodes, so the ingestion path cannot drift from them:
+ *  - An entity's `id` is a stable INTERNAL identifier. A DOI, arXiv id, ISBN or
+ *    citekey is an assertion with provenance and is never the primary key.
+ *  - Work, version and asset are distinct records. A preprint and its
+ *    publication are related explicitly and never collapsed.
+ *  - A citation mention (raw, maybe unresolved), a citation edge (resolved
+ *    citing → cited, implying no support) and an evidence link (claim-level,
+ *    locator-bound, M1) are separate records with separate rules.
+ *  - A keyword label keeps its raw text and vocabulary; a label becomes a
+ *    concept only through an explicit, attributed equivalence.
+ *  - Validation collects every problem and never throws, like
+ *    `validateEvent` in `@gentle-science/core`.
+ */
+
+import { validateLocator } from "@gentle-science/core";
+import { type ValidationProblem, validateInternalId } from "@gentle-science/ledger";
+
+/** The version of the record shapes below. A major change means a new value. */
+export const LIBRARY_RECORD_VERSION = "library-record.v1";
+
+/** External identifier schemes the library can normalize and compare. */
+export const BIBLIOGRAPHIC_ID_SCHEME = {
+  doi: "doi",
+  arxiv: "arxiv",
+  isbn: "isbn",
+  issn: "issn",
+  pmcid: "pmcid",
+  pmid: "pmid",
+  openalex: "openalex",
+  orcid: "orcid",
+  url: "url",
+  other: "other",
+} as const;
+
+export type BibliographicIdScheme =
+  (typeof BIBLIOGRAPHIC_ID_SCHEME)[keyof typeof BIBLIOGRAPHIC_ID_SCHEME];
+
+const ALL_ID_SCHEMES: readonly string[] = Object.values(BIBLIOGRAPHIC_ID_SCHEME);
+
+/** What kind of intellectual work a source is. A version relation refines this. */
+export const WORK_KIND = {
+  article: "article",
+  preprint: "preprint",
+  book: "book",
+  chapter: "chapter",
+  dataset: "dataset",
+  software: "software",
+  other: "other",
+} as const;
+
+export type WorkKind = (typeof WORK_KIND)[keyof typeof WORK_KIND];
+
+/** Which concrete form of a work a version record represents. */
+export const VERSION_KIND = {
+  preprint: "preprint",
+  publication: "publication",
+  correction: "correction",
+  erratum: "erratum",
+  datasetVersion: "dataset-version",
+  other: "other",
+} as const;
+
+export type VersionKind = (typeof VERSION_KIND)[keyof typeof VERSION_KIND];
+
+/** Explicit relations between versions. Nothing is inferred from titles or dates. */
+export const VERSION_RELATION_KIND = {
+  preprintOf: "preprint-of",
+  versionOf: "version-of",
+  corrects: "corrects",
+  erratumFor: "erratum-for",
+  related: "related",
+} as const;
+
+export type VersionRelationKind =
+  (typeof VERSION_RELATION_KIND)[keyof typeof VERSION_RELATION_KIND];
+
+/** Media types M2a can address with a structural locator. */
+export const ASSET_MEDIA_TYPE = {
+  pdf: "application/pdf",
+  html: "text/html",
+  jats: "application/xml",
+  tex: "application/x-tex",
+  csv: "text/csv",
+  json: "application/json",
+  imagePng: "image/png",
+  other: "application/octet-stream",
+} as const;
+
+export type AssetMediaType = (typeof ASSET_MEDIA_TYPE)[keyof typeof ASSET_MEDIA_TYPE];
+
+/** How a person relates to a version. */
+export const AUTHOR_ROLE = {
+  author: "author",
+  editor: "editor",
+} as const;
+
+export type AuthorRole = (typeof AUTHOR_ROLE)[keyof typeof AUTHOR_ROLE];
+
+/** How a keyword label is bound to a concept. Only explicit, attributed binding exists. */
+export const CONCEPT_EQUIVALENCE_KIND = {
+  explicit: "explicit",
+} as const;
+
+export type ConceptEquivalenceKind =
+  (typeof CONCEPT_EQUIVALENCE_KIND)[keyof typeof CONCEPT_EQUIVALENCE_KIND];
+
+/** Bibliographic relation of a citation edge. Support and refutation are NOT here. */
+export const CITATION_RELATION = {
+  cites: "cites",
+} as const;
+
+export type CitationRelation = (typeof CITATION_RELATION)[keyof typeof CITATION_RELATION];
+
+/** Why material stayed out of canonical state. Visible, inert, never speculative. */
+export const PENDING_REASON = {
+  unresolvedMention: "unresolved-mention",
+  noIdentifierMatch: "no-identifier-match",
+  ambiguousIdentifier: "ambiguous-identifier",
+  metadataConflict: "metadata-conflict",
+  authorAmbiguity: "author-ambiguity",
+  keywordEquivalence: "keyword-equivalence",
+  providerDisagreement: "provider-disagreement",
+} as const;
+
+export type PendingReason = (typeof PENDING_REASON)[keyof typeof PENDING_REASON];
+
+/** The import routes. All of them pass through the same resolve/admit path. */
+export const IMPORT_FORMAT = {
+  bibtex: "bibtex",
+  ris: "ris",
+  cslJson: "csl-json",
+  providerJson: "provider-json",
+  extractedReferences: "extracted-references",
+} as const;
+
+export type ImportFormat = (typeof IMPORT_FORMAT)[keyof typeof IMPORT_FORMAT];
+
+const WORK_KINDS: readonly string[] = Object.values(WORK_KIND);
+const VERSION_KINDS: readonly string[] = Object.values(VERSION_KIND);
+const VERSION_RELATION_KINDS: readonly string[] = Object.values(VERSION_RELATION_KIND);
+const MEDIA_TYPES: readonly string[] = Object.values(ASSET_MEDIA_TYPE);
+const AUTHOR_ROLES: readonly string[] = Object.values(AUTHOR_ROLE);
+const EQUIVALENCE_KINDS: readonly string[] = Object.values(CONCEPT_EQUIVALENCE_KIND);
+const CITATION_RELATIONS: readonly string[] = Object.values(CITATION_RELATION);
+const PENDING_REASONS: readonly string[] = Object.values(PENDING_REASON);
+const IMPORT_FORMATS: readonly string[] = Object.values(IMPORT_FORMAT);
+
+/** Where a record came from: the import that produced it and the exact origin string. */
+export interface RecordProvenance {
+  readonly importId: string;
+  readonly origin: string;
+  /** Optional per-field origin, so conflicting values can coexist with their sources. */
+  readonly fieldOrigins?: Readonly<Record<string, string>>;
+}
+
+/** An external identifier as an assertion with provenance, never a primary key. */
+export interface BibliographicIdAssertion {
+  readonly scheme: BibliographicIdScheme;
+  /** The normalized value; the raw value lives in the retained import payload. */
+  readonly value: string;
+  readonly origin: string;
+  /** When the provider asserted it, ISO 8601, when known. */
+  readonly retrievedAt?: string;
+}
+
+/** A documented alternative name for a person, with where it came from. */
+export interface AuthorAlias {
+  readonly value: string;
+  readonly origin: string;
+}
+
+/**
+ * One intellectual work. `id` is the library's own stable identifier; the same
+ * work imported twice under different citekeys keeps one source and two
+ * import-scoped aliases.
+ */
+export interface SourceRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly title: string;
+  readonly workKind?: WorkKind;
+  readonly externalIds: readonly BibliographicIdAssertion[];
+  /** Keyword label record ids. Labels are records, never inline strings. */
+  readonly keywordLabels: readonly string[];
+  /** Collection record ids. Membership is organization, not identity. */
+  readonly collectionIds: readonly string[];
+  readonly provenance: RecordProvenance;
+}
+
+/** An explicit relation between two version records. */
+export interface VersionRelation {
+  readonly kind: VersionRelationKind;
+  readonly targetVersionId: string;
+}
+
+/** One form of a work. Preprint, publication and correction are separate records. */
+export interface SourceVersionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly sourceId: string;
+  readonly versionKind: VersionKind;
+  readonly title?: string;
+  readonly relations: readonly VersionRelation[];
+  /** Asset record ids holding the exact consulted bytes. */
+  readonly assetIds: readonly string[];
+  readonly provenance: RecordProvenance;
+}
+
+/** The exact bytes of one version, content-addressed and hash-pinned. */
+export interface AssetRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly sourceVersionId: string;
+  readonly mediaType: AssetMediaType;
+  /** sha256 of the exact bytes, `sha256:<64 hex>`. */
+  readonly byteHash: string;
+  readonly bytes?: number;
+  /** Where the bytes were retrieved from, when known. */
+  readonly retrievedFrom?: string;
+  readonly retrievedAt?: string;
+  readonly provenance: RecordProvenance;
+}
+
+/** A person. Same display name never implies the same person. */
+export interface AuthorRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly displayName: string;
+  readonly familyName?: string;
+  readonly givenName?: string;
+  /** ORCID assertions only; validated, never inferred from the name. */
+  readonly orcids: readonly BibliographicIdAssertion[];
+  readonly aliases: readonly AuthorAlias[];
+  readonly provenance: RecordProvenance;
+}
+
+/** The position and role of one person on one version. */
+export interface AuthorshipRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly sourceVersionId: string;
+  readonly authorId: string;
+  /** 1-based order as declared by the source. */
+  readonly position: number;
+  readonly role: AuthorRole;
+  readonly provenance: RecordProvenance;
+}
+
+/** A raw keyword label exactly as a source declares it. */
+export interface KeywordLabelRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly label: string;
+  /** The vocabulary it came from, for example `author-keywords` or `msc2020`. */
+  readonly vocabulary?: string;
+  readonly provenance: RecordProvenance;
+}
+
+/** One explicit, attributed binding of a label to a concept. */
+export interface ConceptEquivalence {
+  readonly labelId: string;
+  readonly kind: ConceptEquivalenceKind;
+  readonly approvedBy: string;
+}
+
+/** A concept labels only bind to explicitly. Queries never expand synonyms silently. */
+export interface ConceptRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly preferredLabel: string;
+  readonly equivalences: readonly ConceptEquivalence[];
+  readonly provenance: RecordProvenance;
+}
+
+/** A named grouping. Membership is neither identity nor a citation relation. */
+export interface CollectionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly provenance: RecordProvenance;
+}
+
+/**
+ * One raw reference occurrence. It may stay unresolved forever; a resolved
+ * mention points at an edge through the edge's `mentionIds`.
+ */
+export interface CitationMentionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  /** The reference text exactly as extracted or imported. Never normalized away. */
+  readonly rawText: string;
+  /** The citing document version, when the mention came from a document. */
+  readonly citingVersionId?: string;
+  /** Position within the citing reference list or import; 0-based. */
+  readonly position: number;
+  /** Structural address into the citing asset, when the mention came from one. */
+  readonly locator?: unknown;
+  readonly importId: string;
+  /** sha256 of the raw imported payload this mention came from. */
+  readonly payloadHash: string;
+}
+
+/** A resolved bibliographic relation. It implies no support and no refutation. */
+export interface CitationEdgeRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly citingVersionId: string;
+  readonly citedSourceId: string;
+  /** Present only when the cited version is known; never guessed. */
+  readonly citedVersionId?: string;
+  readonly relation: CitationRelation;
+  /** The mentions that produced or later confirmed this edge. */
+  readonly mentionIds: readonly string[];
+  readonly provenance: RecordProvenance;
+}
+
+/** Material that did not enter canonical state, with why and with its candidates. */
+export interface PendingRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly reason: PendingReason;
+  readonly rawText?: string;
+  readonly payloadHash: string;
+  readonly importId: string;
+  readonly position?: number;
+  readonly candidateIds: readonly string[];
+  readonly detail?: string;
+}
+
+/** One import attempt: what was read, by which adapter, over which bytes. */
+export interface ImportRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly format: ImportFormat;
+  readonly adapterVersion: string;
+  readonly inputName: string;
+  /** sha256 of the payload exactly as imported. */
+  readonly payloadHash: string;
+  readonly entries: number;
+  readonly admittedAt?: string;
+}
+
+// ------------------------------------------------------------------ helpers
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+const SHA256_RE = /^sha256:[0-9a-f]{64}$/;
+const ORCID_RE = /^[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$/;
+
+function checkShape(
+  value: unknown,
+  path: string,
+  check: (record: Record<string, unknown>, problems: ValidationProblem[]) => void,
+): readonly ValidationProblem[] {
+  if (!isPlainObject(value)) return [{ path, message: "must be an object" }];
+  const problems: ValidationProblem[] = [];
+  if (value.recordVersion !== LIBRARY_RECORD_VERSION) {
+    problems.push({
+      path: "recordVersion",
+      message: `unsupported record version: expected ${LIBRARY_RECORD_VERSION}, got ${String(value.recordVersion)}`,
+    });
+  }
+  check(value, problems);
+  return problems;
+}
+
+function checkInternalId(value: unknown, path: string, problems: ValidationProblem[]): void {
+  const found = validateInternalId(value);
+  for (const problem of found) problems.push({ path, message: problem.message });
+}
+
+function checkNonEmptyString(value: unknown, path: string, problems: ValidationProblem[]): void {
+  if (!isNonEmptyString(value)) problems.push({ path, message: "must be a non-empty string" });
+}
+
+function checkRecordIdArray(value: unknown, path: string, problems: ValidationProblem[]): void {
+  if (!Array.isArray(value)) {
+    problems.push({ path, message: "must be an array" });
+    return;
+  }
+  value.forEach((entry, index) => {
+    const at = `${path}[${index}]`;
+    if (typeof entry !== "string") {
+      problems.push({ path: at, message: "must be a record id string" });
+      return;
+    }
+    checkInternalId(entry, at, problems);
+  });
+}
+
+function checkProvenance(value: unknown, path: string, problems: ValidationProblem[]): void {
+  if (!isPlainObject(value)) {
+    problems.push({ path, message: "must be an object" });
+    return;
+  }
+  checkNonEmptyString(value.importId, `${path}.importId`, problems);
+  checkNonEmptyString(value.origin, `${path}.origin`, problems);
+  if (value.fieldOrigins !== undefined) {
+    if (!isPlainObject(value.fieldOrigins)) {
+      problems.push({ path: `${path}.fieldOrigins`, message: "must be an object" });
+    } else {
+      for (const [field, origin] of Object.entries(value.fieldOrigins)) {
+        checkNonEmptyString(origin, `${path}.fieldOrigins.${field}`, problems);
+      }
+    }
+  }
+}
+
+function checkIdAssertions(
+  value: unknown,
+  path: string,
+  problems: ValidationProblem[],
+  options: { readonly schemes?: readonly string[]; readonly schemeMessage?: string } = {},
+): void {
+  if (!Array.isArray(value)) {
+    problems.push({ path, message: "must be an array" });
+    return;
+  }
+  value.forEach((entry, index) => {
+    const at = `${path}[${index}]`;
+    if (!isPlainObject(entry)) {
+      problems.push({ path: at, message: "must be an object" });
+      return;
+    }
+    const schemes = options.schemes ?? ALL_ID_SCHEMES;
+    if (!schemes.includes(String(entry.scheme))) {
+      problems.push({
+        path: `${at}.scheme`,
+        message: options.schemeMessage ?? "unknown identifier scheme",
+      });
+    }
+    checkNonEmptyString(entry.value, `${at}.value`, problems);
+    checkNonEmptyString(entry.origin, `${at}.origin`, problems);
+    if (entry.retrievedAt !== undefined) {
+      checkNonEmptyString(entry.retrievedAt, `${at}.retrievedAt`, problems);
+    }
+  });
+}
+
+function checkLocator(value: unknown, path: string, problems: ValidationProblem[]): void {
+  for (const problem of validateLocator(value)) {
+    const suffix = problem.path === "$" ? "" : `.${problem.path.replace(/^\$\./, "")}`;
+    problems.push({ path: `${path}${suffix}`, message: problem.message });
+  }
+}
+
+// --------------------------------------------------------------- validators
+
+/** Validate a `Source`. Empty array means well-formed. */
+export function validateSourceRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.title, "title", problems);
+    if (record.workKind !== undefined && !WORK_KINDS.includes(String(record.workKind))) {
+      problems.push({ path: "workKind", message: "unknown work kind" });
+    }
+    checkIdAssertions(record.externalIds, "externalIds", problems);
+    checkRecordIdArray(record.keywordLabels, "keywordLabels", problems);
+    checkRecordIdArray(record.collectionIds, "collectionIds", problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate a `SourceVersion`. */
+export function validateSourceVersionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.sourceId, "sourceId", problems);
+    if (!VERSION_KINDS.includes(String(record.versionKind))) {
+      problems.push({ path: "versionKind", message: "unknown version kind" });
+    }
+    if (record.title !== undefined) checkNonEmptyString(record.title, "title", problems);
+    if (!Array.isArray(record.relations)) {
+      problems.push({ path: "relations", message: "must be an array" });
+    } else {
+      record.relations.forEach((relation, index) => {
+        const at = `relations[${index}]`;
+        if (!isPlainObject(relation)) {
+          problems.push({ path: at, message: "must be an object" });
+          return;
+        }
+        if (!VERSION_RELATION_KINDS.includes(String(relation.kind))) {
+          problems.push({ path: `${at}.kind`, message: "unknown version relation kind" });
+        }
+        checkInternalId(relation.targetVersionId, `${at}.targetVersionId`, problems);
+        if (relation.targetVersionId === record.id) {
+          problems.push({
+            path: `${at}.targetVersionId`,
+            message: "a version relation cannot target the version itself",
+          });
+        }
+      });
+    }
+    checkRecordIdArray(record.assetIds, "assetIds", problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate an `Asset`. */
+export function validateAssetRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.sourceVersionId, "sourceVersionId", problems);
+    if (!MEDIA_TYPES.includes(String(record.mediaType))) {
+      problems.push({ path: "mediaType", message: "unknown media type" });
+    }
+    if (typeof record.byteHash !== "string" || !SHA256_RE.test(record.byteHash)) {
+      problems.push({
+        path: "byteHash",
+        message: "must be a sha256 hash of the exact consulted bytes",
+      });
+    }
+    if (record.bytes !== undefined && !isNonNegativeInteger(record.bytes)) {
+      problems.push({ path: "bytes", message: "must be a non-negative integer" });
+    }
+    if (record.retrievedFrom !== undefined) {
+      checkNonEmptyString(record.retrievedFrom, "retrievedFrom", problems);
+    }
+    if (record.retrievedAt !== undefined) {
+      checkNonEmptyString(record.retrievedAt, "retrievedAt", problems);
+    }
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate an `Author`. */
+export function validateAuthorRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.displayName, "displayName", problems);
+    if (record.familyName !== undefined) {
+      checkNonEmptyString(record.familyName, "familyName", problems);
+    }
+    if (record.givenName !== undefined)
+      checkNonEmptyString(record.givenName, "givenName", problems);
+    if (!Array.isArray(record.orcids)) {
+      problems.push({ path: "orcids", message: "must be an array" });
+    } else {
+      checkIdAssertions(record.orcids, "orcids", problems, {
+        schemes: [BIBLIOGRAPHIC_ID_SCHEME.orcid],
+        schemeMessage: "must be the orcid scheme",
+      });
+      record.orcids.forEach((entry, index) => {
+        if (!isPlainObject(entry)) return;
+        if (entry.scheme !== BIBLIOGRAPHIC_ID_SCHEME.orcid) return;
+        if (typeof entry.value === "string" && !ORCID_RE.test(entry.value)) {
+          problems.push({
+            path: `orcids[${index}].value`,
+            message: "must be a canonical ORCID identifier",
+          });
+        }
+      });
+    }
+    if (!Array.isArray(record.aliases)) {
+      problems.push({ path: "aliases", message: "must be an array" });
+    } else {
+      record.aliases.forEach((alias, index) => {
+        const at = `aliases[${index}]`;
+        if (!isPlainObject(alias)) {
+          problems.push({ path: at, message: "must be an object" });
+          return;
+        }
+        checkNonEmptyString(alias.value, `${at}.value`, problems);
+        checkNonEmptyString(alias.origin, `${at}.origin`, problems);
+      });
+    }
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate an `Authorship`. */
+export function validateAuthorshipRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.sourceVersionId, "sourceVersionId", problems);
+    checkInternalId(record.authorId, "authorId", problems);
+    if (
+      typeof record.position !== "number" ||
+      !Number.isInteger(record.position) ||
+      record.position < 1
+    ) {
+      problems.push({ path: "position", message: "must be a positive integer" });
+    }
+    if (!AUTHOR_ROLES.includes(String(record.role))) {
+      problems.push({ path: "role", message: "unknown authorship role" });
+    }
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate a `KeywordLabel`. */
+export function validateKeywordLabelRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.label, "label", problems);
+    if (record.vocabulary !== undefined) {
+      checkNonEmptyString(record.vocabulary, "vocabulary", problems);
+    }
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate a `Concept`. */
+export function validateConceptRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.preferredLabel, "preferredLabel", problems);
+    if (!Array.isArray(record.equivalences)) {
+      problems.push({ path: "equivalences", message: "must be an array" });
+    } else {
+      record.equivalences.forEach((equivalence, index) => {
+        const at = `equivalences[${index}]`;
+        if (!isPlainObject(equivalence)) {
+          problems.push({ path: at, message: "must be an object" });
+          return;
+        }
+        checkInternalId(equivalence.labelId, `${at}.labelId`, problems);
+        if (!EQUIVALENCE_KINDS.includes(String(equivalence.kind))) {
+          problems.push({ path: `${at}.kind`, message: "unknown equivalence kind" });
+        }
+        checkNonEmptyString(equivalence.approvedBy, `${at}.approvedBy`, problems);
+      });
+    }
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate a `Collection`. */
+export function validateCollectionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.name, "name", problems);
+    if (record.description !== undefined) {
+      checkNonEmptyString(record.description, "description", problems);
+    }
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate a `CitationMention`. */
+export function validateCitationMentionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.rawText, "rawText", problems);
+    if (record.citingVersionId !== undefined) {
+      checkInternalId(record.citingVersionId, "citingVersionId", problems);
+    }
+    if (!isNonNegativeInteger(record.position)) {
+      problems.push({ path: "position", message: "must be a non-negative integer" });
+    }
+    if (record.locator !== undefined) checkLocator(record.locator, "locator", problems);
+    checkInternalId(record.importId, "importId", problems);
+    if (typeof record.payloadHash !== "string" || !SHA256_RE.test(record.payloadHash)) {
+      problems.push({ path: "payloadHash", message: "must be a sha256 hash" });
+    }
+  });
+}
+
+/** Validate a `CitationEdge`. */
+export function validateCitationEdgeRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.citingVersionId, "citingVersionId", problems);
+    checkNonEmptyString(record.citedSourceId, "citedSourceId", problems);
+    if (record.citedVersionId !== undefined) {
+      if (isNonEmptyString(record.citedVersionId)) {
+        checkInternalId(record.citedVersionId, "citedVersionId", problems);
+      } else {
+        problems.push({
+          path: "citedVersionId",
+          message: "must be a non-empty string when present",
+        });
+      }
+    }
+    if (!CITATION_RELATIONS.includes(String(record.relation))) {
+      problems.push({ path: "relation", message: "unknown citation relation" });
+    }
+    checkRecordIdArray(record.mentionIds, "mentionIds", problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** Validate a `PendingRecord`. */
+export function validatePendingRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    if (!PENDING_REASONS.includes(String(record.reason))) {
+      problems.push({ path: "reason", message: "unknown pending reason" });
+    }
+    if (record.rawText !== undefined) checkNonEmptyString(record.rawText, "rawText", problems);
+    if (typeof record.payloadHash !== "string" || !SHA256_RE.test(record.payloadHash)) {
+      problems.push({ path: "payloadHash", message: "must be a sha256 hash" });
+    }
+    checkInternalId(record.importId, "importId", problems);
+    if (record.position !== undefined && !isNonNegativeInteger(record.position)) {
+      problems.push({ path: "position", message: "must be a non-negative integer" });
+    }
+    checkRecordIdArray(record.candidateIds, "candidateIds", problems);
+    if (record.detail !== undefined) checkNonEmptyString(record.detail, "detail", problems);
+  });
+}
+
+/** Validate an `ImportRecord`. */
+export function validateImportRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    if (!IMPORT_FORMATS.includes(String(record.format))) {
+      problems.push({ path: "format", message: "unknown import format" });
+    }
+    checkNonEmptyString(record.adapterVersion, "adapterVersion", problems);
+    checkNonEmptyString(record.inputName, "inputName", problems);
+    if (typeof record.payloadHash !== "string" || !SHA256_RE.test(record.payloadHash)) {
+      problems.push({ path: "payloadHash", message: "must be a sha256 hash" });
+    }
+    if (!isNonNegativeInteger(record.entries)) {
+      problems.push({ path: "entries", message: "must be a non-negative integer" });
+    }
+    if (record.admittedAt !== undefined) {
+      checkNonEmptyString(record.admittedAt, "admittedAt", problems);
+    }
+  });
+}

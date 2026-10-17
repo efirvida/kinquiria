@@ -1,0 +1,111 @@
+# M2a bibliographic ingestion — one normalize → resolve → admit path over a queryable reference graph
+
+Objective: satisfy the architecture's M2 library half — real import/resolution through a single
+ingestion boundary, structured reference graph queries served by a rebuildable derived index, and
+the §22.2.3 acceptance matrix proven through the public interface. Version-bound evidence tracing
+already exists in M1 and is only exercised, not rebuilt.
+Branch: `feat/m2-bibliographic-ingestion` (from `main` @ `2098e3f`); delivery: work-unit commits on
+the feature branch, no push unless the user asks. Mirror: Engram `odd/m2-bibliographic-ingestion/tasks`.
+
+Scope split recorded for delivery: M2a (this document) is bibliography + reference graph. M2b
+(`odd/tasks/m2b-bounded-extraction.md`, not started) covers the two §10.7.5 cases — one native PDF
+table and one bounded formula → LaTeX. Both are M2 per the roadmap table; splitting keeps each
+reviewable slice under the review-workload rule.
+
+## Specs
+
+- **S1 — One normalizer before admission.** User, verbatim: "en el caso de la bibliografia deeria
+  haber un normalizador, porque por ejemplo importar dos bib de autores diferentes pueden mal
+  identificado el mismo articulo, no deberia importarse como articulos diferentes." Every route —
+  BibTeX, RIS, CSL-JSON, a recorded provider response and references extracted from a document —
+  passes through ingest → normalize → resolve → canonical admission (§22.2.2). No adapter inserts
+  directly into canonical state.
+- **S2 — Reimport never inflates canonical state.** User, verbatim: "al igual que la extraccion de
+  referencias desde los articulos debe ser capaz de agregarse sin repeticion a la base de
+  conocimiento." Replaying the same input/position adds no Source, Author, Authorship, KeywordLabel,
+  CitationEdge or CitationMention; an explicit import-attempt record may be added. The replay key is
+  built from stable import/input/position values, not from time. A genuinely distinct mention (other
+  position or other document) is retained even when it resolves to the same edge.
+- **S3 — Authors and keywords follow the same identity rules.** User, verbatim: "lo mismo pasa con
+  las palabras claves, autores etc...". Name equality never merges people; ORCID and documented
+  aliases carry provenance; incompatible identifiers stay unresolved/pending. Keyword labels keep raw
+  text and source vocabulary; label→concept mappings are explicit and attributed, never implicit
+  synonym expansion in queries.
+- **S4 — Queryable reference graph without reparsing prose.** User, verbatim: "2- una arquitectura
+  analitica tambien para tracear referencias que no sea parsear un documento, digamos usar una db o
+  json, un yaml para poder enlazar referencias a muchos articulos en un mismo espacio de trabajo de
+  forma eficiente." Records are portable JSON entities plus append-only events; queries read a
+  rebuildable projection, never paper text or prose. Four relations stay separate (§22.2.1):
+  CitationMention (raw, may be unresolved), CitationEdge (resolved citing→cited, implies no support),
+  EvidenceLink (claim-level epistemic relation with locator, already in M1) and Collection membership.
+- **S5 — Identity contracts.** `Source` is an internal stable ID; DOI/arXiv/ISBN/ORCID are typed,
+  normalized assertions with origin and validation status, never the primary key; citekeys are
+  import-scoped aliases. Work/version/asset are distinct with explicit version relations; preprint,
+  publication and correction are related, never collapsed, and an Asset keeps the exact consulted
+  bytes hash. An exact identifier with materially incompatible metadata is a visible conflict, not a
+  dedup, and never silently overwrites accepted fields.
+- **S6 — Ambiguity and rejection are visible and inert.** No identifier, similar title, ambiguous
+  identifier or provider disagreement produce pending candidates or conflict records; canonical
+  Sources, Authors, Authorships, KeywordLabels and CitationEdges — and their counts — stay unchanged.
+  Raw payload, reason, candidates and provenance are retained and queryable.
+- **S7 — M2 acceptance matrix (§22.2.3).** All fourteen prospective cases are proven as executed
+  tests through the public interface, each observing state before/after: canonical counts separated
+  from imports/pending/mentions, and provenance reachable by query, not by reading files. Two
+  libraries stay independent: federated equivalence is presentation only, with no cross-library write.
+- **S8 — Merge/split never retargets silently.** Merges and splits are new events with prior/new IDs,
+  mapping, reason, actor and base revisions (M1 `IdentityEvent` reused). A correction never moves
+  EvidenceLinks, versions, Assets or locators, and never transfers a historical check: affected
+  current uses are reported for explicit rebinding, and the pre-correction binding stays readable.
+- **S9 — Honest scope.** Live Crossref/OpenAlex fetch, a persisted SQLite index and `library.yaml`
+  configuration are **not** delivered here, and nothing may claim them. Providers are exercised from
+  recorded response fixtures through the same adapter boundary; the index is a rebuildable in-memory
+  projection behind an interface a persistent backend can replace; policies are explicit typed
+  arguments with defaults. No dependency is added. Structural/whitespace checks plus the test suite
+  are the evidence; no claim about matching accuracy on a population or about scientific validity.
+
+## Tasks
+
+- **T1** | S5 | inline, test-first | pending | contracts: `Source`, `SourceVersion`, `Asset`,
+  `CitationMention`, `CitationEdge`, `Author`, `Authorship`, `KeywordLabel`, `Concept`, `Collection`,
+  `PendingRecord`, `ImportRecord` + validation problems collected, not thrown
+- **T2** | S1,S5 | inline, test-first | pending | normalize: versioned rules for DOI/arXiv/ISBN/URL,
+  titles, names and dates; raw preserved; "normalization never decides identity"
+- **T3** | S1,S2 | inline, test-first | pending | adapters: BibTeX, RIS, CSL-JSON, recorded provider
+  payload and extracted-reference JSON → `IngestRecord` with raw payload hash, import ID and position
+- **T4** | S1,S5,S6 | inline, test-first | pending | resolve: exact identifier gated by compatible
+  metadata, conflicts visible, fuzzy/absent identifier → candidates only
+- **T5** | S1,S2,S6 | inline, test-first | pending | admit: one transaction per import through the M1
+  protocol, idempotent replay key, pending/rejected records inert
+- **T6** | S4 | inline, test-first | pending | derived index + queries: outgoing/incoming citations,
+  unresolved mentions, by identifier/author/keyword, collections, pending, provenance
+- **T7** | S6,S7 | inline, test-first | pending | the fourteen §22.2.3 cases as executed tests with
+  before/after canonical counts and provenance queries
+- **T8** | S8 | inline, test-first | pending | merge/split integration: reversible identity events,
+  no EvidenceLink/Asset/locator movement, affected current links reported
+- **T9** | S9 | inline | pending | docs: `packages/library/README.md`, stale `packages/ledger/src/index.ts`
+  header correction, limitations stated
+- **T10** | S9 | inline | pending | tracker close: evidence per S#, verification verdict, next step
+
+## Log
+
+- **L1 — Request.** User, verbatim: "continua" (sent four times), then answered the decision question
+  with: "Mergear #48 y arrancar M2" — "Rebase-merge a main y abro la rama de M2 (ingesta
+  bibliográfica + extracción acotada)". Verbatim M2 definition in scope (ARCHITECTURE.md §17):
+  "**M2 — bibliografía + extracción acotada** | Ingesta/resolución real, consultas de citas, fuentes
+  versionadas, una tabla nativa y una fórmula → LaTeX | Matrices §22.2.3/§10.7.5; locators y
+  soporte/refutación separados, sin duplicados por reimport".
+- **L2 — Reconciliation.** M1 (T1–T9) complete on `feat/m1-ledger-integrity`; PR #48 rebase-merged by
+  the user's decision (`gh pr merge 48 --rebase`, merged 2026-10-17T19:01:14Z). Local `main` at
+  `2098e3f`; `pnpm typecheck` 0, `pnpm test` 0 (ledger 73/73, core 45/45), `biome ci` 0. Branch
+  created from that commit. User's earlier instruction "olvida el rdd" stands: no RDD/native-review
+  ceremony on this feature. Untracked `experiments/m0-r2/extraction/` and `.codegraph/` left alone
+  (pending user decision; pre-existing).
+- **L3 — Scope split decision.** M2 covers four deliverables; two of them (native table, bounded
+  formula → LaTeX) are extraction evidence with predeclared comparators, not library code, and mixing
+  them into one candidate would exceed reviewable slices. Decision: M2a = bibliography/reference
+  graph (this document, started now); M2b = the two §10.7.5 cases, started after M2a. Recorded here
+  because the roadmap names both under M2.
+- **L4 — Baseline reuse.** M1 gives what M2a builds on: `FileLedger.commitTransaction` (prepare →
+  publish → commit, base-hash conflict detection), `canonicalJson`/`revisionHash`, drift/recovery,
+  `IdentityEvent` merge/split and the check/lineage/impact queries. M2a adds a Library Tier-0 layer;
+  it does not fork the ledger protocol.

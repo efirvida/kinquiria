@@ -28,6 +28,15 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/library:
+    dependencies:
+      '@gentle-science/core':
+        specifier: workspace:*
+        version: link:../core
+      '@gentle-science/ledger':
+        specifier: workspace:*
+        version: link:../ledger
+
 packages:
 
   '@biomejs/biome@2.5.15':
