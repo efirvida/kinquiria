@@ -161,12 +161,32 @@ export interface RecordProvenance {
   readonly fieldOrigins?: Readonly<Record<string, string>>;
 }
 
+/** Bounded identifier validation, not scientific verification or provider authority. */
+export const IDENTIFIER_VALIDATION_STATUS = {
+  declared: "declared",
+  normalized: "normalized",
+  externallyVerified: "externally-verified",
+} as const;
+
+export type IdentifierValidationStatus =
+  (typeof IDENTIFIER_VALIDATION_STATUS)[keyof typeof IDENTIFIER_VALIDATION_STATUS];
+
+const IDENTIFIER_VALIDATION_STATUSES: readonly string[] = Object.values(
+  IDENTIFIER_VALIDATION_STATUS,
+);
+
 /** An external identifier as an assertion with provenance, never a primary key. */
 export interface BibliographicIdAssertion {
   readonly scheme: BibliographicIdScheme;
   /** The normalized value; the raw value lives in the retained import payload. */
   readonly value: string;
   readonly origin: string;
+  /**
+   * New admissions always record declared (raw) or normalized (local syntax /
+   * checksum rules only), never externally-verified just because a provider
+   * supplied it. Optional only to read legacy records; absence is not validation.
+   */
+  readonly validationStatus?: IdentifierValidationStatus;
   /** When the provider asserted it, ISO 8601, when known. */
   readonly retrievedAt?: string;
 }
@@ -487,6 +507,15 @@ function checkIdAssertions(
     }
     checkNonEmptyString(entry.value, `${at}.value`, problems);
     checkNonEmptyString(entry.origin, `${at}.origin`, problems);
+    if (
+      entry.validationStatus !== undefined &&
+      !IDENTIFIER_VALIDATION_STATUSES.includes(String(entry.validationStatus))
+    ) {
+      problems.push({
+        path: `${at}.validationStatus`,
+        message: "unknown identifier validation status",
+      });
+    }
     if (entry.retrievedAt !== undefined) {
       checkNonEmptyString(entry.retrievedAt, `${at}.retrievedAt`, problems);
     }

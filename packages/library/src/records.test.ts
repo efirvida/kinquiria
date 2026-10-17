@@ -236,6 +236,66 @@ describe("library record version", () => {
 });
 
 describe("source record", () => {
+  it("validates explicit identifier status and keeps legacy missing status unverified", () => {
+    for (const validationStatus of ["declared", "normalized", "externally-verified"]) {
+      assert.deepEqual(
+        validateSourceRecord(
+          source({
+            externalIds: [
+              {
+                scheme: "doi",
+                value: "10.1000/abc",
+                origin: ORIGIN,
+                validationStatus,
+              },
+            ],
+          }),
+        ),
+        [],
+      );
+    }
+    assert.deepEqual(
+      validateSourceRecord(source()),
+      [],
+      "legacy records remain readable without inventing a status",
+    );
+    assert.deepEqual(
+      validateSourceRecord(
+        source({
+          externalIds: [
+            {
+              scheme: "doi",
+              value: "10.1000/abc",
+              origin: ORIGIN,
+              validationStatus: "trusted",
+            },
+          ],
+        }),
+      ),
+      [
+        {
+          path: "externalIds[0].validationStatus",
+          message: "unknown identifier validation status",
+        },
+      ],
+    );
+    assert.deepEqual(
+      validateAuthorRecord(
+        author({
+          orcids: [
+            {
+              scheme: "orcid",
+              value: "0000-0002-1825-0097",
+              origin: ORIGIN,
+              validationStatus: "trusted",
+            },
+          ],
+        }),
+      ),
+      [{ path: "orcids[0].validationStatus", message: "unknown identifier validation status" }],
+    );
+  });
+
   it("accepts a minimal source with a normalized external identifier assertion", () => {
     assert.deepEqual(validateSourceRecord(source()), []);
   });

@@ -30,6 +30,7 @@ import {
   TRANSACTION_PHASE,
   type TransactionRecord,
 } from "@gentle-science/ledger";
+import { loadCatalogState } from "./catalog.js";
 import type { IngestedEntry } from "./ingest.js";
 import { normalizeIdentifier, normalizeYear, parsePersonName, titleKey } from "./normalize.js";
 import {
@@ -65,7 +66,12 @@ import {
   validateSourceRecord,
   validateSourceVersionRecord,
 } from "./records.js";
-import { type ExistingSource, type ResolvePolicy, resolveEntry } from "./resolve.js";
+import {
+  type ExistingSource,
+  type ResolutionDecision,
+  type ResolvePolicy,
+  resolveEntry,
+} from "./resolve.js";
 
 /** What admission did per entry. Only `admitted-new` and `reused` touch canonical state. */
 export interface AdmissionEntryOutcome {
@@ -109,6 +115,7 @@ export interface AdmissionOutcome {
 export interface LibraryState {
   readonly sources: readonly ExistingSource[];
   readonly authors?: readonly AuthorRecord[];
+  readonly authorships?: readonly AuthorshipRecord[];
   readonly keywordLabels?: readonly KeywordLabelRecord[];
   readonly pending?: readonly PendingRecord[];
   readonly edges?: readonly CitationEdgeRecord[];
@@ -218,7 +225,12 @@ function assertion(
   origin: string,
 ): BibliographicIdAssertion {
   const normalized = normalizeIdentifier(scheme, rawValue);
-  return { scheme, value: normalized?.value ?? rawValue.trim(), origin };
+  return {
+    scheme,
+    value: normalized?.value ?? rawValue.trim(),
+    origin,
+    validationStatus: normalized === undefined ? "declared" : "normalized",
+  };
 }
 
 function declaredAssertions(entry: IngestedEntry, origin: string): BibliographicIdAssertion[] {
@@ -328,6 +340,9 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       .map((existing) => [existing.source.id, existing.authorNames ?? []]),
   );
   const authors: AuthorRecord[] = [...(input.state.authors ?? [])];
+  const authorships: AuthorshipRecord[] = [
+    ...(input.state.authorships ?? loadCatalogState(input.root).state.authorships),
+  ];
   const labels: KeywordLabelRecord[] = [...(input.state.keywordLabels ?? [])];
   const pending: PendingRecord[] = [...(input.state.pending ?? [])];
 
@@ -346,7 +361,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
 
   for (const entry of input.entries) {
     const origin = `${input.importId}@${entry.position}`;
-    const decision = resolveEntry({
+    let decision: ResolutionDecision = resolveEntry({
       entry,
       existing: sources.map((source) => ({
         source,
@@ -357,6 +372,42 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       })),
       ...(input.policy === undefined ? {} : { policy: input.policy }),
     });
+
+    // An exact work identifier does not override an incompatible person at the
+    // same declared position. The current adapters expose an ORCID only for a
+    // single declared author; compare that position, never name equality.
+    const declaredOrcid =
+      entry.fields.authors?.length === 1 && entry.fields.orcid !== undefined
+        ? normalizeIdentifier("orcid", entry.fields.orcid)?.value
+        : undefined;
+    if (decision.kind === "reuse" && declaredOrcid !== undefined) {
+      const sourceId = decision.sourceId;
+      const versionIds = new Set(
+        versions.filter((version) => version.sourceId === sourceId).map((version) => version.id),
+      );
+      const acceptedOrcids = authorships
+        .filter(
+          (authorship) =>
+            versionIds.has(authorship.sourceVersionId) &&
+            authorship.position === 1 &&
+            authorship.role === "author",
+        )
+        .flatMap(
+          (authorship) => authors.find((author) => author.id === authorship.authorId)?.orcids ?? [],
+        )
+        .map((orcid) => normalizeIdentifier("orcid", orcid.value)?.value)
+        .filter((orcid): orcid is string => orcid !== undefined);
+      if (acceptedOrcids.some((orcid) => orcid !== declaredOrcid)) {
+        decision = {
+          kind: "pending",
+          reason: "author-ambiguity",
+          candidates: [
+            { sourceId, score: 100, evidence: ["conflicting ORCID at author position 1"] },
+          ],
+          detail: `author position 1 ORCID ${declaredOrcid} conflicts with accepted ${acceptedOrcids.join(", ")}`,
+        };
+      }
+    }
 
     if (decision.kind === "pending") {
       const pendingId = counters.next("Q");
@@ -489,6 +540,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
         role: AUTHOR_ROLE.author,
         provenance: { importId: input.importId, origin },
       };
+      authorships.push(authorship);
       planned.push({
         kind: "authorship",
         path: `${AUTHORSHIP_DIRECTORY}/${authorshipId}.json`,
@@ -683,12 +735,28 @@ export async function finalize(request: FinalizeRequest): Promise<AdmissionOutco
  * to an existing source stays pending, so a citation cannot invent a work. A
  * resolved reference gets a mention with its raw text and locator, and an edge
  * that already exists for that (citing version, cited source, relation) is
- * reused instead of duplicated.
+ * reused instead of duplicated. Mention identity is (citing version, exact input
+ * payload hash, position), independent of import attempt, actor or timestamp.
+ * Import records retain the input hash, so even existing mentions need no rewrite.
  */
 export async function admitReferences(input: AdmitReferencesInput): Promise<AdmissionOutcome> {
   const sources: SourceRecord[] = input.state.sources.map((existing) => existing.source);
-  const edges: CitationEdgeRecord[] = [...(input.state.edges ?? [])];
+  const stored = loadCatalogState(input.root).state;
+  const edges: CitationEdgeRecord[] = [...stored.edges];
   const pending: PendingRecord[] = [...(input.state.pending ?? [])];
+  const inputHashes = new Map(stored.imports.map((record) => [record.id, record.payloadHash]));
+  const mentionKey = (versionId: string, payloadHash: string, position: number): string =>
+    canonicalJson([versionId, payloadHash, position]);
+  const mentionsByInput = new Map<string, CitationMentionRecord>();
+  for (const mention of stored.mentions) {
+    const payloadHash = inputHashes.get(mention.importId);
+    if (mention.citingVersionId !== undefined && payloadHash !== undefined) {
+      mentionsByInput.set(
+        mentionKey(mention.citingVersionId, payloadHash, mention.position),
+        mention,
+      );
+    }
+  }
 
   const counters = new Counters();
   counters.seed("S", idsOnDisk(input.root, SOURCE_DIRECTORY));
@@ -705,6 +773,22 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
 
   for (const entry of input.entries) {
     const origin = `${input.importId}@${entry.position}`;
+    const key = mentionKey(input.citingVersionId, input.payloadHash, entry.position);
+    const previous = mentionsByInput.get(key);
+    const previousEdge =
+      previous?.edgeId === undefined
+        ? undefined
+        : edges.find((edge) => edge.id === previous.edgeId);
+    if (previous !== undefined && previousEdge !== undefined) {
+      entries.push({
+        position: entry.position,
+        action: "reused",
+        sourceId: previousEdge.citedSourceId,
+        edgeId: previousEdge.id,
+        mentionId: previous.id,
+      });
+      continue;
+    }
     const decision = resolveEntry({
       entry,
       existing: sources.map((source) => ({ source })),
@@ -775,6 +859,7 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
       payloadHash: entry.rawHash,
       edgeId,
     };
+    mentionsByInput.set(key, mention);
     planned.push({
       kind: "mention",
       path: `${MENTION_DIRECTORY}/${mentionId}.json`,
