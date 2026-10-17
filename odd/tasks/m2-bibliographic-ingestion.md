@@ -65,9 +65,7 @@ reviewable slice under the review-workload rule.
 
 ## Tasks
 
-- **T1** | S5 | inline, test-first | pending | contracts: `Source`, `SourceVersion`, `Asset`,
-  `CitationMention`, `CitationEdge`, `Author`, `Authorship`, `KeywordLabel`, `Concept`, `Collection`,
-  `PendingRecord`, `ImportRecord` + validation problems collected, not thrown
+- **T1** | S5 | inline, test-first | done | commit `647f252` — `packages/library` created with `records.ts`: `Source`, `SourceVersion`, `Asset`, `Author`, `Authorship`, `KeywordLabel`, `Concept`, `Collection`, `CitationMention`, `CitationEdge`, `PendingRecord`, `ImportRecord` plus collected-problem validators (internal-id rule reused from M1, locator structure from core, ORCID canonical form, work/version/asset separation, mention↔edge separation, explicit-only concept equivalence). library 27/27, core 45/45, root typecheck/biome/diff-check exit 0. Slice boundary note: 1394 authored lines in this commit (records + their tests + tracker are one unit); delivery strategy = per-task slices, boundary recorded here as the commit hook requires
 - **T2** | S1,S5 | inline, test-first | pending | normalize: versioned rules for DOI/arXiv/ISBN/URL,
   titles, names and dates; raw preserved; "normalization never decides identity"
 - **T3** | S1,S2 | inline, test-first | pending | adapters: BibTeX, RIS, CSL-JSON, recorded provider
@@ -109,3 +107,18 @@ reviewable slice under the review-workload rule.
   publish → commit, base-hash conflict detection), `canonicalJson`/`revisionHash`, drift/recovery,
   `IdentityEvent` merge/split and the check/lineage/impact queries. M2a adds a Library Tier-0 layer;
   it does not fork the ledger protocol.
+- **L5 — T1 evidence + slice boundary.** RED: `pnpm --filter @gentle-science/library test` failed to
+  compile (`Cannot find module './records.js'`). GREEN: library 27/27 (record version pin and
+  unknown-major rejection, non-object record, collected multi-problem validation, internal id vs DOI
+  rejection, identifier assertions with scheme/value/origin, record-id arrays, work-kind and
+  media-type sets, version self-relation rejection, sha256-only asset hash, ORCID canonical form and
+  scheme-only orcids, positive authorship position and known role, explicit attributed equivalence,
+  mention locator structure via core `validateLocator`, edge with optional-but-never-empty cited
+  version, pending reason/candidates, import format/payload/entries). Root `pnpm typecheck` 0,
+  `pnpm test` 0 (core 45/45, ledger 73/73, library 27/27), `biome ci` 0. Mid-task corrections: the
+  fixture used raw keyword labels where the contract stores label record ids; the ORCID canonical
+  check now runs only for orcid-scheme entries so a wrong scheme yields one problem, not two; the
+  test's locator fixture was rewritten on the real core `Locator` shape (`assetId` + `selectors`).
+  Commit `647f252`. Slice boundary: 1394 authored lines in one commit — records, their contract
+  tests and this tracker are a single unit; per-task slices continue, so T2 lands as its own
+  commit.
