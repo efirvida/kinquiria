@@ -96,9 +96,16 @@ reviewable slice under the review-workload rule.
   when a produced record is invalid. library 110/110, core 45/45, root typecheck/biome exit 0.
   Slice boundary: 985 authored lines in this commit, 4775 cumulative since `origin/main` across 11
   commits
-- **T5b** | S4,S6 | inline, test-first | pending | reference admission: citation mentions with
-  locators and cited-version-optional edges, edge dedupe per (citing version, cited source, relation),
-  distinct mentions retained
+- **T5b** | S4,S6 | inline, test-first (implementation preceded the test) | done | commit `86ea3df` —
+  `admitReferences`: a resolved reference writes a `CitationMention` (raw text, declared position,
+  optional structural locator, `edgeId`) plus one `CitationEdge` per (citing version, cited source,
+  `cites`), reused instead of duplicated both within one import and against `state.edges`; a
+  reference that does not resolve becomes a pending record and creates no source, mention or edge;
+  counts report `mentions`/`edges`. `CitationMentionRecord` gained the optional `edgeId` (pinned in
+  `records.test.ts`). library 118/118, core 45/45, root typecheck/biome exit 0. Slice boundary: 337
+  authored test lines plus the admission refactor in this commit, 5354 cumulative since `origin/main`
+  across 13 commits. Honest note: the implementation was written before its test on this slice, so
+  the RED was the compile failure of the in-progress module, not a missing-module RED
 - **T6** | S4 | inline, test-first | pending | derived index + queries: outgoing/incoming citations,
   unresolved mentions, by identifier/author/keyword, collections, pending, provenance
 - **T7** | S6,S7 | inline, test-first | pending | the fourteen §22.2.3 cases as executed tests with
@@ -135,6 +142,15 @@ reviewable slice under the review-workload rule.
 - **L4b — Delivery strategy.** Per-task slices with the boundary and cumulative authored count
   recorded in the task line before the next commit, as the commit hook requires. T1's single unit
   (records + contract tests) exceeded the ~400-line guideline; T2 landed at 441 authored lines.
+- **L10 — T5b evidence.** GREEN: library 118/118 (one edge and one mention for a resolved reference
+  with the edge carrying no guessed cited version; two mentions of the same target under one edge in
+  one import; edge reuse across a later import against loaded `state.edges`; unresolved reference
+  pending with no source/edge/mention; unknown identifier on a reference pending instead of admitting
+  a source; locator carried on the mention; replay adding no second mention or edge). Root
+  `pnpm typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task changes: `LibraryState` gained `edges`,
+  admission's commit tail was factored into one `finalize` shared by both routes, and the mention
+  contract gained `edgeId` so a later mention can attach to an existing edge without rewriting it.
+  Commit `86ea3df`.
 - **L9 — T5a evidence.** RED: `Cannot find module './admission.js'`. GREEN: library 110/110 (one
   transaction creating import+source+version+authors+authorships+keywords with clean drift; entry
   outcome ids; declared author order in authorship positions; replay adding nothing and leaving the
