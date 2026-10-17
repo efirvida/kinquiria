@@ -54,6 +54,7 @@ import {
   type SourceVersionRecord,
   VERSION_KIND,
   type VersionKind,
+  validateAssetRecord,
   validateAuthorRecord,
   validateAuthorshipRecord,
   validateCitationEdgeRecord,
@@ -147,18 +148,19 @@ export interface AdmitReferencesInput extends AdmitImportInput {
   readonly locatorOf?: (entry: IngestedEntry) => unknown;
 }
 
-const IMPORT_DIRECTORY = "library/imports";
-const SOURCE_DIRECTORY = "library/sources";
-const VERSION_DIRECTORY = "library/versions";
-const AUTHOR_DIRECTORY = "library/authors";
-const AUTHORSHIP_DIRECTORY = "library/authorships";
-const KEYWORD_DIRECTORY = "library/keywords";
-const PENDING_DIRECTORY = "library/pending";
-const MENTION_DIRECTORY = "library/mentions";
-const EDGE_DIRECTORY = "library/edges";
+export const IMPORT_DIRECTORY = "library/imports";
+export const SOURCE_DIRECTORY = "library/sources";
+export const VERSION_DIRECTORY = "library/versions";
+export const AUTHOR_DIRECTORY = "library/authors";
+export const AUTHORSHIP_DIRECTORY = "library/authorships";
+export const KEYWORD_DIRECTORY = "library/keywords";
+export const PENDING_DIRECTORY = "library/pending";
+export const MENTION_DIRECTORY = "library/mentions";
+export const EDGE_DIRECTORY = "library/edges";
+export const ASSET_DIRECTORY = "library/assets";
 
 /** Per-prefix counters. Ids stay numeric and stable within one admission. */
-class Counters {
+export class Counters {
   private readonly highest = new Map<string, number>();
   private readonly created = new Map<string, number>();
 
@@ -184,7 +186,7 @@ class Counters {
 }
 
 /** Existing record ids in one library directory, read from the file names. */
-function idsOnDisk(root: string, directory: string): string[] {
+export function idsOnDisk(root: string, directory: string): string[] {
   const full = join(root, directory);
   if (!existsSync(full)) return [];
   return readdirSync(full)
@@ -192,7 +194,7 @@ function idsOnDisk(root: string, directory: string): string[] {
     .map((file) => file.slice(0, -".json".length));
 }
 
-type RecordKind =
+export type RecordKind =
   | "import"
   | "source"
   | "version"
@@ -201,9 +203,10 @@ type RecordKind =
   | "keyword"
   | "pending"
   | "mention"
-  | "edge";
+  | "edge"
+  | "asset";
 
-interface PlannedRecord {
+export interface PlannedRecord {
   readonly kind: RecordKind;
   readonly path: string;
   readonly record: object;
@@ -268,7 +271,7 @@ function aliasField(entries: readonly IngestedEntry[]): {
   return aliases.length === 0 ? {} : { aliases };
 }
 
-function asBytes(record: object): { bytes: string; canonicalHash: string } {
+export function asBytes(record: object): { bytes: string; canonicalHash: string } {
   const plain = record as Record<string, unknown>;
   const canonicalHash = revisionHash(plain);
   return { bytes: `${JSON.stringify({ ...plain, canonicalHash }, null, 2)}\n`, canonicalHash };
@@ -308,6 +311,8 @@ function validateRecord(planned: PlannedRecord): readonly { path: string; messag
       return validateCitationMentionRecord(planned.record);
     case "edge":
       return validateCitationEdgeRecord(planned.record);
+    case "asset":
+      return validateAssetRecord(planned.record);
   }
 }
 
@@ -522,20 +527,36 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     record: importRecord,
   });
 
-  return finalize({ input, planned, entries, counters, identityExtra: {}, extraCounts: {} });
+  return finalize({
+    input,
+    planned,
+    entries,
+    counters,
+    identity: {
+      importId: input.importId,
+      format: input.format,
+      adapterVersion: input.adapterVersion,
+      payloadHash: input.payloadHash,
+      policy: input.policy ?? {},
+      route: "import",
+    },
+    extraCounts: {},
+  });
 }
 
-interface FinalizeRequest {
+export interface FinalizeRequest {
   readonly input: AdmitImportInput;
   readonly planned: readonly PlannedRecord[];
   readonly entries: readonly AdmissionEntryOutcome[];
   readonly counters: Counters;
-  readonly identityExtra: Readonly<Record<string, unknown>>;
+  /** The complete operation descriptor that becomes the transaction identity. */
+  readonly identity: Readonly<Record<string, unknown>>;
   readonly extraCounts: { readonly mentions?: number; readonly edges?: number };
+  readonly note?: string;
 }
 
 /** Validate, then write the whole plan as one recoverable transaction. */
-async function finalize(request: FinalizeRequest): Promise<AdmissionOutcome> {
+export async function finalize(request: FinalizeRequest): Promise<AdmissionOutcome> {
   const { input, planned, entries, counters } = request;
   const problems: string[] = [];
   for (const plannedRecord of planned) {
@@ -554,14 +575,7 @@ async function finalize(request: FinalizeRequest): Promise<AdmissionOutcome> {
   // The identity is the import OPERATION, not the library state: a retry of the
   // same import is the same operation even when the library changed in between,
   // and the caller distinguishes a new attempt by using a new import id.
-  const identity = canonicalJson({
-    importId: input.importId,
-    format: input.format,
-    adapterVersion: input.adapterVersion,
-    payloadHash: input.payloadHash,
-    policy: input.policy ?? {},
-    ...request.identityExtra,
-  });
+  const identity = canonicalJson(request.identity);
   const digest = sha256Hex(identity);
   const transactionId = `tx-${digest.slice(7, 19)}`;
   const eventId = `ev-${digest.slice(19, 31)}`;
@@ -590,7 +604,7 @@ async function finalize(request: FinalizeRequest): Promise<AdmissionOutcome> {
     generated,
     agent: { id: input.actor.id },
     outcome: "success",
-    note: `library import ${input.importId} (${input.format})`,
+    note: request.note ?? `library import ${input.importId} (${input.format})`,
   };
 
   const transaction: TransactionRecord = {
@@ -611,7 +625,7 @@ async function finalize(request: FinalizeRequest): Promise<AdmissionOutcome> {
     })),
     canonicalization: CANONICALIZATION_VERSION,
     eventId,
-    note: `library import ${input.importId}`,
+    note: request.note ?? `library import ${input.importId}`,
   };
 
   const contents: Record<string, string> = {};
@@ -800,7 +814,15 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
     planned,
     entries,
     counters,
-    identityExtra: { citingVersionId: input.citingVersionId, route: "references" },
+    identity: {
+      importId: input.importId,
+      format: input.format,
+      adapterVersion: input.adapterVersion,
+      payloadHash: input.payloadHash,
+      policy: input.policy ?? {},
+      route: "references",
+      citingVersionId: input.citingVersionId,
+    },
     extraCounts: {
       mentions: counters.createdCount("M"),
       edges: counters.createdCount("E"),

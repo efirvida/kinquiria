@@ -21,3 +21,5 @@ export * from "./ingest.js";
 export * from "./normalize.js";
 export * from "./records.js";
 export * from "./resolve.js";
+
+export * from "./versions.js";

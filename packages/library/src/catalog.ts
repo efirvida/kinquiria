@@ -225,6 +225,52 @@ function matchesIdentifier(
   });
 }
 
+/** A read-only presentation of a possible equivalence between two libraries. */
+export interface FederatedEquivalence {
+  readonly leftSourceId: string;
+  readonly rightSourceId: string;
+  readonly evidence: readonly { readonly scheme: string; readonly value: string }[];
+}
+
+/**
+ * Compare two independent libraries for possible equivalence.
+ *
+ * Presentation only: it reads both catalogs, writes nothing into either, and
+ * never merges or qualifies an id as shared. Two libraries stay independent even
+ * when they hold the same work.
+ */
+export function federatedEquivalence(
+  left: LibraryCatalog,
+  right: LibraryCatalog,
+): readonly FederatedEquivalence[] {
+  const found: FederatedEquivalence[] = [];
+  const seen = new Set<string>();
+  for (const leftSource of left.state.sources) {
+    for (const leftAssertion of leftSource.externalIds) {
+      const normalized = normalizeIdentifier(leftAssertion.scheme, leftAssertion.value);
+      const value = normalized?.value ?? leftAssertion.value;
+      for (const rightSource of right.state.sources) {
+        for (const rightAssertion of rightSource.externalIds) {
+          if (rightAssertion.scheme !== leftAssertion.scheme) continue;
+          const rightNormalized = normalizeIdentifier(rightAssertion.scheme, rightAssertion.value);
+          if ((rightNormalized?.value ?? rightAssertion.value) !== value) continue;
+          const key = `${leftSource.id}|${rightSource.id}|${leftAssertion.scheme}:${value}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          found.push({
+            leftSourceId: leftSource.id,
+            rightSourceId: rightSource.id,
+            evidence: [{ scheme: leftAssertion.scheme, value }],
+          });
+        }
+      }
+    }
+  }
+  return found.sort((a, b) =>
+    `${a.leftSourceId}|${a.rightSourceId}` < `${b.leftSourceId}|${b.rightSourceId}` ? -1 : 1,
+  );
+}
+
 /** Read-only queries over the committed library. */
 export class LibraryCatalog {
   readonly root: string;
