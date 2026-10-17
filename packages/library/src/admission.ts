@@ -29,6 +29,7 @@ import {
   sha256Hex,
   TRANSACTION_PHASE,
   type TransactionRecord,
+  validateIdentityEvent,
 } from "@gentle-science/ledger";
 import { loadCatalogState } from "./catalog.js";
 import type { IngestedEntry } from "./ingest.js";
@@ -211,7 +212,8 @@ export type RecordKind =
   | "pending"
   | "mention"
   | "edge"
-  | "asset";
+  | "asset"
+  | "identity";
 
 export interface PlannedRecord {
   readonly kind: RecordKind;
@@ -325,6 +327,8 @@ function validateRecord(planned: PlannedRecord): readonly { path: string; messag
       return validateCitationEdgeRecord(planned.record);
     case "asset":
       return validateAssetRecord(planned.record);
+    case "identity":
+      return validateIdentityEvent(planned.record);
   }
 }
 
