@@ -178,6 +178,25 @@ describe("resolution by exact identifier", () => {
     assert.deepEqual(decision.evidence, ["doi:not-a-doi (raw)"]);
   });
 
+  it("admits a declared identifier that matches no existing source", () => {
+    const decision = resolveEntry({
+      entry: entry({ title: "A brand new study", doi: "10.1000/brand-new" }),
+      existing: [existing("S-0001", { doi: "10.1000/abc" })],
+    });
+    assert.deepEqual(decision, {
+      kind: "admit-new",
+      evidence: ["no-canonical-match:doi:10.1000/brand-new"],
+    });
+  });
+
+  it("keeps a title-less entry with a new DOI admissible, never pending on metadata", () => {
+    const decision = resolveEntry({
+      entry: entry({ doi: "10.1000/brand-new" }),
+      existing: [existing("S-0001", { doi: "10.1000/abc" })],
+    });
+    assert.equal(decision.kind, "admit-new");
+  });
+
   it("does not reuse when the unnormalizable values differ", () => {
     const decision = resolveEntry({
       entry: entry({ doi: "not-a-doi" }),

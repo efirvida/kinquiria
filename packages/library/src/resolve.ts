@@ -224,6 +224,17 @@ export function resolveEntry(input: {
     };
   }
 
+  // A declared identifier that no other source carries is a new work, not an
+  // ambiguity. A value no rule can normalize is not that evidence, so it stays
+  // pending until someone decides explicitly.
+  const confident = entryIdentifiers.filter((identifier) => !identifier.raw);
+  if (confident.length > 0) {
+    return {
+      kind: "admit-new",
+      evidence: confident.map((identifier) => `no-canonical-match:${identifier.evidence}`),
+    };
+  }
+
   if (input.policy?.admitWithoutIdentifier === true) {
     return { kind: "admit-new", evidence: ["explicit admission policy"] };
   }
