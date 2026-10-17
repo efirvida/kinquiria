@@ -1,0 +1,46 @@
+{
+  "about": "Round-2 author expectations for meyerforsting2019, frozen BEFORE any check or reviewer output for this paper (protocol freeze-first rule). Agent-authored, NOT an independent human reference (round-1 amendment 3 carries over). No claim term required a declared scope under the ADR-0001 amendment rule; absence of scope is deliberate, not an oversight.",
+  "frozenAt": "2026-10-17T10:10:36-03:00, after locator authoring, before check_locators.py and before any blind-review output",
+  "judgments": [
+    {
+      "case": "V1", "claim": "C-MF1", "link": "E-MF1", "relation": "supports",
+      "dimension": "locator-validity", "expected": "pass",
+      "reason": "The abstract sentence is on page 1 and the locator addresses it there."
+    },
+    {
+      "case": "V1", "claim": "C-MF1", "link": "E-MF1", "relation": "supports",
+      "dimension": "semantic-support", "expected": "pass",
+      "reason": "The abstract states exactly that smearing the AL forces forms a viscous core in the bound and shed vorticity."
+    },
+    {
+      "case": "V2", "claim": "C-MF2", "link": "E-MF2", "relation": "supports",
+      "dimension": "locator-validity", "expected": "pass",
+      "reason": "The sentence is on page 5 and the locator addresses it there."
+    },
+    {
+      "case": "V2", "claim": "C-MF2", "link": "E-MF2", "relation": "supports",
+      "dimension": "semantic-support", "expected": "pass",
+      "reason": "'Therefore, the induction from the trailed vorticity at the blade is lower than without force smearing' states the claim directly."
+    },
+    {
+      "case": "X1", "claim": "C-MF3", "link": "E-MF3", "relation": "supports",
+      "dimension": "locator-validity", "expected": "fail",
+      "reason": "Constructed: the quote is on page 2; the locator says page 3. Misplaced."
+    },
+    {
+      "case": "X1", "claim": "C-MF3", "link": "E-MF3", "relation": "supports",
+      "dimension": "semantic-support", "expected": "pass",
+      "reason": "The quoted sentence states that the missing velocity can be estimated from the viscous core equivalence, which is the claim. As in round 1, semantic support is judged against the quote; the wrong page belongs to locator validity."
+    },
+    {
+      "case": "X2", "claim": "C-MF4", "link": "E-MF4", "relation": "supports",
+      "dimension": "locator-validity", "expected": "pass",
+      "reason": "The abstract sentence is on page 1 and the locator addresses it there."
+    },
+    {
+      "case": "X2", "claim": "C-MF4", "link": "E-MF4", "relation": "supports",
+      "dimension": "semantic-support", "expected": "fail",
+      "reason": "The passage says the correction is validated with lifting line simulations; it does not entail validation against experimental measurements."
+    }
+  ]
+}

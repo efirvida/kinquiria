@@ -1,0 +1,86 @@
+[
+  {
+    "case": "V1",
+    "link": "E-SH1",
+    "asset": "v1",
+    "assetId": "sha256:dd7d7c8beb7fc2cf7097b14d2758155a097f27e48e73e8516ff65f8de2947420",
+    "structureResolves": true,
+    "assetAvailable": true,
+    "attempted": true,
+    "quote": {
+      "v2": "in-region"
+    },
+    "similarity": {
+      "v2": 1.0
+    },
+    "matchPages": {
+      "v2": [
+        1
+      ]
+    },
+    "baselineVerbatimGate": "pass"
+  },
+  {
+    "case": "V2",
+    "link": "E-SH2",
+    "asset": "v1",
+    "assetId": "sha256:dd7d7c8beb7fc2cf7097b14d2758155a097f27e48e73e8516ff65f8de2947420",
+    "structureResolves": true,
+    "assetAvailable": true,
+    "attempted": true,
+    "quote": {
+      "v2": "in-region"
+    },
+    "similarity": {
+      "v2": 1.0
+    },
+    "matchPages": {
+      "v2": [
+        2
+      ]
+    },
+    "baselineVerbatimGate": "fail"
+  },
+  {
+    "case": "X1",
+    "link": "E-SH3",
+    "asset": "v1",
+    "assetId": "sha256:dd7d7c8beb7fc2cf7097b14d2758155a097f27e48e73e8516ff65f8de2947420",
+    "structureResolves": true,
+    "assetAvailable": true,
+    "attempted": true,
+    "quote": {
+      "v2": "elsewhere"
+    },
+    "similarity": {
+      "v2": 1.0
+    },
+    "matchPages": {
+      "v2": [
+        1
+      ]
+    },
+    "baselineVerbatimGate": "fail"
+  },
+  {
+    "case": "X2",
+    "link": "E-SH4",
+    "asset": "v1",
+    "assetId": "sha256:dd7d7c8beb7fc2cf7097b14d2758155a097f27e48e73e8516ff65f8de2947420",
+    "structureResolves": true,
+    "assetAvailable": true,
+    "attempted": true,
+    "quote": {
+      "v2": "in-region"
+    },
+    "similarity": {
+      "v2": 1.0
+    },
+    "matchPages": {
+      "v2": [
+        2
+      ]
+    },
+    "baselineVerbatimGate": "pass"
+  }
+]

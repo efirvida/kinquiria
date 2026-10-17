@@ -1,0 +1,52 @@
+{
+ "items": [
+  {
+   "item": "J01",
+   "claim": "A new tip loss correction model is proposed that remedies the inconsistency of existing tip loss correction models.",
+   "relation": "supports",
+   "judge": [
+    "semantic-support"
+   ],
+   "pages": [
+    1
+   ],
+   "quote": "A new tip loss correction model is proposed that remedies the inconsistency."
+  },
+  {
+   "item": "J02",
+   "claim": "For the classical tip loss corrections, the computed axial interference factor always tends to unity when approaching the tip, implying that the axial velocity tends to zero at the tip independently of pitch setting, tip shape, aerofoil type and operating conditions.",
+   "relation": "supports",
+   "judge": [
+    "semantic-support"
+   ],
+   "pages": [
+    2
+   ],
+   "quote": "By analysing the basic equations of the tip loss correction, we find that the com- puted axial interference factor always tends to unity when approaching the tip. This implies that the axial veloc- ity, independently of the pitch setting, tip shape, aerofoil type and operating conditions, always tends to zero at the tip."
+  },
+  {
+   "item": "J03",
+   "claim": "In Glauert's model, the tip loss affects only the induced velocity, not the mass flux.",
+   "relation": "supports",
+   "judge": [
+    "semantic-support"
+   ],
+   "pages": [
+    2
+   ],
+   "quote": "Further, Glauert assumed that the tip loss only affects the induced velocity but not the mass flux."
+  },
+  {
+   "item": "J04",
+   "claim": "Experiments prove that the Prandtl/Glauert tip loss correction mispredicts the loading of wind turbine blades at every radial station.",
+   "relation": "supports",
+   "judge": [
+    "semantic-support"
+   ],
+   "pages": [
+    2
+   ],
+   "quote": "Furthermore, comparisons of BEM computations with experiments show that the Prandtl/Glauert tip loss correction method overestimates the loading close to the tip."
+  }
+ ]
+}

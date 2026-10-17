@@ -1,0 +1,5 @@
+experiments/m0-lite/semantic-procedure.md
+experiments/m0-r2/review/meyerforsting2019-blind-input.json
+experiments/m0-r2/private/meyerforsting2019-paper.pdf
+experiments/m0-r2/private/meyerforsting2019.tei.xml
+# disclosure: also ran `ls -la experiments/m0-r2/private` (directory metadata only; names of the other files in that directory were listed, but none of their contents were opened or read)

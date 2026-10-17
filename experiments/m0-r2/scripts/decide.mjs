@@ -9,7 +9,7 @@
 // Usage: node decide.mjs <slug>   (from the repository root, after `pnpm typecheck`)
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { decideLocatorValidity, validateCheck } from "../../../../packages/core/dist/index.js";
+import { decideLocatorValidity, validateCheck } from "../../../packages/core/dist/index.js";
 
 const ROOT = new URL("..", import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));

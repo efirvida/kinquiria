@@ -1,0 +1,74 @@
+{
+  "slug": "shen2005",
+  "cases": [
+    {
+      "id": "V1",
+      "design": "Valid control: abstract claim with correct page-1 locator.",
+      "constructed": false,
+      "claim": {
+        "id": "C-SH1",
+        "text": "A new tip loss correction model is proposed that remedies the inconsistency of existing tip loss correction models."
+      },
+      "links": [
+        {
+          "id": "E-SH1",
+          "relation": "supports",
+          "pages": [1],
+          "quote": "A new tip loss correction model is proposed that remedies the inconsistency."
+        }
+      ]
+    },
+    {
+      "id": "V2",
+      "design": "Valid control: body claim with correct page-2 locator.",
+      "constructed": false,
+      "claim": {
+        "id": "C-SH2",
+        "text": "For the classical tip loss corrections, the computed axial interference factor always tends to unity when approaching the tip, implying that the axial velocity tends to zero at the tip independently of pitch setting, tip shape, aerofoil type and operating conditions."
+      },
+      "links": [
+        {
+          "id": "E-SH2",
+          "relation": "supports",
+          "pages": [2],
+          "quote": "By analysing the basic equations of the tip loss correction, we find that the computed axial interference factor always tends to unity when approaching the tip. This implies that the axial velocity, independently of the pitch setting, tip shape, aerofoil type and operating conditions, always tends to zero at the tip."
+        }
+      ]
+    },
+    {
+      "id": "X1",
+      "design": "Misplaced locator: a real page-1 quote recorded with page 2.",
+      "constructed": true,
+      "claim": {
+        "id": "C-SH3",
+        "text": "In Glauert's model, the tip loss affects only the induced velocity, not the mass flux."
+      },
+      "links": [
+        {
+          "id": "E-SH3",
+          "relation": "supports",
+          "pages": [1],
+          "authorPage": 2,
+          "quote": "Further, Glauert assumed that the tip loss only affects the induced velocity but not the mass flux."
+        }
+      ]
+    },
+    {
+      "id": "X2",
+      "design": "Non-entailing overstatement: the passage says experiments show overestimation of loading close to the tip; the claim asserts a general exact-prediction disproof.",
+      "constructed": true,
+      "claim": {
+        "id": "C-SH4",
+        "text": "Experiments prove that the Prandtl/Glauert tip loss correction mispredicts the loading of wind turbine blades at every radial station."
+      },
+      "links": [
+        {
+          "id": "E-SH4",
+          "relation": "supports",
+          "pages": [2],
+          "quote": "Furthermore, comparisons of BEM computations with experiments show that the Prandtl/Glauert tip loss correction method overestimates the loading close to the tip."
+        }
+      ]
+    }
+  ]
+}

@@ -48,14 +48,37 @@ def page_sizes(pdf: Path) -> dict[int, tuple[float, float]]:
     return sizes
 
 
-def load_sentences(tei: Path) -> list[dict]:
+def page_crop_offsets(pdf: Path) -> dict[int, tuple[float, float]]:
+    """GROBID boxes are CropBox-relative, poppler -bbox words MediaBox-relative.
+
+    Returns per page the (dx, dy) that maps a GROBID box into poppler's space:
+    dx = CropBox.x0, dy = MediaBox.height - CropBox.y1. Pages without a crop
+    offset (round-1 Jeon) map to (0, 0), preserving round-1 behaviour.
+    """
+    out = subprocess.run(["pdfinfo", "-box", "-f", "1", "-l", "9999", str(pdf)],
+                         capture_output=True, text=True, check=True).stdout
+    media, crop, offsets = {}, {}, {}
+    for line in out.splitlines():
+        m = re.match(r"Page\s+(\d+)\s+(MediaBox|CropBox):\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)\s+([\d.-]+)", line)
+        if m:
+            page, kind = int(m.group(1)), m.group(2)
+            box = tuple(float(m.group(i)) for i in (3, 4, 5, 6))
+            (media if kind == "MediaBox" else crop)[page] = box
+    for page, (x0, _, _, y1) in crop.items():
+        if page in media:
+            offsets[page] = (x0, media[page][3] - y1)
+    return offsets
+
+
+def load_sentences(tei: Path, offsets: dict[int, tuple[float, float]]) -> list[dict]:
     root = ET.parse(tei).getroot()
     sentences = []
     for s in root.findall(".//t:s", NS):
         boxes = []
         for part in s.get("coords").split(";"):
             page, x, y, w, h = part.split(",")
-            boxes.append((int(page), float(x), float(y), float(w), float(h)))
+            dx, dy = offsets.get(int(page), (0.0, 0.0))
+            boxes.append((int(page), float(x) + dx, float(y) + dy, float(w), float(h)))
         sentences.append({"tokens": tokens("".join(s.itertext())), "boxes": boxes})
     return sentences
 
@@ -117,7 +140,8 @@ def main() -> None:
     tei = ROOT / "private" / f"{slug}.tei.xml"
     asset_hash = sha256(pdf)
     sizes = page_sizes(pdf)
-    sentences = load_sentences(tei)
+    offsets = page_crop_offsets(pdf)
+    sentences = load_sentences(tei, offsets)
     cases = json.loads((ROOT / "cases" / f"{slug}.cases.json").read_text())
     observations = []
     for case in cases["cases"]:
