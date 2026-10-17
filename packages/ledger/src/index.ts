@@ -106,6 +106,7 @@ export interface DriftReport {
     | "missing-file"
     | "truncated-journal-line"
     | "event-id-conflict"
+    | "missing-event"
     | "unadmitted-staging";
   readonly path: string;
   readonly entityId?: string;
