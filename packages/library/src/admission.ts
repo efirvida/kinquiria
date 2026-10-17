@@ -3,10 +3,10 @@
  *
  * This is the only step that writes canonical state, and it writes through the
  * M1 recoverable transaction protocol: one transaction per import, staged,
- * snapshotted, published and committed together. The transaction identity comes
- * from the import identity plus the base state, so replaying the same import is
- * an idempotent protocol retry, while a different decision against a changed
- * library is a different transaction.
+ * snapshotted, published and committed together. The transaction identity is the
+ * import operation itself (import id, payload hash, adapter version, policy and
+ * route), so replaying the same import is an idempotent protocol retry while a
+ * new attempt is identified by a new import id.
  *
  * Nothing here decides identity: `resolveEntry` does. Admission records the
  * decision; a pending entry writes a visible, inert record and changes no
@@ -42,7 +42,10 @@ import {
   CITATION_RELATION,
   type CitationEdgeRecord,
   type CitationMentionRecord,
+  type ImportAlias,
+  type ImportCoverage,
   type ImportRecord,
+  type ImportResolution,
   type KeywordLabelRecord,
   LIBRARY_RECORD_VERSION,
   type PendingReason,
@@ -131,6 +134,10 @@ export interface AdmitImportInput {
   readonly actor: { readonly id: string; readonly session?: string };
   /** The observation time recorded on the transaction and the import record. */
   readonly ts: string;
+  /** The provider whose recorded response was read, on provider routes. */
+  readonly provider?: string;
+  /** What that response returned, so a partial response stays visible. */
+  readonly coverage?: ImportCoverage;
 }
 
 /** A reference admission needs the citing version every mention points at. */
@@ -230,6 +237,35 @@ function versionKindOf(entryType: string | undefined): VersionKind {
   if (declared.includes("erratum")) return VERSION_KIND.erratum;
   if (declared.includes("correction")) return VERSION_KIND.correction;
   return VERSION_KIND.publication;
+}
+
+/** The import-scoped citekeys this import declared, with the entry hash each came from. */
+function resolutionField(entries: readonly AdmissionEntryOutcome[]): {
+  readonly resolutions?: readonly ImportResolution[];
+} {
+  if (entries.length === 0) return {};
+  return {
+    resolutions: entries.map((entry) => ({
+      position: entry.position,
+      action: entry.action,
+      ...(entry.sourceId === undefined ? {} : { sourceId: entry.sourceId }),
+      ...(entry.versionId === undefined ? {} : { versionId: entry.versionId }),
+      ...(entry.pendingId === undefined ? {} : { pendingId: entry.pendingId }),
+    })),
+  };
+}
+
+function aliasField(entries: readonly IngestedEntry[]): {
+  readonly aliases?: readonly ImportAlias[];
+} {
+  const aliases = entries
+    .filter((entry) => entry.key !== undefined)
+    .map((entry) => ({
+      position: entry.position,
+      key: entry.key as string,
+      rawHash: entry.rawHash,
+    }));
+  return aliases.length === 0 ? {} : { aliases };
 }
 
 function asBytes(record: object): { bytes: string; canonicalHash: string } {
@@ -474,6 +510,10 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     inputName: input.inputName ?? "<inline>",
     payloadHash: input.payloadHash,
     entries: input.entries.length,
+    ...aliasField(input.entries),
+    ...resolutionField(entries),
+    ...(input.provider === undefined ? {} : { provider: input.provider }),
+    ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
     admittedAt: input.ts,
   };
   planned.push({
@@ -511,19 +551,15 @@ async function finalize(request: FinalizeRequest): Promise<AdmissionOutcome> {
     path: plannedRecord.path,
     ...asBytes(plannedRecord.record),
   }));
+  // The identity is the import OPERATION, not the library state: a retry of the
+  // same import is the same operation even when the library changed in between,
+  // and the caller distinguishes a new attempt by using a new import id.
   const identity = canonicalJson({
     importId: input.importId,
     format: input.format,
     adapterVersion: input.adapterVersion,
     payloadHash: input.payloadHash,
     policy: input.policy ?? {},
-    base: {
-      sources: input.state.sources.map((existing) => existing.source.id).sort(),
-      authors: [...(input.state.authors ?? [])].map((author) => author.id).sort(),
-      keywordLabels: [...(input.state.keywordLabels ?? [])].map((label) => label.id).sort(),
-      pending: [...(input.state.pending ?? [])].map((record) => record.id).sort(),
-      edges: [...(input.state.edges ?? [])].map((edge) => edge.id).sort(),
-    },
     ...request.identityExtra,
   });
   const digest = sha256Hex(identity);
@@ -747,6 +783,10 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
     inputName: input.inputName ?? "<inline>",
     payloadHash: input.payloadHash,
     entries: input.entries.length,
+    ...aliasField(input.entries),
+    ...resolutionField(entries),
+    ...(input.provider === undefined ? {} : { provider: input.provider }),
+    ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
     admittedAt: input.ts,
   };
   planned.push({
