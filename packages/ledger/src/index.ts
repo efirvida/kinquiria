@@ -37,6 +37,19 @@ import type {
 export type { AdmissionResult, Watermark } from "./engine.js";
 export { FileLedger, sha256Hex } from "./engine.js";
 export type {
+  IdentityEvent,
+  IdentityMapping,
+  MergeSplitKind,
+  PinnedRef,
+  ReAdmissionReceipt,
+} from "./identity.js";
+export {
+  IDENTITY_EVENT_VERSION,
+  MERGE_SPLIT_KIND,
+  validateIdentityEvent,
+  validateInternalId,
+} from "./identity.js";
+export type {
   ExternalIdAssertion,
   ExternalIdScheme,
   FileChange,
