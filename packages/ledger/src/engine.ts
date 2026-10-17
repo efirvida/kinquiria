@@ -97,7 +97,25 @@ interface PreparedRecord {
   readonly event?: unknown;
 }
 
+/** One entity as the derived index holds it: the last ADMITTED revision, never drifted live bytes. */
+export interface IndexedEntity {
+  readonly path: string;
+  readonly kind: string;
+  readonly id: string;
+  readonly canonicalHash: string;
+  readonly byteHash: string;
+  readonly lastTransactionId: string;
+}
+
+interface IndexState {
+  readonly entities: ReadonlyMap<string, IndexedEntity>;
+  readonly events: readonly LedgerEvent[];
+  readonly builtAt: string;
+}
+
 export class FileLedger {
+  private indexState: IndexState | undefined;
+
   readonly root: string;
 
   constructor(root: string) {
@@ -680,6 +698,165 @@ export class FileLedger {
       closeSync(handle);
     }
     return { quarantinedLines: damaged.length, quarantinePath, problems: [] };
+  }
+
+  /**
+   * Rebuild the derived index from committed transactions and the event log.
+   * Only committed state is indexed; prepared transactions, drifted live bytes
+   * and unparseable events produce a bounded diagnosis, never a fictitious
+   * history. The index is a projection: deleting it loses nothing.
+   */
+  async reindex(): Promise<{
+    readonly entities: number;
+    readonly events: number;
+    readonly problems: readonly string[];
+  }> {
+    const problems: string[] = [];
+    const entities = new Map<string, IndexedEntity>();
+    let lastCommitted: string | undefined;
+
+    // Committed transactions in real write order.
+    interface PrepareEntry {
+      txId: string;
+      record: PreparedRecord;
+      order: number;
+    }
+    const prepares: PrepareEntry[] = [];
+    for (const name of readdirSync(join(this.root, "ledger/journal")).sort()) {
+      if (!name.endsWith(".prepare.json")) continue;
+      const fullPath = join(this.root, "ledger/journal", name);
+      const record = this.readJsonIfExists(fullPath) as PreparedRecord | undefined;
+      if (record === undefined || record.transaction === undefined) {
+        problems.push(`unreadable prepare record: ${name}`);
+        continue;
+      }
+      prepares.push({
+        txId: name.replace(/\.prepare\.json$/, ""),
+        record,
+        order: statSync(fullPath).mtimeMs,
+      });
+    }
+    prepares.sort((a, b) => a.order - b.order);
+
+    for (const { txId, record } of prepares) {
+      if (!existsSync(this.journalPath(txId, "commit"))) continue; // never index uncommitted state
+      lastCommitted = txId;
+      for (const changePath of record.transaction.changes) {
+        if (changePath.operation === "delete") {
+          entities.delete(changePath.path);
+          continue;
+        }
+        // Entity identity comes from the admitted content, not from live bytes.
+        const livePath = this.entityPath(changePath.path);
+        let kind = "";
+        let id = "";
+        if (existsSync(livePath)) {
+          try {
+            const parsed = JSON.parse(readFileSync(livePath, "utf8")) as {
+              kind?: string;
+              id?: string;
+            };
+            kind = parsed.kind ?? "";
+            id = parsed.id ?? "";
+          } catch {
+            problems.push(`entity file is not parseable JSON: ${changePath.path}`);
+          }
+        }
+        if (kind === "" || id === "") {
+          const base = record.transaction.baseRevisions.find(
+            (rev) => rev.byteHash === changePath.newByteHash,
+          );
+          if (base !== undefined) {
+            kind = kind || base.entity.kind;
+            id = id || base.entity.id;
+          }
+        }
+        entities.set(changePath.path, {
+          path: changePath.path,
+          kind,
+          id,
+          canonicalHash: changePath.newCanonicalHash ?? "",
+          byteHash: changePath.newByteHash ?? "",
+          lastTransactionId: txId,
+        });
+      }
+    }
+
+    // Events: index parseable, structurally valid lines with unique ids.
+    const events: LedgerEvent[] = [];
+    const seenIds = new Set<string>();
+    const lines = this.eventLines();
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i] as string;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        problems.push(`truncated or unparseable event line ${i + 1}; run repairTruncatedTail()`);
+        continue;
+      }
+      const validation = validateEvent(parsed);
+      if (validation.length > 0) {
+        problems.push(`structurally invalid event at line ${i + 1}: ${validation[0]?.path}`);
+        continue;
+      }
+      const event = parsed as LedgerEvent;
+      if (seenIds.has(event.id)) {
+        problems.push(
+          `duplicate event id at line ${i + 1}: ${event.id}; conflicting payloads are surfaced by check()`,
+        );
+        continue;
+      }
+      seenIds.add(event.id);
+      events.push(event);
+    }
+
+    // Drift findings are a bounded diagnosis on the index, not index content.
+    const drift = await this.check();
+    for (const finding of drift.drift) {
+      problems.push(
+        `${finding.kind} at ${finding.path}${finding.detail !== undefined ? `: ${finding.detail}` : ""}`,
+      );
+    }
+    for (const conflict of drift.conflicts) {
+      problems.push(`conflict: ${conflict}`);
+    }
+
+    this.indexState = { entities, events, builtAt: new Date().toISOString() };
+    const current = this.watermark();
+    if (lastCommitted !== undefined || events.length > 0) {
+      this.writeDurable(
+        this.watermarkPath(),
+        `${JSON.stringify(
+          {
+            lastTransactionId: lastCommitted ?? current.lastTransactionId,
+            committedTransactions: prepares.filter(({ txId }) =>
+              existsSync(this.journalPath(txId, "commit")),
+            ).length,
+            eventCount: events.length,
+            updatedAt: new Date().toISOString(),
+          },
+          null,
+          2,
+        )}\n`,
+      );
+    }
+    return { entities: entities.size, events: events.length, problems };
+  }
+
+  /** One entity from the derived index; undefined when not indexed yet or absent. */
+  indexedEntity(path: string): IndexedEntity | undefined {
+    return this.indexState?.entities.get(path);
+  }
+
+  /** All entities currently in the derived index. */
+  indexedEntities(): readonly IndexedEntity[] {
+    return [...(this.indexState?.entities.values() ?? [])];
+  }
+
+  /** All structurally valid, uniquely identified events currently indexed. */
+  indexedEvents(): readonly LedgerEvent[] {
+    return this.indexState?.events ?? [];
   }
 
   /**
