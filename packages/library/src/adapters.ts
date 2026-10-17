@@ -209,6 +209,14 @@ function yearOf(value: unknown): string | undefined {
   return typeof year === "number" ? String(year) : asString(year);
 }
 
+/** A single ORCID declared by exactly one CSL author, when the item states one. */
+function singleOrcid(record: Record<string, unknown>): string | undefined {
+  if (!Array.isArray(record.author) || record.author.length !== 1) return undefined;
+  const author = record.author[0];
+  if (typeof author !== "object" || author === null) return undefined;
+  return asString((author as Record<string, unknown>).ORCID);
+}
+
 function cslEntry(item: unknown, position: number): IngestedEntry {
   const record = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
   const title = asString(record.title);
@@ -235,6 +243,7 @@ function cslEntry(item: unknown, position: number): IngestedEntry {
       pages: asString(record.page),
       publisher: asString(record.publisher),
       entryType: asString(record.type),
+      orcid: singleOrcid(record),
     },
     title === undefined ? ["entry has no title"] : [],
   );
