@@ -438,6 +438,16 @@ describe("citations: mention and edge stay separate", () => {
     );
   });
 
+  it("records the resolved edge on a mention and rejects a malformed one", () => {
+    assert.deepEqual(validateCitationMentionRecord(mention({ edgeId: "E-0001" })), []);
+    assert.deepEqual(validateCitationMentionRecord(mention({ edgeId: "edge/1" })), [
+      {
+        path: "edgeId",
+        message: "must be a stable internal id like C-0001 (uppercase, hyphen, 4+ digit suffix)",
+      },
+    ]);
+  });
+
   it("requires an edge to name a cited source and to keep mentions as evidence", () => {
     assert.deepEqual(validateCitationEdgeRecord(edge()), []);
     assert.deepEqual(validateCitationEdgeRecord(edge({ citedSourceId: "", mentionIds: [1] })), [

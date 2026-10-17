@@ -101,6 +101,8 @@ describe("admission of a new work", () => {
       authorships: 2,
       keywords: 2,
       pending: 0,
+      mentions: 0,
+      edges: 0,
     });
     assert.deepEqual(filesIn("library", "sources"), ["S-0001.json"]);
     assert.deepEqual(filesIn("library", "versions"), ["V-0001.json"]);
@@ -161,6 +163,8 @@ describe("replay and reuse", () => {
       authorships: 0,
       keywords: 0,
       pending: 0,
+      mentions: 0,
+      edges: 0,
     });
     assert.equal(
       readFileSync(join(root, "library", "sources", "S-0001.json"), "utf8"),
@@ -206,6 +210,8 @@ describe("replay and reuse", () => {
       authorships: 0,
       keywords: 0,
       pending: 0,
+      mentions: 0,
+      edges: 0,
     });
     assert.deepEqual(filesIn("library", "sources"), ["S-0001.json"]);
     assert.deepEqual(filesIn("library", "imports"), ["I-0001.json", "I-0002.json"]);

@@ -309,6 +309,11 @@ export interface CitationMentionRecord {
   readonly importId: string;
   /** sha256 of the raw imported payload this mention came from. */
   readonly payloadHash: string;
+  /**
+   * The citation edge this mention resolved to, when it did. Absent means the
+   * mention is unresolved; a mention never creates canonical state by itself.
+   */
+  readonly edgeId?: string;
 }
 
 /** A resolved bibliographic relation. It implies no support and no refutation. */
@@ -675,6 +680,7 @@ export function validateCitationMentionRecord(value: unknown): readonly Validati
     if (typeof record.payloadHash !== "string" || !SHA256_RE.test(record.payloadHash)) {
       problems.push({ path: "payloadHash", message: "must be a sha256 hash" });
     }
+    if (record.edgeId !== undefined) checkInternalId(record.edgeId, "edgeId", problems);
   });
 }
 
