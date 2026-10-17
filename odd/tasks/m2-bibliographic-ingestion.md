@@ -175,6 +175,16 @@ probed, not added as a committed regression. Live provider integration and M2b r
 
 ## Log
 
+- **L18 — Delivery authorization.** User, verbatim: "haz los pr y mezcla, para segui m2b en otra
+  sesion?". Confirmed GitHub target `efirvida/gentle-science`, current gh session and push/PR/merge
+  operations. Selected "Un único PR — menos recomendado" and "Sí, crear y aplicar status:approved
+  a #9". Delivery strategy changes to `single-pr`; no chain or size label applies. Owner accepts
+  the ~9000-line review load rather than child PRs; retain work-unit commits and disclose checklist
+  exceptions honestly. Use `Refs #9` without closing the broader epic (its config criterion is not
+  delivered here). Required Node 22/24 CI must pass before merge; branch-protection API returns
+  HTTP 403 (private-repository plan restriction), not proof of configured protections. Handoff:
+  `odd/handoff-m2b.md`; M2b implementation explicitly deferred to another session.
+
 - **L17 — Closure.** Runtime commits: `3a17284` bibliographic replay/identity corrections,
   `518bb29` reversible identity integration. Final docs/close slice adds library README, fixes only
   ledger header comments, and records this evidence. Slice boundary: 8828 cumulative authored lines
