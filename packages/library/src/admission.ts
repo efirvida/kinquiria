@@ -1,0 +1,572 @@
+/**
+ * Admission — ARCHITECTURE.md §22.2.2 step 4, ADR-0005.
+ *
+ * This is the only step that writes canonical state, and it writes through the
+ * M1 recoverable transaction protocol: one transaction per import, staged,
+ * snapshotted, published and committed together. The transaction identity comes
+ * from the import identity plus the base state, so replaying the same import is
+ * an idempotent protocol retry, while a different decision against a changed
+ * library is a different transaction.
+ *
+ * Nothing here decides identity: `resolveEntry` does. Admission records the
+ * decision; a pending entry writes a visible, inert record and changes no
+ * canonical count.
+ */
+
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import {
+  ACTIVITY_KIND,
+  type EntityRef,
+  EVENT_SCHEMA_VERSION,
+  EVENT_TYPE,
+} from "@gentle-science/core";
+import {
+  CANONICALIZATION_VERSION,
+  canonicalJson,
+  FileLedger,
+  revisionHash,
+  sha256Hex,
+  TRANSACTION_PHASE,
+  type TransactionRecord,
+} from "@gentle-science/ledger";
+import type { IngestedEntry } from "./ingest.js";
+import { normalizeIdentifier, normalizeYear, parsePersonName, titleKey } from "./normalize.js";
+import {
+  AUTHOR_ROLE,
+  type AuthorRecord,
+  type AuthorshipRecord,
+  BIBLIOGRAPHIC_ID_SCHEME,
+  type BibliographicIdAssertion,
+  type BibliographicIdScheme,
+  type ImportRecord,
+  type KeywordLabelRecord,
+  LIBRARY_RECORD_VERSION,
+  type PendingReason,
+  type PendingRecord,
+  type SourceRecord,
+  type SourceVersionRecord,
+  VERSION_KIND,
+  type VersionKind,
+  validateAuthorRecord,
+  validateAuthorshipRecord,
+  validateImportRecord,
+  validateKeywordLabelRecord,
+  validatePendingRecord,
+  validateSourceRecord,
+  validateSourceVersionRecord,
+} from "./records.js";
+import { type ExistingSource, type ResolvePolicy, resolveEntry } from "./resolve.js";
+
+/** What admission did per entry. Only `admitted-new` and `reused` touch canonical state. */
+export interface AdmissionEntryOutcome {
+  readonly position: number;
+  readonly action: "admitted-new" | "reused" | "pending";
+  readonly sourceId?: string;
+  readonly versionId?: string;
+  readonly pendingId?: string;
+  readonly reason?: PendingReason;
+}
+
+/** How many canonical entities this admission created. A replay creates none. */
+export interface AdmissionCounts {
+  readonly imports: number;
+  readonly sources: number;
+  readonly versions: number;
+  readonly authors: number;
+  readonly authorships: number;
+  readonly keywords: number;
+  readonly pending: number;
+}
+
+/** The result of one admission attempt. */
+export interface AdmissionOutcome {
+  readonly accepted: boolean;
+  /** True when this exact import was already committed: a protocol retry, not a new import. */
+  readonly replay: boolean;
+  readonly transactionId?: string;
+  readonly entries: readonly AdmissionEntryOutcome[];
+  readonly counts: AdmissionCounts;
+  readonly problems: readonly string[];
+}
+
+/** The library state admission resolves against. Loaded by the caller (see `loadLibraryState`). */
+export interface LibraryState {
+  readonly sources: readonly ExistingSource[];
+  readonly authors?: readonly AuthorRecord[];
+  readonly keywordLabels?: readonly KeywordLabelRecord[];
+  readonly pending?: readonly PendingRecord[];
+}
+
+/**
+ * One admission request: an ingested import plus the state it is applied to.
+ *
+ * `importId` identifies the import attempt and is caller-owned, so it must be
+ * unique per attempt: reusing it for a different payload is an error the
+ * transaction protocol reports instead of overwriting the earlier record.
+ */
+export interface AdmitImportInput {
+  /** Library root: entity files live under `<root>/library/`. */
+  readonly root: string;
+  readonly importId: string;
+  readonly format: ImportRecord["format"];
+  readonly adapterVersion: string;
+  readonly payloadHash: string;
+  readonly inputName?: string;
+  readonly entries: readonly IngestedEntry[];
+  readonly state: LibraryState;
+  readonly policy?: ResolvePolicy;
+  readonly actor: { readonly id: string; readonly session?: string };
+  /** The observation time recorded on the transaction and the import record. */
+  readonly ts: string;
+}
+
+const IMPORT_DIRECTORY = "library/imports";
+const SOURCE_DIRECTORY = "library/sources";
+const VERSION_DIRECTORY = "library/versions";
+const AUTHOR_DIRECTORY = "library/authors";
+const AUTHORSHIP_DIRECTORY = "library/authorships";
+const KEYWORD_DIRECTORY = "library/keywords";
+const PENDING_DIRECTORY = "library/pending";
+
+/** Per-prefix counters. Ids stay numeric and stable within one admission. */
+class Counters {
+  private readonly highest = new Map<string, number>();
+  private readonly created = new Map<string, number>();
+
+  seed(prefix: string, ids: readonly string[]): void {
+    let value = this.highest.get(prefix) ?? 0;
+    for (const id of ids) {
+      const match = /-(\d+)$/.exec(id);
+      if (match?.[1] !== undefined) value = Math.max(value, Number(match[1]));
+    }
+    this.highest.set(prefix, value);
+  }
+
+  next(prefix: string): string {
+    const value = (this.highest.get(prefix) ?? 0) + 1;
+    this.highest.set(prefix, value);
+    this.created.set(prefix, (this.created.get(prefix) ?? 0) + 1);
+    return `${prefix}-${String(value).padStart(4, "0")}`;
+  }
+
+  createdCount(prefix: string): number {
+    return this.created.get(prefix) ?? 0;
+  }
+}
+
+/** Existing record ids in one library directory, read from the file names. */
+function idsOnDisk(root: string, directory: string): string[] {
+  const full = join(root, directory);
+  if (!existsSync(full)) return [];
+  return readdirSync(full)
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => file.slice(0, -".json".length));
+}
+
+type RecordKind = "import" | "source" | "version" | "author" | "authorship" | "keyword" | "pending";
+
+interface PlannedRecord {
+  readonly kind: RecordKind;
+  readonly path: string;
+  readonly record: object;
+}
+
+function assertion(
+  scheme: BibliographicIdScheme,
+  rawValue: string,
+  origin: string,
+): BibliographicIdAssertion {
+  const normalized = normalizeIdentifier(scheme, rawValue);
+  return { scheme, value: normalized?.value ?? rawValue.trim(), origin };
+}
+
+function declaredAssertions(entry: IngestedEntry, origin: string): BibliographicIdAssertion[] {
+  const assertions: BibliographicIdAssertion[] = [];
+  if (entry.fields.doi !== undefined) assertions.push(assertion("doi", entry.fields.doi, origin));
+  if (entry.fields.arxiv !== undefined)
+    assertions.push(assertion("arxiv", entry.fields.arxiv, origin));
+  if (entry.fields.isbn !== undefined)
+    assertions.push(assertion("isbn", entry.fields.isbn, origin));
+  if (entry.fields.url !== undefined) assertions.push(assertion("url", entry.fields.url, origin));
+  return assertions;
+}
+
+/** The declared entry type only ranks a version; it never decides identity. */
+function versionKindOf(entryType: string | undefined): VersionKind {
+  const declared = (entryType ?? "").toLowerCase();
+  if (declared.includes("preprint")) return VERSION_KIND.preprint;
+  if (declared.length === 0) return VERSION_KIND.other;
+  if (declared.includes("erratum")) return VERSION_KIND.erratum;
+  if (declared.includes("correction")) return VERSION_KIND.correction;
+  return VERSION_KIND.publication;
+}
+
+function asBytes(record: object): { bytes: string; canonicalHash: string } {
+  const plain = record as Record<string, unknown>;
+  const canonicalHash = revisionHash(plain);
+  return { bytes: `${JSON.stringify({ ...plain, canonicalHash }, null, 2)}\n`, canonicalHash };
+}
+
+function zeroCounts(): AdmissionCounts {
+  return {
+    imports: 0,
+    sources: 0,
+    versions: 0,
+    authors: 0,
+    authorships: 0,
+    keywords: 0,
+    pending: 0,
+  };
+}
+
+function validateRecord(planned: PlannedRecord): readonly { path: string; message: string }[] {
+  switch (planned.kind) {
+    case "import":
+      return validateImportRecord(planned.record);
+    case "source":
+      return validateSourceRecord(planned.record);
+    case "version":
+      return validateSourceVersionRecord(planned.record);
+    case "author":
+      return validateAuthorRecord(planned.record);
+    case "authorship":
+      return validateAuthorshipRecord(planned.record);
+    case "keyword":
+      return validateKeywordLabelRecord(planned.record);
+    case "pending":
+      return validatePendingRecord(planned.record);
+  }
+}
+
+/** Admit one ingested import as a single recoverable transaction. */
+export async function admitImport(input: AdmitImportInput): Promise<AdmissionOutcome> {
+  const sources: SourceRecord[] = input.state.sources.map((existing) => existing.source);
+  const versions: SourceVersionRecord[] = input.state.sources.flatMap(
+    (existing) => existing.versions ?? [],
+  );
+  const authorNames = new Map<string, readonly string[]>(
+    input.state.sources
+      .filter((existing) => existing.authorNames !== undefined)
+      .map((existing) => [existing.source.id, existing.authorNames ?? []]),
+  );
+  const authors: AuthorRecord[] = [...(input.state.authors ?? [])];
+  const labels: KeywordLabelRecord[] = [...(input.state.keywordLabels ?? [])];
+  const pending: PendingRecord[] = [...(input.state.pending ?? [])];
+
+  // Id counters come from what is on disk, not from what the caller loaded:
+  // a partially loaded state must never make two admissions pick the same id.
+  const counters = new Counters();
+  counters.seed("S", idsOnDisk(input.root, SOURCE_DIRECTORY));
+  counters.seed("V", idsOnDisk(input.root, VERSION_DIRECTORY));
+  counters.seed("P", idsOnDisk(input.root, AUTHOR_DIRECTORY));
+  counters.seed("K", idsOnDisk(input.root, KEYWORD_DIRECTORY));
+  counters.seed("Q", idsOnDisk(input.root, PENDING_DIRECTORY));
+  counters.seed("H", idsOnDisk(input.root, AUTHORSHIP_DIRECTORY));
+
+  const planned: PlannedRecord[] = [];
+  const entries: AdmissionEntryOutcome[] = [];
+  const problems: string[] = [];
+
+  for (const entry of input.entries) {
+    const origin = `${input.importId}@${entry.position}`;
+    const decision = resolveEntry({
+      entry,
+      existing: sources.map((source) => ({
+        source,
+        versions: versions.filter((version) => version.sourceId === source.id),
+        ...(authorNames.get(source.id) === undefined
+          ? {}
+          : { authorNames: authorNames.get(source.id) as readonly string[] }),
+      })),
+      ...(input.policy === undefined ? {} : { policy: input.policy }),
+    });
+
+    if (decision.kind === "pending") {
+      const pendingId = counters.next("Q");
+      const record: PendingRecord = {
+        recordVersion: LIBRARY_RECORD_VERSION,
+        id: pendingId,
+        reason: decision.reason,
+        rawText: entry.raw,
+        payloadHash: entry.rawHash,
+        importId: input.importId,
+        position: entry.position,
+        candidateIds: decision.candidates.map((candidate) => candidate.sourceId),
+        ...(decision.detail === undefined ? {} : { detail: decision.detail }),
+      };
+      pending.push(record);
+      planned.push({ kind: "pending", path: `${PENDING_DIRECTORY}/${pendingId}.json`, record });
+      entries.push({
+        position: entry.position,
+        action: "pending",
+        pendingId,
+        reason: decision.reason,
+      });
+      continue;
+    }
+
+    if (decision.kind === "reuse") {
+      entries.push({ position: entry.position, action: "reused", sourceId: decision.sourceId });
+      continue;
+    }
+
+    const keywordIds: string[] = [];
+    for (const label of entry.fields.keywords ?? []) {
+      const key = titleKey(label);
+      if (key.length === 0) continue;
+      const existing = labels.find((candidate) => titleKey(candidate.label) === key);
+      if (existing !== undefined) {
+        if (!keywordIds.includes(existing.id)) keywordIds.push(existing.id);
+        continue;
+      }
+      const keywordId = counters.next("K");
+      const record: KeywordLabelRecord = {
+        recordVersion: LIBRARY_RECORD_VERSION,
+        id: keywordId,
+        label,
+        vocabulary: "declared",
+        provenance: { importId: input.importId, origin },
+      };
+      labels.push(record);
+      planned.push({ kind: "keyword", path: `${KEYWORD_DIRECTORY}/${keywordId}.json`, record });
+      keywordIds.push(keywordId);
+    }
+
+    const sourceId = counters.next("S");
+    const source: SourceRecord = {
+      recordVersion: LIBRARY_RECORD_VERSION,
+      id: sourceId,
+      title: (entry.fields.title ?? "") as string,
+      workKind: "article",
+      externalIds: declaredAssertions(entry, origin),
+      keywordLabels: keywordIds,
+      collectionIds: [],
+      provenance: { importId: input.importId, origin },
+    };
+
+    const versionId = counters.next("V");
+    const year = entry.fields.year === undefined ? undefined : normalizeYear(entry.fields.year);
+    const version: SourceVersionRecord = {
+      recordVersion: LIBRARY_RECORD_VERSION,
+      id: versionId,
+      sourceId,
+      versionKind: versionKindOf(entry.fields.entryType),
+      ...(entry.fields.title === undefined ? {} : { title: entry.fields.title }),
+      ...(year === undefined ? {} : { issued: String(year) }),
+      relations: [],
+      assetIds: [],
+      provenance: { importId: input.importId, origin },
+    };
+
+    const declaredAuthors = entry.fields.authors ?? [];
+    declaredAuthors.forEach((declared, index) => {
+      const parsed = parsePersonName(declared);
+      const displayName =
+        parsed.given === undefined
+          ? (parsed.family ?? declared)
+          : `${parsed.given} ${parsed.family ?? ""}`.trim();
+
+      // Same name never merges people (ADR-0005): reuse needs a declared ORCID
+      // that an existing author already carries.
+      const wantedOrcid =
+        entry.fields.orcid !== undefined && declaredAuthors.length === 1
+          ? normalizeIdentifier(BIBLIOGRAPHIC_ID_SCHEME.orcid, entry.fields.orcid)?.value
+          : undefined;
+      const reusable =
+        wantedOrcid === undefined
+          ? undefined
+          : authors.find((author) =>
+              author.orcids.some(
+                (orcid) => normalizeIdentifier(orcid.scheme, orcid.value)?.value === wantedOrcid,
+              ),
+            );
+      const author: AuthorRecord = reusable ?? {
+        recordVersion: LIBRARY_RECORD_VERSION,
+        id: counters.next("P"),
+        displayName,
+        ...(parsed.family === undefined ? {} : { familyName: parsed.family }),
+        ...(parsed.given === undefined ? {} : { givenName: parsed.given }),
+        orcids:
+          wantedOrcid === undefined
+            ? []
+            : [assertion(BIBLIOGRAPHIC_ID_SCHEME.orcid, wantedOrcid, origin)],
+        aliases: [],
+        provenance: { importId: input.importId, origin },
+      };
+      if (reusable === undefined) {
+        authors.push(author);
+        planned.push({
+          kind: "author",
+          path: `${AUTHOR_DIRECTORY}/${author.id}.json`,
+          record: author,
+        });
+      }
+
+      const authorshipId = counters.next("H");
+      const authorship: AuthorshipRecord = {
+        recordVersion: LIBRARY_RECORD_VERSION,
+        id: authorshipId,
+        sourceVersionId: versionId,
+        authorId: author.id,
+        position: index + 1,
+        role: AUTHOR_ROLE.author,
+        provenance: { importId: input.importId, origin },
+      };
+      planned.push({
+        kind: "authorship",
+        path: `${AUTHORSHIP_DIRECTORY}/${authorshipId}.json`,
+        record: authorship,
+      });
+    });
+
+    sources.push(source);
+    versions.push(version);
+    planned.push({ kind: "source", path: `${SOURCE_DIRECTORY}/${sourceId}.json`, record: source });
+    planned.push({
+      kind: "version",
+      path: `${VERSION_DIRECTORY}/${versionId}.json`,
+      record: version,
+    });
+    entries.push({ position: entry.position, action: "admitted-new", sourceId, versionId });
+  }
+
+  const importRecord: ImportRecord = {
+    recordVersion: LIBRARY_RECORD_VERSION,
+    id: input.importId,
+    format: input.format,
+    adapterVersion: input.adapterVersion,
+    inputName: input.inputName ?? "<inline>",
+    payloadHash: input.payloadHash,
+    entries: input.entries.length,
+    admittedAt: input.ts,
+  };
+  planned.push({
+    kind: "import",
+    path: `${IMPORT_DIRECTORY}/${importRecord.id}.json`,
+    record: importRecord,
+  });
+
+  for (const plannedRecord of planned) {
+    for (const problem of validateRecord(plannedRecord)) {
+      problems.push(`${plannedRecord.path}: ${problem.path}: ${problem.message}`);
+    }
+  }
+  if (problems.length > 0) {
+    return { accepted: false, replay: false, entries, counts: zeroCounts(), problems };
+  }
+
+  const files = planned.map((plannedRecord) => ({
+    path: plannedRecord.path,
+    ...asBytes(plannedRecord.record),
+  }));
+  const identity = canonicalJson({
+    importId: input.importId,
+    format: input.format,
+    adapterVersion: input.adapterVersion,
+    payloadHash: input.payloadHash,
+    policy: input.policy ?? {},
+    base: {
+      sources: input.state.sources.map((existing) => existing.source.id).sort(),
+      authors: [...(input.state.authors ?? [])].map((author) => author.id).sort(),
+      keywordLabels: [...(input.state.keywordLabels ?? [])].map((label) => label.id).sort(),
+      pending: [...(input.state.pending ?? [])].map((record) => record.id).sort(),
+    },
+  });
+  const digest = sha256Hex(identity);
+  const transactionId = `tx-${digest.slice(7, 19)}`;
+  const eventId = `ev-${digest.slice(19, 31)}`;
+
+  const generated: EntityRef[] = [
+    ...entries
+      .filter((entry) => entry.action === "admitted-new")
+      .map((entry) => ({ kind: "source" as const, id: entry.sourceId as string })),
+    ...entries
+      .filter((entry) => entry.action === "pending")
+      .map((entry) => ({ kind: "decision" as const, id: entry.pendingId as string })),
+    { kind: "task", id: input.importId },
+  ];
+
+  const event = {
+    schemaVersion: EVENT_SCHEMA_VERSION,
+    id: eventId,
+    ts: input.ts,
+    type: EVENT_TYPE.derivation,
+    activity: {
+      kind: ACTIVITY_KIND.extraction,
+      instrument: input.adapterVersion,
+      capabilityVersion: "library.m2a.1",
+    },
+    used: [],
+    generated,
+    agent: { id: input.actor.id },
+    outcome: "success",
+    note: `library import ${input.importId} (${input.format})`,
+  };
+
+  const transaction: TransactionRecord = {
+    schemaVersion: 1,
+    transactionId,
+    phase: TRANSACTION_PHASE.commit,
+    ts: input.ts,
+    author: {
+      id: input.actor.id,
+      ...(input.actor.session === undefined ? {} : { session: input.actor.session }),
+    },
+    baseRevisions: [],
+    changes: files.map((file) => ({
+      path: file.path,
+      operation: "create" as const,
+      newByteHash: sha256Hex(file.bytes),
+      newCanonicalHash: file.canonicalHash,
+    })),
+    canonicalization: CANONICALIZATION_VERSION,
+    eventId,
+    note: `library import ${input.importId}`,
+  };
+
+  const contents: Record<string, string> = {};
+  for (const file of files) contents[file.path] = file.bytes;
+
+  const ledger = new FileLedger(input.root);
+  const before = ledger.watermark();
+  const admission = await ledger.commitTransaction({ transaction, event, contents });
+  if (!admission.accepted) {
+    return {
+      accepted: false,
+      replay: false,
+      ...(admission.transactionId === undefined ? {} : { transactionId: admission.transactionId }),
+      entries,
+      counts: zeroCounts(),
+      problems: [...admission.problems],
+    };
+  }
+  const replay = ledger.watermark().committedTransactions === before.committedTransactions;
+  if (replay) {
+    return {
+      accepted: true,
+      replay: true,
+      transactionId,
+      entries,
+      counts: zeroCounts(),
+      problems: [],
+    };
+  }
+
+  return {
+    accepted: true,
+    replay: false,
+    transactionId,
+    entries,
+    counts: {
+      imports: 1,
+      sources: counters.createdCount("S"),
+      versions: counters.createdCount("V"),
+      authors: counters.createdCount("P"),
+      authorships: counters.createdCount("H"),
+      keywords: counters.createdCount("K"),
+      pending: counters.createdCount("Q"),
+    },
+    problems: [],
+  };
+}

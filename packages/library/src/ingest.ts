@@ -44,6 +44,8 @@ export interface IngestedFields {
   readonly entryType?: string;
   /** A provider's own record id, when the payload declares one. */
   readonly providerId?: string;
+  /** A single declared ORCID, when the source states exactly one. */
+  readonly orcid?: string;
 }
 
 /** One entry as the adapter read it. `key` is an import-scoped alias, nothing more. */
