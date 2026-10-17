@@ -1,4 +1,4 @@
-# M2a bibliographic ingestion — one normalize → resolve → admit path over a queryable reference graph
+# M2a bibliographic ingestion — COMPLETE (T1–T10)
 
 Objective: satisfy the architecture's M2 library half — real import/resolution through a single
 ingestion boundary, structured reference graph queries served by a rebuildable derived index, and
@@ -133,7 +133,8 @@ reviewable slice under the review-workload rule.
 - **T7c** | S5,S7 | inline, test-first | done | commit `2d031dd` — cases 11 and 14: explicit
   version attach and federated presentation across two independent libraries; all four tests pass
   in the resume baseline. Slice: 483 authored additions, 30 deletions. No original RED claim.
-- **T8** | S8 | worker (context backstop), test-first | done | identity correction slice prepared
+- **T8** | S8 | worker (context backstop), test-first | done | commit `518bb29` (903 additions,
+  12 deletions including tracker; cumulative 8828 authored lines/22 commits since origin/main),
   after `3a17284` (S2/S3/S5 corrections, 488 additions/11 deletions including tracker; cumulative
   7937 authored lines across 21 commits since origin/main). Append-only decisions, stable replay
   event IDs, group-preserving inverse corrections, numeric event ordering, historical bindings
@@ -143,10 +144,44 @@ reviewable slice under the review-workload rule.
   ~400-line guideline (~900 with preservation fixtures), retained without compressing tests.
 - **T9** | S9 | worker (context backstop), passive docs | done | `packages/library/README.md`,
   stale `packages/ledger/src/index.ts` header corrected; actual APIs, S2/S3/S5 behavior and S9
-  limitations documented. Structural readback and biome/diff-check exit 0. Final docs slice pending.
-- **T10** | S9 | inline | pending | tracker close: evidence per S#, verification verdict, next step
+  limitations documented. Structural readback and biome/diff-check exit 0. Included in final
+  `docs(library): document implemented M2a scope and close feature` slice (commit recorded in L17).
+- **T10** | S9 | inline | done | S1–S9 evidence/verdict below, independent verification and
+  correction evidence L15–L16. Final docs/close slice; M2b is the next implementation unit,
+  not part of this closure. No push/PR/merge performed.
+
+## Verification verdict
+
+| Spec | Observed evidence | Verdict |
+| --- | --- | --- |
+| S1 | BibTeX/RIS/CSL/provider/extracted-reference adapter suites, normalizer/resolver/admission tests; T3 reconciled to commits | Met |
+| S2 | Same operation replay plus cross-attempt mention reuse; distinct positions/documents retained; counts and IDs asserted | Met |
+| S3 | Homonyms remain distinct, ORCID reuse/conflict pending and provenance/count preservation; keyword separation | Met within delivered single-author ORCID adapter scope |
+| S4 | Structured catalog queries, rebuild snapshots, ordinary output differential; optional authorship-state field accepted for S3 | Met |
+| S5 | Internal IDs, version/asset distinction; new assertions declared/normalized, recorded providers not externally verified; legacy missing status remains readable | Met, no legacy migration claimed |
+| S6 | Ambiguity/rejection visible; unchanged canonical entities/counters on rejected operations | Met |
+| S7 | All fourteen labeled cases execute, supplemented by independent replay/ORCID/chained reversal probes | Met for bounded examples, no population-accuracy claim |
+| S8 | Exact bindings/assets/locators/checks preserved; affected uses queryable; chained inverse and numeric order independently exercised | Met |
+| S9 | Actual API docs, recorded-provider/in-memory/typed-policy limitations, no dependencies; M2b explicitly excluded | Met |
+
+Final parent seam run: library **154/154**, ledger **73/73**, core **45/45** (272 total),
+0 failures; typecheck, biome CI and diff-check exit **0**. Biome has **1 warning and 2 infos**
+(pre-existing, including unused `asBytes` in versions); not a warning-free claim. Documentation
+uses structural verification, not invented RED. Initial baseline and correction RED runs failed
+as recorded; all functional blockers were corrected. Native assessment could not classify
+untracked files, so the explicit item-1 independent-verifier plan was followed; no native review
+approval claimed. No required runtime check remains pending. Numeric rollover was independently
+probed, not added as a committed regression. Live provider integration and M2b remain outside scope.
 
 ## Log
+
+- **L17 — Closure.** Runtime commits: `3a17284` bibliographic replay/identity corrections,
+  `518bb29` reversible identity integration. Final docs/close slice adds library README, fixes only
+  ledger header comments, and records this evidence. Slice boundary: 8828 cumulative authored lines
+  before final docs commit; no accumulated feature-branch review candidate or native review claim.
+  Final docs commit can be identified by message `docs(library): document implemented M2a scope
+  and close feature`; its hash is recorded by a following evidence-only tracker update.
+  Next implementation: M2b native table + bounded formula→LaTeX, with its own specs/comparators.
 
 - **L16 — Correction evidence and slice plan.** One correction batch resolved all five verifier
   findings: focused RED 49/55 → GREEN 55/55; library 154/154. Independent blocker-only probes
