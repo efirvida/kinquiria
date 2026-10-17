@@ -17,6 +17,19 @@ Mechanical checks establish only their declared properties. Methodological revie
 
 Separate author/reviewer roles and contexts where feasible, recording exposure and possible shared errors. Different identities/model families do not establish independence. Exact executed code, dependencies/environment, inputs, outputs and review profile belong with computational artifacts; proposed code must be distinguishable from execution evidence.
 
+## Amendment — declared claim scope and semantic-support judging (M0-lite round 2)
+
+**Added after the first M0-lite run** (verdict REVISE, `experiments/m0-lite/results/report.md` finding 3). The first round produced three reviewer/author disagreements, each an undefined point rather than a reviewer error: a `mentions` link whose content contradicts the claim, semantic support of a computed output blending into method validity, and refutation hinging on an ambiguous term. This amendment freezes the rules before any round-2 output; it changes no already-recorded result.
+
+**Decision (added):**
+
+1. **Declared scope.** A claim may declare a `scope` — the single reading of an ambiguous term under which its evidence is judged (optional field on `ClaimRecord`, `packages/ledger`). Every evidence relation on that claim is judged against that one reading: a `refutes` link must contradict the claim under the declared scope, and support must support it under the declared scope. When no scope is declared, the plain text is the only reading; a reviewer must not silently substitute another. Declaring a scope after support/refutation exist does not retroactively change recorded judgments; it requires re-judging the affected evidence as new records.
+2. **`mentions` must not conceal contradiction.** If a linked passage mentions the claim's subject but its content implies the opposite of the claim, the check outcome for that link is `fail` for semantic support, and a `refutes` link to the same locator must be recorded (or proposed). Subject overlap alone is not support.
+3. **Computed outputs are judged on what they state.** Semantic support of a run output asks only whether the output states the asserted result, at the asserted place, with the asserted units/precision. Whether the computed quantity is physically or methodologically valid is `methodological-assessment`; whether the run reproduces is `execution-reproduction`. No dimension borrows another's verdict.
+4. **Refutation requires contradiction, not difference.** A `refutes` relation needs content that contradicts the claim under the declared scope — not a different experiment, an unexplained number, or a neighboring claim.
+
+The full reviewer procedure operationalizing these rules for the M0-lite experiment is frozen in [`experiments/m0-lite/semantic-procedure.md`](../../experiments/m0-lite/semantic-procedure.md).
+
 ## Options considered
 
 ### Option A — Global derived scientific status
@@ -45,7 +58,7 @@ Failures and abstentions can coexist with passing mechanical checks without impl
 
 ### Negative
 
-Four dimensions impose reporting and interpretation costs. Domain expertise may be unavailable; correlated mistakes remain possible. A complete record is not a proof of truth.
+Four dimensions impose reporting and interpretation costs. Domain expertise may be unavailable; correlated mistakes remain possible. A complete record is not a proof of truth. The declared scope shifts the ambiguity problem rather than solving it: a badly chosen scope can make refutation disappear by construction, so scopes must be written before evidence is judged and reviewed as part of the case design.
 
 ### Neutral
 

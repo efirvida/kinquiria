@@ -41,6 +41,14 @@ export interface ClaimRecord {
   readonly questionIds: readonly string[];
   /** Present when the claim declares how it could be falsified. */
   readonly falsifiableBy?: readonly string[];
+  /**
+   * Declared reading of an ambiguous term in `text` (ADR-0001 amendment).
+   * Every evidence relation on this claim is judged against this scope: a
+   * `refutes` link must contradict the claim under this reading, and support
+   * must support it under this reading. Absent scope means the plain text is
+   * the only reading; reviewers must not supply one silently.
+   */
+  readonly scope?: string;
 }
 
 /** An evidence link. `locator` is mandatory: this is the atom of traceability. */
