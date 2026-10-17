@@ -145,9 +145,9 @@ reviewable slice under the review-workload rule.
 - **T9** | S9 | worker (context backstop), passive docs | done | `packages/library/README.md`,
   stale `packages/ledger/src/index.ts` header corrected; actual APIs, S2/S3/S5 behavior and S9
   limitations documented. Structural readback and biome/diff-check exit 0. Included in final
-  `docs(library): document implemented M2a scope and close feature` slice (commit recorded in L17).
+  `c23e886` final docs/close slice (190 additions, 11 deletions including tracker).
 - **T10** | S9 | inline | done | S1–S9 evidence/verdict below, independent verification and
-  correction evidence L15–L16. Final docs/close slice; M2b is the next implementation unit,
+  correction evidence L15–L16. Commit `c23e886` final docs/close slice; M2b is the next implementation unit,
   not part of this closure. No push/PR/merge performed.
 
 ## Verification verdict
@@ -179,8 +179,9 @@ probed, not added as a committed regression. Live provider integration and M2b r
   `518bb29` reversible identity integration. Final docs/close slice adds library README, fixes only
   ledger header comments, and records this evidence. Slice boundary: 8828 cumulative authored lines
   before final docs commit; no accumulated feature-branch review candidate or native review claim.
-  Final docs commit can be identified by message `docs(library): document implemented M2a scope
-  and close feature`; its hash is recorded by a following evidence-only tracker update.
+  Final docs commit: `c23e886` (`docs(library): document implemented M2a scope and close feature`),
+  190 additions/11 deletions; cumulative 9021 authored lines/23 commits before this evidence-only
+  tracker update. Per-task work-unit boundaries are recorded, not presented as one review slice.
   Next implementation: M2b native table + bounded formula→LaTeX, with its own specs/comparators.
 
 - **L16 — Correction evidence and slice plan.** One correction batch resolved all five verifier
