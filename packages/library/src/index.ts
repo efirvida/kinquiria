@@ -13,4 +13,5 @@
  *    stays visible and pending, and never inflates canonical counts.
  */
 
+export * from "./normalize.js";
 export * from "./records.js";
