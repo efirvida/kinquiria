@@ -34,6 +34,28 @@ import type {
   Outcome,
 } from "@gentle-science/core";
 
+export type {
+  ExternalIdAssertion,
+  ExternalIdScheme,
+  FileChange,
+  FileOperation,
+  RevisionRecord,
+  TransactionPhase,
+  TransactionRecord,
+  ValidationProblem,
+} from "./transactions.js";
+export {
+  CANONICALIZATION_VERSION,
+  canonicalJson,
+  EXTERNAL_ID_SCHEME,
+  FILE_OPERATION,
+  revisionHash,
+  TRANSACTION_PHASE,
+  validateExternalIdAssertion,
+  validateRevisionRecord,
+  validateTransactionRecord,
+} from "./transactions.js";
+
 /** A claim as the ledger stores it. Support and refutation live on its evidence links. */
 export interface ClaimRecord {
   readonly id: string;
