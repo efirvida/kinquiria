@@ -1,0 +1,57 @@
+[
+  {
+    "item": "J01",
+    "dimension": "semantic-support",
+    "outcome": "fail",
+    "reason": "Under the declared scope (the plate's physical behaviour under M_max = 2*pi*M_0, not what any particular theory computes), the page-10 statement that at M_max = 2*pi*M_0 'the cantilever rolls up into a complete circle' asserts a closed circular arc whose far end returns to the clamp height (tip vertical deflection ~0, and in any case bounded by the circle diameter 2R = L/pi ~ 3.8), which is the opposite of the asserted pi*L ~ 37.7 vertical tip deflection rather than a mere mention of the subject.",
+    "limitations": [
+      "The quote is qualitative and carries no numbers; the contradiction follows from the geometry of a full 2*pi turn (arc of length L closed on itself, w_tip = 0 for an ideal closed circle, |w_tip| <= 2R = L/pi ~ 3.8 in any reading of 'complete circle').",
+      "The explicit analytical tip-displacement relations supporting this reading are on PDF page 11 (U/L = (M0/M)sin(M/M0)-1, W/L = (M0/M)(1-cos(M/M0)), giving W = 0 at M = 2*pi*M_0); they are corroboration from a neighbouring locator, not part of the judged locator on page 10.",
+      "37.7 = pi*L is exactly the linear Euler-Bernoulli result; whether that theory is appropriate at these rotations is methodological-assessment and was deliberately not weighed in either direction (procedure rule 4)."
+    ],
+    "proposedRefutes": "same locator (paper p.10: 'We use the end moment M max = 2 pi M 0 with M 0 = EI/L, and hence the cantilever rolls up into a complete circle.') refutes the claim 'the tip deflects vertically by pi*L, about 37.7 length units' under the declared physical-behaviour scope"
+  },
+  {
+    "item": "J02",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "Resolving the JSON Pointer /output/w_tip in the supplied run output yields 37.699112 (with w_tip_over_L = 3.141593 = pi for the parameter L = 12, i.e. pi*L = 37.6991), so under the declared scope the artifact states the asserted result at the asserted place with the asserted units and precision ('about 37.7 length units').",
+    "limitations": [
+      "The artifact attaches no unit annotation to w_tip; length-unit compatibility comes from params (L = 12, E, I, Mmax) rather than from any explicit unit label.",
+      "L = 12 is not stated in the claim or the declared scope; matching 37.7/pi = 12 requires taking the geometry from the run output's params block.",
+      "Physical plausibility of pi*L at a full roll-up and the validity of the linear Euler-Bernoulli expression belong to methodological-assessment, and whether a rerun reproduces the value belongs to execution-reproduction; neither was allowed to move this outcome (procedure rule 4)."
+    ]
+  },
+  {
+    "item": "J03",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "Under the declared scope (the element as used in practice, after element-level static condensation of the internal rotations a_4 and b_4), page 3 asserts that 'static condensation can be carried out on the element level for the rotations a 4 and b 4, and hence in practice the element is really a 3-node element', which entails the claim as scoped.",
+    "limitations": [
+      "The support is confined to the declared scope; it says nothing about geometric/interpolation topology, and the same page notes the element has an internal node carrying rotation degrees of freedom only.",
+      "The sentence is the authors' own 'in practice' characterisation, not an independent measurement."
+    ]
+  },
+  {
+    "item": "J04",
+    "dimension": "semantic-support",
+    "outcome": "fail",
+    "reason": "Under the declared scope, which explicitly excludes the geometric interpolation topology, page 3's 'the MITC3+ shell element has an internal node and the corresponding cubic bubble function in the geometry interpolation' addresses the excluded topology question and does not contradict the claim that the element presents three nodes from the assembly/degree-of-freedom standpoint after condensation, so no refutes relation is established.",
+    "limitations": [
+      "The same page states the interior node has rotation degrees of freedom only and is condensed out, i.e. the quote is consistent with the claim rather than contradicting it.",
+      "The located content is out of the declared scope rather than about an unrelated subject; a wider undeclared reading could construe a tension with '3-node', but scope rule 1 forbids substituting that reading.",
+      "Rule 5 non-contradiction categories were checked: this is not a different experiment, unexplained number, different configuration or neighbouring claim, but it also does not assert the opposite of the in-scope claim."
+    ]
+  },
+  {
+    "item": "J05",
+    "dimension": "semantic-support",
+    "outcome": "pass",
+    "reason": "Under the declared scope (physical behaviour of the plate at M_max = 2*pi*M_0, not what any particular theory computes), page 10's assertion that at M_max = 2*pi*M_0 'the cantilever rolls up into a complete circle' describes a closed circular configuration whose tip returns to clamp height, contradicting the asserted pi*L ~ 37.7 vertical tip deflection, so the refutes link holds.",
+    "limitations": [
+      "The contradiction is qualitative (no number in the quote) and rests on the full-turn geometry: a complete circle of arc length L = 12 has R = L/(2*pi) ~ 1.91 and vertical tip deflection 0, far from 37.7 = 3.14*L.",
+      "The paper's own analytical tip-displacement relations confirming W = 0 at M = 2*pi*M_0 sit on PDF page 11 (Eq. 32), a neighbouring locator used only as corroboration.",
+      "The judgement does not rely on any assessment of element method quality or numerical reproduction; a run-output-derived pi*L value does not defeat a refutation of the physical-behaviour claim."
+    ]
+  }
+]

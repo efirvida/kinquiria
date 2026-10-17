@@ -1,0 +1,83 @@
+{
+  "summary": {
+    "judgments": 6,
+    "agreements": 6,
+    "disagreements": [],
+    "checksRecorded": 7,
+    "allChecksValid": true,
+    "dimensionsStaySeparate": {
+      "e006": [
+        "locator-validity=pass",
+        "semantic-support=pass"
+      ]
+    }
+  },
+  "rows": [
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-005",
+      "relation": "mentions",
+      "dimension": "semantic-support",
+      "expected": "fail",
+      "reason": "Amended rule: a link whose content contradicts the claim must not pass as a mentions. The passage says the cantilever rolls up into a complete circle, which contradicts a vertical tip deflection of pi*L under the declared physical scope.",
+      "observed": "fail",
+      "agrees": true
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-012",
+      "relation": "refutes",
+      "dimension": "semantic-support",
+      "expected": "pass",
+      "reason": "The same passage contradicts the claim under the declared scope: rolling into a complete circle returns the tip near the root instead of pi*L below it. Locator validity carries over from E-005 (pass, both procedure versions).",
+      "observed": "pass",
+      "agrees": true
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-006",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": "pass",
+      "reason": "The JSON Pointer /output/w_tip resolves in the run output (resolved by execution: 37.699112); structural only, quote absent.",
+      "observed": "pass",
+      "agrees": true
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-006",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": "pass",
+      "reason": "Amended rule for computed outputs: the output states 37.699112 at /output/w_tip, which is the asserted result at the asserted place. Physical plausibility stays with methodological-assessment (already fail in round 1); reproduction stays with execution-reproduction (already pass).",
+      "observed": "pass",
+      "agrees": true
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-008",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": "pass",
+      "reason": "Under the declared effective-practice scope, 'in practice the element is really a 3-node element' supports the claim directly.",
+      "observed": "pass",
+      "agrees": true
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-009",
+      "relation": "refutes",
+      "dimension": "semantic-support",
+      "expected": "fail",
+      "reason": "Under the declared effective-practice scope, having an internal node in the geometry interpolation does not contradict being a 3-node element in practice; the paper says both in adjacent sentences. A refutes relation requires contradiction under the declared scope, so the round-1 refutes judgment does not hold. This is not manufacturing agreement: the scope was declared from the claim's ordinary use before judging, and the case's point (scope decides refutation) survives either way.",
+      "observed": "fail",
+      "agrees": true
+    }
+  ]
+}
