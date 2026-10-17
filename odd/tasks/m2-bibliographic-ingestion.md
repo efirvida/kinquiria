@@ -88,8 +88,17 @@ reviewable slice under the review-workload rule.
   optional declared `issued` date (additive contract change, pinned in `records.test.ts`). library
   97/97, core 45/45, root typecheck/biome exit 0. Slice boundary: 524 authored lines in this commit
   (plus the small `issued` change), 3733 cumulative since `origin/main` across 9 commits
-- **T5** | S1,S2,S6 | inline, test-first | pending | admit: one transaction per import through the M1
-  protocol, idempotent replay key, pending/rejected records inert
+- **T5a** | S1,S2,S6 | inline, test-first | done | commit `9ed8adf` — `admission.ts`: `admitImport`
+  writes one M1 transaction per import (content-independent identity from import id + payload hash +
+  adapter version + policy + base state, so a replay is an idempotent retry), creates import/source/
+  version/author/authorship/keyword records, keeps pending entries as inert `decision` records,
+  seeds id counters from disk, reuses authors only by declared ORCID, and aborts the whole import
+  when a produced record is invalid. library 110/110, core 45/45, root typecheck/biome exit 0.
+  Slice boundary: 985 authored lines in this commit, 4775 cumulative since `origin/main` across 11
+  commits
+- **T5b** | S4,S6 | inline, test-first | pending | reference admission: citation mentions with
+  locators and cited-version-optional edges, edge dedupe per (citing version, cited source, relation),
+  distinct mentions retained
 - **T6** | S4 | inline, test-first | pending | derived index + queries: outgoing/incoming citations,
   unresolved mentions, by identifier/author/keyword, collections, pending, provenance
 - **T7** | S6,S7 | inline, test-first | pending | the fourteen §22.2.3 cases as executed tests with
@@ -126,6 +135,20 @@ reviewable slice under the review-workload rule.
 - **L4b — Delivery strategy.** Per-task slices with the boundary and cumulative authored count
   recorded in the task line before the next commit, as the commit hook requires. T1's single unit
   (records + contract tests) exceeded the ~400-line guideline; T2 landed at 441 authored lines.
+- **L9 — T5a evidence.** RED: `Cannot find module './admission.js'`. GREEN: library 110/110 (one
+  transaction creating import+source+version+authors+authorships+keywords with clean drift; entry
+  outcome ids; declared author order in authorship positions; replay adding nothing and leaving the
+  watermark and bytes untouched; a second import with the same normalized DOI reusing the source; two
+  entries of one work admitting one source; a name-only match creating a distinct author; ORCID-based
+  author reuse; metadata conflict staying pending with a `decision` record and no canonical change;
+  identifierless entry pending by default and admitted under the explicit policy; an invalid produced
+  record rejecting the whole import with nothing written). Root `pnpm typecheck` 0, `pnpm test` 0,
+  `biome ci` 0. Mid-task corrections: (1) id counters were first seeded from the caller's loaded
+  state, which let a partially loaded state pick colliding ids — they are now read from the on-disk
+  record names; (2) a second attempt reusing an `importId` collided with the first attempt's import
+  record, so `importId` is documented as caller-owned and unique per attempt, and the test uses a new
+  one; (3) author reuse by comparison key would have merged homonyms, contrary to ADR-0005, so reuse
+  now requires a declared ORCID. Commit `9ed8adf`, 985 authored lines.
 - **L8 — T4 evidence.** RED: `Cannot find module './resolve.js'`. GREEN: library 97/97 (reuse by
   normalized DOI with compatible metadata and evidence naming the scheme+value; reuse by ISBN and
   arXiv across differently formatted values; DOI match with a materially different title →
