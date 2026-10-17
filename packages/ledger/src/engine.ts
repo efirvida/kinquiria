@@ -1080,6 +1080,16 @@ export class FileLedger {
           path: `ledger/staging/${txId}`,
           detail: "prepared transaction without a durable commit; run recoverInterrupted",
         });
+      } else if (
+        record.transaction.eventId !== undefined &&
+        this.findEventLine(record.transaction.eventId) === undefined
+      ) {
+        drift.push({
+          kind: "missing-event",
+          path: `ledger/journal/${txId}`,
+          detail:
+            "committed transaction has no event line in events.jsonl; the journal was modified or the event was lost",
+        });
       }
     }
 
