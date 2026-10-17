@@ -13,6 +13,7 @@
  *    stays visible and pending, and never inflates canonical counts.
  */
 
+export * from "./adapters.js";
 export * from "./bibtex.js";
 export * from "./ingest.js";
 export * from "./normalize.js";

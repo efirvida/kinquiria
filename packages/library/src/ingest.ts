@@ -60,11 +60,21 @@ export interface IngestedEntry {
   readonly problems: readonly string[];
 }
 
+/** What a provider response reported, so a coverage limitation stays visible. */
+export interface ProviderCoverage {
+  /** How many records the payload returned. Zero is a coverage fact, not "no citations". */
+  readonly returned: number;
+}
+
 /** The whole import. `problems` holds failures that are not tied to one entry. */
 export interface IngestResult {
   readonly format: ImportFormat;
   readonly adapterVersion: string;
   readonly inputName?: string;
+  /** The provider whose recorded response was read, when the route is a provider. */
+  readonly provider?: string;
+  /** Present for provider routes: what the payload actually returned. */
+  readonly coverage?: ProviderCoverage;
   /** sha256 of the payload exactly as imported. */
   readonly payloadHash: string;
   readonly entries: readonly IngestedEntry[];
