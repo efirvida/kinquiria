@@ -144,3 +144,13 @@ reviewable slice under the review-workload rule.
   folded to lower case so `hyun-min jeon` and `H. M. Jeon` produce one key; the ORCID `X` check-digit
   fixture was replaced with a checksum-valid value (`0000-0002-1694-233X`) because the first fixture
   was invalid and the rule rightly refused it. Commit `819a197`, 441 authored lines.
+- **L7 — T3a evidence.** RED: `Cannot find module './bibtex.js'` and `'./ingest.js'`. GREEN: library
+  65/65 (format/version/payload hash, source order and 0-based positions, exact raw text and hash,
+  `@string` macro expansion, nested braces, bare numbers, quoted values with `#` concatenation,
+  declared author order, keyword list split, `@comment`/`@preamble` ignored, unknown entry type
+  kept with `entryType`, missing key and empty title reported, malformed tail reported while earlier
+  entries survive, empty input). Root `pnpm typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task
+  correction: the entry-end scan returned `-1` on the entry's own closing brace because it
+  decremented before comparing; the closing brace of a braced entry is now detected at depth 0.
+  Commit `cd83e1b`, 520 authored lines (boundary + adapter + tests). T3 split into T3a/T3b to keep
+  the remaining formats in a second reviewable slice.
