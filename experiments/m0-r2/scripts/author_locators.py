@@ -123,6 +123,7 @@ def main() -> None:
             entry["authoring"] = {"tool": "poppler pdftotext -bbox-layout",
                                   "matchedWords": len(picked), "quoteWords": len(keys)}
             selectors = []
+            spans = []
             width = sizes.get(link["pages"][0], (595.276, 793.701))[0]
             for block in blocks(picked, width):
                 written_page = link.get("authorPage", block[0]["page"])
@@ -132,10 +133,10 @@ def main() -> None:
                 last = next(i for i, w in enumerate(words) if w["box"] == block[-1]["box"] and w["page"] == block[0]["page"])
                 column = block[0]["column"]
                 pw = sizes.get(block[0]["page"], (595.276, 793.701))[0]
-                spans = [w["text"] for w in words[first:last + 1]
-                         if w["page"] == block[0]["page"]
-                         and (0 if (w["box"][0] + w["box"][2]) / 2 < pw / 2 else 1) == column]
-                selectors.append({"type": "TextQuoteSelector", "exact": " ".join(spans)})
+                spans += [w["text"] for w in words[first:last + 1]
+                          if w["page"] == block[0]["page"]
+                          and (0 if (w["box"][0] + w["box"][2]) / 2 < pw / 2 else 1) == column]
+            selectors.append({"type": "TextQuoteSelector", "exact": " ".join(spans)})
             if "authorPage" in link:
                 entry["constructedError"] = f"page {link['authorPage']} written instead of {link['pages'][0]}"
             entry["locator"] = {"assetId": asset_hash, "selectors": selectors}

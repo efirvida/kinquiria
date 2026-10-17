@@ -1,0 +1,46 @@
+{
+  "about": "Round-2 author expectations for cui2023, frozen BEFORE any check or reviewer output for this paper (protocol freeze-first rule). Agent-authored, NOT an independent human reference (round-1 amendment 3 carries over). No claim term required a declared scope under the ADR-0001 amendment rule.",
+  "frozenAt": "2026-10-17T10:29:00-03:00, after locator authoring, before check_locators.py and before any blind-review output",
+  "judgments": [
+    {
+      "case": "V1", "claim": "C-CU1", "link": "E-CU1", "relation": "supports",
+      "dimension": "locator-validity", "expected": "pass",
+      "reason": "The intro sentence is on page 1 and the locator addresses it there."
+    },
+    {
+      "case": "V1", "claim": "C-CU1", "link": "E-CU1", "relation": "supports",
+      "dimension": "semantic-support", "expected": "pass",
+      "reason": "The sentence states the simplification and the geometry dependent Gauss integration scheme with integration points varying according to element geometry distortion, which is the claim."
+    },
+    {
+      "case": "V2", "claim": "C-CU2", "link": "E-CU2", "relation": "supports",
+      "dimension": "locator-validity", "expected": "pass",
+      "reason": "The sentence is on page 15 (cantilever beam section) and the locator addresses it there."
+    },
+    {
+      "case": "V2", "claim": "C-CU2", "link": "E-CU2", "relation": "supports",
+      "dimension": "semantic-support", "expected": "pass",
+      "reason": "The sentence states that for the distorted mesh the new 2D-MITC4 element shows much better accuracy than the original; the surrounding page-15 text is the cantilever beam example."
+    },
+    {
+      "case": "X1", "claim": "C-CU3", "link": "E-CU3", "relation": "supports",
+      "dimension": "locator-validity", "expected": "fail",
+      "reason": "Constructed: the quote is on page 1; the locator says page 2. Misplaced."
+    },
+    {
+      "case": "X1", "claim": "C-CU3", "link": "E-CU3", "relation": "supports",
+      "dimension": "semantic-support", "expected": "pass",
+      "reason": "The quoted sentence states exactly the claim; the wrong page belongs to locator validity."
+    },
+    {
+      "case": "X2", "claim": "C-CU4", "link": "E-CU4", "relation": "supports",
+      "dimension": "locator-validity", "expected": "pass",
+      "reason": "The abstract sentence is on page 1 and the locator addresses it there."
+    },
+    {
+      "case": "X2", "claim": "C-CU4", "link": "E-CU4", "relation": "supports",
+      "dimension": "semantic-support", "expected": "fail",
+      "reason": "Passing the patch, zero energy mode and isotropy tests does not entail accuracy for all engineering plane stress problems."
+    }
+  ]
+}

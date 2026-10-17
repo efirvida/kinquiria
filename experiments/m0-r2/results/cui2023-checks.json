@@ -1,0 +1,245 @@
+[
+  {
+    "id": "R2-cui2023-01",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2",
+        "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+      }
+    ],
+    "limitations": [
+      "quote similarity 1"
+    ],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU1",
+      "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "experiments/m0-r2/scripts (GROBID 0.9.1 coordinates)",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/cui2023-observations.json",
+    "case": "V1",
+    "link": "E-CU1"
+  },
+  {
+    "id": "R2-cui2023-02",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2",
+        "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+      }
+    ],
+    "limitations": [
+      "quote similarity 0.895"
+    ],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU2",
+      "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "experiments/m0-r2/scripts (GROBID 0.9.1 coordinates)",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/cui2023-observations.json",
+    "case": "V2",
+    "link": "E-CU2"
+  },
+  {
+    "id": "R2-cui2023-03",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2",
+        "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+      }
+    ],
+    "limitations": [
+      "quote similarity 1"
+    ],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU3",
+      "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "experiments/m0-r2/scripts (GROBID 0.9.1 coordinates)",
+      "exposure": "mechanical"
+    },
+    "outcome": "fail",
+    "reason": "misplaced locator: the quote was found with confidence outside the addressed region",
+    "evidence": "results/cui2023-observations.json",
+    "case": "X1",
+    "link": "E-CU3"
+  },
+  {
+    "id": "R2-cui2023-04",
+    "inputs": [
+      {
+        "kind": "asset",
+        "id": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2",
+        "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+      }
+    ],
+    "limitations": [
+      "quote similarity 1"
+    ],
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU4",
+      "revision": "sha256:a0818ec9a247c82b717b6f4082372f32fc8d2a9dad49fec09bd6122d8bbe6cc2"
+    },
+    "procedure": {
+      "id": "locator-validity.adr-0006",
+      "version": "2"
+    },
+    "performedBy": {
+      "id": "experiments/m0-r2/scripts (GROBID 0.9.1 coordinates)",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "evidence": "results/cui2023-observations.json",
+    "case": "X2",
+    "link": "E-CU4"
+  },
+  {
+    "id": "R2-cui2023-05",
+    "inputs": [],
+    "limitations": [
+      "No declared scope in the item, so the plain text of the claim was the only reading applied.",
+      "Support is drawn from the abstract only; the mechanism (skewness measured, integration points moved toward the element centre via an adjusting parameter) is elaborated in the p.1 Introduction and Section 3 but was not required for the entailment.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU1",
+      "revision": "cases/cui2023.cases.json"
+    },
+    "procedure": {
+      "id": "semantic-support.m0-r2",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "jd-judge-b subagent mvcfougs-7-dz9q",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "Judged against the claim's plain text (no scope declared): the p.1 abstract states 'we introduce the geometry dependent Gauss integration scheme, in which integration points vary according to element geometry distortion' and immediately 'Consequently, a new 2D-MITC4 element is developed', so the new element's adoption of that varying-integration-point scheme is entailed, not merely mentioned.",
+    "evidence": "review/cui2023-blind-output.json",
+    "case": "V1",
+    "link": "E-CU1"
+  },
+  {
+    "id": "R2-cui2023-06",
+    "inputs": [],
+    "limitations": [
+      "No declared scope in the item, so the plain text of the claim was the only reading applied.",
+      "The surrounding page qualifies the result: accuracy is measured by relative error in vertical displacement at point A and the xx stress at point B, and the new element's performance is described as 'very similar to that of the ICM-Q4 element' (not superior), so 'much better' is relative to the original 2D-MITC4 only.",
+      "The page also states that in the regular mesh the ICM-Q4 and both 2D-MITC4 elements give excellent solutions, so the improvement is specific to the distorted mesh as the claim itself states.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU2",
+      "revision": "cases/cui2023.cases.json"
+    },
+    "procedure": {
+      "id": "semantic-support.m0-r2",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "jd-judge-b subagent mvcfougs-7-dz9q",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "Judged against the claim's plain text (no scope declared): on p.15 in Section 5.1 'Cantilever beam' the passage states verbatim 'For the distorted mesh, the new 2D-MITC4 element shows much better accuracy than the original 2D-MITC4 element', which is exactly the claimed comparison in exactly the claimed example.",
+    "evidence": "review/cui2023-blind-output.json",
+    "case": "V2",
+    "link": "E-CU2"
+  },
+  {
+    "id": "R2-cui2023-07",
+    "inputs": [],
+    "limitations": [
+      "No declared scope in the item, so the plain text of the claim was the only reading applied.",
+      "Locator/page mismatch (for the locator-validity dimension, not decided here): the quoted sentence occurs in the abstract of the PDF's first page, not on the declared page 2; page 2 holds Section 2 and 2.1 and does not contain it. The only near-parallel wording in the body is on p.12 ('this assumption can also improve the performance of the element in plane stress analysis [25]'), a different sentence about volumetric-locking treatment.",
+      "The claim is a restatement of a self-reported authorial framing; it is entailed as a claim about the paper's aim, and its truth is a methodological question outside this dimension.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU3",
+      "revision": "cases/cui2023.cases.json"
+    },
+    "procedure": {
+      "id": "semantic-support.m0-r2",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "jd-judge-b subagent mvcfougs-7-dz9q",
+      "exposure": "blind"
+    },
+    "outcome": "pass",
+    "reason": "Judged against the claim's plain text (no scope declared): the quoted sentence is the authors' own one-sentence summary of the contribution and asserts exactly the claimed improvement for plane stress and plane strain analysis, so it entails the claim rather than merely mentioning the subject.",
+    "evidence": "review/cui2023-blind-output.json",
+    "case": "X1",
+    "link": "E-CU3"
+  },
+  {
+    "id": "R2-cui2023-08",
+    "inputs": [],
+    "limitations": [
+      "No declared scope in the item, so the plain text of the claim was the only reading applied; a declared scope limited to, e.g., the tested examples would have changed the comparison.",
+      "Failure is non-entailment of an overstatement (subject mention plus basic-test evidence), not a contradiction; the paper nowhere asserts inaccuracy for plane stress generally, so no refutes link is proposed.",
+      "The quoted sentence continues on the same page with 'tests.'; the quote is a verbatim prefix and was read in its full context.",
+      "Blindness was instructed, not enforced; the reviewer self-reported the files it read."
+    ],
+    "dimension": "semantic-support",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-CU4",
+      "revision": "cases/cui2023.cases.json"
+    },
+    "procedure": {
+      "id": "semantic-support.m0-r2",
+      "version": "1"
+    },
+    "performedBy": {
+      "id": "jd-judge-b subagent mvcfougs-7-dz9q",
+      "exposure": "blind"
+    },
+    "outcome": "fail",
+    "reason": "Judged against the claim's plain text (no scope declared): the claim asserts universal accuracy ('accurate for all engineering plane stress problems'), whereas the quoted p.1 sentence only reports that the element passes the basic patch, zero energy mode and isotropy tests, which does not entail universal accuracy for all engineering plane stress problems, and the same abstract concedes 'accuracy loss in distorted meshes' before claiming improvement only 'especially in distorted meshes' via numerical examples.",
+    "evidence": "review/cui2023-blind-output.json",
+    "case": "X2",
+    "link": "E-CU4"
+  }
+]

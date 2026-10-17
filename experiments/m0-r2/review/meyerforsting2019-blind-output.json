@@ -1,0 +1,42 @@
+[
+ {
+  "item": "J01",
+  "dimension": "semantic-support",
+  "outcome": "pass",
+  "reason": "No declared scope is present, so the claim is judged on its plain text, and the page-1 abstract asserts verbatim that smearing the forces of the actuator line in the flow domain forms a viscous core in the bound and shed vorticity of the line, which entails the claim rather than merely sharing its subject.",
+  "limitations": [
+   "Support rests on the paper's own abstract-level thesis statement (p. 1, journal p. 369) rather than on the body proof in Sect. 2, so the pass attests assertion, not validity of the demonstration."
+  ]
+ },
+ {
+  "item": "J02",
+  "dimension": "semantic-support",
+  "outcome": "pass",
+  "reason": "With no declared scope, the plain text of the claim is entailed by the page-5 (journal p. 373) sentence stating that, because the trailing vortices inherit the viscous core of the smeared bound vorticity, the induction from the trailed vorticity at the blade is lower than without force smearing.",
+  "limitations": [
+   "The sentence is a deductive inference from the inheritance argument in the same paragraph; the empirical demonstration is deferred to Sect. 5.1.1, which is not in the quoted locator.",
+   "The comparative baseline ('without force smearing') is defined earlier in the paper as the inviscid lifting-line/free-wake formulation, not restated on p. 5."
+  ]
+ },
+ {
+  "item": "J03",
+  "dimension": "semantic-support",
+  "outcome": "pass",
+  "reason": "No scope is declared, and the sentence as printed states that the missing velocity can be estimated from the viscous core equivalence and thereby correct the velocities at the blade, which entails the claim that the missing induction at the blade can be estimated from that equivalence.",
+  "limitations": [
+   "Locator mismatch, reported as an observation only: the quoted sentence occurs on PDF page 2 (journal p. 370, Sect. 1.1), not on the declared page 3 (journal p. 371), which does not contain it.",
+   "The paper's phrasing shifts from 'missing velocity'/'velocities at the blade' to the claim's 'missing induction'; the equivalence is terminological but not restated on the cited page."
+  ]
+ },
+ {
+  "item": "J04",
+  "dimension": "semantic-support",
+  "outcome": "fail",
+  "reason": "With no declared scope, the page-1 abstract states that the correction is validated with lifting line simulations with and without viscous core and, separately, verified for rotor simulations of a multimegawatt turbine, so it does not entail validation against experimental measurements of a multimegawatt turbine and the claim overstates the validation basis.",
+  "limitations": [
+   "The paper contains no comparison with experimental measurement data anywhere in the text, so 'experimental measurements' is unsupported by the locator and by the article as a whole, not merely absent from page 1.",
+   "Recorded as an overstatement, not as a refutation: the passage asserts a different validation basis (lifting line simulations) rather than asserting that no experimental validation exists, so per the refutation-strictness rule no proposed refutes link is raised.",
+   "The abstract's own verb split ('verified for basic wing test cases and rotor simulations of a multimegawatt turbine' vs 'validated with lifting line simulations') is an adjacent distinction the claim collapses."
+  ]
+ }
+]
