@@ -5,7 +5,9 @@ ingestion boundary, structured reference graph queries served by a rebuildable d
 the §22.2.3 acceptance matrix proven through the public interface. Version-bound evidence tracing
 already exists in M1 and is only exercised, not rebuilt.
 Branch: `feat/m2-bibliographic-ingestion` (from `main` @ `2098e3f`); delivery: work-unit commits on
-the feature branch, no push unless the user asks. Mirror: Engram `odd/m2-bibliographic-ingestion/tasks`.
+the feature branch, one slice per task (~200-450 authored lines where the task allows), slice
+boundary and cumulative total recorded in each task line before the following commit; no push unless
+the user asks. Mirror: Engram `odd/m2-bibliographic-ingestion/tasks`.
 
 Scope split recorded for delivery: M2a (this document) is bibliography + reference graph. M2b
 (`odd/tasks/m2b-bounded-extraction.md`, not started) covers the two §10.7.5 cases — one native PDF
@@ -66,8 +68,15 @@ reviewable slice under the review-workload rule.
 ## Tasks
 
 - **T1** | S5 | inline, test-first | done | commit `647f252` — `packages/library` created with `records.ts`: `Source`, `SourceVersion`, `Asset`, `Author`, `Authorship`, `KeywordLabel`, `Concept`, `Collection`, `CitationMention`, `CitationEdge`, `PendingRecord`, `ImportRecord` plus collected-problem validators (internal-id rule reused from M1, locator structure from core, ORCID canonical form, work/version/asset separation, mention↔edge separation, explicit-only concept equivalence). library 27/27, core 45/45, root typecheck/biome/diff-check exit 0. Slice boundary note: 1394 authored lines in this commit (records + their tests + tracker are one unit); delivery strategy = per-task slices, boundary recorded here as the commit hook requires
-- **T2** | S1,S5 | inline, test-first | pending | normalize: versioned rules for DOI/arXiv/ISBN/URL,
-  titles, names and dates; raw preserved; "normalization never decides identity"
+- **T2** | S1,S5 | inline, test-first | done | commit `819a197` — `normalize.ts`:
+  `biblio-normalize.v1` rule set returning `{raw, value, rule}`; DOI resolver/`doi:`/bare forms with
+  sentence-punctuation trim, arXiv prefix+version strip (new and old style), ORCID hyphenation with
+  ISO 7064 MOD 11-2 check digit, ISBN/ISSN digits without cross-length conversion, PMCID/PMID/OpenAlex
+  strict forms, RFC 3986 URL normalization; `normalizeTitle` display form, `titleKey` and
+  `personNameKey` comparison keys documented as candidate signals only; `normalizeYear` refuses
+  ambiguous dates; every unconforming value stays raw. library 53/53, core 45/45, root
+  typecheck/biome exit 0. Slice boundary: 441 authored lines in this commit, 1849 cumulative since
+  `origin/main` across 3 commits (contracts slice + tracker)
 - **T3** | S1,S2 | inline, test-first | pending | adapters: BibTeX, RIS, CSL-JSON, recorded provider
   payload and extracted-reference JSON → `IngestRecord` with raw payload hash, import ID and position
 - **T4** | S1,S5,S6 | inline, test-first | pending | resolve: exact identifier gated by compatible
@@ -107,6 +116,9 @@ reviewable slice under the review-workload rule.
   publish → commit, base-hash conflict detection), `canonicalJson`/`revisionHash`, drift/recovery,
   `IdentityEvent` merge/split and the check/lineage/impact queries. M2a adds a Library Tier-0 layer;
   it does not fork the ledger protocol.
+- **L4b — Delivery strategy.** Per-task slices with the boundary and cumulative authored count
+  recorded in the task line before the next commit, as the commit hook requires. T1's single unit
+  (records + contract tests) exceeded the ~400-line guideline; T2 landed at 441 authored lines.
 - **L5 — T1 evidence + slice boundary.** RED: `pnpm --filter @gentle-science/library test` failed to
   compile (`Cannot find module './records.js'`). GREEN: library 27/27 (record version pin and
   unknown-major rejection, non-object record, collected multi-problem validation, internal id vs DOI
@@ -122,3 +134,13 @@ reviewable slice under the review-workload rule.
   Commit `647f252`. Slice boundary: 1394 authored lines in one commit — records, their contract
   tests and this tracker are a single unit; per-task slices continue, so T2 lands as its own
   commit.
+- **L6 — T2 evidence.** RED: `Cannot find module './normalize.js'`. GREEN: library 53/53 (rule
+  version pin, raw+value+rule triple, DOI prefix/uppercase/punctuation/`not-a-doi` cases, arXiv
+  prefix/version/old-style, ORCID hyphenation + checksum rejection, ISBN 10/13 without conversion,
+  PMCID/PMID/OpenAlex forms, URL default-port/fragment/host case, generic scheme with no rule, title
+  display vs comparison key folding case/diacritics/punctuation/hyphenation, person-name split for
+  comma and trailing-family forms, name key on family+initials with homonym non-merge, year from ISO
+  only). Root `pnpm typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task corrections: initials are
+  folded to lower case so `hyun-min jeon` and `H. M. Jeon` produce one key; the ORCID `X` check-digit
+  fixture was replaced with a checksum-valid value (`0000-0002-1694-233X`) because the first fixture
+  was invalid and the rule rightly refused it. Commit `819a197`, 441 authored lines.
