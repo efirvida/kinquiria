@@ -34,6 +34,8 @@ import type {
   Outcome,
 } from "@gentle-science/core";
 
+export type { AdmissionResult, Watermark } from "./engine.js";
+export { FileLedger, sha256Hex } from "./engine.js";
 export type {
   ExternalIdAssertion,
   ExternalIdScheme,
@@ -82,11 +84,31 @@ export interface EvidenceLinkRecord {
   readonly locator: Locator;
 }
 
-/** A drift between the files and the derived index. Reported, never auto-resolved. */
+/** A drift between the files and the recorded state. Reported, never auto-resolved. */
 export interface DriftReport {
-  readonly kind: "content-hash-mismatch" | "event-without-entity" | "entity-without-event";
+  readonly kind:
+    | "content-hash-mismatch"
+    | "event-without-entity"
+    | "entity-without-event"
+    | "missing-file"
+    | "truncated-journal-line"
+    | "event-id-conflict"
+    | "unadmitted-staging";
   readonly path: string;
   readonly entityId?: string;
+  readonly detail?: string;
+}
+
+/** Result of an explicit recovery attempt for one transaction. */
+export interface RecoveryReport {
+  readonly transactionId: string;
+  readonly action:
+    | "completed"
+    | "already-committed"
+    | "conflict-preserved"
+    | "not-admitted"
+    | "nothing-to-do";
+  readonly problems: readonly string[];
 }
 
 /** Result of `research check`. A non-empty `drift` array is a finding, not an error. */
