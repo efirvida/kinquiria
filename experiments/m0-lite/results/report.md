@@ -67,3 +67,24 @@ X3's script reproduced its output exactly (`execution-reproduction: pass`). The 
 4. The researcher states a time budget; ideally an independent person writes the references for a rerun of X3 and X5.
 
 Per the protocol: amend, freeze again, rerun only the affected cases (X3, X5).
+
+## Round 2 — corrections applied to the affected cases (T9)
+
+The corrections were applied as proposed and frozen before any round-2 output: structural selectors per media type (commit `0e318df`), the ADR-0001 amendment with the declared claim scope and the semantic-support rules, and the frozen reviewer procedure [`../semantic-procedure.md`](../semantic-procedure.md) (`semantic-support.m0-r2` v1, commit `64cd7cc`). The case amendment and amended expectations are [`../cases/amendment-r2.json`](../cases/amendment-r2.json) and [`../references-r2.json`](../references-r2.json) (commit `eedd336`); round-1 inputs and outputs are preserved unmodified.
+
+**Declarations frozen before judging.** C-005 is scoped to the physical vertical tip deflection under `M_max = 2πM₀` (so the paper can refute it, which is the point of X3); C-006 is scoped to the element as used in practice, after element-level static condensation (the practitioner's reading the paper itself states).
+
+**Results** (`results/checks-r2.json`, `results/comparison-r2.json`; 7 CheckRecords, all valid under `validateCheck`):
+
+| Judgment | Expected (frozen) | Observed | Note |
+|---|---|---|---|
+| E-005 semantic support | fail | **fail** | The contradiction is no longer absorbed by `mentions` |
+| E-012 (`refutes`, new) semantic support | pass | **pass** | The reviewer independently proposed the refutes link (rule 3.3) |
+| E-006 locator validity | pass | **pass** | JSON Pointer `/output/w_tip` resolved by execution (→ 37.699112); structural only. Gap 1 is closed |
+| E-006 semantic support | pass | **pass** | Output states the asserted result; methodology stays `fail` (round 1), reproduction stays `pass` — dimensions stayed separate |
+| E-008 semantic support | pass | **pass** | Under the declared effective-practice scope |
+| E-009 `refutes` semantic support | fail | **fail** | No contradiction under the declared scope; the round-1 simultaneous support/refutation dissolves without manufacturing agreement — the scope decides it |
+
+The reviewer (`jd-judge-b` subagent `mvcehs4y-2-gyj4`) was fresh and differently prompted, read only the permitted files (self-reported in `review/blind-files-read-r2.txt`), and agreed with the frozen expectations 6/6. The reviewer's J01 limitation set independently notes that `πL` is exactly the linear Euler–Bernoulli result and kept that out of the semantic judgment, which is precisely the separation the corrections were meant to enforce.
+
+**Not claimed:** the references remain author expectations (amendment 3); blindness was instructed, not enforced; one paper, six re-judged link/dimension pairs. The round-2 multi-article runs with the 300-second budget are pending (T10–T12).

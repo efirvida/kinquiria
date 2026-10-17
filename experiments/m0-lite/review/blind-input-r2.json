@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "item": "J01",
+      "claim": "Under the maximum end moment, the tip of the cantilever plate deflects vertically by pi*L, about 37.7 length units.",
+      "declaredScope": "The vertical tip deflection of the cantilever plate under the maximum end moment M_max = 2*pi*M_0: the physical behavior of the plate, not what any particular theory computes.",
+      "relation": "mentions",
+      "judge": [
+        "semantic-support"
+      ],
+      "pages": [
+        10
+      ],
+      "quote": "We use the end moment M max 2 p M 0 with M 0 EI/L, and hence the cantilever rolls up into a complete circle."
+    },
+    {
+      "item": "J02",
+      "claim": "Under the maximum end moment, the tip of the cantilever plate deflects vertically by pi*L, about 37.7 length units.",
+      "declaredScope": "The vertical tip deflection of the cantilever plate under the maximum end moment M_max = 2*pi*M_0: the physical behavior of the plate, not what any particular theory computes.",
+      "relation": "supports",
+      "judge": [
+        "semantic-support"
+      ],
+      "runOutput": {
+        "artifact": "review/run-output-r2.json",
+        "pointer": "/output/w_tip",
+        "note": "The claim's asserted result lives in this run output at the given JSON Pointer. The full output file is provided."
+      }
+    },
+    {
+      "item": "J03",
+      "claim": "The MITC3+ shell element is a 3-node element.",
+      "declaredScope": "The element as used in practice: after element-level static condensation of the internal rotations a_4 and b_4, it presents three nodes from the assembly/degrees-of-freedom standpoint. Not a statement about the geometric interpolation topology.",
+      "relation": "supports",
+      "judge": [
+        "semantic-support"
+      ],
+      "pages": [
+        3
+      ],
+      "quote": "Of course, static condensation can be carried out on the element level for the rotations a 4 and b 4 and hence in practice the element is really a 3-node element."
+    },
+    {
+      "item": "J04",
+      "claim": "The MITC3+ shell element is a 3-node element.",
+      "declaredScope": "The element as used in practice: after element-level static condensation of the internal rotations a_4 and b_4, it presents three nodes from the assembly/degrees-of-freedom standpoint. Not a statement about the geometric interpolation topology.",
+      "relation": "refutes",
+      "judge": [
+        "semantic-support"
+      ],
+      "pages": [
+        3
+      ],
+      "quote": "Unlike the standard 3-node shell elements, the MITC3+ shell element has an internal node and the corresponding cubic bubble function in the geometry interpolation."
+    },
+    {
+      "item": "J05",
+      "claim": "Under the maximum end moment, the tip of the cantilever plate deflects vertically by pi*L, about 37.7 length units.",
+      "declaredScope": "The vertical tip deflection of the cantilever plate under the maximum end moment M_max = 2*pi*M_0: the physical behavior of the plate, not what any particular theory computes.",
+      "relation": "refutes",
+      "judge": [
+        "semantic-support"
+      ],
+      "pages": [
+        10
+      ],
+      "quote": "We use the end moment M max 2 p M 0 with M 0 EI/L, and hence the cantilever rolls up into a complete circle."
+    }
+  ]
+}
