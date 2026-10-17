@@ -106,8 +106,13 @@ reviewable slice under the review-workload rule.
   authored test lines plus the admission refactor in this commit, 5354 cumulative since `origin/main`
   across 13 commits. Honest note: the implementation was written before its test on this slice, so
   the RED was the compile failure of the in-progress module, not a missing-module RED
-- **T6** | S4 | inline, test-first | pending | derived index + queries: outgoing/incoming citations,
-  unresolved mentions, by identifier/author/keyword, collections, pending, provenance
+- **T6** | S4 | inline, test-first | done | commit `49c6cc8` — `catalog.ts`: `CatalogState`,
+  `loadCatalogState`/`loadLibraryState` (validate on read, report unreadable files, sort by id),
+  `LibraryCatalog.open` with `source`, `versionsOf`, `outgoingCitations`, `incomingCitations`,
+  `unresolvedMentions`, `pendingReferences`, `byIdentifier` (normalized), `byAuthor` (comparison
+  key), `byKeyword` (exact label, no synonym expansion), `inCollection`, `provenance` and a canonical
+  `snapshot`. library 124/124, core 45/45, root typecheck/biome exit 0. Slice boundary: 604 authored
+  lines in this commit, 5975 cumulative since `origin/main` across 15 commits
 - **T7** | S6,S7 | inline, test-first | pending | the fourteen §22.2.3 cases as executed tests with
   before/after canonical counts and provenance queries
 - **T8** | S8 | inline, test-first | pending | merge/split integration: reversible identity events,
@@ -142,6 +147,13 @@ reviewable slice under the review-workload rule.
 - **L4b — Delivery strategy.** Per-task slices with the boundary and cumulative authored count
   recorded in the task line before the next commit, as the commit hook requires. T1's single unit
   (records + contract tests) exceeded the ~400-line guideline; T2 landed at 441 authored lines.
+- **L11 — T6 evidence.** RED: `Cannot find module './catalog.js'`. GREEN: library 124/124 (sources,
+  versions and provenance read from committed files; outgoing/incoming citations with their mention
+  positions and cited title; pending references visible and unresolved mentions empty; lookup by
+  normalized DOI, person comparison key and exact keyword label; no implicit synonym expansion;
+  rebuild produces an identical canonical snapshot; a corrupt source file is reported by path while
+  the other sources stay queryable). Root `pnpm typecheck` 0, `pnpm test` 0, `biome ci` 0. Commit
+  `49c6cc8`, 604 authored lines.
 - **L10 — T5b evidence.** GREEN: library 118/118 (one edge and one mention for a resolved reference
   with the edge carrying no guessed cited version; two mentions of the same target under one edge in
   one import; edge reuse across a later import against loaded `state.edges`; unresolved reference
