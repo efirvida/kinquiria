@@ -875,6 +875,90 @@ export class FileLedger {
     return this.indexState?.events ?? [];
   }
 
+  /**
+   * Export a portable, self-describing package readable without any tool or
+   * session (§11.3 portable copy, §12.2 readable output): current entity
+   * files, the append-only event log, retained revisions, the journal and a
+   * README + hashed manifest. The export is itself a working ledger: a fresh
+   * FileLedger can reopen and reindex it.
+   */
+  async exportReadable(targetDir: string): Promise<{
+    readonly entities: number;
+    readonly events: number;
+    readonly problems: readonly string[];
+  }> {
+    const problems: string[] = [];
+    const { cpSync } = await import("node:fs");
+    mkdirSync(targetDir, { recursive: true });
+
+    // Entity files: every top-level directory that is not the ledger metadata.
+    let entityCount = 0;
+    for (const entry of readdirSync(this.root, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === "ledger") continue;
+      cpSync(join(this.root, entry.name), join(targetDir, entry.name), { recursive: true });
+      entityCount += readdirSync(join(targetDir, entry.name)).filter((name) =>
+        name.endsWith(".json"),
+      ).length;
+    }
+    // Ledger metadata: events, revisions, journal, index hint.
+    mkdirSync(join(targetDir, "ledger"), { recursive: true });
+    for (const sub of ["events.jsonl", "revisions", "journal", "index"]) {
+      const source = join(this.root, "ledger", sub);
+      if (!existsSync(source)) {
+        problems.push(`nothing to export for ledger/${sub}`);
+        continue;
+      }
+      cpSync(source, join(targetDir, "ledger", sub), { recursive: true });
+    }
+
+    // README: how to read this without Pi.
+    this.writeDurable(
+      join(targetDir, "README.txt"),
+      [
+        "gentle-science research ledger — portable export",
+        "",
+        "This directory is a complete, tool-independent copy of a research ledger.",
+        "",
+        "Layout:",
+        "  <kind-dir>/<ID>.json     current entity content (claims/, sources/, ...)",
+        "  ledger/events.jsonl      append-only history: one JSON event per line, in order",
+        "  ledger/journal/          durable phase records: <tx>.prepare.json / <tx>.commit.json",
+        "  ledger/revisions/        exact admitted revision bytes, retained by content hash",
+        "  ledger/index/watermark.json  last committed transaction (a hint, not an authority)",
+        "  manifest.json            sha256 of every exported file, relative to this directory",
+        "",
+        "Invariants:",
+        "  - events.jsonl is append-only. Corrections are new lines, never edits.",
+        "  - The journal phases make every write recoverable: a prepare without a",
+        "    commit is an interrupted operation, not an admitted one.",
+        "  - ledger/index/ is a disposable projection. Any tool can rebuild state",
+        "    from the entity files, the journal and events.jsonl alone.",
+        "  - A committed transaction counts as admitted only when its commit record",
+        "    exists AND its event line is present in events.jsonl.",
+        "",
+        "No session, model or runtime artifact is required to interpret any of this.",
+        "",
+      ].join("\n"),
+    );
+
+    // Manifest: hash every exported file, relative paths.
+    const manifestFiles: Record<string, string> = {};
+    const walk = (dir: string, rel: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const childRel = rel === "" ? entry.name : `${rel}/${entry.name}`;
+        if (entry.isDirectory()) walk(join(dir, entry.name), childRel);
+        else if (entry.isFile())
+          manifestFiles[childRel] = sha256Hex(readFileSync(join(dir, entry.name), "utf8"));
+      }
+    };
+    walk(targetDir, "");
+    this.writeDurable(
+      join(targetDir, "manifest.json"),
+      `${JSON.stringify({ exportedAt: new Date().toISOString(), sourceRoot: this.root, files: manifestFiles }, null, 2)}\n`,
+    );
+    return { entities: entityCount, events: this.eventLines().length, problems };
+  }
+
   private async ensureIndexed(): Promise<void> {
     if (this.indexState === undefined) await this.reindex();
   }
