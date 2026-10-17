@@ -113,8 +113,24 @@ reviewable slice under the review-workload rule.
   key), `byKeyword` (exact label, no synonym expansion), `inCollection`, `provenance` and a canonical
   `snapshot`. library 124/124, core 45/45, root typecheck/biome exit 0. Slice boundary: 604 authored
   lines in this commit, 5975 cumulative since `origin/main` across 15 commits
-- **T7** | S6,S7 | inline, test-first | pending | the fourteen §22.2.3 cases as executed tests with
-  before/after canonical counts and provenance queries
+- **T7a** | S7 | inline, test-first | done | commit `c97919b` — cases 1, 2, 3, 5, 6 (similar title and
+  shared identifier), 7 in `acceptance.test.ts`: before/after canonical counts separated from
+  imports/pending/mentions, aliases per import, reuse resolutions on the import record, candidate ids,
+  conflict detail and untouched accepted fields. `ImportRecord` gained `resolutions`, `provider`,
+  `coverage` and `aliases` (pinned in `records.test.ts`). library 133/133, core 45/45, root
+  typecheck/biome exit 0. Slice boundary: 393 authored test lines plus the contract additions, 6545
+  cumulative since `origin/main` across 17 commits
+- **T7b** | S3,S7 | inline, test-first | done | commit `f94a51a` — cases 4, 8, 9, 10 and 13 in
+  `acceptance-identity.test.ts`: pending record kept as history while the later resolved reference
+  links one source with a locator; two same-name authors stay separate, same ORCID reuses one person,
+  incompatible ORCID keeps another; similar labels stay apart with no synonym expansion and no
+  concept directory; a disagreeing provider stays a pending conflict without overwriting the accepted
+  title and a zero-result response records `coverage.returned: 0` with the graph untouched; a rejected
+  admission mutates nothing and a colliding import id is reported. The CSL adapter now reads a single
+  declared author ORCID. library 138/138, core 45/45, root typecheck/biome exit 0. Slice boundary:
+  366 authored test lines in this commit, 6970 cumulative since `origin/main` across 18 commits
+- **T7c** | S5,S7 | inline, test-first | pending | cases 11 and 14: explicit version attach and the
+  federated presentation view across two independent libraries
 - **T8** | S8 | inline, test-first | pending | merge/split integration: reversible identity events,
   no EvidenceLink/Asset/locator movement, affected current links reported
 - **T9** | S9 | inline | pending | docs: `packages/library/README.md`, stale `packages/ledger/src/index.ts`
@@ -147,6 +163,27 @@ reviewable slice under the review-workload rule.
 - **L4b — Delivery strategy.** Per-task slices with the boundary and cumulative authored count
   recorded in the task line before the next commit, as the commit hook requires. T1's single unit
   (records + contract tests) exceeded the ~400-line guideline; T2 landed at 441 authored lines.
+- **L13 — T7b evidence.** GREEN: library 138/138 (case 4 pending-then-resolved without duplication;
+  case 8 homonyms and ORCID rules through CSL payloads; case 9 label separation with no expansion;
+  case 10 provider disagreement pending + zero-result coverage fact with edges and mentions
+  unchanged; case 13 rejected admission mutating nothing, then a colliding import id reported). Root
+  `pnpm typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task corrections: two fixtures reused the same
+  default title, and a new identifier with a coinciding title correctly stayed pending per the
+  no-auto-admission rule (a candidate blocks automatic admission even when the identifier is new);
+  the fixtures now use distinct titles, and the rule is recorded here because it is easy to
+  misread. Commit `f94a51a`, 366 authored test lines.
+- **L12 — T7a evidence.** GREEN: library 133/133 (case 1: one source, one authorship set, two
+  import-scoped aliases, reuse recorded in the second import's resolutions, provenance import ids;
+  case 2: replay adds no source/authorship/edge/mention/import; case 3: extracted reference plus
+  provider entry for one work → one source, one typed edge, mention locator retained, provider and
+  returned count on the import record; case 5: one citekey for two works → two sources, two aliases,
+  no overwrite; case 6: similar title pending with candidate [S-0001] and a shared identifier pending
+  as ambiguous with [S-0001, S-0002]; case 7: incompatible DOI pending with the accepted title and
+  origin untouched). Root `pnpm typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task correction: the
+  transaction identity first included the base state, so a legitimate replay against a freshly loaded
+  state produced a new transaction id and hit create-collisions; the identity is now the import
+  operation alone (import id, payload hash, adapter version, policy, route), and a new attempt is a
+  new import id. Commit `c97919b`, 393 authored test lines.
 - **L11 — T6 evidence.** RED: `Cannot find module './catalog.js'`. GREEN: library 124/124 (sources,
   versions and provenance read from committed files; outgoing/incoming citations with their mention
   positions and cited title; pending references visible and unresolved mentions empty; lookup by
