@@ -204,6 +204,7 @@ export function loadLibraryState(
         : { authorNames: authorNames.get(source.id) as readonly string[] }),
     })),
     authors: state.authors,
+    authorships: state.authorships,
     keywordLabels: state.keywordLabels,
     pending: state.pending,
     edges: state.edges,

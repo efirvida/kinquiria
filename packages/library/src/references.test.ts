@@ -18,6 +18,7 @@ import { FileLedger } from "@gentle-science/ledger";
 import { ingestExtractedReferences } from "./adapters.js";
 import { admitImport, admitReferences, type LibraryState } from "./admission.js";
 import { ingestBibtex } from "./bibtex.js";
+import { LibraryCatalog, loadLibraryState } from "./catalog.js";
 import type {
   CitationEdgeRecord,
   CitationMentionRecord,
@@ -108,6 +109,96 @@ const LOCATOR = {
 };
 
 describe("admitReferences", () => {
+  it("reuses a document/input/position across attempts but retains distinct positions and documents", async () => {
+    await seedTwoWorks();
+    const ingested = references({
+      references: [{ position: 0, rawText: "Once in this document.", doi: "10.1000/cited" }],
+    });
+    const request = {
+      root,
+      importId: "I-0002",
+      format: "extracted-references" as const,
+      adapterVersion: ingested.adapterVersion,
+      payloadHash: ingested.payloadHash,
+      entries: ingested.entries,
+      state: loadLibraryState(root),
+      citingVersionId: "V-0002",
+      locatorOf: () => LOCATOR,
+      actor: ACTOR,
+      ts: TS,
+    };
+    const first = await admitReferences(request);
+    assert.equal(first.accepted, true);
+    const before = LibraryCatalog.open(root).state;
+    const second = await admitReferences({
+      ...request,
+      importId: "I-0003",
+      state: loadLibraryState(root),
+    });
+    assert.equal(second.accepted, true);
+    assert.equal(second.replay, false, "a distinct attempt is recorded, not an operation retry");
+    assert.deepEqual(second.entries, first.entries);
+    assert.deepEqual(second.counts, {
+      imports: 1,
+      sources: 0,
+      versions: 0,
+      authors: 0,
+      authorships: 0,
+      keywords: 0,
+      pending: 0,
+      mentions: 0,
+      edges: 0,
+    });
+    const after = LibraryCatalog.open(root);
+    assert.deepEqual(after.state.mentions, before.mentions);
+    assert.deepEqual(after.state.edges, before.edges);
+    assert.deepEqual(after.state.sources, before.sources);
+    assert.deepEqual(after.state.authors, before.authors);
+    assert.deepEqual(after.state.authorships, before.authorships);
+    assert.equal(after.state.imports.length, before.imports.length + 1);
+    assert.deepEqual(
+      after.incomingCitations("S-0001")[0]?.mentions.map((mention) => mention.locator),
+      [LOCATOR],
+    );
+    const watermark = new FileLedger(root).watermark();
+    const replay = await admitReferences({
+      ...request,
+      importId: "I-0003",
+      state: loadLibraryState(root),
+    });
+    assert.equal(replay.replay, true);
+    assert.deepEqual(new FileLedger(root).watermark(), watermark);
+    const anotherPosition = await admitReferences({
+      ...request,
+      importId: "I-0004",
+      state: loadLibraryState(root),
+      entries: ingested.entries.map((entry) => ({ ...entry, position: 1 })),
+    });
+    assert.equal(anotherPosition.accepted, true);
+    assert.equal(anotherPosition.counts.mentions, 1);
+    assert.equal(anotherPosition.counts.edges, 0);
+    const anotherDocument = await admitReferences({
+      ...request,
+      importId: "I-0005",
+      state: loadLibraryState(root),
+      citingVersionId: "V-0001",
+    });
+    assert.equal(anotherDocument.accepted, true);
+    assert.equal(anotherDocument.counts.mentions, 1);
+    assert.equal(anotherDocument.counts.edges, 1);
+    const final = LibraryCatalog.open(root);
+    assert.deepEqual(
+      final.state.mentions.map((mention) => [mention.citingVersionId, mention.position]),
+      [
+        ["V-0002", 0],
+        ["V-0002", 1],
+        ["V-0001", 0],
+      ],
+    );
+    assert.equal(final.state.edges.length, 2);
+    assert.deepEqual((await new FileLedger(root).check()).drift, []);
+  });
+
   it("creates one edge and one mention for a resolved reference", async () => {
     await seedTwoWorks();
     const ingested = references({

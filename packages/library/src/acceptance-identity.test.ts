@@ -163,6 +163,183 @@ describe("case 4: a reference that starts unresolved and is later resolved", () 
 });
 
 describe("case 8: homonyms, initials and incompatible ORCIDs", () => {
+  it("keeps a conflicting ORCID at an existing work's author position pending", async () => {
+    const ingest = (orcid: string) =>
+      ingestCslJson(
+        JSON.stringify([
+          {
+            id: "paper",
+            title: "The accepted work",
+            DOI: "10.1000/work",
+            author: [{ family: "Smith", given: "J.", ORCID: orcid }],
+          },
+        ]),
+      );
+    const acceptedOrcid = "0000-0002-1825-0097";
+    const conflictingOrcid = "0000-0002-1694-233X";
+    const first = ingest(acceptedOrcid);
+    const request = {
+      root,
+      importId: "I-0001",
+      format: "csl-json" as const,
+      adapterVersion: first.adapterVersion,
+      payloadHash: first.payloadHash,
+      entries: first.entries,
+      state: loadLibraryState(root),
+      actor: ACTOR,
+      ts: TS,
+    };
+    assert.equal((await admitImport(request)).accepted, true);
+    const before = LibraryCatalog.open(root).state;
+    const conflict = ingest(conflictingOrcid);
+    const outcome = await admitImport({
+      ...request,
+      importId: "I-0002",
+      payloadHash: conflict.payloadHash,
+      entries: conflict.entries,
+      state: loadLibraryState(root),
+    });
+    assert.equal(outcome.accepted, true, outcome.problems.join("; "));
+    assert.deepEqual(outcome.entries, [
+      {
+        position: 0,
+        action: "pending",
+        pendingId: "Q-0001",
+        reason: "author-ambiguity",
+      },
+    ]);
+    assert.deepEqual(outcome.counts, {
+      imports: 1,
+      sources: 0,
+      versions: 0,
+      authors: 0,
+      authorships: 0,
+      keywords: 0,
+      pending: 1,
+      mentions: 0,
+      edges: 0,
+    });
+    const catalog = LibraryCatalog.open(root);
+    for (const key of [
+      "sources",
+      "versions",
+      "authors",
+      "authorships",
+      "keywordLabels",
+      "edges",
+      "mentions",
+    ] as const) {
+      assert.deepEqual(catalog.state[key], before[key], key);
+    }
+    const pending = catalog.pendingReferences()[0];
+    assert.equal(pending?.reason, "author-ambiguity");
+    assert.equal(pending?.importId, "I-0002");
+    assert.equal(pending?.position, 0);
+    assert.equal(pending?.payloadHash, conflict.entries[0]?.rawHash);
+    assert.equal(pending?.rawText, conflict.entries[0]?.raw);
+    assert.deepEqual(pending?.candidateIds, ["S-0001"]);
+    assert.match(pending?.detail ?? "", /position 1/);
+    assert.ok(pending?.detail?.includes(acceptedOrcid));
+    assert.ok(pending?.detail?.includes(conflictingOrcid));
+    const same = await admitImport({
+      ...request,
+      importId: "I-0003",
+      state: loadLibraryState(root),
+    });
+    assert.equal(same.accepted, true);
+    assert.deepEqual(same.entries, [{ position: 0, action: "reused", sourceId: "S-0001" }]);
+    assert.deepEqual(LibraryCatalog.open(root).state.authors, before.authors);
+    assert.deepEqual(LibraryCatalog.open(root).state.authorships, before.authorships);
+  });
+
+  it("records identifier validation status without claiming external verification", async () => {
+    const ingested = ingestCslJson(
+      JSON.stringify([
+        {
+          id: "normalized",
+          title: "Normalized assertions",
+          DOI: "https://doi.org/10.1000/WORK",
+          author: [{ family: "Smith", given: "J.", ORCID: "0000-0002-1825-0097" }],
+        },
+        {
+          id: "declared",
+          title: "An unnormalizable declaration",
+          DOI: "raw-declaration",
+        },
+      ]),
+    );
+    const outcome = await admitImport({
+      root,
+      importId: "I-0001",
+      format: "csl-json",
+      adapterVersion: ingested.adapterVersion,
+      payloadHash: ingested.payloadHash,
+      entries: ingested.entries,
+      state: loadLibraryState(root),
+      actor: ACTOR,
+      ts: TS,
+      policy: { admitWithoutIdentifier: true },
+    });
+    assert.equal(outcome.accepted, true, outcome.problems.join("; "));
+    const catalog = LibraryCatalog.open(root);
+    assert.deepEqual(catalog.source("S-0001")?.externalIds, [
+      {
+        scheme: "doi",
+        value: "10.1000/work",
+        origin: "I-0001@0",
+        validationStatus: "normalized",
+      },
+    ]);
+    assert.deepEqual(catalog.state.authors[0]?.orcids, [
+      {
+        scheme: "orcid",
+        value: "0000-0002-1825-0097",
+        origin: "I-0001@0",
+        validationStatus: "normalized",
+      },
+    ]);
+    assert.deepEqual(catalog.source("S-0002")?.externalIds, [
+      {
+        scheme: "doi",
+        value: "raw-declaration",
+        origin: "I-0001@1",
+        validationStatus: "declared",
+      },
+    ]);
+    assert.deepEqual(
+      catalog.byIdentifier("doi", "10.1000/WORK").map((source) => source.id),
+      ["S-0001"],
+    );
+    const provider = ingestProviderJson(
+      JSON.stringify({
+        status: "ok",
+        message: { items: [{ DOI: "10.1000/provider", title: ["A provider declaration"] }] },
+      }),
+      { provider: "crossref" },
+    );
+    const admittedProvider = await admitImport({
+      root,
+      importId: "I-0002",
+      format: "provider-json",
+      adapterVersion: provider.adapterVersion,
+      payloadHash: provider.payloadHash,
+      entries: provider.entries,
+      state: loadLibraryState(root),
+      actor: ACTOR,
+      ts: TS,
+      provider: "crossref",
+    });
+    assert.equal(admittedProvider.accepted, true);
+    assert.deepEqual(LibraryCatalog.open(root).source("S-0003")?.externalIds, [
+      {
+        scheme: "doi",
+        value: "10.1000/provider",
+        origin: "I-0002@0",
+        validationStatus: "normalized",
+      },
+    ]);
+  });
+
   it("never merges people by name and reuses an author only on the same ORCID", async () => {
     await admitText(
       "I-0001",

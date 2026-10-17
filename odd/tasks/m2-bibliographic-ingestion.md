@@ -77,8 +77,9 @@ reviewable slice under the review-workload rule.
   ambiguous dates; every unconforming value stays raw. library 53/53, core 45/45, root
   typecheck/biome exit 0. Slice boundary: 441 authored lines in this commit, 1849 cumulative since
   `origin/main` across 3 commits (contracts slice + tracker)
-- **T3** | S1,S2 | inline, test-first | pending | adapters: BibTeX, RIS, CSL-JSON, recorded provider
-  payload and extracted-reference JSON → `IngestRecord` with raw payload hash, import ID and position
+- **T3** | S1,S2 | inline, test-first | done | commits `cd83e1b`, `e1930ce` — ingestion boundary,
+  BibTeX, RIS, CSL-JSON, recorded provider and extracted-reference adapters. Original RED/GREEN
+  evidence and slice boundaries: L6–L7. Resume run: adapter tests pass.
 - **T4** | S1,S5,S6 | inline, test-first (delegation fell back) | done | commit `341e48d` —
   `resolve.ts`: `ExistingSource`/`CandidateMatch`/`ResolvePolicy`/`ResolutionDecision`; normalized
   identifier comparison with literal fallback for unnormalizable values, reuse gated by title
@@ -129,15 +130,48 @@ reviewable slice under the review-workload rule.
   admission mutates nothing and a colliding import id is reported. The CSL adapter now reads a single
   declared author ORCID. library 138/138, core 45/45, root typecheck/biome exit 0. Slice boundary:
   366 authored test lines in this commit, 6970 cumulative since `origin/main` across 18 commits
-- **T7c** | S5,S7 | inline, test-first | pending | cases 11 and 14: explicit version attach and the
-  federated presentation view across two independent libraries
-- **T8** | S8 | inline, test-first | pending | merge/split integration: reversible identity events,
-  no EvidenceLink/Asset/locator movement, affected current links reported
+- **T7c** | S5,S7 | inline, test-first | done | commit `2d031dd` — cases 11 and 14: explicit
+  version attach and federated presentation across two independent libraries; all four tests pass
+  in the resume baseline. Slice: 483 authored additions, 30 deletions. No original RED claim.
+- **T8** | S8 | worker (context backstop), test-first | in progress | merge/split integration:
+  reversible identity events, no EvidenceLink/Asset/locator movement, affected current links reported.
+  Risk: item 1 (identity decisions over existing bindings). Resume baseline: 144/145 pass;
+  split incorrectly redirects the surviving subject (S-0001 → S-0002). Worker fixed simple
+  reversal (148/148), but independent verification found chained reversal and empty-history
+  snapshot regression; one correction batch also addresses S2 mention replay across attempts,
+  S3 incompatible ORCID pending and S5 assertion validation status before feature closure.
 - **T9** | S9 | inline | pending | docs: `packages/library/README.md`, stale `packages/ledger/src/index.ts`
   header correction, limitations stated
 - **T10** | S9 | inline | pending | tracker close: evidence per S#, verification verdict, next step
 
 ## Log
+
+- **L16 — Correction evidence and slice plan.** One correction batch resolved all five verifier
+  findings: focused RED 49/55 → GREEN 55/55; library 154/154. Independent blocker-only probes
+  pass, including chained reversal and numeric ID rollover. Snapshot differences are limited to
+  requested S5 validation statuses/derived hashes; optional `loadLibraryState().authorships` is an
+  accepted S3 support field (existing fields unchanged, omission supported). Final parent seam:
+  `pnpm test`, `pnpm typecheck`, `pnpm exec biome ci .`, `git diff --check`: all exit 0;
+  library 154, ledger 73, core 45 passed. Biome reports 1 warning/2 infos, not warning-free.
+  Slice plan: bibliographic identity/replay correction (448 additions, 5 deletions, plus tracking),
+  then cohesive append-only merge/split integration (~900 lines including inherited tests), then
+  docs/feature close. Identity unit exceeds guideline: preservation fixtures and reversible-history
+  tests stay alongside behavior; no compressed tests or unrelated files. Risk item 1 on identity
+  slice; independent verification completed. No native RDD lifecycle; assess was unassessable due
+  to intended-untracked declaration but returned the independent-verifier plan, which was followed.
+
+- **L15 — Independent verification.** Runtime suites green (library 148/148, ledger 73/73,
+  core 45/45); typecheck/biome exit 0 (biome warnings/info reported). Verifier reproduced chained
+  merge reversal defect and empty-history snapshot output regression, plus unmet existing feature
+  requirements S2 (same reference payload/position across attempts duplicates mention), S3
+  (conflicting ORCID reuses work without pending), S5 (assertion validation status absent).
+  These remain in-scope; one correction batch and blocker-only recheck required before closure.
+- **L14 — Resume.** User, verbatim: "continuamos con la implementacion". Git at `2d031dd`,
+  branch unchanged. Preserved pre-existing `.codegraph/` and `experiments/m0-r2/extraction/`.
+  T3/T7c rows reconciled with committed code and tests; pre-existing T8 work is uncommitted.
+  Baseline `pnpm --filter @gentle-science/library test`: exit 1, 144/145 pass. Failure:
+  case 12 split expects S-0001 to remain S-0001 but returns S-0002. No fresh RED claimed for
+  pre-existing implementation. T8 also lacks proof for EvidenceLink/asset/check preservation.
 
 - **L1 — Request.** User, verbatim: "continua" (sent four times), then answered the decision question
   with: "Mergear #48 y arrancar M2" — "Rebase-merge a main y abro la rama de M2 (ingesta
