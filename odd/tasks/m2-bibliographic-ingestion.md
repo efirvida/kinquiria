@@ -79,8 +79,15 @@ reviewable slice under the review-workload rule.
   `origin/main` across 3 commits (contracts slice + tracker)
 - **T3** | S1,S2 | inline, test-first | pending | adapters: BibTeX, RIS, CSL-JSON, recorded provider
   payload and extracted-reference JSON → `IngestRecord` with raw payload hash, import ID and position
-- **T4** | S1,S5,S6 | inline, test-first | pending | resolve: exact identifier gated by compatible
-  metadata, conflicts visible, fuzzy/absent identifier → candidates only
+- **T4** | S1,S5,S6 | inline, test-first (delegation fell back) | done | commit `341e48d` —
+  `resolve.ts`: `ExistingSource`/`CandidateMatch`/`ResolvePolicy`/`ResolutionDecision`; normalized
+  identifier comparison with literal fallback for unnormalizable values, reuse gated by title
+  compatibility, `metadata-conflict` and `ambiguous-identifier` pendings, candidate generation from
+  equal title key or two shared author keys plus the same declared year, explicit
+  `admitWithoutIdentifier` policy, deterministic candidate ordering. `SourceVersionRecord` gained an
+  optional declared `issued` date (additive contract change, pinned in `records.test.ts`). library
+  97/97, core 45/45, root typecheck/biome exit 0. Slice boundary: 524 authored lines in this commit
+  (plus the small `issued` change), 3733 cumulative since `origin/main` across 9 commits
 - **T5** | S1,S2,S6 | inline, test-first | pending | admit: one transaction per import through the M1
   protocol, idempotent replay key, pending/rejected records inert
 - **T6** | S4 | inline, test-first | pending | derived index + queries: outgoing/incoming citations,
@@ -119,6 +126,19 @@ reviewable slice under the review-workload rule.
 - **L4b — Delivery strategy.** Per-task slices with the boundary and cumulative authored count
   recorded in the task line before the next commit, as the commit hook requires. T1's single unit
   (records + contract tests) exceeded the ~400-line guideline; T2 landed at 441 authored lines.
+- **L8 — T4 evidence.** RED: `Cannot find module './resolve.js'`. GREEN: library 97/97 (reuse by
+  normalized DOI with compatible metadata and evidence naming the scheme+value; reuse by ISBN and
+  arXiv across differently formatted values; DOI match with a materially different title →
+  `metadata-conflict` with one candidate and a title detail; one identifier matching two sources →
+  `ambiguous-identifier` ordered by id; literal raw comparison for a value no rule normalizes, and
+  non-reuse when the raw values differ; title-key candidate; shared-author-keys+year candidate with
+  deterministic evidence order; contradicting years → no candidate; nothing to match →
+  `pending` with no candidates; explicit `admitWithoutIdentifier` → `admit-new`; frozen input is not
+  mutated and two runs agree). Root `pnpm typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task
+  correction: the first test fixture expected an author+year candidate while the existing source
+  declared no year; the rule requires a year on both sides, so the contract gained the optional
+  declared `issued` date on `SourceVersionRecord` and the fixture declares it. Commit `341e48d`, 524
+  authored lines.
 - **L5 — T1 evidence + slice boundary.** RED: `pnpm --filter @gentle-science/library test` failed to
   compile (`Cannot find module './records.js'`). GREEN: library 27/27 (record version pin and
   unknown-major rejection, non-object record, collected multi-problem validation, internal id vs DOI
@@ -144,6 +164,11 @@ reviewable slice under the review-workload rule.
   folded to lower case so `hyun-min jeon` and `H. M. Jeon` produce one key; the ORCID `X` check-digit
   fixture was replaced with a checksum-valid value (`0000-0002-1694-233X`) because the first fixture
   was invalid and the rule rightly refused it. Commit `819a197`, 441 authored lines.
+- **L7c — T4 delegation incident.** Context backstop reached (parent measured past 150k tokens), so
+  T4 was handed to `gentle-ai-worker` with the feature document, the S# in scope and three allowed
+  edit surfaces. The worker failed at model level ("assistant reported an error") before producing
+  any output — the same incident recorded in M0-r2 and M1. Fallback: T4 continued inline by the
+  parent, as the earlier features did. No worker output was used and no retry was attempted.
 - **L7b — T3b evidence.** RED: `Cannot find module './adapters.js'`. GREEN: library 83/83 (RIS
   format/version/hash/input name, ordered entries with raw text and hash, declared author order,
   field mapping, PY date kept raw, secondary title as container, missing-title record kept,
@@ -154,8 +179,8 @@ reviewable slice under the review-workload rule.
   problem, missing text, non-array payload; dispatcher routes all five formats). Root `pnpm
   typecheck` 0, `pnpm test` 0, `biome ci` 0. Mid-task correction: the RIS `TY` value was consumed by
   the record opener and never stored, so `entryType` came out undefined; the opener now seeds the tag
-  map. Commit `e1930ce`, 771 authored lines. Context backstop reached: the next unit (T4) is
-  delegated with a bounded handoff.
+  map. Commit `e1930ce`, 771 authored lines. Context backstop reached: the next unit (T4) was
+  delegated with a bounded handoff and fell back inline (see L7c).
 - **L7 — T3a evidence.** RED: `Cannot find module './bibtex.js'` and `'./ingest.js'`. GREEN: library
   65/65 (format/version/payload hash, source order and 0-based positions, exact raw text and hash,
   `@string` macro expansion, nested braces, bare numbers, quoted values with `#` concatenation,
