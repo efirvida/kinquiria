@@ -39,6 +39,9 @@ import {
   BIBLIOGRAPHIC_ID_SCHEME,
   type BibliographicIdAssertion,
   type BibliographicIdScheme,
+  CITATION_RELATION,
+  type CitationEdgeRecord,
+  type CitationMentionRecord,
   type ImportRecord,
   type KeywordLabelRecord,
   LIBRARY_RECORD_VERSION,
@@ -50,6 +53,8 @@ import {
   type VersionKind,
   validateAuthorRecord,
   validateAuthorshipRecord,
+  validateCitationEdgeRecord,
+  validateCitationMentionRecord,
   validateImportRecord,
   validateKeywordLabelRecord,
   validatePendingRecord,
@@ -66,6 +71,10 @@ export interface AdmissionEntryOutcome {
   readonly versionId?: string;
   readonly pendingId?: string;
   readonly reason?: PendingReason;
+  /** Present for a reference entry that resolved to an edge. */
+  readonly edgeId?: string;
+  /** Present for a reference entry that produced a mention. */
+  readonly mentionId?: string;
 }
 
 /** How many canonical entities this admission created. A replay creates none. */
@@ -77,6 +86,8 @@ export interface AdmissionCounts {
   readonly authorships: number;
   readonly keywords: number;
   readonly pending: number;
+  readonly mentions: number;
+  readonly edges: number;
 }
 
 /** The result of one admission attempt. */
@@ -96,6 +107,7 @@ export interface LibraryState {
   readonly authors?: readonly AuthorRecord[];
   readonly keywordLabels?: readonly KeywordLabelRecord[];
   readonly pending?: readonly PendingRecord[];
+  readonly edges?: readonly CitationEdgeRecord[];
 }
 
 /**
@@ -121,6 +133,13 @@ export interface AdmitImportInput {
   readonly ts: string;
 }
 
+/** A reference admission needs the citing version every mention points at. */
+export interface AdmitReferencesInput extends AdmitImportInput {
+  readonly citingVersionId: string;
+  /** The structural address of one reference inside the citing asset, when known. */
+  readonly locatorOf?: (entry: IngestedEntry) => unknown;
+}
+
 const IMPORT_DIRECTORY = "library/imports";
 const SOURCE_DIRECTORY = "library/sources";
 const VERSION_DIRECTORY = "library/versions";
@@ -128,6 +147,8 @@ const AUTHOR_DIRECTORY = "library/authors";
 const AUTHORSHIP_DIRECTORY = "library/authorships";
 const KEYWORD_DIRECTORY = "library/keywords";
 const PENDING_DIRECTORY = "library/pending";
+const MENTION_DIRECTORY = "library/mentions";
+const EDGE_DIRECTORY = "library/edges";
 
 /** Per-prefix counters. Ids stay numeric and stable within one admission. */
 class Counters {
@@ -164,7 +185,16 @@ function idsOnDisk(root: string, directory: string): string[] {
     .map((file) => file.slice(0, -".json".length));
 }
 
-type RecordKind = "import" | "source" | "version" | "author" | "authorship" | "keyword" | "pending";
+type RecordKind =
+  | "import"
+  | "source"
+  | "version"
+  | "author"
+  | "authorship"
+  | "keyword"
+  | "pending"
+  | "mention"
+  | "edge";
 
 interface PlannedRecord {
   readonly kind: RecordKind;
@@ -217,6 +247,8 @@ function zeroCounts(): AdmissionCounts {
     authorships: 0,
     keywords: 0,
     pending: 0,
+    mentions: 0,
+    edges: 0,
   };
 }
 
@@ -236,6 +268,10 @@ function validateRecord(planned: PlannedRecord): readonly { path: string; messag
       return validateKeywordLabelRecord(planned.record);
     case "pending":
       return validatePendingRecord(planned.record);
+    case "mention":
+      return validateCitationMentionRecord(planned.record);
+    case "edge":
+      return validateCitationEdgeRecord(planned.record);
   }
 }
 
@@ -266,7 +302,6 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
 
   const planned: PlannedRecord[] = [];
   const entries: AdmissionEntryOutcome[] = [];
-  const problems: string[] = [];
 
   for (const entry of input.entries) {
     const origin = `${input.importId}@${entry.position}`;
@@ -447,6 +482,22 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     record: importRecord,
   });
 
+  return finalize({ input, planned, entries, counters, identityExtra: {}, extraCounts: {} });
+}
+
+interface FinalizeRequest {
+  readonly input: AdmitImportInput;
+  readonly planned: readonly PlannedRecord[];
+  readonly entries: readonly AdmissionEntryOutcome[];
+  readonly counters: Counters;
+  readonly identityExtra: Readonly<Record<string, unknown>>;
+  readonly extraCounts: { readonly mentions?: number; readonly edges?: number };
+}
+
+/** Validate, then write the whole plan as one recoverable transaction. */
+async function finalize(request: FinalizeRequest): Promise<AdmissionOutcome> {
+  const { input, planned, entries, counters } = request;
+  const problems: string[] = [];
   for (const plannedRecord of planned) {
     for (const problem of validateRecord(plannedRecord)) {
       problems.push(`${plannedRecord.path}: ${problem.path}: ${problem.message}`);
@@ -471,7 +522,9 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       authors: [...(input.state.authors ?? [])].map((author) => author.id).sort(),
       keywordLabels: [...(input.state.keywordLabels ?? [])].map((label) => label.id).sort(),
       pending: [...(input.state.pending ?? [])].map((record) => record.id).sort(),
+      edges: [...(input.state.edges ?? [])].map((edge) => edge.id).sort(),
     },
+    ...request.identityExtra,
   });
   const digest = sha256Hex(identity);
   const transactionId = `tx-${digest.slice(7, 19)}`;
@@ -566,7 +619,151 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       authorships: counters.createdCount("H"),
       keywords: counters.createdCount("K"),
       pending: counters.createdCount("Q"),
+      mentions: request.extraCounts.mentions ?? 0,
+      edges: request.extraCounts.edges ?? 0,
     },
     problems: [],
   };
+}
+
+/**
+ * Admit references extracted from one citing document.
+ *
+ * This route never creates a canonical source: a reference that does not resolve
+ * to an existing source stays pending, so a citation cannot invent a work. A
+ * resolved reference gets a mention with its raw text and locator, and an edge
+ * that already exists for that (citing version, cited source, relation) is
+ * reused instead of duplicated.
+ */
+export async function admitReferences(input: AdmitReferencesInput): Promise<AdmissionOutcome> {
+  const sources: SourceRecord[] = input.state.sources.map((existing) => existing.source);
+  const edges: CitationEdgeRecord[] = [...(input.state.edges ?? [])];
+  const pending: PendingRecord[] = [...(input.state.pending ?? [])];
+
+  const counters = new Counters();
+  counters.seed("S", idsOnDisk(input.root, SOURCE_DIRECTORY));
+  counters.seed("V", idsOnDisk(input.root, VERSION_DIRECTORY));
+  counters.seed("P", idsOnDisk(input.root, AUTHOR_DIRECTORY));
+  counters.seed("K", idsOnDisk(input.root, KEYWORD_DIRECTORY));
+  counters.seed("Q", idsOnDisk(input.root, PENDING_DIRECTORY));
+  counters.seed("H", idsOnDisk(input.root, AUTHORSHIP_DIRECTORY));
+  counters.seed("M", idsOnDisk(input.root, MENTION_DIRECTORY));
+  counters.seed("E", idsOnDisk(input.root, EDGE_DIRECTORY));
+
+  const planned: PlannedRecord[] = [];
+  const entries: AdmissionEntryOutcome[] = [];
+
+  for (const entry of input.entries) {
+    const origin = `${input.importId}@${entry.position}`;
+    const decision = resolveEntry({
+      entry,
+      existing: sources.map((source) => ({ source })),
+      ...(input.policy === undefined ? {} : { policy: input.policy }),
+    });
+
+    if (decision.kind !== "reuse") {
+      const pendingId = counters.next("Q");
+      const record: PendingRecord = {
+        recordVersion: LIBRARY_RECORD_VERSION,
+        id: pendingId,
+        reason: decision.kind === "pending" ? decision.reason : "no-identifier-match",
+        rawText: entry.raw,
+        payloadHash: entry.rawHash,
+        importId: input.importId,
+        position: entry.position,
+        candidateIds:
+          decision.kind === "pending"
+            ? decision.candidates.map((candidate) => candidate.sourceId)
+            : [],
+        detail: `reference did not resolve to a canonical source: ${entry.raw.slice(0, 80)}`,
+      };
+      pending.push(record);
+      planned.push({ kind: "pending", path: `${PENDING_DIRECTORY}/${pendingId}.json`, record });
+      entries.push({
+        position: entry.position,
+        action: "pending",
+        pendingId,
+        reason: record.reason,
+      });
+      continue;
+    }
+
+    const existingEdge = edges.find(
+      (edge) =>
+        edge.citingVersionId === input.citingVersionId &&
+        edge.citedSourceId === decision.sourceId &&
+        edge.relation === CITATION_RELATION.cites,
+    );
+    let edgeId: string;
+    if (existingEdge !== undefined) {
+      edgeId = existingEdge.id;
+    } else {
+      edgeId = counters.next("E");
+      const edge: CitationEdgeRecord = {
+        recordVersion: LIBRARY_RECORD_VERSION,
+        id: edgeId,
+        citingVersionId: input.citingVersionId,
+        citedSourceId: decision.sourceId,
+        relation: CITATION_RELATION.cites,
+        mentionIds: [],
+        provenance: { importId: input.importId, origin },
+      };
+      edges.push(edge);
+      planned.push({ kind: "edge", path: `${EDGE_DIRECTORY}/${edgeId}.json`, record: edge });
+    }
+
+    const mentionId = counters.next("M");
+    const locator = input.locatorOf?.(entry);
+    const mention: CitationMentionRecord = {
+      recordVersion: LIBRARY_RECORD_VERSION,
+      id: mentionId,
+      rawText: entry.raw,
+      citingVersionId: input.citingVersionId,
+      position: entry.position,
+      ...(locator === undefined ? {} : { locator }),
+      importId: input.importId,
+      payloadHash: entry.rawHash,
+      edgeId,
+    };
+    planned.push({
+      kind: "mention",
+      path: `${MENTION_DIRECTORY}/${mentionId}.json`,
+      record: mention,
+    });
+    entries.push({
+      position: entry.position,
+      action: "reused",
+      sourceId: decision.sourceId,
+      edgeId,
+      mentionId,
+    });
+  }
+
+  const importRecord: ImportRecord = {
+    recordVersion: LIBRARY_RECORD_VERSION,
+    id: input.importId,
+    format: input.format,
+    adapterVersion: input.adapterVersion,
+    inputName: input.inputName ?? "<inline>",
+    payloadHash: input.payloadHash,
+    entries: input.entries.length,
+    admittedAt: input.ts,
+  };
+  planned.push({
+    kind: "import",
+    path: `${IMPORT_DIRECTORY}/${importRecord.id}.json`,
+    record: importRecord,
+  });
+
+  return finalize({
+    input,
+    planned,
+    entries,
+    counters,
+    identityExtra: { citingVersionId: input.citingVersionId, route: "references" },
+    extraCounts: {
+      mentions: counters.createdCount("M"),
+      edges: counters.createdCount("E"),
+    },
+  });
 }
