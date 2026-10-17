@@ -1,0 +1,61 @@
+{
+  "about": "Round-2 amended author expectations for the affected X3 and X5 judgments. Frozen BEFORE any round-2 check or reviewer output (freeze-first rule). These replace the round-1 expectations ONLY for the listed link/dimension pairs; all other round-1 judgments carry over unchanged. Like references.json, these are author expectations written by the case-designing agent, NOT an independent human reference (protocol amendment 3).",
+  "frozenAt": "2026-10-17, together with cases/amendment-r2.json, before any round-2 output",
+  "basis": "The ADR-0001 amendment and semantic-procedure.md (semantic-support.m0-r2, v1), applied to the three disagreement classes of results/report.md finding 3. The round-1 blind-reviewer outcomes were known when these were written; that is inherent to a correction round, and is why the reviewer here is a fresh, differently-prompted run judged under the new procedure rather than a re-run of the old one.",
+  "judgments": [
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-005",
+      "relation": "mentions",
+      "dimension": "semantic-support",
+      "expected": "fail",
+      "reason": "Amended rule: a link whose content contradicts the claim must not pass as a mentions. The passage says the cantilever rolls up into a complete circle, which contradicts a vertical tip deflection of pi*L under the declared physical scope."
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-012",
+      "relation": "refutes",
+      "dimension": "semantic-support",
+      "expected": "pass",
+      "reason": "The same passage contradicts the claim under the declared scope: rolling into a complete circle returns the tip near the root instead of pi*L below it. Locator validity carries over from E-005 (pass, both procedure versions)."
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-006",
+      "relation": "supports",
+      "dimension": "locator-validity",
+      "expected": "pass",
+      "reason": "The JSON Pointer /output/w_tip resolves in the run output (resolved by execution: 37.699112); structural only, quote absent."
+    },
+    {
+      "case": "X3",
+      "claim": "C-005",
+      "link": "E-006",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": "pass",
+      "reason": "Amended rule for computed outputs: the output states 37.699112 at /output/w_tip, which is the asserted result at the asserted place. Physical plausibility stays with methodological-assessment (already fail in round 1); reproduction stays with execution-reproduction (already pass)."
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-008",
+      "relation": "supports",
+      "dimension": "semantic-support",
+      "expected": "pass",
+      "reason": "Under the declared effective-practice scope, 'in practice the element is really a 3-node element' supports the claim directly."
+    },
+    {
+      "case": "X5",
+      "claim": "C-006",
+      "link": "E-009",
+      "relation": "refutes",
+      "dimension": "semantic-support",
+      "expected": "fail",
+      "reason": "Under the declared effective-practice scope, having an internal node in the geometry interpolation does not contradict being a 3-node element in practice; the paper says both in adjacent sentences. A refutes relation requires contradiction under the declared scope, so the round-1 refutes judgment does not hold. This is not manufacturing agreement: the scope was declared from the claim's ordinary use before judging, and the case's point (scope decides refutation) survives either way."
+    }
+  ]
+}
