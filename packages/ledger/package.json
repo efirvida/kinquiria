@@ -10,9 +10,13 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "!dist/**/*.test.*"],
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
   "scripts": {
-    "typecheck": "tsc --build"
+    "typecheck": "tsc --build",
+    "test": "tsc --build && node --test dist/*.test.js"
   },
   "dependencies": {
     "@gentle-science/core": "workspace:*"
