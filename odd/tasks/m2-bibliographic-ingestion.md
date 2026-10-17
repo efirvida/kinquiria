@@ -133,15 +133,17 @@ reviewable slice under the review-workload rule.
 - **T7c** | S5,S7 | inline, test-first | done | commit `2d031dd` — cases 11 and 14: explicit
   version attach and federated presentation across two independent libraries; all four tests pass
   in the resume baseline. Slice: 483 authored additions, 30 deletions. No original RED claim.
-- **T8** | S8 | worker (context backstop), test-first | in progress | merge/split integration:
-  reversible identity events, no EvidenceLink/Asset/locator movement, affected current links reported.
-  Risk: item 1 (identity decisions over existing bindings). Resume baseline: 144/145 pass;
-  split incorrectly redirects the surviving subject (S-0001 → S-0002). Worker fixed simple
-  reversal (148/148), but independent verification found chained reversal and empty-history
-  snapshot regression; one correction batch also addresses S2 mention replay across attempts,
-  S3 incompatible ORCID pending and S5 assertion validation status before feature closure.
-- **T9** | S9 | inline | pending | docs: `packages/library/README.md`, stale `packages/ledger/src/index.ts`
-  header correction, limitations stated
+- **T8** | S8 | worker (context backstop), test-first | done | identity correction slice prepared
+  after `3a17284` (S2/S3/S5 corrections, 488 additions/11 deletions including tracker; cumulative
+  7937 authored lines across 21 commits since origin/main). Append-only decisions, stable replay
+  event IDs, group-preserving inverse corrections, numeric event ordering, historical bindings
+  preserved, affected uses explicit. Focused 55/55; final library154/ledger73/core45, typecheck,
+  biome and diff-check exit 0. Independent verification + blocker-only recheck complete (L15–L16).
+  Risk: item 1 (identity decisions over existing bindings). Cohesive identity slice exceeds the
+  ~400-line guideline (~900 with preservation fixtures), retained without compressing tests.
+- **T9** | S9 | worker (context backstop), passive docs | done | `packages/library/README.md`,
+  stale `packages/ledger/src/index.ts` header corrected; actual APIs, S2/S3/S5 behavior and S9
+  limitations documented. Structural readback and biome/diff-check exit 0. Final docs slice pending.
 - **T10** | S9 | inline | pending | tracker close: evidence per S#, verification verdict, next step
 
 ## Log

@@ -12,7 +12,12 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalJson } from "@gentle-science/ledger";
+import {
+  canonicalJson,
+  FileLedger,
+  type IdentityEvent,
+  validateIdentityEvent,
+} from "@gentle-science/ledger";
 import type { LibraryState } from "./admission.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
@@ -49,6 +54,8 @@ export interface CatalogState {
   readonly edges: readonly CitationEdgeRecord[];
   readonly mentions: readonly CitationMentionRecord[];
   readonly imports: readonly ImportRecord[];
+  /** Reversible merge/split decisions. Append-only; never a rewrite of a source. */
+  readonly identityEvents: readonly IdentityEvent[];
 }
 
 /** One citation relation with the mentions that produced it. */
@@ -99,6 +106,7 @@ const DIRECTORIES = {
   edges: "library/edges",
   mentions: "library/mentions",
   imports: "library/imports",
+  identityEvents: "library/identity",
 } as const;
 
 function readRecords(
@@ -166,6 +174,15 @@ export function loadCatalogState(root: string): Loaded {
       take<CitationMentionRecord>(DIRECTORIES.mentions, validateCitationMentionRecord),
     ),
     imports: sortById(take<ImportRecord>(DIRECTORIES.imports, validateImportRecord)),
+    // IDs are allocated monotonically at admission, unlike caller timestamps.
+    // Compare numeric suffixes so ID-10000 follows ID-9999, not ID-1000.
+    identityEvents: take<IdentityEvent>(DIRECTORIES.identityEvents, validateIdentityEvent).sort(
+      (left, right) => {
+        const a = BigInt(/-(\d+)$/.exec(left.id)?.[1] ?? "0");
+        const b = BigInt(/-(\d+)$/.exec(right.id)?.[1] ?? "0");
+        return a < b ? -1 : a > b ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
+      },
+    ),
   };
   return { state, problems };
 }
@@ -363,6 +380,108 @@ export class LibraryCatalog {
     return this.state.sources.filter((source) => source.collectionIds.includes(collectionId));
   }
 
+  /**
+   * The current presentation id, in admitted decision order. A split undoes the
+   * latest matching merge edges while preserving earlier equivalence groups;
+   * it never chooses a destination for the subject or rewrites an original id.
+   * Historical entity and citation queries deliberately do not use this view.
+   */
+  currentSourceId(sourceId: string): string {
+    // Keep the merge edges, not only flattened representatives. Reversing B→A
+    // must leave the earlier C→B edge intact, so C follows B back out of A.
+    const active: { from: string; to: string }[] = [];
+    for (const event of this.state.identityEvents) {
+      if (event.kind === "merge") {
+        for (const mapping of event.mapping) {
+          const to = mapping.to[0];
+          if (mapping.to.length === 1 && to !== undefined) active.push({ from: mapping.from, to });
+        }
+      } else {
+        for (const result of event.sources) {
+          for (let index = active.length - 1; index >= 0; index -= 1) {
+            const edge = active[index];
+            if (edge?.from === result.id && edge.to === event.subject.id) {
+              active.splice(index, 1);
+              break;
+            }
+          }
+        }
+      }
+    }
+    const current = new Map(this.state.sources.map((source) => [source.id, source.id]));
+    for (const edge of active) {
+      const from = current.get(edge.from) ?? edge.from;
+      const to = current.get(edge.to) ?? edge.to;
+      for (const [id, resolved] of current) {
+        if (resolved === from) current.set(id, to);
+      }
+    }
+    return current.get(sourceId) ?? sourceId;
+  }
+
+  /** The recorded identity decisions that mention this id, oldest first. */
+  identityHistory(sourceId: string): readonly IdentityEvent[] {
+    return this.state.identityEvents.filter(
+      (event) =>
+        event.subject.id === sourceId ||
+        event.sources.some((source) => source.id === sourceId) ||
+        event.mapping.some((mapping) => mapping.from === sourceId || mapping.to.includes(sourceId)),
+    );
+  }
+
+  /**
+   * What still points at a superseded id. Reported for explicit rebinding; the
+   * library never retargets a version, an asset, a mention or an edge by itself.
+   */
+  affectedBySupersededId(sourceId: string): {
+    readonly versionIds: readonly string[];
+    readonly edgeIds: readonly string[];
+    readonly mentionIds: readonly string[];
+  } {
+    const versionIds = this.state.versions
+      .filter((version) => version.sourceId === sourceId)
+      .map((version) => version.id);
+    const edgeIds = this.state.edges
+      .filter(
+        (edge) => edge.citedSourceId === sourceId || versionIds.includes(edge.citingVersionId),
+      )
+      .map((edge) => edge.id);
+    const mentionIds = this.state.mentions
+      .filter((mention) =>
+        mention.citingVersionId === undefined
+          ? false
+          : versionIds.includes(mention.citingVersionId),
+      )
+      .map((mention) => mention.id);
+    return { versionIds, edgeIds, mentionIds };
+  }
+
+  /**
+   * Current uses requiring explicit reassessment/rebinding after an identity
+   * correction. This reports historical pointers even after a split restores
+   * the original id. Claim/artifact/question impact remains the M1 query, not a
+   * second library implementation. Checks remain available via FileLedger.checks.
+   */
+  async affectedCurrentUses(sourceId: string) {
+    const ledger = new FileLedger(this.root);
+    const impact = await ledger.impact(sourceId);
+    const evidenceLinkIds: string[] = [];
+    for (const entity of ledger.indexedEntities()) {
+      if (entity.kind !== "evidence-link") continue;
+      const link = JSON.parse(readFileSync(join(this.root, entity.path), "utf8")) as {
+        target?: { kind?: string; id?: string };
+      };
+      if (link.target?.kind === "source" && link.target.id === sourceId) {
+        evidenceLinkIds.push(entity.id);
+      }
+    }
+    return {
+      ...this.affectedBySupersededId(sourceId),
+      ...impact,
+      evidenceLinkIds: evidenceLinkIds.sort(),
+    };
+  }
+
   /** The citekeys one import declared. They are aliases inside that import only. */
   aliases(importId: string): readonly ImportAlias[] {
     return this.state.imports.find((record) => record.id === importId)?.aliases ?? [];
@@ -425,6 +544,9 @@ export class LibraryCatalog {
       edges: this.state.edges,
       mentions: this.state.mentions,
       imports: this.state.imports,
+      ...(this.state.identityEvents.length === 0
+        ? {}
+        : { identityEvents: this.state.identityEvents }),
     });
   }
 
