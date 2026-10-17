@@ -98,6 +98,13 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+describe("Ledger contract surface", () => {
+  it("exposes the entity kinds and outcomes it recognises", async () => {
+    assert.ok(ledger.entityKinds.length >= 12);
+    assert.deepEqual([...ledger.outcomes].sort(), ["fail", "inconclusive", "not_run", "pass"]);
+  });
+});
+
 describe("reindex (rebuildable, idempotent, never authoritative)", () => {
   it("rebuilds counts from committed transactions and events", async () => {
     const first = fileBytes("first revision");

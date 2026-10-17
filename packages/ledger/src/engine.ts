@@ -48,6 +48,8 @@ import {
 } from "node:fs";
 import { basename, join } from "node:path";
 import {
+  ALL_CHECK_OUTCOMES,
+  ALL_ENTITY_KINDS,
   type CheckDimension,
   type CheckOutcome,
   type CheckRecord,
@@ -131,6 +133,12 @@ interface IndexState {
 
 export class FileLedger {
   private indexState: IndexState | undefined;
+
+  /** Reusable entity kinds this ledger stores (the `Ledger` contract). */
+  readonly entityKinds = ALL_ENTITY_KINDS;
+
+  /** Outcomes the ledger recognises, for capability adapter agreement checks. */
+  readonly outcomes = ALL_CHECK_OUTCOMES;
 
   readonly root: string;
 
