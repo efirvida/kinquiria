@@ -47,8 +47,24 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import { type LedgerEvent, validateEvent } from "@gentle-science/core";
-import type { CheckResult, DriftReport, RecoveryReport } from "./index.js";
+import {
+  type CheckDimension,
+  type CheckOutcome,
+  type CheckRecord,
+  type EntityRef,
+  type LedgerEvent,
+  type RevisionRef,
+  validateCheck,
+  validateEvent,
+} from "@gentle-science/core";
+import type {
+  CheckCoverage,
+  CheckResult,
+  DriftReport,
+  ImpactResult,
+  LineageNode,
+  RecoveryReport,
+} from "./index.js";
 import {
   CANONICALIZATION_VERSION,
   canonicalJson,
@@ -857,6 +873,166 @@ export class FileLedger {
   /** All structurally valid, uniquely identified events currently indexed. */
   indexedEvents(): readonly LedgerEvent[] {
     return this.indexState?.events ?? [];
+  }
+
+  private async ensureIndexed(): Promise<void> {
+    if (this.indexState === undefined) await this.reindex();
+  }
+
+  private entityContent(path: string): Record<string, unknown> | undefined {
+    const livePath = this.entityPath(path);
+    if (!existsSync(livePath)) return undefined;
+    try {
+      return JSON.parse(readFileSync(livePath, "utf8")) as Record<string, unknown>;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private entityByRef(kind: string, id: string): IndexedEntity | undefined {
+    return this.indexedEntities().find((entity) => entity.kind === kind && entity.id === id);
+  }
+
+  /**
+   * Current revision identity of an entity: the hash of its exact stored
+   * bytes, which is what "the revision a check examined" pins.
+   */
+  private currentRevision(kind: string, id: string): string | undefined {
+    const entity = this.entityByRef(kind, id);
+    return entity?.byteHash;
+  }
+
+  /**
+   * Checks recorded on a subject. With `revision`, only those applicable to
+   * that exact subject revision with unchanged inputs (ADR-0001: a changed
+   * input makes a check inapplicable, without deleting the historical result);
+   * without it, the full history including stale results.
+   */
+  async checks(subject: EntityRef, revision?: string): Promise<readonly CheckRecord[]> {
+    await this.ensureIndexed();
+    const results: CheckRecord[] = [];
+    for (const entity of this.indexedEntities()) {
+      if (entity.kind !== "check") continue;
+      const content = this.entityContent(entity.path);
+      if (content === undefined) continue;
+      const validation = validateCheck(content);
+      if (validation.length > 0) continue; // invalid records are not silently served
+      const record = content as unknown as CheckRecord;
+      const matchesSubject =
+        record.subject.kind === subject.kind && record.subject.id === subject.id;
+      if (!matchesSubject) continue;
+      if (revision !== undefined) {
+        if (record.subject.revision !== revision) continue;
+        // Every input must still be at the revision the check examined.
+        const stillCurrent = record.inputs.every(
+          (input) =>
+            this.currentRevision(input.kind, input.id) === undefined ||
+            this.currentRevision(input.kind, input.id) === input.revision,
+        );
+        if (!stillCurrent) continue;
+      }
+      results.push(record);
+    }
+    return results;
+  }
+
+  /** Walk the derivation chain behind a claim from the indexed events. */
+  async lineage(claimId: string): Promise<readonly LineageNode[]> {
+    await this.ensureIndexed();
+    const nodes: LineageNode[] = [];
+    const eventsProducing = this.indexedEvents().filter((event) =>
+      event.generated.some((ref) => ref.kind === "claim" && ref.id === claimId),
+    );
+    for (const event of eventsProducing) {
+      nodes.push({
+        entity: { kind: "claim", id: claimId },
+        producedBy: `${event.id} (${event.activity.instrument})`,
+        used: [...event.used],
+      });
+    }
+    return nodes;
+  }
+
+  /** What needs reassessment if this source is retracted. Not a falsity verdict. */
+  async impact(sourceId: string): Promise<ImpactResult> {
+    await this.ensureIndexed();
+    const affectedClaims = new Set<string>();
+    const affectedArtifacts = new Set<string>();
+    const affectedQuestions = new Set<string>();
+
+    // Direct evidence links pointing at the source.
+    for (const entity of this.indexedEntities()) {
+      if (entity.kind !== "evidence-link") continue;
+      const link = this.entityContent(entity.path) as
+        | { claimId?: string; target?: { kind?: string; id?: string } }
+        | undefined;
+      if (
+        link?.target?.kind === "source" &&
+        link.target.id === sourceId &&
+        link.claimId !== undefined
+      ) {
+        affectedClaims.add(link.claimId);
+      }
+    }
+    // Derivations that consumed the source: their generated artifacts are affected.
+    for (const event of this.indexedEvents()) {
+      const usedThisSource = event.used.some((ref) => ref.kind === "source" && ref.id === sourceId);
+      if (!usedThisSource) continue;
+      for (const ref of event.generated) {
+        if (ref.kind === "artifact") affectedArtifacts.add(ref.id);
+      }
+    }
+    // Questions inherit the claims' exposure.
+    for (const claimId of affectedClaims) {
+      const claimEntity = this.entityByRef("claim", claimId);
+      const claim = claimEntity
+        ? (this.entityContent(claimEntity.path) as { questionIds?: string[] } | undefined)
+        : undefined;
+      for (const questionId of claim?.questionIds ?? []) affectedQuestions.add(questionId);
+    }
+    return {
+      affectedClaims: [...affectedClaims].sort(),
+      affectedArtifacts: [...affectedArtifacts].sort(),
+      affectedQuestions: [...affectedQuestions].sort(),
+    };
+  }
+
+  /** Outcome counts for one dimension across a question's claims and links. */
+  async checkCoverage(questionId: string, dimension: CheckDimension): Promise<CheckCoverage> {
+    await this.ensureIndexed();
+    const counts: Record<CheckOutcome, number> = { pass: 0, fail: 0, inconclusive: 0, not_run: 0 };
+    const subjects: RevisionRef[] = [];
+    for (const entity of this.indexedEntities()) {
+      if (entity.kind !== "claim") continue;
+      const claim = this.entityContent(entity.path) as { questionIds?: string[] } | undefined;
+      if (!claim?.questionIds?.includes(questionId)) continue;
+      const revision = this.currentRevision("claim", entity.id);
+      if (revision !== undefined) subjects.push({ kind: "claim", id: entity.id, revision });
+      // A claim's evidence links are subjects too.
+      for (const linkEntity of this.indexedEntities()) {
+        if (linkEntity.kind !== "evidence-link") continue;
+        const link = this.entityContent(linkEntity.path) as { claimId?: string } | undefined;
+        if (link?.claimId !== entity.id) continue;
+        const linkRevision = this.currentRevision("evidence-link", linkEntity.id);
+        if (linkRevision !== undefined) {
+          subjects.push({ kind: "evidence-link", id: linkEntity.id, revision: linkRevision });
+        }
+      }
+    }
+    for (const subject of subjects) {
+      const applicable = await this.checks(
+        { kind: subject.kind, id: subject.id },
+        subject.revision,
+      );
+      const onDimension = applicable.filter((check) => check.dimension === dimension);
+      if (onDimension.length === 0) {
+        counts.not_run += 1; // no applicable check for the current revision
+      } else {
+        const first = onDimension[0] as CheckRecord;
+        counts[first.outcome] += 1;
+      }
+    }
+    return { questionId, dimension, counts };
   }
 
   /**
