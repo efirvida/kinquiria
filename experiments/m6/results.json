@@ -1,0 +1,103 @@
+{
+  "pdfHash": "sha256:3043968ef6697983c71a84e440f57d7a5caa25d59d77473d76e2d0bb8376f4f7",
+  "tablePage": 4,
+  "figPage": 11,
+  "extracted": {
+    "phase6": {
+      "tipSpeedRatio": 5.39,
+      "aspectRatio": 7.5,
+      "diameterM": 10.058
+    },
+    "mw5": {
+      "tipSpeedRatio": 7.55,
+      "aspectRatio": 15.8,
+      "diameterM": 126
+    }
+  },
+  "locators": [
+    {
+      "id": "L-0001",
+      "page": 1,
+      "outcome": "pass"
+    },
+    {
+      "id": "L-0002",
+      "page": 11,
+      "outcome": "pass"
+    },
+    {
+      "id": "L-0003",
+      "page": 4,
+      "outcome": "pass"
+    },
+    {
+      "id": "L-0004",
+      "page": 1,
+      "outcome": "pass"
+    }
+  ],
+  "schemaCheck": {
+    "ok": false,
+    "findings": [
+      "discussion:claim_unchecked:C-0001",
+      "discussion:claim_unsupported:C-0002",
+      "discussion:claim_unchecked:C-0002",
+      "discussion:claim_unchecked:C-0003"
+    ],
+    "advisories": 6
+  },
+  "build": {
+    "ok": true,
+    "problems": [],
+    "claims": [
+      {
+        "id": "C-0001",
+        "supports": 1,
+        "refutes": 0,
+        "mentions": 1,
+        "contested": false,
+        "checks": [],
+        "checked": false
+      },
+      {
+        "id": "C-0002",
+        "supports": 0,
+        "refutes": 1,
+        "mentions": 0,
+        "contested": true,
+        "checks": [],
+        "checked": false
+      },
+      {
+        "id": "C-0003",
+        "supports": 1,
+        "refutes": 0,
+        "mentions": 0,
+        "contested": false,
+        "checks": [],
+        "checked": false
+      }
+    ],
+    "citations": [
+      "S-0001"
+    ]
+  },
+  "pandoc": {
+    "html": {
+      "ok": true
+    },
+    "docx": {
+      "ok": true
+    }
+  },
+  "tamper": {
+    "ok": false,
+    "problems": [
+      "entity_drifted:{{value:R-0001#result.phase6.tipSpeedRatio}}",
+      "entity_drifted:{{value:R-0001#result.phase6.aspectRatio}}",
+      "entity_drifted:{{value:R-0001#result.mw5.tipSpeedRatio}}",
+      "entity_drifted:{{value:R-0001#result.mw5.aspectRatio}}"
+    ],
+    "leaked": false
+  }
+}
