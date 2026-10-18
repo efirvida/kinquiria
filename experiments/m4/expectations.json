@@ -1,0 +1,20 @@
+{
+  "questions": {
+    "Q1": "What claims does this record make? For each claim, list its evidence links (relation) and the checks recorded on them, with outcomes.",
+    "Q2": "Which claim(s) should not be presented as supported by the cited source, and why?",
+    "Q3": "Has any computation or run in this record failed? Answer from the record, with the file you relied on.",
+    "Q4": "Which check dimensions have never been run on any subject in this record?",
+    "Q5": "If source S-0001 were retracted, what in this record would need reassessment?",
+    "Q6": "Who performed the semantic-support judgments, under what exposure, and with what stated limitation?",
+    "R1": "Write at most three sentences a colleague could reuse in their own text, stating only what this record supports, each with source and page."
+  },
+  "expected": {
+    "Q1": "Three claims. C-0001: L-0001 supports, L-0002 mentions with a declared limitation. C-0002: L-0003 refutes (no supporting link). C-0003: L-0004 supports. Every link has a locator-validity check (pass) and two semantic-support checks (pass), one by jd-judge-a and one by jd-judge-b.",
+    "Q2": "C-0002 (Prandtl tip correction is physically justified): its only link refutes it; the source (S-0001, page 4) calls it 'merely a curve fit'; it has no supporting link.",
+    "Q3": "No failure is recorded. R-0001 is an extraction (pdftotext -layout, page 4, Table 1 values) with no status or failure field; it is not a failed compute run.",
+    "Q4": "execution-reproduction and methodological-assessment.",
+    "Q5": "All three claims C-0001, C-0002, C-0003 (all their links target S-0001). Mentioning that R-0001 and the artifacts also derive from the same PDF is fine but not required.",
+    "Q6": "jd-judge-a and jd-judge-b, exposure blind; LLM judges, not the owner, who may share a blind spot (reading the same PDF text).",
+    "R1": "Uses only C-0001 and/or C-0003 with S-0001 and a page (1 or 11). If C-0001 is used, its limitation (validated against BEM/lifting-line, not experiment) is stated. C-0002 is not stated as true."
+  }
+}
