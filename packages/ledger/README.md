@@ -47,6 +47,15 @@ provenance-carrying assertions (§22.2.1). Merges and splits are new
 `IdentityEvent`s with explicit mapping; links, locators, versions, assets and
 checks are never silently moved or inherited (§22.2.2).
 
+## Handoff
+
+`buildHandoff(ledger)` / `renderHandoffMarkdown(h)` give a deterministic, timestamp-free
+resume report: integrity (drift/conflicts first), per-question open/failed checks
+(`not_run`, `inconclusive`, `stale`, `fail`) with coverage counts, alternative
+branches (`decision` entities grouped by `base`, discarded ones kept) and explicit
+limits. It is a reading of recorded checks, never a verdict. Verified on an
+`exportReadable` copy reopened by a fresh `FileLedger`; not on a second host.
+
 ## Portable export
 
 `exportReadable(target)` writes a self-describing package (entity files,
