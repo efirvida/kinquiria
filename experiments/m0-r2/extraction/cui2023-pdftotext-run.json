@@ -1,0 +1,37 @@
+{
+  "slug": "cui2023",
+  "recordedAt": "2026-10-17T13:27:37+00:00",
+  "tool": "pdftotext version 26.01.0",
+  "runs": [
+    {
+      "slug": "cui2023",
+      "mode": "default",
+      "command": "pdftotext",
+      "output": {
+        "path": "private/cui2023-pdftotext-default.txt",
+        "hash": "sha256:9fefa174a3e96605c3be9ff73237c8e72d4dcebe007b638477e637b10fd713f6"
+      },
+      "wallSeconds": 0.08
+    },
+    {
+      "slug": "cui2023",
+      "mode": "layout",
+      "command": "pdftotext -layout",
+      "output": {
+        "path": "private/cui2023-pdftotext-layout.txt",
+        "hash": "sha256:8048b9e6b957f3313f53a4c13ad9e22657b84da4a2dad5bf26b82891a1e48e08"
+      },
+      "wallSeconds": 0.06
+    },
+    {
+      "slug": "cui2023",
+      "mode": "raw",
+      "command": "pdftotext -raw",
+      "output": {
+        "path": "private/cui2023-pdftotext-raw.txt",
+        "hash": "sha256:a7d36d128e8f94d302273649c8dd7e6a2844a84649adb7fd7b684b2953b5239d"
+      },
+      "wallSeconds": 0.06
+    }
+  ]
+}
