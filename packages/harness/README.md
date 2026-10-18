@@ -6,7 +6,7 @@ The planned first-host Pi integration: orchestrator contract, review postures, r
 
 **Integration surface reserved; no runtime implementation or proven scientific semantics.** The core contracts it will use follow ADR-0001 (scoped checks) and ADR-0006 (structural locators).
 
-The shared roadmap is **M0a guarantee contract; M0b dogfood falsification; M1 identity/idempotence + durable integrity; M2 imports/resolution/graph queries, native tables and bounded formula extraction; M3 one calibrated chart-to-table/local-analysis chain; M4 handoff/reuse; M5 demand-driven extensions + remote compute; M6 traceable writing**. All scientific M0 observations and future work remain pending.
+The shared roadmap is **M0a guarantee contract; M0b dogfood falsification; M1 identity/idempotence + durable integrity; M2 imports/resolution/graph queries, native tables and bounded formula extraction; M3 one calibrated chart-to-table/local-analysis chain; M4 handoff/reuse; M5 demand-driven extensions + remote compute; M6 traceable writing**. Each milestone has run once (see the Roadmap in the root `README.md`); this package is still a stub with no Pi integration.
 
 Bibliographic prompts and scout/verifier postures are planned for M2, including one native-table and one bounded formula-to-LaTeX case; calibrated chart digitization, local computation and method review for M3; portable handoff for M4; additional domain assets/extraction backends/remote providers only on demonstrated demand at M5; traceable writing at M6. Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration are deferred.
 

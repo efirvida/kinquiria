@@ -15,8 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Repository foundation: monorepo layout, toolchain pinning, CI with a runtime
   matrix, issue forms including a dedicated falsation-gate form, and the
   milestone plan with binary exit criteria.
+- `packages/core`: check dimensions/outcomes, revision references and
+  structural locators (PDF, JSON Pointer, CSV, plain-text fragments).
+- `packages/ledger`: recoverable transactions, drift detection, conflict
+  preservation, revision-bound checks, lineage/impact, readable export and a
+  resumable handoff listing open checks, branches and compute runs.
+- `packages/library`: one normalize–resolve ingestion path (BibTeX, RIS,
+  CSL-JSON, provider JSON, extracted references) with a rebuildable citation index.
+- `packages/compute`: grant-bound, recoverable Runs; only a simulated backend.
+- `packages/writing`: manuscripts with pinned placeholders that fail closed on
+  drift, disclosed counter-evidence and limitations, generated bibliography,
+  document schemas, and refusal to attribute a claim to a source that refutes it.
+- `experiments/`: one recorded case per milestone (M0 rounds 1–2, M1, M2b, M3,
+  M5 PPTX, M6), including failures.
 
 ### Notes
 
-- Implementation has not started. Milestones M0–M6 are tracked as GitHub
-  milestones; see `README.md`.
+- Unreleased experimental prototype. No CLI or Pi integration yet. Each
+  milestone has run once with open gates; see the Roadmap in `README.md`.
