@@ -8,6 +8,9 @@
       "path": "./packages/ledger"
     },
     {
+      "path": "./packages/compute"
+    },
+    {
       "path": "./packages/library"
     }
   ]
