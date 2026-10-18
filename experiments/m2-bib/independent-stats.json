@@ -1,0 +1,54 @@
+{
+ "sha256": "1b1c10449e1b95aac83c748f4e2d7ebc16b1285424f2d0cdba339dc6fa4c3c1f",
+ "entries": 282,
+ "types": {
+  "article": 154,
+  "conference": 76,
+  "book": 21,
+  "misc": 15,
+  "incollection": 5,
+  "phdthesis": 4,
+  "inproceedings": 3,
+  "inbook": 2,
+  "techreport": 2
+ },
+ "duplicateKeys": {},
+ "withDoi": 203,
+ "distinctDois": 203,
+ "sharedDoi": {},
+ "sharedNormalizedTitleWithoutSharedDoi": {
+  "computationalfluiddynamics": [
+   "Chung2010",
+   "Wendt2009"
+  ],
+  "structuralinvestigationofcompositewindturbinebladeconsiderin": [
+   "Kong2005",
+   "Kong20052101"
+  ],
+  "dynamicoversetcfdsimulationsofwindturbineaerodynamics": [
+   "Li2012",
+   "Li2012285"
+  ],
+  "gravoaeroelasticscalingforextremescalewindturbines": [
+   "Loth2017",
+   "Loth20171"
+  ],
+  "fluidstructureinteractions": [
+   "Richter2017",
+   "semenov2022fluid"
+  ],
+  "stabilizedspacetimecomputationofwindturbinerotoraerodynamics": [
+   "Takizawa2011",
+   "Takizawa2011333"
+  ],
+  "numericalperformancestudiesforthestabilizedspacetimecomputat": [
+   "Takizawa2011647",
+   "Takizawa2011b"
+  ],
+  "windturbinerotortowerinteractionusinganincompressibleoverset": [
+   "Zahle2009",
+   "Zahle2009594"
+  ]
+ },
+ "withoutDoi": 79
+}
