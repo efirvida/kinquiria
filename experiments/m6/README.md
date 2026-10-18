@@ -11,7 +11,7 @@ no independent verifier. Reproduce: `node build_case.mjs <pdf> <workdir>` (workd
 - Manuscript template with `value`, `claim`, `cite`, `table`, `figure` placeholders.
 
 ## Observed (see `results.json`)
-- Build with Pandoc 3.7.0.2 produced **html and docx** with a citeproc citation ("Dağ and Sørensen 2019"). **PDF not tried: no LaTeX engine installed.**
+- Build with Pandoc 3.7.0.2 produced **html, docx and PDF (xelatex, TeX Live 2025-11-01)** with a citeproc citation ("Dağ and Sørensen 2019"). The PDF text layer was read back (title, table, citation present); layout was not visually inspected. xelatex warns the `LaTeX` format release is older than requested.
 - Schema check **fails, correctly**: no semantic-support check exists for any claim (3 × `claim_unchecked`), and C-0002 has no supporting link (`claim_unsupported`). Locator validity passing says nothing about these.
 - C-0002 ("Prandtl correction is physically justified") carries `[contested: 1 refuting link]` inline: the paper itself calls it "merely a curve fit".
 - Editing the run file on disk makes all four values `entity_drifted`; none leaks into the output.

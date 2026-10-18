@@ -130,6 +130,12 @@ describe("pandoc as an external process", () => {
     );
   });
 
+  it("passes the PDF engine only when asked", () => {
+    assert.deepEqual(pandocArgs({ input: "m.md", output: "m.pdf", pdfEngine: "xelatex" }), [
+      "m.md", "--citeproc", "-o", "m.pdf", "--pdf-engine", "xelatex",
+    ]);
+  });
+
   it("reports a non-zero exit or a missing binary as a failure, not a built file", async () => {
     const bad = await renderWithPandoc({ input: "m.md", output: "m.pdf" }, async () => ({
       code: 64,

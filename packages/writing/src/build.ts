@@ -30,6 +30,8 @@ export interface PandocJob {
   readonly output: string;
   readonly bib?: string;
   readonly csl?: string;
+  /** Needed for PDF output, for example `xelatex`. Absent for html/docx. */
+  readonly pdfEngine?: string;
 }
 
 export interface PandocResult {
@@ -165,6 +167,7 @@ export function pandocArgs(job: PandocJob): string[] {
     ...(job.csl ? ["--csl", job.csl] : []),
     "-o",
     job.output,
+    ...(job.pdfEngine ? ["--pdf-engine", job.pdfEngine] : []),
   ];
 }
 

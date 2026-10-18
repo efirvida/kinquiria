@@ -88,6 +88,9 @@
     },
     "docx": {
       "ok": true
+    },
+    "pdf": {
+      "ok": true
     }
   },
   "tamper": {

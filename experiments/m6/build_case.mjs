@@ -128,8 +128,8 @@ const check = await W.checkManuscript(ledger, template, schema, { libraryRoot: w
 const out = join(work, "build");
 const build = await W.buildManuscript(ledger, template, { outDir: out, libraryRoot: work });
 const pandoc = {};
-for (const ext of ["html", "docx"]) {
-  pandoc[ext] = await W.renderWithPandoc({ input: join(out, "manuscript.md"), output: join(out, `manuscript.${ext}`), bib: join(out, "refs.bib") });
+for (const ext of ["html", "docx", "pdf"]) {
+  pandoc[ext] = await W.renderWithPandoc({ input: join(out, "manuscript.md"), output: join(out, `manuscript.${ext}`), bib: join(out, "refs.bib"), ...(ext === "pdf" ? { pdfEngine: "xelatex" } : {}) });
 }
 
 // ---- Tamper demo: edit the run behind the manuscript on disk ----
