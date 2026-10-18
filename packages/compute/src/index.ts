@@ -7,4 +7,4 @@ export type {
   RunSpec,
   RunState,
 } from "./compute.js";
-export { ComputeService, RunStore, SimulatedBackend } from "./compute.js";
+export { ComputeService, RunStore, SimulatedBackend, toRunEntity } from "./compute.js";

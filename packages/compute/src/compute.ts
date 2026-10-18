@@ -6,6 +6,7 @@
  */
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { revisionHash } from "@gentle-science/ledger";
 
 export type RunState = "blocked" | "queued" | "running" | "done" | "failed" | "cancelled";
 const TERMINAL: readonly RunState[] = ["blocked", "done", "failed", "cancelled"];
@@ -252,4 +253,20 @@ export class SimulatedBackend implements ComputeBackend {
   forget(handle: string): void {
     this.jobs.delete(handle);
   }
+}
+
+/** A Run as a ledger `run` entity file (commit it in a transaction to make it visible to `buildHandoff`). */
+export function toRunEntity(run: RunRecord): {
+  path: string;
+  bytes: string;
+  ref: { kind: "run"; id: string };
+} {
+  const { history: _history, ...rest } = run;
+  const content: Record<string, unknown> = { schemaVersion: 1, kind: "run", ...rest };
+  content.canonicalHash = revisionHash(content);
+  return {
+    path: `runs/${run.id}.json`,
+    bytes: `${JSON.stringify(content, null, 2)}\n`,
+    ref: { kind: "run", id: run.id },
+  };
 }

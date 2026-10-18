@@ -33,7 +33,13 @@ import type {
 
 export type { AdmissionResult, Watermark } from "./engine.js";
 export { FileLedger, sha256Hex } from "./engine.js";
-export type { BranchAttempt, Handoff, HandoffQuestion, PendingCheck } from "./handoff.js";
+export type {
+  BranchAttempt,
+  Handoff,
+  HandoffQuestion,
+  PendingCheck,
+  RunSummary,
+} from "./handoff.js";
 export { buildHandoff, HANDOFF_LIMITS, renderHandoffMarkdown } from "./handoff.js";
 export type {
   IdentityEvent,

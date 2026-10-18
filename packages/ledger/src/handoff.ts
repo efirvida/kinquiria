@@ -32,6 +32,15 @@ export interface BranchAttempt {
   readonly rationale?: string;
 }
 
+/** A compute Run another host may need to reconcile (`handle`) or must not mistake for a result. */
+export interface RunSummary {
+  readonly id: string;
+  readonly state: string;
+  readonly backend?: string;
+  readonly handle?: string;
+  readonly reason?: string;
+}
+
 export interface Handoff {
   readonly integrity: {
     readonly ok: boolean;
@@ -39,6 +48,8 @@ export interface Handoff {
     readonly conflicts: readonly string[];
   };
   readonly questions: readonly HandoffQuestion[];
+  /** `active`: queued/running, resume by reconciling the handle. `failed`: failed, blocked or cancelled. Done runs are results, not pending. */
+  readonly runs: { readonly active: readonly RunSummary[]; readonly failed: readonly RunSummary[] };
   readonly branches: readonly {
     readonly base: string;
     readonly attempts: readonly BranchAttempt[];
@@ -50,6 +61,7 @@ export const HANDOFF_LIMITS: readonly string[] = [
   "Counts and lists reflect recorded checks only; they say nothing about whether the content is correct.",
   "Open checks are listed only for dimensions with at least one recorded check on the question; other dimensions appear as not_run counts in coverage.",
   "Branches follow a default-reversible convention: decision entities with a `base`; attempts are never merged or deleted by this tool.",
+  "Run state is the last one written to the ledger; it may lag the backend until a compute refresh is committed.",
   "Cold start was verified on a fresh directory and ledger object, not on a second host or user.",
 ];
 
@@ -132,6 +144,26 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
     .sort(byKey(([b]) => b))
     .map(([base, attempts]) => ({ base, attempts: attempts.sort(byKey((a) => a.id)) }));
 
+  const runs: RunSummary[] = entities
+    .filter((e) => e.kind === "run")
+    .map((e) => {
+      const c = content(e);
+      const str = (k: string) => (typeof c[k] === "string" ? (c[k] as string) : undefined);
+      const reason = str("failure") ?? str("blockedReason");
+      return {
+        id: e.id,
+        state: str("state") ?? "unknown",
+        ...(str("backend") ? { backend: str("backend") as string } : {}),
+        ...(str("handle") ? { handle: str("handle") as string } : {}),
+        ...(reason ? { reason } : {}),
+      };
+    })
+    .sort(byKey((r) => r.id));
+  const runGroups = {
+    active: runs.filter((r) => r.state === "queued" || r.state === "running"),
+    failed: runs.filter((r) => ["failed", "blocked", "cancelled", "unknown"].includes(r.state)),
+  };
+
   return {
     integrity: {
       ok: check.drift.length === 0 && check.conflicts.length === 0,
@@ -139,6 +171,7 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
       conflicts: check.conflicts,
     },
     questions,
+    runs: runGroups,
     branches,
     limits: HANDOFF_LIMITS,
   };
@@ -170,6 +203,14 @@ export function renderHandoffMarkdown(h: Handoff): string {
       );
     }
   }
+  out.push("", "## Compute runs", "", "### Active (reconcile by handle)", "");
+  if (h.runs.active.length === 0) out.push("- none recorded");
+  for (const r of h.runs.active)
+    out.push(`- ${r.id} [${r.state}] backend ${r.backend ?? "?"}, handle ${r.handle ?? "none"}`);
+  out.push("", "### Failed, blocked or cancelled", "");
+  if (h.runs.failed.length === 0) out.push("- none recorded");
+  for (const r of h.runs.failed)
+    out.push(`- ${r.id} [${r.state}]${r.reason ? ` — ${r.reason}` : ""}`);
   out.push("", "## Branches", "");
   if (h.branches.length === 0) out.push("- none recorded");
   for (const b of h.branches) {

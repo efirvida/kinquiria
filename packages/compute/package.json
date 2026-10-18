@@ -20,5 +20,8 @@
   },
   "engines": {
     "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@gentle-science/ledger": "workspace:*"
   }
 }

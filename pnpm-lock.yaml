@@ -18,7 +18,11 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  packages/compute: {}
+  packages/compute:
+    dependencies:
+      '@gentle-science/ledger':
+        specifier: workspace:*
+        version: link:../ledger
 
   packages/core: {}
 
