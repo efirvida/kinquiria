@@ -17,6 +17,12 @@ def sha(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
+THR = 0.5  # fixed from the visible 0.42 mm marker stroke; see tracker L3
+def in_plot(r):
+    """Plot window in data units; legend swatches (x>75 %, y<0.3 m) are excluded, declared a priori."""
+    return -5 <= r["x"] <= 206 and -0.02 <= r["y"] <= 2.4 and not (r["x"] > 75 and r["y"] < 0.3)
+
+
 def interp_at(rows, level):
     xs = [r["x"] for r in rows]; ys = [r["y"] for r in rows]
     return float(np.interp(level, xs, ys))
@@ -32,12 +38,12 @@ def main(pdf, out, invalid):
     subprocess.run(["pdftoppm", "-r", str(DPI), "-gray", "-png", "-singlefile", "-f", "5", "-l", "5",
                     "-x", str(round(x * DPI / 72)), "-y", str(round(y * DPI / 72)),
                     "-W", str(round(w * DPI / 72)), "-H", str(round(h * DPI / 72)), pdf, base], check=True)
-    g = np.asarray(Image.open(base + ".png"), float) / 255.0
+    g = np.asarray(Image.open(base + ".png").convert("L"), float) / 255.0
     ax = dz.find_axes(g); xt, yt = dz.find_ticks(g, ax)
     kw = dict(y_scale="log10", y_values_override=[0.1, 0.5, 1.0, 1.5, 2.0]) if invalid else {}
     cal = dz.calibrate(xt, XVALS, yt, YVALS, **kw)
-    series = {"beam": dz.to_table(dz.detect_markers(g, "square", MARK), cal),
-              "shell": dz.to_table(dz.detect_markers(g, "circle", MARK), cal)}
+    found = dz.detect_all(g, MARK, thr=THR)
+    series = {n: [r for r in dz.to_table(found[k], cal) if in_plot(r)] for n, k in (("beam", "square"), ("shell", "circle"))}
     with open(os.path.join(out, "digitized.csv"), "w", newline="") as f:
         wr = csv.writer(f); wr.writerow(["series", "load_pct", "u_x_m", "u_load_pct", "u_u_x_m", "match_score"])
         for n, rows in series.items():
@@ -50,14 +56,11 @@ def main(pdf, out, invalid):
         "pass": max(cal["x"]["max_px"], cal["y"]["max_px"]) <= 0.5}
     vs = {}
     for n, rows in series.items():
-        truth = np.array(ref["vector_truth"][n]); errs = []
-        for r in rows:
-            j = int(np.argmin(abs(truth[:, 0] - r["x"])))
-            if abs(truth[j, 0] - r["x"]) <= 3.0:
-                errs.append(abs(truth[j, 1] - r["y"]))
-        vs[n] = {"detected": len(rows), "truth_vertices": len(truth), "matched": len(errs),
-                 "max_abs_err_m": max(errs) if errs else None, "limit_m": 0.01 * span}
-    c["vs_vector_truth_max_err_le_1pct_span"] = {**vs, "pass": all(v["max_abs_err_m"] is not None and v["max_abs_err_m"] <= v["limit_m"] and v["matched"] >= 1 for v in vs.values())}
+        truth = np.array(ref["vector_truth"][n])
+        errs = [abs(np.interp(r["x"], truth[:, 0], truth[:, 1]) - r["y"]) for r in rows]
+        vs[n] = {"detected": len(rows), "truth_vertices": len(truth), "max_abs_err_m": max(errs) if errs else None,
+                 "limit_m": 0.01 * span}
+    c["vs_vector_truth_max_err_le_1pct_span"] = {**vs, "pass": all(v["max_abs_err_m"] is not None and v["max_abs_err_m"] <= v["limit_m"] and v["detected"] >= 8 for v in vs.values())}
     lv = ref["cross_check_levels"]; t6 = ref["table6"]; ru = t6["rounding_m"]
     cc = {}
     ok = True

@@ -75,26 +75,37 @@ def calibrate(xt, xvals, yt, yvals, y_scale="linear", y_values_override=None):
     return out
 
 
-def _template(kind, size, stroke=3):
-    im = Image.new("L", (size + 8, size + 8), 255)
-    d = ImageDraw.Draw(im); r = size // 2; c = (size + 8) // 2
-    box = [c - r, c - r, c + r, c + r]
-    (d.rectangle if kind == "square" else d.ellipse)(box, outline=0, width=stroke)
-    return 1.0 - np.asarray(im, float) / 255.0
+def _band(kind, n, lo, hi):
+    """Mask of pixels whose marker-shape radius (Chebyshev for squares, Euclidean for circles) is in [lo, hi]."""
+    c = n // 2
+    yy, xx = np.mgrid[:n, :n]
+    d = np.maximum(abs(xx - c), abs(yy - c)) if kind == "square" else np.hypot(xx - c, yy - c)
+    return ((d >= lo) & (d <= hi)).astype(float)
 
 
-def detect_markers(g, kind, size, thr=0.6, stroke=3):
-    """Normalized cross-correlation with a hollow-marker template; non-max suppression."""
+def detect_markers(g, kind, size, thr=0.5, stroke=3):
+    """Ring-contrast matching: mean ink on the marker outline minus mean ink on an outer halo.
+    Tolerates a data line crossing the marker interior; non-max suppression within one marker size."""
     ink = 1.0 - g
-    t = _template(kind, size, stroke); tz = t - t.mean(); tn = np.sqrt((tz ** 2).sum())
-    num = fftconvolve(ink, tz[::-1, ::-1], mode="same")
-    box = np.ones_like(t)
-    s1 = fftconvolve(ink, box, mode="same"); s2 = fftconvolve(ink ** 2, box, mode="same")
-    var = np.maximum(s2 - s1 ** 2 / t.size, 1e-9)
-    ncc = num / (tn * np.sqrt(var))
-    peak = (ncc == maximum_filter(ncc, size=size)) & (ncc > thr)
+    r = size / 2; n = size + 8 * stroke
+    ring = _band(kind, n, r - stroke / 2 - 0.5, r + stroke / 2 + 0.5)
+    halo = _band(kind, n, r + stroke / 2 + 0.5, r + stroke / 2 + 0.5 + 2 * stroke)
+    sc = fftconvolve(ink, ring[::-1, ::-1], mode="same") / ring.sum() - fftconvolve(ink, halo[::-1, ::-1], mode="same") / halo.sum()
+    peak = (sc == maximum_filter(sc, size=size)) & (sc > thr)
     ys, xs = np.where(peak)
-    return [(float(x), float(y), float(ncc[y, x])) for x, y in zip(xs, ys)]
+    return [(float(x), float(y), float(sc[y, x])) for x, y in zip(xs, ys)]
+
+
+def detect_all(g, size, thr=0.5, stroke=3):
+    """Both kinds; a location claimed by both kinds goes to the higher score. Co-located real
+    markers therefore lose one series' point (a known limitation, reported by the runner)."""
+    cands = [(x, y, sc, k) for k in ("square", "circle") for x, y, sc in detect_markers(g, k, size, thr, stroke)]
+    cands.sort(key=lambda c: -c[2])
+    kept = []
+    for c in cands:
+        if all(math.hypot(c[0] - k[0], c[1] - k[1]) > size / 2 for k in kept):
+            kept.append(c)
+    return {k: [(x, y, sc) for x, y, sc, kk in kept if kk == k] for k in ("square", "circle")}
 
 
 def to_table(markers, cal):
