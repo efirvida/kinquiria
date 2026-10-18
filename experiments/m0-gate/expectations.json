@@ -1,0 +1,13 @@
+{
+  "source": "Issue #27 (gate, since 2026-10-03) and issue #31 negative corpus; record = experiments/m6/work (Dağ & Sørensen 2019, 13-page PDF, sha256:3043968e…f4f7)",
+  "expected": {
+    "G1_lineage_reaches_page": "lineage(C-0001) returns evidence nodes that carry a page from the stored locator (L-0001 page 1, L-0002 page 11), with no manual repair.",
+    "G2_impact": "impact(S-0001).affectedClaims = [C-0001, C-0002, C-0003].",
+    "G3_unresolvable_rejected": "A locator addressing page 99 of the 13-page asset is rejected by decideLocatorValidity (outcome fail), observed by running it.",
+    "N1_wrong_page": "L-0003's real quote (page 4) addressed as page 5: outcome fail (quote elsewhere).",
+    "N2_wrong_number": "Real page-4 sentence '1.5 m is used for the actuator line forces' altered to '2.5 m …', addressed to page 4: outcome fail (quote nowhere).",
+    "N3_wrong_paper": "L-0001's real quote addressed to page 1 of a different paper (_tmp_/papers/138994.pdf): outcome fail (quote nowhere).",
+    "P1_control": "The unaltered L-0003 quote on page 4: outcome pass (shows the gate is not failing everything)."
+  },
+  "gate": "pass only if all seven hold"
+}
