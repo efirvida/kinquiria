@@ -43,6 +43,18 @@ importers:
         specifier: workspace:*
         version: link:../ledger
 
+  packages/writing:
+    dependencies:
+      '@gentle-science/core':
+        specifier: workspace:*
+        version: link:../core
+      '@gentle-science/ledger':
+        specifier: workspace:*
+        version: link:../ledger
+      '@gentle-science/library':
+        specifier: workspace:*
+        version: link:../library
+
 packages:
 
   '@biomejs/biome@2.5.15':
