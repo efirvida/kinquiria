@@ -23,6 +23,47 @@ window is recovered from retained material by `recoverInterrupted(txId)`; a
 conflict (diverged staging, edited bases, foreign live bytes) is preserved,
 never overwritten, never resolved by timestamp.
 
+## Supplied claim drafts (library boundary)
+
+`DraftClaims` stages one supplied `ClaimRecord` and `EvidenceLinkRecord` at
+`claims/draft/<claim-id>.json`. It does not extract text or call an LLM. Staging
+captures the currently admitted evidence-target revision and returns a draft
+with `subject` (the exact evidence-link byte revision) and `target` references.
+`inspect(claimId)` reopens the retained claim, evidence, and promotion problems.
+Restaging the same claim replaces its candidate; earlier checks on changed
+locators no longer match. Invalid locators remain inspectable drafts.
+
+```ts
+const drafts = new DraftClaims(ledger);
+const draft = await drafts.stage(suppliedClaim, suppliedEvidence);
+// The caller runs a locator procedure on draft.subject and pins draft.target
+// in check.inputs. No check outcome is invented by this library.
+const result = await drafts.promote(draft.claim.id, check, {
+  transactionId: "promote-C-1", ts: "2026-10-18T12:00:00Z", agent: { id: "researcher" },
+});
+// !result.accepted: result.problems and drafts.inspect(id).problems explain why.
+```
+
+Promotion requires a structurally valid locator and check, dimension
+`locator-validity`, outcome `pass`, matching evidence-link identity/revision,
+and the pinned target plus every check input still present at its admitted
+revision. The actual evidence target must match the pinned target's kind and ID;
+editing the evidence cannot reuse another target's current pin, even with a fresh
+matching subject hash. Missing/stale dependencies or ledger integrity findings block admission.
+A semantic pass is insufficient. Wrong page (`fail`) and wrong number/paper
+(`inconclusive` when the quote is found nowhere) remain drafts: extractor
+blindness is not evidence of absence (ADR-0006).
+
+Only after these gates does `commitTransaction()` admit the claim, evidence
+link, and supplied check together with one derivation event. Rejections retain
+visible problems without changing admitted entities or events. The draft is
+retained after success as well. This is not a CLI, extraction backend, capability,
+or a restriction on existing direct ledger APIs; it adds no concurrency protocol.
+
+`check()` excludes only recognizable candidate envelopes directly under
+`claims/draft/*.json` from unjournaled-entity diagnostics. Other files there
+remain diagnosable, and admitted paths retain all integrity checks.
+
 ## Inspection and recovery
 
 - `check()` — drift detection, read-only: content-hash mismatches (manual
