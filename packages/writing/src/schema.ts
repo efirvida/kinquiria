@@ -145,6 +145,14 @@ export async function checkManuscript(
           detail: "no check on the current revision",
         });
       }
+      if (rule.claimsRequireChecks && c.checks.some((k) => k.outcome === "fail")) {
+        findings.push({
+          code: "claim_check_failed",
+          section,
+          subject: c.id,
+          detail: "a check on the current revision failed",
+        });
+      }
     }
   }
   return { ok: findings.length === 0, findings, advisories };
