@@ -1,10 +1,10 @@
 {
  "invalid_case": false,
  "crop_sha256": "34fc27588e624ead242516259d8daa2a49f30dee0e9b3e9ff6d531e1452a5f58",
- "digitized_csv_sha256": "3291e55d44cb9492bbacf44a8fa2ca14216c27ac1c3ce41d927626a868d556b5",
+ "digitized_csv_sha256": "0bd2cc7abd146aa5958f4b838bdefa35d8584339c9297c9ff205485eebdf5bb8",
  "code_sha256": {
   "digitize.py": "c10d06f257548b82875babae5a9a5b2925460a885dd0eeadb91c47a32cec2450",
-  "run_case.py": "c9031afed360af5119b8d2af4a5ec9c89d7bce5d66a944befdd351f97035274b"
+  "run_case.py": "7094d57bcb1a203728eb6837e8bc2bab962205d46063943ecbfdabe7b8d2a303"
  },
  "grants": {
   "read": [
@@ -73,8 +73,8 @@
  },
  "verdict": "fail",
  "cost": {
-  "wall_s": 0.6244747638702393,
-  "cpu_s": 0.485263432,
-  "rss_kib": 207836
+  "wall_s": 1.7469761371612549,
+  "cpu_s": 1.3574015189999997,
+  "rss_kib": 207724
  }
 }

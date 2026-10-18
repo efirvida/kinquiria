@@ -18,7 +18,7 @@ Branch: `feat/m3-calibrated-figure` from `dd22d23`; delivery: decided at T5 (for
 - **T1** | S2,S3,S5 | parent | done — `experiments/m3/vector_truth.py` + `reference.json` frozen (PDF sha256 faeff309…a05; panel Fig.5 left u_x; tick fit residual <0.004 %/7e-5 m; Table 6 consistent with vector truth: beam 1.28→1.30@~100 %, end 2.313≈2.31, shell 2.326≈2.33). Levels declared, see L2.  Original: freeze PDF hash, panel, vector-truth extraction and Table 6 values; commit protocol before any digitizer exists.
 - **T2** | S4,S5,S8 | parent, test-first | done — `digitize.py` + 4 synthetic-truth unit tests (RED=missing module → GREEN 4/4).
 - **T3** | S4,S5 | parent | done as documented partial FAIL — run on real crop: calibration pass, vs-truth pass, Table 6 cross-check fail (shell extreme).
-- **T4** | S6,S7 | parent | done — clean-worktree rerun CSV sha256 identical (3291e55d…); invalid log10-y case reproduces bit-exactly (d315186a…) and fails all comparators.
+- **T4** | S6,S7 | parent | done — clean-worktree rerun CSV sha256 identical (0bd2cc7a…); invalid log10-y case reproduces bit-exactly (189d082b…) and fails all comparators.
 - **T5** | S1–S8 | parent + checks | done — Python m3 4/4 + m2b 18/18; no TS touched. Single PR, ~600 authored lines, not pushed.
 
 ## Log
