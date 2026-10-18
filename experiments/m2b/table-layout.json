@@ -1,0 +1,45 @@
+{
+  "description": "Disclosed table-specific measured geometry only, never cell values. CropBox-relative points. Header gap clusters upper glyph runs; lower observed child positions determine spans. Blank labels establish resolution group continuation, without fill-down.",
+  "region": [90, 115, 505, 267.5],
+  "caption_region": [44, 63, 552, 108],
+  "notes_region": [90, 267.5, 505, 300],
+  "columns": [90, 114.5, 160, 202, 231, 262, 291.5, 321.5, 352.5, 382, 411.5, 442.5, 473.5, 505],
+  "rows": [153, 167, 178, 189, 200, 214, 228, 239, 250, 267.5],
+  "header_split": 137,
+  "header_gap": 10,
+  "offset": [-8.50392, -8.50424],
+  "font_evidence_sha256": "41fcc9e7aca21427f9920403c95a11dfb67358522eeb230c4880f7951ccb52c7",
+  "glyph_rules": [
+    {
+      "font_family": "WUGVUW+MTMI", "before": "1", "after": "Δ",
+      "regions": [[90,115,505,153], [44,63,552,108]],
+      "author": "T2 local-correction implementation agent",
+      "reason": "Embedded Type1 font Encoding[49] is Delta1, not digit one. Decode only observed MTMI header/caption fragments; retain backend raw text unchanged.",
+      "evidence": "private/font-evidence.json: font object183 / descriptor562 / stream561, code49 Delta1; page10 content452 contains literal (1t) under F25; source visual corroboration table3.png"
+    },
+    {
+      "font_family": "WUGVUW+MTMI", "before": "/R", "after": "ϵ/R", "exact": true,
+      "regions": [[121,123,137,132]],
+      "author": "T2 local-correction implementation agent",
+      "reason": "Recover omitted control-byte glyph only in the existing aggregate native run: PDF content has byte15 epsilon1 before (=R), and embedded Encoding[15] is epsilon1. This is not inferred from the target header or a genuinely absent PDF glyph.",
+      "evidence": "private/font-evidence.json: page10 object451 / resources450 F25 / content452 [(\\017)-42(=R)-1373(V)]; source epsilon baseline (129.906,663.893), native aggregate bbox[130,132,145,140]; font stream561 Encoding[15] epsilon1"
+    }
+  ],
+  "owner_correction": {
+    "parent_attempt": 2,
+    "parent_xml_sha256": "3762285fc3379ed67dfbd95148893002a08ed8cea0bf51a3ff7d2f7d7a19dfbf",
+    "author": "T2 local-correction implementation agent",
+    "authorization": "Owner selected one local correction unit and ONE additional attempt, unchanged comparator, max60 CPU seconds/120s case wall, no installs/models/network",
+    "reason": "Decode source-proven MTMI glyphs with per-fragment audit records; validate full fragment edges within fixed regions and cell slots at the existing one-unit quantization allowance; add parent wall/CPU watchdog and bounded geometry/input validation. No numeric/layout separator changes or expected-reference-filled strings.",
+    "font_evidence_sha256": "41fcc9e7aca21427f9920403c95a11dfb67358522eeb230c4880f7951ccb52c7",
+    "expected_value_edits": 0
+  },
+  "diagnostic_correction": {
+    "parent_attempt": 1,
+    "parent_xml_sha256": "3762285fc3379ed67dfbd95148893002a08ed8cea0bf51a3ff7d2f7d7a19dfbf",
+    "reason": "Initial visual selectors admitted lower headers to body and merged numeric columns. Measure centers from immutable native XML (body native baselines 166,177,188,199,210,227,238,249,260), then select intervening boundaries. Parser now derives top spans from observed lower children, joins script runs with geometric whitespace, scans empty note region, and retains unresolved font encodings instead of inventing epsilon/Delta.",
+    "before_layout_sha256": "18b74fdc1a9226aaa20045686e3ff5756cc0cc6213391976d5b4e0e400c4465e",
+    "expected_value_edits": 0,
+    "author": "T2 implementation agent"
+  }
+}
