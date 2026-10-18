@@ -154,7 +154,7 @@ export async function buildManuscript(
   }
   writeFileSync(
     join(options.outDir, "build-manifest.json"),
-    `${JSON.stringify({ artifacts: used, bindings: render.bindings, citations: render.citations, problems: all }, null, 2)}\n`,
+    `${JSON.stringify({ artifacts: used, bindings: render.bindings, citations: render.citations, claims: render.claims, problems: all }, null, 2)}\n`,
   );
   return { ok: all.length === 0, output: render.output, problems: all, render };
 }

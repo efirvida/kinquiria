@@ -44,7 +44,7 @@
       "discussion:claim_unchecked:C-0002",
       "discussion:claim_unchecked:C-0003"
     ],
-    "advisories": 6
+    "advisories": 4
   },
   "build": {
     "ok": true,
@@ -56,6 +56,9 @@
         "refutes": 0,
         "mentions": 1,
         "contested": false,
+        "context": [
+          "Although experimental data are available for the Phase VI rotor, it was decided not to use them in the present"
+        ],
         "checks": [],
         "checked": false
       },
@@ -65,6 +68,7 @@
         "refutes": 1,
         "mentions": 0,
         "contested": true,
+        "context": [],
         "checks": [],
         "checked": false
       },
@@ -74,6 +78,7 @@
         "refutes": 0,
         "mentions": 0,
         "contested": false,
+        "context": [],
         "checks": [],
         "checked": false
       }

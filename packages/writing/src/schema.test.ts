@@ -122,6 +122,24 @@ describe("document schema", () => {
     assert.ok(!r.findings.some((f) => f.section === "results"));
   });
 
+  it("does not flag ids, cross-references or years as typed numbers", async () => {
+    const r = await checkManuscript(
+      ledger,
+      doc("From run R-0001 in Table 1, 2019: {{value:R-0001#result.mean}}.", "{{claim:C-0001}}"),
+      schema,
+    );
+    assert.deepEqual(r.advisories, []);
+  });
+
+  it("does not mistake the rendered value for a typed number", async () => {
+    const r = await checkManuscript(
+      ledger,
+      doc("Mean {{value:R-0001#result.mean}} for NREL 5-MW.", "{{claim:C-0001}}"),
+      schema,
+    );
+    assert.deepEqual(r.advisories, []);
+  });
+
   it("requires claims in a guarded section to have support and a current check", async () => {
     const r = await checkManuscript(
       ledger,
