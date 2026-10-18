@@ -59,6 +59,7 @@ import {
   validateCheck,
   validateEvent,
 } from "@gentle-science/core";
+import { isClaimDraft } from "./drafts.js";
 import type {
   CheckCoverage,
   CheckResult,
@@ -1283,6 +1284,10 @@ export class FileLedger {
       for (const entry of readdirSync(dir, { recursive: true })) {
         const rel = `${dirName}/${entry}`;
         if (!rel.includes(".") || knownPaths.has(rel)) continue;
+        // Intentional candidates are inspectable drafts, not unjournaled entities.
+        // Admitted paths were checked above and never receive this exemption.
+        if (/^claims\/draft\/[^/]+\.json$/.test(rel) && isClaimDraft(this.entityContent(rel)))
+          continue;
         drift.push({
           kind: "entity-without-event",
           path: rel,

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import type { EntityRef } from "@gentle-science/core";
@@ -93,7 +92,8 @@ let root: string;
 let ledger: FileLedger;
 
 beforeEach(() => {
-  root = join(tmpdir(), `m1-ledger-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  mkdirSync("tmp", { recursive: true });
+  root = mkdtempSync("tmp/m1-ledger-test-");
   mkdirSync(join(root, "ledger"), { recursive: true });
   ledger = new FileLedger(root);
 });
@@ -329,6 +329,39 @@ describe("FileLedger commitTransaction (§11.3 protocol)", () => {
     const lines = readFileSync(join(root, "ledger/events.jsonl"), "utf8").trim().split("\n");
     assert.equal(lines.length, 1);
   });
+});
+
+it("check preserves valid ledger and recovery while excluding intentional drafts only", async () => {
+  const input = makeTransaction({
+    txId: "tx-draft-scan",
+    operation: "create",
+    path: "claims/C-0001.json",
+    newBytes: fileBytes("admitted"),
+  });
+  await ledger.commitTransactionUntil({ ...input, event: eventFor("tx-draft-scan") }, "prepare");
+  assert.ok((await ledger.check()).drift.some((d) => d.kind === "unadmitted-staging"));
+  assert.equal((await ledger.recoverInterrupted("tx-draft-scan")).action, "completed");
+  assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+  mkdirSync(join(root, "claims/draft"), { recursive: true });
+  writeFileSync(
+    join(root, "claims/draft/C-draft.json"),
+    JSON.stringify({
+      draftVersion: 1,
+      claim: { id: "C-draft", text: "candidate", questionIds: [] },
+      evidence: {
+        id: "E-draft",
+        claimId: "C-draft",
+        target: { kind: "source", id: "S-1" },
+        locator: {},
+      },
+    }),
+  );
+  writeFileSync(join(root, "claims/C-unrecorded.json"), "{}");
+  writeFileSync(join(root, "claims/draft/foreign.json"), "{}");
+  assert.deepEqual((await ledger.check()).drift.map((d) => d.path).sort(), [
+    "claims/C-unrecorded.json",
+    "claims/draft/foreign.json",
+  ]);
 });
 
 describe("sha256Hex helper", () => {

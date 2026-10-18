@@ -31,6 +31,8 @@ import type {
   Outcome,
 } from "@gentle-science/core";
 
+export type { ClaimDraft, PromotionContext } from "./drafts.js";
+export { DraftClaims } from "./drafts.js";
 export type { AdmissionResult, Watermark } from "./engine.js";
 export { FileLedger, sha256Hex } from "./engine.js";
 export type {
