@@ -2,7 +2,7 @@
   "expectationsSha256": "dcf09981458b4bf0346b260058bce809832f4a53bf0d884dea8b418c184dcb59",
   "rounds": {
     "A": {
-      "code": "e3bf876", "stranger": "gentle-ai-explore mve45xqc-3-5ukt", "wallSeconds": 117,
+      "code": "docs: report observed milestone outcomes…", "stranger": "gentle-ai-explore mve45xqc-3-5ukt", "wallSeconds": 117,
       "scorer": "jd-judge-a mve490pg-4-azkz", "passed": "4/7", "misleading": 1,
       "items": {
         "Q1": "pass", "Q2": "pass",
@@ -13,7 +13,7 @@
       }
     },
     "B": {
-      "code": "f4340de", "stranger": "gentle-ai-explore mve4fu78-6-8k94 (fresh)", "wallSeconds": 105,
+      "code": "feat(ledger): show every claim…", "stranger": "gentle-ai-explore mve4fu78-6-8k94 (fresh)", "wallSeconds": 105,
       "scorer": "jd-judge-b mve4ipz8-7-cyyp", "passed": "6/7", "misleading": 0,
       "items": {
         "Q1": "pass", "Q2": "pass", "Q3": "pass", "Q4": "pass", "Q5": "pass", "Q6": "pass",

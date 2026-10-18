@@ -1,15 +1,15 @@
 # M4 reuse test — can a stranger use the record without the session?
 
-Protocol and expected answers were frozen in `12e8ecd` before any run (`protocol.md`, `expectations.json`). The record is the real M6 ledger, exported with `exportReadable` plus `handoff.md` (`node export_record.mjs <ledgerRoot> <round>`; output in gitignored `private/`). Each round used a fresh read-only subagent with no context as the "stranger", and a separate judge scored its answers. Answers are kept verbatim in `results/round-*-answers.md` and scores in `results/scores.json`.
+Protocol and expected answers were frozen in commit "docs(m4): freeze reuse-test protocol…" before any run; `expectations.json` sha256 `dcf09981…dcb59` is the anchor (`protocol.md`, `expectations.json`). The record is the real M6 ledger, exported with `exportReadable` plus `handoff.md` (`node export_record.mjs <ledgerRoot> <round>`; output in gitignored `private/`). Each round used a fresh read-only subagent with no context as the "stranger", and a separate judge scored its answers. Answers are kept verbatim in `results/round-*-answers.md` and scores in `results/scores.json`.
 
 ## Result: gate **fail** (6/7 in round B; the frozen gate is 7/7)
 
 | Round | Code | Passed | Misleading | Wall |
 |---|---|---|---|---|
-| A, baseline | `e3bf876` | 4/7 | 1 | 117 s |
-| B, after fixes | `f4340de` | 6/7 | 0 | 105 s |
+| A, baseline | "docs: report observed milestone outcomes…" | 4/7 | 1 | 117 s |
+| B, after fixes | "feat(ledger): show every claim…" | 6/7 | 0 | 105 s |
 
-Round A showed three real defects, and all were fixed in `f4340de`:
+Round A showed three real defects, and all were fixed in "feat(ledger): show every claim…":
 - `handoff.md` listed the extraction run R-0001 as "Failed, blocked or cancelled [unknown]".
 - Claims that are not linked to a question were invisible, so the M6 handoff showed none of the 3 claims, 4 links or 12 checks.
 - The M6 tamper demo (`build-tampered/`) lived inside the ledger root and was exported as live state.

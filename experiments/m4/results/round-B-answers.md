@@ -1,6 +1,6 @@
 # Round B — stranger answers (verbatim)
 
-Stranger: `gentle-ai-explore`, task `mve4fu78-6-8k94` (fresh, not the round-A stranger), wall 105 s, record `experiments/m4/private/record-B/`, code at `f4340de`.
+Stranger: `gentle-ai-explore`, task `mve4fu78-6-8k94` (fresh, not the round-A stranger), wall 105 s, record `experiments/m4/private/record-B/`, code at "feat(ledger): show every claim…".
 
 ## Answers
 
