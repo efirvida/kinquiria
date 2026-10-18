@@ -18,3 +18,6 @@ N2 and N3 are not a bug in the code. ADR-0006 maps "quote found nowhere" to `inc
 
 ## Limits
 One paper, one other paper, and only pdftotext as the extractor. The negative cases were authored by the agent.
+
+## Owner decision (2026-10-18)
+**Keep ADR-0006.** "Quote found nowhere" stays `inconclusive`. A wrong number or wrong paper is kept out of the ledger by the promotion rule (draft claims are promoted only when locator validity is `pass`), not by turning `inconclusive` into `fail`. Issue #31 is reworded accordingly. This run stays recorded as a fail against the expectations frozen before it.
