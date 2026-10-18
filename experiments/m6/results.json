@@ -57,14 +57,30 @@
     }
   ],
   "schemaCheck": {
-    "ok": false,
-    "findings": [
-      "discussion:claim_unchecked:C-0001",
-      "discussion:claim_unsupported:C-0002",
-      "discussion:claim_unchecked:C-0002",
-      "discussion:claim_unchecked:C-0003"
-    ],
+    "ok": true,
+    "findings": [],
     "advisories": 0
+  },
+  "semanticSupport": {
+    "agreementWithKey": "4/4",
+    "judges": [
+      "jd-judge-a",
+      "jd-judge-b"
+    ],
+    "unfaithfulClaims": [
+      "C-0002"
+    ]
+  },
+  "refutedClaimDemo": {
+    "ok": false,
+    "problems": [
+      "attribution_refuted:{{claim:C-0002@S-0001}}"
+    ],
+    "leaked": false,
+    "schemaFindings": [
+      "discussion:attribution_refuted:{{claim:C-0002@S-0001}}",
+      "discussion:claim_unsupported:C-0002"
+    ]
   },
   "build": {
     "ok": true,
@@ -82,23 +98,27 @@
           "Although experimental data are available for the Phase VI rotor, it was decided not to use them in the present"
         ],
         "limitationDeclaredBy": [
-          "agent-m6 (unreviewed)"
+          "agent-m6; confirmed blind by jd-judge-a, jd-judge-b"
         ],
-        "checks": [],
-        "checked": false
-      },
-      {
-        "id": "C-0002",
-        "supports": 0,
-        "refutes": 1,
-        "mentions": 0,
-        "contested": true,
-        "context": [],
-        "limitations": 0,
-        "limitationQuotes": [],
-        "limitationDeclaredBy": [],
-        "checks": [],
-        "checked": false
+        "checks": [
+          {
+            "dimension": "semantic-support",
+            "outcome": "pass"
+          },
+          {
+            "dimension": "semantic-support",
+            "outcome": "pass"
+          },
+          {
+            "dimension": "semantic-support",
+            "outcome": "pass"
+          },
+          {
+            "dimension": "semantic-support",
+            "outcome": "pass"
+          }
+        ],
+        "checked": true
       },
       {
         "id": "C-0003",
@@ -110,8 +130,17 @@
         "limitations": 0,
         "limitationQuotes": [],
         "limitationDeclaredBy": [],
-        "checks": [],
-        "checked": false
+        "checks": [
+          {
+            "dimension": "semantic-support",
+            "outcome": "pass"
+          },
+          {
+            "dimension": "semantic-support",
+            "outcome": "pass"
+          }
+        ],
+        "checked": true
       }
     ],
     "citations": [

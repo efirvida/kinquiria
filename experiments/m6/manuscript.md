@@ -2,7 +2,7 @@
 
 ## Abstract
 
-This note restates three statements from {{cite:S-0001}} and the operating
+This note restates two statements from {{cite:S-0001}} and the operating
 conditions of the two rotors it studies, every figure and claim being resolved
 from the research ledger rather than typed.
 
@@ -20,7 +20,5 @@ runs at {{value:R-0001#result.mw5.tipSpeedRatio}} with {{value:R-0001#result.mw5
 ## Discussion
 
 {{claim:C-0001@S-0001}}
-
-{{claim:C-0002@S-0001}}
 
 {{claim:C-0003@S-0001}}

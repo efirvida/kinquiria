@@ -124,7 +124,7 @@ for (const [id, claimId, relation, quote] of links) {
   const decision = first.outcome === "fail" || second.outcome === "fail" ? (first.outcome === "fail" ? first : second) : first.outcome === "pass" && second.outcome === "pass" ? { outcome: "pass", reason: "pdftotext and GROBID both place the quote on the addressed page", limitations: [] } : { outcome: "inconclusive", reason: `second extractor did not confirm (${second.reason})`, limitations: [] };
   report.locators.push({ id, page, grobidPages: gp, pdftotext: first.outcome, grobid: second.outcome, outcome: decision.outcome });
   const link = entity("evidence-links", "evidence-link", id, {
-    claimId, relation, ...(id === "L-0002" ? { qualifier: { value: "limits", by: "agent-m6 (unreviewed)" } } : {}), target: { kind: "source", id: "S-0001" },
+    claimId, relation, ...(id === "L-0002" ? { qualifier: { value: "limits", by: "agent-m6; confirmed blind by jd-judge-a, jd-judge-b" } } : {}), target: { kind: "source", id: "S-0001" },
     locator: { assetId: pdfHash, selectors: [{ type: "FragmentSelector", conformsTo: "http://tools.ietf.org/rfc/rfc3778", value: `page=${page}` }, { type: "TextQuoteSelector", exact: quote }] },
   });
   linkEntities.push(link);
@@ -148,10 +148,35 @@ await commit(checkRecords.map(({ link, decision }, i) => {
   return { path: `checks/CHK-${i + 1}.json`, bytes: `${JSON.stringify(rec, null, 2)}\n`, kind: "check", id: rec.id };
 }));
 
+// ---- Semantic support: blind judges' answers (review/responses-*.json) against the hash-fixed key ----
+const comparison = JSON.parse(readFileSync(join(here, "review/comparison.json"), "utf8"));
+const semantic = comparison.items.flatMap((it) => it.verdicts.map((v) => ({ it, v })));
+await commit(semantic.map(({ it, v }, i) => {
+  const link = linkEntities.find((l) => l.id === it.link);
+  const claim = items.find((e) => e.id === it.claim);
+  const id = `CHK-${checkRecords.length + i + 1}`;
+  const rec = {
+    kind: "check", id, dimension: "semantic-support",
+    subject: { kind: "evidence-link", id: link.id, revision: sha256Hex(link.bytes) },
+    inputs: [{ kind: "claim", id: claim.id, revision: sha256Hex(claim.bytes) }],
+    procedure: { id: "semantic-support.blind-sheet", version: "1.0.0" },
+    performedBy: { id: v.reviewer, exposure: "blind" },
+    outcome: v.agrees ? "pass" : "fail",
+    reason: `${it.item}: judge says ${v.relation}${v.limit === null ? "" : ` (limit: ${v.limit})`}, link declares ${it.keyRelation}${it.keyQualifier ? ` (${it.keyQualifier})` : ""}; claim wording faithful: ${v.claimFaithful}`,
+    limitations: ["LLM judge, not the owner; both judges read the same PDF text and may share a blind spot", "judged before the L-0002 qualifier recorded their confirmation; relation and locator unchanged"],
+    evidence: `experiments/m6/review/responses-${v.reviewer}.json`,
+  };
+  return { path: `checks/${id}.json`, bytes: `${JSON.stringify(rec, null, 2)}\n`, kind: "check", id };
+}));
+
 // ---- Check, build, render ----
 const template = readFileSync(join(here, "manuscript.md"), "utf8");
 const schema = { kind: "note", sections: ["abstract", "results", "discussion"], rules: { results: { valuesTraceTo: ["run", "artifact"] }, discussion: { claimsRequireSupport: true, claimsRequireChecks: true } } };
 const check = await W.checkManuscript(ledger, template, schema, { libraryRoot: work });
+// C-0002 was dropped from the note after review (refuted by its own source, wording unfaithful). Attributing it must fail closed.
+const refutedTemplate = `${template.trimEnd()}\n\n{{claim:C-0002@S-0001}}\n`;
+const refutedRender = await W.renderManuscript(ledger, refutedTemplate, { libraryRoot: work });
+const refutedCheck = await W.checkManuscript(ledger, refutedTemplate, schema, { libraryRoot: work });
 const out = join(work, "build");
 const build = await W.buildManuscript(ledger, template, { outDir: out, libraryRoot: work });
 const pandoc = {};
@@ -170,6 +195,8 @@ const summary = {
   pdfHash, tablePage, figPage, extracted: run.result,
   locators: report.locators,
   schemaCheck: { ok: check.ok, findings: check.findings.map((f) => `${f.section ?? ""}:${f.code}:${f.subject ?? ""}`), advisories: check.advisories.length },
+  semanticSupport: { agreementWithKey: comparison.agreementWithKey, judges: comparison.reviewers, unfaithfulClaims: comparison.unfaithfulClaims },
+  refutedClaimDemo: { ok: refutedRender.ok, problems: refutedRender.problems.map((p) => `${p.code}:${p.placeholder}`), leaked: refutedRender.output.includes("physically justified"), schemaFindings: refutedCheck.findings.map((f) => `${f.section ?? ""}:${f.code}:${f.subject ?? ""}`) },
   build: { ok: build.ok, problems: build.problems.map((p) => p.code), claims: build.render.claims, citations: build.render.citations },
   pandoc,
   tamper: { ok: tampered.ok, problems: tampered.problems.map((p) => `${p.code}:${p.placeholder}`), leaked: tampered.output.includes("9.99") },

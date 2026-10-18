@@ -1,0 +1,106 @@
+{
+  "keyHash": "sha256:8c418cb1eab1c67258613dd724a1343a5eaee62f990f0cb16af624f98b095005",
+  "reviewers": [
+    "jd-judge-a",
+    "jd-judge-b"
+  ],
+  "judgesAgreeWithEachOther": true,
+  "agreementWithKey": "4/4",
+  "unfaithfulClaims": [
+    "C-0002"
+  ],
+  "items": [
+    {
+      "item": "R1",
+      "link": "L-0002",
+      "claim": "C-0001",
+      "keyRelation": "mentions",
+      "keyQualifier": "limits",
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "mentions",
+          "limit": true,
+          "claimFaithful": true,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "mentions",
+          "limit": true,
+          "claimFaithful": true,
+          "agrees": true
+        }
+      ]
+    },
+    {
+      "item": "R2",
+      "link": "L-0004",
+      "claim": "C-0003",
+      "keyRelation": "supports",
+      "keyQualifier": null,
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        }
+      ]
+    },
+    {
+      "item": "R3",
+      "link": "L-0001",
+      "claim": "C-0001",
+      "keyRelation": "supports",
+      "keyQualifier": null,
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        }
+      ]
+    },
+    {
+      "item": "R4",
+      "link": "L-0003",
+      "claim": "C-0002",
+      "keyRelation": "refutes",
+      "keyQualifier": null,
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "refutes",
+          "limit": null,
+          "claimFaithful": false,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "refutes",
+          "limit": null,
+          "claimFaithful": false,
+          "agrees": true
+        }
+      ]
+    }
+  ]
+}
