@@ -3,14 +3,14 @@
 **A proposed research harness, with [Pi](https://github.com/badlogic/pi-mono) as its first host.** The design explores a portable ledger connecting scientific claims to versioned evidence, local analyses and review records.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Status: design proposal](https://img.shields.io/badge/status-design%20proposal-blue)](#status)
+[![Status: experimental prototype](https://img.shields.io/badge/status-experimental%20prototype-orange)](#status)
 [![CI](https://github.com/efirvida/gentle-science/actions/workflows/ci.yml/badge.svg)](https://github.com/efirvida/gentle-science/actions/workflows/ci.yml)
 
 ## Status
 
-**Design proposal; scientific capabilities are not implemented and their semantics are not proven.** The repository contains planning documents and skeleton types/schemas, not an operational research system. The skeleton contracts follow [ADR-0001](docs/decisions/0001-scoped-versioned-checks.md) (scoped checks, no global `verified`) and [ADR-0006](docs/decisions/0006-structural-locators.md) (structural locators). They are types and validators, not an implementation.
+**Experimental prototype, unreleased (all packages `0.0.0`).** Every milestone M0–M6 has been exercised once, mostly on single real papers, and each has open gates (see [Roadmap](#roadmap)). The packages are TypeScript libraries with tests; there is **no CLI and no Pi integration yet** (`packages/harness` is a stub), so nothing is usable without writing code. Contracts follow [ADR-0001](docs/decisions/0001-scoped-versioned-checks.md) (scoped checks, no global `verified`) and [ADR-0006](docs/decisions/0006-structural-locators.md) (structural locators).
 
-[ARCHITECTURE.md](ARCHITECTURE.md) provides the detailed design. The [decision records](docs/decisions/README.md) distinguish accepted design intent from reversible defaults and untested hypotheses. No scientific M0 experiment has run, and no experimental validation or measured advantage is claimed.
+[ARCHITECTURE.md](ARCHITECTURE.md) provides the detailed design. The [decision records](docs/decisions/README.md) distinguish accepted design intent from reversible defaults and untested hypotheses. References and reviews in the experiments are agent-authored or LLM-judged unless stated; no human-validated benchmark, population result or measured advantage over manual work is claimed.
 
 ## First user and workflow
 
@@ -54,7 +54,7 @@ Portable JSON/JSONL records with retained revisions/events are the proposed bibl
 |---|---|---|
 | Design commitment | Preserve provenance, counterevidence, uncertainty and revision-bound checks; never promote reproduction to scientific truth | An explicit design revision, not convenience during implementation |
 | Reversible default | Pi first; readable files, append-only events, derived index; local execution first | Recovery or portability failures, or a demonstrated workflow need |
-| Hypothesis | The ledger improves auditing and later reassessment enough to justify its full lifecycle cost | M0b dogfood on one real paper; the equal-output manual/system comparison is deferred until after M1 |
+| Hypothesis | The ledger improves auditing and later reassessment enough to justify its full lifecycle cost | M0b gave cautious continuation, not evidence of benefit; the equal-output manual/system comparison has not run |
 | Hypothesis | Separated reviewer contexts help detect errors | Blind/exposed results, including shared-error cases; no independence guarantee |
 
 Before any future execution, declare and authorize file, network, secret and resource permissions. Proposed code is not an execution record. Artifacts should retain exact executed code, dependencies/environment, inputs, outputs, tolerances and review profile; alternative iterations and failed approaches must remain distinguishable.
@@ -77,20 +77,20 @@ The design intends to reuse Pi for hosting, gentle tooling for bounded coding wo
 
 ## Roadmap
 
-All milestones below are **pending**, including M0a/M0b. Exit criteria are prospective gates, not observed results.
+Each milestone has run once. "Observed" is what the recorded evidence shows; "Open" is what its exit criterion still lacks. Details and limits live in `odd/tasks/` and each `experiments/*/README.md` or report.
 
-| Milestone | Objective | Prospective exit evidence |
-|---|---|---|
-| **M0a** | Guarantee contract | Freeze check dimensions, revision binding, abstention rules and human references before system judgments |
-| **M0b** | Dogfood falsification | Evaluate 9 frozen cases on one real paper against frozen human references, with a time log; record go/revise/no-go |
-| **M1** | Identity + durable integrity | Establish minimum stable-ID, idempotence and revision-binding contracts; demonstrate recovery, reconstruction, drift detection and conflict preservation |
-| **M2** | Bibliography + bounded extraction | Exercise common import/resolution and indexed reference-graph queries; trace support/refutation to versioned locators; retain one native table and one bounded formula-to-LaTeX case |
-| **M3** | Calibrated local computation | Trace one calibrated chart → estimated table → local analysis; retain uncertainty, full costs and exact execution records; reproduce within declared tolerances, not methodological validity |
-| **M4** | Handoff/reuse | Another researcher can inspect and reuse a portable record without the originating session |
-| **M5** | Demand-driven extensions + remote compute | Broader extraction/compute backends only for demonstrated needs, with permissions, budgets and provenance contracts |
-| **M6** | Traceable writing | Manuscript assertions, numbers and figures trace to scoped evidence and artifacts |
+| Milestone | Objective | Observed | Open |
+|---|---|---|---|
+| **M0a** | Guarantee contract | Check dimensions, outcomes, revision binding and structural locators frozen in `packages/core`; references frozen before outputs | References are agent-authored expectations, not independent human ones |
+| **M0b** | Dogfood falsification | Round 1 (one paper): **revise**. Round 2 (three papers, 23/24 agreement with frozen expectations): **cautious continuation, budget fragile** (1/3 articles within 300 s) | No population claim; manual vs system comparison not run |
+| **M1** | Identity + durable integrity | `packages/ledger`: recoverable transactions, drift detection, conflict preservation, revision-bound checks, readable export | Single writer assumed |
+| **M2** | Bibliography + bounded extraction | `packages/library`: one ingestion path, indexed citation queries. M2b: native table **pass**; formula-to-LaTeX **fail** natively, UniMERNet probe 5/6 (6/6 only after an outcome-aware reference correction) | Formula backend decision; render/mathematical validity `not_run` |
+| **M3** | Calibrated local computation | One figure → table → analysis, bit-exact reproduction; verdict **fail** (2/3 comparators, an occluded marker), comparators not relaxed; deliberately invalid case reproduces and fails | No human validation of the reference |
+| **M4** | Handoff/reuse | Deterministic resumable handoff with open checks, branches and runs | **Not tested with another person or host** |
+| **M5** | Demand-driven extensions + remote compute | `packages/compute`: grant-bound recoverable Runs against a simulated backend; native PPTX extraction (the one unreadable format found in 52 PDFs + 1 deck) | Remote compute demand not demonstrated; no real provider |
+| **M6** | Traceable writing | `packages/writing`: pinned placeholders, fail-closed drift, disclosed counter-evidence/limits, refused attribution to a refuting source; html/docx/PDF on one real paper; blind semantic review by two LLM judges agrees 4/4 | One paper; judges are LLMs, not the owner |
 
-Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration are deferred. See the [M0 protocol](odd/tasks/srh-m0-spike.md) before building ledger machinery.
+Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration remain deferred. The next gap is a usable entry point (CLI/Pi) so M4 can be tested by someone else.
 
 ## Repository layout
 
@@ -98,18 +98,22 @@ Broad connectors, specialized viewers, multi-backend execution, sophisticated me
 gentle-science/
 ├── ARCHITECTURE.md       detailed design proposal (Spanish)
 ├── packages/
-│   ├── core/             skeleton entity/event/capability contracts
-│   ├── ledger/           planned durable ledger
-│   └── harness/          planned Pi integration and method assets
+│   ├── core/             entity, event, check and locator contracts
+│   ├── ledger/           durable ledger, checks, lineage/impact, handoff
+│   ├── library/          bibliographic ingestion and citation index
+│   ├── compute/          grant-bound Runs (simulated backend only)
+│   ├── writing/          traceable manuscripts
+│   └── harness/          planned Pi integration (stub)
+├── experiments/          one directory per milestone case, with results and limits
 ├── docs/decisions/       accepted design intent, alternatives and limitations
-└── odd/tasks/            durable planning and prospective validation protocols
+└── odd/tasks/            per-milestone specs, tasks and evidence logs
 ```
 
-Package boundaries are intended to permit independent evolution; they do not imply implemented or released capabilities.
+No package is released; APIs may change without notice.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Contributor Covenant](CODE_OF_CONDUCT.md). This design correction does not implement or experimentally validate the system.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Contributor Covenant](CODE_OF_CONDUCT.md). Each milestone's open gates (see [Roadmap](#roadmap)) are good places to start.
 
 ## License and citation
 
