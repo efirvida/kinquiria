@@ -27,7 +27,13 @@ Closed in a second follow-up:
 - A mention can now carry a declared qualifier `{value: "limits", by}`; the render shows `[limitation: N declared by <who>]` apart from `[context: N …]`, only for `mentions` (a qualifier on a support/refutation is ignored). In this case L-0002 is declared a limitation **by the agent, unreviewed**; that classification is a proposal until the owner confirms it.
 - The locator check now needs two extractors: `pdftotext` and the local GROBID 0.9.1 container (127.0.0.1:8070). Both agreed on the page for 4/4 links. Pass requires both; a second extractor that does not confirm (or is unreachable) gives `inconclusive`, a confident misplacement `fail`. The unreachable path was not exercised in this run.
 
+Closed by blind review (owner delegated it to two independent LLM judges, `jd-judge-a` and `jd-judge-b`):
+- Each judge answered `review/blind-sheet.md` reading the PDF, without access to `work/`, this README, results or the manuscript. Answers: `review/responses-jd-judge-*.json`. The key was opened only afterwards; `review/key.json` matches the hash fixed in the sheet. `node compare_review.mjs` writes `review/comparison.json`.
+- Result: both judges agree with each other on every field, and with the agent's links 4/4, including the L-0002 limitation. Both mark C-0002's wording as **not faithful**: the paper calls the Prandtl correction a curve fit, the claim says it is physically justified.
+- That exposed a real gap: `{{claim:C-0002@S-0001}}` rendered "As stated in [Dağ & Sørensen]: …", citing the paper for the opposite of what it says, with only a `[contested]` marker. Attribution to a source that refutes the claim now fails closed (`attribution_refuted`). C-0002 was dropped from the note; `results.json` → `refutedClaimDemo` shows the attributed version refused and not leaked.
+- Each verdict is a `semantic-support` check on its link (exposure `blind`, claim pinned as input); `checked` now counts those and never a locator check, and a failed check gives `claim_check_failed`. The schema check on the note now passes with no findings.
+
 Still open:
 - Both extractors can be blind to the same layout, and the addressed page was derived from `pdftotext` itself, so agreement is corroboration, not independence in the strong sense.
-- Claims, quotes, scopes and the limitation qualifier were chosen by the agent; the owner has not reviewed them. A single paper, one session; no comparison with writing the same note by hand.
-- Semantic support is untested for every claim (the schema check still fails on it, correctly).
+- The judges are LLMs, not the owner, and read the same text; agreement between them is not independence from a shared reading. The L-0002 qualifier was rewritten to record their confirmation after they answered (relation and locator unchanged).
+- Claims, quotes and scopes were chosen by the agent. A single paper, one session; no comparison with writing the same note by hand.

@@ -1,0 +1,30 @@
+{
+  "reviewer": "jd-judge-b",
+  "date": "2026-10-18",
+  "items": {
+    "R1": {
+      "relation": "mentions",
+      "limit": true,
+      "claim_faithful": true,
+      "note": "p.11 (journal p.158): 'Although experimental data are available for the Phase VI rotor, it was decided not to use them in the present investigation... it is sufficient at this stage to validate it against the simple BEM method.' This passage does not support the improvement claim. It limits it: the rotor validation is only against BEM, which is itself a model, and not against the available measurements. The claim's wording matches the abstract and the next sentence on p.11 ('the correction greatly improves the loadings in all the tested cases'), and the stated scope ('validated against lifting-line and BEM') is accurate."
+    },
+    "R2": {
+      "relation": "supports",
+      "limit": null,
+      "claim_faithful": true,
+      "note": "p.1 (journal p.148): 'Troldborg20 suggested that fixing ε to twice the CFD grid resolution (Δ) is a good trade-off between having high accuracy and avoiding oscillations in the flow field.' The claim gives the attribution and content correctly. Ref 20 is Troldborg's 2008 PhD thesis. The paper only cites this; it does not test it independently, which matches the stated scope."
+    },
+    "R3": {
+      "relation": "supports",
+      "limit": null,
+      "claim_faithful": true,
+      "note": "p.1 abstract: 'In both cases [planar wing vs lifting-line; NREL 5-MW and Phase VI vs BEM], it is found that the new correction greatly improves the results for both normal and tangential loads and that it is possible to obtain accurate results even when using a very coarse blade resolution.' p.11 and p.12 back this up. Two caveats weaken it: on the 5-MW coarse case, the tangential peak error is still 17% (down from 77%), and p.12 says 'a too crude resolution may result in minor deviations of the tangential loads.' These do not flip the relation. The 'greatly improves' wording is faithful."
+    },
+    "R4": {
+      "relation": "refutes",
+      "limit": null,
+      "claim_faithful": false,
+      "note": "p.4 (journal p.151): 'many users of the ALM technique have resorted to the Prandtl tip correction as an easy fix... However, this merely corresponds to a curve fit, as it physically does not represent the aerodynamics of a finite rotor.' The paper adds that it was 'originally introduced by Prandtl for correcting the momentum theory.' p.5 calls it an 'inconsistent correction' that leaves the loading 'highly underestimated'. The paper directly contradicts the claim that it is physically justified, so the claim misrepresents the paper's position."
+    }
+  }
+}
