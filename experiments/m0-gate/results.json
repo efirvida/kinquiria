@@ -1,0 +1,72 @@
+{
+  "record": "experiments/m6/work",
+  "lineage": [
+    {
+      "id": "L-0001",
+      "relation": "supports",
+      "page": "1"
+    },
+    {
+      "id": "L-0002",
+      "relation": "mentions",
+      "page": "11"
+    }
+  ],
+  "impact": {
+    "affectedClaims": [
+      "C-0001",
+      "C-0002",
+      "C-0003"
+    ],
+    "affectedArtifacts": [],
+    "affectedQuestions": []
+  },
+  "observations": {
+    "G3_unresolvable_rejected": {
+      "asset": "sha256:3043968ef6697983c71a84e440f57d7a5caa25d59d77473d76e2d0bb8376f4f7",
+      "page": 99,
+      "quoteFound": "elsewhere",
+      "outcome": "fail",
+      "reason": "the structural address does not resolve in this asset revision"
+    },
+    "N1_wrong_page": {
+      "asset": "sha256:3043968ef6697983c71a84e440f57d7a5caa25d59d77473d76e2d0bb8376f4f7",
+      "page": 5,
+      "quoteFound": "elsewhere",
+      "outcome": "fail",
+      "reason": "misplaced locator: the quote was found with confidence outside the addressed region"
+    },
+    "N2_wrong_number": {
+      "asset": "sha256:3043968ef6697983c71a84e440f57d7a5caa25d59d77473d76e2d0bb8376f4f7",
+      "page": 4,
+      "quoteFound": "nowhere",
+      "outcome": "inconclusive",
+      "reason": "the address resolves but the extractor found the quote nowhere; extractor blindness is not evidence of absence"
+    },
+    "N3_wrong_paper": {
+      "asset": "sha256:e03536b9c9dbb5a8a45039f319f6303f7a0e15161a7cfa2782d097cb3a563083",
+      "page": 1,
+      "quoteFound": "nowhere",
+      "outcome": "inconclusive",
+      "reason": "the address resolves but the extractor found the quote nowhere; extractor blindness is not evidence of absence"
+    },
+    "P1_control": {
+      "asset": "sha256:3043968ef6697983c71a84e440f57d7a5caa25d59d77473d76e2d0bb8376f4f7",
+      "page": 4,
+      "quoteFound": "in-region",
+      "outcome": "pass",
+      "reason": "the quote was found inside the addressed region"
+    }
+  },
+  "n2OriginalSentencePresent": true,
+  "verdict": {
+    "G1_lineage_reaches_page": true,
+    "G2_impact": true,
+    "G3_unresolvable_rejected": true,
+    "N1_wrong_page": true,
+    "N2_wrong_number": false,
+    "N3_wrong_paper": false,
+    "P1_control": true
+  },
+  "gate": "fail"
+}
