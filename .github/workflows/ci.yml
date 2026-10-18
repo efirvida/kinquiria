@@ -28,7 +28,7 @@ jobs:
         # defect by construction.
         node: ["22.x", "24.x"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -55,7 +55,7 @@ jobs:
     name: contract schemas
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate JSON Schemas are well-formed
         run: |
           for f in $(find packages -name '*.schema.json'); do
