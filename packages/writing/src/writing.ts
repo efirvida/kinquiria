@@ -42,6 +42,8 @@ export interface ClaimDisclosure {
   readonly mentions: number;
   /** At least one refuting link exists. Never hidden by support. */
   readonly contested: boolean;
+  /** Exact quotes of links that only mention the claim: context and limits, neither support nor refutation. */
+  readonly context: readonly string[];
   /** Checks recorded against the claim's current revision only. */
   readonly checks: readonly { readonly dimension: string; readonly outcome: string }[];
   /** False when no check applies to the current revision: absence of a check is not support. */
@@ -124,6 +126,15 @@ export async function renderManuscript(
       refutes,
       mentions: count("mentions"),
       contested: refutes > 0,
+      context: mine
+        .filter((l) => l.relation === "mentions")
+        .flatMap((l) => {
+          const sel = (l.locator as { selectors?: { type?: string; exact?: string }[] } | undefined)
+            ?.selectors;
+          return (sel ?? [])
+            .filter((x) => x.type === "TextQuoteSelector" && x.exact)
+            .map((x) => x.exact as string);
+        }),
       checks: applicable.map((c) => ({ dimension: c.dimension, outcome: c.outcome })),
       checked: applicable.length > 0,
     };
@@ -156,7 +167,8 @@ export async function renderManuscript(
     }
 
     if (m[1] === "claim") {
-      const id = body.trim();
+      const [claimPart = "", sourcePart] = body.split("@");
+      const id = claimPart.trim();
       const d = claims.get(id) ?? (await disclose(id));
       if (!d) {
         const known = byId.get(id);
@@ -167,10 +179,25 @@ export async function renderManuscript(
         });
         continue;
       }
-      const marker = d.contested
-        ? ` [contested: ${d.refutes} refuting link${d.refutes === 1 ? "" : "s"}]`
-        : "";
-      pending.push({ start, end, text: `${claimText.get(id)}${marker}` });
+      const attributed = sourcePart?.trim();
+      if (attributed !== undefined && !librarySources.has(attributed)) {
+        problems.push({
+          placeholder,
+          code: "source_unknown",
+          detail: `source ${attributed} is not in the library`,
+        });
+        continue;
+      }
+      if (attributed) citations.add(attributed);
+      const marker =
+        (d.contested
+          ? ` [contested: ${d.refutes} refuting link${d.refutes === 1 ? "" : "s"}]`
+          : "") +
+        (d.mentions > 0
+          ? ` [context: ${d.mentions} mentioning link${d.mentions === 1 ? "" : "s"}]`
+          : "");
+      const lead = attributed ? `As stated in [@${attributed}]: ` : "";
+      pending.push({ start, end, text: `${lead}${claimText.get(id)}${marker}` });
       continue;
     }
 

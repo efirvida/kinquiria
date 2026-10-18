@@ -17,9 +17,13 @@ no independent verifier. Reproduce: `node build_case.mjs <pdf> <workdir>` (workd
 - Editing the run file on disk makes all four values `entity_drifted`; none leaks into the output.
 - First template had a wrong field path (`phase6.…` instead of `result.phase6.…`); it failed closed with `field_missing` rather than printing a value.
 
-## Gaps found (not fixed)
-- A `mentions` link carrying a limitation (C-0001: the paper chose not to validate against Phase VI experimental data) is **not disclosed** in the manuscript; only refutation is. Uncertainty/limitation disclosure is therefore incomplete.
-- Claims render as assertions in the author's voice; there is no attribution ("the paper states…"), which matters here because these are the cited paper's claims.
-- `bare_number` advisory is noisy (it fires on "R-0001", "Table 1", years).
+## Gaps found
+Closed in a follow-up commit (re-run, same case):
+- `mentions` links are now disclosed: inline `[context: N mentioning link]` and the exact quotes in `build-manifest.json` (`claims[].context`). C-0001 now carries the paper's choice not to use Phase VI experimental data. Whether a mention is a limitation is still the reader's call; the relation does not say.
+- Claims can be attributed: `{{claim:C-0001@S-0001}}` renders "As stated in [@S-0001]: …" and cites the source.
+- `bare_number` was noisier than reported: it also scanned the *rendered* output, so substituted values counted as typed. It now scans the template and ignores ids, "Table N" and years. Result on this manuscript: 0 advisories.
+
+Still open:
 - The locator check is circular: page and check both come from the same `pdftotext`, so it can only catch gross misplacement.
 - Claims, quotes and scopes were chosen by the agent; the owner has not reviewed them. A single paper, one session; no comparison with writing the same note by hand.
+- A mention is shown but not classified (limit vs. neutral context); there is no relation type for "limits".

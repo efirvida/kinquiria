@@ -114,8 +114,12 @@ export async function checkManuscript(
         }
       }
       // Heuristic: numbers typed outside placeholders. Cannot prove copying; only points at it.
-      const bare = r.output.replace(/\{\{[^}]*\}\}/g, "");
-      for (const m of bare.matchAll(/(?<![\w.@])\d+(?:\.\d+)?(?![\w.])/g)) {
+      const bare = body
+        .replace(/\{\{[^}]*\}\}/g, "")
+        .replace(/\b[A-Z]{1,3}-\d+\b/g, "") // entity ids such as R-0001
+        .replace(/\b(?:Table|Figure|Fig\.|Section|Eq\.)\s+\d+/gi, "") // cross-references
+        .replace(/\b(?:19|20)\d{2}\b/g, ""); // years
+      for (const m of bare.matchAll(/(?<![\w.@])\d+(?:\.\d+)?(?!\w|\.\d|-)/g)) {
         advisories.push({
           code: "bare_number",
           section,

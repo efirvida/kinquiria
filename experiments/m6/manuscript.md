@@ -19,8 +19,8 @@ runs at {{value:R-0001#result.mw5.tipSpeedRatio}} with {{value:R-0001#result.mw5
 
 ## Discussion
 
-{{claim:C-0001}}
+{{claim:C-0001@S-0001}}
 
-{{claim:C-0002}}
+{{claim:C-0002@S-0001}}
 
-{{claim:C-0003}}
+{{claim:C-0003@S-0001}}

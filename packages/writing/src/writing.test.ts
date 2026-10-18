@@ -133,6 +133,45 @@ describe("claim placeholders", () => {
     assert.equal(r.claims.find((c) => c.id === "C-0002")?.contested, false);
   });
 
+  it("discloses mentioning evidence inline and keeps its quote in the report", async () => {
+    await commit([
+      claim("C-0003", "W holds"),
+      link("L-5", "C-0003", "supports"),
+      link("L-6", "C-0003", "mentions"),
+    ]);
+    const r = await renderManuscript(ledger, "{{claim:C-0003}}");
+    assert.match(r.output, /W holds \[context: 1 mentioning link\]/);
+    assert.deepEqual(r.claims[0]?.context, ["x"]);
+  });
+
+  it("attributes a claim to its source when asked, and records the citation", async () => {
+    await commit([claim("C-0004", "V is true")]);
+    const dir = join(root, "library/sources");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "S-0001.json"),
+      JSON.stringify({
+        recordVersion: "library-record.v1",
+        id: "S-0001",
+        title: "T",
+        externalIds: [],
+        keywordLabels: [],
+        collectionIds: [],
+        provenance: { importId: "I", origin: "t" },
+      }),
+    );
+    const r = await renderManuscript(ledger, "{{claim:C-0004@S-0001}} {{claim:C-0004@S-9999}}", {
+      libraryRoot: root,
+    });
+    assert.match(r.output, /^As stated in \[@S-0001\]: V is true /);
+    assert.deepEqual(r.citations, ["S-0001"]);
+    assert.deepEqual(
+      r.problems.map((p) => p.code),
+      ["source_unknown"],
+    );
+    assert.match(r.output, /\{\{claim:C-0004@S-9999\}\}$/);
+  });
+
   it("reports a claim as unchecked rather than implying support when no check is recorded", async () => {
     await commit([claim("C-0002", "Z is stable"), link("L-3", "C-0002", "supports")]);
     const r = await renderManuscript(ledger, "{{claim:C-0002}}");
