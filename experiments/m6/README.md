@@ -23,7 +23,11 @@ Closed in a follow-up commit (re-run, same case):
 - Claims can be attributed: `{{claim:C-0001@S-0001}}` renders "As stated in [@S-0001]: …" and cites the source.
 - `bare_number` was noisier than reported: it also scanned the *rendered* output, so substituted values counted as typed. It now scans the template and ignores ids, "Table N" and years. Result on this manuscript: 0 advisories.
 
+Closed in a second follow-up:
+- A mention can now carry a declared qualifier `{value: "limits", by}`; the render shows `[limitation: N declared by <who>]` apart from `[context: N …]`, only for `mentions` (a qualifier on a support/refutation is ignored). In this case L-0002 is declared a limitation **by the agent, unreviewed**; that classification is a proposal until the owner confirms it.
+- The locator check now needs two extractors: `pdftotext` and the local GROBID 0.9.1 container (127.0.0.1:8070). Both agreed on the page for 4/4 links. Pass requires both; a second extractor that does not confirm (or is unreachable) gives `inconclusive`, a confident misplacement `fail`. The unreachable path was not exercised in this run.
+
 Still open:
-- The locator check is circular: page and check both come from the same `pdftotext`, so it can only catch gross misplacement.
-- Claims, quotes and scopes were chosen by the agent; the owner has not reviewed them. A single paper, one session; no comparison with writing the same note by hand.
-- A mention is shown but not classified (limit vs. neutral context); there is no relation type for "limits".
+- Both extractors can be blind to the same layout, and the addressed page was derived from `pdftotext` itself, so agreement is corroboration, not independence in the strong sense.
+- Claims, quotes, scopes and the limitation qualifier were chosen by the agent; the owner has not reviewed them. A single paper, one session; no comparison with writing the same note by hand.
+- Semantic support is untested for every claim (the schema check still fails on it, correctly).

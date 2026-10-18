@@ -42,8 +42,13 @@ export interface ClaimDisclosure {
   readonly mentions: number;
   /** At least one refuting link exists. Never hidden by support. */
   readonly contested: boolean;
-  /** Exact quotes of links that only mention the claim: context and limits, neither support nor refutation. */
+  /** Exact quotes of mentioning links with no declared qualifier: context, neither support nor refutation. */
   readonly context: readonly string[];
+  /** Mentioning links someone declared as limits (`qualifier.value === "limits"`). Only a mention can be one. */
+  readonly limitations: number;
+  readonly limitationQuotes: readonly string[];
+  /** Who declared the limitations, so the classification is attributable. */
+  readonly limitationDeclaredBy: readonly string[];
   /** Checks recorded against the claim's current revision only. */
   readonly checks: readonly { readonly dimension: string; readonly outcome: string }[];
   /** False when no check applies to the current revision: absence of a check is not support. */
@@ -120,21 +125,31 @@ export async function renderManuscript(
     const count = (rel: string) => mine.filter((l) => l.relation === rel).length;
     const applicable = await ledger.checks({ kind: "claim", id }, e.byteHash);
     const refutes = count("refutes");
+    const mentions = mine.filter((l) => l.relation === "mentions");
+    const isLimit = (l: Record<string, unknown>) => {
+      const q = l.qualifier as { value?: unknown; by?: unknown } | undefined;
+      return q?.value === "limits" && typeof q.by === "string" && q.by.trim() !== "";
+    };
+    const quotesOf = (list: Record<string, unknown>[]) =>
+      list.flatMap((l) => {
+        const sel = (l.locator as { selectors?: { type?: string; exact?: string }[] } | undefined)
+          ?.selectors;
+        return (sel ?? [])
+          .filter((x) => x.type === "TextQuoteSelector" && x.exact)
+          .map((x) => x.exact as string);
+      });
     const d: ClaimDisclosure = {
       id,
       supports: count("supports"),
       refutes,
       mentions: count("mentions"),
       contested: refutes > 0,
-      context: mine
-        .filter((l) => l.relation === "mentions")
-        .flatMap((l) => {
-          const sel = (l.locator as { selectors?: { type?: string; exact?: string }[] } | undefined)
-            ?.selectors;
-          return (sel ?? [])
-            .filter((x) => x.type === "TextQuoteSelector" && x.exact)
-            .map((x) => x.exact as string);
-        }),
+      context: quotesOf(mentions.filter((l) => !isLimit(l))),
+      limitations: mentions.filter(isLimit).length,
+      limitationQuotes: quotesOf(mentions.filter(isLimit)),
+      limitationDeclaredBy: [
+        ...new Set(mentions.filter(isLimit).map((l) => (l.qualifier as { by: string }).by)),
+      ].sort(),
       checks: applicable.map((c) => ({ dimension: c.dimension, outcome: c.outcome })),
       checked: applicable.length > 0,
     };
@@ -193,8 +208,11 @@ export async function renderManuscript(
         (d.contested
           ? ` [contested: ${d.refutes} refuting link${d.refutes === 1 ? "" : "s"}]`
           : "") +
-        (d.mentions > 0
-          ? ` [context: ${d.mentions} mentioning link${d.mentions === 1 ? "" : "s"}]`
+        (d.limitations > 0
+          ? ` [limitation: ${d.limitations} declared by ${d.limitationDeclaredBy.join(", ")}]`
+          : "") +
+        (d.mentions - d.limitations > 0
+          ? ` [context: ${d.mentions - d.limitations} mentioning link${d.mentions - d.limitations === 1 ? "" : "s"}]`
           : "");
       const lead = attributed ? `As stated in [@${attributed}]: ` : "";
       pending.push({ start, end, text: `${lead}${claimText.get(id)}${marker}` });

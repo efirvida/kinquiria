@@ -18,21 +18,41 @@
     {
       "id": "L-0001",
       "page": 1,
+      "grobidPages": [
+        1
+      ],
+      "pdftotext": "pass",
+      "grobid": "pass",
       "outcome": "pass"
     },
     {
       "id": "L-0002",
       "page": 11,
+      "grobidPages": [
+        11
+      ],
+      "pdftotext": "pass",
+      "grobid": "pass",
       "outcome": "pass"
     },
     {
       "id": "L-0003",
       "page": 4,
+      "grobidPages": [
+        4
+      ],
+      "pdftotext": "pass",
+      "grobid": "pass",
       "outcome": "pass"
     },
     {
       "id": "L-0004",
       "page": 1,
+      "grobidPages": [
+        1
+      ],
+      "pdftotext": "pass",
+      "grobid": "pass",
       "outcome": "pass"
     }
   ],
@@ -44,7 +64,7 @@
       "discussion:claim_unchecked:C-0002",
       "discussion:claim_unchecked:C-0003"
     ],
-    "advisories": 4
+    "advisories": 0
   },
   "build": {
     "ok": true,
@@ -56,8 +76,13 @@
         "refutes": 0,
         "mentions": 1,
         "contested": false,
-        "context": [
+        "context": [],
+        "limitations": 1,
+        "limitationQuotes": [
           "Although experimental data are available for the Phase VI rotor, it was decided not to use them in the present"
+        ],
+        "limitationDeclaredBy": [
+          "agent-m6 (unreviewed)"
         ],
         "checks": [],
         "checked": false
@@ -69,6 +94,9 @@
         "mentions": 0,
         "contested": true,
         "context": [],
+        "limitations": 0,
+        "limitationQuotes": [],
+        "limitationDeclaredBy": [],
         "checks": [],
         "checked": false
       },
@@ -79,6 +107,9 @@
         "mentions": 0,
         "contested": false,
         "context": [],
+        "limitations": 0,
+        "limitationQuotes": [],
+        "limitationDeclaredBy": [],
         "checks": [],
         "checked": false
       }
