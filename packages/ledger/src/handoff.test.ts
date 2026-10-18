@@ -156,7 +156,35 @@ async function seed() {
   ]);
 }
 
+const runEntity = (id: string, extra: Record<string, unknown>) =>
+  entity("runs", "run", id, { command: "python3 fit.py", backend: "sim", ...extra });
+
 describe("buildHandoff", () => {
+  it("lists active runs with their handle and failed/blocked runs with reason, never as done", async () => {
+    await commit("tx1", [
+      runEntity("R-0001", { state: "running", handle: "sim-job-1", grantId: "G-1" }),
+      runEntity("R-0002", { state: "failed", failure: "handle_unknown", handle: "sim-job-2" }),
+      runEntity("R-0003", { state: "blocked", blockedReason: "cost exceeds grant remaining" }),
+      runEntity("R-0004", { state: "done", actualCost: 2 }),
+    ]);
+    const h = await buildHandoff(ledger);
+    assert.deepEqual(
+      h.runs.active.map((r) => [r.id, r.state, r.handle]),
+      [["R-0001", "running", "sim-job-1"]],
+    );
+    assert.deepEqual(
+      h.runs.failed.map((r) => [r.id, r.state, r.reason]),
+      [
+        ["R-0002", "failed", "handle_unknown"],
+        ["R-0003", "blocked", "cost exceeds grant remaining"],
+      ],
+    );
+    const md = renderHandoffMarkdown(h);
+    assert.match(md, /R-0001.*sim-job-1/);
+    assert.match(md, /R-0003.*cost exceeds grant remaining/);
+    assert.doesNotMatch(md, /R-0004.*(open|failed)/);
+  });
+
   it("makes pending, failed and stale checks visible per dimension", async () => {
     await seed();
     const h = await buildHandoff(ledger);

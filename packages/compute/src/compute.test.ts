@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { ComputeService, type Grant, RunStore, SimulatedBackend } from "./index.js";
+import { revisionHash } from "@gentle-science/ledger";
+import { ComputeService, type Grant, RunStore, SimulatedBackend, toRunEntity } from "./index.js";
 
 let dir: string;
 let now: number;
@@ -174,5 +175,20 @@ describe("recovery without the original session", () => {
     assert.equal(r?.state, "failed");
     assert.equal(r?.failure, "submit_interrupted");
     assert.equal(r?.reserved, 0);
+  });
+});
+
+describe("ledger entity", () => {
+  it("serialises a Run as a ledger run entity with a matching canonical hash and no secret values", async () => {
+    const run = await service(grant({ secrets: ["TOKEN"] })).submit(spec({ secrets: ["TOKEN"] }));
+    const e = toRunEntity(run);
+    assert.equal(e.path, `runs/${run.id}.json`);
+    assert.deepEqual(e.ref, { kind: "run", id: run.id });
+    const content = JSON.parse(e.bytes) as Record<string, unknown>;
+    assert.equal(content.kind, "run");
+    assert.equal(content.state, "queued");
+    assert.equal(content.handle, run.handle);
+    assert.equal(content.canonicalHash, revisionHash(content));
+    assert.deepEqual(content.secrets, ["TOKEN"]);
   });
 });
