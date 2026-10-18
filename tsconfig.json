@@ -12,6 +12,9 @@
     },
     {
       "path": "./packages/library"
+    },
+    {
+      "path": "./packages/writing"
     }
   ]
 }

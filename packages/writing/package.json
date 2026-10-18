@@ -1,0 +1,29 @@
+{
+  "name": "@gentle-science/writing",
+  "version": "0.0.0",
+  "description": "Traceable writing: manuscript placeholders resolved from pinned ledger revisions, failing closed, with contested claims disclosed.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --build",
+    "test": "tsc --build && node --test dist/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@gentle-science/core": "workspace:*",
+    "@gentle-science/ledger": "workspace:*",
+    "@gentle-science/library": "workspace:*"
+  }
+}
