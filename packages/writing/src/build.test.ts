@@ -132,7 +132,12 @@ describe("pandoc as an external process", () => {
 
   it("passes the PDF engine only when asked", () => {
     assert.deepEqual(pandocArgs({ input: "m.md", output: "m.pdf", pdfEngine: "xelatex" }), [
-      "m.md", "--citeproc", "-o", "m.pdf", "--pdf-engine", "xelatex",
+      "m.md",
+      "--citeproc",
+      "-o",
+      "m.pdf",
+      "--pdf-engine",
+      "xelatex",
     ]);
   });
 
