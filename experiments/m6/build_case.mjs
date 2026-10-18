@@ -190,6 +190,8 @@ const original = readFileSync(runFile, "utf8");
 writeFileSync(runFile, original.replace(String(tsr6), "9.99"));
 const tampered = await W.buildManuscript(ledger, template, { outDir: join(work, "build-tampered"), libraryRoot: work });
 writeFileSync(runFile, original);
+// The tamper build lives inside the ledger root; the result is recorded in results.json, so do not leave it to be exported as live state.
+rmSync(join(work, "build-tampered"), { recursive: true, force: true });
 
 const summary = {
   pdfHash, tablePage, figPage, extracted: run.result,

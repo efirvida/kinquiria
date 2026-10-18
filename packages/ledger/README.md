@@ -53,7 +53,9 @@ checks are never silently moved or inherited (§22.2.2).
 resume report: integrity (drift/conflicts first), per-question open/failed checks
 (`not_run`, `inconclusive`, `stale`, `fail`) with coverage counts, alternative
 branches (`decision` entities grouped by `base`, discarded ones kept) and explicit
-limits. It is a reading of recorded checks, never a verdict. Verified on an
+limits. It also lists every claim (with or without a question) with its links,
+qualifiers and current-revision checks, runs with no compute status as "recorded"
+(never failed), and the check dimensions never run on any subject. It is a reading of recorded checks, never a verdict. Verified on an
 `exportReadable` copy reopened by a fresh `FileLedger`; not on a second host.
 
 ## Portable export

@@ -185,6 +185,116 @@ describe("buildHandoff", () => {
     assert.doesNotMatch(md, /R-0004.*(open|failed)/);
   });
 
+  it("records a run with no compute status as recorded, never as failed", async () => {
+    await commit("tx1", [
+      entity("runs", "run", "R-0001", {
+        activity: { kind: "extraction", tool: "pdftotext -layout" },
+        result: { pages: 3 },
+      }),
+      runEntity("R-0002", { state: "failed", failure: "boom" }),
+    ]);
+    const h = await buildHandoff(ledger);
+    assert.deepEqual(
+      h.runs.failed.map((r) => r.id),
+      ["R-0002"],
+    );
+    assert.deepEqual(
+      h.runs.recorded.map((r) => [r.id, r.activityKind, r.tool]),
+      [["R-0001", "extraction", "pdftotext -layout"]],
+    );
+    const md = renderHandoffMarkdown(h);
+    assert.match(md, /Recorded runs \(no compute status\)/);
+    assert.match(md, /R-0001.*extraction.*pdftotext -layout/);
+    assert.doesNotMatch(md, /R-0001.*(unknown|failed)/);
+  });
+
+  it("lists every claim, including those with no question, with links, qualifiers and checks", async () => {
+    const rel = (id: string, claimId: string, relation: string, extra = {}) =>
+      entity("evidence-links", "evidence-link", id, {
+        claimId,
+        relation,
+        target: { kind: "source", id: "S-0001" },
+        ...extra,
+      });
+    await commit("tx1", [
+      entity("claims", "claim", "C-0002", { text: "refuted claim", questionIds: [] }),
+      entity("claims", "claim", "C-0001", {
+        text: "orphan claim",
+        scope: "only at 300 K",
+        questionIds: [],
+      }),
+      rel("L-0002", "C-0002", "refutes"),
+      rel("L-0001", "C-0001", "mentions", { qualifier: { value: "limits", by: "tester" } }),
+    ]);
+    await ledger.reindex();
+    const rev = (kind: string, id: string): string =>
+      ledger.indexedEntities().find((e) => e.kind === kind && e.id === id)?.byteHash as string;
+    await commit("tx2", [
+      check(
+        "CHK-1",
+        { kind: "evidence-link", id: "L-0002", revision: rev("evidence-link", "L-0002") },
+        "pass",
+        "semantic-support",
+      ),
+      check(
+        "CHK-2",
+        { kind: "claim", id: "C-0001", revision: sha("old") },
+        "pass",
+        "locator-validity",
+      ),
+    ]);
+    const h = await buildHandoff(ledger);
+    assert.deepEqual(
+      h.claims.map((c) => c.id),
+      ["C-0001", "C-0002"],
+    );
+    const [c1, c2] = h.claims;
+    assert.equal(c1?.text, "orphan claim");
+    assert.equal(c1?.scope, "only at 300 K");
+    assert.deepEqual(c1?.checks, [], "stale check does not apply to the current revision");
+    assert.equal(c1?.note, undefined);
+    assert.equal(c1?.links[0]?.qualifier?.value, "limits");
+    assert.equal(c1?.links[0]?.qualifier?.by, "tester");
+    assert.equal(c2?.note, "no supporting link; refuted by L-0002");
+    assert.deepEqual(
+      c2?.links[0]?.checks.map((k) => [
+        k.dimension,
+        k.outcome,
+        k.performedBy.id,
+        k.performedBy.exposure,
+      ]),
+      [["semantic-support", "pass", "reviewer-1", "blind"]],
+    );
+    const md = renderHandoffMarkdown(h);
+    assert.match(md, /C-0001.*orphan claim/);
+    assert.match(md, /only at 300 K/);
+    assert.match(md, /L-0001.*mentions.*limits.*tester.*source S-0001/);
+    assert.match(md, /no supporting link; refuted by L-0002/);
+    assert.match(md, /semantic-support.*pass.*reviewer-1.*blind/);
+  });
+
+  it("names the dimensions never run on any subject and defines the catalogue", async () => {
+    await seed();
+    const h = await buildHandoff(ledger);
+    assert.deepEqual(h.dimensions.neverRun, [
+      "execution-reproduction",
+      "methodological-assessment",
+    ]);
+    assert.deepEqual(
+      h.dimensions.catalogue.map((d) => d.dimension),
+      [
+        "locator-validity",
+        "semantic-support",
+        "execution-reproduction",
+        "methodological-assessment",
+      ],
+    );
+    assert.ok(h.dimensions.catalogue.every((d) => d.meaning.length > 0));
+    const md = renderHandoffMarkdown(h);
+    assert.match(md, /Never run on any subject: execution-reproduction, methodological-assessment/);
+    assert.match(md, /semantic-support.*supports, refutes or merely mentions/);
+  });
+
   it("makes pending, failed and stale checks visible per dimension", async () => {
     await seed();
     const h = await buildHandoff(ledger);
