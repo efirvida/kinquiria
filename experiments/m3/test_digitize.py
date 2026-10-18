@@ -40,8 +40,8 @@ class DigitizeTests(unittest.TestCase):
     def test_markers_located_and_kinds_separated(self):
         sq = [(300, 400), (500, 300)]; ci = [(420, 450), (620, 250)]
         g = synth(sq, ci)
-        found_sq = dz.detect_markers(g, "square", 19)
-        found_ci = dz.detect_markers(g, "circle", 19)
+        found = dz.detect_all(g, 17, thr=0.5)
+        found_sq, found_ci = found["square"], found["circle"]
         for (x, y), (fx, fy) in zip(sorted(sq), sorted((p[0], p[1]) for p in found_sq)):
             self.assertLess(abs(x - fx) + abs(y - fy), 2.0)
         self.assertEqual(len(found_sq), 2); self.assertEqual(len(found_ci), 2)
@@ -50,7 +50,7 @@ class DigitizeTests(unittest.TestCase):
         g = synth([(300, 400)], [])
         ax = dz.find_axes(g); xt, yt = dz.find_ticks(g, ax)
         cal = dz.calibrate(xt, XS, yt, YS)
-        pts = dz.to_table(dz.detect_markers(g, "square", 19), cal)
+        pts = dz.to_table(dz.detect_markers(g, "square", 17, thr=0.5), cal)
         self.assertEqual(len(pts), 1)
         self.assertGreater(pts[0]["u_x"], 0); self.assertGreater(pts[0]["u_y"], 0)
 
