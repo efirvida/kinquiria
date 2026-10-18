@@ -44,3 +44,6 @@ experiments/m0-r2/private/
 
 # Python bytecode
 __pycache__/
+
+# M3 private raster/SVG caches
+experiments/m3/private/
