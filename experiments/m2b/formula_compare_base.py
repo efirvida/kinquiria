@@ -11,8 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 RAW = ROOT / 'private/unimernet-base-probe/work/raw-latex.txt'
-REF = ROOT / 'reference.json'
-OUT = ROOT / 'results/unimernet-base-comparison.json'
+V2 = '--reference-v2' in sys.argv
+REF = ROOT / ('reference-v2.json' if V2 else 'reference.json')
+OUT = ROOT / ('results/unimernet-base-comparison-v2.json' if V2 else 'results/unimernet-base-comparison.json')
 NAMES = {'\\theta': 'theta', '\\Gamma': 'Gamma', '\\pi': 'pi', '\\epsilon': 'epsilon',
          '\\varepsilon': 'epsilon'}
 SPACING = ('\\displaystyle', '\\;', '\\,', '\\!', '\\qquad', '\\quad')
