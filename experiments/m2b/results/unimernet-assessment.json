@@ -1,0 +1,49 @@
+{
+  "case": "wes-equation2",
+  "probe_record": "experiments/m2b/results/unimernet-probe.json",
+  "method": "Parent agent directly inspected the frozen crop and unmodified generated LaTeX; no model rerun or output repair.",
+  "reviewer": "parent agent; exposed to frozen reference and model output; not independent",
+  "source_crop": "experiments/m2b/private/equation2.png",
+  "source_crop_sha256": "0acfe9100685245d2b6e7f5405018eaf30d654685183fb3ec643e74fadfef28d",
+  "raw_output": "experiments/m2b/private/unimernet-probe/work/raw-latex.txt",
+  "outcomes": {
+    "generation": "completed",
+    "algebra_visual_corroboration": "Main four equalities, fractions, subscripts, exponential and negative squared argument appear present; not an exact AST-comparator pass.",
+    "exact_ast_comparison": "not_run",
+    "normalized_latex": "not_produced",
+    "annotation_fidelity": "fail",
+    "full_formula_fidelity": "fail",
+    "syntax_render": "not_run",
+    "render_visual_comparison": "not_run",
+    "mathematical_validity": "not_run"
+  },
+  "annotation_failures": [
+    {
+      "original": "The word inviscid labels the overbrace directly above v_theta(r).",
+      "generated": "The overbrace superscript is longrightarrow; spaced inviscid is in a separate third array column above the Gamma-fraction side.",
+      "reason": "Introduces an unprinted arrow and detaches the annotation from its original target; forbidden by frozen exact annotation/layout comparison."
+    }
+  ],
+  "other_observations": [
+    "The smearing underbrace and equation label (2) are present in generated output.",
+    "No compatible original TeX source is available; the frozen PDF crop remains the comparison source.",
+    "No reference-derived repair or hidden manual transcription was applied.",
+    "Generation success and main-symbol visual similarity do not establish full transcription fidelity.",
+    "No inference retry is implied by this assessment."
+  ],
+  "independent_execution_audit": {
+    "task": "mvdv4q35-a-l5vf",
+    "role": "Fresh separate agent used as procedural read-only auditor; writer tools available but all writes prohibited and none observed.",
+    "execution_verdict": "No actionable safety/code blocker observed for this bounded execution; not general adversarial sandbox approval.",
+    "fidelity_verdict": "Independently confirmed fail: unprinted overbrace arrow and displaced inviscid annotation.",
+    "checks": "18 artifact hashes, executed-child snapshot, namespace/resource evidence, one-load/one-generation evidence and in-memory forced-safe-loader/repeated-load-refusal probes passed.",
+    "preservation": "Public records/setup manifest hashes and Git status unchanged before/after audit; no model or import reruns.",
+    "out_of_scope": "General checkpoint/sandbox security, exact AST, rendering, mathematical validity."
+  },
+  "python_regression_suite": {
+    "command": "python3 -B -m unittest discover -s experiments/m2b -p 'test_*.py'",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "..................\n----------------------------------------------------------------------\nRan 18 tests in 2.666s\n\nOK\n"
+  }
+}
