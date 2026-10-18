@@ -15,10 +15,11 @@ const run = (id: string, mean: number) =>
   entity("runs", "run", id, { result: { mean, n: 12, label: "fit" }, nested: { a: [1] } });
 const claim = (id: string, text: string) =>
   entity("claims", "claim", id, { text, questionIds: ["Q-0001"] });
-const link = (id: string, claimId: string, relation: string) =>
+const link = (id: string, claimId: string, relation: string, qualifier?: string) =>
   entity("evidence-links", "evidence-link", id, {
     claimId,
     relation,
+    ...(qualifier ? { qualifier: { value: qualifier, by: "tester" } } : {}),
     target: { kind: "source", id: "S-0001" },
     locator: {
       asset: `asset:sha256:${"9".repeat(64)}`,
@@ -142,6 +143,28 @@ describe("claim placeholders", () => {
     const r = await renderManuscript(ledger, "{{claim:C-0003}}");
     assert.match(r.output, /W holds \[context: 1 mentioning link\]/);
     assert.deepEqual(r.claims[0]?.context, ["x"]);
+  });
+
+  it("shows a declared limitation as a limitation, undeclared mentions stay context", async () => {
+    await commit([
+      claim("C-0005", "U holds"),
+      link("L-7", "C-0005", "mentions", "limits"),
+      link("L-8", "C-0005", "mentions"),
+    ]);
+    const r = await renderManuscript(ledger, "{{claim:C-0005}}");
+    assert.match(
+      r.output,
+      /U holds \[limitation: 1 declared by tester\] \[context: 1 mentioning link\]/,
+    );
+    assert.equal(r.claims[0]?.limitations, 1);
+    assert.equal(r.claims[0]?.mentions, 2);
+  });
+
+  it("does not let a qualifier turn a support or refutation into a limitation", async () => {
+    await commit([claim("C-0006", "T holds"), link("L-9", "C-0006", "supports", "limits")]);
+    const r = await renderManuscript(ledger, "{{claim:C-0006}}");
+    assert.ok(!r.output.includes("limitation"));
+    assert.equal(r.claims[0]?.limitations, 0);
   });
 
   it("attributes a claim to its source when asked, and records the citation", async () => {

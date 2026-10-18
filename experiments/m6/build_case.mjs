@@ -27,6 +27,29 @@ const pages = Array.from({ length: 13 }, (_, i) =>
 const layoutPages = Array.from({ length: 13 }, (_, i) =>
   execFileSync("pdftotext", ["-layout", "-f", `${i + 1}`, "-l", `${i + 1}`, pdf, "-"], { encoding: "utf8" }),
 );
+// Second, independent extractor: the local GROBID container (127.0.0.1:8070 only).
+const norm = (t) => t.normalize("NFKC").replace(/(\w)-\s+(\w)/g, "$1$2").toLowerCase().match(/[a-z0-9]+/g) ?? [];
+let grobid = { available: false, stream: [], owner: [] };
+try {
+  const tei = execFileSync("curl", ["-sS", "-m", "120", "--fail", "-F", `input=@${pdf}`, "-F", "segmentSentences=1", "-F", "teiCoordinates=s", "http://127.0.0.1:8070/api/processFulltextDocument"], { encoding: "utf8", maxBuffer: 64e6 });
+  const stream = [], owner = [];
+  for (const m of tei.matchAll(/<s coords="([^"]+)">([\s\S]*?)<\/s>/g)) {
+    const pageNos = [...new Set(m[1].split(";").map((c) => Number(c.split(",")[0])))];
+    const toks = norm(m[2].replace(/<[^>]+>/g, ""));
+    for (const t of toks) { stream.push(t); owner.push(pageNos); }
+  }
+  grobid = { available: stream.length > 0, stream, owner };
+} catch { /* GROBID unreachable: the check degrades to inconclusive, never to pass */ }
+const grobidPages = (quote) => {
+  const q = norm(quote);
+  const { stream, owner } = grobid;
+  for (let i = 0; i + q.length <= stream.length; i++) {
+    if (stream[i] === q[0] && q.every((t, k) => stream[i + k] === t)) {
+      return [...new Set(owner.slice(i, i + q.length).flat())];
+    }
+  }
+  return [];
+};
 const where = (quote) => pages.findIndex((p) => p.includes(quote)) + 1;
 
 // ---- Library (Tier 0) ----
@@ -94,10 +117,14 @@ const checkRecords = [];
 const report = { locators: [] };
 for (const [id, claimId, relation, quote] of links) {
   const page = where(quote);
-  const decision = decideLocatorValidity({ attempted: true, assetAvailable: true, structureResolves: page > 0, quote: page > 0 ? "in-region" : "nowhere" });
-  report.locators.push({ id, page, outcome: decision.outcome });
+  const first = decideLocatorValidity({ attempted: true, assetAvailable: true, structureResolves: page > 0, quote: page > 0 ? "in-region" : "nowhere" });
+  const gp = grobid.available ? grobidPages(quote) : [];
+  const second = decideLocatorValidity({ attempted: true, assetAvailable: grobid.available, structureResolves: page > 0, quote: gp.length === 0 ? "nowhere" : gp.includes(page) ? "in-region" : "elsewhere" });
+  // pass only if both extractors agree; a disagreement or a blind second extractor is inconclusive, a confident misplacement is a fail.
+  const decision = first.outcome === "fail" || second.outcome === "fail" ? (first.outcome === "fail" ? first : second) : first.outcome === "pass" && second.outcome === "pass" ? { outcome: "pass", reason: "pdftotext and GROBID both place the quote on the addressed page", limitations: [] } : { outcome: "inconclusive", reason: `second extractor did not confirm (${second.reason})`, limitations: [] };
+  report.locators.push({ id, page, grobidPages: gp, pdftotext: first.outcome, grobid: second.outcome, outcome: decision.outcome });
   const link = entity("evidence-links", "evidence-link", id, {
-    claimId, relation, target: { kind: "source", id: "S-0001" },
+    claimId, relation, ...(id === "L-0002" ? { qualifier: { value: "limits", by: "agent-m6 (unreviewed)" } } : {}), target: { kind: "source", id: "S-0001" },
     locator: { assetId: pdfHash, selectors: [{ type: "FragmentSelector", conformsTo: "http://tools.ietf.org/rfc/rfc3778", value: `page=${page}` }, { type: "TextQuoteSelector", exact: quote }] },
   });
   linkEntities.push(link);
@@ -117,7 +144,7 @@ const commit = async (list) => {
 };
 await commit([...items, ...linkEntities]);
 await commit(checkRecords.map(({ link, decision }, i) => {
-  const rec = { kind: "check", id: `CHK-${i + 1}`, dimension: "locator-validity", subject: { kind: "evidence-link", id: link.id, revision: sha256Hex(link.bytes) }, inputs: [], procedure: { id: "locator.quote-in-page", version: "1.0.0" }, performedBy: { id: "m6-script", exposure: "mechanical" }, outcome: decision.outcome, reason: decision.reason, limitations: [...decision.limitations, "pdftotext on both sides: extractor blindness shared; says nothing about semantic support"] };
+  const rec = { kind: "check", id: `CHK-${i + 1}`, dimension: "locator-validity", subject: { kind: "evidence-link", id: link.id, revision: sha256Hex(link.bytes) }, inputs: [], procedure: { id: "locator.quote-in-page", version: "1.0.0" }, performedBy: { id: "m6-script", exposure: "mechanical" }, outcome: decision.outcome, reason: decision.reason, limitations: [...decision.limitations, "two extractors (pdftotext, GROBID) agree on the page; both can be blind to the same layout; says nothing about semantic support"] };
   return { path: `checks/CHK-${i + 1}.json`, bytes: `${JSON.stringify(rec, null, 2)}\n`, kind: "check", id: rec.id };
 }));
 
