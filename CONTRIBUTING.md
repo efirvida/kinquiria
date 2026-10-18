@@ -16,7 +16,7 @@ validate never reaches `verified`" is.
 1. **One substantial feature in flight at a time.** The predecessor project
    accumulated nine design documents and zero completed ones. WIP limits are the
    fix, and they are not negotiable for the sake of velocity.
-2. **Work on a branch, deliver through a pull request.** `main` is protected.
+2. **Work on a branch, deliver through a pull request.** `main` is not technically protected (branch protection needs GitHub Pro on a private repository), so this is a rule we keep, not one GitHub enforces.
 3. **A pull request is one reviewable work unit**, with its tests and its docs.
    If it does not fit in one sitting of reading, it is two changes.
 4. **Tests come with the behaviour, not after it.** For this project that means
