@@ -15,7 +15,7 @@ Branch: `feat/m3-calibrated-figure` from `dd22d23`; delivery: decided at T5 (for
 
 ## Tasks
 
-- **T1** | S2,S3,S5 | parent | pending — freeze PDF hash, panel, vector-truth extraction and Table 6 values; commit protocol before any digitizer exists.
+- **T1** | S2,S3,S5 | parent | done — `experiments/m3/vector_truth.py` + `reference.json` frozen (PDF sha256 faeff309…a05; panel Fig.5 left u_x; tick fit residual <0.004 %/7e-5 m; Table 6 consistent with vector truth: beam 1.28→1.30@~100 %, end 2.313≈2.31, shell 2.326≈2.33). Levels declared, see L2.  Original: freeze PDF hash, panel, vector-truth extraction and Table 6 values; commit protocol before any digitizer exists.
 - **T2** | S4,S5,S8 | parent, test-first | pending — calibration + series extraction + uncertainty, unit tests on a synthetic plot with known truth.
 - **T3** | S4,S5 | parent | pending — run on the real crop, compare, record pass/fail honestly.
 - **T4** | S6,S7 | parent | pending — reproduction check and invalid-calibration case.
@@ -24,3 +24,5 @@ Branch: `feat/m3-calibrated-figure` from `dd22d23`; delivery: decided at T5 (for
 ## Log
 
 - **L1** — Owner: "continuamos con la implementacion" → "seguimos con el orden de prioridad que tu decidas q es lo mas coherente". Reconciled: main == origin/main `dd22d23`, M2b closed, formula FAIL recorded. Chose M3. Candidate search: M0 papers are raster-only (no vector truth); `1-s2.0-S0141029625005462` pages 4–11 are vector; Fig. 5/6 + Table 6 give a vector truth and an in-paper cross-check. No cv2/fitz/pdfplumber installed; none authorized.
+
+- **L2** — T1 done. Disclosure: Table 6 'design' load % is not printed; declared design level = 99.773 % (where vector beam truth = 1.28; shell there 1.3156 vs Table 1.32), extreme = last series point 202.558 %. Chosen from vector truth and the table, not from any digitizer output (none exists yet). Series: beam 11 vertices (markers every ~20.26 %), shell 27 vertices. Panel selected by agent from page visual; Fig.5 other panels (u_y,u_z) and Fig.6 out of scope.
