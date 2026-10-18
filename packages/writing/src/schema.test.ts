@@ -157,6 +157,41 @@ describe("document schema", () => {
     ]);
   });
 
+  it("reports a claim whose semantic check failed, even though it counts as checked", async () => {
+    const c = entity("claims", "claim", "C-0003", { text: "Q holds", questionIds: [] });
+    const l = link("L-3", "C-0003", "supports");
+    await commit([c, l]);
+    const rev = (e: ReturnType<typeof entity>) => ({
+      kind: e.kind,
+      id: e.id,
+      revision: sha256Hex(e.bytes),
+    });
+    await commit([
+      {
+        path: "checks/CHK-1.json",
+        kind: "check",
+        id: "CHK-1",
+        bytes: `${JSON.stringify({
+          kind: "check",
+          id: "CHK-1",
+          dimension: "semantic-support",
+          subject: rev(l),
+          inputs: [rev(c)],
+          procedure: { id: "p", version: "1" },
+          performedBy: { id: "judge", exposure: "blind" },
+          outcome: "fail",
+          reason: "passage does not support the claim",
+          limitations: [],
+        })}\n`,
+      },
+    ]);
+    const r = await checkManuscript(ledger, doc("", "{{claim:C-0003}}"), schema);
+    const d = r.findings
+      .filter((f) => f.section === "discussion")
+      .map((f) => `${f.code}:${f.subject}`);
+    assert.deepEqual(d, ["claim_check_failed:C-0003"]);
+  });
+
   it("carries render problems through as findings", async () => {
     const r = await checkManuscript(ledger, doc("{{value:R-9999#x}}", ""), schema);
     assert.ok(r.findings.some((f) => f.section === "results" && f.code === "entity_unknown"));

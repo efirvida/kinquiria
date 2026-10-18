@@ -29,6 +29,7 @@ export interface RenderProblem {
     | "not_scalar"
     | "claim_unknown"
     | "source_unknown"
+    | "attribution_refuted"
     | "artifact_unknown"
     | "artifact_missing"
     | "artifact_drifted";
@@ -49,7 +50,7 @@ export interface ClaimDisclosure {
   readonly limitationQuotes: readonly string[];
   /** Who declared the limitations, so the classification is attributable. */
   readonly limitationDeclaredBy: readonly string[];
-  /** Checks recorded against the claim's current revision only. */
+  /** Checks on the claim's current revision, plus semantic-support checks on its links' current revisions. */
   readonly checks: readonly { readonly dimension: string; readonly outcome: string }[];
   /** False when no check applies to the current revision: absence of a check is not support. */
   readonly checked: boolean;
@@ -114,16 +115,22 @@ export async function renderManuscript(
   const claimText = new Map<string, string>();
 
   // Disclosures are computed once per claim from the admitted links.
-  const links = entities
-    .filter((e) => e.kind === "evidence-link")
-    .map((e) => readJson(ledger.root, e.path) ?? {});
+  const linkEntities = entities.filter((e) => e.kind === "evidence-link");
+  const links = linkEntities.map((e) => readJson(ledger.root, e.path) ?? {});
 
   const disclose = async (id: string): Promise<ClaimDisclosure | undefined> => {
     const e = byId.get(id);
     if (!e || e.kind !== "claim" || drifted.has(e.path)) return undefined;
     const mine = links.filter((l) => l.claimId === id);
     const count = (rel: string) => mine.filter((l) => l.relation === rel).length;
-    const applicable = await ledger.checks({ kind: "claim", id }, e.byteHash);
+    const applicable = [...(await ledger.checks({ kind: "claim", id }, e.byteHash))];
+    // Semantic support is judged on each link; a locator check on a link says nothing about the claim.
+    for (const [i, l] of links.entries()) {
+      const le = linkEntities[i];
+      if (l.claimId !== id || !le) continue;
+      const onLink = await ledger.checks({ kind: "evidence-link", id: le.id }, le.byteHash);
+      applicable.push(...onLink.filter((c) => c.dimension === "semantic-support"));
+    }
     const refutes = count("refutes");
     const mentions = mine.filter((l) => l.relation === "mentions");
     const isLimit = (l: Record<string, unknown>) => {
@@ -200,6 +207,21 @@ export async function renderManuscript(
           placeholder,
           code: "source_unknown",
           detail: `source ${attributed} is not in the library`,
+        });
+        continue;
+      }
+      const refutedBy = links.some(
+        (l) =>
+          l.claimId === id &&
+          l.relation === "refutes" &&
+          (l.target as { kind?: string; id?: string } | undefined)?.kind === "source" &&
+          (l.target as { id?: string }).id === attributed,
+      );
+      if (attributed && refutedBy) {
+        problems.push({
+          placeholder,
+          code: "attribution_refuted",
+          detail: `${attributed} refutes ${id}; it cannot be cited as stating it`,
         });
         continue;
       }

@@ -27,6 +27,46 @@ const link = (id: string, claimId: string, relation: string, qualifier?: string)
     },
   });
 
+const check = (
+  id: string,
+  dimension: string,
+  subject: ReturnType<typeof entity>,
+  input: ReturnType<typeof entity>,
+  outcome: string,
+) => ({
+  path: `checks/${id}.json`,
+  kind: "check",
+  id,
+  bytes: `${JSON.stringify({
+    kind: "check",
+    id,
+    dimension,
+    subject: { kind: subject.kind, id: subject.id, revision: sha256Hex(subject.bytes) },
+    inputs: [{ kind: input.kind, id: input.id, revision: sha256Hex(input.bytes) }],
+    procedure: { id: "p", version: "1" },
+    performedBy: { id: "judge", exposure: "blind" },
+    outcome,
+    reason: "r",
+    limitations: [],
+  })}\n`,
+});
+function librarySource(id: string) {
+  const dir = join(root, "library/sources");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, `${id}.json`),
+    JSON.stringify({
+      recordVersion: "library-record.v1",
+      id,
+      title: "T",
+      externalIds: [],
+      keywordLabels: [],
+      collectionIds: [],
+      provenance: { importId: "I", origin: "t" },
+    }),
+  );
+}
+
 let root: string;
 let ledger: FileLedger;
 let n = 0;
@@ -200,6 +240,32 @@ describe("claim placeholders", () => {
     const r = await renderManuscript(ledger, "{{claim:C-0002}}");
     assert.deepEqual(r.claims[0]?.checks, []);
     assert.equal(r.claims[0]?.checked, false);
+  });
+
+  it("counts a semantic-support check on the claim's link, never a locator check", async () => {
+    const c = claim("C-0005", "W holds");
+    const l = link("L-5", "C-0005", "supports");
+    await commit([c, l]);
+    await commit([check("CHK-1", "locator-validity", l, c, "pass")]);
+    const before = await renderManuscript(ledger, "{{claim:C-0005}}");
+    assert.equal(before.claims[0]?.checked, false);
+    await commit([check("CHK-2", "semantic-support", l, c, "pass")]);
+    const after = await renderManuscript(ledger, "{{claim:C-0005}}");
+    assert.deepEqual(after.claims[0]?.checks, [{ dimension: "semantic-support", outcome: "pass" }]);
+    assert.equal(after.claims[0]?.checked, true);
+  });
+
+  it("refuses to attribute a claim to a source that refutes it", async () => {
+    await commit([claim("C-0006", "P is justified"), link("L-6", "C-0006", "refutes")]);
+    librarySource("S-0001");
+    const t = "{{claim:C-0006@S-0001}}";
+    const r = await renderManuscript(ledger, t, { libraryRoot: root });
+    assert.deepEqual(
+      r.problems.map((p) => p.code),
+      ["attribution_refuted"],
+    );
+    assert.equal(r.output, t);
+    assert.deepEqual(r.citations, []);
   });
 });
 
