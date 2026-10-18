@@ -45,7 +45,7 @@ def main(pdf, out, invalid):
     found = dz.detect_all(g, MARK, thr=THR)
     series = {n: [r for r in dz.to_table(found[k], cal) if in_plot(r)] for n, k in (("beam", "square"), ("shell", "circle"))}
     with open(os.path.join(out, "digitized.csv"), "w", newline="") as f:
-        wr = csv.writer(f); wr.writerow(["series", "load_pct", "u_x_m", "u_load_pct", "u_u_x_m", "match_score"])
+        wr = csv.writer(f, lineterminator="\n"); wr.writerow(["series", "load_pct", "u_x_m", "u_load_pct", "u_u_x_m", "match_score"])
         for n, rows in series.items():
             for r in rows:
                 wr.writerow([n, f"{r['x']:.4f}", f"{r['y']:.5f}", f"{r['u_x']:.4f}", f"{r['u_y']:.5f}", f"{r['match_score']:.3f}"])
