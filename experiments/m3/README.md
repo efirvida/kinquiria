@@ -16,7 +16,7 @@ Spec, predeclared comparators and log: `odd/tasks/m3-calibrated-figure.md`.
 | Max error vs vector truth ≤ 1 % span (0.02 m) | pass (beam 0.0052 m, 10/11 markers; shell 0.0022 m, 16/27 vertices) |
 | Table 6 cross-check (design 99.77 %, extreme = last point) | **fail**: design pass (beam 1.280, shell 1.314, dev −2.57 %); extreme shell 2.308 vs 2.33, because the shell end marker is hidden under the beam square, so the last detected shell marker is at 200 %, not 202.6 % |
 
-Overall verdict: **fail** (2 of 3). Comparators were not relaxed. Reproduction from a clean worktree is bit-exact (CSV sha256 `0bd2cc7a…`). The invalid case reproduces bit-exactly but fails all three comparators (calibration residual 127 px). Cost per run: ~0.6 s wall, ~0.5 s CPU, ~208 MiB RSS.
+Overall verdict: **fail** (2 of 3). Comparators were not relaxed. Reproduction from a clean worktree is bit-exact (CSV sha256 `0bd2cc7a…`). The invalid case reproduces bit-exactly but fails all three comparators (calibration residual 127 px). Cost per run: 0.6–1.7 s wall, 0.5–1.4 s CPU across reruns, ~208 MiB RSS (latest run.json: 1.75 s wall, 1.36 s CPU).
 
 ## Limits
 
