@@ -1,0 +1,1081 @@
+{
+ "source": {
+  "path": "Aerodynamic Performance Simulation of the NREL Phase VI Wind Turbine.pptx",
+  "sha256": "18aa13ba17e4ee154ab5a4ee2b0c2ced4d03535b6b5706ae276f07876d6924dc",
+  "bytes": 16758078
+ },
+ "slides": [
+  {
+   "number": 1,
+   "part": "ppt/slides/slide1.xml",
+   "shapes": [
+    {
+     "locator": "slide1/shape1",
+     "shape_id": "10",
+     "name": "图片 9",
+     "bbox_emu": [
+      0,
+      0,
+      9144000,
+      4965909
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image8.png",
+     "media_sha256": "61b9d785fb10a3e3db9df0c63ec948bcb341a8d1028eb00418e953b8219f90ba"
+    },
+    {
+     "locator": "slide1/shape2",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Aerodynamic Performance Simulation \nof the NREL Phase VI Wind Turbine"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 2,
+   "part": "ppt/slides/slide2.xml",
+   "shapes": [
+    {
+     "locator": "slide2/shape1",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Model Overview"
+     ]
+    },
+    {
+     "locator": "slide2/shape2",
+     "shape_id": "4",
+     "name": "内容占位符 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "The NREL Phase VI wind turbine [1] is a widely recognized benchmark model for validating aerodynamic studies of wind turbines",
+      "This example is based on the Frozen Rotor approach and uses the RANS SST turbulence model to simulate the aerodynamic performance of the NREL Phase VI wind turbine under different wind speeds",
+      "The simulation results show good agreement with experimental data [1] "
+     ]
+    },
+    {
+     "locator": "slide2/shape3",
+     "shape_id": "5",
+     "name": "文本占位符 4",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "body",
+     "paragraphs": [
+      "Vortex structures visualized using the Q-criterion"
+     ]
+    },
+    {
+     "locator": "slide2/shape4",
+     "shape_id": "6",
+     "name": "文本框 5",
+     "bbox_emu": [
+      228600,
+      4324350,
+      3865756,
+      5012552
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "[1]Unsteady Aerodynamics Experiment Phase VI NREL-NASA Ames Wind Tunnel Experiment data were obtained from the Wind Data Hub funded by U.S. Department of Energy, Office of Energy Efficiency and Renewable Energy's Wind Energy Technologies Office  operated and maintained by Pacific Northwest National Laboratory at https://wdh.energy.gov."
+     ]
+    },
+    {
+     "locator": "slide2/shape5",
+     "shape_id": "8",
+     "name": "内容占位符 10",
+     "bbox_emu": [
+      4302568,
+      209550,
+      8727632,
+      4933950
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image9.png",
+     "media_sha256": "ff51c4aa41c868d640085f98a8fdf9058f1f1f490f81118b181a354922c5a965"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 3,
+   "part": "ppt/slides/slide3.xml",
+   "shapes": [
+    {
+     "locator": "slide3/shape1",
+     "shape_id": "9",
+     "name": "内容占位符 8",
+     "bbox_emu": [
+      1137990,
+      0,
+      5364088,
+      2647950
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image10.png",
+     "media_sha256": "6bf1610be9f6c57d1e8a9428fce08dfa945e0e154bd757088633403262227439"
+    },
+    {
+     "locator": "slide3/shape2",
+     "shape_id": "38",
+     "name": "内容占位符 37",
+     "bbox_emu": [
+      5984875,
+      211521,
+      9144000,
+      2436429
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image11.png",
+     "media_sha256": "6b04aa084c207443110c322378d8ccc050c3dd4e5afd0cca40d7e100e08fc51d"
+    },
+    {
+     "locator": "slide3/shape3",
+     "shape_id": "4",
+     "name": "标题 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Model Geometry"
+     ]
+    },
+    {
+     "locator": "slide3/shape4",
+     "shape_id": "5",
+     "name": "内容占位符 4",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "The NREL Phase VI is a two-bladed wind turbine with fixed rotational speed and fixed pitch. Due to symmetry, a single blade can be used for aerodynamic performance calculations",
+      "Impeller diameter: 10.058 m",
+      "Airfoil: S809",
+      "The model includes the hub, blade root, and blade surfaces",
+      "The computational domain consists of a rotating domain and a stationary domain",
+      "The rotating domain is used for the Frozen Rotor",
+      "The stationary domain is used to set the external flow field boundary conditions"
+     ]
+    },
+    {
+     "locator": "slide3/shape5",
+     "shape_id": "8",
+     "name": "文本框 7",
+     "bbox_emu": [
+      1360947,
+      183436,
+      2367954,
+      491213
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Blade root"
+     ]
+    },
+    {
+     "locator": "slide3/shape6",
+     "shape_id": "11",
+     "name": "文本框 10",
+     "bbox_emu": [
+      290849,
+      1173994,
+      812146,
+      1481771
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Hub"
+     ]
+    },
+    {
+     "locator": "slide3/shape7",
+     "shape_id": "14",
+     "name": "文本框 13",
+     "bbox_emu": [
+      3153456,
+      183436,
+      4402516,
+      491213
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Blade surface"
+     ]
+    },
+    {
+     "locator": "slide3/shape8",
+     "shape_id": "18",
+     "name": "文本框 17",
+     "bbox_emu": [
+      6202450,
+      158060,
+      8388424,
+      465837
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Rotating domain"
+     ]
+    },
+    {
+     "locator": "slide3/shape9",
+     "shape_id": "21",
+     "name": "文本框 20",
+     "bbox_emu": [
+      7020272,
+      2127652,
+      8646038,
+      2435429
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Stationary domain"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 4,
+   "part": "ppt/slides/slide4.xml",
+   "shapes": [
+    {
+     "locator": "slide4/shape1",
+     "shape_id": "8",
+     "name": "Content Placeholder 7",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Moving mesh",
+      "Rotating domain",
+      "Turbulent Flow, SST",
+      "Periodic boundary conditions"
+     ]
+    },
+    {
+     "locator": "slide4/shape2",
+     "shape_id": "4",
+     "name": "标题 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Physics"
+     ]
+    },
+    {
+     "locator": "slide4/shape3",
+     "shape_id": "9",
+     "name": "内容占位符 8",
+     "bbox_emu": [
+      3271838,
+      436974,
+      9144000,
+      5143089
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image12.png",
+     "media_sha256": "a83bf9fe242ea12a7a7b2ac3cae901569a6992deec8170d433e4fa4ef64b932c"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 5,
+   "part": "ppt/slides/slide5.xml",
+   "shapes": [
+    {
+     "locator": "slide5/shape1",
+     "shape_id": "6",
+     "name": "内容占位符 5",
+     "bbox_emu": [
+      1019939,
+      742950,
+      3780661,
+      5143500
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image13.png",
+     "media_sha256": "e9d7d51dffe48337b9e4ca15fa6104cafaa2d9ef5edbc437d6e81f7f1a169890"
+    },
+    {
+     "locator": "slide5/shape2",
+     "shape_id": "3",
+     "name": "标题 2",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Physics Settings"
+     ]
+    },
+    {
+     "locator": "slide5/shape3",
+     "shape_id": "4",
+     "name": "内容占位符 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Rotating domain",
+      "Rotational speed: 72 rpm",
+      "Inlet velocity",
+      "Auxiliary sweep u_inlet: range(5,1,10) m/s"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 6,
+   "part": "ppt/slides/slide6.xml",
+   "shapes": [
+    {
+     "locator": "slide6/shape1",
+     "shape_id": "14",
+     "name": "内容占位符 13",
+     "bbox_emu": [
+      346134,
+      0,
+      5521266,
+      2647950
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image14.png",
+     "media_sha256": "3d57cd392b9729dedaa74d110a1cb22486214e63431b7dda70cbfc80b1cdb0ba"
+    },
+    {
+     "locator": "slide6/shape2",
+     "shape_id": "13",
+     "name": "内容占位符 12",
+     "bbox_emu": [
+      5984875,
+      515763,
+      9144000,
+      2132186
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image15.png",
+     "media_sha256": "a22494c30cfb9a00f1bc3266002251046739de8976c14cc1dee4ac684e8bbf46"
+    },
+    {
+     "locator": "slide6/shape3",
+     "shape_id": "4",
+     "name": "标题 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Mesh"
+     ]
+    },
+    {
+     "locator": "slide6/shape4",
+     "shape_id": "5",
+     "name": "内容占位符 4",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Free tetrahedral mesh",
+      "Mesh refinement is applied at the leading and trailing edges of the blade",
+      "Boundary layer meshes are added on all surfaces"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 7,
+   "part": "ppt/slides/slide7.xml",
+   "shapes": [
+    {
+     "locator": "slide7/shape1",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Results: \nDimensionless Wall Resolution"
+     ]
+    },
+    {
+     "locator": "slide7/shape2",
+     "shape_id": "3",
+     "name": "内容占位符 2",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "The dimensionless wall resolution in most regions ranges from 25 to 70, meets the requirements for wall-function-based modeling. The turbulence wall treatment automatically switches to Wall function."
+     ]
+    },
+    {
+     "locator": "slide7/shape3",
+     "shape_id": "11",
+     "name": "内容占位符 10",
+     "bbox_emu": [
+      501650,
+      1656587,
+      4510088,
+      3707576
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image16.png",
+     "media_sha256": "8510feebbaea5fe19504912d4ea450d5a30f45901613480e72d842a3cbb9bf59"
+    }
+   ],
+   "notes": [
+    "7"
+   ]
+  },
+  {
+   "number": 8,
+   "part": "ppt/slides/slide8.xml",
+   "shapes": [
+    {
+     "locator": "slide8/shape1",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Results: Aerodynamic Performance"
+     ]
+    },
+    {
+     "locator": "slide8/shape2",
+     "shape_id": "6",
+     "name": "内容占位符 5",
+     "bbox_emu": null,
+     "kind": "table",
+     "rows": [
+      [
+       {
+        "text": "Wind speed\n[m/s]",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "Torque\n[N·m]",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "Power\n[W]",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "Cp\n[1]",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       }
+      ],
+      [
+       {
+        "text": "5",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "288.0",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "2172",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "0.357",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       }
+      ],
+      [
+       {
+        "text": "6",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "513.9",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "3875",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "0.369",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       }
+      ],
+      [
+       {
+        "text": "7",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "786.3",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "5928",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "0.355",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       }
+      ],
+      [
+       {
+        "text": "8",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "1091.4",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "8229",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "0.330",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       }
+      ],
+      [
+       {
+        "text": "9",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "1395.8",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "10524",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "0.297",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       }
+      ],
+      [
+       {
+        "text": "10",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "1592.6",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "12008",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       },
+       {
+        "text": "0.247",
+        "col_span": 1,
+        "row_span": 1,
+        "merged": false
+       }
+      ]
+     ]
+    },
+    {
+     "locator": "slide8/shape3",
+     "shape_id": "5",
+     "name": "文本占位符 4",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "body",
+     "paragraphs": [
+      "NREL Phase VI CFD aerodynamic performance"
+     ]
+    }
+   ],
+   "notes": [
+    "8"
+   ]
+  },
+  {
+   "number": 9,
+   "part": "ppt/slides/slide9.xml",
+   "shapes": [
+    {
+     "locator": "slide9/shape1",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "CFD vs. Exp"
+     ]
+    },
+    {
+     "locator": "slide9/shape2",
+     "shape_id": "8",
+     "name": "内容占位符 7",
+     "bbox_emu": [
+      4114800,
+      1227733,
+      8915400,
+      3915766
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image18.png",
+     "media_sha256": "ee0fcf028452eb2145e70f1eefc897332d2a2b75c2c378c7fed63f897235f841"
+    },
+    {
+     "locator": "slide9/shape3",
+     "shape_id": "4",
+     "name": "内容占位符 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "As the inflow velocity increases, the sectional attack angle, aerodynamic force and the output power increases accordingly",
+      "In the range of 5 ~ 9 m/s, the simulated power agrees very well with experimental results, with errors within 3%",
+      "When the wind speed increases to 10 m/s, the discrepancy between simulation and experiment increases to 20%"
+     ]
+    },
+    {
+     "locator": "slide9/shape4",
+     "shape_id": "5",
+     "name": "文本占位符 4",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "body",
+     "paragraphs": [
+      "Comparison of simulated and experimental power results"
+     ]
+    }
+   ],
+   "notes": [
+    "9"
+   ]
+  },
+  {
+   "number": 10,
+   "part": "ppt/slides/slide10.xml",
+   "shapes": [
+    {
+     "locator": "slide10/shape1",
+     "shape_id": "2",
+     "name": "图片 1",
+     "bbox_emu": [
+      75431,
+      466003,
+      2955431,
+      2078621
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image19.png",
+     "media_sha256": "84c592b830589f77bca69576b34df0c01ef1956d28f014d9a9f00aa7a0213e5b"
+    },
+    {
+     "locator": "slide10/shape2",
+     "shape_id": "18",
+     "name": "内容占位符 17",
+     "bbox_emu": [
+      2955431,
+      478025,
+      5813959,
+      2078621
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image20.png",
+     "media_sha256": "6bb1f9621e68ca3e91e9ab7822939fc2daa47f149df37c8713ad2a7b38d64ee9"
+    },
+    {
+     "locator": "slide10/shape3",
+     "shape_id": "17",
+     "name": "内容占位符 16",
+     "bbox_emu": [
+      5984875,
+      439520,
+      9144000,
+      2208430
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image21.png",
+     "media_sha256": "d5ecfbe01c5de120c02b1f00aa3e825b4cdc3d0f88b54185e42bf7f14c6178db"
+    },
+    {
+     "locator": "slide10/shape4",
+     "shape_id": "4",
+     "name": "标题 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Results and Discussion"
+     ]
+    },
+    {
+     "locator": "slide10/shape5",
+     "shape_id": "5",
+     "name": "内容占位符 4",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "As wind speed increases, the Reynolds number increases accordingly; within blade’s primary operating region, its value ranges from 6.5E5 to 1E6",
+      "Within this Reynolds number range, the stall angle of attack for S809 is 16°",
+      "At 5~8 m/s, no stall occurs along the entire blade span.",
+      "At 9 m/s, stall occurs in the 25~55% span region. The deviation in angle of attack is small, and its aerodynamic contribution is limited.",
+      "At 10 m/s, stall occurs in the 25~65% span region. The deviation in angle of attack is large, and large separation regions may appear. The RANS solution becomes invalid, leading to discrepancies."
+     ]
+    },
+    {
+     "locator": "slide10/shape6",
+     "shape_id": "7",
+     "name": "文本占位符 4",
+     "bbox_emu": [
+      7452360,
+      2289783,
+      9144000,
+      2594583
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Lift coefficient of S809 airfoil"
+     ]
+    },
+    {
+     "locator": "slide10/shape7",
+     "shape_id": "15",
+     "name": "文本占位符 4",
+     "bbox_emu": [
+      510540,
+      2088146,
+      2947768,
+      2392946
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Distribution  of Reynolds number"
+     ]
+    },
+    {
+     "locator": "slide10/shape8",
+     "shape_id": "16",
+     "name": "文本占位符 4",
+     "bbox_emu": [
+      3520440,
+      2106930,
+      5827768,
+      2411730
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Distribution of attack angle"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 11,
+   "part": "ppt/slides/slide11.xml",
+   "shapes": [
+    {
+     "locator": "slide11/shape1",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Pressure Distribution at 70% Span Section"
+     ]
+    },
+    {
+     "locator": "slide11/shape2",
+     "shape_id": "9",
+     "name": "内容占位符 8",
+     "bbox_emu": [
+      4114800,
+      1214309,
+      8915400,
+      3929190
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image22.png",
+     "media_sha256": "4720dedff9e2c9593dd3af6d94086488305e3dde579f0f3d32e4f371a7ef7cdf"
+    },
+    {
+     "locator": "slide11/shape3",
+     "shape_id": "4",
+     "name": "内容占位符 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "As wind speed increases, the angle of attack of the airfoil increases",
+      "The low-pressure region on the suction side expands, and the minimum pressure decreases",
+      "The high-pressure distribution on the pressure side remains relatively stable and is less affected by wind speed"
+     ]
+    }
+   ],
+   "notes": [
+    "11"
+   ]
+  },
+  {
+   "number": 12,
+   "part": "ppt/slides/slide12.xml",
+   "shapes": [
+    {
+     "locator": "slide12/shape1",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Vortex Identification"
+     ]
+    },
+    {
+     "locator": "slide12/shape2",
+     "shape_id": "16",
+     "name": "内容占位符 15",
+     "bbox_emu": [
+      4114800,
+      1112195,
+      8915400,
+      4031304
+     ],
+     "kind": "picture",
+     "alt": null,
+     "media": "ppt/media/image23.png",
+     "media_sha256": "96918dec75d85aa949f488b2ed3bd2e94d349f818b753d0e6c2047a7056eab25"
+    },
+    {
+     "locator": "slide12/shape3",
+     "shape_id": "4",
+     "name": "内容占位符 3",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Vortical structures generated by rotation can be clearly observed",
+      "Tip vortex",
+      "The pressure difference between the pressure side and suction side at the blade tip drives the flow around the tip, forming a rotating vortex core",
+      "Chordwise vortex",
+      "Develops along the flow direction close to the blade surface",
+      "Chord discontinuity vortex",
+      "At 25% span, a sudden change in chord length leads to vortex shedding",
+      "Hub vortex",
+      "The hub behaves as a bluff body, generating shedding vortices downstream"
+     ]
+    },
+    {
+     "locator": "slide12/shape4",
+     "shape_id": "5",
+     "name": "文本占位符 4",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "body",
+     "paragraphs": [
+      "Vortex development downstream of the rotor"
+     ]
+    },
+    {
+     "locator": "slide12/shape5",
+     "shape_id": "11",
+     "name": "文本框 10",
+     "bbox_emu": [
+      3917950,
+      3403600,
+      4618783,
+      3634432
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Tip vortex"
+     ]
+    },
+    {
+     "locator": "slide12/shape6",
+     "shape_id": "17",
+     "name": "文本框 16",
+     "bbox_emu": [
+      5365750,
+      2806700,
+      6448098,
+      3037532
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Chordwise vortex"
+     ]
+    },
+    {
+     "locator": "slide12/shape7",
+     "shape_id": "21",
+     "name": "文本框 20",
+     "bbox_emu": [
+      6766741,
+      2922116,
+      8299533,
+      3152948
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Chord discontinuity vortex"
+     ]
+    },
+    {
+     "locator": "slide12/shape8",
+     "shape_id": "24",
+     "name": "文本框 23",
+     "bbox_emu": [
+      7752178,
+      1503834,
+      8560800,
+      1734666
+     ],
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "Hub vortex"
+     ]
+    }
+   ],
+   "notes": []
+  },
+  {
+   "number": 13,
+   "part": "ppt/slides/slide13.xml",
+   "shapes": [
+    {
+     "locator": "slide13/shape1",
+     "shape_id": "2",
+     "name": "标题 1",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": "title",
+     "paragraphs": [
+      "Conclusions and Outlook"
+     ]
+    },
+    {
+     "locator": "slide13/shape2",
+     "shape_id": "3",
+     "name": "内容占位符 2",
+     "bbox_emu": null,
+     "kind": "text",
+     "placeholder": null,
+     "paragraphs": [
+      "This example uses the RANS SST turbulence model combined with a rotating domain and the Frozen Rotor method to achieve 3D flow field simulation of a horizontal-axis wind turbine under typical wind speeds (5~9 m/s)",
+      "The simulation results show high engineering accuracy in capturing lift and drag distributions on the blades. Key performance parameters such as torque and power agree well with the published experimental data of NREL Phase VI",
+      "For more accurate analysis, DES/LES interfaces should be used to simulate unsteady flows caused by flow separation, enabling accurate power prediction at high wind speeds",
+      "In modern wind turbines, pitch control is typically used to avoid operating in the stall region"
+     ]
+    }
+   ],
+   "notes": []
+  }
+ ],
+ "limits": [
+  "Text, tables and notes are read from the OOXML parts; pictures are referenced by part name and hash, not OCR'd or digitized.",
+  "Charts embedded as OOXML chart parts, SmartArt, equations (OMML) and animations are not extracted.",
+  "Reading order is XML z-order within a slide, not necessarily visual order.",
+  "Slide masters and layouts are not read, so inherited placeholder text is absent."
+ ]
+}
