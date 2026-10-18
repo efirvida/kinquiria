@@ -53,3 +53,6 @@ experiments/m6/work/
 
 # M4 reuse test exports (contain the M6 copyrighted renders)
 experiments/m4/private/
+
+# M2 real BibTeX case: owner bibliography (kept private until owner says otherwise)
+experiments/m2-bib/private/
