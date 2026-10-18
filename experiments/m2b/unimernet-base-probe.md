@@ -1,4 +1,4 @@
-# UniMERNet base — one probe, 5 of 6 frozen items exact, terminal punctuation fails
+# UniMERNet base — one probe: fails frozen v1, passes corrected v2 (outcome-aware)
 
 **M5 front 1.** Owner authorized one additional specialist backend ("sihaz lo q entiendas", answering a
 proposal capped at 3 GiB download / 6 GiB disk / one CPU inference / no network during inference).
@@ -29,10 +29,16 @@ recorded failure are unchanged (`unimernet-probe.md`).
 
 Overall frozen-criteria status: **fail** (the criteria require every item). Not relaxed.
 
-**Reference observation, not a correction.** The crop shows no comma between *smearing* and *with*, so the
-frozen reference's first terminal comma may be a defect. Per `protocol.md`, a reference correction needs
-a new version/hash with before/after, author and reason, and the old comparison stays failed. None was
-made; this is for the owner to decide.
+## Reference v2 (correction, owner-delegated)
+
+The crop shows no comma between *smearing* and *with*, so v1's first terminal comma has no visual basis.
+Per `protocol.md`, `reference-v2.json` (SHA-256 `3f20da6a…`) records the change with before/after, author
+and reason; `reference.json` (`eb818ff0…`) is untouched and the v1 comparison above **stays recorded as
+fail**. Against v2 (`results/unimernet-base-comparison-v2.json`) all 6 items pass.
+
+**Caveat:** the correction was made *after* an output failed only on this item. Its evidence is the crop,
+not the output, but it is outcome-aware and agent-authored, not independent human review. Treat the v2
+pass as "matches the crop-corrected reference", not as a clean pre-registered pass.
 
 ## Limits
 
