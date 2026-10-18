@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -235,6 +235,104 @@ describe("lineage(claim)", () => {
     assert.ok(node.producedBy?.includes("ev-derive"));
     assert.ok(node.used.some((ref) => ref.id === "S-0001"));
     assert.ok(node.used.some((ref) => ref.id === "R-0001"));
+  });
+});
+
+function pagedLink(
+  id: string,
+  claimId: string,
+  relation: string,
+  extra: Record<string, unknown> = {},
+  selectors: readonly unknown[] = [
+    { type: "FragmentSelector", conformsTo: "http://tools.ietf.org/rfc/rfc3778", value: "page=1" },
+    { type: "TextQuoteSelector", exact: "quoted passage", prefix: "", suffix: "" },
+  ],
+): FixtureEntity {
+  return {
+    path: `evidence-links/${id}.json`,
+    bytes: contentOf("evidence-link", id, {
+      claimId,
+      relation,
+      target: { kind: "source", id: "S-0001" },
+      locator: { assetId: `sha256:${"9".repeat(64)}`, selectors },
+      ...extra,
+    }),
+    ref: { kind: "evidence-link", id },
+  };
+}
+
+describe("lineage(claim) follows evidence links to the locator", () => {
+  it("returns derivation nodes first, then one evidence node per link in id order", async () => {
+    const claim = claimEntity("traced claim");
+    await commitEntities("tx-seed", [claim, sourceEntity()]);
+    // Committed in reverse id order: the result must still be sorted by link id.
+    await commitEntities("tx-links", [
+      pagedLink("E-0002", "C-0001", "mentions", { qualifier: { value: "limits", by: "tester" } }, [
+        {
+          type: "FragmentSelector",
+          conformsTo: "http://tools.ietf.org/rfc/rfc3778",
+          value: "page=11",
+        },
+      ]),
+      pagedLink("E-0001", "C-0001", "supports"),
+    ]);
+    await ledger.reindex();
+
+    const chain = await ledger.lineage("C-0001");
+    assert.deepEqual(
+      chain.map((node) => [node.entity.kind, node.entity.id]),
+      [
+        ["claim", "C-0001"],
+        ["evidence-link", "E-0001"],
+        ["evidence-link", "E-0002"],
+      ],
+    );
+    const [, supports, mentions] = chain;
+    assert.equal(supports?.relation, "supports");
+    assert.deepEqual(supports?.target, { kind: "source", id: "S-0001" });
+    assert.equal(supports?.locator?.assetId, `sha256:${"9".repeat(64)}`);
+    assert.equal(supports?.locator?.page, "1");
+    assert.equal(supports?.locator?.selectors.length, 2);
+    assert.equal(supports?.qualifier, undefined);
+    assert.ok(supports?.producedBy?.includes("ev-tx-links"));
+    assert.deepEqual(supports?.used, []);
+    assert.equal(mentions?.relation, "mentions");
+    assert.equal(mentions?.locator?.page, "11");
+    assert.deepEqual(mentions?.qualifier, { value: "limits", by: "tester" });
+  });
+
+  it("returns only derivation nodes for a claim with no links", async () => {
+    await commitEntities("tx-seed", [claimEntity("lonely claim")]);
+    await ledger.reindex();
+    const chain = await ledger.lineage("C-0001");
+    assert.equal(chain.length, 1);
+    assert.equal(chain[0]?.entity.kind, "claim");
+    assert.equal(chain[0]?.relation, undefined);
+  });
+
+  it("does not include links that belong to another claim", async () => {
+    await commitEntities("tx-seed", [claimEntity("mine"), claimEntity("other", "C-0002")]);
+    await commitEntities("tx-links", [
+      pagedLink("E-0001", "C-0001", "supports"),
+      pagedLink("E-0002", "C-0002", "supports"),
+    ]);
+    await ledger.reindex();
+    const ids = (await ledger.lineage("C-0001"))
+      .filter((node) => node.entity.kind === "evidence-link")
+      .map((node) => node.entity.id);
+    assert.deepEqual(ids, ["E-0001"]);
+  });
+
+  it("does not serve a link whose live bytes drifted from the admitted revision", async () => {
+    const link = pagedLink("E-0001", "C-0001", "supports");
+    await commitEntities("tx-seed", [claimEntity("drifted"), link]);
+    await ledger.reindex();
+    writeFileSync(join(root, link.path), link.bytes.replace("page=1", "page=99"), "utf8");
+    const chain = await ledger.lineage("C-0001");
+    assert.deepEqual(
+      chain.filter((node) => node.entity.kind === "evidence-link"),
+      [],
+    );
   });
 });
 
