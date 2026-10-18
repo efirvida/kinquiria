@@ -40,6 +40,11 @@ never overwritten, never resolved by timestamp.
 `impact`, `checkCoverage` — a denominator of outcomes per dimension, never a
 verdict. There is no global `verified` (ADR-0001).
 
+`lineage(claim)` returns the claim's derivation nodes, then one node per
+admitted evidence link (by id) with its relation, target, locator (including
+the `page`) and qualifier, so the walk ends at the page; a link whose live file
+drifted from its admitted revision is skipped and left to `check()` to report.
+
 ## Identity
 
 Internal IDs (`C-0001`) are the primary key; DOI/ORCID/citekeys are

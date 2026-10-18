@@ -136,11 +136,28 @@ export interface CheckResult {
   readonly conflicts: readonly string[];
 }
 
-/** What `lineage` returns: the full derivation chain behind a claim. */
+/**
+ * What `lineage` returns: the derivation chain behind a claim, then one node
+ * per evidence link. Evidence nodes (`entity.kind === "evidence-link"`) also
+ * carry the link's `relation`, `target`, `locator` and `qualifier`, so the walk
+ * ends at the page.
+ */
 export interface LineageNode {
   readonly entity: EntityRef;
   readonly producedBy?: string;
   readonly used: readonly EntityRef[];
+  /** Evidence nodes only: how the link relates the claim to its target. */
+  readonly relation?: string;
+  /** Evidence nodes only: what the link points at. */
+  readonly target?: EntityRef;
+  /** Evidence nodes only: where in the asset; `page` is the FragmentSelector `page=N` value. */
+  readonly locator?: {
+    readonly assetId?: string;
+    readonly selectors: readonly unknown[];
+    readonly page?: string;
+  };
+  /** Evidence nodes only: the declared qualifier, when the link has one. */
+  readonly qualifier?: { readonly value: string; readonly by: string };
 }
 
 /** What `impact` returns: everything whose checks need reassessment if a source changes or is withdrawn. Not a falsity verdict. */
@@ -175,7 +192,11 @@ export interface Ledger {
   reindex(): Promise<{ readonly entities: number; readonly events: number }>;
   /** Detect drift without resolving it. */
   check(): Promise<CheckResult>;
-  /** Walk the derivation chain behind a claim. */
+  /**
+   * Walk from a claim to its evidence: derivation nodes first, then one node
+   * per admitted evidence link (by link id) with its locator and page. Links
+   * whose live file drifted from the admitted revision are not served.
+   */
   lineage(claimId: string): Promise<readonly LineageNode[]>;
   /** What falls if this source is retracted. */
   impact(sourceId: string): Promise<ImpactResult>;

@@ -77,6 +77,17 @@ import {
   validateTransactionRecord,
 } from "./transactions.js";
 
+/** The page of a FragmentSelector `page=N` value, if any selector carries one. */
+function pageOf(selectors: readonly unknown[]): string | undefined {
+  for (const selector of selectors) {
+    const { type, value } = (selector ?? {}) as { type?: unknown; value?: unknown };
+    if (type !== "FragmentSelector" || typeof value !== "string") continue;
+    const match = /(?:^|&)page=(\d+)/.exec(value);
+    if (match?.[1] !== undefined) return match[1];
+  }
+  return undefined;
+}
+
 /** sha256 of a UTF-8 string, `sha256:`-prefixed. */
 export function sha256Hex(bytes: string): string {
   return `sha256:${createHash("sha256").update(bytes, "utf8").digest("hex")}`;
@@ -1040,6 +1051,56 @@ export class FileLedger {
         entity: { kind: "claim", id: claimId },
         producedBy: `${event.id} (${event.activity.instrument})`,
         used: [...event.used],
+      });
+    }
+    nodes.push(...this.evidenceNodes(claimId));
+    return nodes;
+  }
+
+  /**
+   * One lineage node per admitted evidence link on the claim, by link id.
+   * Like `checks()`, a record that cannot be served as valid is skipped, not
+   * repaired: a link whose live bytes differ from the admitted revision is
+   * drift, and `check()` is where it gets reported.
+   */
+  private evidenceNodes(claimId: string): LineageNode[] {
+    const nodes: LineageNode[] = [];
+    const links = this.indexedEntities()
+      .filter((entity) => entity.kind === "evidence-link")
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    for (const entity of links) {
+      const livePath = this.entityPath(entity.path);
+      if (!existsSync(livePath)) continue;
+      if (sha256Hex(readFileSync(livePath, "utf8")) !== entity.byteHash) continue;
+      const link = this.entityContent(entity.path);
+      if (link === undefined || link.claimId !== claimId) continue;
+      const target = link.target as { kind?: unknown; id?: unknown } | undefined;
+      const locator = link.locator as { assetId?: unknown; selectors?: unknown } | undefined;
+      const selectors = Array.isArray(locator?.selectors) ? (locator.selectors as unknown[]) : [];
+      const qualifier = link.qualifier as { value?: unknown; by?: unknown } | undefined;
+      const ref: EntityRef = { kind: "evidence-link", id: entity.id };
+      const producer = this.indexedEvents().find((event) =>
+        event.generated.some((generated) => generated.kind === ref.kind && generated.id === ref.id),
+      );
+      const page = pageOf(selectors);
+      nodes.push({
+        entity: ref,
+        ...(producer !== undefined
+          ? { producedBy: `${producer.id} (${producer.activity.instrument})` }
+          : {}),
+        used: producer !== undefined ? [...producer.used] : [],
+        ...(typeof link.relation === "string" ? { relation: link.relation } : {}),
+        ...(typeof target?.kind === "string" && typeof target.id === "string"
+          ? { target: { kind: target.kind, id: target.id } as EntityRef }
+          : {}),
+        locator: {
+          ...(typeof locator?.assetId === "string" ? { assetId: locator.assetId } : {}),
+          selectors,
+          ...(page !== undefined ? { page } : {}),
+        },
+        ...(typeof qualifier?.value === "string" && typeof qualifier.by === "string"
+          ? { qualifier: { value: qualifier.value, by: qualifier.by } }
+          : {}),
       });
     }
     return nodes;
