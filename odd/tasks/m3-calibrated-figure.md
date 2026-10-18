@@ -16,13 +16,17 @@ Branch: `feat/m3-calibrated-figure` from `dd22d23`; delivery: decided at T5 (for
 ## Tasks
 
 - **T1** | S2,S3,S5 | parent | done — `experiments/m3/vector_truth.py` + `reference.json` frozen (PDF sha256 faeff309…a05; panel Fig.5 left u_x; tick fit residual <0.004 %/7e-5 m; Table 6 consistent with vector truth: beam 1.28→1.30@~100 %, end 2.313≈2.31, shell 2.326≈2.33). Levels declared, see L2.  Original: freeze PDF hash, panel, vector-truth extraction and Table 6 values; commit protocol before any digitizer exists.
-- **T2** | S4,S5,S8 | parent, test-first | pending — calibration + series extraction + uncertainty, unit tests on a synthetic plot with known truth.
-- **T3** | S4,S5 | parent | pending — run on the real crop, compare, record pass/fail honestly.
-- **T4** | S6,S7 | parent | pending — reproduction check and invalid-calibration case.
-- **T5** | S1–S8 | parent + checks | pending — suites, limits, evidence, delivery shape.
+- **T2** | S4,S5,S8 | parent, test-first | done — `digitize.py` + 4 synthetic-truth unit tests (RED=missing module → GREEN 4/4).
+- **T3** | S4,S5 | parent | done as documented partial FAIL — run on real crop: calibration pass, vs-truth pass, Table 6 cross-check fail (shell extreme).
+- **T4** | S6,S7 | parent | done — clean-worktree rerun CSV sha256 identical (3291e55d…); invalid log10-y case reproduces bit-exactly (d315186a…) and fails all comparators.
+- **T5** | S1–S8 | parent + checks | done — Python m3 4/4 + m2b 18/18; no TS touched. Single PR, ~600 authored lines, not pushed.
 
 ## Log
 
 - **L1** — Owner: "continuamos con la implementacion" → "seguimos con el orden de prioridad que tu decidas q es lo mas coherente". Reconciled: main == origin/main `dd22d23`, M2b closed, formula FAIL recorded. Chose M3. Candidate search: M0 papers are raster-only (no vector truth); `1-s2.0-S0141029625005462` pages 4–11 are vector; Fig. 5/6 + Table 6 give a vector truth and an in-paper cross-check. No cv2/fitz/pdfplumber installed; none authorized.
 
 - **L2** — T1 done. Disclosure: Table 6 'design' load % is not printed; declared design level = 99.773 % (where vector beam truth = 1.28; shell there 1.3156 vs Table 1.32), extreme = last series point 202.558 %. Chosen from vector truth and the table, not from any digitizer output (none exists yet). Series: beam 11 vertices (markers every ~20.26 %), shell 27 vertices. Panel selected by agent from page visual; Fig.5 other panels (u_y,u_z) and Fig.6 out of scope.
+
+- **L3** — Attempt history, disclosed: run1 failed on detection (1 beam/5 shell markers; NCC template + 3-channel image bug) AND the truth comparison matched polyline vertices, which is ill-defined for shell (27 vertices vs ~11 circles). Corrections after run1: ring-contrast detector, kind arbitration, plot/legend window, comparison against the truth polyline instead of vertices, detected≥8. S5 thresholds untouched. run2/official run = result below; no further attempts.
+- **L4** — Result: calibration PASS (≤0.40 px), vs truth PASS (beam 5.2 mm of 20 mm limit, shell 2.2 mm), Table 6 cross-check FAIL (extreme shell 2.308 vs 2.33: end marker occluded by beam square, last detected shell marker at 200 %). Verdict fail 2/3, recorded not relaxed. Cost 0.6 s wall/0.5 s CPU/208 MiB. Reproduction bit-exact; invalid case kept (reproducible-but-invalid). Evidence `experiments/m3/{README.md,results/}`.
+- **L5** — Not done / limits: no human validation of references; uncertainty localization term (1 px) is declared, not measured; analysis is only shell-vs-beam deviation at two levels; no independent verifier run; not pushed (renew authorization for PR/merge).
