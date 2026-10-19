@@ -28,7 +28,6 @@ const parsed = ingest("bibtex", `
 const state = loadLibraryState(root);
 const problems = [
   ...parsed.problems,
-  ...parsed.entries.flatMap((entry) => entry.problems),
   ...state.problems,
 ];
 if (problems.length > 0) throw new Error(problems.join("\n"));
@@ -59,7 +58,8 @@ Load fresh state before each admission. Both admission routes return `accepted`,
 `replay`, per-entry outcomes, created-record `counts` and `problems`. Pending
 entries are visible records, not admission errors; rejected transactions report
 zero created counts. Adapter diagnostics are separate from admission results, so
-inspect them explicitly as above.
+inspect `parsed.entries.flatMap((entry) => entry.problems)` for per-entry diagnostics
+without treating a missing title as a whole-import error.
 
 ## Attempts, references and identity
 
@@ -71,7 +71,9 @@ inspect them explicitly as above.
   citingVersionId, locatorOf? })` resolves references against existing sources;
   it never creates a source. `locatorOf(entry)` may supply a structural locator.
   Unresolved entries stay pending with raw text, reasons and candidates, without
-  creating a mention or edge.
+  creating a mention or edge. Equivalent unresolved inputs reuse a pending ID
+  within the same citing version (not across citing versions or the import
+  route); each attempt still retains its raw input, aliases and resolutions.
 - Resolved mention identity is `(citingVersionId, exact input payload hash,
   position)`, independent of attempt ID or time. A new attempt for the same
   document/input/position reuses the mention and edge while recording the attempt.
@@ -82,6 +84,38 @@ inspect them explicitly as above.
   title candidates and incompatible metadata stay pending; they do not overwrite
   accepted fields or inflate canonical counts. Without an identifier, admission
   requires explicit `policy: { admitWithoutIdentifier: true }` and no candidates.
+- A new source requires a non-empty title. Missing/blank titles stay pending
+  (`metadata-conflict`) even with a new identifier or explicit admission policy.
+  The pending record retains exact raw entry text, hash, position and a diagnostic
+  naming its citekey (or position when no key exists); query it with
+  `catalog.pendingReferences()`. Valid siblings and the pending entry commit in
+  one recoverable transaction. Invalid transaction/record structure still rejects
+  the whole plan with zero created counts. This rule does not change compatible work-level
+  identifier reuse of an existing source. Unresolved extracted references retain
+  their existing `no-identifier-match` diagnostic when they have no title.
+- An ISBN shared only through a chapter/conference contribution's container is
+  not enough to reuse a work, even with equal or missing incoming title. Such a
+  match stays `metadata-conflict` pending; compatible work-level DOI/arXiv and
+  book ISBN reuse remain available. Contribution admissions record only an
+  identity-specific `isbnScope: "container"`; work-kind mapping is separate.
+- New import records retain `entryRecords` (position, exact raw text/hash and
+  declared identifier assertions with origin/status), including reused entries.
+  Existing source/version/evidence/check bindings are not rewritten.
+  `provenance(sourceId)` includes incoming reused assertions and attempt IDs;
+  these assertions are inspectable alternatives, not new resolution authority.
+  `byIdentifier` continues to search accepted source assertions only.
+- Equivalent pending inputs reuse one pending ID across new import IDs and
+  citekeys. Equivalence uses exact declared fields, independent of entry order,
+  or the exact raw hash for legacy records. Attempts/aliases/raw remain in each
+  import. A matching pending title can propose uncertainty but never silently
+  promote it to a new canonical work; differing fields can remain separate
+  pending alternatives. Within one batch, entries with strong new-work evidence
+  are resolved before uncertain siblings, regardless of input order: a no-ID
+  entry and a new DOI entry with the same title yield one canonical work and
+  one pending entry. Outcomes and retained input remain in original input order.
+  Historical pending material still blocks automatic promotion on later imports.
+  Legacy imports without `entryRecords` and pending
+  records without fingerprints remain readable without migration.
 - Name equality never merges authors. Admission reuses authors by normalized
   declared ORCID. The current CSL adapter exposes ORCID only for exactly one
   declared author; a conflicting ORCID at that accepted author position makes a
@@ -91,19 +125,34 @@ inspect them explicitly as above.
   The contract also permits `externally-verified`, but importing provider metadata
   never grants that status. Missing status on legacy records is not validation.
 
-## Bounded BibTeX parsing
+## Bounded BibTeX fidelity
 
-BibTeX adapter v2 decodes six Latin-letter accent forms (diaeresis, acute,
-grave, circumflex, tilde and macron) in title, author, container and publisher
-input. `and` separators respect brace-protected names; only the literal
-unbraced `others` sentinel is omitted. Exact original entry text is retained
-by ingestion; unknown TeX commands remain visible rather than being evaluated.
-Quoted values preserve backslashes, including unsupported commands.
+BibTeX adapter v2 decodes Latin-letter accent forms `\\"u`, `\\"{u}` and
+`{\\"u}` (diaeresis, acute, grave, circumflex, tilde and macron) in titles,
+authors, containers and publishers using Unicode composition. It is not a TeX
+engine: unknown commands and protective text groups remain visible; no arbitrary
+TeX evaluation, rendering, or external validation is performed. Exact original
+entries remain in import `entryRecords`, including unknown commands in quoted
+values. This bounded correction is not a rerun of the original bibliography.
 
-Name normalization v2 exposes explicit BibTeX protected-name parsing through
-`parsePersonName(raw, true)` and `personNameKey(raw, true)`. Default parsing
-remains compatible with RIS, CSL and other callers. These are bounded input
-rules, not arbitrary TeX processing or automatic author identity merging.
+Author `and` separators and name commas respect brace groups. A wholly braced
+corporate name stays one author; `{Anderson, Jr}, John D.` displays as
+`John D. Anderson, Jr`. Only the literal unbraced `others` sentinel is omitted;
+`{others}` remains a declared name. These display corrections do not authorize
+name-based author identity merging. Name normalization rules are version 2.
+Protected parsing and structured author queries apply only to BibTeX adapter v2
+provenance. RIS, CSL, provider and extracted input retain their legacy name
+parsing and display-key queries; legacy records need no additional fields.
+
+For BibTeX, `book`, `booklet` and `proceedings` classify as `book`;
+`inbook`, `incollection`, `inproceedings` and `conference` as `chapter`;
+`article` as `article`; other entry types (including theses) as `other`.
+The existing work-kind vocabulary is unchanged. Non-BibTeX work-kind behavior
+remains unchanged. New versions retain optional `entryType`, `container`,
+`volume`, `pages` and `publisher` strings with their version's import provenance.
+Each present field must be a non-empty string. Legacy versions lacking these
+fields remain valid under `library-record.v1`; no history is rewritten. Reused
+works retain incoming exact raw entries without overwriting accepted versions.
 
 ## Query and correction APIs
 

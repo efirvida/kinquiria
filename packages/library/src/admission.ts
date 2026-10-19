@@ -46,6 +46,7 @@ import {
   type CitationMentionRecord,
   type ImportAlias,
   type ImportCoverage,
+  type ImportEntryRecord,
   type ImportRecord,
   type ImportResolution,
   type KeywordLabelRecord,
@@ -66,6 +67,7 @@ import {
   validatePendingRecord,
   validateSourceRecord,
   validateSourceVersionRecord,
+  type WorkKind,
 } from "./records.js";
 import {
   type ExistingSource,
@@ -256,12 +258,41 @@ function versionKindOf(entryType: string | undefined): VersionKind {
   return VERSION_KIND.publication;
 }
 
+/** Bounded BibTeX classification; other adapters retain their existing work kind. */
+function workKindOf(entry: IngestedEntry, format: ImportRecord["format"]): WorkKind {
+  if (format !== "bibtex") return "article";
+  switch (entry.fields.entryType?.toLowerCase()) {
+    case "article":
+      return "article";
+    case "book":
+    case "booklet":
+    case "proceedings":
+      return "book";
+    case "inbook":
+    case "incollection":
+    case "inproceedings":
+    case "conference":
+      return "chapter";
+    default:
+      return "other";
+  }
+}
+
 /** The import-scoped citekeys this import declared, with the entry hash each came from. */
-function resolutionField(entries: readonly AdmissionEntryOutcome[]): {
+function resolutionField(
+  entries: readonly AdmissionEntryOutcome[],
+  input: AdmitImportInput,
+): {
+  readonly entryRecords?: readonly ImportEntryRecord[];
   readonly resolutions?: readonly ImportResolution[];
 } {
   if (entries.length === 0) return {};
   return {
+    // Keep the original position diagnostics; never construct an invalid
+    // additive retained record that would duplicate the rejection message.
+    ...(input.entries.every((entry) => Number.isInteger(entry.position) && entry.position >= 0)
+      ? { entryRecords: retainedEntries(input) }
+      : {}),
     resolutions: entries.map((entry) => ({
       position: entry.position,
       action: entry.action,
@@ -270,6 +301,38 @@ function resolutionField(entries: readonly AdmissionEntryOutcome[]): {
       ...(entry.pendingId === undefined ? {} : { pendingId: entry.pendingId }),
     })),
   };
+}
+
+function pendingIdentity(entry: IngestedEntry, citingVersionId?: string): string {
+  return sha256Hex(
+    canonicalJson(
+      citingVersionId === undefined ? entry.fields : ["references", citingVersionId, entry.fields],
+    ),
+  );
+}
+
+function equivalentPending(
+  records: readonly PendingRecord[],
+  entry: IngestedEntry,
+  citingVersionId?: string,
+) {
+  const identityKey = pendingIdentity(entry, citingVersionId);
+  return records.find(
+    (record) =>
+      record.identityKey === identityKey ||
+      (citingVersionId === undefined &&
+        record.identityKey === undefined &&
+        record.payloadHash === entry.rawHash),
+  );
+}
+
+function retainedEntries(input: AdmitImportInput) {
+  return input.entries.map((entry) => ({
+    position: entry.position,
+    rawText: entry.raw,
+    rawHash: entry.rawHash,
+    assertions: declaredAssertions(entry, `${input.importId}@${entry.position}`),
+  }));
 }
 
 function aliasField(entries: readonly IngestedEntry[]): {
@@ -363,7 +426,16 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
   const planned: PlannedRecord[] = [];
   const entries: AdmissionEntryOutcome[] = [];
 
-  for (const entry of input.entries) {
+  // Strong new-work evidence precedes uncertain siblings across the whole batch.
+  // Historical pending decisions still block promotion; titles never merge works.
+  const ranked = input.entries
+    .map((entry, index) => ({
+      entry,
+      index,
+      strong: resolveEntry({ entry, existing: input.state.sources }).kind === "admit-new",
+    }))
+    .sort((a, b) => Number(b.strong) - Number(a.strong) || a.index - b.index);
+  for (const { entry } of ranked) {
     const origin = `${input.importId}@${entry.position}`;
     let decision: ResolutionDecision = resolveEntry({
       entry,
@@ -413,11 +485,40 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       }
     }
 
+    // Equal declared fields identify pending input, never a canonical work.
+    // Citekeys, positions and attempts remain on append-only import records.
+    const identityKey = pendingIdentity(entry);
+    const previous = equivalentPending(pending, entry);
+    const entryTitleKey = titleKey(entry.fields.title ?? "");
+    if (previous !== undefined) {
+      entries.push({
+        position: entry.position,
+        action: "pending",
+        pendingId: previous.id,
+        reason: previous.reason,
+      });
+      continue;
+    }
+    if (
+      decision.kind === "admit-new" &&
+      entryTitleKey.length > 0 &&
+      pending.some((record) => record.titleKey === entryTitleKey)
+    ) {
+      decision = {
+        kind: "pending",
+        reason: "no-identifier-match",
+        candidates: [],
+        detail: "title matches pending material; explicit identity resolution required",
+      };
+    }
+
     if (decision.kind === "pending") {
       const pendingId = counters.next("Q");
       const record: PendingRecord = {
         recordVersion: LIBRARY_RECORD_VERSION,
         id: pendingId,
+        identityKey,
+        ...(entryTitleKey.length === 0 ? {} : { titleKey: entryTitleKey }),
         reason: decision.reason,
         rawText: entry.raw,
         payloadHash: entry.rawHash,
@@ -469,7 +570,12 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       recordVersion: LIBRARY_RECORD_VERSION,
       id: sourceId,
       title: (entry.fields.title ?? "") as string,
-      workKind: "article",
+      workKind: workKindOf(entry, input.format),
+      ...(/^(inproceedings|conference|incollection|inbook|chapter)$/i.test(
+        entry.fields.entryType ?? "",
+      )
+        ? { isbnScope: "container" as const }
+        : {}),
       externalIds: declaredAssertions(entry, origin),
       keywordLabels: keywordIds,
       collectionIds: [],
@@ -485,6 +591,11 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       versionKind: versionKindOf(entry.fields.entryType),
       ...(entry.fields.title === undefined ? {} : { title: entry.fields.title }),
       ...(year === undefined ? {} : { issued: String(year) }),
+      ...Object.fromEntries(
+        (["entryType", "container", "volume", "pages", "publisher"] as const)
+          .filter((field) => entry.fields[field] !== undefined)
+          .map((field) => [field, entry.fields[field]]),
+      ),
       relations: [],
       assetIds: [],
       provenance: { importId: input.importId, origin },
@@ -492,7 +603,10 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
 
     const declaredAuthors = entry.fields.authors ?? [];
     declaredAuthors.forEach((declared, index) => {
-      const parsed = parsePersonName(declared);
+      const parsed = parsePersonName(
+        declared,
+        input.format === "bibtex" && input.adapterVersion === "adapter.bibtex.v2",
+      );
       const displayName =
         parsed.given === undefined
           ? (parsed.family ?? declared)
@@ -562,6 +676,10 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     });
     entries.push({ position: entry.position, action: "admitted-new", sourceId, versionId });
   }
+  const ordered = ranked
+    .map(({ index }, offset) => ({ index, outcome: entries[offset] as AdmissionEntryOutcome }))
+    .sort((a, b) => a.index - b.index);
+  entries.splice(0, entries.length, ...ordered.map(({ outcome }) => outcome));
 
   const importRecord: ImportRecord = {
     recordVersion: LIBRARY_RECORD_VERSION,
@@ -572,7 +690,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     payloadHash: input.payloadHash,
     entries: input.entries.length,
     ...aliasField(input.entries),
-    ...resolutionField(entries),
+    ...resolutionField(entries, input),
     ...(input.provider === undefined ? {} : { provider: input.provider }),
     ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
     admittedAt: input.ts,
@@ -800,11 +918,27 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
     });
 
     if (decision.kind !== "reuse") {
+      const previousPending = equivalentPending(pending, entry, input.citingVersionId);
+      if (previousPending !== undefined) {
+        entries.push({
+          position: entry.position,
+          action: "pending",
+          pendingId: previousPending.id,
+          reason: previousPending.reason,
+        });
+        continue;
+      }
       const pendingId = counters.next("Q");
       const record: PendingRecord = {
         recordVersion: LIBRARY_RECORD_VERSION,
         id: pendingId,
-        reason: decision.kind === "pending" ? decision.reason : "no-identifier-match",
+        identityKey: pendingIdentity(entry, input.citingVersionId),
+        // A reference never creates a source, so a missing title is unresolved,
+        // not a failed new-source admission (the import route's title guard).
+        reason:
+          decision.kind === "pending" && entry.fields.title !== undefined
+            ? decision.reason
+            : "no-identifier-match",
         rawText: entry.raw,
         payloadHash: entry.rawHash,
         importId: input.importId,
@@ -887,7 +1021,7 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
     payloadHash: input.payloadHash,
     entries: input.entries.length,
     ...aliasField(input.entries),
-    ...resolutionField(entries),
+    ...resolutionField(entries, input),
     ...(input.provider === undefined ? {} : { provider: input.provider }),
     ...(input.coverage === undefined ? {} : { coverage: input.coverage }),
     admittedAt: input.ts,

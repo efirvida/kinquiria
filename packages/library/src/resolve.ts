@@ -197,14 +197,35 @@ export function resolveEntry(input: {
     const source = existing.find((candidate) => candidate.source.id === sourceId)?.source;
     const entryTitle = emptyTitleKey(entry.fields.title);
     const sourceTitle = emptyTitleKey(source?.title);
-    if (entryTitle.length === 0 || entryTitle === sourceTitle) {
+    const contribution = /^(inproceedings|conference|incollection|inbook|chapter)$/i.test(
+      entry.fields.entryType ?? "",
+    );
+    const containerOnly =
+      evidence.every((item) => item.startsWith("isbn:")) &&
+      (contribution || source?.isbnScope === "container" || source?.workKind === "chapter");
+    if (!containerOnly && (entryTitle.length === 0 || entryTitle === sourceTitle)) {
       return { kind: "reuse", sourceId, evidence };
     }
     return {
       kind: "pending",
       reason: "metadata-conflict",
       candidates: [{ sourceId, score: 100, evidence }],
-      detail: `${evidence[0] ?? "identifier"} matches but the title differs: "${entry.fields.title ?? ""}" vs "${source?.title ?? ""}"`,
+      detail: containerOnly
+        ? "shared container ISBN cannot establish work identity"
+        : `${evidence[0] ?? "identifier"} matches but the title differs: "${entry.fields.title ?? ""}" vs "${source?.title ?? ""}"`,
+    };
+  }
+
+  // A new canonical source requires a title, even when an identifier or an
+  // explicit policy would otherwise admit it. Keep the existing pending path
+  // so the raw entry and its diagnostic commit with valid siblings. Exact
+  // identifier reuse above remains a separate identity decision.
+  if (entry.fields.title === undefined || entry.fields.title.trim().length === 0) {
+    return {
+      kind: "pending",
+      reason: "metadata-conflict",
+      candidates: [],
+      detail: `entry ${entry.key === undefined ? `at position ${entry.position}` : JSON.stringify(entry.key)} has no title; cannot create a canonical source`,
     };
   }
 

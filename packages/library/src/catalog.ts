@@ -294,13 +294,11 @@ export class LibraryCatalog {
   readonly root: string;
   readonly state: CatalogState;
   readonly problems: readonly string[];
-  private readonly authorNames: Map<string, readonly string[]>;
 
   private constructor(root: string, state: CatalogState, problems: readonly string[]) {
     this.root = root;
     this.state = state;
     this.problems = problems;
-    this.authorNames = authorNamesBySource(state);
   }
 
   /** Open the library at `root` and build the projection. */
@@ -356,9 +354,24 @@ export class LibraryCatalog {
   byAuthor(name: string): readonly SourceRecord[] {
     const wanted = personNameKey(name);
     if (wanted === "|") return [];
-    return this.state.sources.filter((source) =>
-      (this.authorNames.get(source.id) ?? []).some((author) => personNameKey(author) === wanted),
-    );
+    return this.state.sources.filter((source) => {
+      const versionIds = new Set(this.versionsOf(source.id).map((version) => version.id));
+      return this.state.authorships.some((authorship) => {
+        if (!versionIds.has(authorship.sourceVersionId)) return false;
+        const author = this.state.authors.find((candidate) => candidate.id === authorship.authorId);
+        if (author === undefined) return false;
+        const origin = this.state.imports.find(
+          (record) => record.id === author.provenance.importId,
+        );
+        const bibtex = origin?.format === "bibtex" && origin.adapterVersion === "adapter.bibtex.v2";
+        if (personNameKey(author.displayName, bibtex) === personNameKey(name, bibtex)) return true;
+        // Structured lookup is authorized only for corrected BibTeX provenance.
+        // Legacy and other formats retain their original display-key behavior.
+        if (!bibtex || author.familyName === undefined) return false;
+        const declared = `{${author.familyName}}${author.givenName === undefined ? "" : `, ${author.givenName}`}`;
+        return personNameKey(declared, true) === personNameKey(name, true);
+      });
+    });
   }
 
   /** Sources declaring this exact label. Synonyms are never expanded implicitly. */
@@ -509,13 +522,25 @@ export class LibraryCatalog {
     for (const authorship of this.state.authorships) {
       if (versionIds.has(authorship.sourceVersionId)) importIds.add(authorship.provenance.importId);
     }
+    const incomingAssertions = this.state.imports.flatMap((record) => {
+      const resolutions = (record.resolutions ?? []).filter((entry) => entry.sourceId === sourceId);
+      if (resolutions.length > 0) importIds.add(record.id);
+      // These assertions preserve origin; they do not become resolution authority.
+      // Initial admission assertions already live on the original source.
+      const reusedPositions = new Set(
+        resolutions.filter((entry) => entry.action === "reused").map((entry) => entry.position),
+      );
+      return (record.entryRecords ?? [])
+        .filter((entry) => reusedPositions.has(entry.position))
+        .flatMap((entry) => entry.assertions ?? []);
+    });
     const edgeIds = this.state.edges
       .filter((edge) => edge.citedSourceId === sourceId || versionIds.has(edge.citingVersionId))
       .map((edge) => edge.id)
       .sort();
     return {
       sourceId,
-      assertions: source.externalIds.map((assertion) => ({
+      assertions: [...source.externalIds, ...incomingAssertions].map((assertion) => ({
         scheme: assertion.scheme,
         value: assertion.value,
         origin: assertion.origin,

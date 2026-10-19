@@ -207,6 +207,8 @@ export interface SourceRecord {
   readonly id: string;
   readonly title: string;
   readonly workKind?: WorkKind;
+  /** Identity scope only: an ISBN on a contribution identifies its container. */
+  readonly isbnScope?: "container";
   readonly externalIds: readonly BibliographicIdAssertion[];
   /** Keyword label record ids. Labels are records, never inline strings. */
   readonly keywordLabels: readonly string[];
@@ -230,6 +232,12 @@ export interface SourceVersionRecord {
   readonly title?: string;
   /** The date this version declares, as declared. Normalized later, never rewritten. */
   readonly issued?: string;
+  /** Additive declared bibliography; provenance identifies the retained raw entry. */
+  readonly entryType?: string;
+  readonly container?: string;
+  readonly volume?: string;
+  readonly pages?: string;
+  readonly publisher?: string;
   readonly relations: readonly VersionRelation[];
   /** Asset record ids holding the exact consulted bytes. */
   readonly assetIds: readonly string[];
@@ -361,6 +369,10 @@ export interface PendingRecord {
   readonly position?: number;
   readonly candidateIds: readonly string[];
   readonly detail?: string;
+  /** Exact declared-field fingerprint, independent of citekey, position and attempt. */
+  readonly identityKey?: string;
+  /** Candidate signal only; never authorizes promotion to canonical state. */
+  readonly titleKey?: string;
 }
 
 /** A citekey exactly as one import declared it. Scoped to that import, never global. */
@@ -385,6 +397,14 @@ export interface ImportResolution {
   readonly pendingId?: string;
 }
 
+/** Retained input assertions, not canonical metadata or resolution authority. */
+export interface ImportEntryRecord {
+  readonly position: number;
+  readonly rawText: string;
+  readonly rawHash: string;
+  readonly assertions: readonly BibliographicIdAssertion[];
+}
+
 /** One import attempt: what was read, by which adapter, over which bytes. */
 export interface ImportRecord {
   readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
@@ -397,6 +417,8 @@ export interface ImportRecord {
   readonly entries: number;
   /** Import-scoped citation keys. The same key in two imports is two aliases. */
   readonly aliases?: readonly ImportAlias[];
+  /** Raw input and assertions retained append-only, including reused entries. */
+  readonly entryRecords?: readonly ImportEntryRecord[];
   /** What each entry resolved to, so a reuse is auditable after the fact. */
   readonly resolutions?: readonly ImportResolution[];
   /** The provider whose recorded response this import read, when it read one. */
@@ -539,6 +561,9 @@ export function validateSourceRecord(value: unknown): readonly ValidationProblem
     if (record.workKind !== undefined && !WORK_KINDS.includes(String(record.workKind))) {
       problems.push({ path: "workKind", message: "unknown work kind" });
     }
+    if (record.isbnScope !== undefined && record.isbnScope !== "container") {
+      problems.push({ path: "isbnScope", message: "unknown ISBN scope" });
+    }
     checkIdAssertions(record.externalIds, "externalIds", problems);
     checkRecordIdArray(record.keywordLabels, "keywordLabels", problems);
     checkRecordIdArray(record.collectionIds, "collectionIds", problems);
@@ -556,6 +581,9 @@ export function validateSourceVersionRecord(value: unknown): readonly Validation
     }
     if (record.title !== undefined) checkNonEmptyString(record.title, "title", problems);
     if (record.issued !== undefined) checkNonEmptyString(record.issued, "issued", problems);
+    for (const field of ["entryType", "container", "volume", "pages", "publisher"]) {
+      if (record[field] !== undefined) checkNonEmptyString(record[field], field, problems);
+    }
     if (!Array.isArray(record.relations)) {
       problems.push({ path: "relations", message: "must be an array" });
     } else {
@@ -782,6 +810,9 @@ export function validatePendingRecord(value: unknown): readonly ValidationProble
     if (record.position !== undefined && !isNonNegativeInteger(record.position)) {
       problems.push({ path: "position", message: "must be a non-negative integer" });
     }
+    for (const field of ["identityKey", "titleKey"] as const) {
+      if (record[field] !== undefined) checkNonEmptyString(record[field], field, problems);
+    }
     checkRecordIdArray(record.candidateIds, "candidateIds", problems);
     if (record.detail !== undefined) checkNonEmptyString(record.detail, "detail", problems);
   });
@@ -819,6 +850,27 @@ export function validateImportRecord(value: unknown): readonly ValidationProblem
           if (typeof alias.rawHash !== "string" || !SHA256_RE.test(alias.rawHash)) {
             problems.push({ path: `${at}.rawHash`, message: "must be a sha256 hash" });
           }
+        });
+      }
+    }
+    if (record.entryRecords !== undefined) {
+      if (!Array.isArray(record.entryRecords)) {
+        problems.push({ path: "entryRecords", message: "must be an array" });
+      } else {
+        record.entryRecords.forEach((entry, index) => {
+          const at = `entryRecords[${index}]`;
+          if (!isPlainObject(entry)) {
+            problems.push({ path: at, message: "must be an object" });
+            return;
+          }
+          if (!isNonNegativeInteger(entry.position)) {
+            problems.push({ path: `${at}.position`, message: "must be a non-negative integer" });
+          }
+          checkNonEmptyString(entry.rawText, `${at}.rawText`, problems);
+          if (typeof entry.rawHash !== "string" || !SHA256_RE.test(entry.rawHash)) {
+            problems.push({ path: `${at}.rawHash`, message: "must be a sha256 hash" });
+          }
+          checkIdAssertions(entry.assertions, `${at}.assertions`, problems);
         });
       }
     }

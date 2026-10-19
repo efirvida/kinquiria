@@ -104,32 +104,43 @@ const LOCATOR = {
 
 describe("case 1: two bibliographies, one work, distinct citekeys", () => {
   it("keeps one source, one authorship set, two import-scoped aliases and the provenance", async () => {
-    const first = await admitText(
-      "I-0001",
-      bibtexEntry({
-        key: "alice24",
-        doi: "10.1000/abc",
-        authors: ["Jeon, H. M.", "Lee, Y."],
-      }),
-    );
+    const firstText = bibtexEntry({
+      key: "alice24",
+      doi: "10.1000/abc",
+      authors: ["Jeon, H. M.", "Lee, Y."],
+    });
+    const first = await admitText("I-0001", firstText);
     assert.equal(first.accepted, true, JSON.stringify(first.problems));
     const before = counts();
 
-    const second = await admitText(
-      "I-0002",
-      bibtexEntry({
-        key: "survey7",
-        doi: "https://doi.org/10.1000/ABC",
-        title: "a hybrid finite-element formulation",
-        authors: ["Jeon, H. M.", "Lee, Y."],
-      }),
-    );
+    const original = LibraryCatalog.open(root).state;
+    const secondText = bibtexEntry({
+      key: "survey7",
+      doi: "https://doi.org/10.1000/ABC",
+      title: "a hybrid finite-element formulation",
+      authors: ["Jeon, H. M.", "Lee, Y."],
+    });
+    const second = await admitText("I-0002", secondText);
 
     assert.equal(second.accepted, true, JSON.stringify(second.problems));
     assert.deepEqual(
       second.entries.map((entry) => entry.action),
       ["reused"],
     );
+    assert.equal(second.replay, false);
+    assert.deepEqual(second.problems, []);
+    assert.deepEqual(second.entries, [{ position: 0, action: "reused", sourceId: "S-0001" }]);
+    assert.deepEqual(second.counts, {
+      imports: 1,
+      sources: 0,
+      versions: 0,
+      authors: 0,
+      authorships: 0,
+      keywords: 0,
+      pending: 0,
+      mentions: 0,
+      edges: 0,
+    });
     const after = counts();
     assert.equal(after.sources, before.sources);
     assert.equal(after.versions, before.versions);
@@ -152,10 +163,48 @@ describe("case 1: two bibliographies, one work, distinct citekeys", () => {
     }
     const reuse = catalog.state.imports.find((record) => record.id === "I-0002")?.resolutions?.[0];
     assert.deepEqual(reuse, { position: 0, action: "reused", sourceId: "S-0001" });
-    assert.deepEqual(catalog.provenance("S-0001")?.importIds, ["I-0001"]);
+    // Reuse preserves both incoming attempts (S4), not only the creator's origin.
+    assert.deepEqual(catalog.provenance("S-0001")?.importIds, ["I-0001", "I-0002"]);
     assert.deepEqual(catalog.provenance("S-0001")?.assertions, [
       { scheme: "doi", value: "10.1000/abc", origin: "I-0001@0" },
+      { scheme: "doi", value: "10.1000/abc", origin: "I-0002@0" },
     ]);
+    for (const [importId, text] of [
+      ["I-0001", firstText],
+      ["I-0002", secondText],
+    ] as const) {
+      const entry = ingestBibtex(text).entries[0];
+      assert.deepEqual(
+        catalog.state.imports.find((record) => record.id === importId)?.entryRecords,
+        [
+          {
+            position: 0,
+            rawText: entry?.raw,
+            rawHash: entry?.rawHash,
+            assertions: [
+              {
+                scheme: "doi",
+                value: "10.1000/abc",
+                origin: `${importId}@0`,
+                validationStatus: "normalized",
+              },
+            ],
+          },
+        ],
+      );
+    }
+    for (const key of [
+      "sources",
+      "versions",
+      "authors",
+      "authorships",
+      "edges",
+      "mentions",
+      "pending",
+      "keywordLabels",
+    ] as const) {
+      assert.deepEqual(catalog.state[key], original[key], key);
+    }
   });
 });
 
