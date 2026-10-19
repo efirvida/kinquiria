@@ -1,0 +1,61 @@
+{
+  "caseId": "m0-live-2",
+  "mapping": [
+    {
+      "itemId": "25469a37-5f75-476b-8158-06bbdbffc6b7",
+      "draftId": "m0-live-2-11"
+    },
+    {
+      "itemId": "ca15cd3d-9ca4-4b0f-b5d1-882242a17cd0",
+      "draftId": "m0-live-2-8"
+    },
+    {
+      "itemId": "02290b2f-a11f-4fae-a1b4-50afe5f36419",
+      "draftId": "m0-live-2-1"
+    },
+    {
+      "itemId": "b4836e32-f7e5-4f1d-a667-6f54d972efca",
+      "draftId": "m0-live-2-3"
+    },
+    {
+      "itemId": "73d1990c-3846-40f0-bea4-4a7e9b526159",
+      "draftId": "m0-live-2-7"
+    },
+    {
+      "itemId": "5c39fa2b-5997-4cdc-a4df-8a9ec9bb5cc5",
+      "draftId": "m0-live-2-6"
+    },
+    {
+      "itemId": "2bb21953-be96-4416-bb0d-db7d1bc54346",
+      "draftId": "m0-live-2-4"
+    },
+    {
+      "itemId": "8fd6b748-dc4d-4e26-a7ce-003e117fe6a6",
+      "draftId": "m0-live-2-5"
+    },
+    {
+      "itemId": "a3b161a3-3115-4af2-9fb7-b9914f6ede7f",
+      "draftId": "m0-live-2-14"
+    },
+    {
+      "itemId": "8bc2d2f7-b373-4761-b0ba-a6cc0c6ec4cd",
+      "draftId": "m0-live-2-10"
+    },
+    {
+      "itemId": "a7ae4aec-c73d-4151-8157-5988a8e34ee2",
+      "draftId": "m0-live-2-12"
+    },
+    {
+      "itemId": "f6df7c95-f609-4fce-869e-05e6dba30629",
+      "draftId": "m0-live-2-9"
+    },
+    {
+      "itemId": "65048822-f5ab-43cb-9d92-aab3ce2bfbc6",
+      "draftId": "m0-live-2-2"
+    },
+    {
+      "itemId": "03f35b37-17c7-4b6a-84e0-ab9581c1315a",
+      "draftId": "m0-live-2-13"
+    }
+  ]
+}

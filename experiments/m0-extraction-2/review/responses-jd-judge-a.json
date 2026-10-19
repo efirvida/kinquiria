@@ -1,0 +1,21 @@
+{
+  "judge": "jd-judge-a",
+  "taskId": "mvei5bdl-8-76r8",
+  "exposure": {"packetOnly": true, "otherEvidenceRead": false, "limitations": "Evaluated only the full page 1 text supplied in the specified packet; no external evidence or other repository files were consulted."},
+  "judgments": [
+    {"id":"25469a37-5f75-476b-8158-06bbdbffc6b7","label":"supported","rationale":"The introduction explicitly links the lower limit of the smearing length scale to grid size through numerical stability requirements."},
+    {"id":"ca15cd3d-9ca4-4b0f-b5d1-882242a17cd0","label":"supported","rationale":"The abstract explicitly states that the dynamic smearing correction makes the actuator line effectively act as a lifting line."},
+    {"id":"02290b2f-a11f-4fae-a1b4-50afe5f36419","label":"supported","rationale":"The publication metadata states 'Published: 28 June 2019.'"},
+    {"id":"b4836e32-f7e5-4f1d-a667-6f54d972efca","label":"supported","rationale":"The abstract states that smearing actuator line forces in the flow domain forms a viscous core in the line's bound and shed vorticity."},
+    {"id":"73d1990c-3846-40f0-bea4-4a7e9b526159","label":"supported","rationale":"The abstract explicitly describes validation with lifting line simulations both with and without a viscous core."},
+    {"id":"5c39fa2b-5997-4cdc-a4df-8a9ec9bb5cc5","label":"supported","rationale":"The abstract states that the rotor simulations cover the entire operational wind speed range, yaw, strong turbulence, and pitch step cases."},
+    {"id":"2bb21953-be96-4416-bb0d-db7d1bc54346","label":"supported","rationale":"The abstract states that combining a near-wake representation of trailed vorticity with a viscous vortex core model recovers the missing induction from the smeared velocity."},
+    {"id":"8fd6b748-dc4d-4e26-a7ce-003e117fe6a6","label":"supported","rationale":"The abstract explicitly reports verification for basic wing test cases and rotor simulations of a multimegawatt turbine."},
+    {"id":"a3b161a3-3115-4af2-9fb7-b9914f6ede7f","label":"supported","rationale":"Section 1.1 states that viscous vortex core models include the limiting effect of viscous shear forces on induced velocities around vortex cores."},
+    {"id":"8bc2d2f7-b373-4761-b0ba-a6cc0c6ec4cd","label":"supported","rationale":"The introduction says blade forces are dispersed in the flow domain, most commonly by Gaussian projection, to avoid numerical instabilities."},
+    {"id":"a7ae4aec-c73d-4151-8157-5988a8e34ee2","label":"supported","rationale":"The introduction attributes to Mikkelsen (2003) a large sensitivity of blade velocities to the smearing length scale that consequently propagates to blade forces."},
+    {"id":"f6df7c95-f609-4fce-869e-05e6dba30629","label":"supported","rationale":"The introduction says the technique captures shed and trailed vorticity without the computational cost associated with resolving the full rotor geometry."},
+    {"id":"65048822-f5ab-43cb-9d92-aab3ce2bfbc6","label":"supported","rationale":"The abstract explicitly states that the actuator line was intended as a lifting line technique for computational fluid dynamics applications."},
+    {"id":"03f35b37-17c7-4b6a-84e0-ab9581c1315a","label":"supported","rationale":"Section 1.1 explicitly attributes this similarity between actuator line induced velocities and viscous vortex core model predictions to Shives and Crawford (2013)."}
+  ]
+}
