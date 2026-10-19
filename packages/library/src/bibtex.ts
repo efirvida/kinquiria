@@ -14,7 +14,6 @@ import {
   hashText,
   type IngestedEntry,
   type IngestResult,
-  splitAuthors,
   splitKeywords,
 } from "./ingest.js";
 
@@ -33,6 +32,10 @@ function readBraced(text: string, from: number): { value: string; next: number }
   let depth = 0;
   for (let index = from; index < text.length; index += 1) {
     const character = text[index];
+    if (character === "\\") {
+      index += 1;
+      continue;
+    }
     if (character === "{") depth += 1;
     if (character === "}") {
       depth -= 1;
@@ -45,14 +48,17 @@ function readBraced(text: string, from: number): { value: string; next: number }
 /** Read a `"..."` value; a backslash escapes the next character. */
 function readQuoted(text: string, from: number): { value: string; next: number } | undefined {
   let value = "";
+  let depth = 0;
   for (let index = from + 1; index < text.length; index += 1) {
     const character = text[index] as string;
     if (character === "\\" && index + 1 < text.length) {
-      value += text[index + 1];
+      value += character + text[index + 1];
       index += 1;
       continue;
     }
-    if (character === '"') return { value, next: index + 1 };
+    if (character === "{") depth += 1;
+    else if (character === "}") depth -= 1;
+    if (character === '"' && depth === 0) return { value, next: index + 1 };
     value += character;
   }
   return undefined;
@@ -192,6 +198,52 @@ function declared(fields: ReadonlyMap<string, string>, name: string): string | u
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+/** Decode only a declared accent alphabet. Unknown commands/groups stay visible. */
+function decodeText(raw: string): string {
+  const accents: Readonly<Record<string, string>> = {
+    '"': "\u0308",
+    "'": "\u0301",
+    "`": "\u0300",
+    "^": "\u0302",
+    "~": "\u0303",
+    "=": "\u0304",
+  };
+  const accent = (_match: string, mark: string, letter: string): string =>
+    (letter + accents[mark]).normalize("NFC");
+  return raw
+    .replace(/\{\\(["'`^~=])([A-Za-z])\}/g, accent)
+    .replace(/\\(["'`^~=])\{([A-Za-z])\}/g, accent)
+    .replace(/\\(["'`^~=])([A-Za-z])/g, accent);
+}
+
+/** BibTeX's `and` separator is active only outside brace-protected names. */
+function bibtexAuthors(raw: string): readonly string[] {
+  const authors: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < raw.length; index += 1) {
+    if (raw[index] === "\\") {
+      index += 1;
+      continue;
+    }
+    if (raw[index] === "{") depth += 1;
+    else if (raw[index] === "}") depth -= 1;
+    if (depth !== 0) continue;
+    const separator = /^\s+and\s+/i.exec(raw.slice(index));
+    if (separator === null) continue;
+    authors.push(raw.slice(start, index).trim());
+    index += separator[0].length - 1;
+    start = index + 1;
+  }
+  authors.push(raw.slice(start).trim());
+  return authors.filter((name) => name.length > 0 && name !== "others").map(decodeText);
+}
+
+function textField(fields: ReadonlyMap<string, string>, name: string): string | undefined {
+  const value = declared(fields, name);
+  return value === undefined ? undefined : decodeText(value);
+}
+
 function mapFields(
   type: string,
   fields: ReadonlyMap<string, string>,
@@ -201,10 +253,10 @@ function mapFields(
   const eprint = declared(fields, "eprint");
   const isArxiv = declared(fields, "archiveprefix")?.toLowerCase() === "arxiv";
   return compactFields({
-    title: declared(fields, "title"),
-    authors: author === undefined ? undefined : splitAuthors(author, /\s+and\s+/i),
+    title: textField(fields, "title"),
+    authors: author === undefined ? undefined : bibtexAuthors(author),
     year: declared(fields, "year"),
-    container: declared(fields, "journal") ?? declared(fields, "booktitle"),
+    container: textField(fields, "journal") ?? textField(fields, "booktitle"),
     doi: declared(fields, "doi"),
     arxiv: declared(fields, "arxiv") ?? (isArxiv ? eprint : undefined),
     isbn: declared(fields, "isbn"),
@@ -213,7 +265,7 @@ function mapFields(
     abstract: declared(fields, "abstract"),
     volume: declared(fields, "volume"),
     pages: declared(fields, "pages"),
-    publisher: declared(fields, "publisher"),
+    publisher: textField(fields, "publisher"),
     entryType: type,
   });
 }

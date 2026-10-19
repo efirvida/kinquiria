@@ -91,6 +91,20 @@ inspect them explicitly as above.
   The contract also permits `externally-verified`, but importing provider metadata
   never grants that status. Missing status on legacy records is not validation.
 
+## Bounded BibTeX parsing
+
+BibTeX adapter v2 decodes six Latin-letter accent forms (diaeresis, acute,
+grave, circumflex, tilde and macron) in title, author, container and publisher
+input. `and` separators respect brace-protected names; only the literal
+unbraced `others` sentinel is omitted. Exact original entry text is retained
+by ingestion; unknown TeX commands remain visible rather than being evaluated.
+Quoted values preserve backslashes, including unsupported commands.
+
+Name normalization v2 exposes explicit BibTeX protected-name parsing through
+`parsePersonName(raw, true)` and `personNameKey(raw, true)`. Default parsing
+remains compatible with RIS, CSL and other callers. These are bounded input
+rules, not arbitrary TeX processing or automatic author identity merging.
+
 ## Query and correction APIs
 
 | Need | Exported API / behavior |

@@ -11,7 +11,7 @@
 import type { BibliographicIdScheme } from "./records.js";
 
 /** The version of the complete rule set. A rule change means a new version. */
-export const NORMALIZATION_VERSION = "biblio-normalize.v1";
+export const NORMALIZATION_VERSION = "biblio-normalize.v2";
 
 /** A normalized value with the raw input and the rule that produced it. */
 export interface NormalizedValue {
@@ -174,14 +174,53 @@ export interface PersonName {
   readonly given?: string;
 }
 
-/** Split `Family, Given` or `Given Family`. No source-format guess beyond these two. */
-export function parsePersonName(raw: string): PersonName {
+/** Remove one enclosing name group only when it encloses the entire component. */
+function ungroupName(value: string): string {
+  if (!value.startsWith("{") || !value.endsWith("}")) return value;
+  let depth = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    if (value[index] === "\\") {
+      index += 1;
+      continue;
+    }
+    if (value[index] === "{") depth += 1;
+    if (value[index] === "}") depth -= 1;
+    if (depth === 0 && index < value.length - 1) return value;
+  }
+  return depth === 0 ? value.slice(1, -1).trim() : value;
+}
+
+/** Protected name groups are BibTeX syntax, not a rule for other adapters. */
+export function parsePersonName(raw: string, bibtex = false): PersonName {
   const value = normalizeTitle(raw);
   if (value.length === 0) return {};
-  const comma = value.indexOf(",");
+  if (!bibtex) {
+    const comma = value.indexOf(",");
+    if (comma >= 0) {
+      const family = value.slice(0, comma).trim();
+      const given = value.slice(comma + 1).trim();
+      return given.length > 0 ? { family, given } : { family };
+    }
+  }
+  const grouped = bibtex ? ungroupName(value) : value;
+  if (grouped !== value) return { family: grouped };
+  let comma = -1;
+  let depth = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    if (value[index] === "\\") {
+      index += 1;
+      continue;
+    }
+    if (value[index] === "{") depth += 1;
+    else if (value[index] === "}") depth -= 1;
+    else if (bibtex && value[index] === "," && depth === 0) {
+      comma = index;
+      break;
+    }
+  }
   if (comma >= 0) {
-    const family = value.slice(0, comma).trim();
-    const given = value.slice(comma + 1).trim();
+    const family = ungroupName(value.slice(0, comma).trim());
+    const given = ungroupName(value.slice(comma + 1).trim());
     return given.length > 0 ? { family, given } : { family };
   }
   const tokens = value.split(" ").filter((token) => token.length > 0);
@@ -211,8 +250,8 @@ function initialsOf(given: string): string {
  * A comparison key for a person: folded family name plus initials. It cannot
  * distinguish homonyms, so equal keys only propose a candidate.
  */
-export function personNameKey(raw: string): string {
-  const parsed = parsePersonName(raw);
+export function personNameKey(raw: string, bibtex = false): string {
+  const parsed = parsePersonName(raw, bibtex);
   const family = foldText(parsed.family ?? "");
   const initials = parsed.given === undefined ? "" : initialsOf(parsed.given);
   return `${family}|${initials}`;

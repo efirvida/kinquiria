@@ -13,7 +13,7 @@ import type { ImportFormat } from "./records.js";
 
 /** The version of each adapter's parsing rules. A change means a new value. */
 export const ADAPTER_VERSION = {
-  bibtex: "adapter.bibtex.v1",
+  bibtex: "adapter.bibtex.v2",
   ris: "adapter.ris.v1",
   cslJson: "adapter.csl-json.v1",
   providerJson: "adapter.provider-json.v1",

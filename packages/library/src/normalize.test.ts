@@ -23,7 +23,7 @@ import { BIBLIOGRAPHIC_ID_SCHEME } from "./records.js";
 
 describe("normalization contract", () => {
   it("names the version of the rules", () => {
-    assert.equal(NORMALIZATION_VERSION, "biblio-normalize.v1");
+    assert.equal(NORMALIZATION_VERSION, "biblio-normalize.v2");
   });
 
   it("keeps the raw value and names the rule that produced the normalized one", () => {
@@ -173,6 +173,21 @@ describe("titles", () => {
 });
 
 describe("person names", () => {
+  it("honors grouped family names and literal corporate names", () => {
+    assert.deepEqual(parsePersonName("{Anderson, Jr}, John D.", true), {
+      family: "Anderson, Jr",
+      given: "John D.",
+    });
+    assert.deepEqual(parsePersonName("{Research and Development, Inc.}", true), {
+      family: "Research and Development, Inc.",
+    });
+    assert.equal(personNameKey("{Anderson, Jr}, John D.", true), "anderson, jr|jd");
+    assert.equal(
+      personNameKey("{Research and Development, Inc.}", true),
+      "research and development, inc.|",
+    );
+  });
+
   it("splits family and given names from a comma form or a trailing family name", () => {
     assert.deepEqual(parsePersonName("Jeon, H. M."), { family: "Jeon", given: "H. M." });
     assert.deepEqual(parsePersonName("H. M. Jeon"), { family: "Jeon", given: "H. M." });
