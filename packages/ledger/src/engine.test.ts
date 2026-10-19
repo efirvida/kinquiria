@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import type { EntityRef } from "@gentle-science/core";
@@ -362,6 +370,75 @@ it("check preserves valid ledger and recovery while excluding intentional drafts
     "claims/C-unrecorded.json",
     "claims/draft/foreign.json",
   ]);
+});
+
+describe("event-only reconciliation", () => {
+  it("recognizes healthy append records and legacy unprepared events", async () => {
+    const payload = eventFor("healthy");
+    assert.equal((await ledger.append(payload)).accepted, true);
+    const legacy = { ...payload, id: "legacy" };
+    writeFileSync(
+      join(root, "ledger/events.jsonl"),
+      `${ledger.eventLines().join("\n")}\n${JSON.stringify(legacy)}\n`,
+    );
+    assert.deepEqual(await ledger.reindex(), { entities: 0, events: 2, problems: [] });
+    assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+    assert.deepEqual(await ledger.append(legacy), {
+      accepted: true,
+      problems: [],
+      transactionId: "event:legacy",
+    });
+    assert.equal(ledger.eventLines().length, 2);
+  });
+
+  for (const window of ["before-event", "before-commit"] as const) {
+    it(`reconciles identical append retry ${window} and rejects conflicting retry unchanged`, async () => {
+      const payload = eventFor(window);
+      const original = fs.openSync;
+      fs.openSync = ((path, ...args) => {
+        const target = String(path);
+        if (
+          target.endsWith(
+            window === "before-event" ? "ledger/events.jsonl" : "event:ev-0001.commit.json",
+          )
+        ) {
+          throw new Error(`injected ${window}`);
+        }
+        return original(path, ...args);
+      }) as typeof fs.openSync;
+      syncBuiltinESMExports();
+      try {
+        await assert.rejects(ledger.append(payload), new RegExp(`injected ${window}`));
+      } finally {
+        fs.openSync = original;
+        syncBuiltinESMExports();
+      }
+      const prepare = join(root, "ledger/journal/event:ev-0001.prepare.json");
+      const before = {
+        lines: ledger.eventLines(),
+        watermark: ledger.watermark(),
+        prepare: readFileSync(prepare, "utf8"),
+      };
+      // Before the event exists, the legacy intent carries only its ID: there
+      // is no retained payload with which to prove a conflicting retry.
+      if (window === "before-commit") {
+        assert.equal((await ledger.append({ ...payload, note: "different" })).accepted, false);
+        assert.deepEqual(ledger.eventLines(), before.lines);
+        assert.deepEqual(ledger.watermark(), before.watermark);
+        assert.equal(readFileSync(prepare, "utf8"), before.prepare);
+        assert.equal(existsSync(join(root, "ledger/journal/event:ev-0001.commit.json")), false);
+        assert.equal((await ledger.reindex()).events, 0);
+      }
+      assert.equal((await ledger.append(payload)).accepted, true);
+      assert.equal(ledger.eventLines().length, 1);
+      assert.equal((await ledger.recoverInterrupted("event:ev-0001")).action, "already-committed");
+      assert.deepEqual(await ledger.reindex(), { entities: 0, events: 1, problems: [] });
+      assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+      const watermark = ledger.watermark();
+      assert.equal((await ledger.append(payload)).accepted, true);
+      assert.deepEqual(ledger.watermark(), watermark);
+    });
+  }
 });
 
 describe("sha256Hex helper", () => {

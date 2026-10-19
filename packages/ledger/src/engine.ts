@@ -43,7 +43,6 @@ import {
   readFileSync,
   renameSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
@@ -135,6 +134,17 @@ export interface IndexedEntity {
   readonly canonicalHash: string;
   readonly byteHash: string;
   readonly lastTransactionId: string;
+}
+
+interface PrepareEntry {
+  readonly txId: string;
+  readonly record: PreparedRecord;
+}
+
+interface EventPrepare {
+  readonly transactionId: string;
+  readonly phase: "prepare";
+  readonly eventId: string;
 }
 
 interface IndexState {
@@ -272,17 +282,23 @@ export class FileLedger {
     }
     const parsed = event as LedgerEvent;
     const canonical = canonicalJson(parsed);
-    const existing = this.findEventLine(parsed.id);
-    if (existing !== undefined) {
-      if (existing === canonical) {
-        return { accepted: true, problems: [], transactionId: `event:${parsed.id}` };
-      }
+    const txId = `event:${parsed.id}`;
+    const existing = this.eventVariants(parsed.id);
+    if (existing.some((line) => line !== canonical)) {
       return {
         accepted: false,
         problems: [`$.id: event ${parsed.id} already exists with different payload`],
       };
     }
-    const txId = `event:${parsed.id}`;
+    if (existing.length > 0) {
+      // Legacy log-only events need no invented prepare. If append did leave
+      // an intent, however, success must finish that same operation.
+      const prepared = this.readJsonIfExists(this.journalPath(txId, "prepare"));
+      if (this.isEventPrepare(prepared, txId) && !existsSync(this.journalPath(txId, "commit"))) {
+        this.commitEventOnly(prepared);
+      }
+      return { accepted: true, problems: [], transactionId: txId };
+    }
     // Event-only transactions have no entity files to stage; the event line IS
     // the staged artifact. Prepare makes the intent durable, then append, then
     // commit — the same phases, proportionally.
@@ -291,11 +307,36 @@ export class FileLedger {
       `${JSON.stringify({ transactionId: txId, phase: "prepare", eventId: parsed.id })}\n`,
     );
     this.appendEventLine(canonical);
-    this.writeDurable(
-      this.journalPath(txId, "commit"),
-      `${JSON.stringify({ transactionId: txId, phase: "commit", eventId: parsed.id })}\n`,
-    );
+    this.commitEventOnly({ transactionId: txId, phase: "prepare", eventId: parsed.id });
     return { accepted: true, problems: [], transactionId: txId };
+  }
+
+  private eventVariants(id: string): readonly string[] {
+    return this.eventLines().flatMap((line) => {
+      try {
+        const event = JSON.parse(line) as LedgerEvent;
+        return event.id === id ? [canonicalJson(event)] : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  private isEventPrepare(value: unknown, txId: string): value is EventPrepare {
+    const record = value as Partial<EventPrepare> | undefined;
+    return (
+      record?.phase === "prepare" &&
+      record.transactionId === txId &&
+      typeof record.eventId === "string" &&
+      txId === `event:${record.eventId}`
+    );
+  }
+
+  private commitEventOnly(prepared: EventPrepare): void {
+    this.writeDurable(
+      this.journalPath(prepared.transactionId, "commit"),
+      `${JSON.stringify({ transactionId: prepared.transactionId, phase: "commit", eventId: prepared.eventId })}\n`,
+    );
   }
 
   private appendEventLine(line: string): void {
@@ -408,6 +449,7 @@ export class FileLedger {
     transaction: TransactionRecord,
     event: unknown,
     contents: Readonly<Record<string, string>>,
+    phase: "fresh" | "retained" | "history" = "fresh",
   ): readonly string[] {
     const problems: string[] = [];
     if (transaction.canonicalization !== CANONICALIZATION_VERSION) {
@@ -436,15 +478,21 @@ export class FileLedger {
     for (const change of transaction.changes) {
       const livePath = this.entityPath(change.path);
       const liveExists = existsSync(livePath);
-      if (change.operation === "create" && liveExists) {
+      const alreadyPublished =
+        phase === "history" ||
+        (phase === "retained" &&
+          (change.operation === "delete"
+            ? !liveExists
+            : liveExists && sha256Hex(readFileSync(livePath, "utf8")) === change.newByteHash));
+      if (!alreadyPublished && change.operation === "create" && liveExists) {
         problems.push(`$.changes: create target already exists: ${change.path}`);
         continue;
       }
-      if (change.operation !== "create" && !liveExists) {
+      if (!alreadyPublished && change.operation !== "create" && !liveExists) {
         problems.push(`$.changes: target of ${change.operation} does not exist: ${change.path}`);
         continue;
       }
-      if (change.baseByteHash !== undefined) {
+      if (!alreadyPublished && change.baseByteHash !== undefined) {
         const liveHash = sha256Hex(readFileSync(livePath, "utf8"));
         if (liveHash !== change.baseByteHash) {
           problems.push(
@@ -454,15 +502,21 @@ export class FileLedger {
       }
       if (change.operation !== "delete") {
         const bytes = contents[change.path];
-        if (bytes !== undefined) {
+        if (bytes === undefined) {
+          problems.push(`$.changes: no staged content provided for ${change.path}`);
+        } else {
           if (sha256Hex(bytes) !== change.newByteHash) {
             problems.push(`$.changes: staged bytes of ${change.path} do not match newByteHash`);
           } else {
-            const contentHash = revisionHash(JSON.parse(bytes) as Record<string, unknown>);
-            if (contentHash !== change.newCanonicalHash) {
-              problems.push(
-                `$.changes: staged content of ${change.path} does not match newCanonicalHash`,
-              );
+            try {
+              const contentHash = revisionHash(JSON.parse(bytes) as Record<string, unknown>);
+              if (contentHash !== change.newCanonicalHash) {
+                problems.push(
+                  `$.changes: staged content of ${change.path} does not match newCanonicalHash`,
+                );
+              }
+            } catch {
+              problems.push(`$.changes: staged content of ${change.path} is not parseable JSON`);
             }
           }
         }
@@ -559,6 +613,17 @@ export class FileLedger {
    */
   private finishPrepared(txId: string, prepared: PreparedRecord): AdmissionResult {
     const transaction = prepared.transaction;
+    const validation = this.validateInput(transaction, prepared.event, prepared.staged, "retained");
+    if (validation.length > 0) return { accepted: false, problems: validation };
+    if (
+      transaction.eventId !== undefined &&
+      this.eventVariants(transaction.eventId).some((line) => line !== canonicalJson(prepared.event))
+    ) {
+      return {
+        accepted: false,
+        problems: [`event ${transaction.eventId} already exists with a different payload`],
+      };
+    }
     // Staged bytes must still match the manifest, when the staging file exists.
     for (const change of transaction.changes) {
       if (change.operation === "delete") continue;
@@ -635,6 +700,24 @@ export class FileLedger {
     const prepared = this.readJsonIfExists(this.journalPath(txId, "prepare")) as
       | PreparedRecord
       | undefined;
+    if (this.isEventPrepare(prepared, txId)) {
+      const variants = this.eventVariants(prepared.eventId);
+      if (
+        variants.length > 0 &&
+        new Set(variants).size === 1 &&
+        validateEvent(JSON.parse(variants[0] as string)).length === 0
+      ) {
+        this.commitEventOnly(prepared);
+        return { transactionId: txId, action: "completed", problems: [] };
+      }
+      return {
+        transactionId: txId,
+        action: "not-admitted",
+        problems: [
+          "event-only prepare has no unique valid completion payload; retry or reconcile explicitly",
+        ],
+      };
+    }
     if (prepared === undefined || prepared.staged === undefined) {
       return {
         transactionId: txId,
@@ -737,6 +820,237 @@ export class FileLedger {
   }
 
   /**
+   * One read-only reconciliation for check and rebuild. Hash dependencies order
+   * revisions; event position breaks ties only between independent operations.
+   * Neither filesystem metadata nor wall-clock timestamps select a branch.
+   */
+  private reconciledHistory(): {
+    all: PrepareEntry[];
+    accepted: PrepareEntry[];
+    events: LedgerEvent[];
+    drift: DriftReport[];
+    conflicts: string[];
+  } {
+    const drift: DriftReport[] = [];
+    const conflicts: string[] = [];
+    const all: PrepareEntry[] = [];
+    const byId = new Map<string, LedgerEvent[]>();
+    for (const [i, line] of this.eventLines().entries()) {
+      try {
+        const event = JSON.parse(line) as LedgerEvent;
+        if (validateEvent(event).length > 0) {
+          conflicts.push(`structurally invalid event at line ${i + 1}`);
+          continue;
+        }
+        const variants = byId.get(event.id) ?? [];
+        variants.push(event);
+        byId.set(event.id, variants);
+      } catch {
+        // check() supplies the path-qualified truncated-line diagnosis.
+      }
+    }
+    const blockedEvents = new Set<string>();
+    for (const [id, variants] of byId) {
+      if (new Set(variants.map(canonicalJson)).size > 1) blockedEvents.add(id);
+    }
+    const blocked = new Set<string>();
+    const eventOwners = new Map<string, string[]>();
+    const eventOnly = new Set<string>();
+    for (const name of readdirSync(join(this.root, "ledger/journal")).sort()) {
+      if (!name.endsWith(".prepare.json")) continue;
+      const txId = name.replace(/\.prepare\.json$/, "");
+      const value = this.readJsonIfExists(join(this.root, "ledger/journal", name));
+      const eventPrepare = this.isEventPrepare(value, txId);
+      const record = value as PreparedRecord | undefined;
+      if (
+        !eventPrepare &&
+        (record === undefined ||
+          validateTransactionRecord(record.transaction).length > 0 ||
+          record.staged === undefined)
+      ) {
+        drift.push({
+          kind: "truncated-journal-line",
+          path: `ledger/journal/${name}`,
+          detail: "unreadable prepare record",
+        });
+        continue;
+      }
+      const eventId = eventPrepare
+        ? value.eventId
+        : ((record as PreparedRecord).transaction.eventId ??
+          (record?.event as LedgerEvent | undefined)?.id);
+      if (eventId !== undefined) {
+        const owners = eventOwners.get(eventId) ?? [];
+        owners.push(txId);
+        eventOwners.set(eventId, owners);
+      }
+      if (eventPrepare) eventOnly.add(txId);
+      else all.push({ txId, record: record as PreparedRecord });
+      const commit = this.readJsonIfExists(this.journalPath(txId, "commit")) as
+        | { transactionId?: string; phase?: string; eventId?: string }
+        | undefined;
+      if (commit === undefined) {
+        blocked.add(txId);
+        drift.push({
+          kind: "unadmitted-staging",
+          path: `ledger/staging/${txId}`,
+          detail: "prepared transaction without a durable commit; run recoverInterrupted",
+        });
+        continue;
+      }
+      const variants = eventId === undefined ? [] : (byId.get(eventId) ?? []);
+      if (eventId !== undefined && variants.length === 0) {
+        blocked.add(txId);
+        drift.push({
+          kind: "missing-event",
+          path: `ledger/journal/${txId}`,
+          detail:
+            "committed transaction has no event line in events.jsonl; the journal was modified or the event was lost",
+        });
+      }
+      if (
+        commit.transactionId !== txId ||
+        commit.phase !== "commit" ||
+        commit.eventId !== eventId ||
+        (!eventPrepare && (record as PreparedRecord).transaction.transactionId !== txId) ||
+        (eventId !== undefined && blockedEvents.has(eventId)) ||
+        (!eventPrepare &&
+          variants.some((event) => canonicalJson(event) !== canonicalJson(record?.event)))
+      ) {
+        blocked.add(txId);
+        conflicts.push(`transaction ${txId} has conflicting intent/completion records`);
+      }
+      if (!eventPrepare) {
+        const prepared = record as PreparedRecord;
+        const problems = this.validateInput(
+          prepared.transaction,
+          prepared.event,
+          prepared.staged,
+          "history",
+        );
+        if (problems.length > 0) {
+          blocked.add(txId);
+          conflicts.push(`transaction ${txId}: ${problems.join("; ")}`);
+        }
+      }
+    }
+    for (const [id, owners] of eventOwners) {
+      if (owners.length > 1) {
+        for (const txId of owners) blocked.add(txId);
+        conflicts.push(`event ${id} is claimed by multiple transactions`);
+      }
+    }
+    const eventOrder = [...byId.keys()];
+    const position = (entry: PrepareEntry): number =>
+      eventOrder.indexOf((entry.record.event as LedgerEvent).id);
+    all.sort((a, b) => position(a) - position(b) || a.txId.localeCompare(b.txId));
+    const dependencies = new Map<string, Set<string>>();
+    const consumers = new Map<string, string[]>();
+    for (const entry of all) {
+      const parents = new Set<string>();
+      for (const change of entry.record.transaction.changes) {
+        const earlier = all.slice(0, all.indexOf(entry));
+        // A later return to these bytes is a new occurrence, not the
+        // producer of an earlier external base.
+        const producer = earlier
+          .filter((other) =>
+            other.record.transaction.changes.some(
+              (prior) =>
+                prior.path === change.path &&
+                prior.newByteHash !== undefined &&
+                prior.newByteHash === change.baseByteHash,
+            ),
+          )
+          .at(-1);
+        if (producer !== undefined) parents.add(producer.txId);
+        const prior = earlier
+          .filter((other) =>
+            other.record.transaction.changes.some((candidate) => candidate.path === change.path),
+          )
+          .at(-1);
+        const deletion = earlier
+          .filter((other) =>
+            other.record.transaction.changes.some(
+              (prior) => prior.path === change.path && prior.operation === "delete",
+            ),
+          )
+          .at(-1);
+        if (change.operation === "create" && deletion !== undefined) parents.add(deletion.txId);
+        // An explicitly imported external base may have no historical hash.
+        // Its durable event position follows earlier operations on that path.
+        if (change.operation !== "create" && producer === undefined && prior !== undefined) {
+          parents.add(prior.txId);
+        }
+        // Recreating after a durable delete, or returning to older bytes,
+        // starts a new base occurrence. Competing consumers of the SAME
+        // occurrence are alternatives, not a timestamp-selected sequence.
+        const base =
+          change.operation === "create"
+            ? deletion?.txId
+            : change.operation === "delete" && change.baseByteHash === undefined
+              ? prior?.txId
+              : producer?.txId;
+        const key = canonicalJson([change.path, change.operation, change.baseByteHash, base]);
+        const siblings = consumers.get(key) ?? [];
+        siblings.push(entry.txId);
+        consumers.set(key, siblings);
+      }
+      // Revision records can also bind inputs from another path. Older
+      // callers sometimes list the new revision itself; that is not a parent.
+      for (const revision of entry.record.transaction.baseRevisions) {
+        if (
+          entry.record.transaction.changes.some(
+            (change) => change.newByteHash === revision.byteHash,
+          )
+        )
+          continue;
+        const producers = all.filter(
+          (other) =>
+            other !== entry &&
+            other.record.transaction.changes.some(
+              (change) => change.newByteHash === revision.byteHash,
+            ),
+        );
+        const producer =
+          producers.filter((other) => all.indexOf(other) < all.indexOf(entry)).at(-1) ??
+          producers[0];
+        if (producer !== undefined) parents.add(producer.txId);
+      }
+      dependencies.set(entry.txId, parents);
+    }
+    for (const siblings of consumers.values()) {
+      if (siblings.length < 2) continue;
+      for (const txId of siblings) blocked.add(txId);
+      conflicts.push(`conflicting revision branches: ${siblings.join(", ")}`);
+    }
+    const accepted: PrepareEntry[] = [];
+    const admitted = new Set<string>();
+    let remaining = all.filter(({ txId }) => !blocked.has(txId));
+    while (remaining.length > 0) {
+      const ready = remaining.filter(({ txId }) =>
+        [...(dependencies.get(txId) ?? [])].every((id) => admitted.has(id)),
+      );
+      if (ready.length === 0) break;
+      const entry = ready[0] as PrepareEntry;
+      accepted.push(entry);
+      admitted.add(entry.txId);
+      remaining = remaining.filter(({ txId }) => !admitted.has(txId));
+    }
+    for (const { txId } of remaining) {
+      conflicts.push(`transaction ${txId} has unresolved revision dependencies`);
+    }
+    for (const [id, owners] of eventOwners) {
+      if (owners.some((txId) => (eventOnly.has(txId) ? blocked.has(txId) : !admitted.has(txId)))) {
+        blockedEvents.add(id);
+      }
+    }
+    const events = [...byId.entries()].flatMap(([id, variants]) =>
+      blockedEvents.has(id) ? [] : [variants[0] as LedgerEvent],
+    );
+    return { all, accepted, events, drift, conflicts };
+  }
+
+  /**
    * Rebuild the derived index from committed transactions and the event log.
    * Only committed state is indexed; prepared transactions, drifted live bytes
    * and unparseable events produce a bounded diagnosis, never a fictitious
@@ -751,31 +1065,9 @@ export class FileLedger {
     const entities = new Map<string, IndexedEntity>();
     let lastCommitted: string | undefined;
 
-    // Committed transactions in real write order.
-    interface PrepareEntry {
-      txId: string;
-      record: PreparedRecord;
-      order: number;
-    }
-    const prepares: PrepareEntry[] = [];
-    for (const name of readdirSync(join(this.root, "ledger/journal")).sort()) {
-      if (!name.endsWith(".prepare.json")) continue;
-      const fullPath = join(this.root, "ledger/journal", name);
-      const record = this.readJsonIfExists(fullPath) as PreparedRecord | undefined;
-      if (record === undefined || record.transaction === undefined) {
-        problems.push(`unreadable prepare record: ${name}`);
-        continue;
-      }
-      prepares.push({
-        txId: name.replace(/\.prepare\.json$/, ""),
-        record,
-        order: statSync(fullPath).mtimeMs,
-      });
-    }
-    prepares.sort((a, b) => a.order - b.order);
-
+    const history = this.reconciledHistory();
+    const prepares = history.accepted;
     for (const { txId, record } of prepares) {
-      if (!existsSync(this.journalPath(txId, "commit"))) continue; // never index uncommitted state
       lastCommitted = txId;
       for (const changePath of record.transaction.changes) {
         if (changePath.operation === "delete") {
@@ -783,12 +1075,12 @@ export class FileLedger {
           continue;
         }
         // Entity identity comes from the admitted content, not from live bytes.
-        const livePath = this.entityPath(changePath.path);
         let kind = "";
         let id = "";
-        if (existsSync(livePath)) {
+        const retained = record.staged[changePath.path];
+        if (retained !== undefined) {
           try {
-            const parsed = JSON.parse(readFileSync(livePath, "utf8")) as {
+            const parsed = JSON.parse(retained) as {
               kind?: string;
               id?: string;
             };
@@ -818,34 +1110,7 @@ export class FileLedger {
       }
     }
 
-    // Events: index parseable, structurally valid lines with unique ids.
-    const events: LedgerEvent[] = [];
-    const seenIds = new Set<string>();
-    const lines = this.eventLines();
-    for (let i = 0; i < lines.length; i += 1) {
-      const line = lines[i] as string;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(line);
-      } catch {
-        problems.push(`truncated or unparseable event line ${i + 1}; run repairTruncatedTail()`);
-        continue;
-      }
-      const validation = validateEvent(parsed);
-      if (validation.length > 0) {
-        problems.push(`structurally invalid event at line ${i + 1}: ${validation[0]?.path}`);
-        continue;
-      }
-      const event = parsed as LedgerEvent;
-      if (seenIds.has(event.id)) {
-        problems.push(
-          `duplicate event id at line ${i + 1}: ${event.id}; conflicting payloads are surfaced by check()`,
-        );
-        continue;
-      }
-      seenIds.add(event.id);
-      events.push(event);
-    }
+    const events = history.events;
 
     // Drift findings are a bounded diagnosis on the index, not index content.
     const drift = await this.check();
@@ -859,16 +1124,13 @@ export class FileLedger {
     }
 
     this.indexState = { entities, events, builtAt: new Date().toISOString() };
-    const current = this.watermark();
-    if (lastCommitted !== undefined || events.length > 0) {
+    if (lastCommitted !== undefined || events.length > 0 || history.all.length > 0) {
       this.writeDurable(
         this.watermarkPath(),
         `${JSON.stringify(
           {
-            lastTransactionId: lastCommitted ?? current.lastTransactionId,
-            committedTransactions: prepares.filter(({ txId }) =>
-              existsSync(this.journalPath(txId, "commit")),
-            ).length,
+            lastTransactionId: lastCommitted,
+            committedTransactions: prepares.length,
             eventCount: events.length,
             updatedAt: new Date().toISOString(),
           },
@@ -1198,53 +1460,16 @@ export class FileLedger {
     const drift: DriftReport[] = [];
     const conflicts: string[] = [];
 
-    // Journal records: latest committed change per entity path.
-    const prepares: { txId: string; record: PreparedRecord; order: number }[] = [];
-    for (const name of readdirSync(join(this.root, "ledger/journal")).sort()) {
-      if (!name.endsWith(".prepare.json")) continue;
-      const fullPath = join(this.root, "ledger/journal", name);
-      const record = this.readJsonIfExists(fullPath) as PreparedRecord | undefined;
-      if (record === undefined || record.transaction === undefined) {
-        drift.push({
-          kind: "truncated-journal-line",
-          path: `ledger/journal/${name}`,
-          detail: "unreadable prepare record",
-        });
-        continue;
-      }
-      prepares.push({
-        txId: name.replace(/\.prepare\.json$/, ""),
-        record,
-        order: statSync(fullPath).mtimeMs,
-      });
-    }
-    prepares.sort((a, b) => a.order - b.order);
-
-    const knownPaths = new Set<string>();
+    const history = this.reconciledHistory();
+    drift.push(...history.drift);
+    conflicts.push(...history.conflicts);
+    const prepares = history.all;
+    const knownPaths = new Set(
+      prepares.flatMap(({ record }) => record.transaction.changes.map((change) => change.path)),
+    );
     const latestCommitted = new Map<string, FileChange>();
-    for (const { txId, record } of prepares) {
-      const committed = existsSync(this.journalPath(txId, "commit"));
-      for (const change of record.transaction.changes) {
-        knownPaths.add(change.path);
-        if (committed) latestCommitted.set(change.path, change);
-      }
-      if (!committed) {
-        drift.push({
-          kind: "unadmitted-staging",
-          path: `ledger/staging/${txId}`,
-          detail: "prepared transaction without a durable commit; run recoverInterrupted",
-        });
-      } else if (
-        record.transaction.eventId !== undefined &&
-        this.findEventLine(record.transaction.eventId) === undefined
-      ) {
-        drift.push({
-          kind: "missing-event",
-          path: `ledger/journal/${txId}`,
-          detail:
-            "committed transaction has no event line in events.jsonl; the journal was modified or the event was lost",
-        });
-      }
+    for (const { record } of history.accepted) {
+      for (const change of record.transaction.changes) latestCommitted.set(change.path, change);
     }
 
     for (const [path, change] of latestCommitted) {

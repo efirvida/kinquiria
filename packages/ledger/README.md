@@ -18,10 +18,39 @@ The epistemic substrate: a durable, recoverable research ledger on plain files
 Every write is a transaction (`transactionId` stable, retries idempotent):
 validate envelopes and declared base hashes → stage bytes + snapshot prior
 bytes + durable `prepare` → publish by atomic rename → durable event line →
-durable `commit`. Only a durable commit admits a revision. Interruption at any
+durable `commit`. Acceptance requires a matching intent, durable commit and
+unique completion payload, not merely the presence of a commit file. Interruption at any
 window is recovered from retained material by `recoverInterrupted(txId)`; a
 conflict (diverged staging, edited bases, foreign live bytes) is preserved,
 never overwritten, never resolved by timestamp.
+
+Recovery validates retained bytes against the declared byte and canonical hashes
+before publication, events or counters change. It distinguishes an already
+published new revision from a still-unpublished base; valid publish-window
+recovery does not reapply fresh-create checks.
+
+`check()` and `reindex()` share reconciliation and dependency ordering. Durable
+base hashes/revision dependencies order replacements; completion-log position
+orders independent operations and explicit external-base imports. File mtimes
+and wall-clock timestamps are not authorities. An external base cannot depend
+on a future return to the same bytes. Deletes without the optional base hash
+consume the preceding occurrence on their path, so repeated delete/recreate
+cycles remain distinct. Missing, conflicting or duplicate
+conflicting completion payloads block the affected operation and its revision
+dependents; incompatible branches remain preserved and unaccepted. Identical
+completion duplicates collapse to one indexed event. Rebuild counters describe
+reconciled entity transactions and unique accepted events, not all journal files.
+
+Event-only append records retain their existing compact format. An identical
+retry finishes a pending commit without duplicating its event; conflicting
+payloads are rejected without writes. Recovery can finish from a unique valid
+retained event. Before that event exists, the old prepare contains only an ID,
+so recovery reports unresolved evidence and an explicit append retry supplies
+the payload. Legacy events with no prepare remain readable; no new fields or
+history migration are required.
+
+These guarantees assume a serialized local caller. They do not establish
+concurrent-writer exclusion or power-loss safety.
 
 ## Supplied claim drafts (library boundary)
 
