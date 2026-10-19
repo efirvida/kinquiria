@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "caseId": "m0-live-1",
+  "frozenAt": "2026-10-18T23:37:25.364Z",
+  "status": "prepared-not-executed",
+  "specs": [
+    "S3",
+    "S6"
+  ],
+  "workspace": "/home/efirvida/Desktop/dev/gentle-science",
+  "source": {
+    "kind": "source",
+    "id": "S-M0-LIVE",
+    "revision": "sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5",
+    "title": "A vortex-based tip/smearing correction for the actuator line",
+    "titleOrigin": "native-page-1-text"
+  },
+  "pdf": {
+    "path": "_tmp_/papers/wes-4-369-2019.pdf",
+    "assetId": "sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4",
+    "bytes": 5863302,
+    "pageCount": 15,
+    "selectedPages": [
+      1
+    ],
+    "selectedTextSha256": "sha256:717dd6d4669dbc7ed86efd00c841e388bb0a8b4750d3531547b5d9fd6e0835a8",
+    "selectedTextBytes": 4764
+  },
+  "model": {
+    "provider": "openai",
+    "id": "gpt-6.1-sol",
+    "parentRuntime": {
+      "provider": "openai",
+      "model": "gpt-6.1-sol"
+    },
+    "provenance": "parent-supplied runtime identity; no private configuration inspected"
+  },
+  "budgets": {
+    "outerTimeoutMs": 150000,
+    "maxCaptureBytesPerStream": 16777216,
+    "nestedTimeoutMs": 25000,
+    "nestedMaxTokens": "min(8192, configured model.maxTokens || 8192)",
+    "extraction": {
+      "maxCandidates": 20,
+      "maxOutputBytes": 65536,
+      "maxClaimChars": 4000,
+      "maxQuoteChars": 4000,
+      "timeoutMs": 25000
+    },
+    "pdf": {
+      "maxPdfBytes": 20971520,
+      "maxPages": 100,
+      "maxSelectedPages": 10,
+      "maxTextBytes": 2097152,
+      "maxSelectedTextBytes": 65536,
+      "timeoutMs": 10000
+    }
+  },
+  "attemptPolicy": {
+    "cliInvocations": 1,
+    "runnerRetries": 0,
+    "restage": false,
+    "automaticPromotion": false,
+    "inheritedAgentAndProviderRetriesControlled": false,
+    "modelToolMultiplicityControlled": false,
+    "limitation": "One attempt means one CLI invocation, not exactly one backend request. Inherited agent/provider transport retries and model tool multiplicity are not strictly controlled. Observe and report them; never silently change provider, model or extensions."
+  },
+  "toolArguments": {
+    "workspace": "/home/efirvida/Desktop/dev/gentle-science",
+    "ledgerRoot": "experiments/m0-extraction/work/research",
+    "pdfPath": "_tmp_/papers/wes-4-369-2019.pdf",
+    "pages": [
+      1
+    ],
+    "source": {
+      "kind": "source",
+      "id": "S-M0-LIVE",
+      "revision": "sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5"
+    },
+    "expectedAssetId": "sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4",
+    "requestId": "m0-live-1",
+    "timeoutMs": 25000,
+    "restage": false
+  },
+  "prompt": "Call evidence_extract_claims once with exactly these JSON arguments: {\"workspace\":\"/home/efirvida/Desktop/dev/gentle-science\",\"ledgerRoot\":\"experiments/m0-extraction/work/research\",\"pdfPath\":\"_tmp_/papers/wes-4-369-2019.pdf\",\"pages\":[1],\"source\":{\"kind\":\"source\",\"id\":\"S-M0-LIVE\",\"revision\":\"sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5\"},\"expectedAssetId\":\"sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4\",\"requestId\":\"m0-live-1\",\"timeoutMs\":25000,\"restage\":false}. Do not retry, restage, promote, or call any other tool. After its result, stop. An assistant promise is not execution.",
+  "cli": "/home/efirvida/.npm-global/lib/node_modules/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js",
+  "cliArgs": [
+    "--offline",
+    "--no-approve",
+    "--no-extensions",
+    "--extension",
+    "./packages/harness",
+    "--no-mcp",
+    "--no-skills",
+    "--no-prompt-templates",
+    "--no-context-files",
+    "--tools",
+    "evidence_extract_claims",
+    "--mode",
+    "json",
+    "--model",
+    "openai/gpt-6.1-sol",
+    "--session-dir",
+    "experiments/m0-extraction/work/sessions",
+    "Call evidence_extract_claims once with exactly these JSON arguments: {\"workspace\":\"/home/efirvida/Desktop/dev/gentle-science\",\"ledgerRoot\":\"experiments/m0-extraction/work/research\",\"pdfPath\":\"_tmp_/papers/wes-4-369-2019.pdf\",\"pages\":[1],\"source\":{\"kind\":\"source\",\"id\":\"S-M0-LIVE\",\"revision\":\"sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5\"},\"expectedAssetId\":\"sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4\",\"requestId\":\"m0-live-1\",\"timeoutMs\":25000,\"restage\":false}. Do not retry, restage, promote, or call any other tool. After its result, stop. An assistant promise is not execution."
+  ],
+  "baseline": {
+    "entities": [
+      {
+        "path": "sources/S-M0-LIVE.json",
+        "kind": "source",
+        "id": "S-M0-LIVE",
+        "canonicalHash": "sha256:ac11b12b61a0fa05975184d45b89386b8694af669a72796601acdd80de0d64bf",
+        "byteHash": "sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5",
+        "lastTransactionId": "m0-live-source"
+      }
+    ],
+    "events": [
+      "{\"activity\":{\"capabilityVersion\":\"1\",\"instrument\":\"m0-live-local-source\",\"kind\":\"fetch\"},\"agent\":{\"id\":\"m0-live-prepare\"},\"generated\":[{\"id\":\"S-M0-LIVE\",\"kind\":\"source\"}],\"id\":\"m0-live-source\",\"outcome\":\"success\",\"schemaVersion\":1,\"ts\":\"2026-10-18T23:37:25.364Z\",\"type\":\"derivation\",\"used\":[]}"
+    ],
+    "committedTransactions": 1,
+    "eventCount": 1,
+    "files": {
+      "ledger/events.jsonl": "sha256:ebe3293ec250c9a16013ad6a5bb6c06ab5d193fbe6990f188e8d3b23a890ded5",
+      "ledger/journal/m0-live-source.commit.json": "sha256:dad201b96c6adcf1d80101cad43662e13edd1b769783d07a1364284bfe3b29e2",
+      "ledger/journal/m0-live-source.prepare.json": "sha256:5a5aa7cae2f11c9e88c0cc6141ea572702bec10b06050e3880c361afb3727058",
+      "ledger/revisions/08/0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5.json": "sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5",
+      "sources/S-M0-LIVE.json": "sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5"
+    }
+  },
+  "semanticEvaluation": {
+    "status": "not_run",
+    "unit": "every returned claim against selected page 1",
+    "labels": [
+      "supported",
+      "refuted",
+      "inconclusive"
+    ],
+    "judges": "two existing blind judges, later parent-owned execution",
+    "blindTo": [
+      "mechanical check outcomes",
+      "author expectations"
+    ],
+    "record": [
+      "exposure",
+      "disagreement"
+    ],
+    "limitation": "Development judgment only; not human truth or independent scientific validation. No minimum accuracy threshold or expected claim count is asserted."
+  }
+}
