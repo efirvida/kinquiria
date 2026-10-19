@@ -56,3 +56,6 @@ experiments/m4/private/
 
 # M2 real BibTeX case: owner bibliography (kept private until owner says otherwise)
 experiments/m2-bib/private/
+
+# M0 live extraction: isolated ledger, raw model output and sessions
+experiments/m0-extraction/work/
