@@ -26,7 +26,14 @@ importers:
 
   packages/core: {}
 
-  packages/harness: {}
+  packages/harness:
+    dependencies:
+      '@gentle-science/core':
+        specifier: workspace:*
+        version: link:../core
+      '@gentle-science/ledger':
+        specifier: workspace:*
+        version: link:../ledger
 
   packages/ledger:
     dependencies:

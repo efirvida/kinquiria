@@ -1,12 +1,75 @@
 # @gentle-science/harness
 
-The planned first-host Pi integration: orchestrator contract, review postures, research skills and prompt templates. Research records must remain portable and decoupled from Pi sessions.
+A bounded local PDF-to-draft service and Pi extension using the host's current model and credentials. Research records remain portable and decoupled from Pi sessions. The standalone service also accepts an injected model function.
 
 ## Status and sequence
 
-**Integration surface reserved; no runtime implementation or proven scientific semantics.** The core contracts it will use follow ADR-0001 (scoped checks) and ADR-0006 (structural locators).
+**PDF service and Pi tools implemented; one bounded live extraction and development blind assessment are retained.** Successor [m0-live-2](../../experiments/m0-extraction-2/README.md) exited 0 with 14 stored drafts/checks and unchanged admitted state. Both existing judges returned 14/14 `supported` (28/28 outputs, agreement 14/14, disagreement 0/14); [semantic-results.json](../../experiments/m0-extraction-2/review/semantic-results.json) pins packet/responses and records exposure. Both saw the same packet; runtime-model independence is unproven and rationales are similar. This is not human truth, independent scientific validation or production acceptance. Mechanical outcomes remain 8 pass, 0 fail, 6 inconclusive: all six report resolved addresses but quotes found nowhere, not evidence of absence. No retry, promotion or reclassification occurred during closeout.
 
-The shared roadmap is **M0a guarantee contract; M0b dogfood falsification; M1 identity/idempotence + durable integrity; M2 imports/resolution/graph queries, native tables and bounded formula extraction; M3 one calibrated chart-to-table/local-analysis chain; M4 handoff/reuse; M5 demand-driven extensions + remote compute; M6 traceable writing**. Each milestone has run once (see the Roadmap in the root `README.md`); this package is still a stub with no Pi integration.
+The successor `result.json` remains an immutable capture-time snapshot with `semanticSupport: not_run`; later semantic judgments are separate linked evidence. The original [m0-live-1](../../experiments/m0-extraction/README.md) timeout after 150 seconds without output/tools and its zero-claim result remain historical, not the current proof status. A separately authorized EOF fix and new frozen case enabled the successor; no backend substitution is claimed. The service reuses ADR-0001 scoped checks, ADR-0006 structural locators, and ledger `DraftClaims.stage`. Native Poppler tests exercise actual local extraction; injected-model/registration tests remain mocked and are not themselves live inference evidence.
+
+## Pi tools
+
+Build the workspace packages before loading this local package. The `pi.extensions` manifest registers `evidence_extract_claims` and `evidence_verify_locator`; neither installs or imports another Pi SDK. The host accepts their plain JSON schemas.
+
+| Tool | Explicit arguments and effects |
+|---|---|
+| `evidence_extract_claims` | `workspace`, `ledgerRoot`, `pdfPath`, `pages`, `source: {kind: "source", id, revision}`, `requestId`; optional `expectedAssetId`, `restage`, `timeoutMs` (1–25000). Calls `ctx.modelRegistry.streamSimple(ctx.model, ...)` using host credentials, sends only selected page fragments, then delegates strict JSON parsing/checks/draft storage to the service. No configured model → error, never a fallback provider. |
+| `evidence_verify_locator` | `workspace`, `pdfPath`, `pages`, `source`, `requestId`, `locator`; optional `timeoutMs`. Local mechanical check only, no provider or writes. The supplied source is context, **not a certification that its revision is current**. It checks the locator's actual asset hash against local bytes. |
+
+Tool and active-turn cancellation plus a ≤25-second deadline reach both the service and nested model. Host `executionMode: "sequential"` serializes these calls with other tools in that session; it is **not a cross-session/process lock**. External concurrent writers remain unsupported. Provider error text is not echoed because it can contain sensitive request configuration. Nested usage is returned for host accounting.
+
+Extraction provenance (provider/model ID, request/source/pages, output/token/candidate caps, timeout and PDF limits) is retained in tool-result `details`, which Pi persists in its session transcript. It contains no keys, headers or endpoint configuration. These are requested bounds, not a claim that every provider honors identical sampling/token semantics. Provenance is not added to portable draft JSON; retain/export the session result alongside drafts when needed. `--no-session` deliberately disables that persistent provenance route. Mechanical results stay in the drafts, independently of the session.
+
+### One real extraction after freezing the case
+
+Freeze the PDF hash, admitted source revision, pages, request ID and budgets **before** running this command. From the repository root, with workspace packages already built, substitute only those frozen values in the prompt:
+
+```sh
+/home/efirvida/.npm-global/lib/node_modules/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js \
+  --offline --no-approve --no-extensions --extension ./packages/harness \
+  --no-mcp --no-skills --no-prompt-templates --no-context-files \
+  --tools evidence_extract_claims --mode json \
+  'Call evidence_extract_claims exactly once with {"workspace":"/absolute/frozen-case","ledgerRoot":"research","pdfPath":"paper.pdf","pages":[1],"source":{"kind":"source","id":"S-1","revision":"FROZEN_SOURCE_REVISION"},"expectedAssetId":"sha256:FROZEN_PDF_HASH","requestId":"frozen-case-1","timeoutMs":25000}. Do not retry or restage. Report the result without a scientific verdict.'
+```
+
+This uses the configured default model; optionally select the frozen model with `--model provider/id`. The same Pi agent directory must be selected via `PI_CODING_AGENT_DIR` if your configured host uses a nondefault directory. Authenticate beforehand through Pi `/login`, or provide the selected provider's documented environment variable (for example `OPENAI_API_KEY`); never put credentials in the prompt/CLI arguments. `--offline` disables automatic catalog activity, **not** the authorized inference request. The outer agent still decides whether to call the tool: inspect JSON tool execution/results, record usage/errors, and do not count an assistant promise as execution. This is an invocation template, not permission to rerun the consumed case. When launching headlessly through a parent process, close the child's stdin to supply EOF. Observed live evidence and the completed T3 development assessment are retained in [m0-live-2](../../experiments/m0-extraction-2/README.md); all registration tests remain **MOCK**.
+
+## PDF-to-draft quick path
+
+1. Admit a source through the existing ledger workflow. Supply its current byte revision, a PDF path, selected pages, and an existing ledger root, all inside the caller workspace.
+2. Call `extractPdfClaims` with an authorized host-owned `model(input, signal)` returning JSON text. The model receives **only selected page text**, an output budget and the schema instruction, never paths, unselected text or credentials.
+3. Inspect returned `ClaimDraft` records and their optional `locatorCheck` in `claims/draft/`. **Nothing is promoted:** no admitted claims, checks, evidence links, events or transactions are appended.
+
+```ts
+import { extractPdfClaims } from "@gentle-science/harness";
+
+const drafts = await extractPdfClaims({
+  workspace: "/project", ledgerRoot: "research", pdfPath: "papers/paper.pdf",
+  pages: [2, 3], source: { kind: "source", id: "S-1", revision: currentByteHash },
+  runId: "reading-1", model: authorizedHostExtraction, signal,
+});
+```
+
+The injected function returns exactly `{"candidates":[{"text":"claim", "page":2, "quote":"exact quotation", "relation":"supports"}]}`. Only `supports`, `refutes`, and `mentions` are accepted. No extra keys, paths, commands, markdown fences or nonselected page numbers are allowed. Empty candidate arrays are valid. Every candidate is schema-validated before any draft is saved; malformed output rejects the whole payload without partial drafts or admission. Structurally valid candidates are retained even when mechanical checks fail or are inconclusive.
+
+| Boundary | Behavior |
+|---|---|
+| Input | Regular local PDF files only; nonregular inputs (including FIFOs) reject before open. Nonblocking, no-follow open and descriptor validation retain that boundary. PDF ≤20 MiB; ≤100 local pages; 1–10 unique selected pages; ≤2 MiB local text; ≤64 KiB selected text |
+| Model output | ≤64 KiB UTF-8 JSON, ≤20 candidates, nonempty claim/quote ≤4000 characters each |
+| Execution | Trusted installed `/usr/bin/pdfinfo` and `/usr/bin/pdftotext`; fixed argv, stdin PDF snapshot, no shell; bounded buffers, SIGKILL deadlines and cancellation |
+| Time | Native extraction ≤10 seconds overall; service ≤25 seconds overall. Callers may lower caps, never raise them |
+| Containment | PDF and ledger paths must stay in the workspace; symlink components/subtrees and escaping journal change paths are rejected before subprocess/model/staging. Existing ledger traversal ≤10,000 entries, each prepare journal ≤2 MiB |
+| Pins | Actual PDF SHA-256 in locator and check asset input; admitted source byte revision and exact draft evidence revision in check pins. Optional `expectedAssetId` rejects mismatched PDF bytes before model use |
+| Mechanics | Generated locators are RFC3778 `page=N` plus exact quote. NFKC/whitespace-normalized page match → pass; quote elsewhere locally → fail; nowhere → inconclusive. No semantic verdict follows |
+| Existing locators | `checkPdfLocator` rejects invalid structures; unsupported regions, positions, multiple fragments/quotes or prefix/suffix semantics are explicitly inconclusive, never silently page-only passes |
+| Restaging | Host `runId` determines candidate IDs by ordinal. Collisions reject unless `restage: true`; that replaces corresponding drafts and checks, not unrelated trailing drafts. Admitted identities cannot be restaged |
+
+`readPdf` retains all bounded page text **locally** to detect misplacement; only `selected` goes to the model. The PDF is read as a bounded byte snapshot and hashed, then rehashed after the provider returns. Source revision/integrity and path containment are checked again before staging. This is not a general sandbox or concurrent-writer guarantee: externally racing filesystem edits remain unsupported. Draft saves use the existing ledger boundary, not an atomic batch; cancellation/I/O errors during staging can leave inspectable partial drafts, never partial admission.
+
+`DraftClaims.stage(claim, evidence, checkFactory?)` preserves the old two-argument behavior. The optional factory receives the stage-generated pins and must return a valid matching locator-validity check before the draft is saved. Ordinary restaging drops the old recorded check. Existing explicit `promote` remains separate and retains all its checks: an asset hash input here is not automatic asset admission and cannot bypass promotion's current-input requirement.
+
+The shared roadmap is **M0a guarantee contract; M0b dogfood falsification; M1 identity/idempotence + durable integrity; M2 imports/resolution/graph queries, native tables and bounded formula extraction; M3 one calibrated chart-to-table/local-analysis chain; M4 handoff/reuse; M5 demand-driven extensions + remote compute; M6 traceable writing**. Each milestone has run once (see the Roadmap in the root `README.md`); the bounded M0 real-model case and packet-only semantic assessment are now retained separately from deterministic tests. Production human-reference, representative reliability and manual/system utility evaluation remain outstanding.
 
 Bibliographic prompts and scout/verifier postures are planned for M2, including one native-table and one bounded formula-to-LaTeX case; calibrated chart digitization, local computation and method review for M3; portable handoff for M4; additional domain assets/extraction backends/remote providers only on demonstrated demand at M5; traceable writing at M6. Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration are deferred.
 
@@ -38,4 +101,4 @@ Software review by gentle is evidence about software, not scientific validity. D
 
 Before execution, authorize file/network/secret/resource access and limits. Artifacts retain code actually executed, inputs/outputs, dependencies/environment, tolerances and review profile; proposed code is not an executed run. Preserve iteration alternatives and failures. Promote temporary work explicitly into durable records.
 
-See [ADR-0001](../../docs/decisions/0001-scoped-versioned-checks.md), [ADR-0002](../../docs/decisions/0002-recoverable-portable-ledger.md) and the [M0 protocol](../../odd/tasks/srh-m0-spike.md). These are design requirements, not enforcement already provided by this package.
+See [ADR-0001](../../docs/decisions/0001-scoped-versioned-checks.md), [ADR-0002](../../docs/decisions/0002-recoverable-portable-ledger.md) and the [M0 protocol](../../odd/tasks/srh-m0-spike.md). The broad orchestration policies above remain design requirements; only the bounded service contract described here is implemented.

@@ -255,6 +255,43 @@ it("retries promotion without new writes and retains exact revision-linked check
     { ...check, schemaVersion: 1, kind: "check" },
   ]);
 });
+it("records an optional mechanical check through stage and clears it on ordinary restage", async () => {
+  const before = { events: ledger.eventLines(), count: ledger.watermark().committedTransactions };
+  const { check } = await staged();
+  const recorded = await drafts.stage(claim, evidence, (draft) => ({
+    ...check,
+    subject: draft.subject,
+    inputs: [draft.target],
+  }));
+  assert.deepEqual(new api.DraftClaims(ledger).inspect(claim.id), recorded);
+  assert.deepEqual(recorded.locatorCheck, check);
+  const restaged = await drafts.stage(claim, evidence);
+  assert.equal(restaged.locatorCheck, undefined);
+  assert.deepEqual(
+    { events: ledger.eventLines(), count: ledger.watermark().committedTransactions },
+    before,
+  );
+  assert.equal((await drafts.promote(claim.id, check, context)).accepted, true);
+});
+for (const rule of ["dimension", "subject", "target", "schema"] as const) {
+  it(`rejects a recorded draft check with mismatched ${rule} before saving`, async () => {
+    const { draft, check } = await staged();
+    const before = { events: ledger.eventLines(), count: ledger.watermark().committedTransactions };
+    const bad: CheckRecord = {
+      ...check,
+      ...(rule === "dimension" ? { dimension: "semantic-support" as const } : {}),
+      ...(rule === "subject" ? { subject: { ...check.subject, revision: "old" } } : {}),
+      ...(rule === "target" ? { inputs: [] } : {}),
+      ...(rule === "schema" ? { reason: "" } : {}),
+    };
+    await assert.rejects(drafts.stage(claim, evidence, () => bad));
+    assert.deepEqual(drafts.inspect(claim.id), draft);
+    assert.deepEqual(
+      { events: ledger.eventLines(), count: ledger.watermark().committedTransactions },
+      before,
+    );
+  });
+}
 it("excludes only intentional drafts and preserves ordinary and admitted integrity findings", async () => {
   const { check } = await staged();
   assert.equal((await drafts.promote("C-1", check, context)).accepted, true);
