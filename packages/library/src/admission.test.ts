@@ -394,7 +394,7 @@ describe("pending and rejection", () => {
     assert.equal(admitted.counts.sources, 1);
   });
 
-  it("rejects the whole import when a produced record is invalid", async () => {
+  it("#62 keeps a missing-title entry pending under explicit admission policy", async () => {
     const text = "@misc{k, author = {Doe, J.}, year = 2020}\n";
     const ingested = ingestBibtex(text);
     const outcome = await admitImport({
@@ -410,10 +410,49 @@ describe("pending and rejection", () => {
       ts: TS,
     });
 
-    assert.equal(outcome.accepted, false);
-    assert.ok(outcome.problems.some((problem) => problem.includes("title")));
+    assert.equal(outcome.accepted, true);
+    assert.deepEqual(outcome.problems, []);
+    assert.deepEqual(outcome.entries, [
+      { position: 0, action: "pending", pendingId: "Q-0001", reason: "metadata-conflict" },
+    ]);
+    assert.deepEqual(outcome.counts, {
+      imports: 1,
+      sources: 0,
+      versions: 0,
+      authors: 0,
+      authorships: 0,
+      keywords: 0,
+      pending: 1,
+      mentions: 0,
+      edges: 0,
+    });
+    const pending = readRecord("library", "pending", "Q-0001.json");
+    assert.equal(pending.rawText, ingested.entries[0]?.raw);
+    assert.equal(pending.detail, 'entry "k" has no title; cannot create a canonical source');
     assert.deepEqual(filesIn("library", "sources"), []);
+    assert.deepEqual(filesIn("library", "imports"), ["I-0001.json"]);
+    assert.deepEqual((await new FileLedger(root).check()).drift, []);
+  });
+
+  it("PRESERVE invalid import structure rejects all planned records without advancing counters", async () => {
+    const before = new FileLedger(root).watermark();
+    const outcome = await admit({
+      importId: "invalid",
+      text: [
+        "@misc{missing, doi = {10.1000/missing}}",
+        article({ key: "valid", doi: "10.1000/valid" }),
+      ].join("\n"),
+    });
+    assert.equal(outcome.accepted, false);
+    assert.ok(outcome.problems.some((problem) => problem.includes("id")));
+    assert.ok(Object.values(outcome.counts).every((count) => count === 0));
+    assert.deepEqual(filesIn("library", "sources"), []);
+    assert.deepEqual(filesIn("library", "pending"), []);
     assert.deepEqual(filesIn("library", "imports"), []);
+    assert.deepEqual(new FileLedger(root).watermark(), before);
+    const next = await admit();
+    assert.equal(next.accepted, true);
+    assert.equal(next.entries[0]?.sourceId, "S-0001");
     assert.deepEqual((await new FileLedger(root).check()).drift, []);
   });
 });

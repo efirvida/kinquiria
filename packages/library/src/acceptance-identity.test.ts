@@ -557,10 +557,16 @@ describe("case 10: a provider that disagrees or returns nothing", () => {
 });
 
 describe("case 13: a rejected admission", () => {
-  it("mutates nothing and reports why, and a later valid import still works", async () => {
+  it("accounts for a missing title per entry and rejects a later import ID collision without mutation", async () => {
     const before = counts();
-    const invalid = ingestBibtex("@misc{broken, author = {Doe, J.}}\n");
-    const rejected = await admitImport({
+    const invalidRaw = "@misc{broken, author = {Doe, J.}}";
+    const sibling = bibtexEntry({
+      key: "sibling",
+      doi: "10.1000/sibling",
+      title: "The valid sibling",
+    });
+    const invalid = ingestBibtex(`${invalidRaw}\n${sibling}`);
+    const accounted = await admitImport({
       root,
       importId: "I-0001",
       format: "bibtex",
@@ -573,14 +579,75 @@ describe("case 13: a rejected admission", () => {
       ts: TS,
     });
 
-    assert.equal(rejected.accepted, false);
-    assert.ok(rejected.problems.some((problem) => problem.includes("title")));
-    assert.deepEqual(counts(), before);
-    assert.equal(existsSync(join(root, "library", "imports")), false);
+    // Missing-title metadata is an entry-level abstention (S3), not a
+    // transaction-integrity rejection. Its valid sibling must still commit.
+    assert.equal(accounted.accepted, true);
+    assert.equal(accounted.replay, false);
+    assert.deepEqual(accounted.problems, []);
+    assert.deepEqual(accounted.entries, [
+      { position: 0, action: "pending", pendingId: "Q-0001", reason: "metadata-conflict" },
+      { position: 1, action: "admitted-new", sourceId: "S-0001", versionId: "V-0001" },
+    ]);
+    assert.deepEqual(accounted.counts, {
+      imports: 1,
+      sources: 1,
+      versions: 1,
+      authors: 1,
+      authorships: 1,
+      keywords: 0,
+      pending: 1,
+      mentions: 0,
+      edges: 0,
+    });
+    assert.deepEqual(counts(), {
+      ...before,
+      sources: 1,
+      authors: 1,
+      authorships: 1,
+      imports: 1,
+      pending: 1,
+    });
+    const catalog = LibraryCatalog.open(root);
+    assert.deepEqual(catalog.problems, []);
+    assert.equal(catalog.source("S-0001")?.title, "The valid sibling");
+    assert.equal(catalog.state.versions.length, 1);
+    const pending = catalog.pendingReferences()[0];
+    assert.equal(pending?.rawText, invalidRaw);
+    assert.equal(pending?.payloadHash, invalid.entries[0]?.rawHash);
+    assert.equal(pending?.position, 0);
+    assert.equal(pending?.importId, "I-0001");
+    assert.equal(pending?.reason, "metadata-conflict");
+    assert.deepEqual(pending?.candidateIds, []);
+    assert.match(pending?.detail ?? "", /broken/);
+    assert.match(pending?.detail ?? "", /title/);
+    assert.deepEqual(
+      catalog.state.imports[0]?.entryRecords?.map(({ position, rawText, rawHash }) => ({
+        position,
+        rawText,
+        rawHash,
+      })),
+      invalid.entries.map(({ position, raw, rawHash }) => ({ position, rawText: raw, rawHash })),
+    );
+    assert.equal(existsSync(join(root, "library", "imports")), true);
 
     const valid = await admitText("I-0002", bibtexEntry({ key: "ok", doi: "10.1000/ok" }));
     assert.equal(valid.accepted, true, JSON.stringify(valid.problems));
-    assert.equal(counts().sources, 1);
+    assert.equal(counts().sources, 2);
+    assert.deepEqual(valid.entries, [
+      { position: 0, action: "admitted-new", sourceId: "S-0002", versionId: "V-0002" },
+    ]);
+    assert.deepEqual(valid.counts, {
+      imports: 1,
+      sources: 1,
+      versions: 1,
+      authors: 1,
+      authorships: 1,
+      keywords: 0,
+      pending: 0,
+      mentions: 0,
+      edges: 0,
+    });
+    const beforeCollision = LibraryCatalog.open(root).snapshot();
 
     const colliding = await admitText(
       "I-0002",
@@ -588,6 +655,25 @@ describe("case 13: a rejected admission", () => {
     );
     assert.equal(colliding.accepted, false);
     assert.ok(colliding.problems.some((problem) => problem.includes("already exists")));
-    assert.deepEqual(counts(), { ...before, sources: 1, authors: 1, authorships: 1, imports: 1 });
+    assert.deepEqual(counts(), {
+      ...before,
+      sources: 2,
+      authors: 2,
+      authorships: 2,
+      imports: 2,
+      pending: 1,
+    });
+    assert.deepEqual(colliding.counts, {
+      imports: 0,
+      sources: 0,
+      versions: 0,
+      authors: 0,
+      authorships: 0,
+      keywords: 0,
+      pending: 0,
+      mentions: 0,
+      edges: 0,
+    });
+    assert.equal(LibraryCatalog.open(root).snapshot(), beforeCollision);
   });
 });

@@ -189,12 +189,34 @@ describe("resolution by exact identifier", () => {
     });
   });
 
-  it("keeps a title-less entry with a new DOI admissible, never pending on metadata", () => {
-    const decision = resolveEntry({
-      entry: entry({ doi: "10.1000/brand-new" }),
-      existing: [existing("S-0001", { doi: "10.1000/abc" })],
+  for (const title of [undefined, "", "   "]) {
+    it(`#62 keeps a new entry with missing title ${JSON.stringify(title)} pending even under explicit policy`, () => {
+      const incoming = entry({
+        ...(title === undefined ? {} : { title }),
+        doi: "10.1000/brand-new",
+      });
+      const decision = resolveEntry({
+        entry: { ...incoming, key: "missingTitle" },
+        existing: [existing("S-0001", { doi: "10.1000/abc" })],
+        policy: { admitWithoutIdentifier: true },
+      });
+      assert.deepEqual(decision, {
+        kind: "pending",
+        reason: "metadata-conflict",
+        candidates: [],
+        detail: 'entry "missingTitle" has no title; cannot create a canonical source',
+      });
     });
-    assert.equal(decision.kind, "admit-new");
+  }
+
+  it("PRESERVE missing title alone does not change existing exact DOI reuse", () => {
+    assert.deepEqual(
+      resolveEntry({
+        entry: entry({ doi: "10.1000/abc" }),
+        existing: [existing("S-0001", { doi: "10.1000/abc" })],
+      }),
+      { kind: "reuse", sourceId: "S-0001", evidence: ["doi:10.1000/abc"] },
+    );
   });
 
   it("does not reuse when the unnormalizable values differ", () => {

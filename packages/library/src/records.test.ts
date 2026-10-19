@@ -352,6 +352,17 @@ describe("source record", () => {
 });
 
 describe("source version and asset", () => {
+  it("validates optional version bibliography without requiring a legacy migration", () => {
+    assert.deepEqual(validateSourceVersionRecord(version()), []);
+    for (const field of ["entryType", "container", "volume", "pages", "publisher"]) {
+      assert.deepEqual(validateSourceVersionRecord(version({ [field]: "declared value" })), []);
+      for (const invalid of [" ", 17, null]) {
+        assert.deepEqual(validateSourceVersionRecord(version({ [field]: invalid })), [
+          { path: field, message: "must be a non-empty string" },
+        ]);
+      }
+    }
+  });
   it("accepts a publication version of one source", () => {
     assert.deepEqual(validateSourceVersionRecord(version()), []);
   });
@@ -531,6 +542,37 @@ describe("citations: mention and edge stay separate", () => {
 });
 
 describe("pending and import records", () => {
+  it("PRESERVE legacy records coexist with additive identity and retained-input fields", () => {
+    assert.deepEqual(validateSourceRecord(source()), []);
+    assert.deepEqual(validateSourceRecord(source({ isbnScope: "container" })), []);
+    assert.deepEqual(validateSourceRecord(source({ isbnScope: "unknown" })), [
+      { path: "isbnScope", message: "unknown ISBN scope" },
+    ]);
+    assert.deepEqual(validatePendingRecord(pending()), []);
+    assert.deepEqual(validatePendingRecord(pending({ identityKey: HASH, titleKey: "title" })), []);
+    assert.deepEqual(validateImportRecord(importRecord()), []);
+    const entry = {
+      position: 0,
+      rawText: "original entry",
+      rawHash: HASH,
+      assertions: [
+        { scheme: "doi", value: "10.1000/abc", origin: ORIGIN, validationStatus: "normalized" },
+      ],
+    };
+    assert.deepEqual(validateImportRecord(importRecord({ entryRecords: [entry] })), []);
+    assert.deepEqual(
+      validateImportRecord(importRecord({ entryRecords: [{ ...entry, position: -1 }] })),
+      [{ path: "entryRecords[0].position", message: "must be a non-negative integer" }],
+    );
+    assert.deepEqual(
+      validateImportRecord(importRecord({ entryRecords: [{ ...entry, rawHash: "bad" }] })),
+      [{ path: "entryRecords[0].rawHash", message: "must be a sha256 hash" }],
+    );
+    assert.deepEqual(
+      validateImportRecord(importRecord({ entryRecords: [{ ...entry, assertions: ["doi"] }] })),
+      [{ path: "entryRecords[0].assertions[0]", message: "must be an object" }],
+    );
+  });
   it("keeps an unresolved reference pending with candidates and a reason", () => {
     assert.deepEqual(validatePendingRecord(pending()), []);
     assert.deepEqual(validatePendingRecord(pending({ reason: "guess", candidateIds: [null] })), [

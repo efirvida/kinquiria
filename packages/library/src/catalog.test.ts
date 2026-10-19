@@ -117,6 +117,7 @@ describe("catalog projection", () => {
     const provenance = catalog.provenance("S-0001");
     assert.deepEqual(provenance?.assertions, [
       { scheme: "doi", value: "10.1000/cited", origin: "I-0001@0" },
+      { scheme: "doi", value: "10.1000/cited", origin: "I-0002@2" },
     ]);
     assert.deepEqual(provenance?.versions, [
       { id: "V-0001", versionKind: "publication", issued: "2015", assetIds: [] },
@@ -128,7 +129,7 @@ describe("catalog projection", () => {
         [2, "Y. Lee"],
       ],
     );
-    assert.deepEqual(provenance?.importIds, ["I-0001"]);
+    assert.deepEqual(provenance?.importIds, ["I-0001", "I-0002"]);
   });
 
   it("answers outgoing and incoming citations from edges, not from prose", async () => {
