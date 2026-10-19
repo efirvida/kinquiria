@@ -1,0 +1,50 @@
+{
+  "originalHashMatches": true,
+  "parsed": 283,
+  "entryDiagnostics": 1,
+  "first": {
+    "accepted": true,
+    "counts": {
+      "imports": 1,
+      "sources": 233,
+      "versions": 233,
+      "authors": 853,
+      "authorships": 853,
+      "keywords": 1250,
+      "pending": 50,
+      "mentions": 0,
+      "edges": 0
+    },
+    "actions": {
+      "admitted-new": 233,
+      "reused": 0,
+      "pending": 50
+    },
+    "outcomeCoverage": 283
+  },
+  "second": {
+    "accepted": true,
+    "counts": {
+      "imports": 1,
+      "sources": 0,
+      "versions": 0,
+      "authors": 0,
+      "authorships": 0,
+      "keywords": 0,
+      "pending": 0,
+      "mentions": 0,
+      "edges": 0
+    },
+    "actions": {
+      "admitted-new": 0,
+      "reused": 233,
+      "pending": 50
+    },
+    "outcomeCoverage": 283
+  },
+  "pendingIdGrowth": 0,
+  "failures": [
+    "frozen entry count mismatch",
+    "alias coverage mismatch"
+  ]
+}
