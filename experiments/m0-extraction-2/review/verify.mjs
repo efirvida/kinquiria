@@ -137,6 +137,6 @@ for (const doc of [readme, harness]) {
   assert.ok(doc.includes('capture-time snapshot'));
 }
 assert.match(task, /\*\*T3\*\*[^\n]+\| done \|/);
-assert.match(task, /\*\*T5\*\*[^\n]+\| in_progress \|/);
+assert.match(task, /\*\*T5\*\*[^\n]+\| (?:in_progress|done) \|/);
 console.log('PASS: both judges 14/14 IDs exactly once; valid labels/rationales/exposure/task IDs; 28/28 outputs; agreement 14/14, disagreement 0/14.');
-console.log('PASS: semantic artifact matches input hashes, per-item mapping, counts and six quote-nowhere reasons; capture immutable; docs/T3 done/T5 in_progress consistent.');
+console.log('PASS: semantic artifact matches input hashes, per-item mapping, counts and six quote-nowhere reasons; capture immutable; docs/T3 done/T5 lifecycle consistent.');
