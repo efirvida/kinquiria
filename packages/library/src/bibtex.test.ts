@@ -38,6 +38,32 @@ const SAMPLE = String.raw`% a comment line outside entries
 `;
 
 describe("bibtex ingest", () => {
+  it("decodes only bounded accents while keeping unknown commands and protective braces", () => {
+    for (const [encoded, expected] of [
+      [String.raw`{\"u}`, "ü"],
+      [String.raw`\"{u}`, "ü"],
+      [String.raw`\"u`, "ü"],
+      [String.raw`{\'e}`, "é"],
+      [String.raw`{\`a}`, "à"],
+      [String.raw`{\^o}`, "ô"],
+      [String.raw`{\~n}`, "ñ"],
+      [String.raw`{\=a}`, "ā"],
+      [String.raw`\unknown{token}`, String.raw`\unknown{token}`],
+      ["{Hybrid}", "{Hybrid}"],
+    ]) {
+      const raw = `@article{k, title = {${encoded}}, journal = {${encoded}}, publisher = {${encoded}}}`;
+      const result = ingestBibtex(raw);
+      assert.deepEqual(result.problems, []);
+      assert.equal(result.entries.length, 1);
+      assert.deepEqual(result.entries[0]?.problems, []);
+      assert.equal(result.entries[0]?.raw, raw);
+      assert.equal(result.entries[0]?.rawHash, hashText(raw));
+      for (const field of ["title", "container", "publisher"] as const) {
+        assert.equal(result.entries[0]?.fields[field], expected);
+      }
+    }
+  });
+
   const result = ingestBibtex(SAMPLE, { inputName: "sample.bib" });
 
   it("records the format, adapter version and payload hash", () => {
