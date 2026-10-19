@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -96,6 +104,220 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
+});
+
+async function admit(txId: string, bytes: string, prior?: string, path = "claims/C-0001.json") {
+  const input = {
+    transaction: tx({
+      txId,
+      eventId: `ev-${txId}`,
+      changes: [
+        change({
+          operation: prior === undefined ? "create" : "replace",
+          path,
+          newBytes: bytes,
+          ...(prior === undefined ? {} : { baseByteHash: sha256(prior) }),
+        }),
+      ],
+    }),
+    event: event(`ev-${txId}`),
+    contents: { [path]: bytes },
+  };
+  assert.deepEqual(await ledger.commitTransaction(input), {
+    accepted: true,
+    problems: [],
+    transactionId: txId,
+  });
+  return input;
+}
+
+describe("reconciled reconstruction regressions", () => {
+  for (const corruption of ["missing", "single", "duplicate"] as const) {
+    it(`blocks ${corruption} completion without losing unaffected state`, async () => {
+      const bytes = fileBytes("affected");
+      await admit("affected", bytes);
+      await admit("control", fileBytes("control", "C-0002"), undefined, "claims/C-0002.json");
+      const lines = ledger.eventLines();
+      const forged = JSON.stringify({ ...JSON.parse(lines[0] as string), note: "forged" });
+      const retained =
+        corruption === "missing"
+          ? [lines[1]]
+          : corruption === "single"
+            ? [forged, lines[1]]
+            : [...lines, forged];
+      writeFileSync(join(root, "ledger/events.jsonl"), `${retained.join("\n")}\n`);
+      const before = ledger.eventLines();
+      const result = await ledger.reindex();
+      assert.equal(result.entities, 1);
+      assert.equal(result.events, 1);
+      assert.ok(result.problems.length > 0);
+      assert.equal(ledger.indexedEntity("claims/C-0001.json"), undefined);
+      assert.ok(ledger.indexedEntity("claims/C-0002.json"));
+      assert.deepEqual(ledger.eventLines(), before);
+      assert.equal(readFileSync(join(root, "claims/C-0001.json"), "utf8"), bytes);
+      assert.ok(existsSync(join(root, "ledger/journal/affected.prepare.json")));
+      assert.equal(ledger.watermark().committedTransactions, 1);
+      assert.equal(ledger.watermark().eventCount, 1);
+    });
+  }
+
+  for (const reverse of [false, true]) {
+    it(`reconstructs generated chains with ${reverse ? "reversed" : "tied"} mtimes and cold index`, async () => {
+      let previous: string | undefined;
+      const inputs = [];
+      for (let n = 0; n < 5; n += 1) {
+        const bytes = fileBytes(`generated revision ${n}`);
+        const id = `tx-${5 - n}`;
+        inputs.push(await admit(id, bytes, previous));
+        utimesSync(join(root, `ledger/journal/${id}.prepare.json`), 100, reverse ? 105 - n : 100);
+        previous = bytes;
+      }
+      // Event permutations preserve each chain's dependency order. Interleave
+      // independent operations in both directions, without moving a successor
+      // before its predecessor.
+      await admit(
+        "independent",
+        fileBytes("independent", "C-0002"),
+        undefined,
+        "claims/C-0002.json",
+      );
+      const original = ledger.eventLines();
+      for (const lines of [original, [original[5], ...original.slice(0, 5)]]) {
+        writeFileSync(join(root, "ledger/events.jsonl"), `${lines.join("\n")}\n`);
+        renameSync(
+          join(root, "ledger/index"),
+          join(root, `saved-index-${lines === original ? 0 : 1}`),
+        );
+        ledger = new FileLedger(root);
+        assert.deepEqual(await ledger.reindex(), { entities: 2, events: 6, problems: [] });
+        assert.equal(
+          ledger.indexedEntity("claims/C-0001.json")?.byteHash,
+          sha256(previous as string),
+        );
+        assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+        assert.equal(ledger.watermark().committedTransactions, 6);
+      }
+      const replay = inputs[4];
+      assert.ok(replay);
+      const before = ledger.watermark();
+      assert.equal((await ledger.commitTransaction(replay)).accepted, true);
+      assert.deepEqual(ledger.watermark(), before);
+    });
+  }
+
+  it("preserves a serialized delete/recreate lifecycle and matching completion replay", async () => {
+    const bytes = fileBytes("reusable bytes");
+    const first = await admit("create", bytes);
+    const deletion = {
+      transaction: {
+        ...first.transaction,
+        transactionId: "delete",
+        eventId: "ev-delete",
+        changes: [
+          {
+            path: "claims/C-0001.json",
+            operation: "delete" as const,
+            baseByteHash: sha256(bytes),
+          },
+        ],
+      },
+      event: event("ev-delete"),
+      contents: {},
+    };
+    assert.equal((await ledger.commitTransaction(deletion)).accepted, true);
+    assert.equal(existsSync(join(root, "claims/C-0001.json")), false);
+    await admit("recreate", bytes);
+    const lines = ledger.eventLines();
+    writeFileSync(join(root, "ledger/events.jsonl"), `${lines.join("\n")}\n${lines[2]}\n`);
+    assert.deepEqual(await ledger.reindex(), { entities: 1, events: 3, problems: [] });
+    assert.equal(ledger.indexedEntity("claims/C-0001.json")?.lastTransactionId, "recreate");
+    assert.equal(ledger.watermark().committedTransactions, 3);
+    assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+  });
+
+  it("preserves an external-base replacement followed by a return to original bytes", async () => {
+    const original = fileBytes("external original");
+    const edited = fileBytes("edited");
+    mkdirSync(join(root, "claims"), { recursive: true });
+    writeFileSync(join(root, "claims/C-0001.json"), original);
+    await admit("external-edit", edited, original);
+    assert.deepEqual(await ledger.reindex(), { entities: 1, events: 1, problems: [] });
+    assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+    await admit("return-original", original, edited);
+    const lines = ledger.eventLines();
+    const snapshots = ledger.listSnapshots("external-edit");
+    assert.equal(snapshots.length, 1);
+    assert.equal(readFileSync(snapshots[0] as string, "utf8"), original);
+    assert.deepEqual(await ledger.reindex(), { entities: 1, events: 2, problems: [] });
+    assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+    assert.equal(ledger.indexedEntity("claims/C-0001.json")?.byteHash, sha256(original));
+    assert.equal(ledger.indexedEntity("claims/C-0001.json")?.lastTransactionId, "return-original");
+    assert.equal(ledger.watermark().committedTransactions, 2);
+    assert.equal(ledger.watermark().eventCount, 2);
+    assert.deepEqual(ledger.eventLines(), lines);
+    assert.equal(readFileSync(join(root, "claims/C-0001.json"), "utf8"), original);
+    assert.equal(readFileSync(snapshots[0] as string, "utf8"), original);
+  });
+
+  it("preserves repeated delete/recreate occurrences without optional delete bases", async () => {
+    const bytes = fileBytes("reused after each deletion");
+    const first = await admit("create-0", bytes);
+    const ids = ["create-0"];
+    for (let n = 1; n <= 2; n += 1) {
+      const id = `delete-${n}`;
+      assert.deepEqual(
+        await ledger.commitTransaction({
+          transaction: {
+            ...first.transaction,
+            transactionId: id,
+            eventId: `ev-${id}`,
+            baseRevisions: [],
+            changes: [{ path: "claims/C-0001.json", operation: "delete" }],
+          },
+          event: event(`ev-${id}`),
+          contents: {},
+        }),
+        { accepted: true, problems: [], transactionId: id },
+      );
+      assert.equal(existsSync(join(root, "claims/C-0001.json")), false);
+      ids.push(id);
+      await admit(`create-${n}`, bytes);
+      ids.push(`create-${n}`);
+    }
+    for (const [n, id] of ids.entries()) {
+      utimesSync(join(root, `ledger/journal/${id}.prepare.json`), 100 + n, 100 + n);
+    }
+    const lines = ledger.eventLines();
+    assert.deepEqual(await ledger.reindex(), { entities: 1, events: 5, problems: [] });
+    assert.deepEqual(await ledger.check(), { drift: [], conflicts: [] });
+    assert.equal(ledger.indexedEntity("claims/C-0001.json")?.lastTransactionId, "create-2");
+    assert.equal(ledger.indexedEntity("claims/C-0001.json")?.byteHash, sha256(bytes));
+    assert.equal(ledger.watermark().committedTransactions, 5);
+    assert.equal(ledger.watermark().eventCount, 5);
+    assert.deepEqual(ledger.eventLines(), lines);
+    assert.equal(readFileSync(join(root, "claims/C-0001.json"), "utf8"), bytes);
+    for (const id of ["delete-1", "delete-2"]) {
+      const snapshots = ledger.listSnapshots(id);
+      assert.equal(snapshots.length, 1);
+      assert.equal(readFileSync(snapshots[0] as string, "utf8"), bytes);
+    }
+  });
+
+  it("preserves incompatible branches without accepting either successor", async () => {
+    const base = fileBytes("base");
+    await admit("base", base);
+    await admit("left", fileBytes("left"), base);
+    // Simulate a second serialized branch imported from another working copy.
+    writeFileSync(join(root, "claims/C-0001.json"), base);
+    await admit("right", fileBytes("right"), base);
+    const before = ledger.eventLines();
+    const result = await ledger.reindex();
+    assert.ok(result.problems.some((p) => /branch|conflict/.test(p)));
+    assert.equal(ledger.indexedEntity("claims/C-0001.json")?.byteHash, sha256(base));
+    assert.deepEqual(ledger.eventLines(), before);
+    assert.equal(ledger.watermark().committedTransactions, 1);
+    assert.ok((await ledger.check()).conflicts.length > 0);
+  });
 });
 
 describe("Ledger contract surface", () => {

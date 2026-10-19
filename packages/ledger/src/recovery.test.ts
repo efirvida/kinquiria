@@ -122,6 +122,54 @@ async function seedFirstRevision(): Promise<void> {
   assert.equal(result.accepted, true);
 }
 
+describe("retained admission validation", () => {
+  for (const retry of [false, true]) {
+    it(`rejects coordinated staging/prepare tampering through ${retry ? "retry" : "recovery"}`, async () => {
+      await seedFirstRevision();
+      const path = "claims/C-0002.json";
+      const input = {
+        transaction: makeTransaction({
+          txId: "coordinated",
+          eventId: "ev-coordinated",
+          changes: [makeChange({ operation: "create", path, newBytes: CONTENTS.other })],
+        }),
+        event: eventFor("ev-coordinated", "coordinated"),
+        contents: { [path]: CONTENTS.other },
+      };
+      await ledger.commitTransactionUntil(input, "prepare");
+      const preparePath = join(root, "ledger/journal/coordinated.prepare.json");
+      const stagedPath = join(root, "ledger/staging/coordinated/C-0002.json");
+      const prepared = JSON.parse(readFileSync(preparePath, "utf8"));
+      const tampered = fileBytes("tampered together", "C-0002");
+      prepared.staged[path] = tampered;
+      writeFileSync(preparePath, JSON.stringify(prepared));
+      writeFileSync(stagedPath, tampered);
+      const retained = readFileSync(preparePath, "utf8");
+      const watermark = ledger.watermark();
+      const lines = ledger.eventLines();
+      if (retry) {
+        const result = await ledger.commitTransaction({
+          ...input,
+          contents: { [path]: tampered },
+        });
+        assert.equal(result.accepted, false);
+        assert.match(result.problems.join("\n"), /newByteHash/);
+      } else {
+        const result = await ledger.recoverInterrupted("coordinated");
+        assert.equal(result.action, "conflict-preserved");
+        assert.match(result.problems.join("\n"), /newByteHash/);
+      }
+      assert.equal(existsSync(join(root, path)), false);
+      assert.equal(existsSync(join(root, "ledger/journal/coordinated.commit.json")), false);
+      assert.deepEqual(ledger.eventLines(), lines);
+      assert.deepEqual(ledger.watermark(), watermark);
+      assert.equal(readFileSync(preparePath, "utf8"), retained);
+      assert.equal(readFileSync(stagedPath, "utf8"), tampered);
+      assert.equal(readFileSync(join(root, "claims/C-0001.json"), "utf8"), CONTENTS.first);
+    });
+  }
+});
+
 describe("crash-window recovery (§11.3)", () => {
   it("completes a transaction interrupted after prepare", async () => {
     const tx = makeTransaction({
