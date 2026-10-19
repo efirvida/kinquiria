@@ -1,0 +1,65 @@
+{
+  "paper": {
+    "title": "A vortex-based tip/smearing correction for the actuator line",
+    "page": 1,
+    "text": "Wind Energ. Sci., 4, 369–383, 2019\nhttps://doi.org/10.5194/wes-4-369-2019\n© Author(s) 2019. This work is distributed under\nthe Creative Commons Attribution 4.0 License.\n\n\n\n\n                         A vortex-based tip/smearing correction\n                                   for the actuator line\n                   Alexander R. Meyer Forsting, Georg Raimund Pirrung, and Néstor Ramos-García\n            DTU Wind Energy, Technical University of Denmark, Frederiksborgvej 399, 4000 Roskilde, Denmark\n                                Correspondence: Alexander R. Meyer Forsting (alrf@dtu.dk)\n\n                                Received: 21 December 2018 – Discussion started: 21 January 2019\n                             Revised: 13 May 2019 – Accepted: 16 May 2019 – Published: 28 June 2019\n\n       Abstract. The actuator line (AL) was intended as a lifting line (LL) technique for computational fluid dynamics\n       (CFD) applications. In this paper we prove – theoretically and practically – that smearing the forces of the\n       actuator line in the flow domain forms a viscous core in the bound and shed vorticity of the line. By combining\n       a near-wake representation of the trailed vorticity with a viscous vortex core model, the missing induction from\n       the smeared velocity is recovered. This novel dynamic smearing correction is verified for basic wing test cases\n       and rotor simulations of a multimegawatt turbine. The latter cover the entire operational wind speed range as\n       well as yaw, strong turbulence and pitch step cases. The correction is validated with lifting line simulations with\n       and without viscous core, which are representative of an actuator line without and with smearing correction,\n       respectively. The dynamic smearing correction makes the actuator line effectively act as a lifting line, as it was\n       originally intended.\n\n\n\n1   Introduction                                                   tapered and low-aspect-ratio blades. As actuator disc for-\n                                                                   mulations suffer from similar issues towards the blade tip,\nThe actuator line (AL) technique developed by Sørensen             Glauert (1935) type tip corrections are also frequently ap-\nand Shen (2002) is a lifting line (LL) representation of the       plied to ALs (Shen et al., 2005). However, these correct discs\nwind turbine rotor suitable for computational fluid dynam-         for missing discrete blades and should therefore be unneces-\nics (CFD) simulations. It captures transient physical features     sary – strictly even invalid – for ALs. Shives and Crawford\nlike shed and trailed vorticity (including root/tip vortices),     (2013) and Jha et al. (2014) achieved a reduction in the force\nwithout the computational cost associated with resolving the       over-prediction by varying the originally fixed smearing fac-\nfull rotor geometry. Thus, the AL model enables large-eddy         tor with respect to the blade chord. However, their methods\nsimulations (LES) of large wind farms in realistic, turbulent      cannot decouple the blade forces from the smearing length\natmospheric boundary layers (Vollmer et al., 2017).                scale: a smeared force distribution in the flow domain un-\n   However, in contrast to LL vortex formulations, the blade       avoidably leads to lower induction at the blade – increasing\nforces are dispersed in the flow domain – most commonly in         lift and drag – compared with an actual LL with a concen-\nform of a Gaussian projection – to avoid numerical instabili-      trated, spatially singular force.\nties. A length scale – also referred to as smearing coefficient\n– controls this force redistribution, the lower limit of which     1.1   The vortex smearing hypothesis\nis linked to the grid size by numerical stability requirements\n(Troldborg et al., 2009). Mikkelsen (2003) observed a large        Shives and Crawford (2013) noticed the similarity between\nsensitivity of the blade velocities to this length scale, which    the velocities induced across an actuator line and those pre-\nconsequently also propagated to the blade forces. Especially       dicted by a viscous vortex core model. These models in-\nin regions along the blade exhibiting stark load changes, such     clude the limiting effect of viscous shear forces on the in-\nas around the root and tip, forces are substantially over-         duced velocities around vortex cores. A similar comparison\npredicted, meaning that this effect is exacerbated by non-         of the swirl velocities about an infinite vortex line is shown in\n\n\nPublished by Copernicus Publications on behalf of the European Academy of Wind Energy e.V.\n\f"
+  },
+  "items": [
+    {
+      "id": "25469a37-5f75-476b-8158-06bbdbffc6b7",
+      "text": "The lower limit of the actuator line smearing length scale is linked to grid size through numerical stability requirements."
+    },
+    {
+      "id": "ca15cd3d-9ca4-4b0f-b5d1-882242a17cd0",
+      "text": "The dynamic smearing correction makes the actuator line effectively act as a lifting line."
+    },
+    {
+      "id": "02290b2f-a11f-4fae-a1b4-50afe5f36419",
+      "text": "The paper was published on 28 June 2019."
+    },
+    {
+      "id": "b4836e32-f7e5-4f1d-a667-6f54d972efca",
+      "text": "Smearing actuator line forces in the flow domain forms a viscous core in the line's bound and shed vorticity."
+    },
+    {
+      "id": "73d1990c-3846-40f0-bea4-4a7e9b526159",
+      "text": "The correction is validated using lifting line simulations with and without a viscous core."
+    },
+    {
+      "id": "5c39fa2b-5997-4cdc-a4df-8a9ec9bb5cc5",
+      "text": "The rotor simulations cover the entire operational wind speed range as well as yaw, strong turbulence, and pitch step cases."
+    },
+    {
+      "id": "2bb21953-be96-4416-bb0d-db7d1bc54346",
+      "text": "The proposed correction recovers missing induction by combining a near-wake representation of trailed vorticity with a viscous vortex core model."
+    },
+    {
+      "id": "8fd6b748-dc4d-4e26-a7ce-003e117fe6a6",
+      "text": "The dynamic smearing correction was verified using basic wing test cases and multimegawatt turbine rotor simulations."
+    },
+    {
+      "id": "a3b161a3-3115-4af2-9fb7-b9914f6ede7f",
+      "text": "Viscous vortex core models account for the limiting effect of viscous shear forces on induced velocities around vortex cores."
+    },
+    {
+      "id": "8bc2d2f7-b373-4761-b0ba-a6cc0c6ec4cd",
+      "text": "Actuator line blade forces are commonly dispersed using Gaussian projection to avoid numerical instabilities."
+    },
+    {
+      "id": "a7ae4aec-c73d-4151-8157-5988a8e34ee2",
+      "text": "Mikkelsen (2003) observed that blade velocities and consequently blade forces are highly sensitive to the smearing length scale."
+    },
+    {
+      "id": "f6df7c95-f609-4fce-869e-05e6dba30629",
+      "text": "The actuator line technique captures shed and trailed vorticity without resolving the full rotor geometry."
+    },
+    {
+      "id": "65048822-f5ab-43cb-9d92-aab3ce2bfbc6",
+      "text": "The actuator line technique was intended as a lifting line technique for computational fluid dynamics applications."
+    },
+    {
+      "id": "03f35b37-17c7-4b6a-84e0-ab9581c1315a",
+      "text": "Shives and Crawford (2013) noticed similarities between velocities induced across an actuator line and velocities predicted by a viscous vortex core model."
+    }
+  ]
+}
