@@ -1,0 +1,290 @@
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+} from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  decideLocatorValidity,
+  type Locator,
+  type LocatorDecision,
+  PDF_FRAGMENT_SPEC,
+  validateLocator,
+} from "@gentle-science/core";
+
+export interface PdfLimits {
+  readonly maxPdfBytes: number;
+  readonly maxPages: number;
+  readonly maxSelectedPages: number;
+  readonly maxTextBytes: number;
+  readonly maxSelectedTextBytes: number;
+  readonly timeoutMs: number;
+}
+export const PDF_LIMITS: PdfLimits = Object.freeze({
+  maxPdfBytes: 20 * 1024 * 1024,
+  maxPages: 100,
+  maxSelectedPages: 10,
+  maxTextBytes: 2 * 1024 * 1024,
+  maxSelectedTextBytes: 64 * 1024,
+  timeoutMs: 10_000,
+});
+export interface PdfPage {
+  readonly page: number;
+  readonly text: string;
+}
+export interface PdfText {
+  readonly assetId: string;
+  readonly pageCount: number;
+  /** All pages remain local, solely for mechanical misplacement detection. */
+  readonly pages: readonly PdfPage[];
+  readonly selected: readonly PdfPage[];
+}
+export interface PdfRequest {
+  readonly workspace: string;
+  readonly pdfPath: string;
+  readonly pages: readonly number[];
+  readonly signal?: AbortSignal;
+  /** Callers may lower, never raise, the hard caps. */
+  readonly limits?: Partial<PdfLimits>;
+}
+export function pdfLimits(overrides: Partial<PdfLimits> = {}): PdfLimits {
+  const limits = { ...PDF_LIMITS, ...overrides };
+  for (const key of Object.keys(limits) as (keyof PdfLimits)[]) {
+    if (!Number.isSafeInteger(limits[key]) || limits[key] < 1 || limits[key] > PDF_LIMITS[key]) {
+      throw new Error(`invalid PDF limit: ${key}`);
+    }
+  }
+  return limits;
+}
+function inside(root: string, path: string): boolean {
+  const rel = relative(root, path);
+  return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+/** Validate lexical containment and every existing component before any file read/write. */
+export function workspacePath(workspace: string, path: string): string {
+  const root = realpathSync(workspace);
+  const target = resolve(root, path);
+  if (!inside(root, target)) throw new Error("path must remain inside caller workspace");
+  let current = root;
+  for (const part of relative(root, target).split(sep).filter(Boolean)) {
+    current = join(current, part);
+    if (!existsSync(current)) {
+      // lstat also catches dangling symlinks, unlike existsSync.
+      try {
+        lstatSync(current);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+        throw error;
+      }
+    }
+    if (lstatSync(current).isSymbolicLink())
+      throw new Error("workspace symlink paths are unsupported");
+    if (!inside(root, realpathSync(current))) throw new Error("path escapes caller workspace");
+  }
+  return target;
+}
+/** Ledger traversal itself follows paths: reject symlinks before constructing FileLedger. */
+export function assertLedgerTree(workspace: string, root: string): void {
+  const pending = [workspacePath(workspace, root)];
+  let count = 0;
+  while (pending.length) {
+    const path = pending.pop();
+    if (path === undefined) break;
+    if (++count > 10_000) throw new Error("ledger path count limit exceeded");
+    if (!existsSync(path)) continue;
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) throw new Error("ledger symlink paths are unsupported");
+    // FileLedger consumes change paths from retained journals when rebuilding its index.
+    // Validate those paths before calling it, not after it has followed a bad manifest.
+    if (
+      stat.isFile() &&
+      path.startsWith(join(root, "ledger/journal") + sep) &&
+      path.endsWith(".prepare.json")
+    ) {
+      if (stat.size > 2 * 1024 * 1024) throw new Error("ledger journal byte limit exceeded");
+      const record = JSON.parse(readFileSync(path, "utf8")) as {
+        transaction?: { changes?: { path?: unknown }[] };
+      };
+      for (const change of record.transaction?.changes ?? []) {
+        if (
+          typeof change.path !== "string" ||
+          isAbsolute(change.path) ||
+          !inside(root, resolve(root, change.path))
+        )
+          throw new Error("ledger path must remain inside ledger root");
+        workspacePath(workspace, join(root, change.path));
+      }
+    }
+    if (stat.isDirectory()) {
+      for (const entry of readdirSync(path)) {
+        const child = join(path, entry);
+        if (lstatSync(child).isSymbolicLink())
+          throw new Error("ledger symlink paths are unsupported");
+        pending.push(child);
+      }
+    }
+  }
+}
+export function pdfBytes(workspace: string, path: string, maxBytes: number): Buffer {
+  const validatedPath = workspacePath(workspace, path);
+  if (!lstatSync(validatedPath).isFile()) throw new Error("PDF is not a regular file");
+  // A FIFO must not block open before cancellation/deadlines can run, even if
+  // the path changes after lstat. Revalidate the opened descriptor below.
+  const fd = openSync(
+    validatedPath,
+    constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+  );
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > maxBytes)
+      throw new Error("PDF byte limit exceeded or not a regular file");
+    const buffer = Buffer.alloc(maxBytes + 1);
+    let size = 0;
+    while (size < buffer.length) {
+      const n = readSync(fd, buffer, size, buffer.length - size, null);
+      if (!n) break;
+      size += n;
+    }
+    if (size > maxBytes) throw new Error("PDF byte limit exceeded");
+    return buffer.subarray(0, size);
+  } finally {
+    closeSync(fd);
+  }
+}
+export function pdfHash(bytes: Buffer): string {
+  return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+}
+function poppler(
+  binary: "/usr/bin/pdfinfo" | "/usr/bin/pdftotext",
+  args: string[],
+  bytes: Buffer,
+  maxBuffer: number,
+  timeout: number,
+  signal: AbortSignal,
+): Promise<string> {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const child = execFile(
+      binary,
+      args,
+      { encoding: "utf8", maxBuffer, timeout, signal, killSignal: "SIGKILL", shell: false },
+      (error, stdout) => {
+        if (error) reject(error);
+        else resolve(stdout);
+      },
+    );
+    // A rejected PDF may close stdin early. The process error remains authoritative.
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(bytes);
+  });
+}
+/** Fixed installed executables and argv; PDF bytes go through stdin, never model paths. */
+export async function readPdf(request: PdfRequest): Promise<PdfText> {
+  const limits = pdfLimits(request.limits);
+  const signal = request.signal
+    ? AbortSignal.any([request.signal, AbortSignal.timeout(limits.timeoutMs)])
+    : AbortSignal.timeout(limits.timeoutMs);
+  signal.throwIfAborted();
+  if (
+    !Array.isArray(request.pages) ||
+    !request.pages.length ||
+    request.pages.length > limits.maxSelectedPages ||
+    new Set(request.pages).size !== request.pages.length ||
+    request.pages.some((n) => !Number.isSafeInteger(n) || n < 1)
+  ) {
+    throw new Error("invalid page selection");
+  }
+  const bytes = pdfBytes(request.workspace, request.pdfPath, limits.maxPdfBytes);
+  const info = await poppler("/usr/bin/pdfinfo", ["-"], bytes, 64 * 1024, limits.timeoutMs, signal);
+  const pageCount = Number(/^Pages:\s+(\d+)\s*$/m.exec(info)?.[1]);
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > limits.maxPages)
+    throw new Error("PDF page count limit exceeded");
+  if (request.pages.some((n) => n > pageCount))
+    throw new Error("invalid page selection: page does not exist");
+  const pages: PdfPage[] = [];
+  let totalBytes = 0;
+  for (let page = 1; page <= pageCount; page++) {
+    const text = await poppler(
+      "/usr/bin/pdftotext",
+      ["-f", String(page), "-l", String(page), "-layout", "-enc", "UTF-8", "-", "-"],
+      bytes,
+      limits.maxTextBytes,
+      limits.timeoutMs,
+      signal,
+    );
+    totalBytes += Buffer.byteLength(text);
+    if (totalBytes > limits.maxTextBytes) throw new Error("PDF text byte limit exceeded");
+    pages.push({ page, text });
+  }
+  const selected = request.pages.map((page) => {
+    const selectedPage = pages[page - 1];
+    if (!selectedPage) throw new Error("invalid page selection");
+    return selectedPage;
+  });
+  if (selected.reduce((n, p) => n + Buffer.byteLength(p.text), 0) > limits.maxSelectedTextBytes)
+    throw new Error("selected text byte limit exceeded");
+  signal.throwIfAborted();
+  return { assetId: pdfHash(bytes), pageCount, pages, selected };
+}
+function normalized(text: string): string {
+  return text.normalize("NFKC").replace(/\s+/gu, " ").trim();
+}
+/** Page text verifies page-only addresses, never region/position/prefix semantics. */
+export function checkPdfLocator(locator: Locator, pdf: PdfText): LocatorDecision {
+  if (validateLocator(locator).length)
+    return { outcome: "fail", reason: "invalid locator structure", limitations: [] };
+  const fragments = locator.selectors.filter((s) => s.type === "FragmentSelector");
+  const quotes = locator.selectors.filter((s) => s.type === "TextQuoteSelector");
+  const fragment = fragments[0];
+  const unsupported =
+    fragments.length !== 1 ||
+    fragment?.conformsTo !== PDF_FRAGMENT_SPEC ||
+    !/^page=[1-9]\d*$/.test(fragment.value) ||
+    quotes.length > 1 ||
+    locator.selectors.some(
+      (s) =>
+        s.type === "TextPositionSelector" ||
+        (s.type === "TextQuoteSelector" && (s.prefix !== undefined || s.suffix !== undefined)),
+    );
+  if (unsupported)
+    return {
+      outcome: "inconclusive",
+      reason:
+        "unsupported selector: only one page-only PDF fragment and optional exact quote can be checked",
+      limitations: ["no region, position, prefix or suffix verification"],
+    };
+  const page = Number(fragment.value.slice(5));
+  const exact = quotes[0]?.exact;
+  const addressed = pdf.pages.find((p) => p.page === page);
+  const quote =
+    exact === undefined
+      ? "absent"
+      : addressed && normalized(addressed.text).includes(normalized(exact))
+        ? "in-region"
+        : pdf.pages.some((p) => normalized(p.text).includes(normalized(exact)))
+          ? "elsewhere"
+          : "nowhere";
+  const decision = decideLocatorValidity({
+    attempted: true,
+    assetAvailable: true,
+    structureResolves: locator.assetId === pdf.assetId && addressed !== undefined,
+    quote,
+  });
+  return {
+    ...decision,
+    limitations: [
+      ...decision.limitations,
+      "page-text comparison only; semantic support not assessed",
+      "quote absence is bounded by Poppler text extraction",
+    ],
+  };
+}

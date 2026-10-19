@@ -18,6 +18,8 @@ export interface ClaimDraft {
   readonly subject: RevisionRef;
   readonly target: RevisionRef;
   readonly problems: readonly string[];
+  /** Mechanical evidence retained with the draft; never an admitted check by itself. */
+  readonly locatorCheck?: CheckRecord;
 }
 export interface PromotionContext {
   readonly transactionId: string;
@@ -63,7 +65,11 @@ export class DraftClaims {
     const path = join(this.ledger.root, this.path(id));
     return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as ClaimDraft) : undefined;
   }
-  async stage(claim: ClaimRecord, evidence: EvidenceLinkRecord): Promise<ClaimDraft> {
+  async stage(
+    claim: ClaimRecord,
+    evidence: EvidenceLinkRecord,
+    locatorCheck?: (draft: ClaimDraft) => CheckRecord,
+  ): Promise<ClaimDraft> {
     const path = this.path(claim.id);
     await this.ledger.reindex();
     const target = this.ledger
@@ -82,7 +88,32 @@ export class DraftClaims {
       target: { ...evidence.target, revision: target?.byteHash ?? "" },
       problems: ["draft only: promotion requires a current matching locator-validity pass"],
     };
-    this.save(draft);
+    // Restaging intentionally replaces the old candidate and discards its old check.
+    // Build from the same pins as stage, then validate before crossing the save boundary.
+    const check = locatorCheck?.(draft);
+    if (check) {
+      const problems = validateCheck(check).map((p) => `${p.path}: ${p.message}`);
+      if (check.dimension !== "locator-validity")
+        problems.push("draft check must be locator-validity");
+      if (
+        check.subject.kind !== draft.subject.kind ||
+        check.subject.id !== draft.subject.id ||
+        check.subject.revision !== draft.subject.revision
+      )
+        problems.push("draft check must pin the staged evidence revision");
+      if (
+        !check.inputs.some(
+          (r) =>
+            r.kind === draft.target.kind &&
+            r.id === draft.target.id &&
+            r.revision === draft.target.revision,
+        )
+      ) {
+        problems.push("draft check must pin the staged target revision");
+      }
+      if (problems.length) throw new Error(problems.join("; "));
+    }
+    this.save(check ? { ...draft, locatorCheck: check } : draft);
     return this.inspect(claim.id) as ClaimDraft;
   }
   async promote(

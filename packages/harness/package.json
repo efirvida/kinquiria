@@ -5,9 +5,15 @@
   "license": "MIT",
   "type": "module",
   "keywords": ["pi-package"],
-  "files": ["dist", "prompts", "skills", "agents", "!dist/**/*.test.*"],
+  "files": ["dist", "extensions", "prompts", "skills", "agents", "!dist/**/*.test.*", "!extensions/*.test.mjs"],
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "scripts": {
-    "typecheck": "tsc --build"
+    "typecheck": "tsc --build",
+    "test": "tsc --build && node --test dist/*.test.js extensions/*.test.mjs"
+  },
+  "dependencies": {
+    "@gentle-science/core": "workspace:*",
+    "@gentle-science/ledger": "workspace:*"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
@@ -21,6 +27,7 @@
     "@earendil-works/pi-tui": { "optional": true }
   },
   "pi": {
+    "extensions": ["./extensions/evidence.js"],
     "prompts": ["./prompts"],
     "skills": ["./skills"],
     "subagents": {
