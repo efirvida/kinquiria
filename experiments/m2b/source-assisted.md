@@ -1,4 +1,4 @@
-# Source-assisted formula converter (T1)
+# Source-assisted formula conversion and synthetic rendering (T1/T2)
 
 `formula_mathml.py` converts observed publisher MathML, not PDF glyphs. It does
 not acquire sources, read references, compare v1/v2, render, or execute live cases.
@@ -90,7 +90,98 @@ python -B -m unittest discover -s experiments/m2b -p 'test_formula_mathml*.py'
 Fixtures are independent invented equations, including a minimal `x=7` case;
 no test loads publisher source or expected source/reference files. The historical
 suite contains original/private fixture reads and must not be run wholesale under
-a no-private-read constraint. T2/T3 still need isolated full annotation rendering,
-independent input-boundary verification, official-source acquisition, PDF/crop
-compatibility proof, distinct v1/v2 comparison, and visual corroboration.
-Mathematical validity remains `not_run`.
+a no-private-read constraint. T3 still needs independent input-boundary verification,
+official-source acquisition, PDF/crop compatibility proof, distinct v1/v2 comparison,
+and visual corroboration. Mathematical validity remains `not_run`.
+
+## Composite MathText renderer (T2 — synthetic support verified)
+
+B1/B2 correction validation: 10/10 focused tests pass (14.557 s); full M2b
+passes 52/52 (20.069 s). Each GREEN command ran once with a 30-second tool
+timeout. The two new rejection tests first observed RED: root-plus-descendant
+annotations in both orders and clipped `electromagnetic` text incorrectly
+returned success. The correction rejects these without altering input or existing
+output. An uncommitted before/after CLI differential preserved byte-identical
+minimal, root-only and complete two-line composite PNGs plus exact CLI results;
+the isolation probe also preserved its CLI, output and sentinel. All five
+security/resource probes remain passing. No mounts or resource controls changed.
+
+The earlier runtime correction resolved Matplotlib's optional `Axes3D` warning.
+Its sole additional read-only mount is installed `site-packages/mpl_toolkits/mplot3d` at
+`/runtime/lib/python3.14/site-packages/mpl_toolkits/mplot3d`; no whole toolkit,
+site-packages, home or repository bind was added. Matplotlib imports this optional
+registry even for our 2D Figure/text/path artists; no 3D display is constructed.
+Warnings are not suppressed and nonempty child stderr still fails closed.
+All five isolation/resource probes remain passing. This is synthetic 2D support,
+not publisher fidelity, visual corroboration or independent boundary approval.
+
+```sh
+python -B experiments/m2b/formula_mathtext.py --input /tmp/converted.json \
+  --output /tmp/formula.png
+python -B -m unittest discover -s experiments/m2b -p 'test_formula_mathtext.py'
+```
+
+This is **composite rendering**, not a full LaTeX compiler pass: installed
+Matplotlib MathText (`usetex=False`) draws fixed algebra fragments; renderer-owned
+curly brace paths and alphabetic text are anchored to the measured target fragment.
+The AST, annotations, ordered line assignments, `with`, terminal comma/period,
+and optional parenthesized integer label determine the display. No reference,
+expected AST/image, raw TeX, publisher source or live case is read by this renderer.
+`raw_latex`/`normalized_latex` and provenance are ignored, never executed.
+Success: exit 0, empty stderr, stdout exactly
+`rendered; fidelity=not_run; mathematical_validity=not_run\n`.
+PNG generation proves neither visual fidelity nor scientific validity.
+
+Accepted AST operations match the converter; leaf whitelist is single Latin
+letters, theta/Gamma/pi/epsilon/Delta, and integers of 1–8 digits. Limits are
+16 equations, 512 AST nodes, depth 32, 16 multiplication factors, six lines,
+16 annotations, 32 alphabetic characters per annotation, and a 1–8 digit label.
+Line indices must enumerate every equation once in order. Targets use converter
+paths (`rhs.mul[0]`, etc.). Annotations can surround complete expressions or
+factors separated only through `eq`/`mul`; targets inside scripts, fractions or
+calls and overlapping/nested annotations (including the whole-equation root
+`''` with any descendant, in either order) are **rejected**, not omitted.
+Root-only annotations remain supported. After layout, the child draws once to
+measure final pixel extents of every text and brace artist, including brace
+stroke width. Any content outside the canvas is conservatively rejected before
+writing a PNG; it is never cropped, omitted, resized or repositioned to claim a
+pass. This includes annotation words that fit the alphabetic length bound but
+extend off-canvas. There is no general layout engine or promise of publisher
+geometry; explicit grouping unsupported by the converter is not inferred.
+
+Inputs are nonblocking regular JSON files, at most 2 MiB. Validation precedes
+sandbox execution and output writes. Rejections exit 2, empty stdout, exact
+stderr `error: <diagnostic>\n`: `invalid JSON`, `invalid display`, `invalid AST`,
+`invalid layout`, `invalid label`, `invalid annotation`,
+`unsupported annotation placement`, `input exceeds 2 MiB`,
+`input must be a regular file`, `output aliases input`, or
+`output must be a regular non-symlink file`. Sandbox/runtime failure is
+`isolated child failed`, including post-layout off-canvas content; non-PNG
+output is `isolated child produced no PNG`.
+OS/resource errors are `file access or resource failure`. Rejected input and
+failed rendering preserve existing input/output. As with the converter, parents
+must exist, hostile concurrent path mutation is unsupported, and interrupted
+final writes are not transactional.
+
+The child uses bwrap `--unshare-all`, `--new-session`, dropped capabilities,
+cleared environment and a read-only root. Only the installed interpreter, stdlib,
+explicit required packages (including bundled Matplotlib fonts), shared libraries,
+two renderer/serialization source files and validated input are mounted read-only.
+No whole home, repository or interpreter prefix is mounted. No external TeX,
+shell, network, font download, dependency or model acquisition is allowed.
+An audit hook also denies process creation/network; fontconfig probing receives
+PermissionError and falls back to bundled fonts rather than executing `fc-list`.
+
+Each child gets one CPU affinity, 10 CPU seconds, 20 seconds wall, 1 GiB address
+space, RLIMIT_NPROC 16 (UID-level, not a cgroup), no core dumps, 1 MiB per file
+(including stdout/stderr/PNG), and one 16 MiB tmpfs for all output/HOME/temp/cache.
+These tighter file bounds stay below S2's 16 MiB output ceiling; image bounds are
+1600×1600 at 144 dpi. Parent scratch is a fresh system temporary directory with
+bounded input/stdout/stderr, removed on exit; no host-home/cache writes occur.
+These are **per-child** controls, never an overall task/case deadline or retry.
+`--probe isolation --sentinel /tmp/harmless-sentinel` checks denied network,
+unmounted sentinel and absent `/bin/sh`; `memory`, `output`, `cpu`, and `wall`
+probe address-space, file/aggregate disk, CPU kill and watchdog enforcement.
+Probes use the same sandbox; CPU/wall probes tighten their limit to 1/2 seconds.
+Success prints exactly `probe passed: <name>\n`, writes no output PNG, and exits 0.
+Synthetic rendering/security tests are not real-case or independent fidelity proof.
