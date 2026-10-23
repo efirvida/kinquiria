@@ -14,8 +14,8 @@ Branch: one branch and PR per issue, from `main`. Authorization: owner handoff `
 
 - **T1** | S1,S2 | parent, test-first | done — see L1
 - **T2** | S3 | parent, test-first | done — see L2
-- **T3** | S4 | parent, test-first | pending
-- **T4** | S5 | parent, test-first | pending
+- **T3** | S4 | parent, test-first | done — see L3
+- **T4** | S5 | parent, test-first | partial — idempotence and permutation done (L3); retraction pending
 
 ## Log
 
@@ -31,3 +31,10 @@ Branch: one branch and PR per issue, from `main`. Authorization: owner handoff `
   - **RED.** Four lock tests failed before the lock existed: a live holder, a stale holder, another host, and an unreadable lock all let `append` through.
   - **GREEN.** `withWriterLock` in `engine.ts`: exclusive create (`wx`) of `ledger/writer.lock` with pid, hostname and time, removed in `finally`. A held lock refuses with one problem and writes nothing; a dead holder on this host is reported as stale, never taken over; another host is refused. Readers take no lock. Recovery's conflict record goes through the unlocked append inside the same lock. Ledger 137/137.
   - **Limits.** One host, local filesystem. Exclusive create on NFS or synced folders is not tested. A crash leaves a stale lock that a human removes; there is no automatic takeover, by design (no silent resolution). The concurrency test uses a real second process as the holder; two processes racing to write are not exercised.
+- **L3 — #21 and two criteria of #26.**
+  - **API.** `FileLedger.indexSnapshot()`: canonical JSON, entities sorted by path, events sorted by id (the index is a projection; history order lives in `events.jsonl`), `builtAt` excluded.
+  - **RED.** `packages/ledger/src/index-rebuild.test.ts`: after `rm -rf ledger/index` + fresh reindex the snapshot matched but `watermark.json` differed only in `updatedAt` (`…30.067Z` vs `…30.107Z`), in both `rebuilds a deleted ledger/index byte-identically` and the seeded variant. The permutation test failed at seed 2: `entity map differs after permuting events.jsonl`, `claims/C-0002.json` ended at `tx-3` instead of `tx-6`. Idempotence passed on first run (no RED; it pins existing behaviour).
+  - **GREEN.** `updatedAt` is now the `ts` of the event of the last committed transaction (`""` when none), in `advanceWatermark` and `reindex`; the unchanged rule still ignores it. In `reconciledHistory`, a replace/delete whose base producer sits later in the log now takes that producer (when it does not build on the entry itself) instead of missing it; a create ignores a delete that builds on its own bytes. Ledger 141/141; existing branch/conflict tests unchanged.
+  - **Tests.** `rebuilds a deleted ledger/index byte-identically`, `rebuilds byte-identically for several seeds…`, `reindexing twice yields the same index…`, `yields the same entities and events for 60 seeded permutations…`, `never silently picks a different entity map…` (mulberry32, no `fast-check`).
+  - **Limits.** A recreate after a delete carries no hash link, so only log position orders it; the permutation property therefore holds for histories without recreate, and for recreate histories the test only requires a match or a reported conflict. Retraction (rest of #26) is not done.
+  - **Slice boundary.** One PR of about 420 lines, slightly over the 400 budget. The reconciliation fix exists only because the property test found the bug, so test and fix are one work unit and do not split cohesively.
