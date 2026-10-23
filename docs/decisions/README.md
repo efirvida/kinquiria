@@ -12,6 +12,8 @@ These records capture accepted **design intent**, alternatives and costs—not i
 | [0004 — Local-first scientific extraction](0004-local-first-scientific-extraction.md) | Accepted design intent | Optional conversion; native tables, calibrated charts and equations; untested candidates and explicit permissions |
 | [0005 — Canonical bibliographic ingestion](0005-canonical-bibliographic-ingestion.md) | Accepted design intent | Shared resolver, stable identity, idempotent graph admission, pending conflicts and reversible corrections |
 | [0006 — Structural locators](0006-structural-locators.md) | Proposed (pending M0-lite) | W3C selectors; structural address decides, quote is asymmetric evidence; preliminary spike observation |
+| [0007 — Grounded retrieval](0007-grounded-retrieval.md) | Proposed | Retrieval as a capability; lexical first (FTS5+RRF); locator-bearing hits; `no_evidence` and degraded flag; retrieval is not support |
+| [0008 — External discovery connector](0008-external-discovery-connector.md) | Proposed | findpapers as a subprocess connector entering only via ADR-0005; coverage declared; discovery is not support |
 
 The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
 
