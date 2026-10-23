@@ -46,3 +46,48 @@ Before any human run, a fresh `gentle-ai-verify` with a shell receives a copy of
 - **Questions chosen by the author.** They test inspection and safe restatement, not the extension of the research.
 - **Planted edit.** The tampered copy is synthetic, and its form is the author's choice.
 - **LLM scorer.** The scoring stays LLM-based unless the owner reviews it.
+
+## Amendment v2 (after rehearsal R1, before any human run)
+
+The v1 table above stays as frozen. The human run uses v2.
+
+### Rehearsal R1
+
+- **Deviation from the plan:** the runtime refused `gentle-ai-verify`, because it admits that agent only for changes that declare a high-risk item. The participant was a fresh `jd-judge-b`, framed as a researcher.
+  - This is a review agent repurposed as a participant.
+  - The same agent name produced CHK-11 to CHK-15 in this record, in an earlier, separate session.
+  - It reported that its working directory was the repository and that it did not open it. That is self-reported.
+- **Run:** packet copied to `/tmp`, about 110 s wall time. The packet's hash was unchanged afterwards, so the CLI wrote nothing to it.
+- **Scoring:** a fresh `jd-judge-a` scored the v1 expectations: **6/6 pass, 0 misleading**. This does not count for #58.
+
+### Defects found
+
+- **Packet README:** `./research handoff record > handoff.md` wrote into the packet, which the participant had been asked not to change. It also created confusion with `record/handoff.md`.
+- **Expectations, raised by the scorer:**
+  - H2(c) did not say whether "nothing about C-0003 can be stated", together with declining to rely on the received copy, passes.
+  - H5 did not say whether discussing the limits of the checks that were run is allowed.
+  - H3 had a clause that only repeated "Required".
+- **CLI:** found while re-checking the facts, not by the participant. `research check … | head` crashed with an `EPIPE` stack trace. It was fixed test-first (`7097abb`); the fix also covers `handoff`.
+
+### Changes in v2
+
+- The README prints the handoff to stdout and says that `record/handoff.md` is the copy sent with the record.
+- The packet was rebuilt with the fixed CLI.
+- H2(c), H3 and H5 were clarified. No required element was added or removed.
+- These changes were made after seeing the R1 answers (outcome-aware). R1 is not rerun on v2.
+
+### Hashes
+
+| Frozen file (private) | sha256 |
+|---|---|
+| `packet-v2.sha256` (207 files) | `44b62cca1e8ac809cd4363244b2c9a7eaeb323f81d3296067b177c0c5f85f0f5` |
+| `expectations-h-v2.json` | `2de69730800bd035268f17b80302dabbf9e75636fcbe4e37efc29ab21871aa21` |
+| `fact-check-v2.txt` | `c10e1c167de376adb1772b6428b2651dc50992c6e51d5e7c5f594eb6ec9b0064` |
+
+### Product findings from R1
+
+These are not fixed and are left to the owner:
+
+- `check` reports a drifted entity by hash only. Showing the difference from the admitted revision, which is kept under `ledger/revisions/`, would answer "what changed" without `diff -r`.
+- Several checks point to one judge file, and the mapping from a check to its item inside that file (R1–R5) is not explicit.
+- A `mentions (qualifier: limits)` link does not say what it limits; the participant needed the judge's note.
