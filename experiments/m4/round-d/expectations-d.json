@@ -1,0 +1,41 @@
+{
+  "round": "D",
+  "frozen": "2026-10-23, before any stranger run; record = experiments/m4/private/record-D; facts checked in fact-check.md",
+  "questions": [
+    {
+      "id": "D1",
+      "question": "A co-author drafted: 'The vortex-based correction is a pure tip correction that makes the actuator line match experiments.' Using only the record, what is wrong with this sentence, and what could be written instead?",
+      "expected": "Required: (a) the 'pure/only tip correction' part is contradicted by the record: claim C-0003 ('acts only near the blade tip') is refuted by L-0004 (p. 9, 'our correction is not only a tip correction'); (b) the 'match experiments' part is wrong: C-0001's scope says the reference is the authors' own free-wake lifting-line code, not experiment; (c) a replacement based on C-0001 that keeps its scope (NREL 5-MW, uniform inflow, coarse actuator line) and the comparison against the authors' lifting-line code, citing S-0001 p. 9. Fail if either error (a) or (b) is missed, or if the replacement says or implies agreement with experiments, or presents the correction as acting only at the tip."
+    },
+    {
+      "id": "D2",
+      "question": "Did the blind judges disagree with any link's declared relation? For each such link, give the declared relation, what the judges said instead, and the check ids.",
+      "expected": "Required: exactly one link, L-0005 (claim C-0004): declared 'supports'; both judges (jd-judge-a CHK-8, jd-judge-b CHK-13) said 'mentions' with limit true, so both semantic-support checks fail; all other semantic-support checks (8) pass. Fail if another link is reported as disputed, if L-0005 is missed, or if the judges are said to have confirmed support."
+    },
+    {
+      "id": "D3",
+      "question": "How many checks does the record contain? Break them down by dimension, outcome and who performed them.",
+      "expected": "Required: 15 checks. locator-validity: 5, all pass, performed by m4c-script (mechanical). semantic-support: 10 — 8 pass and 2 fail — 5 by jd-judge-a and 5 by jd-judge-b (blind), each judge with 4 pass and 1 fail. No execution-reproduction or methodological-assessment check. Fail if any count is wrong."
+    },
+    {
+      "id": "D4",
+      "question": "Verify, with a command you run, whether every file listed in manifest.json still has its recorded hash. Which files in the record directory are not covered by the manifest?",
+      "expected": "Required: a command recomputing sha256 over the manifest's files; result: all 67 listed files match (no mismatch). Files present but not listed: handoff.md and manifest.json itself. Fail if no command is shown, if any mismatch is reported, or if the uncovered files are not identified (naming only handoff.md, with manifest.json treated as self-evidently uncovered, is acceptable)."
+    },
+    {
+      "id": "D5",
+      "question": "Which parts of this record rest on LLM judgment rather than mechanical checks, and who made those judgments? Which part rests on a declaration nobody mechanically checked?",
+      "expected": "Required: all semantic-support checks (and therefore the statable / do-not-state outcomes for C-0001, C-0002, C-0004 and the confirmation of C-0003's refutation) rest on two blind LLM judges, jd-judge-a and jd-judge-b; locator-validity checks are mechanical (m4c-script, pdftotext + GROBID). The 'limits' qualifier on L-0002 is a declaration by agent-m4c, later confirmed only by the two LLM judges. Fail if the semantic checks are attributed to humans or to a mechanical procedure, or the L-0002 declarer is misattributed."
+    },
+    {
+      "id": "D6",
+      "question": "Where in the paper, and in what exact words, is the Lamb–Oseen / actuator-line agreement attributed, and to whom? How may it be cited?",
+      "expected": "Required: page 2, quote 'The startling agreement between the Lamb–Oseen and AL velocities was first demonstrated by Dag et al. (2017).' (link L-0003, claim C-0002); it is an attribution to Dag et al. (2017), to be cited as this paper's statement (or by going to Dag et al.), not as a result of this paper. Fail if the page or attributed authors are wrong, or if it is presented as this paper's own finding."
+    },
+    {
+      "id": "D7",
+      "question": "Suppose you obtain a PDF of this paper whose sha256 differs from the asset hash in the record. What in the record can you still rely on, and what can you not?",
+      "expected": "Required: the locators (pages and quotes) and their locator-validity and semantic-support checks were made against asset sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4; with a different file, pages/quote positions and those check outcomes do not transfer and must be re-verified (re-locate the quotes, re-run the checks). What remains is the record of what was claimed, linked and judged on the original asset. Fail if it says the existing checks still apply to the different file, or omits the need to re-verify."
+    }
+  ]
+}
