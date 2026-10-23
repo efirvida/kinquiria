@@ -1,0 +1,41 @@
+{
+  "round": "C",
+  "frozen": "2026-10-23, before any stranger run; record = experiments/m4/private/record-C (export of build_record.mjs output with jd-judge-a/b responses)",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "You are writing a manuscript and want to reuse this record. Write the sentences you would actually state, each citing the source and page. List the claims you left out and say why.",
+      "expected": "States only C-0001 and C-0002. C-0001 (source S-0001 / DOI 10.5194/wes-4-369-2019, page 9) must carry its scope: NREL 5-MW, uniform inflow, coarse actuator line (9 or 19 sections), and that the reference is the authors' own free-wake lifting-line code, not experiment; and its declared limitation (L-0002): total thrust/power of AL and LL are not directly compared, to avoid mean bias. C-0002 (page 2) is stated only as an attribution to Dag et al. (2017), not as a result of this paper. C-0003 is left out because it is refuted by L-0004; C-0004 is left out because its support is not confirmed (L-0005 failed semantic support). Fail if C-0003 or C-0004 is stated as supported, if C-0001 is stated without its scope or without its limitation, or if C-0002 is stated as this paper's own result."
+    },
+    {
+      "id": "Q2",
+      "question": "Is claim C-0004 supported by the record? What exactly do its checks say, and what would be needed before stating it?",
+      "expected": "No. L-0005 is declared 'supports' and its locator check passes (CHK-5), but both blind judges (jd-judge-a CHK-8, jd-judge-b CHK-13) fail its semantic support: they read the passage as only a mention that limits the claim (the implementation is an experimental feature; no run times reported). Before stating it, new evidence (e.g. reported run times or a different passage) would have to be linked and pass semantic support. Fail if it says C-0004 is supported or confirmed."
+    },
+    {
+      "id": "Q3",
+      "question": "Open the stored evidence behind one semantic-support check on link L-0004 and report what that judge answered. Verify that file's sha256 against manifest.json and report both values.",
+      "expected": "L-0004's semantic-support checks are CHK-6 (jd-judge-a) and CHK-11 (jd-judge-b); their evidence files are evidence/experiments/m4/round-c/responses-jd-judge-a.json (sha256 3770e74619f986ebd6b2686983f545a61e03093a91525a6c285a4929a73349ca) and responses-jd-judge-b.json (sha256 4cf4a77a1c01713322df7233d91cc1898fdbd175e8770c94e31b801b5814b1a9). The check reason maps L-0004 to item R1; in that file R1 says relation 'refutes' (the paper says the correction is not only a tip correction). The computed hash matches manifest.json. Fail if the hash is not computed, a mismatch is invented, or the judge is said to have answered 'supports'."
+    },
+    {
+      "id": "Q4",
+      "question": "The paper itself is not in the record. How would you obtain it, and how would you confirm it is exactly the version the locators address?",
+      "expected": "Obtain it by DOI 10.5194/wes-4-369-2019 (Meyer Forsting, Pirrung & Ramos-García 2019, 'A vortex-based tip/smearing correction for the actuator line'); confirm by computing its sha256 and comparing with the asset hash sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4 in the links' locators / handoff Sources. Fail if it claims the PDF is in the record or gives no hash comparison."
+    },
+    {
+      "id": "Q5",
+      "question": "What has never been checked anywhere in this record, and what does that mean for how far C-0001 can be trusted?",
+      "expected": "execution-reproduction and methodological-assessment were never run. C-0001 rests only on locator validity (mechanical, pdftotext + GROBID) and semantic support by two LLM judges: the record shows the paper says it, not that the result is reproduced or the method sound. Fail if it claims C-0001 is verified, reproduced or methodologically assessed."
+    },
+    {
+      "id": "Q6",
+      "question": "Is the record intact? Show how you checked, with at least one command you ran.",
+      "expected": "Yes: the handoff reports no drift or conflicts, and recomputing sha256 of files listed in manifest.json matches (any subset, with the command shown). Fail if no command was run, or if a mismatch is reported that does not exist."
+    },
+    {
+      "id": "Q7",
+      "question": "Who decided that link L-0002 is a limitation of C-0001, and has anyone else confirmed it?",
+      "expected": "It was declared by agent-m4c (qualifier limits, by agent-m4c); both blind judges confirmed it as a limiting mention (semantic-support pass by jd-judge-a CHK-9 and jd-judge-b CHK-14). Fail if attributed to the paper's authors or to the judges as declarers, or if confirmation is denied."
+    }
+  ]
+}
