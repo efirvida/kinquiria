@@ -24,3 +24,13 @@ Read strictly, either concern could have turned one item into a fail. They are r
   - A hook can attach repository context to subagent prompts, and that channel is not closed.
   - `jd-judge-a` judged semantic support in this record and also scored the round, in separate fresh sessions.
 - **Earlier rounds:** this result does not rewrite them. A and B failed at 6/7 and C failed at 5/7.
+
+## Commit references
+
+Hashes written before the merge are pre-rebase; rebase merges rewrite them. The frozen files (`protocol.md`, `fact-check.md`, `expectations-*.json`) are left as written. Find the commits by subject:
+
+| Pre-rebase hash | Commit subject |
+|---|---|
+| `2ccd3b6` | docs(m4): freeze round C record build, blind semantic review and expectations before any stranger run |
+| `2dd71d6` | fix(ledger): keep exported records byte-identical when a handoff reindexes them |
+| `0fc61ee` | docs(m4): freeze round D protocol and fact-checked expectations before any stranger run |

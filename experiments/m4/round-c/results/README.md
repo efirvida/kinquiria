@@ -25,3 +25,13 @@
 - `jd-judge-a` judged semantic support in this record and scored the round, in separate fresh sessions.
 - A hook attached repository context to the stranger's prompt; it reports not using it. That channel was not closed.
 - The stranger's shell started in the repo directory; staying in the record is self-reported.
+
+## Commit references
+
+Hashes written before the merge are pre-rebase; rebase merges rewrite them. The frozen files (`protocol.md`, `fact-check.md`, `expectations-*.json`) are left as written. Find the commits by subject:
+
+| Pre-rebase hash | Commit subject |
+|---|---|
+| `2ccd3b6` | docs(m4): freeze round C record build, blind semantic review and expectations before any stranger run |
+| `2dd71d6` | fix(ledger): keep exported records byte-identical when a handoff reindexes them |
+| `0fc61ee` | docs(m4): freeze round D protocol and fact-checked expectations before any stranger run |
