@@ -1,0 +1,73 @@
+# ADR-0007 — Grounded retrieval as a first-class capability, lexical first
+
+**Date:** 2026-10-23
+**Status:** Proposed (design intent only; nothing implemented or measured)
+**Supersedes:** —
+**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §11.5, §14.1, §22.5; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0006](0006-structural-locators.md)
+
+## Context
+
+The architecture treats embeddings and graph indexes as optional, rebuildable accelerators ("the truth never lives there", §11.5/§14.1) and defers building them until a need is observed. It inherits hybrid retrieval with RRF fusion, declared signals and a degraded flag from the predecessor project (§22.5). It does **not** define retrieval as a capability that a model must go through before answering from the knowledge base. `packages/library` has a citation index but no retrieval API, so today nothing forces an answer to be grounded in indexed material.
+
+Retrieval is necessary but not sufficient for faithfulness. A retriever can return the wrong passage or nothing; a model can cite a real source for something it does not say; and an incomplete index turns "unknown" into a confident answer (§14.1). Load-bearing: retrieval output must remain evidence-addressable (ADR-0006) and checkable (ADR-0001), never a truth badge.
+
+## Decision
+
+1. **Retrieval is a capability.** Any answer, claim draft or manuscript statement drawn from the knowledge base goes through `retrieve(query, scope)`. Free-recall answers are marked ungrounded.
+2. **Lexical first.** Start with SQLite FTS5 over library and ledger text, fused by RRF where more than one signal exists. Embeddings are added only when a recorded case shows lexical retrieval failing (reconsideration trigger below).
+3. **Every hit is addressable.** A result carries source ID, asset version/hash and a structural locator (ADR-0006), plus the matched span and the signals that produced it. A hit without a resolvable locator is not returned as evidence.
+4. **No retrieval is a visible outcome.** An empty or below-threshold result yields `no_evidence`, which downstream treats as `not_run` for semantic support. It never licenses a free-recall answer presented as grounded.
+5. **Degraded flag with reason.** Incomplete index, stale asset version, missing full text (abstract-only), or a changed embedding model sets `degraded` with the reason. Results from different embedding models are declared non-comparable, not averaged.
+6. **Retrieval is not support.** A hit establishes only that text exists and where. Whether it supports a claim is a separate semantic-support check (ADR-0001). Retrieval output never writes an `EvidenceLink` assessment by itself.
+7. **Index is derived.** The index rebuilds from durable records; deleting it loses no evidence.
+
+## Options considered
+
+### Option A — Defer all retrieval until observed need (status quo of §11.5)
+
+- **Pros:** no speculative infrastructure.
+- **Cons:** nothing obliges grounded answers; the knowledge base can be bypassed.
+- **Rejected because:** the deferral applies to *embeddings*, not to the retrieval contract itself.
+
+### Option B — Adopt a full RAG framework (LightRAG, RAG-Anything)
+
+- **Pros:** graph and multimodal retrieval ready-made.
+- **Cons:** the index becomes the knowledge store, inverting the authority rule; extraction and locators would be owned by the framework instead of ADR-0004/0006; Python service dependency; unmeasured gain here.
+- **Rejected because:** conflicts with index-as-cache and locator ownership. Revisit selectively as a component if the trigger below fires.
+
+### Option C — Embeddings from day one
+
+- **Pros:** semantic recall for paraphrase.
+- **Cons:** model-version drift, reindex cost, nondeterminism, no demonstrated need at under 1k entities.
+- **Rejected because:** no recorded case of lexical failure.
+
+### Option D — Lexical-first contract with optional accelerators (chosen)
+
+- **Pros:** deterministic, rebuildable, cheap, same contract if embeddings are added later.
+- **Cons:** weak on paraphrase and cross-language queries.
+
+## Consequences
+
+### Positive
+
+- Grounding becomes enforceable and testable; ungrounded answers are labeled.
+- Locator discipline extends from claims to retrieval.
+- The contract is stable if an accelerator is later added.
+
+### Negative
+
+- Lexical recall will miss paraphrases; users may see `no_evidence` for answerable questions.
+- Retrieval over abstract-only records is shallow and must be flagged.
+- The `no_evidence`/`degraded` plumbing adds surface area to every consumer.
+
+### Neutral
+
+- Does not reduce hallucination by itself; effect is unmeasured. A comparison against unguided answering is needed before claiming benefit.
+
+## Reconsideration triggers
+
+Add embeddings or a graph index when a recorded case shows lexical retrieval missing evidence that is present in the corpus, or when the corpus exceeds what FTS5 serves acceptably (the §11.5 ranges are unmeasured estimates).
+
+## Compliance
+
+Extends §11.5, §14.1 and §22.5 with a retrieval contract; complies with P2 (index is not truth), ADR-0001 (no global verified, retrieval is not a check) and ADR-0006. Suggested milestone: alongside the CLI/Pi entry point, before external discovery connectors.
