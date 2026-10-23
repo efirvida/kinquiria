@@ -151,7 +151,10 @@ def extract(xml_path, layout):
     fragments, corrections = [], []
     fonts = {f.get('id'): f.get('family') for f in page.findall('fontspec')}
     for index, node in enumerate(page.findall('text')):
-        x, y, w, h = [float(node.get(k)) for k in ('left', 'top', 'width', 'height')]
+        coordinates = [node.get(k) for k in ('left', 'top', 'width', 'height')]
+        if any(value is None for value in coordinates):
+            raise ValueError('invalid native geometry')
+        x, y, w, h = [float(value) for value in coordinates]
         if not all(math.isfinite(v) for v in (x, y, w, h)) or w < 0 or h <= 0:
             raise ValueError('invalid native geometry')
         native = [x, y, x + w, y + h]
@@ -253,6 +256,8 @@ def extract(xml_path, layout):
 
 
 def compare(actual, ref):
+    if not isinstance(actual, dict) or not isinstance(ref, dict):
+        raise ValueError('comparison inputs must be JSON objects')
     t = ref['table']
     def caption(s):
         return re.sub(r'AL\s*\*', 'AL*', space(s))
@@ -405,7 +410,11 @@ def run(start, parent_cpu_start):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog='Invalid input exits 2 with error: on stderr. Missing native text coordinates: '
+               'invalid native geometry; non-object comparison inputs: '
+               'comparison inputs must be JSON objects.')
     sub = parser.add_subparsers(dest='command', required=True)
     cmd = sub.add_parser('extract', help='derive table from native page-10 XML and disclosed layout; no reference reads')
     for flag in ('xml', 'layout', 'output'):

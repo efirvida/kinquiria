@@ -12,7 +12,7 @@ transcription of equation (2).
 ## Commands (repository root)
 
 ```sh
-python -B -m unittest discover -s experiments/m2b -p test_table.py
+python -B -m unittest discover -s experiments/m2b -p 'test_table*.py'
 python -B experiments/m2b/table.py --help
 # Fixed original + frozen reference; now rejected because the budget is consumed:
 python -B experiments/m2b/table.py run
@@ -30,7 +30,11 @@ python -B experiments/m2b/table.py compare \
 Reproduction examples were not run in this correction unit. Exit codes: success
 0; comparison fail/inconclusive case 1; invalid input/budget/preflight rejection
 2. `extract` prints `extracted`; `compare` prints `pass`/`fail`; `run` prints its
-outcome. Errors go to stderr. Keep scratch/output in `private/`, never `/tmp`.
+outcome. Errors go to stderr. Missing native text coordinates are rejected with
+`error: invalid native geometry\n`; non-object top-level comparison inputs with
+`error: comparison inputs must be JSON objects\n`. Both exit 2 with empty stdout,
+no traceback, and unchanged inputs and existing output. Synthetic validation
+tests use disposable system-temp directories; real case artifacts stay in `private/`.
 `--wall-seconds` accepts positive finite values up to 120; `--cpu-seconds` accepts
 positive finite parent CPU budgets up to 40 (20 CPU seconds reserved for native
 subprocesses). Defaults enforce those maxima; flags may only tighten them.

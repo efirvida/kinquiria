@@ -1,0 +1,150 @@
+{
+  "scope": "ONE isolated instrumented FIFO case; no concurrent-condition or original-causality claim",
+  "instrumentation": "Synchronous appendFileSync markers; --import preload adds module startup and filesystem overhead; spawn timer remains 1000 ms and readPdf timeout remains 10 ms",
+  "node": "v24.18.0",
+  "scratch": "/tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/",
+  "identityManifest": "source-identities.json",
+  "identityMeaning": "Byte-identical source/dist copies; no compilation or source-to-dist freshness claim",
+  "mkfifoCommand": {
+    "executable": "/usr/bin/mkfifo",
+    "args": [
+      "/tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/case/fifo.pdf"
+    ],
+    "timeout": 1000
+  },
+  "expected": {
+    "error": null,
+    "status": 0,
+    "signal": null,
+    "stdout": "rejected\n",
+    "stderr": ""
+  },
+  "mkfifo": {
+    "status": 0,
+    "stdout": "",
+    "stderr": null,
+    "note": "execFileSync stdout and successful exit observed; mkfifo stderr was not separately retained. Child and parent stdout/stderr were retained exactly."
+  },
+  "childCommand": {
+    "executable": "/usr/bin/node-24",
+    "args": [
+      "--import",
+      "file:///tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/preload.mjs",
+      "--input-type=module",
+      "--eval",
+      "<exact child-eval.mjs contents>"
+    ],
+    "options": {
+      "timeout": 1000,
+      "encoding": "utf8"
+    },
+    "request": {
+      "workspace": "/tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/case",
+      "pdfPath": "fifo.pdf",
+      "pages": [
+        1
+      ],
+      "limits": {
+        "timeoutMs": 10
+      }
+    }
+  },
+  "actual": {
+    "error": null,
+    "status": 0,
+    "signal": null,
+    "stdout": "rejected\n",
+    "stderr": ""
+  },
+  "assertions": "PASS: all five original assertions unchanged",
+  "phases": [
+    {
+      "phase": "parent_before_mkfifo",
+      "monotonicNs": "424107707812361",
+      "pid": 3225163,
+      "msSinceFirstMarker": 0
+    },
+    {
+      "phase": "parent_before_spawnSync",
+      "monotonicNs": "424107716323401",
+      "pid": 3225163,
+      "msSinceFirstMarker": 8.51104
+    },
+    {
+      "phase": "preload_startup",
+      "monotonicNs": "424107864629911",
+      "pid": 3225171,
+      "execArgv": [
+        "--import",
+        "file:///tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/preload.mjs",
+        "--input-type=module",
+        "--eval",
+        "<eval>"
+      ],
+      "msSinceFirstMarker": 156.81755
+    },
+    {
+      "phase": "body_after_static_index_import",
+      "monotonicNs": "424107904410765",
+      "pid": 3225171,
+      "msSinceFirstMarker": 196.598404
+    },
+    {
+      "phase": "immediately_before_readPdf",
+      "monotonicNs": "424107904468941",
+      "pid": 3225171,
+      "msSinceFirstMarker": 196.65658
+    },
+    {
+      "phase": "catch",
+      "monotonicNs": "424107906670424",
+      "pid": 3225171,
+      "error": {
+        "name": "Error",
+        "message": "PDF is not a regular file",
+        "string": "Error: PDF is not a regular file"
+      },
+      "msSinceFirstMarker": 198.858063
+    },
+    {
+      "phase": "parent_spawn_return",
+      "monotonicNs": "424107914923536",
+      "pid": 3225163,
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "msSinceFirstMarker": 207.111175
+    }
+  ],
+  "durationsMs": {
+    "spawnSync": 198.600135,
+    "spawnToPreload": 148.30651,
+    "preloadToStaticImportComplete": 39.780854,
+    "readPdfToCatch": 2.201483,
+    "catchToSpawnReturn": 8.253112
+  },
+  "postcheck": {
+    "identityFilesChecked": 160,
+    "originalAndScratchUnchanged": true,
+    "gitStatusByteIdentical": true,
+    "failures": []
+  },
+  "invocation": {
+    "command": "bash /tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/run-once.sh",
+    "toolTimeoutSeconds": 10,
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "artifacts": {
+    "probe.mjs": "8523ddc1f626529ead5c202272af3dd8e0edc76cbfb386d92ea883deaad38934",
+    "preload.mjs": "b05734b560febb6207633a2acdf79ee6934b20cc945e5bc39a170d2cd10aa948",
+    "run-once.sh": "f0d53caa7f60e865a9e524363e09cf7de43d5e35637e795d9d4e102c005e0f6d",
+    "child-eval.mjs": "5e06c2f6029a9302818873bebe38e3ce31f3fd85cc69c5400e31d0966d6f1865",
+    "child.stdout": "3d99616c1ea0abcd3757c2f1d6b4ab7363336dd51bc29818f9e5686b41709e87",
+    "child.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "parent.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "parent.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source-identities.json": "29fb8369cbe98f0fb79efc3f3bdd3dfcbc54761289b7f575e14ff1d638dabce1"
+  }
+}
