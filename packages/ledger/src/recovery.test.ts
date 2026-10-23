@@ -161,7 +161,13 @@ describe("retained admission validation", () => {
       }
       assert.equal(existsSync(join(root, path)), false);
       assert.equal(existsSync(join(root, "ledger/journal/coordinated.commit.json")), false);
-      assert.deepEqual(ledger.eventLines(), lines);
+      // Recovery records the preserved conflict; a refused retry writes nothing.
+      const added = ledger.eventLines().slice(lines.length);
+      assert.deepEqual(ledger.eventLines().slice(0, lines.length), lines);
+      assert.deepEqual(
+        added.map((line) => JSON.parse(line).id),
+        retry ? [] : ["conflict:coordinated"],
+      );
       assert.deepEqual(ledger.watermark(), watermark);
       assert.equal(readFileSync(preparePath, "utf8"), retained);
       assert.equal(readFileSync(stagedPath, "utf8"), tampered);
@@ -297,7 +303,77 @@ describe("crash-window recovery (§11.3)", () => {
       !existsSync(join(root, "claims/C-0002.json")),
       "a conflicting recovery must not admit content",
     );
-    assert.equal(ledger.eventLines().length, 0);
+    // Only the conflict record, never the transaction's own event.
+    assert.deepEqual(
+      ledger.eventLines().map((line) => JSON.parse(line).id),
+      ["conflict:tx-crash-tamper"],
+    );
+  });
+
+  it("emits one conflict event when recovery preserves an external edit, and only once", async () => {
+    await seedFirstRevision();
+    const tx = makeTransaction({
+      txId: "tx-external",
+      changes: [
+        makeChange({
+          operation: "replace",
+          path: "claims/C-0001.json",
+          newBytes: CONTENTS.second,
+          baseByteHash: sha256(CONTENTS.first),
+        }),
+      ],
+      eventId: "ev-external",
+    });
+    await ledger.commitTransactionUntil(
+      {
+        transaction: tx,
+        event: eventFor("ev-external", "tx-external"),
+        contents: { "claims/C-0001.json": CONTENTS.second },
+      },
+      "prepare",
+    );
+    const external = fileBytes("edited outside the ledger while the transaction was pending");
+    writeFileSync(join(root, "claims/C-0001.json"), external);
+
+    const report = await ledger.recoverInterrupted("tx-external");
+    assert.equal(report.action, "conflict-preserved");
+    // Both versions survive: the external bytes live, the pending bytes in staging.
+    assert.equal(readFileSync(join(root, "claims/C-0001.json"), "utf8"), external);
+    assert.equal(
+      readFileSync(join(root, "ledger/staging/tx-external/C-0001.json"), "utf8"),
+      CONTENTS.second,
+    );
+    const conflicts = ledger
+      .eventLines()
+      .map((line) => JSON.parse(line))
+      .filter((event) => event.type === "conflict");
+    assert.equal(conflicts.length, 1);
+    const [conflict] = conflicts;
+    assert.equal(conflict.id, "conflict:tx-external");
+    assert.equal(conflict.outcome, "blocked");
+    assert.deepEqual(conflict.used, [claimRef]);
+    assert.deepEqual(conflict.generated, []);
+    assert.match(conflict.note, /tx-external/);
+    assert.match(conflict.note, /diverge from the declared base/);
+    assert.equal(
+      ledger.eventLines().some((line) => JSON.parse(line).id === "ev-external"),
+      false,
+      "the conflicting transaction's own event is not admitted",
+    );
+
+    const again = await ledger.recoverInterrupted("tx-external");
+    assert.equal(again.action, "conflict-preserved");
+    assert.equal(
+      ledger.eventLines().filter((line) => JSON.parse(line).type === "conflict").length,
+      1,
+      "a repeated recovery does not record the same conflict twice",
+    );
+    // The conflict record is history, not drift: check still reports only the pending staging.
+    const { drift } = await ledger.check();
+    assert.deepEqual(drift.map((finding) => finding.kind).sort(), [
+      "content-hash-mismatch",
+      "unadmitted-staging",
+    ]);
   });
 
   it("treats orphan staging without a prepare record as unadmitted diagnostics", async () => {

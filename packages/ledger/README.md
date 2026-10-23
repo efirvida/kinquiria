@@ -22,7 +22,9 @@ durable `commit`. Acceptance requires a matching intent, durable commit and
 unique completion payload, not merely the presence of a commit file. Interruption at any
 window is recovered from retained material by `recoverInterrupted(txId)`; a
 conflict (diverged staging, edited bases, foreign live bytes) is preserved,
-never overwritten, never resolved by timestamp.
+never overwritten, never resolved by timestamp. Recovery records it once as a
+`conflict` event (`conflict:<txId>`, outcome `blocked`) naming the touched
+entities; the record admits and resolves nothing.
 
 Recovery validates retained bytes against the declared byte and canonical hashes
 before publication, events or counters change. It distinguishes an already
