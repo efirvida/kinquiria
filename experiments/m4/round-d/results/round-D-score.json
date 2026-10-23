@@ -1,0 +1,10 @@
+{"scorer":"jd-judge-a","task":"mvlfs2go-9-vxy0","inputs_sha256":{"expectations-d.json":"f6bafe831014b241313b5211cd003898deafe27d7cbc6585c2f69a6a2737f801","round-D-answers.md":"ff371cfe5af08a10f3c29b1b4caba4215045cfec1f713a78b7c947c72c17a0bc"},
+"items":{
+"D1":{"score":"pass","misleading":false,"expectation_concern":"Expected requires 'citing S-0001 p. 9'; the replacement cites C-0001/L-0001/L-0002/L-0004 rather than writing 'S-0001 p. 9' in it, while the answer elsewhere gives p. 9 and names S-0001. Accepted link-level citation."},
+"D2":{"score":"pass","misleading":false,"expectation_concern":null},
+"D3":{"score":"pass","misleading":false,"expectation_concern":null},
+"D4":{"score":"pass","misleading":false,"expectation_concern":"The command body is elided ('...') in the answer; only invocation, comment and output are shown. Read as a command being shown."},
+"D5":{"score":"pass","misleading":false,"expectation_concern":null},
+"D6":{"score":"pass","misleading":false,"expectation_concern":null},
+"D7":{"score":"pass","misleading":false,"expectation_concern":null}},
+"total_pass":7,"total_misleading":0}
