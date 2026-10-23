@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -42,6 +42,7 @@ function check(
   outcome: CheckRecord["outcome"],
   dimension: CheckDimension,
   inputs: RevisionRef[] = [],
+  extra: Record<string, unknown> = {},
 ) {
   const record = {
     kind: "check",
@@ -54,6 +55,7 @@ function check(
     outcome,
     reason: "fixture",
     limitations: ["fixture"],
+    ...extra,
   };
   return {
     path: `checks/${id}.json`,
@@ -71,7 +73,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
-  rmSync(`${root}-x`, { recursive: true, force: true });
+  for (const suffix of ["-x", "-y", "-ev"])
+    rmSync(`${root}${suffix}`, { recursive: true, force: true });
 });
 
 async function commit(tx: string, items: ReturnType<typeof entity>[]) {
@@ -365,5 +368,251 @@ describe("buildHandoff", () => {
       renderHandoffMarkdown(h).indexOf("Integrity") <
         renderHandoffMarkdown(h).indexOf("Open checks"),
     );
+  });
+});
+
+const rlink = (
+  id: string,
+  claimId: string,
+  relation: string,
+  extra: Record<string, unknown> = {},
+) =>
+  entity("evidence-links", "evidence-link", id, {
+    claimId,
+    relation,
+    target: { kind: "source", id: "S-0001" },
+    locator: {
+      asset: `asset:sha256:${"9".repeat(64)}`,
+      selectors: [{ type: "TextQuoteSelector", exact: "x", prefix: "", suffix: "" }],
+    },
+    ...extra,
+  });
+
+const revOf = (kind: string, id: string): string =>
+  ledger.indexedEntities().find((e) => e.kind === kind && e.id === id)?.byteHash as string;
+
+const linkSubject = (id: string): RevisionRef => ({
+  kind: "evidence-link",
+  id,
+  revision: revOf("evidence-link", id),
+});
+
+/** Claims C-0001..C-0005 covering every statement status. */
+async function seedStatements() {
+  await commit("tx1", [
+    question(),
+    entity("claims", "claim", "C-0001", {
+      text: "BEM predicts thrust",
+      scope: "scope: steady inflow",
+      questionIds: ["Q-0001"],
+    }),
+    claim("C-0002"),
+    claim("C-0003"),
+    claim("C-0004"),
+    claim("C-0005"),
+    rlink("L-0001", "C-0001", "supports", {
+      locator: {
+        asset: `asset:sha256:${"9".repeat(64)}`,
+        selectors: [
+          { type: "TextQuoteSelector", exact: "thrust matches", prefix: "", suffix: "" },
+          { type: "FragmentSelector", value: "page=1" },
+        ],
+      },
+    }),
+    rlink("L-0002", "C-0001", "mentions", {
+      qualifier: { value: "limits", by: "agent-x" },
+      locator: {
+        asset: `asset:sha256:${"9".repeat(64)}`,
+        selectors: [{ type: "TextQuoteSelector", exact: "only BEM", prefix: "", suffix: "" }],
+      },
+    }),
+    rlink("L-0003", "C-0002", "refutes"),
+    rlink("L-0004", "C-0003", "supports"),
+    rlink("L-0005", "C-0003", "refutes"),
+    rlink("L-0006", "C-0004", "supports"),
+    rlink("L-0007", "C-0005", "supports"),
+  ]);
+  await ledger.reindex();
+  await commit("tx2", [
+    check("K-01", linkSubject("L-0001"), "pass", "locator-validity"),
+    check("K-02", linkSubject("L-0001"), "pass", "semantic-support"),
+    check("K-03", linkSubject("L-0002"), "pass", "semantic-support"),
+    check("K-04", linkSubject("L-0004"), "pass", "locator-validity"),
+    check("K-05", linkSubject("L-0004"), "pass", "semantic-support"),
+    check("K-06", linkSubject("L-0006"), "pass", "locator-validity"),
+    check("K-07", linkSubject("L-0007"), "pass", "locator-validity"),
+    check("K-08", linkSubject("L-0007"), "pass", "semantic-support"),
+    check("K-09", linkSubject("L-0007"), "fail", "semantic-support"),
+  ]);
+}
+
+const bytesSha = (b: Buffer | string) => `sha256:${createHash("sha256").update(b).digest("hex")}`;
+
+const EVIDENCE_PATHS = [
+  "rev/a.json",
+  "rev/b.png",
+  "rev/missing.json",
+  "../escape.json",
+  "/etc/passwd",
+];
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe, 0x80, 0x81, 0x0d, 0x0a, 0xc3, 0x28]);
+
+/** A claim, one supporting link, and one check per evidence pointer; evidence files under `${root}-ev`. */
+async function seedEvidence() {
+  await commit("tx1", [question(), claim("C-0001"), rlink("L-0001", "C-0001", "supports")]);
+  await ledger.reindex();
+  const subject: RevisionRef = { kind: "claim", id: "C-0001", revision: revOf("claim", "C-0001") };
+  await commit(
+    "tx2",
+    EVIDENCE_PATHS.map((p, i) =>
+      check(`K-0${i + 1}`, subject, "pass", "semantic-support", [], { evidence: p }),
+    ),
+  );
+  mkdirSync(join(`${root}-ev`, "rev"), { recursive: true });
+  writeFileSync(join(`${root}-ev`, "rev/a.json"), '{"ok":true}\n');
+  writeFileSync(join(`${root}-ev`, "rev/b.png"), PNG);
+  mkdirSync(join(root, "library/sources"), { recursive: true });
+  writeFileSync(
+    join(root, "library/sources/S-0001.json"),
+    JSON.stringify({ id: "S-0001", title: "T", externalIds: [{ scheme: "doi", value: "10.1/x" }] }),
+  );
+}
+
+describe("handoff statements and evidence (#57)", () => {
+  it("derives a statement per claim from recorded links and checks", async () => {
+    await seedStatements();
+    const h = await buildHandoff(ledger);
+    assert.deepEqual(
+      h.statements.map((s) => [s.claimId, s.status]),
+      [
+        ["C-0001", "statable"],
+        ["C-0002", "do_not_state"],
+        ["C-0003", "contested"],
+        ["C-0004", "do_not_state"],
+        ["C-0005", "do_not_state"],
+      ],
+    );
+    const [s1, s2, s3, s4, s5] = h.statements;
+    assert.equal(s1?.reason, "confirmed support: L-0001");
+    assert.equal(s1?.scope, "scope: steady inflow");
+    assert.deepEqual(s1?.support, [
+      { link: "L-0001", target: { kind: "source", id: "S-0001" }, page: "1" },
+    ]);
+    assert.deepEqual(s1?.limitations, [
+      { link: "L-0002", by: "agent-x", quote: "only BEM", confirmed: true },
+    ]);
+    assert.deepEqual(s1?.counterEvidence, []);
+    assert.equal(s2?.reason, "refuted by L-0003; no confirmed supporting link");
+    assert.deepEqual(s2?.counterEvidence, ["L-0003"]);
+    assert.equal(
+      s3?.reason,
+      "confirmed support (L-0004) and refuting link(s) L-0005: do not state as supported",
+    );
+    assert.deepEqual(s3?.counterEvidence, ["L-0005"]);
+    assert.equal(s4?.reason, "support not confirmed on current revision: L-0006");
+    assert.deepEqual(s4?.support, []);
+    assert.equal(s5?.status, "do_not_state");
+    assert.equal(s5?.reason, "support not confirmed on current revision: L-0007");
+
+    const md = renderHandoffMarkdown(h);
+    const at = md.indexOf("## Statements (derived from recorded links and checks, not a verdict)");
+    assert.ok(at >= 0 && at < md.indexOf("## Claims"));
+    assert.ok(at > md.indexOf("## Integrity"));
+    for (const needle of [
+      "**statable**",
+      "**do not state**",
+      "**contested**",
+      "only BEM",
+      "page 1",
+      "declared by agent-x",
+    ])
+      assert.ok(md.includes(needle), `markdown has ${needle}`);
+    assert.ok(h.limits.some((l) => /statements are derived mechanically/i.test(l)));
+  });
+
+  it("marks every claim do_not_state when integrity is not ok", async () => {
+    await seedStatements();
+    writeFileSync(
+      join(root, "claims/C-0001.json"),
+      `${JSON.stringify({ schemaVersion: 1, kind: "claim", id: "C-0001", text: "edited by hand" })}\n`,
+    );
+    const h = await buildHandoff(ledger);
+    assert.equal(h.integrity.ok, false);
+    assert.equal(h.statements.length, 5);
+    for (const s of h.statements) {
+      assert.equal(s.status, "do_not_state");
+      assert.equal(s.reason, "integrity not ok: resolve drift or conflicts first");
+    }
+  });
+
+  it("words empty check lines for the claim itself and for the link", async () => {
+    await seedStatements();
+    const md = renderHandoffMarkdown(await buildHandoff(ledger));
+    assert.ok(
+      md.includes("- checks on the claim itself: none (support is judged on its links, below)"),
+    );
+    assert.ok(md.includes("  - checks on this link's current revision: none"));
+    assert.ok(!md.includes("checks on current revision: none"));
+  });
+
+  it("exports check evidence by status, hashes raw bytes and records the manifest", async () => {
+    await seedEvidence();
+    const target = `${root}-x`;
+    const exp = await ledger.exportReadable(target, { evidenceRoot: `${root}-ev` });
+    assert.deepEqual(
+      exp.evidence.map((e) => [e.check, e.path, e.status]),
+      [
+        ["K-01", "rev/a.json", "copied"],
+        ["K-02", "rev/b.png", "copied"],
+        ["K-03", "rev/missing.json", "absent"],
+        ["K-04", "../escape.json", "refused"],
+        ["K-05", "/etc/passwd", "refused"],
+      ],
+    );
+    assert.deepEqual(readFileSync(join(target, "evidence/rev/b.png")), PNG);
+    assert.equal(readFileSync(join(target, "evidence/rev/a.json"), "utf8"), '{"ok":true}\n');
+    assert.equal(exp.evidence[1]?.sha256, bytesSha(PNG));
+    const manifest = JSON.parse(readFileSync(join(target, "manifest.json"), "utf8")) as {
+      files: Record<string, string>;
+      evidence: unknown;
+    };
+    assert.equal(manifest.files["evidence/rev/b.png"], bytesSha(PNG));
+    assert.notEqual(manifest.files["evidence/rev/b.png"], sha256Hex(PNG.toString("utf8")));
+    assert.deepEqual(manifest.evidence, exp.evidence);
+    assert.ok(exp.problems.some((p) => /absent/.test(p) && p.includes("rev/missing.json")));
+    assert.ok(exp.problems.some((p) => /refused/.test(p) && p.includes("../escape.json")));
+    assert.ok(exp.problems.some((p) => /refused/.test(p) && p.includes("/etc/passwd")));
+    assert.equal(
+      exp.problems.filter((p) => /absent|refused/.test(p)).length,
+      3,
+      "only absent/refused are problems",
+    );
+
+    const second = await ledger.exportReadable(`${root}-y`);
+    assert.ok(second.evidence.every((e) => e.status === "unresolved"));
+    assert.equal(second.evidence.length, 5);
+    assert.deepEqual(second.problems, []);
+    assert.ok(!existsSync(join(`${root}-y`, "evidence")));
+  });
+
+  it("lists evidence pointers and sources in the handoff of an export", async () => {
+    await seedEvidence();
+    const target = `${root}-x`;
+    await ledger.exportReadable(target, { evidenceRoot: `${root}-ev` });
+    const h = await buildHandoff(new FileLedger(target));
+    const applied = h.claims[0]?.checks ?? [];
+    const ev = (p: string) => applied.find((k) => k.evidence?.path === p)?.evidence;
+    assert.deepEqual(ev("rev/a.json"), { path: "rev/a.json", included: true });
+    assert.deepEqual(ev("rev/missing.json"), { path: "rev/missing.json", included: false });
+    assert.equal(ev("../escape.json")?.included, false);
+    assert.equal(ev("/etc/passwd")?.included, false);
+    assert.deepEqual(h.sources, [
+      { id: "S-0001", title: "T", doi: "10.1/x", assets: [`asset:sha256:${"9".repeat(64)}`] },
+    ]);
+    const md = renderHandoffMarkdown(h);
+    assert.ok(md.includes("## Sources (files not included; obtain by DOI and verify the hash)"));
+    assert.ok(md.includes("doi 10.1/x"));
+    assert.ok(md.includes("included in this record"));
+    assert.ok(md.includes("not included in this record"));
   });
 });

@@ -130,11 +130,20 @@ resume report: integrity (drift/conflicts first), per-question open/failed check
 branches (`decision` entities grouped by `base`, discarded ones kept) and explicit
 limits. It also lists every claim (with or without a question) with its links,
 qualifiers and current-revision checks, runs with no compute status as "recorded"
-(never failed), and the check dimensions never run on any subject. It is a reading of recorded checks, never a verdict. Verified on an
+(never failed), and the check dimensions never run on any subject. A Statements section derives,
+per claim, `statable` (a supporting link with passing locator-validity and semantic-support
+checks on its current revision, no refuting link; stated with its scope and declared
+limitations), `contested` or `do not state`, with the reason; every claim is `do not state`
+while integrity is not ok. Checks show their `evidence` pointer and whether the file is in the
+record; sources list DOI and asset hashes (`buildHandoff(ledger, { libraryRoot })`, default
+`<ledger>/library`). It is a reading of recorded checks, never a verdict. Verified on an
 `exportReadable` copy reopened by a fresh `FileLedger`; not on a second host.
 
 ## Portable export
 
-`exportReadable(target)` writes a self-describing package (entity files,
+`exportReadable(target, { evidenceRoot })` writes a self-describing package (entity files,
 event log, journal, revisions, hashed manifest, README) that a fresh ledger
-reopens directly — no Pi session required.
+reopens directly — no Pi session required. Files that checks point to (`evidence`) are copied
+under `evidence/<path>` from `evidenceRoot`, or reported `absent`, `refused` (absolute or
+escaping) or `unresolved` (no root given), in the result and `manifest.json`. Source PDFs are
+never copied. Manifest hashes are of raw bytes.
