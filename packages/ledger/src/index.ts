@@ -104,11 +104,17 @@ export interface EvidenceLinkRecord {
   readonly locator: Locator;
 }
 
-/** A drift between the files and the recorded state. Reported, never auto-resolved. */
+/**
+ * A drift between the files and the recorded state. Reported, never auto-resolved.
+ *
+ * There is no `event-without-entity` kind. A committed change whose entity file
+ * is gone is reported as `missing-file`, at the entity's path. An event's
+ * `used`/`generated` references alone are not drift: an event-only append, such
+ * as a conflict record, legitimately names entities that are not files here.
+ */
 export interface DriftReport {
   readonly kind:
     | "content-hash-mismatch"
-    | "event-without-entity"
     | "entity-without-event"
     | "missing-file"
     | "truncated-journal-line"

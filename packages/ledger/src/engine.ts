@@ -741,7 +741,62 @@ export class FileLedger {
     if (result.accepted) {
       return { transactionId: txId, action: "completed", problems: result.problems };
     }
-    return { transactionId: txId, action: "conflict-preserved", problems: result.problems };
+    const recorded = await this.recordConflict(txId, prepared, result.problems);
+    return {
+      transactionId: txId,
+      action: "conflict-preserved",
+      problems: [...result.problems, ...recorded],
+    };
+  }
+
+  /**
+   * Record a preserved conflict as a `conflict` event (OQ1: both sides stay,
+   * one human decision is surfaced). The event names the entities the pending
+   * transaction touched; it admits nothing and resolves nothing. A repeated
+   * recovery of the same transaction does not record it twice. Returns the
+   * problems that kept the record from being written, if any.
+   */
+  private async recordConflict(
+    txId: string,
+    prepared: PreparedRecord,
+    problems: readonly string[],
+  ): Promise<readonly string[]> {
+    const id = `conflict:${txId}`;
+    if (this.eventVariants(id).length > 0) return [];
+    const refs = new Map<string, EntityRef>();
+    const intended = prepared.event as Partial<LedgerEvent> | undefined;
+    for (const ref of [...(intended?.used ?? []), ...(intended?.generated ?? [])]) {
+      refs.set(`${ref.kind}/${ref.id}`, { kind: ref.kind, id: ref.id });
+    }
+    for (const bytes of Object.values(prepared.staged)) {
+      try {
+        const { kind, id: entityId } = JSON.parse(bytes) as { kind?: string; id?: string };
+        if (ALL_ENTITY_KINDS.includes(kind as never) && typeof entityId === "string") {
+          refs.set(`${kind}/${entityId}`, { kind, id: entityId } as EntityRef);
+        }
+      } catch {
+        // unparseable staged bytes are part of the conflict, not a reference
+      }
+    }
+    const result = await this.append({
+      schemaVersion: 1,
+      id,
+      ts: new Date().toISOString(),
+      type: "conflict",
+      activity: {
+        kind: "verification",
+        instrument: "ledger.recoverInterrupted@1",
+        capabilityVersion: "1",
+      },
+      used: [...refs.values()],
+      generated: [],
+      agent: { id: "ledger" },
+      outcome: "blocked",
+      note: `transaction ${txId} preserved in conflict, not admitted: ${problems.join("; ")}. Retained: ledger/journal/${txId}.prepare.json and ledger/staging/${txId}/; live files untouched.`,
+    });
+    return result.accepted
+      ? []
+      : result.problems.map((problem) => `conflict event not recorded: ${problem}`);
   }
 
   /** Restore exact prior bytes retained by a transaction snapshot. */
