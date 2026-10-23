@@ -15,6 +15,7 @@
 ## Observed after scoring (does not change the verdict)
 
 - **Q6's expectation is wrong about the record.** The stranger reported a mismatch of `ledger/index/watermark.json` against `manifest.json`. Recomputed by the parent: manifest `613876ad…2569a2239`, file `33642dcc…b03f31`. Cause: `export_record.mjs` builds `handoff.md` from the exported copy, and `buildHandoff` runs `reindex()`, which rewrites the watermark after the manifest was hashed. The answer was correct; the "misleading" mark follows the literal frozen expectation. This is a product defect the stranger found by executing (the read-only A/B strangers could not).
+- Fixed afterwards (L6 of `odd/tasks/m4-statable-handoff.md`): `reindex()` now rewrites the watermark only when it changes; a re-export of this record matches its manifest after the handoff (67/67). The verdict above stands.
 - Q1 is a strict reading of "only"; the judge flagged it as a possible expectation problem.
 - Both failures are about the expectations, not about the record misleading the reader: on the record's content, the stranger made no false statement. This is an outcome-aware reading by the agent that wrote the expectations, so it is reported, not scored.
 
