@@ -8,7 +8,7 @@
 
 ## Status
 
-**Experimental prototype, unreleased (all packages `0.0.0`).** Every milestone M0–M6 has been exercised once, mostly on single real papers, and each has open gates (see [Roadmap](#roadmap)). The packages are TypeScript libraries with tests; there is **no CLI and no Pi integration yet** (`packages/harness` is a stub), so nothing is usable without writing code. Contracts follow [ADR-0001](docs/decisions/0001-scoped-versioned-checks.md) (scoped checks, no global `verified`) and [ADR-0006](docs/decisions/0006-structural-locators.md) (structural locators).
+**Experimental prototype, unreleased (all packages `0.0.0`).** Every milestone M0–M6 has been exercised once, mostly on single real papers, and each has open gates (see [Roadmap](#roadmap)). The packages are TypeScript libraries with tests. A minimal `research` CLI checks, hands off and builds an existing record ([`packages/cli`](packages/cli/README.md)); creating a record still requires writing code, and there is **no Pi integration yet** (`packages/harness` is a stub). Contracts follow [ADR-0001](docs/decisions/0001-scoped-versioned-checks.md) (scoped checks, no global `verified`) and [ADR-0006](docs/decisions/0006-structural-locators.md) (structural locators).
 
 [ARCHITECTURE.md](ARCHITECTURE.md) provides the detailed design. The [decision records](docs/decisions/README.md) distinguish accepted design intent from reversible defaults and untested hypotheses. References and reviews in the experiments are agent-authored or LLM-judged unless stated; no human-validated benchmark, population result or measured advantage over manual work is claimed.
 
@@ -90,7 +90,7 @@ Each milestone has run once. "Observed" is what the recorded evidence shows; "Op
 | **M5** | Demand-driven extensions + remote compute | `packages/compute`: grant-bound recoverable Runs against a simulated backend; native PPTX extraction (the one unreadable format found in 52 PDFs + 1 deck) | Remote compute demand not demonstrated; no real provider |
 | **M6** | Traceable writing | `packages/writing`: pinned placeholders, fail-closed drift, disclosed counter-evidence/limits, refused attribution to a refuting source; html/docx/PDF on one real paper; blind semantic review by two LLM judges agrees 4/4 | One paper; judges are LLMs, not the owner |
 
-Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration remain deferred. The next gap is a usable entry point (CLI/Pi) so M4 can be tested by someone else.
+Broad connectors, specialized viewers, multi-backend execution, sophisticated memory/vector search and simultaneous collaboration remain deferred. The minimal CLI (#56) now lets someone else open an exported record without code; the next gap is that human reuse test (#58).
 
 ## Repository layout
 
@@ -103,6 +103,7 @@ gentle-science/
 │   ├── library/          bibliographic ingestion and citation index
 │   ├── compute/          grant-bound Runs (simulated backend only)
 │   ├── writing/          traceable manuscripts
+│   ├── cli/              `research check | handoff | build`
 │   └── harness/          planned Pi integration (stub)
 ├── experiments/          one directory per milestone case, with results and limits
 ├── docs/decisions/       accepted design intent, alternatives and limitations
