@@ -1,0 +1,11 @@
+{
+  "reviewer": "jd-judge-a",
+  "date": "2026-10-23",
+  "items": {
+    "R1": {"relation": "refutes", "limit": null, "claim_faithful": false, "note": "p.9: at 25 m/s loading peaks toward the root and the correction has 'an equally pronounced influence' there (Fig. 11); the paper then states 'our correction is not only a tip correction.' Elsewhere it acts 'predominantly' toward tip and root — never 'only near the tip'. The claim inverts the paper."},
+    "R2": {"relation": "supports", "limit": null, "claim_faithful": true, "note": "p.9: original AL matches LL-with-viscous-core and corrected AL matches LL; 'Therefore, the smearing correction makes the AL effectively act as a LL.' Holds for 8 m/s Ns=19 (Figs. 9-10) and 25 m/s Ns=9 (Fig. 11); reference is the authors' LL, consistent with stated scope."},
+    "R3": {"relation": "mentions", "limit": true, "claim_faithful": false, "note": "p.6: indicial functions reduce model evaluations in the original NWM formulation, but the same paragraph says in this implementation all previously shed elements are advanced individually, 'only an experimental feature' to be removed in 'a future, more practical implementation'. A limit: the paper does not claim the current implementation is cheap enough for wind-farm use; no run times are reported."},
+    "R4": {"relation": "mentions", "limit": true, "claim_faithful": true, "note": "p.9: for Table 3, AL and LL total thrust/power 'are not directly compared to avoid including any mean bias'; only the effect of adding/removing the viscous core is compared. Methodological caveat limiting the AL≈LL equivalence to relative effects, not absolute agreement. Claim wording itself faithful (same claim as R2)."},
+    "R5": {"relation": "supports", "limit": null, "claim_faithful": true, "note": "p.2, Sect. 1.1: verbatim 'The startling agreement between the Lamb–Oseen and AL velocities was first demonstrated by Dag et al. (2017).' Claim is an attribution, matching stated scope."}
+  }
+}
