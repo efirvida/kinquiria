@@ -9,7 +9,8 @@ const [root, round] = process.argv.slice(2);
 if (!root || !round) throw new Error("usage: export_record.mjs <ledgerRoot> <round>");
 const out = join(here, "private", `record-${round}`);
 rmSync(out, { recursive: true, force: true });
-const exported = await new FileLedger(root).exportReadable(out);
+// Check evidence pointers are repo-relative (e.g. experiments/m6/review/...).
+const exported = await new FileLedger(root).exportReadable(out, { evidenceRoot: join(here, "../..") });
 // The handoff is built from the exported copy, as a receiver would.
 const handoff = renderHandoffMarkdown(await buildHandoff(new FileLedger(out)));
 writeFileSync(join(out, "handoff.md"), handoff);

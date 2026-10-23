@@ -27,5 +27,8 @@ The handoff shows that scope, so this is not a missing-data defect. The expectat
 - A claim's own "checks on current revision: none" line was read as "unchecked", although its links' checks are listed just below it. The wording could point to the links.
 - Not in the record: the judges' response files (`experiments/m6/review/`) and the source PDF. The strangers could not check quotes or the judges' raw answers.
 
+## After #57 (product changes, not a new round)
+`feat/m4-statable-handoff` addresses the three observations above: a Statements section (C-0001 and C-0003 `statable` with scope/limitation/page, C-0002 `do not state`), the judges' response files copied into the export under `evidence/`, sources with DOI and PDF hash, and reworded empty check lines. Checked by re-exporting the M6 record (`node export_record.mjs experiments/m6/work 57-check`, private). No stranger was run on it: the round A/B result and the gate verdict stand. A round C needs new questions on another paper, frozen first.
+
 ## Limits
 The strangers are LLMs, not human researchers. They were read-only, with no shell, so reuse was tested by reading and writing text, not by running tools on the record. Both used the same agent profile. Compliance with "read only the record" is self-reported. The expected answers were written by the agent that built the record. There is no second host.
