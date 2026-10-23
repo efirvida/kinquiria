@@ -13,10 +13,14 @@ Branch: `feat/m3-review-corrections`, baseline `b882cdd406de1be729c17fb81758e2e7
 
 ## Tasks
 
-- **T1** | S2–S4 | parent, test-first | pending — pure evaluation module with tests (RED then GREEN).
-- **T2** | S5,S6 | parent | pending — runner record/grants; corrected valid + invalid runs; differential and bit-exact rerun.
-- **T3** | S1–S6 | parent + checks | pending — docs (README, roadmap row), suites, local commits.
+- **T1** | S2–S4 | parent, test-first | done — `evaluate.py` + `test_evaluate.py`; RED = module missing (import error), GREEN 9/9; digitizer tests 4/4. Commit 59a6ff0.
+- **T2** | S5,S6 | parent | done — runner records input/code hashes, environment, enforced grants, `analysis.json`; corrected runs; differential + clean-worktree bit-exact (L3). Commit 59a6ff0.
+- **T3** | S1–S6 | parent + checks | done — `experiments/m3/README.md`, root roadmap row; m3 suite 13/13. No TS touched, pnpm suites not run. Evidence/docs commit follows.
 
 ## Log
 
 - **L1** — Reproduced against `results/run/run.json`: extreme level 202.355 % = max detected beam x (not frozen 202.558 %); shell at that level 2.308 = `np.interp` clamp of last detected shell point (200 %); tolerance `uy = series["beam"][0]["u_y"]` for both series (numerically equal for linear scale, so no value change expected); `deviation_pct` without uncertainty; no environment or reference hash recorded; grants are labels.
+- **L2** — RED weak (missing module, as M3 T2); the behavioral defect itself was reproduced from the retained `results/run/run.json` (L1), not by a test against the old runner. S4 bounds were written by the agent after seeing the original run: disclosed. Outcome-insensitivity check: without the x-propagation term the tolerance is u_y + rounding = 0.00815 m; design shell |Δ| 0.00607, extreme beam |Δ| 0.00655, design beam 0.00016 — every cell's outcome is the same with or without the term.
+- **L3** — Result: valid verdict **inconclusive** (calibration pass, vs truth pass, Table 6: design pass — beam 1.2802±0.0064, shell 1.3139±0.0063, dev −2.57±0.96 pp; extreme beam 2.3166±0.0052 pass, shell `not_observed` (range ends 199.96 %), deviation inconclusive). Invalid verdict **fail** (all three; extreme cells not observed because points are outside the plot window). Differential: `digitized.csv` and `crop.png` byte-identical to `results/run` (`0bd2cc7a…`, `34fc2758…`), invalid CSV identical (`189d082b…`). Clean detached worktree at 59a6ff0: CSV and `analysis.json` identical for both cases (`890ba173…`, `64b9efdf…`); worktree removed. Grant check: out=/tmp/m3-out → exit 1, nothing written. Cost 0.7–0.9 s wall, 0.6–0.8 s CPU, ~208 MiB. Environment: Python 3.14.7, numpy 2.5.3, scipy 1.18.1, Pillow 12.3.0, pdftoppm 26.01.0.
+- **L4** — Finding: the propagated deviation uncertainty (±0.96 pp at design) ≈ the predeclared 1 pp tolerance, so the deviation comparator is barely resolving; recorded, threshold not changed. Original results, `reference.json`, `digitize.py` and the M3 tracker untouched. Not done: ledger Run/Artifact and `estimated: true` (#34 open), measured localization term, sandboxed subprocess, human validation, independent verifier (no declared high-risk item: experiment-only change, no ledger/identity/contract surface).
+- **L5** — Owner authorized push + PR after the closeout ("si" to deliver M3 then start M4). Pushed `feat/m3-review-corrections`, opened PR #68 (`type:bug`, Refs #34; CI runs only the TS workspace, Python suite ran locally). No merge.
