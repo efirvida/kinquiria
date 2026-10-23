@@ -1136,7 +1136,16 @@ export class FileLedger {
     }
 
     this.indexState = { entities, events, builtAt: new Date().toISOString() };
-    if (lastCommitted !== undefined || events.length > 0 || history.all.length > 0) {
+    // Rewrite the hint only when it changes: reading a ledger (or an export) must not alter its bytes.
+    const stored = this.watermark();
+    const unchanged =
+      stored.lastTransactionId === lastCommitted &&
+      stored.committedTransactions === prepares.length &&
+      stored.eventCount === events.length;
+    if (
+      !unchanged &&
+      (lastCommitted !== undefined || events.length > 0 || history.all.length > 0)
+    ) {
       this.writeDurable(
         this.watermarkPath(),
         `${JSON.stringify(
