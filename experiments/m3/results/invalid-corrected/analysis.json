@@ -1,0 +1,87 @@
+{
+ "calibration_residual_le_0.5px": {
+  "outcome": "fail",
+  "x_max": 0.3999999999998177,
+  "x_rms": 0.2449490441592246,
+  "y_max": 127.74888520918121,
+  "y_rms": 93.33822919865196
+ },
+ "table6_cross_check": {
+  "design": {
+   "beam": "fail",
+   "beam_value": {
+    "level": 99.77308353710126,
+    "status": "observed",
+    "u": 0.16396964381895823,
+    "value": 1.0222252198800794
+   },
+   "deviation": "fail",
+   "deviation_value": {
+    "status": "observed",
+    "u": 29.86245903224273,
+    "value": -4.772034245844746
+   },
+   "level_pct": 99.77308353710126,
+   "outcome": "fail",
+   "shell": "fail",
+   "shell_value": {
+    "level": 99.77308353710126,
+    "status": "observed",
+    "u": 0.16443606278443706,
+    "value": 1.073450652636119
+   },
+   "table6": {
+    "beam": 1.28,
+    "deviation_pct": -2.72,
+    "shell": 1.32
+   }
+  },
+  "extreme": {
+   "beam": "inconclusive",
+   "beam_value": {
+    "level": 202.5580427848261,
+    "range": [
+     20.279155822567837,
+     141.7356935874193
+    ],
+    "status": "not_observed"
+   },
+   "deviation": "inconclusive",
+   "deviation_value": {
+    "status": "not_observed"
+   },
+   "level_pct": 202.5580427848261,
+   "outcome": "inconclusive",
+   "shell": "inconclusive",
+   "shell_value": {
+    "level": 202.5580427848261,
+    "range": [
+     5.705752082718618e-05,
+     144.78846114344788
+    ],
+    "status": "not_observed"
+   },
+   "table6": {
+    "beam": 2.31,
+    "deviation_pct": -0.56,
+    "shell": 2.33
+   }
+  },
+  "outcome": "fail"
+ },
+ "vs_vector_truth_max_err_le_1pct_span": {
+  "beam": {
+   "detected": 7,
+   "limit_m": 0.02,
+   "max_abs_err_m": 0.3172276808585688,
+   "truth_vertices": 11
+  },
+  "outcome": "fail",
+  "shell": {
+   "detected": 15,
+   "limit_m": 0.02,
+   "max_abs_err_m": 0.611218636344965,
+   "truth_vertices": 27
+  }
+ }
+}

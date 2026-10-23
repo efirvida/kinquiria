@@ -1,0 +1,127 @@
+{
+ "invalid_case": true,
+ "crop_sha256": "34fc27588e624ead242516259d8daa2a49f30dee0e9b3e9ff6d531e1452a5f58",
+ "digitized_csv_sha256": "189d082b27bee59bf30fb26bda157ece3bc350ac80d417dd01357ac38c865fdd",
+ "analysis_sha256": "64b9efdf37a4b1af39231f59bc7a9b9ad0264917c0722e412382a9e5b52a7f3e",
+ "input_sha256": {
+  "pdf": "faeff3093ed82d65787f8e9610a7f2c1a14534d461a987449189849f0bb05a09",
+  "reference.json": "524cea71d1f67ac20e881eede89edd7f432cc61456cd289133c1418511dfd100"
+ },
+ "code_sha256": {
+  "digitize.py": "c10d06f257548b82875babae5a9a5b2925460a885dd0eeadb91c47a32cec2450",
+  "evaluate.py": "d1e888db154e7b9172d5c63b8ef899020cd8401944b6b428e89899b6d21c372b",
+  "run_case.py": "d93efa71126aac868532123cec7371f6fbd5a1bf29d894c22ff8b826f70c3ba5"
+ },
+ "environment": {
+  "python": "3.14.7",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "pillow": "12.3.0",
+  "pdftoppm": "pdftoppm version 26.01.0",
+  "platform": "Linux-7.2.9-201.fc44.x86_64-x86_64-with-glibc2.43"
+ },
+ "grants": {
+  "read": [
+   "pdf",
+   "reference.json"
+  ],
+  "write": [
+   "results/invalid-corrected"
+  ],
+  "network": false,
+  "enforcement": "write path checked under results/; network denied in-process; pdftoppm subprocess not sandboxed"
+ },
+ "comparators": {
+  "calibration_residual_le_0.5px": {
+   "x_rms": 0.2449490441592246,
+   "y_rms": 93.33822919865196,
+   "x_max": 0.3999999999998177,
+   "y_max": 127.74888520918121,
+   "outcome": "fail"
+  },
+  "vs_vector_truth_max_err_le_1pct_span": {
+   "beam": {
+    "detected": 7,
+    "truth_vertices": 11,
+    "max_abs_err_m": 0.3172276808585688,
+    "limit_m": 0.02
+   },
+   "shell": {
+    "detected": 15,
+    "truth_vertices": 27,
+    "max_abs_err_m": 0.611218636344965,
+    "limit_m": 0.02
+   },
+   "outcome": "fail"
+  },
+  "table6_cross_check": {
+   "design": {
+    "level_pct": 99.77308353710126,
+    "beam_value": {
+     "status": "observed",
+     "level": 99.77308353710126,
+     "value": 1.0222252198800794,
+     "u": 0.16396964381895823
+    },
+    "shell_value": {
+     "status": "observed",
+     "level": 99.77308353710126,
+     "value": 1.073450652636119,
+     "u": 0.16443606278443706
+    },
+    "deviation_value": {
+     "status": "observed",
+     "value": -4.772034245844746,
+     "u": 29.86245903224273
+    },
+    "table6": {
+     "beam": 1.28,
+     "deviation_pct": -2.72,
+     "shell": 1.32
+    },
+    "beam": "fail",
+    "shell": "fail",
+    "deviation": "fail",
+    "outcome": "fail"
+   },
+   "extreme": {
+    "level_pct": 202.5580427848261,
+    "beam_value": {
+     "status": "not_observed",
+     "level": 202.5580427848261,
+     "range": [
+      20.279155822567837,
+      141.7356935874193
+     ]
+    },
+    "shell_value": {
+     "status": "not_observed",
+     "level": 202.5580427848261,
+     "range": [
+      5.705752082718618e-05,
+      144.78846114344788
+     ]
+    },
+    "deviation_value": {
+     "status": "not_observed"
+    },
+    "table6": {
+     "beam": 2.31,
+     "deviation_pct": -0.56,
+     "shell": 2.33
+    },
+    "beam": "inconclusive",
+    "shell": "inconclusive",
+    "deviation": "inconclusive",
+    "outcome": "inconclusive"
+   },
+   "outcome": "fail"
+  }
+ },
+ "verdict": "fail",
+ "cost": {
+  "wall_s": 0.9390878677368164,
+  "cpu_s": 0.7901186079999998,
+  "rss_kib": 208004
+ }
+}
