@@ -43,9 +43,10 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, isAbsolute, join, normalize, sep } from "node:path";
 import {
   ALL_CHECK_OUTCOMES,
   ALL_ENTITY_KINDS,
@@ -88,9 +89,20 @@ function pageOf(selectors: readonly unknown[]): string | undefined {
   return undefined;
 }
 
-/** sha256 of a UTF-8 string, `sha256:`-prefixed. */
-export function sha256Hex(bytes: string): string {
-  return `sha256:${createHash("sha256").update(bytes, "utf8").digest("hex")}`;
+/** sha256 of a UTF-8 string or of raw bytes, `sha256:`-prefixed. */
+export function sha256Hex(bytes: string | Buffer): string {
+  const hash = createHash("sha256");
+  if (typeof bytes === "string") hash.update(bytes, "utf8");
+  else hash.update(bytes);
+  return `sha256:${hash.digest("hex")}`;
+}
+
+/** Status of one check's evidence pointer in an export. */
+export interface ExportedEvidence {
+  readonly check: string;
+  readonly path: string;
+  readonly status: "copied" | "absent" | "refused" | "unresolved";
+  readonly sha256?: string;
 }
 
 /** Result of an admission attempt. Problems are human-readable, path-qualified. */
@@ -1164,10 +1176,14 @@ export class FileLedger {
    * README + hashed manifest. The export is itself a working ledger: a fresh
    * FileLedger can reopen and reindex it.
    */
-  async exportReadable(targetDir: string): Promise<{
+  async exportReadable(
+    targetDir: string,
+    options: { evidenceRoot?: string } = {},
+  ): Promise<{
     readonly entities: number;
     readonly events: number;
     readonly problems: readonly string[];
+    readonly evidence: readonly ExportedEvidence[];
   }> {
     const problems: string[] = [];
     const { cpSync } = await import("node:fs");
@@ -1182,6 +1198,9 @@ export class FileLedger {
         name.endsWith(".json"),
       ).length;
     }
+    // Evidence files that checks point to (source PDFs are never copied).
+    const evidence = await this.exportEvidence(targetDir, options.evidenceRoot, problems);
+
     // Ledger metadata: events, revisions, journal, index hint.
     mkdirSync(join(targetDir, "ledger"), { recursive: true });
     for (const sub of ["events.jsonl", "revisions", "journal", "index"]) {
@@ -1207,7 +1226,10 @@ export class FileLedger {
         "  ledger/journal/          durable phase records: <tx>.prepare.json / <tx>.commit.json",
         "  ledger/revisions/        exact admitted revision bytes, retained by content hash",
         "  ledger/index/watermark.json  last committed transaction (a hint, not an authority)",
-        "  manifest.json            sha256 of every exported file, relative to this directory",
+        "  evidence/<path>          files that checks point to, when an evidence root was given",
+        "                           (source PDFs are never included)",
+        "  manifest.json            sha256 of every exported file, relative to this directory,",
+        "                           and the status of every evidence pointer",
         "",
         "Invariants:",
         "  - events.jsonl is append-only. Corrections are new lines, never edits.",
@@ -1230,15 +1252,74 @@ export class FileLedger {
         const childRel = rel === "" ? entry.name : `${rel}/${entry.name}`;
         if (entry.isDirectory()) walk(join(dir, entry.name), childRel);
         else if (entry.isFile())
-          manifestFiles[childRel] = sha256Hex(readFileSync(join(dir, entry.name), "utf8"));
+          manifestFiles[childRel] = sha256Hex(readFileSync(join(dir, entry.name)));
       }
     };
     walk(targetDir, "");
     this.writeDurable(
       join(targetDir, "manifest.json"),
-      `${JSON.stringify({ exportedAt: new Date().toISOString(), sourceRoot: this.root, files: manifestFiles }, null, 2)}\n`,
+      `${JSON.stringify({ exportedAt: new Date().toISOString(), sourceRoot: this.root, files: manifestFiles, evidence }, null, 2)}\n`,
     );
-    return { entities: entityCount, events: this.eventLines().length, problems };
+    return { entities: entityCount, events: this.eventLines().length, problems, evidence };
+  }
+
+  /** Copy each indexed check's `evidence` file under `<target>/evidence/`, recording a status per pointer. */
+  private async exportEvidence(
+    targetDir: string,
+    evidenceRoot: string | undefined,
+    problems: string[],
+  ): Promise<ExportedEvidence[]> {
+    await this.reindex();
+    const pointers: { check: string; path: string }[] = [];
+    for (const entity of this.indexedEntities()) {
+      if (entity.kind !== "check") continue;
+      const path = this.entityContent(entity.path)?.evidence;
+      if (typeof path === "string") pointers.push({ check: entity.id, path });
+    }
+    pointers.sort((a, b) => a.check.localeCompare(b.check) || a.path.localeCompare(b.path));
+    const evidenceDir = join(targetDir, "evidence");
+    // An `evidence/` already copied from the ledger root is not ours to overwrite.
+    const occupied = existsSync(evidenceDir);
+    const results: ExportedEvidence[] = [];
+    for (const { check, path } of pointers) {
+      const entry = (status: ExportedEvidence["status"], sha256?: string): ExportedEvidence => ({
+        check,
+        path,
+        status,
+        ...(sha256 !== undefined ? { sha256 } : {}),
+      });
+      if (evidenceRoot === undefined) {
+        results.push(entry("unresolved"));
+        continue;
+      }
+      const rel = normalize(path);
+      if (isAbsolute(path) || rel === ".." || rel.startsWith(`..${sep}`)) {
+        problems.push(
+          `evidence refused for check ${check}: ${path} is absolute or escapes the evidence root`,
+        );
+        results.push(entry("refused"));
+        continue;
+      }
+      if (occupied) {
+        problems.push(
+          `evidence refused for check ${check}: ${path}; the ledger root already has an evidence/ directory`,
+        );
+        results.push(entry("refused"));
+        continue;
+      }
+      const source = join(evidenceRoot, rel);
+      if (!existsSync(source) || !statSync(source).isFile()) {
+        problems.push(`evidence absent for check ${check}: ${path}`);
+        results.push(entry("absent"));
+        continue;
+      }
+      const bytes = readFileSync(source);
+      const destination = join(evidenceDir, rel);
+      mkdirSync(join(destination, ".."), { recursive: true });
+      writeFileSync(destination, bytes);
+      results.push(entry("copied", sha256Hex(bytes)));
+    }
+    return results;
   }
 
   private async ensureIndexed(): Promise<void> {

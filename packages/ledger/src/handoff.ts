@@ -4,8 +4,8 @@
  * original session. It lists what is open, failed and alternative; it never
  * summarizes the research into a verdict (ADR-0001).
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute, join, normalize, sep } from "node:path";
 import { ALL_CHECK_DIMENSIONS, type CheckDimension, type CheckOutcome } from "@gentle-science/core";
 import type { FileLedger } from "./engine.js";
 import type { CheckCoverage, DriftReport } from "./index.js";
@@ -53,6 +53,8 @@ export interface AppliedCheck {
   readonly dimension: CheckDimension;
   readonly outcome: CheckOutcome;
   readonly performedBy: { readonly id: string; readonly exposure: string };
+  /** The file this check points to; `included` when it is present under `<ledger>/evidence/`. */
+  readonly evidence?: { readonly path: string; readonly included: boolean };
 }
 
 export interface LinkReport {
@@ -60,7 +62,42 @@ export interface LinkReport {
   readonly relation: string;
   readonly target: { readonly kind: string; readonly id: string };
   readonly qualifier?: { readonly value: string; readonly by: string };
+  /** Page and first quote of the link's locator, when it has them. */
+  readonly locator?: { readonly page?: string; readonly quote?: string };
   readonly checks: readonly AppliedCheck[];
+}
+
+/**
+ * Whether a claim may be stated, derived mechanically from recorded links and
+ * checks under the rule in `HANDOFF_LIMITS`; never a verdict on correctness.
+ */
+export interface ClaimStatement {
+  readonly claimId: string;
+  readonly status: "statable" | "contested" | "do_not_state";
+  readonly reason: string;
+  readonly scope?: string;
+  /** Confirmed supporting links only. */
+  readonly support: readonly {
+    readonly link: string;
+    readonly target: { readonly kind: string; readonly id: string };
+    readonly page?: string;
+  }[];
+  readonly limitations: readonly {
+    readonly link: string;
+    readonly by: string;
+    readonly quote?: string;
+    readonly confirmed: boolean;
+  }[];
+  /** Refuting link ids. */
+  readonly counterEvidence: readonly string[];
+}
+
+/** A source the evidence links point to; its files are never included. */
+export interface HandoffSource {
+  readonly id: string;
+  readonly title?: string;
+  readonly doi?: string;
+  readonly assets: readonly string[];
 }
 
 /** One claim, whether or not any question lists it. */
@@ -88,6 +125,8 @@ export interface Handoff {
   };
   readonly questions: readonly HandoffQuestion[];
   readonly claims: readonly ClaimReport[];
+  readonly statements: readonly ClaimStatement[];
+  readonly sources: readonly HandoffSource[];
   readonly dimensions: DimensionReport;
   /** `active`: queued/running, resume by reconciling the handle. `failed`: failed, blocked or cancelled. Done runs are results, not pending. */
   readonly runs: {
@@ -115,6 +154,7 @@ const DIMENSION_MEANING: Record<CheckDimension, string> = {
 };
 
 export const HANDOFF_LIMITS: readonly string[] = [
+  "Statements are derived mechanically from recorded links and checks under the stated rule; they say nothing about correctness, and a statable claim must be stated with its scope and limitations.",
   "Counts and lists reflect recorded checks only; they say nothing about whether the content is correct.",
   "Open checks are listed only for dimensions with at least one recorded check on the question; other dimensions appear as not_run counts in coverage, and dimensions with no check anywhere are listed under Check dimensions.",
   "Claims are listed whether or not a question references them; a claim's checks are those bound to its current revision, so older checks are not shown there.",
@@ -137,7 +177,31 @@ function read(root: string, path: string): Record<string, unknown> | undefined {
   }
 }
 
-export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
+/** A relative evidence path that stays inside the evidence directory, or undefined. */
+function evidenceRelative(path: string): string | undefined {
+  if (isAbsolute(path)) return undefined;
+  const rel = normalize(path);
+  return rel === ".." || rel.startsWith(`..${sep}`) ? undefined : rel;
+}
+
+function locatorOf(locator: unknown): { page?: string; quote?: string } | undefined {
+  const selectors = (locator as { selectors?: { type?: string; exact?: string; value?: string }[] })
+    ?.selectors;
+  if (!Array.isArray(selectors)) return undefined;
+  const quote = selectors.find((x) => x.type === "TextQuoteSelector" && x.exact)?.exact;
+  const page = selectors
+    .map((x) =>
+      x.type === "FragmentSelector" ? /^page=(\d+)$/.exec(x.value ?? "")?.[1] : undefined,
+    )
+    .find((x) => x !== undefined);
+  if (quote === undefined && page === undefined) return undefined;
+  return { ...(page !== undefined ? { page } : {}), ...(quote !== undefined ? { quote } : {}) };
+}
+
+export async function buildHandoff(
+  ledger: FileLedger,
+  options: { libraryRoot?: string } = {},
+): Promise<Handoff> {
   await ledger.reindex();
   const entities = ledger.indexedEntities();
   const check = await ledger.check();
@@ -186,6 +250,10 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
     questions.push({ id: q.id, coverage, open: open.sort(order), failed: failed.sort(order) });
   }
 
+  const includedEvidence = (path: string): boolean => {
+    const rel = evidenceRelative(path);
+    return rel !== undefined && existsSync(join(ledger.root, "evidence", rel));
+  };
   const appliedChecks = async (e: { kind: string; id: string; byteHash: string }) =>
     (await ledger.checks({ kind: e.kind as never, id: e.id }, e.byteHash))
       .map(
@@ -194,6 +262,14 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
           dimension: r.dimension,
           outcome: r.outcome,
           performedBy: { id: r.performedBy.id, exposure: r.performedBy.exposure },
+          ...(typeof r.evidence === "string"
+            ? {
+                evidence: {
+                  path: r.evidence,
+                  included: includedEvidence(r.evidence),
+                },
+              }
+            : {}),
         }),
       )
       .sort(byKey((k) => `${k.dimension}/${k.performedBy.id}/${k.id}`));
@@ -208,6 +284,7 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
       const lc = content(l);
       const target = (lc.target ?? {}) as { kind?: unknown; id?: unknown };
       const q = lc.qualifier as { value?: unknown; by?: unknown } | undefined;
+      const locator = locatorOf(lc.locator);
       links.push({
         id: l.id,
         relation: typeof lc.relation === "string" ? lc.relation : "?",
@@ -218,6 +295,7 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
         ...(q && typeof q.value === "string"
           ? { qualifier: { value: q.value, by: typeof q.by === "string" ? q.by : "?" } }
           : {}),
+        ...(locator ? { locator } : {}),
         checks: await appliedChecks(l),
       });
     }
@@ -236,6 +314,97 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
       checks: await appliedChecks(c),
     });
   }
+
+  const outcomesOf = (checks: readonly AppliedCheck[], dimension: CheckDimension) =>
+    checks.filter((k) => k.dimension === dimension).map((k) => k.outcome);
+  const allPass = (outcomes: readonly CheckOutcome[]) =>
+    outcomes.length > 0 && outcomes.every((o) => o === "pass");
+  const isConfirmed = (l: LinkReport) =>
+    allPass(outcomesOf(l.checks, "locator-validity")) &&
+    allPass(outcomesOf(l.checks, "semantic-support"));
+  const statements: ClaimStatement[] = claims.map((c) => {
+    const supporting = c.links.filter((l) => l.relation === "supports");
+    const confirmed = supporting.filter(isConfirmed);
+    const refuting = c.links.filter((l) => l.relation === "refutes").map((l) => l.id);
+    const ids = (ls: readonly { id: string }[]) => ls.map((l) => l.id).join(", ");
+    let status: ClaimStatement["status"];
+    let reason: string;
+    if (!check.drift.length && !check.conflicts.length) {
+      if (confirmed.length > 0 && refuting.length === 0) {
+        status = "statable";
+        reason = `confirmed support: ${ids(confirmed)}`;
+      } else if (confirmed.length > 0) {
+        status = "contested";
+        reason = `confirmed support (${ids(confirmed)}) and refuting link(s) ${refuting.join(", ")}: do not state as supported`;
+      } else if (refuting.length > 0) {
+        status = "do_not_state";
+        reason = `refuted by ${refuting.join(", ")}; no confirmed supporting link`;
+      } else if (supporting.length > 0) {
+        status = "do_not_state";
+        reason = `support not confirmed on current revision: ${ids(supporting)}`;
+      } else {
+        status = "do_not_state";
+        reason = "no supporting link";
+      }
+    } else {
+      status = "do_not_state";
+      reason = "integrity not ok: resolve drift or conflicts first";
+    }
+    const limitations = c.links
+      .filter(
+        (l) =>
+          l.relation === "mentions" &&
+          l.qualifier?.value === "limits" &&
+          l.qualifier.by.trim() !== "" &&
+          l.qualifier.by !== "?",
+      )
+      .map((l) => ({
+        link: l.id,
+        by: l.qualifier?.by as string,
+        ...(l.locator?.quote !== undefined ? { quote: l.locator.quote } : {}),
+        confirmed: allPass(outcomesOf(l.checks, "semantic-support")),
+      }));
+    return {
+      claimId: c.id,
+      status,
+      reason,
+      ...(c.scope !== undefined ? { scope: c.scope } : {}),
+      support: confirmed.map((l) => ({
+        link: l.id,
+        target: l.target,
+        ...(l.locator?.page !== undefined ? { page: l.locator.page } : {}),
+      })),
+      limitations,
+      counterEvidence: refuting,
+    };
+  });
+
+  const libraryRoot = options.libraryRoot ?? join(ledger.root, "library");
+  const sourceAssets = new Map<string, Set<string>>();
+  for (const l of entities.filter((e) => e.kind === "evidence-link")) {
+    const lc = content(l);
+    const target = lc.target as { kind?: unknown; id?: unknown } | undefined;
+    if (target?.kind !== "source" || typeof target.id !== "string") continue;
+    const assets = sourceAssets.get(target.id) ?? new Set<string>();
+    const loc = lc.locator as { assetId?: unknown; asset?: unknown } | undefined;
+    for (const a of [loc?.assetId, loc?.asset]) if (typeof a === "string") assets.add(a);
+    sourceAssets.set(target.id, assets);
+  }
+  const sources: HandoffSource[] = [...sourceAssets.entries()]
+    .sort(byKey(([id]) => id))
+    .map(([id, assets]) => {
+      const meta = read(libraryRoot, `sources/${id}.json`);
+      const ids = Array.isArray(meta?.externalIds)
+        ? (meta.externalIds as { scheme?: unknown; value?: unknown }[])
+        : [];
+      const doi = ids.find((x) => x.scheme === "doi" && typeof x.value === "string")?.value;
+      return {
+        id,
+        ...(typeof meta?.title === "string" ? { title: meta.title } : {}),
+        ...(typeof doi === "string" ? { doi } : {}),
+        assets: [...assets].sort(),
+      };
+    });
 
   const dimensionsRun = new Set(
     entities.filter((e) => e.kind === "check").map((e) => content(e).dimension),
@@ -304,6 +473,8 @@ export async function buildHandoff(ledger: FileLedger): Promise<Handoff> {
     },
     questions,
     claims,
+    statements,
+    sources,
     dimensions,
     runs: { ...runGroups, recorded },
     branches,
@@ -319,6 +490,28 @@ export function renderHandoffMarkdown(h: Handoff): string {
     for (const d of h.integrity.drift)
       out.push(`- drift \`${d.kind}\` at \`${d.path}\`${d.detail ? `: ${d.detail}` : ""}`);
     for (const c of h.integrity.conflicts) out.push(`- conflict: ${c}`);
+  }
+  out.push("", "## Statements (derived from recorded links and checks, not a verdict)", "");
+  if (h.statements.length === 0) out.push("- none recorded");
+  for (const s of h.statements) {
+    const label =
+      s.status === "statable"
+        ? "**statable**"
+        : s.status === "contested"
+          ? "**contested**"
+          : "**do not state**";
+    out.push(`- ${s.claimId} — ${label}: ${s.reason}`);
+    if (s.scope) out.push(`  - scope: ${s.scope.replace(/^scope:\s*/i, "")}`);
+    for (const p of s.support)
+      out.push(
+        `  - support: ${p.link} → ${p.target.kind} ${p.target.id}${p.page !== undefined ? `, page ${p.page}` : ""}`,
+      );
+    for (const l of s.limitations)
+      out.push(
+        `  - limitation (${l.link}, declared by ${l.by}, ${l.confirmed ? "confirmed" : "unconfirmed"})${l.quote !== undefined ? `: "${l.quote}"` : ""}`,
+      );
+    if (s.counterEvidence.length > 0)
+      out.push(`  - counter-evidence: ${s.counterEvidence.join(", ")}`);
   }
   for (const q of h.questions) {
     out.push("", `## Question ${q.id}`, "", "### Open checks", "");
@@ -340,10 +533,15 @@ export function renderHandoffMarkdown(h: Handoff): string {
   out.push("", "## Claims", "");
   if (h.claims.length === 0) out.push("- none recorded");
   const renderChecks = (checks: readonly AppliedCheck[], indent: string) => {
-    if (checks.length === 0) out.push(`${indent}- checks on current revision: none`);
+    if (checks.length === 0)
+      out.push(
+        indent === ""
+          ? "- checks on the claim itself: none (support is judged on its links, below)"
+          : `${indent}- checks on this link's current revision: none`,
+      );
     for (const k of checks)
       out.push(
-        `${indent}- check ${k.id}: ${k.dimension} / ${k.outcome} / ${k.performedBy.id} / ${k.performedBy.exposure}`,
+        `${indent}- check ${k.id}: ${k.dimension} / ${k.outcome} / ${k.performedBy.id} / ${k.performedBy.exposure}${k.evidence ? ` / evidence ${k.evidence.path} (${k.evidence.included ? "included" : "not included"} in this record)` : ""}`,
       );
   };
   for (const c of h.claims) {
@@ -358,7 +556,13 @@ export function renderHandoffMarkdown(h: Handoff): string {
     }
     out.push("");
   }
-  out.push("## Check dimensions", "");
+  out.push("## Sources (files not included; obtain by DOI and verify the hash)", "");
+  if (h.sources.length === 0) out.push("- none recorded");
+  for (const s of h.sources)
+    out.push(
+      `- ${s.id} — ${s.title ?? "untitled"} — doi ${s.doi ?? "unknown"} — asset ${s.assets.join(", ") || "none"}`,
+    );
+  out.push("", "## Check dimensions", "");
   out.push(
     h.dimensions.neverRun.length === 0
       ? "Every dimension has at least one recorded check."
