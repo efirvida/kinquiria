@@ -42,6 +42,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Harness tests exercise the real native PDF reader (/usr/bin/pdfinfo, pdftotext).
+      - name: Install Poppler
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Typecheck
         run: pnpm typecheck
 
