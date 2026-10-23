@@ -18,6 +18,9 @@
     },
     {
       "path": "./packages/harness"
+    },
+    {
+      "path": "./packages/cli"
     }
   ]
 }

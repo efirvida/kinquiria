@@ -26,10 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `packages/writing`: manuscripts with pinned placeholders that fail closed on
   drift, disclosed counter-evidence and limitations, generated bibliography,
   document schemas, and refusal to attribute a claim to a source that refutes it.
+- `packages/cli`: the `research` command — `check` (drift and conflicts, writes
+  nothing), `handoff` (Markdown or JSON) and `build` (manuscript), with exit
+  codes 0 ok, 1 record problems, 2 usage error or not a ledger.
 - `experiments/`: one recorded case per milestone (M0 rounds 1–2, M1, M2b, M3,
   M5 PPTX, M6), including failures.
 
 ### Notes
 
-- Unreleased experimental prototype. No CLI or Pi integration yet. Each
+- Unreleased experimental prototype. Minimal CLI only; no Pi integration yet. Each
   milestone has run once with open gates; see the Roadmap in `README.md`.
