@@ -25,7 +25,6 @@ Branch: `feat/m4-minimal-cli` (local). No push/PR: the remote destination, opera
   - **CLI defect:** the fact re-check found an `EPIPE` crash with `| head`. RED came from a spawn test, closing stdout, that showed the stack trace. GREEN was 16/16, 3 times in a row. Typecheck 0, lint baseline (`7097abb`).
   - **v2:** the packet was rebuilt with the fixed CLI and the expectations clarified after seeing the answers (outcome-aware). R1 was not rerun.
   - **Product findings (not fixed):** the drift diff, the mapping from a check to its judge item, and the meaning of a `limits` qualifier.
-- **Slice boundary.** The branch carries two reviewable slices:
-  - **(1) CLI:** `af0cbb6`, `6a50dfd`, `7097abb`.
-  - **(2) #58 preparation:** `79b3e66` and this amendment.
-  - Deliver as two chained PRs, or one PR with a commit-by-commit review. That is the owner's decision.
+- **Slice boundary.** Owner authorized push and two stacked PRs. The split keeps the history as is, because the protocol cites `6a50dfd` and `7097abb`:
+  - **(1) CLI #56**, branch `feat/m4-minimal-cli`: `af0cbb6`, `6a50dfd`. It is about 520 lines, over the 400 budget; the CLI and its tests are one work unit and would not split cohesively.
+  - **(2) #58 preparation**, branch `feat/m4-human-reuse-prep`, based on (1): `79b3e66`, `7097abb` (the CLI `EPIPE` fix found during that preparation), `33496ad` and this note.
