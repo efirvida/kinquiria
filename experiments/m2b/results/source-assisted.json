@@ -1,0 +1,73 @@
+{
+  "schema": "m2b-source-assisted-result-v1",
+  "url": "https://wes.copernicus.org/articles/4/369/2019/wes-4-369-2019.xml",
+  "acquisition": {
+    "status": 200,
+    "bytes": 212155,
+    "sha256": "77c7a06b670959503dfc4ef339b87b9b3cee384f9c603463bf077c8b13a5b2f1",
+    "outcome": "success",
+    "automatic_retries": 0,
+    "redirects": []
+  },
+  "prior_attempt": "private/source-assisted-1: interrupted, empty source.xml, no record; preserved",
+  "artifacts_sha256": {
+    "source.xml": "77c7a06b670959503dfc4ef339b87b9b3cee384f9c603463bf077c8b13a5b2f1",
+    "converted.json": "4d76090e72c099be3323d6bcbda563f3b5da1087a78ed55ea440b8a7fa22d61d",
+    "formula.png": "4e4fefcfdac1e9cc3905451f33da2c2e97fbf3a77341aee9df59045a21aad63c",
+    "comparison.json": "62dcda7b83e2a6fc00852bd76374bcfde150d4268d01c3e0ee1a73466eb59cad",
+    "blind/crop-transcription.json": "32ceea6750419614779c9f859e6816c098a2ade16595095bd2659224bbbacb13",
+    "blind/result.json": "41502c75e00596c016a9d9ee2290aad7decc9827bcddb832743284f84cb3e636"
+  },
+  "pdf_sha256": "3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4",
+  "crop_sha256": "0acfe9100685245d2b6e7f5405018eaf30d654685183fb3ec643e74fadfef28d",
+  "conversion": {
+    "first": "exit 2 invalid equation shape (bare-integer label)",
+    "after_correction": "exit 0",
+    "label_raw": "(2)",
+    "label_observed_raw": "2",
+    "coverage_complete": true,
+    "normalized_latex": "\\Delta v_{\\theta}(r)=v_{\\theta}(r)f_{\\epsilon}(r_{\\epsilon});v_{\\theta}(r)=\\frac{\\Gamma}{2\\pi r};f_{\\epsilon}(r_{\\epsilon})=\\exp(-r_{\\epsilon}^{2});r_{\\epsilon}=\\frac{r}{\\epsilon}"
+  },
+  "render": "exit 0, rendered; fidelity=not_run; mathematical_validity=not_run",
+  "versions": {
+    "v1": {
+      "reference": "reference.json",
+      "reference_sha256": "eb818ff00ef332933098f1c5a0d5fd830b51fb25568bde3db9ac1f98cf1cea82",
+      "dimensions": {
+        "ast": "pass",
+        "normalized_latex": "pass",
+        "annotations": "pass",
+        "layout": "fail",
+        "label": "pass",
+        "coverage": "pass",
+        "source_locator": "fail"
+      },
+      "note": "source_locator fail by design: converter fabricates no PDF hash/page/region; XML is not the PDF"
+    },
+    "v2": {
+      "reference": "reference-v2.json",
+      "reference_sha256": "3f20da6a9c55cf04dd45087272272b6780a2992a3bcd42b16580ae6d16a45a7e",
+      "dimensions": {
+        "ast": "pass",
+        "normalized_latex": "pass",
+        "annotations": "pass",
+        "layout": "pass",
+        "label": "pass",
+        "coverage": "pass",
+        "source_locator": "fail"
+      },
+      "note": "source_locator fail by design: converter fabricates no PDF hash/page/region; XML is not the PDF"
+    }
+  },
+  "visual_corroboration": {
+    "status": "observed_manual_partial",
+    "by": "parent, side-by-side read of private/equation2.png (hash-checked crop) and formula.png",
+    "matches": "two lines; Δv_θ(r)= with inviscid overbrace on v_θ(r) and smearing underbrace on f_ε(r_ε); \"with\"; v_θ(r)=Γ/(2πr) comma; f_ε(r_ε)=exp(-r_ε^2), r_ε=r/ε.; no comma after first-line annotation",
+    "differences": "label (2) drawn mid-right between lines instead of baseline of line 2; MathText typography/spacing not publisher geometry; spacing and glyph-level equality not measured",
+    "not_claimed": "pixel/geometry equivalence, scientific validity"
+  },
+  "blind_vision_check": "parent, not independent (see odd/tasks L9)",
+  "independent_verification": "not obtained (verifier launch refused: no declared Risk item)",
+  "mathematical_validity": "not_run",
+  "verdict": "transcription of source MathML: ast/latex/annotations/label/coverage pass v1 and v2; layout fails v1, passes v2; source_locator fails by design; not PDF-only extraction"
+}
