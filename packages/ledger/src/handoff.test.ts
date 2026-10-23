@@ -329,6 +329,36 @@ describe("buildHandoff", () => {
     assert.match(g.attempts.find((a) => a.id === "D-0002")?.rationale ?? "", /worse residual/);
   });
 
+  it("leaves an exported copy byte-identical to its manifest after a handoff is built from it", async () => {
+    await seed();
+    const target = `${root}-x`;
+    await ledger.exportReadable(target);
+    await buildHandoff(new FileLedger(target));
+    await buildHandoff(new FileLedger(target));
+    const manifest = JSON.parse(readFileSync(join(target, "manifest.json"), "utf8")) as {
+      files: Record<string, string>;
+    };
+    const raw = (p: string) =>
+      `sha256:${createHash("sha256")
+        .update(readFileSync(join(target, p)))
+        .digest("hex")}`;
+    const changed = Object.entries(manifest.files)
+      .filter(([p, h]) => raw(p) !== h)
+      .map(([p]) => p);
+    assert.deepEqual(changed, [], "reading must not rewrite the record");
+  });
+
+  it("rewrites the watermark only when the indexed history changes", async () => {
+    await seed();
+    const path = join(root, "ledger/index/watermark.json");
+    const before = readFileSync(path, "utf8");
+    await new FileLedger(root).reindex();
+    assert.equal(readFileSync(path, "utf8"), before);
+    await commit("tx4", [claim("C-0009")]);
+    await ledger.reindex();
+    assert.notEqual(readFileSync(path, "utf8"), before);
+  });
+
   it("is deterministic and survives a cold start on an exported copy", async () => {
     await seed();
     const original = await buildHandoff(ledger);
