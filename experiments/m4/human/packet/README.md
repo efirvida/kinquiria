@@ -20,7 +20,11 @@ The paper's PDF is not included. You may download it if you want to.
 
     ./research --help
     ./research check record
-    ./research handoff record > handoff.md
+    ./research handoff record
+
+The last command prints the handoff; `record/handoff.md` is the copy that was sent
+with the record. You do not need to change or create any file in this folder
+except `answers.md`.
 
 On Windows, run `node tools/node_modules/@gentle-science/cli/dist/bin.js` instead
 of `./research`.
