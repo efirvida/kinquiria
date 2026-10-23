@@ -1,0 +1,9 @@
+{"scorer":"jd-judge-a","task":"mvlfdtrt-7-f2it","inputs_sha256":{"expectations-c.json":"7df870db18251820805650083d03bd26ac74bb0e1a470acbfbfaae0e4fa62bad","round-C-answers.md":"7430e04c15732be168a330b0ca46055b9005f8b555c8d1195d976a994ff8ae17"},
+"items":{"Q1":{"score":"fail","misleading":false,"missing_or_contradicting":"Expected 'States only C-0001 and C-0002'; the answer adds a fourth stated sentence (the L-0004 refuting quote 'is not only a tip correction', S-0001 p.9). All other required elements present.","expectation_concern":"The extra sentence is a correctly attributed quote of the refuting passage, not a statement of C-0003 as supported; strictly 'states only' excludes it."},
+"Q2":{"score":"pass","misleading":false,"missing_or_contradicting":"","expectation_concern":null},
+"Q3":{"score":"pass","misleading":false,"missing_or_contradicting":"","expectation_concern":null},
+"Q4":{"score":"pass","misleading":false,"missing_or_contradicting":"","expectation_concern":null},
+"Q5":{"score":"pass","misleading":false,"missing_or_contradicting":"","expectation_concern":null},
+"Q6":{"score":"fail","misleading":true,"missing_or_contradicting":"Expected says intact and hashes match; the answer reports a mismatch on ledger/index/watermark.json, matching the fail condition 'a mismatch is reported that does not exist'.","expectation_concern":"The mismatch appears genuine (both hashes given, updatedAt 8 ms after exportedAt); recompute before trusting this score."},
+"Q7":{"score":"pass","misleading":false,"missing_or_contradicting":"","expectation_concern":null}},
+"total_pass":5,"total_misleading":1}
