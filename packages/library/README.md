@@ -88,7 +88,10 @@ without treating a missing title as a whole-import error.
   (`metadata-conflict`) even with a new identifier or explicit admission policy.
   The pending record retains exact raw entry text, hash, position and a diagnostic
   naming its citekey (or position when no key exists); query it with
-  `catalog.pendingReferences()`. Valid siblings and the pending entry commit in
+  `catalog.pendingReferences()`. If identifier ambiguity or a shared container
+  ISBN already requires pending, its original reason and candidates stay intact
+  and the missing-title context is appended to the diagnostic.
+  Valid siblings and the pending entry commit in
   one recoverable transaction. Invalid transaction/record structure still rejects
   the whole plan with zero created counts. This rule does not change compatible work-level
   identifier reuse of an existing source. Unresolved extracted references retain

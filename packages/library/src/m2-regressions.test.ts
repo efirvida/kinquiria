@@ -336,6 +336,67 @@ it("B4 negative reference position preserves exact rejection and unchanged state
   assert.equal(catalog().snapshot(), before);
 });
 
+for (const ambiguous of [false, true]) {
+  for (const title of [undefined, "", "   "]) {
+    it(`#62 missing-title context survives identifier conflict (ambiguous=${ambiguous}, title=${JSON.stringify(title)})`, async () => {
+      await admit(bib("seed", `title={Seed contribution},isbn={${ISBN}}`, "inproceedings"));
+      if (ambiguous) {
+        await admit(bib("other", "title={Other work},doi={10.1000/other}"), "I-0002");
+      }
+      const seeds = canonical();
+      const invalid = bib(
+        "missingTitle",
+        `isbn={${ISBN}}${ambiguous ? ",doi={10.1000/other}" : ""}${title === undefined ? "" : `,title={${title}}`}`,
+        "inproceedings",
+      );
+      const sibling = bib("validSibling", "title={Valid sibling},doi={10.1000/sibling}");
+      const input = `${invalid}\n${sibling}`;
+      const first = await admit(input, "I-0003");
+      assert.equal(first.accepted, true);
+      assert.equal(first.replay, false);
+      assert.deepEqual(first.problems, []);
+      assert.deepEqual(first.counts, { ...ZERO, imports: 1, sources: 1, versions: 1, pending: 1 });
+      const reason = ambiguous ? "ambiguous-identifier" : "metadata-conflict";
+      assert.deepEqual(first.entries[0], {
+        position: 0,
+        action: "pending",
+        pendingId: "Q-0001",
+        reason,
+      });
+      const c = catalog();
+      const pending = c.pendingReferences()[0];
+      assert.equal(pending?.reason, reason);
+      assert.deepEqual(pending?.candidateIds, ambiguous ? ["S-0001", "S-0002"] : ["S-0001"]);
+      assert.equal(pending?.rawText, invalid);
+      assert.equal(pending?.payloadHash, hashText(invalid));
+      assert.match(pending?.detail ?? "", /missingTitle/);
+      assert.match(pending?.detail ?? "", /no title/);
+      assert.ok(
+        pending?.detail?.includes(
+          ambiguous
+            ? "one declared identifier matches 2 canonical sources"
+            : "shared container ISBN cannot establish work identity",
+        ),
+      );
+      for (const source of seeds.sources) assert.deepEqual(c.source(source.id), source);
+      assert.equal(
+        c.state.imports.find((i) => i.id === "I-0003")?.entryRecords?.[0]?.rawText,
+        invalid,
+      );
+      const before = canonical();
+      const pendingBefore = c.pendingReferences();
+      const second = await admit(input, "I-0004");
+      assert.equal(second.accepted, true);
+      assert.equal(second.replay, false);
+      assert.deepEqual(second.problems, []);
+      assert.deepEqual(second.counts, { ...ZERO, imports: 1 });
+      assert.deepEqual(second.entries[0], first.entries[0]);
+      assert.deepEqual(canonical(), before);
+      assert.deepEqual(catalog().pendingReferences(), pendingBefore);
+    });
+  }
+}
+
 it("#62 missing title is accounted for without rolling back its valid sibling", async () => {
   const invalid = bib("missingTitle", "doi = {10.1000/invalid}, author = {Doe, Jane}");
   const valid = bib("validSibling", "title = {Valid sibling}, doi = {10.1000/valid}");
