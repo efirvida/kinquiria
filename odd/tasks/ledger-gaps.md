@@ -13,7 +13,7 @@ Branch: one branch and PR per issue, from `main`. Authorization: owner handoff `
 ## Tasks
 
 - **T1** | S1,S2 | parent, test-first | done — see L1
-- **T2** | S3 | parent, test-first | pending
+- **T2** | S3 | parent, test-first | done — see L2
 - **T3** | S4 | parent, test-first | pending
 - **T4** | S5 | parent, test-first | pending
 
@@ -25,3 +25,9 @@ Branch: one branch and PR per issue, from `main`. Authorization: owner handoff `
   - **Changed invariant.** The two older tests asserted that a conflicting recovery leaves the event log unchanged. They now assert that only the conflict record is added and the transaction's own event is still absent. A refused `commitTransaction` retry still writes nothing.
   - **S2 decision: removed.** `event-without-entity` was declared and never emitted. A committed change whose file is gone is already reported as `missing-file` at the entity's path (`recovery.test.ts`, "missing-file" case), which is the actionable form. Emitting a finding for every event whose `used`/`generated` names an entity with no file would flag legitimate event-only appends, including the new conflict record, and would change `research check` output on existing records. Type-only removal: no RED; verified by `tsc --build` and `git grep` (no other use).
   - **Scope.** Only the `conflict-preserved` path records a conflict. A `commitTransaction` refused at validation (declared base diverges) wrote nothing before and still writes nothing: the caller gets the problems and no transaction exists to recover.
+- **L2 — #20.**
+  - **Invalid append.** New test `rejects an invalid event with every problem listed, writing nothing` (`packages/ledger/src/writer-lock.test.ts`) asserts the exact list of 12 problems and an unchanged tree. It passed on first run, because `append` already returned every problem. Mutation check: making `append` return only the first problem failed it (`✖ rejects an invalid event…`); restored.
+  - **Decision: lock, not ADR.** The handoff allowed a writer lock if contained. ADR-0002 already names "a serialized local writer" as the default and leaves locking as an M1 implementation detail, so the lock enforces the existing decision and needs no new ADR.
+  - **RED.** Four lock tests failed before the lock existed: a live holder, a stale holder, another host, and an unreadable lock all let `append` through.
+  - **GREEN.** `withWriterLock` in `engine.ts`: exclusive create (`wx`) of `ledger/writer.lock` with pid, hostname and time, removed in `finally`. A held lock refuses with one problem and writes nothing; a dead holder on this host is reported as stale, never taken over; another host is refused. Readers take no lock. Recovery's conflict record goes through the unlocked append inside the same lock. Ledger 137/137.
+  - **Limits.** One host, local filesystem. Exclusive create on NFS or synced folders is not tested. A crash leaves a stale lock that a human removes; there is no automatic takeover, by design (no silent resolution). The concurrency test uses a real second process as the holder; two processes racing to write are not exercised.
