@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -241,5 +241,23 @@ describe("the research binary", () => {
     const r = spawnSync(process.execPath, [BIN, "check", root], { encoding: "utf8" });
     assert.equal(r.status, 1, r.stderr);
     assert.match(r.stdout, /claims\/C-0001\.json/);
+  });
+
+  it("exits quietly with the command's code when the reader closes the pipe (| head)", async () => {
+    drift();
+    for (const [command, code] of [
+      ["check", 1],
+      ["handoff", 1],
+    ] as const) {
+      const child = spawn(process.execPath, [BIN, command, root], { stdio: "pipe" });
+      child.stdout.destroy();
+      let stderr = "";
+      child.stderr.on("data", (d) => {
+        stderr += d;
+      });
+      const status = await new Promise((done) => child.on("close", done));
+      assert.doesNotMatch(stderr, /EPIPE|Error/, command);
+      assert.equal(status, code, command);
+    }
   });
 });
