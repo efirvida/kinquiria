@@ -26,7 +26,7 @@ concurrent filesystem mutation; the later isolated runner owns mount controls.
 Supported MathML namespace: `http://www.w3.org/1998/Math/MathML`. Containers:
 `math`, `mrow`, `mstyle`; one optional `mtable` with `mtr`/`mlabeledtr` rows and
 `mtd` cells. A labeled row has its label in its first cell. Labels are parenthesized
-integers; repeated container/row labels must agree. Empty cells are spacing, not
+integers, or a bare integer in an `mlabeledtr` label cell (normalized to `(n)`, with the observed text kept in `label_observed_raw`); repeated container/row labels must agree. Empty cells are spacing, not
 inferred equations. `mspace` is retained in raw evidence and ignored in algebra.
 
 Tokens: single Latin identifiers, theta/Gamma/pi/epsilon/Delta (including their

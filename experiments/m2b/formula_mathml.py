@@ -170,6 +170,7 @@ class Converter:
                 require(not n.text or not n.text.strip())
         self.equations, self.lines, self.punctuation = [], [], []
         self.annotations, self.labels, self.connector = [], [], None
+        self.label_observed = []
 
     def use(self, node):
         require(node not in self.used)
@@ -282,7 +283,12 @@ class Converter:
                     for n in label.iter():
                         self.use(n)
                         require(local(n) in ('mtd', 'mrow', 'mstyle', 'mtext', 'mn', 'mo'))
-                    self.labels.append(''.join(label.itertext()).strip())
+                    text = ''.join(label.itertext()).strip()
+                    if re.fullmatch('[0-9]+', text):
+                        # Publisher label cells carry the bare number; the display adds parentheses.
+                        self.label_observed.append(text)
+                        text = f'({text})'
+                    self.labels.append(text)
                 rows.append(cells)
         else:
             rows = [[node]]
@@ -357,6 +363,7 @@ def extract(data, root, equation_id):
             'raw_input_utf8': data.decode('utf-8'), 'metadata': metadata,
             'locator': {'equation_id': equation_id, 'container_id': container.get('id') if container is not None else None, 'path': path},
             'raw_mathml': ET.tostring(math, encoding='unicode'), 'label_raw': labels[0] if labels else None,
+            'label_observed_raw': converter.label_observed[0] if converter.label_observed else None,
             'raw_latex_limitation': 'Derived presentation, not publisher TeX; raw XML/input are retained. No PDF equivalence proof.'}
 
 

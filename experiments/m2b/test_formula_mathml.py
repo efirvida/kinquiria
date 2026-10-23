@@ -101,6 +101,22 @@ class MathMLCLI(unittest.TestCase):
         self.assertIn(r'\underbrace{', a['raw_latex'])
         self.assertTrue(a['coverage_complete'])
 
+    def test_bare_integer_label_and_empty_leading_cells(self):
+        # Publisher shape: no container <label>, bare integer label cell, empty spacer cells.
+        body = ('<mtable><mtr><mtd><mstyle/></mtd><mtd><mrow><mstyle/><mi>a</mi><mo>=</mo><mn>1</mn>'
+                '<mo>,</mo></mrow></mtd></mtr><mlabeledtr id="R"><mtd><mtext>5</mtext></mtd>'
+                '<mtd><mstyle/></mtd><mtd><mrow><mstyle/><mi>b</mi><mo>=</mo><mn>2</mn><mo>.</mo>'
+                '</mrow></mtd></mlabeledtr></mtable>')
+        self.xml.write_bytes(article(body).replace(b'<label>(9)</label>', b''))
+        self.result(self.invoke())
+        a = json.loads(self.out.read_bytes())
+        self.assertEqual(a['label_raw'], '(5)')
+        self.assertEqual(a['label_observed_raw'], '5')
+        self.assertEqual(a['ast'], [['eq', 'a', '1'], ['eq', 'b', '2']])
+        self.assertTrue(a['coverage_complete'])
+        # Conflicting container label still rejected.
+        self.reject(article(body), 'invalid equation shape')
+
     def test_multiple_equalities_and_superscript(self):
         self.xml.write_bytes(article('<mrow><mi>a</mi><mo>=</mo><msup><mi>b</mi><mn>3</mn></msup>'
                                      '<mo>=</mo><mi>c</mi></mrow>'))
