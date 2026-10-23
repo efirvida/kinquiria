@@ -1,9 +1,12 @@
 """Run the frozen M3 case. usage: run_case.py <pdf> <out_dir> [--invalid]
 Comparators are those predeclared in odd/tasks/m3-calibrated-figure.md S5 (not tuned)."""
-import csv, hashlib, json, resource, subprocess, sys, time, os
+import csv, hashlib, json, platform, resource, socket, subprocess, sys, time, os
 import numpy as np
+import scipy
+import PIL
 from PIL import Image
 import digitize as dz
+import evaluate as ev
 
 DPI = 600
 CROP_PT = (70, 50, 165, 122)  # x, y, w, h on page 5 (panel u_x with axes and tick labels)
@@ -23,15 +26,35 @@ def in_plot(r):
     return -5 <= r["x"] <= 206 and -0.02 <= r["y"] <= 2.4 and not (r["x"] > 75 and r["y"] < 0.3)
 
 
-def interp_at(rows, level):
-    xs = [r["x"] for r in rows]; ys = [r["y"] for r in rows]
-    return float(np.interp(level, xs, ys))
+RESULTS = os.path.join(HERE, "results")
+CODE = ("digitize.py", "evaluate.py", "run_case.py")
+
+
+def enforce_grants(out):
+    """Write grant: out must be under results/. Network: denied in this process only; the
+    pdftoppm subprocess is not sandboxed."""
+    real = os.path.realpath(out)
+    if os.path.commonpath([real, os.path.realpath(RESULTS)]) != os.path.realpath(RESULTS):
+        sys.exit(f"write grant denied: {out} is not under {RESULTS}")
+
+    def deny(*a, **k):
+        raise PermissionError("network grant denied")
+    socket.socket = deny; socket.create_connection = deny
+
+
+def environment():
+    pv = subprocess.run(["pdftoppm", "-v"], capture_output=True, text=True)
+    return {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": scipy.__version__,
+            "pillow": PIL.__version__, "pdftoppm": (pv.stderr or pv.stdout).splitlines()[0],
+            "platform": platform.platform()}
 
 
 def main(pdf, out, invalid):
     t0, c0 = time.time(), time.process_time()
+    enforce_grants(out)
     os.makedirs(out, exist_ok=True)
-    ref = json.load(open(os.path.join(HERE, "reference.json")))
+    ref_path = os.path.join(HERE, "reference.json")
+    ref = json.load(open(ref_path))
     assert sha(pdf) == ref["pdf_sha256"], "PDF hash differs from frozen reference"
     x, y, w, h = CROP_PT
     base = os.path.join(out, "crop")
@@ -51,33 +74,34 @@ def main(pdf, out, invalid):
                 wr.writerow([n, f"{r['x']:.4f}", f"{r['y']:.5f}", f"{r['u_x']:.4f}", f"{r['u_y']:.5f}", f"{r['match_score']:.3f}"])
     span = 2.0
     c = {}
+    cal_ok = max(cal["x"]["max_px"], cal["y"]["max_px"]) <= 0.5
     c["calibration_residual_le_0.5px"] = {"x_rms": cal["x"]["rms_px"], "y_rms": cal["y"]["rms_px"],
-        "x_max": cal["x"]["max_px"], "y_max": cal["y"]["max_px"],
-        "pass": max(cal["x"]["max_px"], cal["y"]["max_px"]) <= 0.5}
+        "x_max": cal["x"]["max_px"], "y_max": cal["y"]["max_px"], "outcome": "pass" if cal_ok else "fail"}
     vs = {}
     for n, rows in series.items():
         truth = np.array(ref["vector_truth"][n])
         errs = [abs(np.interp(r["x"], truth[:, 0], truth[:, 1]) - r["y"]) for r in rows]
         vs[n] = {"detected": len(rows), "truth_vertices": len(truth), "max_abs_err_m": max(errs) if errs else None,
                  "limit_m": 0.01 * span}
-    c["vs_vector_truth_max_err_le_1pct_span"] = {**vs, "pass": all(v["max_abs_err_m"] is not None and v["max_abs_err_m"] <= v["limit_m"] and v["detected"] >= 8 for v in vs.values())}
-    lv = ref["cross_check_levels"]; t6 = ref["table6"]; ru = t6["rounding_m"]
-    cc = {}
-    ok = True
-    for lab, level in (("design", lv["design_pct"]), ("extreme", max(r["x"] for r in series["beam"]))):
-        b = interp_at(series["beam"], level); s = interp_at(series["shell"], level)
-        uy = series["beam"][0]["u_y"]
-        dev = (b - s) / s * 100
-        cc[lab] = {"level_pct": level, "beam": b, "shell": s, "deviation_pct": dev, "table6": t6[lab],
-                   "beam_ok": abs(b - t6[lab]["beam"]) <= uy + ru, "shell_ok": abs(s - t6[lab]["shell"]) <= uy + ru,
-                   "dev_ok": abs(dev - t6[lab]["deviation_pct"]) <= 1.0}
-        ok &= cc[lab]["beam_ok"] and cc[lab]["shell_ok"] and cc[lab]["dev_ok"]
-    c["table6_cross_check"] = {**cc, "pass": bool(ok)}
-    verdict = all(v["pass"] for v in c.values())
+    vs_ok = all(v["max_abs_err_m"] is not None and v["max_abs_err_m"] <= v["limit_m"] and v["detected"] >= 8 for v in vs.values())
+    c["vs_vector_truth_max_err_le_1pct_span"] = {**vs, "outcome": "pass" if vs_ok else "fail"}
+    t6 = ref["table6"]
+    cc = {lab: {"level_pct": level, **ev.cross_check(ev.value_at(series["beam"], level), ev.value_at(series["shell"], level),
+                                                      t6[lab], rounding=t6["rounding_m"], dev_tol_pp=1.0)}
+          for lab, level in ev.frozen_levels(ref).items()}
+    c["table6_cross_check"] = {**cc, "outcome": ev.combine(v["outcome"] for v in cc.values())}
+    verdict = ev.combine(v["outcome"] for v in c.values())
+    analysis = os.path.join(out, "analysis.json")
+    with open(analysis, "w", newline="\n") as f:
+        json.dump(c, f, indent=1, sort_keys=True, default=float)
     res = {"invalid_case": invalid, "crop_sha256": sha(base + ".png"), "digitized_csv_sha256": sha(os.path.join(out, "digitized.csv")),
-           "code_sha256": {f: sha(os.path.join(HERE, f)) for f in ("digitize.py", "run_case.py")},
-           "grants": {"read": ["pdf", "reference.json"], "write": [out], "network": False},
-           "comparators": c, "verdict": "pass" if verdict else "fail",
+           "analysis_sha256": sha(analysis),
+           "input_sha256": {"pdf": sha(pdf), "reference.json": sha(ref_path)},
+           "code_sha256": {f: sha(os.path.join(HERE, f)) for f in CODE},
+           "environment": environment(),
+           "grants": {"read": ["pdf", "reference.json"], "write": [os.path.relpath(out, HERE)], "network": False,
+                      "enforcement": "write path checked under results/; network denied in-process; pdftoppm subprocess not sandboxed"},
+           "comparators": c, "verdict": verdict,
            "cost": {"wall_s": time.time() - t0, "cpu_s": time.process_time() - c0,
                     "rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}}
     json.dump(res, open(os.path.join(out, "run.json"), "w"), indent=1, default=float)
