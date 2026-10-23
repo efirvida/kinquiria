@@ -1794,6 +1794,8 @@ policies:
 
 #### 22.3.1 OQ16 — DECIDIDA: named libraries con path de resolución
 
+> Registrada como [ADR-0009](docs/decisions/0009-named-libraries-with-resolution-path.md) (#16), con las opciones rechazadas y sus consecuencias.
+
 **Default reversible adoptado:** *named libraries con path de resolución y precedencia declarada por investigación.* Comenzar con una sola library; varias libraries y resolución federada solo ante demanda demostrada en M5. Revisar si las identidades/ACL y el coste de resolver conflictos superan el beneficio. Razones de diseño, no benchmarks:
 
 | Criterio | Por qué gana |
@@ -1843,7 +1845,7 @@ Con eso, dos registros con el mismo DOI en libraries distintas conservan identid
 
 **OQ15 — Decisión de reutilización.** El predecesor aporta **ideas fundacionales y vocabulario**, no código; no se porta su implementación. Esta revisión no opera sobre aquel proyecto. Se heredan `value_kind` + `value_derivations` + `derivation_inputs` + admission gate, library, RRF, collections y la taxonomía de memoria; se construye desde cero sobre Pi. Ver §22.1.
 
-**OQ16 — RESUELTA (§22.3.1).** *Named libraries con path de resolución* y precedencia declarada por investigación. Se resuelve la objeción de "dos fuentes de verdad" haciendo que la **library forme parte de la identidad de la referencia**: `library://lab-shared/S-004@v1#sha256:9f2c…`. El dedup entre libraries es entonces una *vista*, no un hecho almacenado.
+**OQ16 — RESUELTA (§22.3.1, [ADR-0009](docs/decisions/0009-named-libraries-with-resolution-path.md)).** *Named libraries con path de resolución* y precedencia declarada por investigación. Se resuelve la objeción de "dos fuentes de verdad" haciendo que la **library forme parte de la identidad de la referencia**: `library://lab-shared/S-004@v1#sha256:9f2c…`. El dedup entre libraries es entonces una *vista*, no un hecho almacenado.
 
 **OQ17 — RESUELTA: taxonomía sí, tablas no.** Se retiene la taxonomía de 7 tipos del predecesor (`fact`, `preference`, `constraint`, `procedure`, `event`, `failure_pattern`, `tool_affordance`) como **`kind` de las entidades del ledger** — `Decision`, y una entidad liviana `MemoryEntry` para lo que no llega a claim. Se descartan las 10 tablas de memoria propias, que eran la Clase 2 del modo de falla. `failure_pattern` es el tipo más valioso y alimenta §14.3.
 
