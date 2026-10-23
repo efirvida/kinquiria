@@ -124,6 +124,11 @@ export interface Watermark {
   readonly lastTransactionId?: string;
   readonly committedTransactions: number;
   readonly eventCount: number;
+  /**
+   * `ts` of the event of the last committed transaction ("" when none). A pure
+   * function of the log, not a wall-clock stamp, so a rebuilt hint is
+   * byte-identical to the one it replaces.
+   */
   readonly updatedAt: string;
 }
 
@@ -651,7 +656,7 @@ export class FileLedger {
         this.journalPath(txId, "commit"),
         `${JSON.stringify({ transactionId: txId, phase: "commit", eventId })}\n`,
       );
-      this.advanceWatermark(txId);
+      this.advanceWatermark(txId, eventId);
     }
     return { accepted: true, problems: [], transactionId: txId };
   }
@@ -774,7 +779,7 @@ export class FileLedger {
         this.journalPath(txId, "commit"),
         `${JSON.stringify({ transactionId: txId, phase: "commit", eventId: transaction.eventId })}\n`,
       );
-      this.advanceWatermark(txId);
+      this.advanceWatermark(txId, transaction.eventId);
     }
     return { accepted: true, problems: [], transactionId: txId };
   }
@@ -1118,6 +1123,30 @@ export class FileLedger {
     const position = (entry: PrepareEntry): number =>
       eventOrder.indexOf((entry.record.event as LedgerEvent).id);
     all.sort((a, b) => position(a) - position(b) || a.txId.localeCompare(b.txId));
+    // True when `entry` consumes, directly or through base hashes, bytes that
+    // `ancestor` produced. The producer of a base is the nearest earlier one,
+    // else any later one (the log order may be permuted).
+    const buildsOn = (
+      entry: PrepareEntry,
+      ancestor: PrepareEntry,
+      seen = new Set<string>(),
+    ): boolean => {
+      if (seen.has(entry.txId)) return false;
+      seen.add(entry.txId);
+      return entry.record.transaction.changes.some((change) => {
+        if (change.baseByteHash === undefined) return false;
+        const producers = all.filter(
+          (other) =>
+            other !== entry &&
+            other.record.transaction.changes.some(
+              (made) => made.path === change.path && made.newByteHash === change.baseByteHash,
+            ),
+        );
+        const earlier = producers.filter((other) => all.indexOf(other) < all.indexOf(entry));
+        const bases = earlier.length > 0 ? [earlier.at(-1) as PrepareEntry] : producers;
+        return bases.some((base) => base === ancestor || buildsOn(base, ancestor, seen));
+      });
+    };
     const dependencies = new Map<string, Set<string>>();
     const consumers = new Map<string, string[]>();
     for (const entry of all) {
@@ -1126,23 +1155,31 @@ export class FileLedger {
         const earlier = all.slice(0, all.indexOf(entry));
         // A later return to these bytes is a new occurrence, not the
         // producer of an earlier external base.
-        const producer = earlier
-          .filter((other) =>
-            other.record.transaction.changes.some(
-              (prior) =>
-                prior.path === change.path &&
-                prior.newByteHash !== undefined &&
-                prior.newByteHash === change.baseByteHash,
-            ),
-          )
-          .at(-1);
+        const produces = (other: PrepareEntry): boolean =>
+          other.record.transaction.changes.some(
+            (prior) =>
+              prior.path === change.path &&
+              prior.newByteHash !== undefined &&
+              prior.newByteHash === change.baseByteHash,
+          );
+        // The hash dependency decides, not log position: when no earlier
+        // producer exists, a later one that does not itself build on this
+        // entry is the base (the log order was permuted).
+        const producer =
+          earlier.filter(produces).at(-1) ??
+          all
+            .filter((other) => other !== entry && produces(other) && !buildsOn(other, entry))
+            .at(0);
         if (producer !== undefined) parents.add(producer.txId);
         const prior = earlier
           .filter((other) =>
             other.record.transaction.changes.some((candidate) => candidate.path === change.path),
           )
           .at(-1);
+        // A delete that builds on this create's own bytes is the end of its
+        // chain, not an earlier lifecycle, whatever the log position says.
         const deletion = earlier
+          .filter((other) => !buildsOn(other, entry))
           .filter((other) =>
             other.record.transaction.changes.some(
               (prior) => prior.path === change.path && prior.operation === "delete",
@@ -1315,7 +1352,11 @@ export class FileLedger {
             lastTransactionId: lastCommitted,
             committedTransactions: prepares.length,
             eventCount: events.length,
-            updatedAt: new Date().toISOString(),
+            updatedAt: this.eventTimestamp(
+              lastCommitted === undefined
+                ? undefined
+                : (prepares.at(-1)?.record.event as LedgerEvent | undefined)?.id,
+            ),
           },
           null,
           2,
@@ -1333,6 +1374,26 @@ export class FileLedger {
   /** All entities currently in the derived index. */
   indexedEntities(): readonly IndexedEntity[] {
     return [...(this.indexState?.entities.values() ?? [])];
+  }
+
+  /**
+   * Deterministic serialization of the derived index: canonical JSON with the
+   * entities sorted by path (every IndexedEntity field) and the events sorted
+   * by id. The index is a projection, so history order is not part of it (it
+   * lives in events.jsonl). `builtAt` is excluded: it is a wall-clock stamp.
+   * Empty before the first `reindex()`.
+   */
+  indexSnapshot(): string {
+    const byKey = <T>(items: readonly T[], key: (item: T) => string): T[] =>
+      [...items].sort((a, b) => {
+        const left = key(a);
+        const right = key(b);
+        return left < right ? -1 : left > right ? 1 : 0;
+      });
+    return canonicalJson({
+      entities: byKey(this.indexedEntities(), (entity) => entity.path),
+      events: byKey(this.indexedEvents(), (event) => event.id),
+    });
   }
 
   /** All structurally valid, uniquely identified events currently indexed. */
@@ -1837,13 +1898,24 @@ export class FileLedger {
     return { accepted: true, problems: [], transactionId: txId };
   }
 
-  private advanceWatermark(txId: string): void {
+  /** The `ts` of a logged event; "" when there is none. */
+  private eventTimestamp(eventId: string | undefined): string {
+    const line = eventId === undefined ? undefined : this.findEventLine(eventId);
+    if (line === undefined) return "";
+    try {
+      return (JSON.parse(line) as { ts?: string }).ts ?? "";
+    } catch {
+      return "";
+    }
+  }
+
+  private advanceWatermark(txId: string, eventId: string | undefined): void {
     const current = this.watermark();
     const next: Watermark = {
       lastTransactionId: txId,
       committedTransactions: current.committedTransactions + 1,
       eventCount: this.eventLines().length,
-      updatedAt: new Date().toISOString(),
+      updatedAt: this.eventTimestamp(eventId),
     };
     this.writeDurable(this.watermarkPath(), `${JSON.stringify(next, null, 2)}\n`);
   }

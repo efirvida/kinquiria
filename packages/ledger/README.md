@@ -117,6 +117,13 @@ a local filesystem; exclusive create on network filesystems is not tested.
   the last valid segment (refuses mid-journal corruption).
 - `restoreFromSnapshot(txId, path)` — restore exact prior bytes.
 - `reindex()` — rebuild the in-memory index from committed state only.
+- `indexSnapshot()` — canonical JSON of the derived index (entities by path,
+  events by id, no `builtAt`). Deleting `ledger/index` and reindexing, or
+  reindexing twice, reproduces it and `watermark.json` byte for byte:
+  `updatedAt` is the `ts` of the last committed transaction's event (`""`
+  when none), never the wall clock. Permuting `events.jsonl` lines does not
+  change the entities when hash dependencies order the history; a recreate after
+  a delete has no hash link, so a permuted log reports a conflict instead.
 
 ## Queries
 
