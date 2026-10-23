@@ -167,6 +167,14 @@ export function resolveEntry(input: {
 }): ResolutionDecision {
   const { entry, existing } = input;
   const entryIdentifiers = entryKeys(entry);
+  const missingTitleDetail =
+    entry.fields.title === undefined || entry.fields.title.trim().length === 0
+      ? `entry ${entry.key === undefined ? `at position ${entry.position}` : JSON.stringify(entry.key)} has no title; cannot create a canonical source`
+      : undefined;
+  // Identity uncertainty and invalid-entry context are independent diagnostics.
+  // Enrich pending decisions without changing candidates or identifier reuse.
+  const pendingDetail = (detail: string): string =>
+    missingTitleDetail === undefined ? detail : `${detail}; ${missingTitleDetail}`;
 
   const matched = new Map<string, string[]>();
   for (const identifier of entryIdentifiers) {
@@ -188,7 +196,7 @@ export function resolveEntry(input: {
       kind: "pending",
       reason: "ambiguous-identifier",
       candidates,
-      detail: `one declared identifier matches ${matched.size} canonical sources`,
+      detail: pendingDetail(`one declared identifier matches ${matched.size} canonical sources`),
     };
   }
 
@@ -210,9 +218,11 @@ export function resolveEntry(input: {
       kind: "pending",
       reason: "metadata-conflict",
       candidates: [{ sourceId, score: 100, evidence }],
-      detail: containerOnly
-        ? "shared container ISBN cannot establish work identity"
-        : `${evidence[0] ?? "identifier"} matches but the title differs: "${entry.fields.title ?? ""}" vs "${source?.title ?? ""}"`,
+      detail: pendingDetail(
+        containerOnly
+          ? "shared container ISBN cannot establish work identity"
+          : `${evidence[0] ?? "identifier"} matches but the title differs: "${entry.fields.title ?? ""}" vs "${source?.title ?? ""}"`,
+      ),
     };
   }
 
@@ -220,12 +230,12 @@ export function resolveEntry(input: {
   // explicit policy would otherwise admit it. Keep the existing pending path
   // so the raw entry and its diagnostic commit with valid siblings. Exact
   // identifier reuse above remains a separate identity decision.
-  if (entry.fields.title === undefined || entry.fields.title.trim().length === 0) {
+  if (missingTitleDetail !== undefined) {
     return {
       kind: "pending",
       reason: "metadata-conflict",
       candidates: [],
-      detail: `entry ${entry.key === undefined ? `at position ${entry.position}` : JSON.stringify(entry.key)} has no title; cannot create a canonical source`,
+      detail: missingTitleDetail,
     };
   }
 
