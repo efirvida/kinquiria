@@ -95,6 +95,18 @@ or a restriction on existing direct ledger APIs; it adds no concurrency protocol
 `claims/draft/*.json` from unjournaled-entity diagnostics. Other files there
 remain diagnosable, and admitted paths retain all integrity checks.
 
+## One writer at a time
+
+Every write (`append`, `commitTransaction`, `recoverInterrupted`,
+`restoreFromSnapshot`, `repairTruncatedTail`) takes `ledger/writer.lock` with an
+exclusive create and removes it when it returns. While another writer holds it,
+the write is refused with one problem naming the holder, and nothing is written.
+A lock left by a dead process on this host is reported as stale, never taken
+over: confirm no writer runs, remove the file, then recover pending transactions.
+A lock from another host is refused because its liveness cannot be checked.
+Readers (`check`, `reindex`, queries, export) take no lock. Limits: one host and
+a local filesystem; exclusive create on network filesystems is not tested.
+
 ## Inspection and recovery
 
 - `check()` — drift detection, read-only: content-hash mismatches (manual

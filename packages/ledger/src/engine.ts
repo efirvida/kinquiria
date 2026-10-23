@@ -12,6 +12,7 @@
  *   ledger/snapshots/<tx>/<n>-<name>    prior bytes retained for recovery
  *   ledger/revisions/<aa>/<hash>.json   exact admitted revision bytes, by hash
  *   ledger/index/watermark.json         last committed transaction (index hint)
+ *   ledger/writer.lock                  present only while one writer runs
  *
  * The protocol, in order:
  *   1. Validate the envelope and the transaction; verify declared base hashes
@@ -29,6 +30,11 @@
  *
  * Multi-file atomicity is NOT assumed: interruption between steps is a
  * recovery scenario (T3), not a silent success.
+ *
+ * One writer at a time (ADR-0002's serialized local writer): every write
+ * takes `ledger/writer.lock` with an exclusive create and removes it when it
+ * returns. A held lock refuses the write with nothing written; a lock left by
+ * a dead process is reported, never taken over. Readers take no lock.
  */
 
 import { createHash } from "node:crypto";
@@ -46,6 +52,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { hostname } from "node:os";
 import { basename, isAbsolute, join, normalize, sep } from "node:path";
 import {
   ALL_CHECK_OUTCOMES,
@@ -246,6 +253,65 @@ export class FileLedger {
     }
   }
 
+  private lockPath(): string {
+    return join(this.root, "ledger/writer.lock");
+  }
+
+  /**
+   * Run one write under the exclusive writer lock. The lock is an exclusive
+   * create of `ledger/writer.lock` naming this process; it is removed when the
+   * write returns or throws. If another lock exists, `refuse` builds the
+   * result from one problem that names the holder, and nothing is written.
+   */
+  private withWriterLock<T>(write: () => T, refuse: (problem: string) => T): T {
+    const path = this.lockPath();
+    let handle: number;
+    try {
+      handle = openSync(path, "wx");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      return refuse(this.describeLockHolder());
+    }
+    try {
+      try {
+        writeFileSync(
+          handle,
+          `${JSON.stringify({ pid: process.pid, hostname: hostname(), acquiredAt: new Date().toISOString() })}\n`,
+          "utf8",
+        );
+        fsyncSync(handle);
+      } finally {
+        closeSync(handle);
+      }
+      return write();
+    } finally {
+      rmSync(path, { force: true });
+    }
+  }
+
+  /** Why a held lock refuses this write. Liveness is only judged on this host. */
+  private describeLockHolder(): string {
+    const holder = this.readJsonIfExists(this.lockPath()) as
+      | { pid?: unknown; hostname?: unknown; acquiredAt?: unknown }
+      | undefined;
+    if (typeof holder?.pid !== "number" || typeof holder.hostname !== "string") {
+      return "unreadable writer lock at ledger/writer.lock; nothing was written. A writer may be starting: retry, or remove the file once no writer runs";
+    }
+    const since = typeof holder.acquiredAt === "string" ? `, since ${holder.acquiredAt}` : "";
+    if (holder.hostname !== hostname()) {
+      return `writer lock held by pid ${holder.pid} on host ${holder.hostname}${since}; its liveness cannot be checked from here and nothing was written`;
+    }
+    let alive = true;
+    try {
+      process.kill(holder.pid, 0);
+    } catch (error) {
+      alive = (error as NodeJS.ErrnoException).code === "EPERM";
+    }
+    return alive
+      ? `another writer (pid ${holder.pid}${since}) holds ledger/writer.lock; nothing was written, retry after it finishes`
+      : `stale writer lock: pid ${holder.pid} on this host is not running${since}; nothing was written. Confirm no writer runs, remove ledger/writer.lock, then run recoverInterrupted for any pending transaction`;
+  }
+
   /** The current watermark. Missing file means an empty index hint. */
   watermark(): Watermark {
     const stored = this.readJsonIfExists(this.watermarkPath()) as Watermark | undefined;
@@ -288,6 +354,13 @@ export class FileLedger {
    * bytes replays idempotently, with different bytes it is a conflict.
    */
   async append(event: unknown): Promise<AdmissionResult> {
+    return this.withWriterLock(
+      () => this.appendUnlocked(event),
+      (problem) => ({ accepted: false, problems: [problem] }),
+    );
+  }
+
+  private appendUnlocked(event: unknown): AdmissionResult {
     const problems = validateEvent(event);
     if (problems.length > 0) {
       return { accepted: false, problems: problems.map((p) => `${p.path}: ${p.message}`) };
@@ -370,11 +443,17 @@ export class FileLedger {
     input: CommitTransactionInput,
     stopAfter: Exclude<ProtocolStep, "commit">,
   ): Promise<AdmissionResult> {
-    return this.run(input, stopAfter);
+    return this.withWriterLock(
+      () => this.run(input, stopAfter),
+      (problem) => ({ accepted: false, problems: [problem] }),
+    );
   }
 
   async commitTransaction(input: CommitTransactionInput): Promise<AdmissionResult> {
-    return this.run(input, undefined);
+    return this.withWriterLock(
+      () => this.run(input, undefined),
+      (problem) => ({ accepted: false, problems: [problem] }),
+    );
   }
 
   private run(input: CommitTransactionInput, stopAfter?: ProtocolStep): AdmissionResult {
@@ -706,6 +785,13 @@ export class FileLedger {
    * staging with no prepare record is diagnostics, never admitted.
    */
   async recoverInterrupted(txId: string): Promise<RecoveryReport> {
+    return this.withWriterLock(
+      () => this.recoverUnlocked(txId),
+      (problem) => ({ transactionId: txId, action: "not-admitted", problems: [problem] }),
+    );
+  }
+
+  private recoverUnlocked(txId: string): RecoveryReport {
     if (existsSync(this.journalPath(txId, "commit"))) {
       return { transactionId: txId, action: "already-committed", problems: [] };
     }
@@ -741,7 +827,7 @@ export class FileLedger {
     if (result.accepted) {
       return { transactionId: txId, action: "completed", problems: result.problems };
     }
-    const recorded = await this.recordConflict(txId, prepared, result.problems);
+    const recorded = this.recordConflict(txId, prepared, result.problems);
     return {
       transactionId: txId,
       action: "conflict-preserved",
@@ -756,11 +842,11 @@ export class FileLedger {
    * recovery of the same transaction does not record it twice. Returns the
    * problems that kept the record from being written, if any.
    */
-  private async recordConflict(
+  private recordConflict(
     txId: string,
     prepared: PreparedRecord,
     problems: readonly string[],
-  ): Promise<readonly string[]> {
+  ): readonly string[] {
     const id = `conflict:${txId}`;
     if (this.eventVariants(id).length > 0) return [];
     const refs = new Map<string, EntityRef>();
@@ -778,7 +864,7 @@ export class FileLedger {
         // unparseable staged bytes are part of the conflict, not a reference
       }
     }
-    const result = await this.append({
+    const result = this.appendUnlocked({
       schemaVersion: 1,
       id,
       ts: new Date().toISOString(),
@@ -801,6 +887,16 @@ export class FileLedger {
 
   /** Restore exact prior bytes retained by a transaction snapshot. */
   restoreFromSnapshot(
+    txId: string,
+    path: string,
+  ): { restored: boolean; from?: string; problems: readonly string[] } {
+    return this.withWriterLock(
+      () => this.restoreUnlocked(txId, path),
+      (problem) => ({ restored: false, problems: [problem] }),
+    );
+  }
+
+  private restoreUnlocked(
     txId: string,
     path: string,
   ): { restored: boolean; from?: string; problems: readonly string[] } {
@@ -834,6 +930,17 @@ export class FileLedger {
    * for explicit human recovery instead.
    */
   repairTruncatedTail(): {
+    quarantinedLines: number;
+    quarantinePath: string;
+    problems: readonly string[];
+  } {
+    return this.withWriterLock(
+      () => this.repairUnlocked(),
+      (problem) => ({ quarantinedLines: 0, quarantinePath: "", problems: [problem] }),
+    );
+  }
+
+  private repairUnlocked(): {
     quarantinedLines: number;
     quarantinePath: string;
     problems: readonly string[];
