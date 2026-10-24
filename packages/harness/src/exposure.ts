@@ -33,7 +33,7 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
   const registry = new CapabilityRegistry();
   const tools = new Map<string, string>();
   for (const entry of entries) {
-    registry.register(entry.manifest);
+    registry.register(entry.manifest, [entry.tool]);
     tools.set(entry.manifest.capability, entry.tool);
   }
   const namespaces = registry.namespaces();
@@ -42,7 +42,7 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
     pi.registerTool({
       name: "capability_search",
       label: "Search capabilities",
-      description: `Discover research capabilities. Namespaces: ${namespaces.join(", ")}. With no arguments, lists the namespaces; with namespace and/or query, lists matching capabilities (id, kind, description). Use capability_describe on one to use it.`,
+      description: `Discover research capabilities. Namespaces: ${namespaces.join(", ")}. With no arguments, lists the namespaces; with namespace and/or query, searches by text or tool name and lists matching capabilities (id, kind, description, tool). Use capability_describe on one to use it.`,
       promptSnippet: `capability_search: find capabilities by namespace (${namespaces.join(", ")}) or text`,
       parameters: {
         type: "object",

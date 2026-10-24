@@ -129,6 +129,77 @@ describe("CapabilityRegistry", () => {
     );
   });
 
+  it("searches all aliases and their words, reporting only the first tool alias", () => {
+    const registry = new CapabilityRegistry();
+    const drift = manifest("prov.check", { description: "Check recorded state" });
+    registry.register(drift, ["ledger_drift", "audit_records"]);
+    const expected = [
+      {
+        capability: "prov.check",
+        namespace: "prov",
+        kind: "primitive",
+        description: "Check recorded state",
+        tool: "ledger_drift",
+      },
+    ];
+    for (const query of [
+      "ledger_drift",
+      "LEDGER_DRIFT",
+      "ledger",
+      "drift",
+      "drift ledger",
+      "audit_records",
+      "records",
+      "the ledger and drift",
+    ]) {
+      assert.deepEqual(registry.search({ query }), expected, query);
+    }
+    assert.deepEqual(registry.search({ query: "ledger_drift", namespace: "lit" }), []);
+    assert.deepEqual(registry.search(), expected);
+    assert.deepEqual(registry.namespaces(), ["prov"]);
+    assert.deepEqual(registry.describe("prov.check"), drift);
+    assert.equal(registry.describe("ledger_drift"), undefined);
+  });
+
+  it("ranks exact tool aliases first, preserving word scores and id ties otherwise", () => {
+    const registry = new CapabilityRegistry();
+    registry.register(manifest("lit.mention", { description: "ledger_drift ledger drift" }));
+    registry.register(manifest("prov.check", { description: "Check recorded state" }), [
+      "ledger_drift",
+    ]);
+    registry.register(manifest("prov.records", { description: "Check state" }), ["audit_records"]);
+    assert.deepEqual(
+      registry.search({ query: "ledger_drift" }).map((c) => c.capability),
+      ["prov.check", "lit.mention"],
+    );
+    assert.deepEqual(
+      registry.search({ query: "ledger drift records" }).map((c) => c.capability),
+      ["lit.mention", "prov.check", "prov.records"],
+    );
+    assert.deepEqual(
+      registry.search({ query: "audit_records" }).map((c) => c.capability),
+      ["prov.records"],
+    );
+  });
+
+  it("keeps registered aliases unchanged when invalid or duplicate registration is rejected", () => {
+    const registry = new CapabilityRegistry();
+    registry.register(manifest("prov.check"), ["ledger_drift"]);
+    const before = registry.search();
+    assert.throws(
+      () => registry.register(manifest("prov.check"), ["replacement_tool"]),
+      /already registered: prov\.check/,
+    );
+    assert.throws(
+      () => registry.register({ capability: "bad.check" } as CapabilityManifest, ["bad_tool"]),
+      /invalid capability manifest:/,
+    );
+    assert.deepEqual(registry.search(), before);
+    assert.deepEqual(registry.search({ query: "replacement_tool" }), []);
+    assert.deepEqual(registry.search({ query: "bad_tool" }), []);
+    assert.deepEqual(registry.namespaces(), ["prov"]);
+  });
+
   it("treats a query with nothing but filler as no query, and finds nothing for words that match nothing", () => {
     const registry = new CapabilityRegistry();
     registry.register(manifest("lit.search", { description: "Search literature" }));

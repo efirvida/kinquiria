@@ -110,6 +110,55 @@ describe("capabilityExtension", () => {
     );
   });
 
+  it("finds a capability by its tool name first and reports the tool without activating it", async () => {
+    const pi = fakePi();
+    const drift = { ...entry("prov.drift"), tool: "ledger_drift" };
+    const other = {
+      ...entry("lit.other"),
+      manifest: { ...entry("lit.other").manifest, description: "Mentions ledger_drift" },
+    };
+    install(pi, [other, drift]);
+    const active = pi.getActiveTools();
+    const found = (await run(pi, "capability_search", { query: "ledger_drift" })).details
+      .capabilities;
+    assert.deepEqual(found, [
+      {
+        capability: "prov.drift",
+        namespace: "prov",
+        kind: "primitive",
+        description: "does prov.drift",
+        tool: "ledger_drift",
+      },
+      {
+        capability: "lit.other",
+        namespace: "lit",
+        kind: "primitive",
+        description: "Mentions ledger_drift",
+        tool: "lit_other",
+      },
+    ]);
+    assert.deepEqual(pi.getActiveTools(), active);
+    assert.deepEqual(
+      (await run(pi, "capability_search", { query: "ledger", namespace: "prov" })).details
+        .capabilities,
+      [
+        {
+          capability: "prov.drift",
+          namespace: "prov",
+          kind: "primitive",
+          description: "does prov.drift",
+          tool: "ledger_drift",
+        },
+      ],
+    );
+  });
+
+  it("advertises search by tool name", () => {
+    const pi = fakePi();
+    install(pi, [entry("prov.drift")]);
+    assert.match((pi.tools.get("capability_search") as FakeTool).description, /tool name/);
+  });
+
   it("capability_describe returns manifest and parameter schema, and exposes that one tool", async () => {
     const pi = fakePi();
     install(pi, [entry("lit.search"), entry("math.sympy")]);
