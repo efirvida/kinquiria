@@ -1,0 +1,286 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message-version": "1.0.0",
+ "message": {
+  "facets": {},
+  "total-results": 723182,
+  "items": [
+   {
+    "institution": [
+     {
+      "name": "Los Alamos National Laboratory (LANL)",
+      "acronym": [
+       "LANL"
+      ],
+      "place": [
+       "Los Alamos, NM"
+      ]
+     },
+     {
+      "name": "M and A (US)"
+     }
+    ],
+    "indexed": {
+     "date-parts": [
+      [
+       2022,
+       3,
+       30
+      ]
+     ],
+     "date-time": "2022-03-30T23:31:18Z",
+     "timestamp": 1648683078048
+    },
+    "reference-count": 0,
+    "publisher": "Office of Scientific and Technical Information (OSTI)",
+    "content-domain": {
+     "domain": [],
+     "crossmark-restriction": false
+    },
+    "DOI": "10.2172/763231",
+    "type": "report",
+    "created": {
+     "date-parts": [
+      [
+       2007,
+       4,
+       10
+      ]
+     ],
+     "date-time": "2007-04-10T13:05:33Z",
+     "timestamp": 1176210333000
+    },
+    "approved": {
+     "date-parts": [
+      [
+       2006,
+       1,
+       27
+      ]
+     ]
+    },
+    "source": "Crossref",
+    "is-referenced-by-count": 0,
+    "title": [
+     "Elliptic Solvers for Adaptive Mesh Refinement Grids"
+    ],
+    "prefix": "10.2172",
+    "author": [
+     {
+      "given": "D.J.",
+      "family": "Quinlan",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     },
+     {
+      "given": "J.E., Jr.",
+      "family": "Dendy",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     },
+     {
+      "given": "Y.",
+      "family": "Shapira",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     }
+    ],
+    "member": "960",
+    "published-online": {
+     "date-parts": [
+      [
+       1999,
+       6,
+       3
+      ]
+     ]
+    },
+    "deposited": {
+     "date-parts": [
+      [
+       2013,
+       12,
+       16
+      ]
+     ],
+     "date-time": "2013-12-16T18:08:32Z",
+     "timestamp": 1387217312000
+    },
+    "score": 38.452065,
+    "resource": {
+     "primary": {
+      "URL": "http://www.osti.gov/servlets/purl/763231-sSJtTg/webviewable/"
+     }
+    },
+    "issued": {
+     "date-parts": [
+      [
+       1999,
+       6,
+       3
+      ]
+     ]
+    },
+    "references-count": 0,
+    "URL": "https://doi.org/10.2172/763231",
+    "published": {
+     "date-parts": [
+      [
+       1999,
+       6,
+       3
+      ]
+     ]
+    }
+   },
+   {
+    "indexed": {
+     "date-parts": [
+      [
+       2023,
+       6,
+       14
+      ]
+     ],
+     "date-time": "2023-06-14T04:17:39Z",
+     "timestamp": 1686716259637
+    },
+    "reference-count": 0,
+    "publisher": "CIMNE",
+    "content-domain": {
+     "domain": [],
+     "crossmark-restriction": false
+    },
+    "DOI": "10.23967/admos.2023.030",
+    "type": "proceedings-article",
+    "created": {
+     "date-parts": [
+      [
+       2023,
+       6,
+       9
+      ]
+     ],
+     "date-time": "2023-06-09T11:07:35Z",
+     "timestamp": 1686308855000
+    },
+    "source": "Crossref",
+    "is-referenced-by-count": 0,
+    "title": [
+     "Error control and propagation in Adaptive Mesh Refinement applied to elliptic equations on quadtree/octree grids"
+    ],
+    "prefix": "10.23967",
+    "author": [
+     {
+      "given": "L.",
+      "family": "Prouvost",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     },
+     {
+      "given": "A.",
+      "family": "Belme",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     },
+     {
+      "given": "D.",
+      "family": "Fuster",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     }
+    ],
+    "member": "10055",
+    "published-online": {
+     "date-parts": [
+      [
+       2023
+      ]
+     ]
+    },
+    "event": {
+     "name": "XI International Conference on Adaptive Modeling and Simulation",
+     "acronym": "ADMOS 2023"
+    },
+    "container-title": [
+     "XI International Conference on Adaptive Modeling and Simulation"
+    ],
+    "deposited": {
+     "date-parts": [
+      [
+       2023,
+       6,
+       13
+      ]
+     ],
+     "date-time": "2023-06-13T08:40:56Z",
+     "timestamp": 1686645656000
+    },
+    "score": 32.788002,
+    "resource": {
+     "primary": {
+      "URL": "https://www.scipedia.com/public/Prouvost_et_al_2023a"
+     }
+    },
+    "issued": {
+     "date-parts": [
+      [
+       2023
+      ]
+     ]
+    },
+    "references-count": 0,
+    "URL": "https://doi.org/10.23967/admos.2023.030",
+    "published": {
+     "date-parts": [
+      [
+       2023
+      ]
+     ]
+    }
+   }
+  ],
+  "items-per-page": 5,
+  "query": {
+   "start-index": 0,
+   "search-terms": null
+  }
+ }
+}

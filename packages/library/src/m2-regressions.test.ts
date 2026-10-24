@@ -845,6 +845,7 @@ for (const [format, payload, options] of [
     assert.deepEqual(outcome.problems, []);
     assert.deepEqual(outcome.counts, {
       ...ZERO,
+      ...(format === "provider-json" ? { descriptors: 1 } : {}),
       imports: 1,
       sources: 1,
       versions: 1,
