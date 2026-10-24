@@ -158,8 +158,10 @@ qualifiers and current-revision checks, runs with no compute status as "recorded
 per claim, `statable` (a supporting link with passing locator-validity and semantic-support
 checks on its current revision, no refuting link; stated with its scope and declared
 limitations), `contested` or `do not state`, with the reason; every claim is `do not state`
-while integrity is not ok. Checks show their `evidence` pointer and whether the file is in the
-record; sources list DOI and asset hashes (`buildHandoff(ledger, { libraryRoot })`, default
+while integrity is not ok. Checks show their `evidence` pointer, the optional `evidenceItem` they correspond to
+inside that file (or "item: none recorded"), and whether the file is in the record. A
+`limits` link states the claim it limits, the passage, page, who declared it and the
+optional `qualifier.note`; sources list DOI and asset hashes (`buildHandoff(ledger, { libraryRoot })`, default
 `<ledger>/library`). It is a reading of recorded checks, never a verdict. Verified on an
 `exportReadable` copy reopened by a fresh `FileLedger`; not on a second host.
 
