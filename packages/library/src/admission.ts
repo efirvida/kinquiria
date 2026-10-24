@@ -60,6 +60,7 @@ import {
   type SourceVersionRecord,
   VERSION_KIND,
   type VersionKind,
+  validateAcquisitionRecord,
   validateAssetRecord,
   validateAuthorRecord,
   validateAuthorshipRecord,
@@ -213,6 +214,7 @@ export function idsOnDisk(root: string, directory: string): string[] {
 }
 
 export type RecordKind =
+  | "acquisition"
   | "descriptor"
   | "import"
   | "source"
@@ -380,6 +382,8 @@ function zeroCounts(): AdmissionCounts {
 
 function validateRecord(planned: PlannedRecord): readonly { path: string; message: string }[] {
   switch (planned.kind) {
+    case "acquisition":
+      return validateAcquisitionRecord(planned.record);
     case "descriptor":
       return validateDescriptorRecord(planned.record);
     case "import":

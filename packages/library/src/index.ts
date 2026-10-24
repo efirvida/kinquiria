@@ -13,6 +13,7 @@
  *    stays visible and pending, and never inflates canonical counts.
  */
 
+export * from "./acquisitions.js";
 export * from "./adapters.js";
 export * from "./admission.js";
 export * from "./assets.js";

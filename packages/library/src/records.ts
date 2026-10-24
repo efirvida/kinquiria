@@ -267,6 +267,24 @@ export interface DescriptorRecord {
   readonly provenance: RecordProvenance;
 }
 
+/** One append-only full-text acquisition attempt, with bounded diagnostics. */
+export interface AcquisitionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly sourceId: string;
+  readonly ts: string;
+  readonly status: "stored" | "not_found" | "budget_exhausted" | "error";
+  readonly attempts: readonly {
+    readonly source: string;
+    readonly url: string;
+    readonly outcome: string;
+    readonly detail?: string;
+  }[];
+  readonly versionId?: string;
+  readonly assetIds?: readonly string[];
+  readonly provenance: RecordProvenance;
+}
+
 /** An explicit relation between two version records. */
 export interface VersionRelation {
   readonly kind: VersionRelationKind;
@@ -675,6 +693,88 @@ export function validateDescriptorRecord(value: unknown): readonly ValidationPro
       } else {
         checkString(entry, path);
       }
+    }
+  });
+}
+
+/** Validate acquisition facts; transaction serialization adds only canonicalHash. */
+export function validateAcquisitionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    const keys = (object: Record<string, unknown>, allowed: readonly string[], prefix = "") => {
+      for (const key of Object.keys(object)) {
+        if (!allowed.includes(key))
+          problems.push({ path: `${prefix}${key}`, message: "unknown key" });
+      }
+    };
+    const text = (entry: unknown, path: string) => {
+      if (typeof entry !== "string" || entry.length > 2000) {
+        problems.push({ path, message: "must be a string of at most 2000 characters" });
+      }
+    };
+    const id = (entry: unknown, prefix: string, path: string) => {
+      if (typeof entry !== "string" || !new RegExp(`^${prefix}-\\d{4,}$`).test(entry)) {
+        problems.push({ path, message: `must be a ${prefix}-nnnn id` });
+      }
+    };
+    keys(record, [
+      "recordVersion",
+      "id",
+      "sourceId",
+      "ts",
+      "status",
+      "attempts",
+      "versionId",
+      "assetIds",
+      "provenance",
+      "canonicalHash",
+    ]);
+    id(record.id, "Z", "id");
+    id(record.sourceId, "S", "sourceId");
+    text(record.ts, "ts");
+    checkNonEmptyString(record.ts, "ts", problems);
+    if (!["stored", "not_found", "budget_exhausted", "error"].includes(String(record.status))) {
+      problems.push({ path: "status", message: "unknown acquisition status" });
+    }
+    if (record.versionId !== undefined) id(record.versionId, "V", "versionId");
+    if (record.assetIds !== undefined) {
+      if (!Array.isArray(record.assetIds))
+        problems.push({ path: "assetIds", message: "must be an array" });
+      else
+        record.assetIds.forEach((entry, index) => {
+          id(entry, "A", `assetIds[${index}]`);
+        });
+    }
+    checkProvenance(record.provenance, "provenance", problems);
+    if (isPlainObject(record.provenance)) {
+      keys(record.provenance, ["importId", "origin", "fieldOrigins"], "provenance.");
+      text(record.provenance.importId, "provenance.importId");
+      text(record.provenance.origin, "provenance.origin");
+      if (isPlainObject(record.provenance.fieldOrigins)) {
+        for (const [key, origin] of Object.entries(record.provenance.fieldOrigins))
+          text(origin, `provenance.fieldOrigins.${key}`);
+      }
+    }
+    if (!Array.isArray(record.attempts)) {
+      problems.push({ path: "attempts", message: "must be an array" });
+    } else {
+      if (record.attempts.length > 30)
+        problems.push({ path: "attempts", message: "must contain at most 30 attempts" });
+      record.attempts.forEach((attempt, index) => {
+        const path = `attempts[${index}]`;
+        if (!isPlainObject(attempt)) {
+          problems.push({ path, message: "must be an object" });
+          return;
+        }
+        keys(attempt, ["source", "url", "outcome", "detail"], `${path}.`);
+        for (const field of ["source", "url", "outcome"]) text(attempt[field], `${path}.${field}`);
+        if (attempt.detail !== undefined) text(attempt.detail, `${path}.detail`);
+        if (typeof attempt.url === "string" && /[?#]/.test(attempt.url)) {
+          problems.push({
+            path: `${path}.url`,
+            message: "must not contain a query string or fragment",
+          });
+        }
+      });
     }
   });
 }
