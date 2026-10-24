@@ -9,7 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
-import type { ImportFormat } from "./records.js";
+import type { DescriptorFields, ImportFormat } from "./records.js";
 
 /** The version of each adapter's parsing rules. A change means a new value. */
 export const ADAPTER_VERSION = {
@@ -26,7 +26,7 @@ export const ADAPTER_VERSION = {
  * The values one entry declares, before normalization. Field names are the
  * library's, so the resolver reads one vocabulary regardless of the format.
  */
-export interface IngestedFields {
+export interface IngestedFields extends DescriptorFields {
   readonly title?: string;
   /** Declared author order, exactly as written. */
   readonly authors?: readonly string[];
@@ -130,7 +130,9 @@ export function entryProblems(key: string | undefined, title: string | undefined
 export function compactFields(fields: Record<string, unknown>): IngestedFields {
   const compact: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(fields)) {
-    if (value !== undefined && value !== "") compact[name] = value;
+    if (value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0)) {
+      compact[name] = value;
+    }
   }
   return compact as IngestedFields;
 }

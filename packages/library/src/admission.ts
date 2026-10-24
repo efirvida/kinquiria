@@ -32,6 +32,7 @@ import {
   validateIdentityEvent,
 } from "@gentle-science/ledger";
 import { loadCatalogState } from "./catalog.js";
+import { mergeDescriptorFields, normalizeDescriptorValues } from "./descriptors.js";
 import type { IngestedEntry } from "./ingest.js";
 import { normalizeIdentifier, normalizeYear, parsePersonName, titleKey } from "./normalize.js";
 import {
@@ -44,6 +45,8 @@ import {
   CITATION_RELATION,
   type CitationEdgeRecord,
   type CitationMentionRecord,
+  DESCRIPTOR_FIELDS,
+  type DescriptorRecord,
   type ImportAlias,
   type ImportCoverage,
   type ImportEntryRecord,
@@ -63,6 +66,7 @@ import {
   validateCitationEdgeRecord,
   validateCitationMentionRecord,
   validateConceptRecord,
+  validateDescriptorRecord,
   validateImportRecord,
   validateKeywordLabelRecord,
   validatePendingRecord,
@@ -93,6 +97,8 @@ export interface AdmissionEntryOutcome {
 
 /** How many canonical entities this admission created. A replay creates none. */
 export interface AdmissionCounts {
+  /** Absent when zero, preserving outcomes from imports without descriptors. */
+  readonly descriptors?: number;
   readonly imports: number;
   readonly sources: number;
   readonly versions: number;
@@ -169,6 +175,7 @@ export const PENDING_DIRECTORY = "library/pending";
 export const MENTION_DIRECTORY = "library/mentions";
 export const EDGE_DIRECTORY = "library/edges";
 export const ASSET_DIRECTORY = "library/assets";
+export const DESCRIPTOR_DIRECTORY = "library/descriptors";
 
 /** Per-prefix counters. Ids stay numeric and stable within one admission. */
 export class Counters {
@@ -206,6 +213,7 @@ export function idsOnDisk(root: string, directory: string): string[] {
 }
 
 export type RecordKind =
+  | "descriptor"
   | "import"
   | "source"
   | "version"
@@ -372,6 +380,8 @@ function zeroCounts(): AdmissionCounts {
 
 function validateRecord(planned: PlannedRecord): readonly { path: string; message: string }[] {
   switch (planned.kind) {
+    case "descriptor":
+      return validateDescriptorRecord(planned.record);
     case "import":
       return validateImportRecord(planned.record);
     case "source":
@@ -427,8 +437,36 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
   counters.seed("Q", idsOnDisk(input.root, PENDING_DIRECTORY));
   counters.seed("H", idsOnDisk(input.root, AUTHORSHIP_DIRECTORY));
 
+  counters.seed("D", idsOnDisk(input.root, DESCRIPTOR_DIRECTORY));
   const planned: PlannedRecord[] = [];
   const entries: AdmissionEntryOutcome[] = [];
+  const descriptors = new Map<string, DescriptorRecord[]>();
+  const planDescriptor = (entry: IngestedEntry, sourceId: string) => {
+    const fields = normalizeDescriptorValues(
+      Object.fromEntries(
+        DESCRIPTOR_FIELDS.flatMap((key) => {
+          const value = entry.fields[key];
+          return value === undefined || (Array.isArray(value) && value.length === 0)
+            ? []
+            : [[key, value]];
+        }),
+      ),
+    );
+    if (Object.keys(fields).length === 0) return;
+    const previous = descriptors.get(sourceId) ?? [];
+    const record: DescriptorRecord = {
+      recordVersion: LIBRARY_RECORD_VERSION,
+      id: previous[0]?.id ?? counters.next("D"),
+      sourceId,
+      provider: input.provider ?? `import:${input.format}`,
+      importId: input.importId,
+      asOf: input.ts,
+      fields,
+      provenance: { importId: input.importId, origin: `${input.importId}@${entry.position}` },
+    };
+    previous.push(record);
+    descriptors.set(sourceId, previous);
+  };
 
   // Strong new-work evidence precedes uncertain siblings across the whole batch.
   // Historical pending decisions still block promotion; titles never merge works.
@@ -543,6 +581,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     }
 
     if (decision.kind === "reuse") {
+      planDescriptor(entry, decision.sourceId);
       entries.push({ position: entry.position, action: "reused", sourceId: decision.sourceId });
       continue;
     }
@@ -570,6 +609,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
     }
 
     const sourceId = counters.next("S");
+    planDescriptor(entry, sourceId);
     const source: SourceRecord = {
       recordVersion: LIBRARY_RECORD_VERSION,
       id: sourceId,
@@ -689,6 +729,18 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       record: version,
     });
     entries.push({ position: entry.position, action: "admitted-new", sourceId, versionId });
+  }
+  for (const records of descriptors.values()) {
+    const record = records[0] as DescriptorRecord;
+    // Validate each assertion before merging, so a valid sibling cannot mask bad input.
+    const invalid = records.find((item) => validateDescriptorRecord(item).length > 0);
+    planned.push({
+      kind: "descriptor",
+      path: `${DESCRIPTOR_DIRECTORY}/${record.id}.json`,
+      record:
+        invalid ??
+        (records.length === 1 ? record : { ...record, fields: mergeDescriptorFields(records) }),
+    });
   }
   const ordered = ranked
     .map(({ index }, offset) => ({ index, outcome: entries[offset] as AdmissionEntryOutcome }))
@@ -850,6 +902,7 @@ export async function finalize(request: FinalizeRequest): Promise<AdmissionOutco
     transactionId,
     entries,
     counts: {
+      ...(counters.createdCount("D") === 0 ? {} : { descriptors: counters.createdCount("D") }),
       imports: 1,
       sources: counters.createdCount("S"),
       versions: counters.createdCount("V"),

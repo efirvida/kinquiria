@@ -28,6 +28,7 @@ import {
   type CitationEdgeRecord,
   type CitationMentionRecord,
   type ConceptRecord,
+  type DescriptorRecord,
   type ImportAlias,
   type ImportRecord,
   type KeywordLabelRecord,
@@ -40,6 +41,7 @@ import {
   validateCitationEdgeRecord,
   validateCitationMentionRecord,
   validateConceptRecord,
+  validateDescriptorRecord,
   validateImportRecord,
   validateKeywordLabelRecord,
   validatePendingRecord,
@@ -49,6 +51,7 @@ import {
 
 /** Everything the library currently holds, as read from the committed files. */
 export interface CatalogState {
+  readonly descriptors?: readonly DescriptorRecord[];
   readonly sources: readonly SourceRecord[];
   readonly assets: readonly AssetRecord[];
   readonly concepts: readonly ConceptRecord[];
@@ -98,11 +101,12 @@ export interface SourceProvenance {
 }
 
 interface Loaded {
-  readonly state: CatalogState;
+  readonly state: CatalogState & { readonly descriptors: readonly DescriptorRecord[] };
   readonly problems: readonly string[];
 }
 
 const DIRECTORIES = {
+  descriptors: "library/descriptors",
   sources: "library/sources",
   assets: "library/assets",
   concepts: "library/concepts",
@@ -164,7 +168,10 @@ export function loadCatalogState(root: string): Loaded {
     return result.records as T[];
   };
 
-  const state: CatalogState = {
+  const state: Loaded["state"] = {
+    descriptors: sortById(
+      take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord),
+    ),
     sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
     assets: sortById(take<AssetRecord>(DIRECTORIES.assets, validateAssetRecord)),
     concepts: sortById(take<ConceptRecord>(DIRECTORIES.concepts, validateConceptRecord)),
@@ -302,10 +309,10 @@ export function federatedEquivalence(
 /** Read-only queries over the committed library. */
 export class LibraryCatalog {
   readonly root: string;
-  readonly state: CatalogState;
+  readonly state: Loaded["state"];
   readonly problems: readonly string[];
 
-  private constructor(root: string, state: CatalogState, problems: readonly string[]) {
+  private constructor(root: string, state: Loaded["state"], problems: readonly string[]) {
     this.root = root;
     this.state = state;
     this.problems = problems;
@@ -571,6 +578,7 @@ export class LibraryCatalog {
   snapshot(): string {
     return canonicalJson({
       sources: this.state.sources,
+      ...(this.state.descriptors.length === 0 ? {} : { descriptors: this.state.descriptors }),
       ...(this.state.assets.length === 0 ? {} : { assets: this.state.assets }),
       ...(this.state.concepts.length === 0 ? {} : { concepts: this.state.concepts }),
       versions: this.state.versions,

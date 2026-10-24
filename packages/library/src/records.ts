@@ -221,6 +221,52 @@ export interface SourceRecord {
   readonly provenance: RecordProvenance;
 }
 
+/** Dated provider assertions, separate from bibliographic identity. */
+export interface DescriptorFields {
+  readonly pdfUrl?: string;
+  readonly openAccess?: boolean;
+  readonly retracted?: boolean;
+  readonly citations?: number;
+  readonly fieldsOfStudy?: readonly string[];
+  readonly subjects?: readonly string[];
+  readonly language?: string;
+  readonly funders?: readonly string[];
+  readonly issn?: string;
+  readonly sourceType?: string;
+  readonly pageCount?: number;
+  readonly comments?: string;
+  readonly referenceDois?: readonly string[];
+  readonly citedByDois?: readonly string[];
+}
+
+export const DESCRIPTOR_FIELDS = [
+  "pdfUrl",
+  "openAccess",
+  "retracted",
+  "citations",
+  "fieldsOfStudy",
+  "subjects",
+  "language",
+  "funders",
+  "issn",
+  "sourceType",
+  "pageCount",
+  "comments",
+  "referenceDois",
+  "citedByDois",
+] as const;
+
+export interface DescriptorRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly sourceId: string;
+  readonly provider: string;
+  readonly importId: string;
+  readonly asOf: string;
+  readonly fields: DescriptorFields;
+  readonly provenance: RecordProvenance;
+}
+
 /** An explicit relation between two version records. */
 export interface VersionRelation {
   readonly kind: VersionRelationKind;
@@ -571,6 +617,65 @@ function checkLocator(value: unknown, path: string, problems: ValidationProblem[
 }
 
 // --------------------------------------------------------------- validators
+
+/** Validate a bounded provider descriptor without accepting identity fields. */
+export function validateDescriptorRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.sourceId, "sourceId", problems);
+    checkInternalId(record.importId, "importId", problems);
+    if (typeof record.id === "string" && !/^D-\d{4,}$/.test(record.id)) {
+      problems.push({ path: "id", message: "must be a D-nnnn id" });
+    }
+    checkNonEmptyString(record.provider, "provider", problems);
+    checkNonEmptyString(record.asOf, "asOf", problems);
+    checkProvenance(record.provenance, "provenance", problems);
+    if (!isPlainObject(record.fields)) {
+      problems.push({ path: "fields", message: "must be an object" });
+      return;
+    }
+    const checkString = (entry: unknown, path: string) => {
+      if (typeof entry !== "string" || entry.length > 2000) {
+        problems.push({ path, message: "must be a string of at most 2000 characters" });
+      }
+    };
+    for (const [field, entry] of Object.entries(record.fields)) {
+      const path = `fields.${field}`;
+      if (!(DESCRIPTOR_FIELDS as readonly string[]).includes(field)) {
+        problems.push({ path, message: "unknown descriptor field" });
+      } else if (field === "openAccess" || field === "retracted") {
+        if (typeof entry !== "boolean") problems.push({ path, message: "must be a boolean" });
+      } else if (field === "citations" || field === "pageCount") {
+        if (!isNonNegativeInteger(entry)) {
+          problems.push({ path, message: "must be a non-negative integer" });
+        }
+      } else if (
+        ["fieldsOfStudy", "subjects", "funders", "referenceDois", "citedByDois"].includes(field)
+      ) {
+        const doi = field === "referenceDois" || field === "citedByDois";
+        const limit = doi ? 1000 : 200;
+        if (!Array.isArray(entry) || entry.length > limit) {
+          problems.push({ path, message: `must be a list of at most ${limit} strings` });
+        }
+        if (Array.isArray(entry))
+          entry.forEach((item, index) => {
+            const at = `${path}[${index}]`;
+            checkString(item, at);
+            if (
+              doi &&
+              (typeof item !== "string" ||
+                item !== item.toLowerCase() ||
+                !/^10\.\d{4,9}\/\S+$/.test(item))
+            ) {
+              problems.push({ path: at, message: "must be a lowercase DOI" });
+            }
+          });
+      } else {
+        checkString(entry, path);
+      }
+    }
+  });
+}
 
 /** Validate a `Source`. Empty array means well-formed. */
 export function validateSourceRecord(value: unknown): readonly ValidationProblem[] {
