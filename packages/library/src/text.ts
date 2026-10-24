@@ -268,7 +268,22 @@ const jatsText: TextExtractor = {
   },
 };
 
+const plainText: TextExtractor = {
+  id: "plain-text@1",
+  extract(data) {
+    const pending: PendingBlock[] = data
+      .toString("utf8")
+      .split(/\n\s*\n/)
+      .map((part) => collapse(part))
+      .filter((part) => part !== "")
+      .map((part) => ({ kind: "paragraph", section: "", text: part }));
+    if (pending.length === 0) return { reason: "the text is empty" };
+    return assemble(pending);
+  },
+};
+
 const extractors = new Map<string, TextExtractor>([
+  [ASSET_MEDIA_TYPE.text, plainText],
   [ASSET_MEDIA_TYPE.html, htmlText],
   [ASSET_MEDIA_TYPE.jats, jatsText],
 ]);

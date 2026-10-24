@@ -67,7 +67,7 @@ export default function discovery(pi) {
     name: "discovery_acquire_fulltext",
     label: "Acquire open full text",
     description:
-      "Fetch the open-access full text of one library source and attach it as a new version, with its extracted text as a second asset. Looks up the source's DOI or arXiv id in the library (never searches by title), then tries lawful open locations: arXiv, Unpaywall (needs GENTLE_SCIENCE_MAILTO), Europe PMC (JATS) and the PDF the DOI page advertises. A file is accepted by its bytes, not by what the server says it is. Uses the network; requestBudget (1 to 30) caps the HTTP requests. Writes to the library only when bytes were stored; finding nothing changes nothing. Returns attempts, ids and statuses, never the content. A PDF without a text layer is attached with text not_extracted.",
+      "Fetch the open-access full text of one library source and attach it as a new version, with its extracted text as a second asset. Looks up the source's DOI or arXiv id in the library (never searches by title), then tries lawful open locations: arXiv, Unpaywall (needs GENTLE_SCIENCE_MAILTO), Europe PMC (JATS), Elsevier's and SpringerNature's open-access APIs (each needs its key; only articles flagged open access) and the PDF the DOI page advertises. A file is accepted by its bytes, not by what the server says it is. Uses the network; requestBudget (1 to 30) caps the HTTP requests. Writes to the library only when bytes were stored; finding nothing changes nothing. Returns attempts, ids and statuses, never the content. A PDF without a text layer is attached with text not_extracted.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -85,7 +85,7 @@ export default function discovery(pi) {
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      return result(await acquireForSource(params, { env: process.env }));
+      return result(await acquireForSource(params, { env: process.env, credentialsPath: credentialsPath(process.env) }));
     },
   });
   pi.registerTool({

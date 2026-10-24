@@ -102,3 +102,28 @@ describe("extractText refusals", () => {
     assert.equal(result.text, "a,b\n1,2");
   });
 });
+
+describe("extractText plain text", () => {
+  it("splits on blank lines into paragraph blocks whose ranges slice the text", () => {
+    const result = extractText(
+      ASSET_MEDIA_TYPE.text,
+      Buffer.from("First   paragraph\nsecond line.\n\n\nSecond paragraph.\n"),
+    );
+    assert.equal(result.status, "extracted");
+    if (result.status !== "extracted") return;
+    assert.deepEqual(
+      result.blocks.map((b) => b.text),
+      ["First paragraph second line.", "Second paragraph."],
+    );
+    for (const block of result.blocks)
+      assert.equal(result.text.slice(block.start, block.end), block.text);
+    assert.equal(result.extractor, "plain-text@1");
+  });
+
+  it("refuses empty text with a reason", () => {
+    assert.equal(
+      extractText(ASSET_MEDIA_TYPE.text, Buffer.from("  \n\n ")).status,
+      "not_extracted",
+    );
+  });
+});

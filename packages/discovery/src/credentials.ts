@@ -23,6 +23,7 @@ export const CREDENTIAL_NAMES = [
   "NCBI_API_KEY",
   "SCOPUS_API_KEY",
   "SEMANTIC_SCHOLAR_API_KEY",
+  "SPRINGER_OA_API_KEY",
   "WOS_API_KEY",
 ] as const;
 export type CredentialName = (typeof CREDENTIAL_NAMES)[number];
