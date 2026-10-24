@@ -183,6 +183,20 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
         "Lexical matching only: it misses paraphrase and other languages. A hit shows where text exists, not that it supports a claim. Sources with no stored text are degraded and listed. Abstract-only text is shallow.",
     },
   },
+  {
+    tool: "library_candidates",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.candidates",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "List the references of the library's sources that are not sources and carry a DOI: the candidates for further reading.",
+      consumes: ["source"],
+      limitations:
+        "Only references already admitted as pending (see doc.references_extract). Reaching a candidate does not make it relevant. References without an identifier are counted, not listed.",
+    },
+  },
 ];
 
 /** Manifests of the tools registered by `extensions/discovery.js`. */
@@ -276,6 +290,27 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
         "If Crossref does not answer or knows no references, the source keeps no outgoing citations; record that references were not obtained.",
       limitations:
         "Needs a DOI. Crossref deposits can be partial or missing: an empty list is not evidence that the work cites nothing. A reference never creates a source; pending references are candidates, and reaching one does not make it relevant. Response shape not verified against the live service.",
+    },
+  },
+  {
+    tool: "library_accept_candidate",
+    manifest: {
+      capability: "lit.accept",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "After a person confirms, look a candidate's DOI up at Crossref and admit it to the library as a source.",
+      kind: "primitive",
+      consumes: [],
+      produces: ["source"],
+      emitsDerivation: "none",
+      determinism: "stochastic",
+      network: "required",
+      cost: { model: "none", wallSeconds: 5 },
+      fallbackWhenUnavailable:
+        "Without a person or without Crossref the candidate stays pending; do not admit it another way.",
+      limitations:
+        "A person must confirm. Being cited does not make a work relevant. Crossref metadata is a database's assertion, not a verified record; a DOI Crossref does not know is not admitted. Response shape not verified against the live service.",
     },
   },
 ];

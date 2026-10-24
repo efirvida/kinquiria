@@ -109,6 +109,17 @@ describe("crossrefReferences", () => {
     assert.equal(refs[2]?.title, "A Book on Grids");
   });
 
+  it("keeps the DOI in the raw text even when the publisher also deposited free text, so a pending reference can be followed", () => {
+    const [ref] = crossrefReferences({
+      reference: [{ DOI: "10.1000/Q", unstructured: "Q, Q. (2000). Something." }],
+    });
+    assert.equal(ref?.rawText, "Q, Q. (2000). Something. doi:10.1000/q");
+    const [already] = crossrefReferences({
+      reference: [{ DOI: "10.1000/q", unstructured: "Q. https://doi.org/10.1000/q" }],
+    });
+    assert.equal(already?.rawText, "Q. https://doi.org/10.1000/q");
+  });
+
   it("gives every reference a position and a raw text, even a bare one, so nothing is dropped silently", () => {
     assert.deepEqual(
       refs.map((r) => r.position),
