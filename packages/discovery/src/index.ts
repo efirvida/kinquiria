@@ -34,6 +34,8 @@ export type { HttpClient, HttpResponse } from "./http.js";
 export { BudgetExceededError, budgeted, fetchHttp, recordedHttp } from "./http.js";
 export type { DepositedReference, WorkLookup } from "./lookup.js";
 export { crossrefReferences, lookupCrossrefWork } from "./lookup.js";
+export type { OrcidEmployment, OrcidRecordLookup } from "./orcid.js";
+export { lookupOrcidRecord } from "./orcid.js";
 export { crossref, openalex } from "./providers.js";
 export { arxiv, ieee, pubmed, scopus, semanticScholar, wos } from "./providers-more.js";
 export type { QueryField, QueryNode } from "./query.js";
