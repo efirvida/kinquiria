@@ -14,6 +14,7 @@ import {
   ASSET_MEDIA_TYPE,
   type AssetMediaType,
   detectMediaType,
+  inspectElsevierXml,
   MAX_ASSET_BYTES,
   storeAsset,
 } from "@gentle-science/library";
@@ -201,11 +202,17 @@ export async function acquireFullText(input: {
   const lookup = async (
     source: AttemptSource,
     requestUrl: string,
-    options: { readonly headers?: Readonly<Record<string, string>>; readonly shown?: string } = {},
+    options: {
+      readonly headers?: Readonly<Record<string, string>>;
+      readonly shown?: string;
+      readonly binary?: boolean;
+    } = {},
   ): Promise<{ response?: HttpResponse; stop?: FullTextResult }> => {
     const url = options.shown ?? requestUrl;
     try {
-      const response = await text(http, requestUrl, options.headers);
+      const response = options.binary
+        ? await getBytes(requestUrl, options.headers ? { headers: options.headers } : undefined)
+        : await text(http, requestUrl, options.headers);
       if (response.status < 200 || response.status >= 300) {
         attempts.push({ source, url, outcome: "http_error", detail: `HTTP ${response.status}` });
         return {};
@@ -291,7 +298,7 @@ export async function acquireFullText(input: {
     }
 
     const elsevierKey = input.credentials?.SCOPUS_API_KEY;
-    const elsevierUrl = `https://api.elsevier.com/content/article/doi/${encodeURIComponent(doi)}?view=FULL&httpAccept=application%2Fjson`;
+    const elsevierUrl = `https://api.elsevier.com/content/article/doi/${encodeURIComponent(doi)}?view=FULL`;
     if (elsevierKey === undefined) {
       attempts.push({
         source: "elsevier",
@@ -301,35 +308,25 @@ export async function acquireFullText(input: {
       });
     } else {
       const { response, stop } = await lookup("elsevier", elsevierUrl, {
-        headers: { "X-ELS-APIKey": elsevierKey, Accept: "application/json" },
+        headers: { "X-ELS-APIKey": elsevierKey, Accept: "text/xml" },
+        binary: true,
       });
       if (stop) return stop;
       if (response) {
-        const root = parseJson(response.body)["full-text-retrieval-response"] as
-          | Record<string, unknown>
-          | undefined;
-        const core = (root?.coredata ?? {}) as Record<string, unknown>;
-        const open =
-          core.openaccess === "1" ||
-          core.openaccess === 1 ||
-          core.openaccess === true ||
-          core.openaccessFlag === true;
-        const original = typeof root?.originalText === "string" ? root.originalText : "";
-        // Only an article flagged open access is kept; a paywalled article returns metadata, and its text is never stored.
-        if (!open || original.trim() === "")
+        const bytes = Buffer.from(response.bytes ?? Buffer.from(response.body, "utf8"));
+        const article = inspectElsevierXml(bytes);
+        // Retain exact XML only when coredata explicitly declares open access.
+        if (article === undefined || !article.openAccess || !article.hasFullText)
           attempts.push({
             source: "elsevier",
             url: elsevierUrl,
             outcome: "no_location",
-            detail: "not open access, or no text returned",
+            detail:
+              article === undefined
+                ? "invalid Elsevier full-text XML"
+                : "not open access, or no text returned",
           });
-        else
-          return keep(
-            "elsevier",
-            elsevierUrl,
-            Buffer.from(original, "utf8"),
-            ASSET_MEDIA_TYPE.text,
-          );
+        else return keep("elsevier", elsevierUrl, bytes, ASSET_MEDIA_TYPE.elsevierXml);
       }
     }
 

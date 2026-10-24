@@ -82,6 +82,8 @@ export function detectMediaType(data: Uint8Array): AssetMediaType {
   const head = buffer.toString("utf8").replace(/^﻿/, "").trimStart();
   const lower = head.toLowerCase();
   if (lower.startsWith("<!doctype html") || /^<html[\s>]/.test(lower)) return ASSET_MEDIA_TYPE.html;
+  if (/^(?:<\?xml[^>]*>\s*)?<full-text-retrieval-response[\s>]/.test(head))
+    return ASSET_MEDIA_TYPE.elsevierXml;
   if (
     lower.startsWith("<?xml") ||
     lower.startsWith("<!doctype article") ||

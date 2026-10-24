@@ -79,6 +79,10 @@ describe("detectMediaType", () => {
     it(`recognises ${name}`, () => assert.equal(detectMediaType(bytes(content)), expected));
   }
 
+  it("still recognises JATS without a declaration beside the new Elsevier root", () => {
+    assert.equal(detectMediaType(bytes("<article><body/></article>")), ASSET_MEDIA_TYPE.jats);
+  });
+
   it("does not call arbitrary XML JATS", () => {
     assert.equal(
       detectMediaType(bytes('<?xml version="1.0"?><config><a/></config>')),
