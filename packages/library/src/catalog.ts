@@ -21,6 +21,7 @@ import {
 import type { LibraryState } from "./admission.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
+  type AcquisitionRecord,
   type AssetRecord,
   type AuthorRecord,
   type AuthorshipRecord,
@@ -35,6 +36,7 @@ import {
   type PendingRecord,
   type SourceRecord,
   type SourceVersionRecord,
+  validateAcquisitionRecord,
   validateAssetRecord,
   validateAuthorRecord,
   validateAuthorshipRecord,
@@ -51,6 +53,7 @@ import {
 
 /** Everything the library currently holds, as read from the committed files. */
 export interface CatalogState {
+  readonly acquisitions?: readonly AcquisitionRecord[];
   readonly descriptors?: readonly DescriptorRecord[];
   readonly sources: readonly SourceRecord[];
   readonly assets: readonly AssetRecord[];
@@ -101,11 +104,15 @@ export interface SourceProvenance {
 }
 
 interface Loaded {
-  readonly state: CatalogState & { readonly descriptors: readonly DescriptorRecord[] };
+  readonly state: CatalogState & {
+    readonly descriptors: readonly DescriptorRecord[];
+    readonly acquisitions: readonly AcquisitionRecord[];
+  };
   readonly problems: readonly string[];
 }
 
 const DIRECTORIES = {
+  acquisitions: "library/acquisitions",
   descriptors: "library/descriptors",
   sources: "library/sources",
   assets: "library/assets",
@@ -169,6 +176,9 @@ export function loadCatalogState(root: string): Loaded {
   };
 
   const state: Loaded["state"] = {
+    acquisitions: sortById(
+      take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
+    ),
     descriptors: sortById(
       take<DescriptorRecord>(DIRECTORIES.descriptors, validateDescriptorRecord),
     ),
@@ -578,6 +588,7 @@ export class LibraryCatalog {
   snapshot(): string {
     return canonicalJson({
       sources: this.state.sources,
+      ...(this.state.acquisitions.length === 0 ? {} : { acquisitions: this.state.acquisitions }),
       ...(this.state.descriptors.length === 0 ? {} : { descriptors: this.state.descriptors }),
       ...(this.state.assets.length === 0 ? {} : { assets: this.state.assets }),
       ...(this.state.concepts.length === 0 ? {} : { concepts: this.state.concepts }),
