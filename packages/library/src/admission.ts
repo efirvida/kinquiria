@@ -618,10 +618,19 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
 
       // Same name never merges people (ADR-0005): reuse needs a declared ORCID
       // that an existing author already carries.
+      const detail = entry.fields.authorDetails?.[index];
+      const declaredOrcid =
+        detail?.orcid ?? (declaredAuthors.length === 1 ? entry.fields.orcid : undefined);
+      // A provider's ORCID is used only when it is valid (checksum); otherwise the author has none.
       const wantedOrcid =
-        entry.fields.orcid !== undefined && declaredAuthors.length === 1
-          ? normalizeIdentifier(BIBLIOGRAPHIC_ID_SCHEME.orcid, entry.fields.orcid)?.value
-          : undefined;
+        declaredOrcid === undefined
+          ? undefined
+          : normalizeIdentifier(BIBLIOGRAPHIC_ID_SCHEME.orcid, declaredOrcid)?.value;
+      const affiliations = (detail?.affiliations ?? []).map((a) => ({
+        text: a.name,
+        ...(a.ror === undefined ? {} : { ror: a.ror }),
+        ...(a.country === undefined ? {} : { country: a.country }),
+      }));
       const reusable =
         wantedOrcid === undefined
           ? undefined
@@ -660,6 +669,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
         authorId: author.id,
         position: index + 1,
         role: AUTHOR_ROLE.author,
+        ...(affiliations.length === 0 ? {} : { affiliations }),
         provenance: { importId: input.importId, origin },
       };
       authorships.push(authorship);

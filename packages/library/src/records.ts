@@ -279,6 +279,16 @@ export interface AuthorRecord {
   readonly provenance: RecordProvenance;
 }
 
+/** Where a person was affiliated on one version, as the provider stated it. Time-dependent, so it belongs to the authorship, never the person. */
+export interface Affiliation {
+  /** The institution name as stated. */
+  readonly text: string;
+  /** ROR id without the URL prefix, for example `042nb2s44`. */
+  readonly ror?: string;
+  /** ISO 3166-1 alpha-2 country code. */
+  readonly country?: string;
+}
+
 /** The position and role of one person on one version. */
 export interface AuthorshipRecord {
   readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
@@ -288,6 +298,7 @@ export interface AuthorshipRecord {
   /** 1-based order as declared by the source. */
   readonly position: number;
   readonly role: AuthorRole;
+  readonly affiliations?: readonly Affiliation[];
   readonly provenance: RecordProvenance;
 }
 
@@ -704,6 +715,43 @@ export function validateAuthorshipRecord(value: unknown): readonly ValidationPro
     }
     if (!AUTHOR_ROLES.includes(String(record.role))) {
       problems.push({ path: "role", message: "unknown authorship role" });
+    }
+    if (record.affiliations !== undefined) {
+      if (!Array.isArray(record.affiliations)) {
+        problems.push({ path: "affiliations", message: "must be an array" });
+      } else {
+        record.affiliations.forEach((item: unknown, index: number) => {
+          const at = `affiliations[${index}]`;
+          const a = (typeof item === "object" && item !== null ? item : {}) as Record<
+            string,
+            unknown
+          >;
+          if (typeof a.text !== "string" || a.text.trim() === "") {
+            problems.push({
+              path: `${at}.text`,
+              message: "must be the institution name as stated",
+            });
+          }
+          if (
+            a.ror !== undefined &&
+            (typeof a.ror !== "string" || !/^0[a-z0-9]{6}[0-9]{2}$/.test(a.ror))
+          ) {
+            problems.push({
+              path: `${at}.ror`,
+              message: "must be a ROR id without the URL prefix",
+            });
+          }
+          if (
+            a.country !== undefined &&
+            (typeof a.country !== "string" || !/^[A-Z]{2}$/.test(a.country))
+          ) {
+            problems.push({
+              path: `${at}.country`,
+              message: "must be a two-letter ISO country code",
+            });
+          }
+        });
+      }
     }
     checkProvenance(record.provenance, "provenance", problems);
   });

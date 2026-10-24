@@ -48,6 +48,18 @@ export interface IngestedFields {
   readonly providerId?: string;
   /** A single declared ORCID, when the source states exactly one. */
   readonly orcid?: string;
+  /** Per-author details aligned with `authors` by index: a provider's ORCID and affiliations. */
+  readonly authorDetails?: readonly (AuthorDetail | undefined)[];
+}
+
+/** What a provider says about one author of a work, beside the name. */
+export interface AuthorDetail {
+  readonly orcid?: string;
+  readonly affiliations?: readonly {
+    readonly name: string;
+    readonly ror?: string;
+    readonly country?: string;
+  }[];
 }
 
 /** One entry as the adapter read it. `key` is an import-scoped alias, nothing more. */
