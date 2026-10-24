@@ -50,6 +50,7 @@ experiments/m3/private/
 
 # M6 private working directory (copyrighted paper renders and build output)
 experiments/m6/work/
+experiments/m6-case2/work/
 
 # M4 reuse test exports (contain the M6 copyrighted renders)
 experiments/m4/private/

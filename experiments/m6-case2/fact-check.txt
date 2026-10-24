@@ -1,0 +1,40 @@
+# Quote re-check (phase 1). PDF sha256 sha256:f40a5e0b37c7cbc9e21f7b923ddb5c479913b632291c9df633090e53917ad3fe
+
+## L-0001 (C-0001, supports)
+command: pdftotext -f 12 -l 12 <pdf> - | tr -s '[:space:]' ' ' | grep -c -F -- '<quote>'
+quote: At this location, the smallest differences between 2D and 3D are observed with the LineAve method
+output: 1 (1 = verbatim on page 12); also on other pages: none
+GROBID pages for the quote: [12]; pdftotext pass, GROBID pass, outcome pass
+
+## L-0002 (C-0001, mentions, qualifier limits)
+command: pdftotext -f 12 -l 12 <pdf> - | tr -s '[:space:]' ' ' | grep -c -F -- '<quote>'
+quote: The line‐averaged capture might be too inaccurate. However, one has to keep in mind that in these blade sections, the flow is also 3D.
+output: 1 (1 = verbatim on page 12); also on other pages: none
+GROBID pages for the quote: [12]; pdftotext pass, GROBID pass, outcome pass
+
+## L-0003 (C-0002, refutes)
+command: pdftotext -f 14 -l 14 <pdf> - | tr -s '[:space:]' ' ' | grep -c -F -- '<quote>'
+quote: the SHS2 method seems to be the most reasonable approach in these areas considering the issues regarding large‐scale flow separation described for the LineAve and RAV‐AA technique
+output: 1 (1 = verbatim on page 14); also on other pages: none
+GROBID pages for the quote: [14]; pdftotext pass, GROBID pass, outcome pass
+
+## L-0004 (C-0003, supports)
+command: pdftotext -f 3 -l 3 <pdf> - | tr -s '[:space:]' ' ' | grep -c -F -- '<quote>'
+quote: can only be applied to steady‐state conditions with uniform axial flow due to the annular averaging
+output: 1 (1 = verbatim on page 3); also on other pages: none
+GROBID pages for the quote: [3]; pdftotext pass, GROBID pass, outcome pass
+
+## L-0005 (C-0004, supports)
+command: pdftotext -f 8 -l 8 <pdf> - | tr -s '[:space:]' ' ' | grep -c -F -- '<quote>'
+quote: are in all cases within the bounds of
+output: 1 (1 = verbatim on page 8); also on other pages: none
+GROBID pages for the quote: [8]; pdftotext pass, GROBID pass, outcome pass
+
+## Table 1(A), page 8 (layout text), source of R-0001
+TABLE 1
+ dAE, dMP                 0.25c          1c                2c                   3c                    4c                    0.5c              1c                2c
+ |Δα|ave                  0.016°         0.017°            0.063°               0.048°                0.040°                0.067°            0.041°            0.029°
+parsed: {"ravAa_0_25c":0.016,"ravAa_1c":0.017,"shs1_2c":0.063,"shs1_3c":0.048,"shs1_4c":0.04,"shs2_0_5c":0.067,"shs2_1c":0.041,"shs2_2c":0.029}
+
+## Claim C-0004 arithmetic: the paper's tolerance is 0.032 deg; RAV-AA values 0.016 and 0.017 are below it.
+tolerance, page 7: needs to be met within a tolerance of αex,2Dref=0.032°.
