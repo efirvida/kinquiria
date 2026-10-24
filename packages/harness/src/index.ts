@@ -48,6 +48,8 @@ export {
   RECORD_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
+export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
+export { lookupOrcid } from "./orcid-tool.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
 export { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./record-tools.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";

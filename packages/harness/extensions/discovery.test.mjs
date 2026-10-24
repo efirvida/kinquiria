@@ -18,7 +18,7 @@ function host() {
 test("discovery tools start inactive, sequential, and say what they touch", () => {
   const { pi, tools } = host();
   discovery(pi);
-  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_enrich_references", "library_accept_candidate"]);
+  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_enrich_references", "library_accept_candidate", "orcid_lookup"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -26,6 +26,22 @@ test("discovery tools start inactive, sequential, and say what they touch", () =
   assert.equal(tools.get("discovery_search").annotations.openWorldHint, true);
   assert.equal(tools.get("discovery_credentials").annotations.destructiveHint, true);
   assert.deepEqual(pi.getActiveTools(), []);
+});
+
+test("ORCID lookup is read-only, bounded, searchable under doc and activates alone", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  capabilities(pi);
+  const tool = tools.get("orcid_lookup");
+  assert.deepEqual(tool.parameters.required, ["orcid", "requestBudget"]);
+  assert.equal(tool.parameters.properties.requestBudget.minimum, 1);
+  assert.equal(tool.parameters.properties.requestBudget.maximum, 2);
+  assert.equal(tool.annotations.openWorldHint, true);
+  assert.equal(tool.annotations.readOnlyHint, true);
+  const found = await tools.get("capability_search").execute("call", { namespace: "doc" });
+  assert.ok(found.details.capabilities.some((c) => c.capability === "doc.orcid_record"));
+  await tools.get("capability_describe").execute("call", { capability: "doc.orcid_record" });
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "orcid_lookup"]);
 });
 
 test("a search cannot be issued without a request budget, and a credential value has no parameter to travel in", () => {

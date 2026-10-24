@@ -130,6 +130,30 @@ const libraryRead = {
 /** Manifests of the read-only tools registered by `extensions/library.js`. */
 export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
   {
+    tool: "library_keyword_candidates",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.keyword_candidates",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "Propose keyword candidates from source titles and declared keyword labels.",
+      limitations:
+        "Candidates are proposals for a person, never labels or concepts. Abstracts are not stored in the library; this derived view writes nothing.",
+    },
+  },
+  {
+    tool: "library_bibliometrics",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.bibliometrics",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "Return derived bibliometric tables over the library's records.",
+      limitations:
+        "Tables are counts with denominators, not statistics about the field, and are only as complete as the records. No identity inference or writes.",
+    },
+  },
+  {
     tool: "library_reference_tree",
     manifest: {
       ...libraryRead,
@@ -201,6 +225,20 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
 
 /** Manifests of the tools registered by `extensions/discovery.js`. */
 export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "orcid_lookup",
+    manifest: {
+      ...libraryRead,
+      capability: "doc.orcid_record",
+      namespace: "doc",
+      version: "0.0.0",
+      description: "Read a known ORCID iD's public record without an API key.",
+      network: "required",
+      cost: { model: "none", wallSeconds: 20 },
+      limitations:
+        "The record is the person's own assertion, not verified facts. The tool never searches by name and never writes to a library. Needs no key; requestBudget caps requests at 1 to 2.",
+    },
+  },
   {
     tool: "discovery_search",
     manifest: {
