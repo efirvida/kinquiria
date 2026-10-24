@@ -11,7 +11,7 @@ Branch: `feat/discovery-throttle-retry`.
 ## Findings from the review not yet applied (next units)
 - Pagination: the reference pages to the requested maximum (arXiv 100 per page, IEEE 200, OpenAlex 200, Scopus `start`/`count`, WoS `page`); ours makes one request per provider.
 - PubMed: the reference uses esearch then **efetch XML** (`pubmed.py:62`), not esummary; esummary has no abstract, so our PubMed records lack it.
-- Resolver: treat a preprint and its publication as one work when years differ by one and a DOI has a preprint prefix (`search_runner.py` `_are_years_compatible`).
+- ~~Resolver: preprint and publication rule.~~ **Withdrawn after checking**: the resolver's title and author signals ignore the year, so the publication already goes pending against the preprint (characterization test `preprint-publication.test.ts`, years 2021 and 2024). My earlier claim that a rule was missing was wrong.
 
 ## Log
 - **RED**, container: `src/resilience.test.ts(22,76): error TS2353: ... 'clock' does not exist in type ...` and `Property 'minIntervalMs' does not exist on type 'Connector'`.
