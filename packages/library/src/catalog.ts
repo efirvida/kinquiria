@@ -27,6 +27,7 @@ import {
   type BibliographicIdScheme,
   type CitationEdgeRecord,
   type CitationMentionRecord,
+  type ConceptRecord,
   type ImportAlias,
   type ImportRecord,
   type KeywordLabelRecord,
@@ -38,6 +39,7 @@ import {
   validateAuthorshipRecord,
   validateCitationEdgeRecord,
   validateCitationMentionRecord,
+  validateConceptRecord,
   validateImportRecord,
   validateKeywordLabelRecord,
   validatePendingRecord,
@@ -49,6 +51,7 @@ import {
 export interface CatalogState {
   readonly sources: readonly SourceRecord[];
   readonly assets: readonly AssetRecord[];
+  readonly concepts: readonly ConceptRecord[];
   readonly versions: readonly SourceVersionRecord[];
   readonly authors: readonly AuthorRecord[];
   readonly authorships: readonly AuthorshipRecord[];
@@ -102,6 +105,7 @@ interface Loaded {
 const DIRECTORIES = {
   sources: "library/sources",
   assets: "library/assets",
+  concepts: "library/concepts",
   versions: "library/versions",
   authors: "library/authors",
   authorships: "library/authorships",
@@ -163,6 +167,7 @@ export function loadCatalogState(root: string): Loaded {
   const state: CatalogState = {
     sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
     assets: sortById(take<AssetRecord>(DIRECTORIES.assets, validateAssetRecord)),
+    concepts: sortById(take<ConceptRecord>(DIRECTORIES.concepts, validateConceptRecord)),
     versions: sortById(
       take<SourceVersionRecord>(DIRECTORIES.versions, validateSourceVersionRecord),
     ),
@@ -567,6 +572,7 @@ export class LibraryCatalog {
     return canonicalJson({
       sources: this.state.sources,
       ...(this.state.assets.length === 0 ? {} : { assets: this.state.assets }),
+      ...(this.state.concepts.length === 0 ? {} : { concepts: this.state.concepts }),
       versions: this.state.versions,
       authors: this.state.authors,
       authorships: this.state.authorships,

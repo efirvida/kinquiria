@@ -1,4 +1,4 @@
-import { importRun, promoteDraft, retractSource } from "../dist/index.js";
+import { bindKeywordConcept, importRun, promoteDraft, retractSource } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 const where = (key, what) => ({
@@ -71,6 +71,29 @@ export default function write(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       return result(await importRun(params, {}));
+    },
+  });
+  pi.registerTool({
+    name: "library_bind_concept",
+    label: "Bind keywords into a concept",
+    description:
+      "Ask a person to treat several keyword labels as one concept (for example FEM and finite element method), which no spelling normalisation can join. A dialog shows the labels and the concept; the person confirms or declines. Without an interactive session this refuses. A label can belong to only one concept; concepts never merge silently. Get label ids from library_keyword_groups.",
+    executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    parameters: {
+      type: "object",
+      properties: {
+        ...where("libraryRoot", "Existing library directory inside the workspace"),
+        preferredLabel: { ...string, description: "The concept's name" },
+        labelIds: { type: "array", items: string, minItems: 2, uniqueItems: true, description: "Keyword label ids, for example K-0001" },
+      },
+      required: ["workspace", "libraryRoot", "preferredLabel", "labelIds"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      signal?.throwIfAborted();
+      return result(await bindKeywordConcept(params, { ui: dialog(ctx, signal) }));
     },
   });
 }

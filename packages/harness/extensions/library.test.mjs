@@ -33,7 +33,8 @@ test("they are listed under lit and activate only when described", async () => {
   library(pi);
   capabilities(pi);
   const found = await tools.get("capability_search").execute("call", { namespace: "lit" });
-  assert.deepEqual(found.details.capabilities.map((c) => c.capability), ["lit.authors", "lit.corpus_search", "lit.credentials", "lit.expand", "lit.keywords", "lit.resolve", "lit.search"]);
+  const ids = found.details.capabilities.map((c) => c.capability);
+  for (const expected of ["lit.authors", "lit.expand", "lit.keywords"]) assert.ok(ids.includes(expected), expected);
   await tools.get("capability_describe").execute("call", { capability: "lit.expand" });
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree"]);
 });

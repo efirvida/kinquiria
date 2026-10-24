@@ -12,8 +12,13 @@ import {
   revisionHash,
   sha256Hex,
 } from "@gentle-science/ledger";
-import { loadCatalogState } from "@gentle-science/library";
-import { importRun, promoteDraft, retractSource } from "./index.js";
+import {
+  admitImport,
+  ingestBibtex,
+  loadCatalogState,
+  loadLibraryState,
+} from "@gentle-science/library";
+import { bindKeywordConcept, importRun, promoteDraft, retractSource } from "./index.js";
 
 const TS = "2026-10-24T12:00:00Z";
 const claim = { id: "C-1", text: "Meshes reduce error.", questionIds: [] };
@@ -274,5 +279,50 @@ describe("importRun", () => {
       importRun({ workspace, libraryRoot: "lib", runPath: "bad.json" }, {}),
       /not a saved discovery run/,
     );
+  });
+});
+
+describe("bindKeywordConcept", () => {
+  beforeEach(async () => {
+    const ingested = ingestBibtex(
+      "@article{a,\n title = {A},\n doi = {10.1000/a},\n author = {X, A.},\n year = 2015,\n keywords = {FEM}\n}\n@article{b,\n title = {B},\n doi = {10.1000/b},\n author = {Y, B.},\n year = 2016,\n keywords = {finite element method}\n}\n",
+    );
+    const lib = join(workspace, "lib");
+    const out = await admitImport({
+      root: lib,
+      importId: "I-0001",
+      format: "bibtex",
+      adapterVersion: ingested.adapterVersion,
+      payloadHash: ingested.payloadHash,
+      entries: ingested.entries,
+      state: loadLibraryState(lib),
+      actor: { id: "a" },
+      ts: TS,
+    });
+    assert.equal(out.accepted, true);
+  });
+  const ids = () => loadCatalogState(join(workspace, "lib")).state.keywordLabels.map((l) => l.id);
+  const req = () => ({
+    workspace,
+    libraryRoot: "lib",
+    preferredLabel: "finite element method",
+    labelIds: ids(),
+  });
+
+  it("shows the person the labels and the concept, and records the binding only on a yes", async () => {
+    const { asked, ui } = person(true);
+    const result = await bindKeywordConcept(req(), { ui, now: () => new Date(TS) });
+    assert.equal(result.status, "bound");
+    assert.match(asked[0]?.message ?? "", /FEM/);
+    assert.match(asked[0]?.message ?? "", /finite element method/);
+    const concepts = loadCatalogState(join(workspace, "lib")).state.concepts;
+    assert.equal(concepts.length, 1);
+    assert.match(concepts[0]?.equivalences[0]?.approvedBy ?? "", /^human:/);
+  });
+
+  it("changes nothing when declined, and refuses without a person", async () => {
+    assert.equal((await bindKeywordConcept(req(), { ui: person(false).ui })).status, "declined");
+    assert.equal(loadCatalogState(join(workspace, "lib")).state.concepts.length, 0);
+    await assert.rejects(bindKeywordConcept(req(), { ui: nobody }), /needs a person/);
   });
 });
