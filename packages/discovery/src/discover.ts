@@ -4,7 +4,8 @@
  * Providers are asked one after another. Each leaves a coverage entry saying
  * what happened; a failure of one never stops the others and never reads as
  * "no results". The run is not exhaustive and says so. Payloads are returned
- * as received, to enter the library only through its ingestion path.
+ * as received, or truncated by the connector to the requested record cap,
+ * to enter the library only through its ingestion path.
  */
 
 import type { Connector, SearchOptions } from "./connector.js";
@@ -175,8 +176,14 @@ export async function runDiscovery(input: {
         break;
       }
       if (connector.keep?.(request) ?? true) {
-        returned += connector.count(response.body) ?? 0;
-        payloads.push({ provider: connector.id, request, text: response.body });
+        let text = response.body;
+        let count = connector.count(text) ?? 0;
+        if (returned + count > wanted && connector.truncate !== undefined) {
+          count = Math.max(0, wanted - returned);
+          text = connector.truncate(text, count);
+        }
+        returned += count;
+        payloads.push({ provider: connector.id, request, text });
       }
       queue.push(...(connector.followUp?.(response.body, request) ?? []));
       if (returned < wanted) {
