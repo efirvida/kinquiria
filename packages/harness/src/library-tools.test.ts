@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { bibliometrics, extractKeywordCandidates, loadCatalogState } from "@gentle-science/library";
 import { queryLibrary } from "./index.js";
 
 const P = { importId: "I-1", origin: "import:I-1@1" };
@@ -143,8 +144,64 @@ describe("queryLibrary", () => {
     await ask("reference_tree", { id: "S-0001" });
     await ask("keyword_groups");
     await ask("author_proposals");
+    await ask("keyword_candidates");
+    await ask("bibliometrics");
     assert.deepEqual(snapshot(), before);
   });
+
+  it("keyword_candidates uses each source title and resolved keyword labels, without abstracts", async () => {
+    put("sources", "S-0001", {
+      title: "Mesh refinement",
+      workKind: "article",
+      externalIds: [],
+      keywordLabels: ["K-0001"],
+      collectionIds: [],
+    });
+    const before = snapshot();
+    const documents = [
+      { id: "S-0001", title: "Mesh refinement", keywords: ["Finite-Element Method"] },
+      { id: "S-0002", title: "Paper 2", keywords: [] },
+      { id: "S-0003", title: "Paper 3", keywords: [] },
+    ];
+    for (const maxCandidates of [undefined, 1, 100]) {
+      assert.deepEqual(await ask("keyword_candidates", { maxCandidates }), {
+        candidates: extractKeywordCandidates(
+          documents,
+          maxCandidates === undefined ? {} : { maxCandidates },
+        ),
+        problems: [],
+      });
+    }
+    assert.deepEqual(snapshot(), before);
+  });
+
+  it("bibliometrics returns the library tables and their denominators unchanged", async () => {
+    const before = snapshot();
+    const { state, problems } = loadCatalogState(join(workspace, "lib"));
+    for (const top of [undefined, 1, 50]) {
+      assert.deepEqual(await ask("bibliometrics", { top }), {
+        ...bibliometrics(state, top === undefined ? {} : { top }),
+        problems,
+      });
+    }
+    assert.deepEqual(snapshot(), before);
+  });
+
+  for (const [query, option, maximum] of [
+    ["keyword_candidates", "maxCandidates", 100],
+    ["bibliometrics", "top", 50],
+  ] as const) {
+    for (const value of [0, maximum + 1, 1.5, Number.NaN]) {
+      it(`${query} rejects invalid ${option} ${value} without writes`, async () => {
+        const before = snapshot();
+        await assert.rejects(
+          ask(query, { [option]: value }),
+          new RegExp(`${option} must be an integer from 1 to ${maximum}`),
+        );
+        assert.deepEqual(snapshot(), before);
+      });
+    }
+  }
 
   it("requires a source id for the tree", async () => {
     await assert.rejects(ask("reference_tree"), /id is required/);

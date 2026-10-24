@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+  bibliometrics,
+  extractKeywordCandidates,
   groupKeywordLabels,
   loadCatalogState,
   proposeAuthorMerges,
@@ -8,7 +10,13 @@ import {
 } from "@gentle-science/library";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
-export const LIBRARY_QUERIES = ["reference_tree", "keyword_groups", "author_proposals"] as const;
+export const LIBRARY_QUERIES = [
+  "reference_tree",
+  "keyword_groups",
+  "author_proposals",
+  "keyword_candidates",
+  "bibliometrics",
+] as const;
 export type LibraryQuery = (typeof LIBRARY_QUERIES)[number];
 
 export interface LibraryQueryRequest {
@@ -18,6 +26,8 @@ export interface LibraryQueryRequest {
   readonly id?: string;
   readonly direction?: "references" | "citations";
   readonly maxDepth?: number;
+  readonly maxCandidates?: number;
+  readonly top?: number;
 }
 
 /** Cap on list sizes returned to the model; the rest is counted, not sent. */
@@ -38,11 +48,47 @@ export async function queryLibrary(
   query: LibraryQuery,
   request: LibraryQueryRequest,
 ): Promise<unknown> {
+  const option =
+    query === "keyword_candidates"
+      ? "maxCandidates"
+      : query === "bibliometrics"
+        ? "top"
+        : undefined;
+  if (option !== undefined) {
+    const value = request[option];
+    const maximum = option === "maxCandidates" ? 100 : 50;
+    if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > maximum)) {
+      throw new Error(`${option} must be an integer from 1 to ${maximum}`);
+    }
+  }
   const root = workspacePath(request.workspace, request.libraryRoot);
   assertLedgerTree(request.workspace, root);
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
   const { state, problems } = loadCatalogState(root);
   switch (query) {
+    case "keyword_candidates": {
+      const labels = new Map(state.keywordLabels.map((label) => [label.id, label.label]));
+      const documents = state.sources.map((source) => ({
+        id: source.id,
+        title: source.title,
+        keywords: source.keywordLabels.flatMap((id) => {
+          const label = labels.get(id);
+          return label === undefined ? [] : [label];
+        }),
+      }));
+      return {
+        candidates: extractKeywordCandidates(
+          documents,
+          request.maxCandidates === undefined ? {} : { maxCandidates: request.maxCandidates },
+        ),
+        problems,
+      };
+    }
+    case "bibliometrics":
+      return {
+        ...bibliometrics(state, request.top === undefined ? {} : { top: request.top }),
+        problems,
+      };
     case "reference_tree": {
       if (request.id === undefined || request.id === "")
         throw new Error("id is required: a source id");

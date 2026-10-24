@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, searchProviders } from "../dist/index.js";
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, lookupOrcid, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -135,6 +135,25 @@ export default function discovery(pi) {
       signal?.throwIfAborted();
       const ui = { hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) };
       return result(await acceptCandidate(params, { ui, env: process.env }));
+    },
+  });
+  pi.registerTool({
+    name: "orcid_lookup",
+    label: "Look up an ORCID record",
+    description:
+      "Read a known ORCID iD's public record: names and employments are the person's own assertion, not verified facts. Never searches by name or writes to a library. Uses the network, needs no key; requestBudget (1 to 2) caps HTTP requests.",
+    executionMode: "sequential",
+    defaultActive: false,
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    parameters: {
+      type: "object",
+      properties: { orcid: string, requestBudget: { type: "integer", minimum: 1, maximum: 2 } },
+      required: ["orcid", "requestBudget"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      return result(await lookupOrcid(params));
     },
   });
 }

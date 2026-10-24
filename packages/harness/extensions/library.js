@@ -33,6 +33,12 @@ export default function library(pi) {
   }, ["id"]));
   pi.registerTool(tool("library_keyword_groups", "Keyword groups", `Group keyword labels that share a normal form (at most ${LIBRARY_RESULT_LIMIT} groups).`, "keyword_groups"));
   pi.registerTool(tool("library_author_proposals", "Author merge proposals", `List author records that may be the same person, with evidence (at most ${LIBRARY_RESULT_LIMIT}).`, "author_proposals"));
+  pi.registerTool(tool("library_keyword_candidates", "Keyword candidates", "Propose keyword candidates for a person, never labels or concepts. Uses source titles and declared keyword labels; abstracts are not stored in the library.", "keyword_candidates", {
+    maxCandidates: { type: "integer", minimum: 1, maximum: 100 },
+  }));
+  pi.registerTool(tool("library_bibliometrics", "Bibliometric tables", "Return bibliometric counts with denominators, not statistics about the field; only as complete as the records.", "bibliometrics", {
+    top: { type: "integer", minimum: 1, maximum: 50 },
+  }));
   pi.registerTool({
     name: "library_retrieve",
     label: "Retrieve passages",

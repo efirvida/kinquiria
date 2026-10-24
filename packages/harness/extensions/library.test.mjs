@@ -18,7 +18,7 @@ function host() {
 test("library tools are read-only, sequential, explicit and start inactive", () => {
   const { pi, tools } = host();
   library(pi);
-  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_retrieve", "library_candidates"]);
+  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_retrieve", "library_candidates"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -28,13 +28,30 @@ test("library tools are read-only, sequential, explicit and start inactive", () 
   assert.deepEqual(pi.getActiveTools(), []);
 });
 
+for (const [capability, name, option, maximum] of [
+  ["lit.keyword_candidates", "library_keyword_candidates", "maxCandidates", 100],
+  ["lit.bibliometrics", "library_bibliometrics", "top", 50],
+]) test(`${name} is searchable and describing it activates only it`, async () => {
+  const { pi, tools } = host();
+  library(pi);
+  capabilities(pi);
+  const found = await tools.get("capability_search").execute("call", { namespace: "lit" });
+  assert.ok(found.details.capabilities.some((c) => c.capability === capability));
+  const tool = tools.get(name);
+  assert.equal(tool.parameters.properties[option].minimum, 1);
+  assert.equal(tool.parameters.properties[option].maximum, maximum);
+  assert.match(tool.description, name === "library_keyword_candidates" ? /abstracts.*not stored/i : /counts.*denominators/i);
+  await tools.get("capability_describe").execute("call", { capability });
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", name]);
+});
+
 test("they are listed under lit and activate only when described", async () => {
   const { pi, tools } = host();
   library(pi);
   capabilities(pi);
   const found = await tools.get("capability_search").execute("call", { namespace: "lit" });
   const ids = found.details.capabilities.map((c) => c.capability);
-  for (const expected of ["lit.authors", "lit.expand", "lit.keywords"]) assert.ok(ids.includes(expected), expected);
+  for (const expected of ["lit.authors", "lit.expand", "lit.keywords", "lit.keyword_candidates", "lit.bibliometrics"]) assert.ok(ids.includes(expected), expected);
   await tools.get("capability_describe").execute("call", { capability: "lit.expand" });
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree"]);
 });
