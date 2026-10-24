@@ -32,8 +32,8 @@ model tokens and needs network access to the model provider. Prepare the image,
 `gs-net` bridge and `gs-work` volume with `docker/devcontainer.sh build` and `init`
 above. The smoke script does not build, install or pull anything. It runs against
 `/work` in that volume, not the host checkout: ensure that clone contains the desired
-branch and built packages (use the shell workflow above). Docker must be accessible
-to your current user; unlike `devcontainer.sh`, this script does not retry under `sg`.
+branch and built packages (use the shell workflow above). If Docker is not accessible,
+the script re-runs under `sg docker`, like `devcontainer.sh`.
 
 Set `GS_AUTH_JSON` explicitly to your own credential file; the script never searches
 for one. Do not paste its contents into a command, issue or log.
@@ -55,7 +55,8 @@ than ten minutes remaining is refused unless you explicitly set
 `GS_ALLOW_SHORT_TOKEN=1`. API-key entries have no expiry check. The script copies
 the credential into a private temporary `PI_CODING_AGENT_DIR` (file mode 600), never
 writes back, and discards that copy on exit. Container `/tmp` is ephemeral. Raw
-provider diagnostics are suppressed; output shows tool names, tool-error markers,
+provider diagnostics are suppressed; a container failure without an inner PASS/FAIL
+prints only the numeric Docker exit code as diagnostic detail. Output shows tool names, tool-error markers,
 the final answer and PASS/FAIL, with credential strings redacted. Do not use shell
 tracing (`bash -x`) or externally capture Docker diagnostics containing mount paths.
 
@@ -70,7 +71,10 @@ tracing (`bash -x`) or externally capture Docker diagnostics containing mount pa
 Each run creates a small ledger and bibliographic library under `/tmp/ws` using
 the package APIs. Scout and verifier receive their agent bodies without frontmatter
 via `--append-system-prompt`. Pi uses offline package loading, no session, no context
-files, no MCP and only explicitly loaded harness extensions. `--offline` does **not**
+files, no MCP and only explicitly loaded harness extensions. The Pi `--tools` allowlist
+removes unnamed tools from the registry, so an agent's `tools:` list must name every
+lazily exposed tool it may enable (this also applies to `packages/harness/agents/*.md`).
+`--offline` does **not**
 prevent model requests. No shell or file-writing tool is initially exposed.
 
 **Current limitation:** this branch's harness does not export `checkScoutFindings`.
@@ -85,6 +89,7 @@ node --test docker/model-smoke.test.mjs
 ```
 
 These tests check executable permissions, missing explicit credentials, rejection
-of an expired synthetic credential without printing/changing it, and `bash -n`.
+of an expired synthetic credential without printing/changing it, unreachable Docker
+before opening credentials (with no `sg` available), and `bash -n`.
 They do not execute any model subcommand. No model subcommand was executed while
 implementing this script; no credential was supplied.

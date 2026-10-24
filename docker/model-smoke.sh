@@ -16,6 +16,14 @@ if [[ -z "${GS_AUTH_JSON:-}" ]]; then
   printf '%s\n' 'FAIL: set GS_AUTH_JSON explicitly to a credential file path' >&2
   exit 1
 fi
+# This shell may predate `usermod -aG docker`; match devcontainer.sh's group retry.
+if ! docker info >/dev/null 2>&1 && command -v sg >/dev/null && [[ -z "${DEVC_SG:-}" ]]; then
+  DEVC_SG=1 exec sg docker -c "$(printf '%q ' "$0" "$@")"
+fi
+if ! docker info >/dev/null 2>&1; then
+  printf '%s\n' 'FAIL: Docker is not reachable (is the current user in the docker group?)' >&2
+  exit 1
+fi
 printf '%s\n' 'WARNING: an OAuth token near expiry could be refreshed; a provider could rotate it, even with a read-only original.' >&2
 # Only this preflight reads the explicitly supplied file on the host. Never emit parse errors,
 # paths, provider names or values. OAuth expires is milliseconds since the Unix epoch.
@@ -47,7 +55,7 @@ if [[ "$auth_path" == *','* ]]; then
   exit 1
 fi
 # Do not forward Docker diagnostics: a malformed mount can include the supplied path.
-if ! docker run --rm -i --pull=never --network gs-net \
+if output="$(docker run --rm -i --pull=never --network gs-net \
   -e DEVC_UID="$(id -u)" -e DEVC_GID="$(id -g)" \
   --mount "type=bind,src=$here,dst=/src,readonly" \
   --mount "type=bind,src=$auth_path,dst=/auth/auth.json,readonly" \
@@ -130,7 +138,16 @@ try {
   };
   collect(JSON.parse(readFileSync(`${agentDir}/auth.json`, 'utf8')));
   secrets = secrets.sort((a, b) => b.length - a.length);
-  const args = ['--offline', '--no-session', '--mode', 'json', '--no-extensions', '-e', './packages/harness', '--no-context-files', '--no-mcp', '--model', model, '--tools', mode === 'scout' || mode === 'verifier' ? 'read,grep,find,ls,capability_search,capability_describe' : 'capability_search,capability_describe'];
+  // Pi's allowlist removes unnamed tools from the registry, even lazily enabled tools.
+  const tools = {
+    lazy: 'capability_search,capability_describe,ledger_drift',
+    refusal: 'capability_search,capability_describe,ledger_retract_source',
+    // The skill run must be ABLE to call discovery_search for "it did not call it" to mean anything.
+    skill: 'capability_search,capability_describe,discovery_search,discovery_credentials,library_import_run',
+    scout: 'read,grep,find,ls,capability_search,capability_describe',
+    verifier: 'read,grep,find,ls,capability_search,capability_describe',
+  };
+  const args = ['--offline', '--no-session', '--mode', 'json', '--no-extensions', '-e', './packages/harness', '--no-context-files', '--no-mcp', '--model', model, '--tools', tools[mode]];
   if (mode === 'scout' || mode === 'verifier') args.push('--append-system-prompt', body(mode));
   // Bound both the run and buffered event size. No shell tool is exposed to the model.
   const child = spawn('pi', args, { cwd: '/work', env: { ...process.env, PI_CODING_AGENT_DIR: agentDir }, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -205,7 +222,14 @@ try {
   if (agentDir) rmSync(agentDir, { recursive: true, force: true });
 }
 RUN
-then
-  printf '%s\n' "FAIL $mode: container or smoke check failed (raw diagnostics suppressed)" >&2
+)"; then
+  printf '%s\n' "$output"
+else
+  docker_status=$?
+  if [[ "$output" =~ (^|$'\n')(PASS|FAIL)' ' ]]; then
+    printf '%s\n' "$output"
+  else
+    printf '%s\n' "FAIL $mode: container failed (docker exit code: $docker_status; raw diagnostics suppressed)" >&2
+  fi
   exit 1
 fi
