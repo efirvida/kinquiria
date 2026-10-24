@@ -116,3 +116,57 @@ export const LEDGER_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
 ];
+
+const libraryRead = {
+  kind: "primitive",
+  consumes: [],
+  produces: [],
+  emitsDerivation: "none",
+  determinism: "deterministic",
+  network: "none",
+  cost: { model: "none", wallSeconds: 1 },
+} as const;
+
+/** Manifests of the read-only tools registered by `extensions/library.js`. */
+export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "library_reference_tree",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.expand",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Walk the stored references (or citations) of a source outward, bounded by depth and node count, and name what could still be expanded.",
+      consumes: ["source"],
+      limitations:
+        "Follows resolved citation edges already in the library; unresolved mentions are not in it, so a tree is not a complete bibliography. It does not search providers.",
+    },
+  },
+  {
+    tool: "library_keyword_groups",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.keywords",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Group the library's keyword labels that differ only in case, hyphenation, spacing or plural.",
+      limitations:
+        "Normal forms only: an acronym such as FEM is not joined to its expansion without an approved concept binding. English-oriented plural rule; a derived view that stores nothing.",
+    },
+  },
+  {
+    tool: "library_author_proposals",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.authors",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "List author records that may be the same person, with the evidence: a shared ORCID, or a matching name plus a shared coauthor.",
+      limitations:
+        "Proposals only; nothing is merged. The same name alone proposes nothing and conflicting ORCIDs rule a merge out. Name keys suit Western naming and can be wrong elsewhere.",
+    },
+  },
+];

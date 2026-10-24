@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@gentle-science/core": "workspace:*",
-    "@gentle-science/ledger": "workspace:*"
+    "@gentle-science/ledger": "workspace:*",
+    "@gentle-science/library": "workspace:*"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
@@ -27,7 +28,7 @@
     "@earendil-works/pi-tui": { "optional": true }
   },
   "pi": {
-    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/capabilities.js"],
+    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/capabilities.js"],
     "prompts": ["./prompts"],
     "skills": ["./skills"],
     "subagents": {

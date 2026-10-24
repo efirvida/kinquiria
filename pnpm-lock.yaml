@@ -49,6 +49,9 @@ importers:
       '@gentle-science/ledger':
         specifier: workspace:*
         version: link:../ledger
+      '@gentle-science/library':
+        specifier: workspace:*
+        version: link:../library
 
   packages/ledger:
     dependencies:
