@@ -32,6 +32,7 @@ export default function evidence(pi) {
     label: "Extract PDF claims to drafts",
     description: "Extract claims from explicitly authorized local PDF pages using the current Pi model and host credentials. Saves draft claims with mechanical page/quote checks, never promotes or assesses semantic support. Only selected text is sent to the provider. Requires an admitted current source revision and explicit workspace, ledgerRoot, PDF, pages and requestId.",
     executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     parameters: schema({ ledgerRoot: string, expectedAssetId: string, restage: { type: "boolean" } }, ["ledgerRoot"]),
     async execute(_id, params, signal, _onUpdate, ctx) {
       if (!ctx.model || typeof ctx.modelRegistry?.streamSimple !== "function") throw new Error("a configured Pi model and host modelRegistry.streamSimple are required");
@@ -77,6 +78,7 @@ export default function evidence(pi) {
     label: "Check local PDF locator",
     description: "Mechanically compare a supplied locator against a bounded local PDF snapshot. No model call, ledger writes, promotion or semantic verdict. Source revision is caller context only, not a current-source certification. Unsupported regions remain inconclusive; quote found nowhere is inconclusive. Supply workspace, PDF, pages, source and requestId explicitly.",
     executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     parameters: schema({ locator: { type: "object", properties: { assetId: string, selectors: { type: "array", items: { type: "object" } } }, required: ["assetId", "selectors"], additionalProperties: false } }, ["locator"]),
     async execute(_id, params, signal, _onUpdate, ctx) {
       return bounded(params, signal, ctx, async (combined) => {

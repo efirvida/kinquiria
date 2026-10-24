@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import type { CapabilityManifest } from "@gentle-science/core";
+import { type CapabilityEntry, capabilityExtension, type PiLike } from "./index.js";
+
+interface FakeTool {
+  name: string;
+  description: string;
+  parameters: unknown;
+  defaultActive?: boolean;
+  execute?: (
+    id: string,
+    params: Record<string, unknown>,
+  ) => Promise<{ details: Record<string, unknown> }>;
+}
+
+function fakePi(): PiLike & { tools: Map<string, FakeTool> } {
+  const tools = new Map<string, FakeTool>();
+  let active = new Set<string>();
+  return {
+    tools,
+    registerTool(tool) {
+      const t = tool as unknown as FakeTool;
+      tools.set(t.name, t);
+      if (t.defaultActive !== false) active.add(t.name);
+    },
+    getAllTools: () =>
+      [...tools.values()].map(({ name, description, parameters }) => ({
+        name,
+        description,
+        parameters,
+      })),
+    getActiveTools: () => [...active],
+    setActiveTools(names) {
+      active = new Set(names.filter((name) => tools.has(name)));
+    },
+  };
+}
+
+function entry(capability: string): CapabilityEntry {
+  const manifest: CapabilityManifest = {
+    capability,
+    namespace: capability.split(".")[0] as string,
+    version: "1.0.0",
+    description: `does ${capability}`,
+    kind: "primitive",
+    produces: ["claim"],
+    consumes: ["source"],
+    emitsDerivation: "optional",
+    determinism: "deterministic",
+    network: "none",
+  };
+  return { manifest, tool: capability.replace(".", "_") };
+}
+
+/** Register the capability tools the way an extension would: present, but inactive. */
+function install(pi: ReturnType<typeof fakePi>, entries: readonly CapabilityEntry[]): void {
+  for (const e of entries) {
+    pi.registerTool({
+      name: e.tool,
+      label: e.tool,
+      description: `Tool for ${e.manifest.capability}. ${"Long usage text. ".repeat(20)}`,
+      parameters: {
+        type: "object",
+        properties: { input: { type: "string" } },
+        required: ["input"],
+      },
+      defaultActive: false,
+    } as never);
+  }
+  capabilityExtension(entries)(pi);
+}
+
+const declared = (pi: ReturnType<typeof fakePi>) =>
+  pi
+    .getAllTools()
+    .filter((t) => pi.getActiveTools().includes(t.name))
+    .reduce((sum, t) => sum + JSON.stringify(t).length, 0);
+const run = (pi: ReturnType<typeof fakePi>, tool: string, params: Record<string, unknown>) =>
+  (pi.tools.get(tool) as FakeTool).execute?.("call", params) as Promise<{
+    details: Record<string, unknown>;
+  }>;
+
+describe("capabilityExtension", () => {
+  it("activates only the two discovery tools; capability tools stay registered but inactive", () => {
+    const pi = fakePi();
+    install(pi, [entry("lit.search"), entry("math.sympy")]);
+    assert.deepEqual([...pi.getActiveTools()].sort(), ["capability_describe", "capability_search"]);
+    assert.ok(pi.tools.has("lit_search"));
+  });
+
+  it("names the namespaces in the discovery tool, not the capabilities", () => {
+    const pi = fakePi();
+    install(pi, [entry("lit.search"), entry("math.sympy")]);
+    const description = (pi.tools.get("capability_search") as FakeTool).description;
+    assert.match(description, /lit/);
+    assert.match(description, /math/);
+    assert.doesNotMatch(description, /lit\.search|math\.sympy/);
+  });
+
+  it("capability_search with no arguments lists namespaces; with a namespace lists summaries", async () => {
+    const pi = fakePi();
+    install(pi, [entry("lit.search"), entry("lit.resolve"), entry("math.sympy")]);
+    assert.deepEqual((await run(pi, "capability_search", {})).details.namespaces, ["lit", "math"]);
+    const found = (await run(pi, "capability_search", { namespace: "lit" })).details
+      .capabilities as { capability: string }[];
+    assert.deepEqual(
+      found.map((c) => c.capability),
+      ["lit.resolve", "lit.search"],
+    );
+  });
+
+  it("capability_describe returns manifest and parameter schema, and exposes that one tool", async () => {
+    const pi = fakePi();
+    install(pi, [entry("lit.search"), entry("math.sympy")]);
+    const { details } = await run(pi, "capability_describe", { capability: "lit.search" });
+    assert.equal((details.manifest as CapabilityManifest).capability, "lit.search");
+    assert.deepEqual((details.parameters as { required: string[] }).required, ["input"]);
+    assert.equal(details.tool, "lit_search");
+    assert.deepEqual([...pi.getActiveTools()].sort(), [
+      "capability_describe",
+      "capability_search",
+      "lit_search",
+    ]);
+    await run(pi, "capability_describe", { capability: "lit.search" });
+    assert.equal(pi.getActiveTools().filter((n) => n === "lit_search").length, 1);
+  });
+
+  it("capability_describe rejects an unknown capability and exposes nothing", async () => {
+    const pi = fakePi();
+    install(pi, [entry("lit.search")]);
+    await assert.rejects(
+      run(pi, "capability_describe", { capability: "lit.nope" }),
+      /unknown capability: lit\.nope/,
+    );
+    assert.equal(pi.getActiveTools().includes("lit_search"), false);
+  });
+
+  it("declared payload is constant in the number of capabilities, and grows by one tool per describe", async () => {
+    const sizes: number[] = [];
+    for (const n of [4, 20, 200]) {
+      const pi = fakePi();
+      const names = ["lit", "math", "data", "doc"];
+      // Same four namespaces at every N: only the capability count changes.
+      install(
+        pi,
+        Array.from({ length: n }, (_, i) => entry(`${names[i % 4]}.cap_${i}`)),
+      );
+      sizes.push(declared(pi));
+    }
+    assert.equal(sizes[0], sizes[1]);
+    assert.equal(sizes[1], sizes[2]);
+    const pi = fakePi();
+    install(
+      pi,
+      Array.from({ length: 200 }, (_, i) => entry(`lit.cap_${i}`)),
+    );
+    const before = declared(pi);
+    await run(pi, "capability_describe", { capability: "lit.cap_7" });
+    const one = JSON.stringify(pi.getAllTools().find((t) => t.name === "lit_cap_7")).length;
+    assert.equal(declared(pi), before + one);
+  });
+});

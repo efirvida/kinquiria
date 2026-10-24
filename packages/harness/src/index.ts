@@ -7,3 +7,10 @@ export { checkPdfLocator, PDF_LIMITS, readPdf } from "./pdf.js";
 
 /** Reserved postures and orchestrator integration are not implemented by this service. */
 export const HARNESS_STATUS = "integration-point-reserved" as const;
+
+export type { PiLike, ToolSpec } from "./exposure.js";
+export { capabilityExtension } from "./exposure.js";
+export type { CapabilityEntry } from "./manifests.js";
+export { EVIDENCE_CAPABILITIES } from "./manifests.js";
+export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
+export { CapabilityRegistry } from "./registry.js";
