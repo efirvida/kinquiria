@@ -66,3 +66,7 @@ can open, and it should say what observation would prove the claim false.
 ## Code of conduct
 
 This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
+
+## Keeping the README true
+
+The README is the first thing a visitor reads, so it states what the project does today and has been verified to do, and nothing planned. When you finish and verify a feature, update the README's "What it does" and "Status and limits" in the same change; anything not yet verified belongs in the limits, anything planned belongs in `docs/` or an issue. Do not describe a capability as working because its tests pass against recorded data alone if it has never met the real service: say which it is.

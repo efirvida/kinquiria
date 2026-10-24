@@ -23,6 +23,7 @@
 - [ ] No heavy dependency (model, network client, LLM SDK) was added to the import path of `core` or `ledger`
 - [ ] If this changes a decision in `ARCHITECTURE.md`, the section is cited and an ADR is included
 - [ ] Documentation affected by this change is updated here, not later
+- [ ] If this closes a feature that was run and verified, the README says what it now does (and nothing it does not yet do)
 
 ## Architecture sections touched
 
