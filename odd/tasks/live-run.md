@@ -14,3 +14,12 @@ Search (5 providers, `limit: 5`, 7 requests) -> import (24 records) -> enrich re
 
 ## Not observed
 Any keyed provider (IEEE, Scopus, Web of Science, SpringerNature and Elsevier open access); Unpaywall (needs a contact email, not sent); Europe PMC and the DOI-page route (arXiv answered first); a model driving these tools against the live data; a person answering a Pi dialog; a subagent runtime. Provider response shapes for the keyed services remain from their documentation. Crossref and ORCID rate limits were not stressed.
+
+## Addendum: the owner's Elsevier key and a contact email (same day)
+The owner supplied an Elsevier API key (used only as an environment variable of one process; not written to any file, log or memory) and a contact email (sent only to Unpaywall and Crossref).
+- **Unpaywall** (with the email): an open-access paper that is not on arXiv (PLOS Medicine) was stored as a PDF from the publisher, extracted into 6 page blocks, retrievable, and Crossref gave 36 references.
+- **Scopus search** (key in `X-ELS-APIKey`): `limit: 5` returned 5 records, parsed with 0 problems; the key appears in no result.
+- **ScienceDirect Article Retrieval, subscription article** (`10.1016/j.jcp.2005.03.026`): metadata only, no text; the open-access guard recorded `no_location` and stored nothing.
+- **ScienceDirect, open-access article** (SoftwareX): text stored as `text/plain`. Limitation seen: the text arrives as one run with no blank lines, so `plain-text@1` makes a single block and the section structure is lost; retrieval still returns snippets.
+- **Europe PMC** was queried for the first time against the real service and returned no open-access full text for either DOI (plausible for these two).
+- Still not observed: IEEE, Web of Science, SpringerNature open access, Elsevier institutional entitlements, the DOI-page route.
