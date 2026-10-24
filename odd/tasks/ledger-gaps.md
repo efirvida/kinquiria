@@ -15,7 +15,7 @@ Branch: one branch and PR per issue, from `main`. Authorization: owner handoff `
 - **T1** | S1,S2 | parent, test-first | done — see L1
 - **T2** | S3 | parent, test-first | done — see L2
 - **T3** | S4 | parent, test-first | done — see L3
-- **T4** | S5 | parent, test-first | partial — idempotence and permutation done (L3); retraction pending
+- **T4** | S5 | parent, test-first | done — idempotence and permutation (L3), retraction (L4)
 
 ## Log
 
@@ -38,3 +38,12 @@ Branch: one branch and PR per issue, from `main`. Authorization: owner handoff `
   - **Tests.** `rebuilds a deleted ledger/index byte-identically`, `rebuilds byte-identically for several seeds…`, `reindexing twice yields the same index…`, `yields the same entities and events for 60 seeded permutations…`, `never silently picks a different entity map…` (mulberry32, no `fast-check`).
   - **Limits.** A recreate after a delete carries no hash link, so only log position orders it; the permutation property therefore holds for histories without recreate, and for recreate histories the test only requires a match or a reported conflict. Retraction (rest of #26) is not done.
   - **Slice boundary.** One PR of about 420 lines, slightly over the 400 budget. The reconciliation fix exists only because the property test found the bug, so test and fix are one work unit and do not split cohesively.
+- **L4 — retraction, last criterion of #26.**
+  - **API.** `FileLedger.retractSource(id, { reason, agent })` appends `retraction:source:<id>` (type `retraction`, `used` the source, `generated` empty, reason in `note`) through `append`; repeating it records nothing, an empty reason is refused with nothing written. `FileLedger.stale()` returns `{ retractedSources, claims, artifacts, questions }`, each item `{ id, because }` with `because` the retracted sources it traces to; sorted, computed to a fixed point from the index. Both are on the `Ledger` interface. No entity file is edited; a reindex from scratch gives the same answer.
+  - **Rules.** Edges: a link's target (source, artifact or claim) → its claim; a used entity → each artifact an event generated; a claim → its questions. Retraction events seed the sources and add no edges.
+  - **RED.** `packages/ledger/src/retraction.test.ts`: 20 tests, all failed with `TypeError: ledger.retractSource is not a function` (15) or `ledger.stale is not a function` (4, the ones that never retract), plus `tsc` `TS2339` on both names.
+  - **GREEN.** Ledger 161/161 (141 + 20); biome lint at baseline (4 warnings, 2 infos); typecheck clean. Full `pnpm test` stopped at the load-sensitive harness test (`rejects a FIFO without blocking the public readPdf deadline`, ETIMEDOUT); the other packages passed run alone (cli 16, compute 13, core 45, library 209, writing 36) and harness alone passed 49/49.
+  - **Tests.** `reports nothing before any retraction`, `marks every dependent stale, transitively…` (S → C1 → A1 → A2 → C2 → Q), `records one retraction event, and none again…`, `refuses an empty reason…`, `leaves unrelated claims out and every entity file untouched`, `keeps impact() direct-only`, `gives the same answer after a reindex from scratch`, `collects every retracted source…`, and 12 seeded graphs against a naive reference closure (mulberry32, no `fast-check`).
+  - **Decision on `impact()`.** Unchanged and direct-only. Its callers and tests (`queries.test.ts`, `acceptance-identity-ops.test.ts`, `catalog.ts`) read it as "what depends directly on this source"; making it transitive would change library behaviour. `stale()` is the transitive query.
+  - **Limits.** The handoff and `research` CLI do not show staleness yet. Only sources can be retracted, and a retraction is not undone; the first reason wins. Check results are not marked by it; they stay revision-bound as before.
+  - **Slice boundary.** One PR of about 431 lines (143 in tracked files, 288 in the new test file), slightly over the 400 budget; the operation, the query and their tests are one work unit.

@@ -74,6 +74,8 @@ import type {
   ImpactResult,
   LineageNode,
   RecoveryReport,
+  StaleItem,
+  StaleResult,
 } from "./index.js";
 import {
   CANONICALIZATION_VERSION,
@@ -1723,6 +1725,108 @@ export class FileLedger {
       affectedClaims: [...affectedClaims].sort(),
       affectedArtifacts: [...affectedArtifacts].sort(),
       affectedQuestions: [...affectedQuestions].sort(),
+    };
+  }
+
+  /**
+   * Withdraw a source: append one `retraction` event, `retraction:source:<id>`,
+   * with the reason in its note. No entity file changes. Retracting again records
+   * nothing new, whatever the reason. Staleness is read with `stale()`.
+   */
+  async retractSource(
+    sourceId: string,
+    input: { readonly reason: string; readonly agent: string },
+  ): Promise<AdmissionResult> {
+    if (input.reason.trim() === "") {
+      return { accepted: false, problems: ["reason: a retraction needs a non-empty reason"] };
+    }
+    const id = `retraction:source:${sourceId}`;
+    if (this.eventVariants(id).length > 0) return { accepted: true, problems: [] };
+    const result = await this.append({
+      schemaVersion: 1,
+      id,
+      ts: new Date().toISOString(),
+      type: "retraction",
+      activity: {
+        kind: "verification",
+        instrument: "ledger.retractSource@1",
+        capabilityVersion: "1",
+      },
+      used: [{ kind: "source", id: sourceId }],
+      generated: [],
+      agent: { id: input.agent },
+      outcome: "success",
+      note: input.reason,
+    });
+    return { accepted: result.accepted, problems: result.problems };
+  }
+
+  /**
+   * Everything that needs reassessment because a retracted source sits upstream,
+   * to a fixed point: claims linked to a retracted source or an affected artifact
+   * or claim, artifacts generated from them, questions of affected claims. Each
+   * item lists the retracted sources it traces to. Not a falsity verdict.
+   */
+  async stale(): Promise<StaleResult> {
+    await this.ensureIndexed();
+    const edges: [string, string][] = [];
+    for (const entity of this.indexedEntities()) {
+      const content = this.entityContent(entity.path) as
+        | {
+            claimId?: string;
+            questionIds?: string[];
+            target?: { kind?: string; id?: string };
+          }
+        | undefined;
+      if (entity.kind === "evidence-link" && content?.claimId && content.target) {
+        edges.push([`${content.target.kind}:${content.target.id}`, `claim:${content.claimId}`]);
+      } else if (entity.kind === "claim") {
+        for (const questionId of content?.questionIds ?? []) {
+          edges.push([`claim:${entity.id}`, `question:${questionId}`]);
+        }
+      }
+    }
+    const reasons = new Map<string, Set<string>>();
+    for (const event of this.indexedEvents()) {
+      if (event.type === "retraction") {
+        for (const ref of event.used) {
+          if (ref.kind === "source") reasons.set(`source:${ref.id}`, new Set([ref.id]));
+        }
+        continue;
+      }
+      for (const used of event.used) {
+        for (const made of event.generated) {
+          if (made.kind === "artifact")
+            edges.push([`${used.kind}:${used.id}`, `artifact:${made.id}`]);
+        }
+      }
+    }
+    const retractedSources = [...reasons.values()].map((set) => [...set][0] as string).sort();
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const [from, to] of edges) {
+        const upstream = reasons.get(from);
+        if (upstream === undefined) continue;
+        const downstream = reasons.get(to) ?? new Set<string>();
+        for (const why of upstream) {
+          if (!downstream.has(why)) {
+            downstream.add(why);
+            changed = true;
+          }
+        }
+        reasons.set(to, downstream);
+      }
+    }
+    const items = (kind: string): readonly StaleItem[] =>
+      [...reasons.entries()]
+        .filter(([key]) => key.startsWith(`${kind}:`))
+        .map(([key, why]) => ({ id: key.slice(kind.length + 1), because: [...why].sort() }))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return {
+      retractedSources,
+      claims: items("claim"),
+      artifacts: items("artifact"),
+      questions: items("question"),
     };
   }
 
