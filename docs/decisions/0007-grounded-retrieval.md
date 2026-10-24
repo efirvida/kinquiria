@@ -69,6 +69,16 @@ Retrieval is necessary but not sufficient for faithfulness. A retriever can retu
 
 The lexical retriever (FTS5) is Node-native. If the embedding trigger below fires, there is no Node.js RAG to adopt: an embedding or graph accelerator may need a Python component until a Node implementation exists. That component stays behind the same `retrieve` contract and remains a rebuildable index, never the store of record. Discovery connectors (ADR-0008) are unaffected and stay in TypeScript.
 
+## One derived index, not several (2026-10-24)
+
+The records stay the only source of truth: JSON files that can be read, diffed and recovered without any program (ADR-0002). Everything that accelerates reading them (lexical search, bibliometric queries, and later vectors for retrieval) lives in **one** derived index with a stable interface (`retrieve`, the library queries), never in several stores that could disagree. The engine behind that interface is not decided here, and it is not needed yet: loading the whole library of 269 sources, 859 authors and 2,293 files takes 41 ms (measured 2026-10-24). Revisit when a library of thousands makes loading slow.
+
+Candidates when it is needed, each with what was checked or not:
+- **SQLite** (`node:sqlite`, already used for FTS5): one file, no server. Corruption risks that apply to this project are real and documented by SQLite itself: copying the file while it is open, especially in WAL mode, gives an inconsistent copy, and network or synchronized folders break its locking. Because the index is derived, a damaged one is deleted and rebuilt from the records; that makes corruption cheap, not impossible. Vectors would need a native extension (`sqlite-vec`); not evaluated here.
+- **A server database** (for example Postgres with pgvector): robust with several writers, but gives up "portable and no server" and is not evaluated here.
+- **An embedded vector or columnar store**: not evaluated.
+A choice needs a measurement on a real library and a rebuild-from-records test, as the trigger below says.
+
 ## Reconsideration triggers
 
 Add embeddings or a graph index when a recorded case shows lexical retrieval missing evidence that is present in the corpus, or when the corpus exceeds what FTS5 serves acceptably (the §11.5 ranges are unmeasured estimates).

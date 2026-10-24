@@ -31,6 +31,16 @@ Load-bearing constraints: identity is resolved before admission (ADR-0005); resu
    - **Reaching a candidate is not relevance.** Acceptance is a separate recorded decision with its author; only accepted candidates seed the next round. Expansion creates no `EvidenceLink` and no claim support (ADR-0008 §7).
 9. **The network is injectable.** All provider access goes through a client interface so tests use recorded responses and no test needs the network.
 
+## Provider descriptors (2026-10-24, after reading findpapers)
+
+Beyond identity, providers state facts about a work: open access and a PDF address, a retraction flag, a citation count, fields of study, subjects, language, funders, ISSN, source type, page count, and the DOIs it cites and that cite it. The shape of the owner's `findpapers` publication record is the model for which facts to keep, and its merge rules (lists are unioned, the larger number wins, the longer string wins) are the model for combining providers. What this project adds:
+- Every value is an **assertion of one provider at one time** (`DescriptorRecord`: provider, import, date), appended and never rewritten, so a later answer does not erase an earlier one.
+- The merged view is computed on read and **lists the disagreements** (language, ISSN, source type, open access, retraction) instead of silently picking one.
+- A retraction flag is a provider's claim. It never writes a retraction event in the ledger; that stays a person's decision with a reason.
+- A citation count is stored with its date, because it changes.
+- Affiliation stays on the authorship (ADR-0011), not in this record.
+Not copied from findpapers: acceptance of a file by content type alone, browser impersonation, publisher URL guessing and Sci-Hub (see `odd/tasks/fulltext-acquisition.md` and `acquire-publisher-oa.md`).
+
 ## Options considered
 
 ### Option A — Keep import and discovery as separate pipelines
