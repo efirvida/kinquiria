@@ -33,6 +33,8 @@ import type {
 
 export type { ClaimDraft, PromotionContext } from "./drafts.js";
 export { DraftClaims } from "./drafts.js";
+export type { DiffOptions } from "./drift-diff.js";
+export { describeDrift, lineDiff } from "./drift-diff.js";
 export type { AdmissionResult, Watermark } from "./engine.js";
 export { FileLedger, sha256Hex } from "./engine.js";
 export type {
@@ -124,6 +126,8 @@ export interface DriftReport {
   readonly path: string;
   readonly entityId?: string;
   readonly detail?: string;
+  /** For `content-hash-mismatch`: `sha256:<hex>` of the last admitted bytes, kept under `ledger/revisions/`. */
+  readonly admittedByteHash?: string;
 }
 
 /** Result of an explicit recovery attempt for one transaction. */

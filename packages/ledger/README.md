@@ -112,7 +112,10 @@ a local filesystem; exclusive create on network filesystems is not tested.
 - `check()` — drift detection, read-only: content-hash mismatches (manual
   edits, both versions preserved), missing files, entity files without
   events, unparseable/truncated event lines, event ids with conflicting
-  payloads, committed transactions whose event line disappeared.
+  payloads, committed transactions whose event line disappeared. A
+  `content-hash-mismatch` carries `admittedByteHash`; `describeDrift(root, report)` /
+  `lineDiff(admitted, live)` turn it into a capped line diff against the bytes kept under
+  `ledger/revisions/` (or say they are not available).
 - `repairTruncatedTail()` — quarantine damaged event-log tail bytes, repair to
   the last valid segment (refuses mid-journal corruption).
 - `restoreFromSnapshot(txId, path)` — restore exact prior bytes.

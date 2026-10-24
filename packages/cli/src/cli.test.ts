@@ -123,6 +123,36 @@ describe("research check", () => {
     assert.match(r.out, /content-hash-mismatch.*claims\/C-0001\.json/);
   });
 
+  it("prints a line diff between the admitted revision and the drifted file", async () => {
+    const before = readFileSync(join(root, "claims/C-0001.json"), "utf8");
+    const edited = before.replace('"text": "a claim"', '"text": "an edited claim"');
+    assert.notEqual(edited, before);
+    writeFileSync(join(root, "claims/C-0001.json"), edited);
+    const r = await run("check", root);
+    assert.equal(r.code, 1);
+    assert.match(r.out, /^- {3}"text": "a claim",$/m);
+    assert.match(r.out, /^\+ {3}"text": "an edited claim",$/m);
+  });
+
+  it("says the admitted bytes are missing instead of printing a diff, and stays read-only", async () => {
+    drift();
+    rmSync(join(root, "ledger/revisions"), { recursive: true, force: true });
+    const before = tree(root);
+    const r = await run("check", root);
+    assert.equal(r.code, 1);
+    assert.match(r.out, /admitted revision bytes not available/);
+    assert.doesNotMatch(r.out, /^[-+] /m);
+    assert.deepEqual(tree(root), before);
+  });
+
+  it("includes the diff in the JSON result", async () => {
+    const before = readFileSync(join(root, "claims/C-0001.json"), "utf8");
+    writeFileSync(join(root, "claims/C-0001.json"), before.replace("a claim", "other"));
+    const r = await run("check", root, "--json");
+    const result = JSON.parse(r.out) as { drift: { diff?: string[] }[] };
+    assert.ok(result.drift[0]?.diff?.includes('-   "text": "a claim",'));
+  });
+
   it("prints the check result as JSON on request", async () => {
     drift();
     const r = await run("check", root, "--json");
