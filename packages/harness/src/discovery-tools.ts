@@ -1,0 +1,237 @@
+/**
+ * Pi-facing discovery: set provider credentials, run a bounded multi-provider search.
+ *
+ * A credential value is typed by a person into a dialog and goes straight to the credentials
+ * file; it is never a tool argument, a tool result, a log line or part of the model's context.
+ * A search needs an explicit request budget, records which providers answered, and returns
+ * summaries, not raw payloads, unless asked to keep the run in the workspace.
+ */
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import {
+  arxiv,
+  budgeted,
+  type Connector,
+  CREDENTIAL_NAMES,
+  type CredentialStatus,
+  crossref,
+  envCredentials,
+  fetchHttp,
+  fileCredentials,
+  formatQuery,
+  type HttpClient,
+  ieee,
+  openalex,
+  type ProviderCoverage,
+  parseQuery,
+  pubmed,
+  resolveCredentials,
+  runDiscovery,
+  scopus,
+  semanticScholar,
+  validateCredentialName,
+  validateCredentialValue,
+  wos,
+} from "@gentle-science/discovery";
+import { ingestProviderAtom, ingestProviderJson, type ProviderName } from "@gentle-science/library";
+import { workspacePath } from "./pdf.js";
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+export interface DialogUi {
+  readonly hasUI: boolean;
+  input(title: string, placeholder?: string): Promise<string | undefined>;
+}
+
+export interface CredentialContext {
+  readonly credentialsPath: string;
+  readonly env: Env;
+  readonly ui: DialogUi;
+}
+
+export const CREDENTIAL_ACTIONS = ["status", "set", "clear"] as const;
+
+function statusOf(context: Pick<CredentialContext, "credentialsPath" | "env">): CredentialStatus[] {
+  return resolveCredentials(
+    [
+      { label: "environment", store: envCredentials(context.env) },
+      { label: "file", store: fileCredentials(context.credentialsPath) },
+    ],
+    CREDENTIAL_NAMES,
+  ).status;
+}
+
+/** Report, set or clear provider credentials. Values are never returned. */
+export async function credentialAction(
+  request: { readonly action: (typeof CREDENTIAL_ACTIONS)[number]; readonly name?: string },
+  context: CredentialContext,
+): Promise<{ action: string; name?: string; status: CredentialStatus[]; note?: string }> {
+  if (request.action === "status") return { action: "status", status: statusOf(context) };
+  const name = validateCredentialName(request.name ?? "");
+  const store = fileCredentials(context.credentialsPath);
+  if (request.action === "clear") {
+    store.clear(name);
+    return { action: "clear", name, status: statusOf(context) };
+  }
+  if (!context.ui.hasUI) {
+    throw new Error(
+      `setting a credential needs an interactive session so a person can type it; otherwise set the environment variable ${name}`,
+    );
+  }
+  const answer = await context.ui.input(
+    `${name}: type the value (it is not sent to the model; the terminal may show it)`,
+    "paste the key",
+  );
+  if (answer === undefined || answer === "")
+    throw new Error("credential entry cancelled; nothing was stored");
+  store.set(name, validateCredentialValue(answer.trim()));
+  const overridden = envCredentials(context.env).get(name) !== undefined;
+  return {
+    action: "set",
+    name,
+    status: statusOf(context),
+    ...(overridden
+      ? {
+          note: `the environment variable ${name} is also set and takes precedence over the stored value`,
+        }
+      : {}),
+  };
+}
+
+const FACTORIES: Readonly<Record<string, (mailto: string | undefined) => Connector>> = {
+  openalex: (mailto) => openalex(mailto ? { mailto } : {}),
+  crossref: (mailto) => crossref(mailto ? { mailto } : {}),
+  arxiv: () => arxiv(),
+  semanticscholar: () => semanticScholar(),
+  pubmed: () => pubmed(),
+  ieee: () => ieee(),
+  scopus: () => scopus(),
+  wos: () => wos(),
+};
+
+export const DISCOVERY_PROVIDERS = Object.keys(FACTORIES);
+
+export interface SearchRequest {
+  readonly query: string;
+  readonly providers?: readonly string[];
+  readonly limit?: number;
+  readonly yearFrom?: number;
+  readonly yearTo?: number;
+  /** Most HTTP requests the whole search may make, 1 to 50. */
+  readonly requestBudget: number;
+  readonly workspace?: string;
+  readonly savePath?: string;
+}
+
+export interface SearchContext {
+  readonly credentialsPath: string;
+  readonly env: Env;
+  readonly http?: HttpClient;
+  readonly now?: () => Date;
+}
+
+export interface FoundWork {
+  readonly provider: string;
+  readonly title?: string;
+  readonly authors?: readonly string[];
+  readonly year?: string;
+  readonly doi?: string;
+  readonly arxiv?: string;
+  readonly providerId?: string;
+}
+
+export const SEARCH_RESULT_LIMIT = 100;
+
+/** Run a bounded search across providers. Summaries only; nothing is admitted to a library. */
+export async function searchProviders(
+  request: SearchRequest,
+  context: SearchContext,
+): Promise<{
+  query: string;
+  startedAt: string;
+  coverage: readonly ProviderCoverage[];
+  results: readonly FoundWork[];
+  omitted: number;
+  problems: readonly string[];
+  exhaustive: false;
+  saved?: string;
+}> {
+  if (
+    !Number.isInteger(request.requestBudget) ||
+    request.requestBudget < 1 ||
+    request.requestBudget > 50
+  ) {
+    throw new Error("requestBudget must be an integer from 1 to 50");
+  }
+  const query = parseQuery(request.query);
+  const ids = request.providers ?? DISCOVERY_PROVIDERS;
+  for (const id of ids) if (FACTORIES[id] === undefined) throw new Error(`unknown provider: ${id}`);
+  if (request.savePath !== undefined && request.workspace === undefined)
+    throw new Error("workspace is required with savePath");
+  const savePath =
+    request.savePath === undefined
+      ? undefined
+      : workspacePath(request.workspace as string, request.savePath);
+
+  const mailto = context.env.GENTLE_SCIENCE_MAILTO;
+  const { values } = resolveCredentials(
+    [
+      { label: "environment", store: envCredentials(context.env) },
+      { label: "file", store: fileCredentials(context.credentialsPath) },
+    ],
+    CREDENTIAL_NAMES,
+  );
+  const run = await runDiscovery({
+    query,
+    connectors: ids.map((id) => (FACTORIES[id] as (m: string | undefined) => Connector)(mailto)),
+    http: budgeted(
+      context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+      request.requestBudget,
+    ),
+    options: {
+      limit: Math.min(request.limit ?? 25, 100),
+      ...(request.yearFrom === undefined ? {} : { yearFrom: request.yearFrom }),
+      ...(request.yearTo === undefined ? {} : { yearTo: request.yearTo }),
+    },
+    credentials: values,
+    ...(context.now ? { now: context.now } : {}),
+  });
+
+  const works: FoundWork[] = [];
+  const problems: string[] = [];
+  for (const payload of run.payloads) {
+    const ingested =
+      payload.provider === "arxiv"
+        ? ingestProviderAtom(payload.text, { provider: "arxiv" })
+        : ingestProviderJson(payload.text, { provider: payload.provider as ProviderName });
+    problems.push(...ingested.problems.map((problem) => `${payload.provider}: ${problem}`));
+    for (const entry of ingested.entries) {
+      const f = entry.fields;
+      works.push({
+        provider: payload.provider,
+        ...(f.title === undefined ? {} : { title: f.title }),
+        ...(f.authors === undefined ? {} : { authors: f.authors }),
+        ...(f.year === undefined ? {} : { year: f.year }),
+        ...(f.doi === undefined ? {} : { doi: f.doi }),
+        ...(f.arxiv === undefined ? {} : { arxiv: f.arxiv }),
+        ...(f.providerId === undefined ? {} : { providerId: f.providerId }),
+      });
+    }
+  }
+
+  if (savePath !== undefined) {
+    mkdirSync(dirname(savePath), { recursive: true });
+    writeFileSync(savePath, `${JSON.stringify({ ...run, query: formatQuery(query) }, null, 2)}\n`);
+  }
+  return {
+    query: run.query,
+    startedAt: run.startedAt,
+    coverage: run.coverage,
+    results: works.slice(0, SEARCH_RESULT_LIMIT),
+    omitted: Math.max(0, works.length - SEARCH_RESULT_LIMIT),
+    problems,
+    exhaustive: false,
+    ...(savePath === undefined ? {} : { saved: request.savePath as string }),
+  };
+}

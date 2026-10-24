@@ -8,6 +8,20 @@ export { checkPdfLocator, PDF_LIMITS, readPdf } from "./pdf.js";
 /** Reserved postures and orchestrator integration are not implemented by this service. */
 export const HARNESS_STATUS = "integration-point-reserved" as const;
 
+export type {
+  CredentialContext,
+  DialogUi,
+  FoundWork,
+  SearchContext,
+  SearchRequest,
+} from "./discovery-tools.js";
+export {
+  CREDENTIAL_ACTIONS,
+  credentialAction,
+  DISCOVERY_PROVIDERS,
+  SEARCH_RESULT_LIMIT,
+  searchProviders,
+} from "./discovery-tools.js";
 export type { PiLike, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
 export type { LedgerQuery, LedgerQueryRequest } from "./ledger-tools.js";
@@ -15,6 +29,11 @@ export { LEDGER_QUERIES, LEDGER_RESULT_LIMIT, queryLedger } from "./ledger-tools
 export type { LibraryQuery, LibraryQueryRequest } from "./library-tools.js";
 export { LIBRARY_QUERIES, LIBRARY_RESULT_LIMIT, queryLibrary } from "./library-tools.js";
 export type { CapabilityEntry } from "./manifests.js";
-export { EVIDENCE_CAPABILITIES, LEDGER_CAPABILITIES, LIBRARY_CAPABILITIES } from "./manifests.js";
+export {
+  DISCOVERY_CAPABILITIES,
+  EVIDENCE_CAPABILITIES,
+  LEDGER_CAPABILITIES,
+  LIBRARY_CAPABILITIES,
+} from "./manifests.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";

@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import capabilities from "./capabilities.js";
+import discovery from "./discovery.js";
+
+function host() {
+  const tools = new Map();
+  let active = new Set();
+  const pi = {
+    registerTool(tool) { tools.set(tool.name, tool); if (tool.defaultActive !== false) active.add(tool.name); },
+    getAllTools: () => [...tools.values()].map(({ name, description, parameters }) => ({ name, description, parameters })),
+    getActiveTools: () => [...active],
+    setActiveTools(names) { active = new Set(names.filter((n) => tools.has(n))); },
+  };
+  return { pi, tools };
+}
+
+test("discovery tools start inactive, sequential, and say what they touch", () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search"]);
+  for (const tool of tools.values()) {
+    assert.equal(tool.defaultActive, false);
+    assert.equal(tool.executionMode, "sequential");
+  }
+  assert.equal(tools.get("discovery_search").annotations.openWorldHint, true);
+  assert.equal(tools.get("discovery_credentials").annotations.destructiveHint, true);
+  assert.deepEqual(pi.getActiveTools(), []);
+});
+
+test("a search cannot be issued without a request budget, and a credential value has no parameter to travel in", () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  assert.ok(tools.get("discovery_search").parameters.required.includes("requestBudget"));
+  assert.equal(tools.get("discovery_search").parameters.properties.requestBudget.maximum, 50);
+  const credentialParams = Object.keys(tools.get("discovery_credentials").parameters.properties);
+  assert.deepEqual(credentialParams.sort(), ["action", "name"]);
+});
+
+test("a credential cannot be set from a session without a person to ask", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  await assert.rejects(
+    tools.get("discovery_credentials").execute("call", { action: "set", name: "SCOPUS_API_KEY" }, undefined, undefined, { hasUI: false }),
+    /interactive session/,
+  );
+});
+
+test("they are listed under lit and activate only when described", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  capabilities(pi);
+  await tools.get("capability_describe").execute("call", { capability: "lit.search" });
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "discovery_search"]);
+});
