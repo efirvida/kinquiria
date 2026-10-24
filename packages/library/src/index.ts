@@ -17,6 +17,7 @@ export * from "./adapters.js";
 export * from "./admission.js";
 export * from "./assets.js";
 export * from "./authors.js";
+export * from "./bibliometrics.js";
 export * from "./bibtex.js";
 export * from "./catalog.js";
 export * from "./concepts.js";
