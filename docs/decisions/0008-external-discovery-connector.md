@@ -1,7 +1,7 @@
 # ADR-0008 — External literature discovery enters only through the ingestion pipeline
 
 **Date:** 2026-10-23
-**Status:** Proposed (design intent only; findpapers not evaluated by execution)
+**Status:** Proposed (design intent only; amended 2026-10-24: own Node.js connectors instead of a findpapers subprocess; nothing implemented)
 **Supersedes:** —
 **Narrowed by:** [ADR-0010](0010-acquisition-and-enrichment.md) (discovery is one of two entries to the shared enrichment path)
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.7, §22; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md)
@@ -13,7 +13,7 @@
 ## Decision
 
 1. **Discovery is a connector, not an authority.** Results enter as pending candidates through the ADR-0005 pipeline. findpapers' own deduplication is advisory; the library resolver decides identity.
-2. **Process boundary.** findpapers runs as a local Python subprocess or script emitting JSON; no import into TypeScript packages. Version pinned; license rechecked at pin time.
+2. **Own connectors in TypeScript, no second language.** Each provider is a small client behind one interface (`search(query, options) → raw records`), with an injectable HTTP client so tests use recorded responses. Providers start with the free ones (OpenAlex, Crossref, arXiv, Semantic Scholar); keyed providers (Scopus, IEEE, WoS) are user-supplied and out of default scope. A boolean query is a small typed structure (terms, phrases, AND/OR/NOT, field, year range) that each connector translates to the provider's syntax and records as translated; a provider that cannot express part of it says so in the coverage record instead of approximating silently. findpapers is a reference for features and query semantics only; it is not run, bundled or depended on. Deduplication is the library resolver's (ADR-0005), not the connectors'.
 3. **Provenance per record.** Store provider, query string, date, tool version and retained raw payload (where licensing allows). Snowball depth and direction are recorded as part of the query.
 4. **Explicit grants.** Network access, API keys (names only, never values in records) and request budgets require a grant, like other external operations. Keys for Scopus/IEEE/WoS are user-supplied and out of scope for defaults.
 5. **Coverage is declared.** A search records which providers answered, which failed or were rate-limited, and that results are not exhaustive. Empty results are not evidence of absence.
@@ -22,16 +22,17 @@
 
 ## Options considered
 
-### Option A — Own connectors (Crossref/OpenAlex clients in TypeScript)
+### Option A — Own connectors in TypeScript (chosen, 2026-10-24)
 
-- **Pros:** native stack, full control.
-- **Cons:** reimplements query translation, pagination and dedup across providers.
-- **Rejected because:** cost not justified before a demonstrated need beyond a few providers; kept as the fallback if findpapers proves unreliable.
+- **Pros:** one language and one toolchain to maintain; the HTTP client is injectable, so everything is testable without the network; no Python runtime in the image or for users; provenance and coverage are ours.
+- **Cons:** we implement query translation and pagination per provider and keep up with API changes; narrower initial coverage than findpapers' eight databases.
+- **Originally rejected** on cost before a demonstrated need; the owner reversed that to avoid maintaining code in another language.
 
-### Option B — findpapers as subprocess connector (chosen)
+### Option B — findpapers as subprocess connector
 
 - **Pros:** broad coverage, MIT, snowballing included.
-- **Cons:** Python runtime dependency; unverified quality; upstream warns `main` is changing.
+- **Cons:** Python runtime dependency; unverified quality; upstream warns `main` is changing; a second language to pin and maintain.
+- **Rejected because:** the maintenance cost of a second language outweighs the coverage, per the owner.
 
 ### Option C — Manual import only
 
@@ -44,11 +45,11 @@
 ### Positive
 
 - Discovery without weakening identity, provenance or the no-bypass rule.
-- Replaceable: the contract is the JSON in, the pipeline out.
+- Replaceable per provider: the contract is the connector interface in, the pipeline out.
 
 ### Negative
 
-- Python dependency and pinned-version maintenance.
+- We maintain one connector per provider and its query translation.
 - Provider licensing and API terms vary; some need paid keys.
 - Dedup disagreements between findpapers and the resolver must surface as conflicts, adding review work.
 
@@ -64,7 +65,7 @@
 
 ## Reconsideration triggers
 
-Replace with Option A if findpapers breaks on a pinned version, fails the idempotency criterion, or its licensing or provider terms change.
+Revisit Option B for a provider only if maintaining its connector costs more than wrapping an existing tool, or if a provider's terms forbid direct access. Add a provider when a recorded need exists, not for coverage alone.
 
 ## Compliance
 
