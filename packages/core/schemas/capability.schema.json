@@ -23,7 +23,12 @@
       "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9_]*)+$",
       "description": "Dotted identifier, for example lit.search or evidence.extract_claims."
     },
-    "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "enum": ["bib", "cite", "code", "compute", "data", "doc", "evidence", "figure", "hpc", "journal", "lit", "manuscript", "math", "prov", "render", "table"],
+      "description": "Namespaces of the ARCHITECTURE.md §10.3 taxonomy. Adding one is an additive change."
+    },
     "version": { "type": "string", "minLength": 1 },
     "description": { "type": "string", "minLength": 1 },
     "kind": {
