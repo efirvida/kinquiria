@@ -1,4 +1,5 @@
 import type { Connector, SearchOptions } from "./connector.js";
+import { nextPageUrl } from "./paging.js";
 import { formatQuery, type QueryNode, walk } from "./query.js";
 
 const limitOf = (options: SearchOptions, fallback = 25) =>
@@ -41,6 +42,12 @@ export function openalex(options: { readonly mailto?: string } = {}): Connector 
       if (options.mailto !== undefined) url.searchParams.set("mailto", options.mailto);
       return { status: "ok", requests: [url.toString()] };
     },
+    nextPage: (body, request) =>
+      nextPageUrl(
+        jsonCount(body, (value) => value.results),
+        request,
+        { param: "page", sizeParam: "per-page", first: 1, kind: "page" },
+      ),
     count: (body) => jsonCount(body, (value) => value.results),
   };
 }
@@ -90,6 +97,12 @@ export function crossref(options: { readonly mailto?: string } = {}): Connector 
       if (options.mailto !== undefined) url.searchParams.set("mailto", options.mailto);
       return { status: "ok", requests: [url.toString()] };
     },
+    nextPage: (body, request) =>
+      nextPageUrl(
+        jsonCount(body, (value) => (value.message as Record<string, unknown> | undefined)?.items),
+        request,
+        { param: "offset", sizeParam: "rows", first: 0, kind: "offset" },
+      ),
     count: (body) =>
       jsonCount(body, (value) => (value.message as Record<string, unknown> | undefined)?.items),
   };

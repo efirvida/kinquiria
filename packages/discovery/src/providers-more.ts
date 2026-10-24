@@ -7,6 +7,7 @@
 
 import type { Connector, SearchOptions, Translation } from "./connector.js";
 import { type Dialect, render, UnsupportedQuery } from "./dialect.js";
+import { nextPageUrl } from "./paging.js";
 import type { QueryNode } from "./query.js";
 import { walk } from "./query.js";
 
@@ -75,6 +76,12 @@ export function arxiv(): Connector {
         return url.toString();
       });
     },
+    nextPage: (body, request) =>
+      nextPageUrl(
+        body.includes("<feed") ? (body.match(/<entry>/g) ?? []).length : undefined,
+        request,
+        { param: "start", sizeParam: "max_results", first: 0, kind: "offset" },
+      ),
     count: (body) => (body.includes("<feed") ? (body.match(/<entry>/g) ?? []).length : undefined),
   };
 }
@@ -110,6 +117,18 @@ export function semanticScholar(): Connector {
         }
         return url.toString();
       });
+    },
+    nextPage(body, request) {
+      let token: unknown;
+      try {
+        token = (JSON.parse(body) as Record<string, unknown>).next;
+      } catch {
+        return undefined;
+      }
+      if (typeof token !== "string" || token === "") return undefined;
+      const url = new URL(request);
+      url.searchParams.set("token", token);
+      return url.toString();
     },
     count: (body) => countJson(body, (value) => value.data),
     authorize: (url, credentials) => ({
@@ -223,6 +242,12 @@ export function ieee(): Connector {
         return url.toString();
       });
     },
+    nextPage: (body, request) =>
+      nextPageUrl(
+        countJson(body, (value) => value.articles),
+        request,
+        { param: "start_record", sizeParam: "max_records", first: 1, kind: "offset" },
+      ),
     count: (body) => countJson(body, (value) => value.articles),
     authorize(url, credentials) {
       const signed = new URL(url);
@@ -273,6 +298,15 @@ export function scopus(): Connector {
         return url.toString();
       });
     },
+    nextPage: (body, request) =>
+      nextPageUrl(
+        countJson(
+          body,
+          (value) => (value["search-results"] as Record<string, unknown> | undefined)?.entry,
+        ),
+        request,
+        { param: "start", sizeParam: "count", first: 0, kind: "offset" },
+      ),
     count: (body) =>
       countJson(
         body,
@@ -321,6 +355,12 @@ export function wos(): Connector {
         return url.toString();
       });
     },
+    nextPage: (body, request) =>
+      nextPageUrl(
+        countJson(body, (value) => value.hits),
+        request,
+        { param: "page", sizeParam: "limit", first: 1, kind: "page" },
+      ),
     count: (body) => countJson(body, (value) => value.hits),
     authorize: (url, credentials) => ({
       url,
