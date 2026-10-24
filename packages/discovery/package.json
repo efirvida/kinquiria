@@ -1,0 +1,24 @@
+{
+  "name": "@gentle-science/discovery",
+  "version": "0.0.0",
+  "description": "Literature discovery connectors: a typed boolean query, provider clients behind an injectable HTTP interface, declared coverage. Results enter only through the library's ingestion path (ADR-0008, ADR-0010).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "!dist/**/*.test.*"],
+  "scripts": {
+    "typecheck": "tsc --build",
+    "test": "tsc --build && node --test dist/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@gentle-science/library": "workspace:*"
+  }
+}
