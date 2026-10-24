@@ -145,6 +145,7 @@ export interface ImportOutcome {
   readonly request: string;
   readonly accepted: boolean;
   readonly entries: number;
+  readonly batches: number;
   readonly problems: readonly string[];
 }
 
@@ -153,7 +154,7 @@ const FORMAT_OF_PROVIDER: Readonly<Record<string, ImportFormat>> = {
   pubmed: "provider-xml",
 };
 
-/** Admit each payload of a saved discovery run through the library's one ingestion path. */
+/** Admit each payload through the library's ingestion path in consecutive batches of at most 25. */
 export async function importRun(
   request: ImportRunRequest,
   context: Pick<WriteContext, "now">,
@@ -175,27 +176,33 @@ export async function importRun(
     const text = typeof payload.text === "string" ? payload.text : "";
     const format = FORMAT_OF_PROVIDER[provider] ?? "provider-json";
     const ingested = ingest(format, text, { provider: provider as ProviderName });
-    const next = loadCatalogState(libraryRoot).state.imports.length + 1;
-    const outcome =
-      ingested.entries.length === 0
-        ? { accepted: false, problems: ingested.problems }
-        : await admitImport({
-            root: libraryRoot,
-            importId: `I-${String(next).padStart(4, "0")}`,
-            format: ingested.format,
-            adapterVersion: ingested.adapterVersion,
-            payloadHash: ingested.payloadHash,
-            entries: ingested.entries,
-            state: loadLibraryState(libraryRoot),
-            actor: { id: WRITE_ACTOR },
-            ts: now().toISOString(),
-          });
+    let accepted = ingested.entries.length > 0;
+    let batches = 0;
+    const problems = [...ingested.problems];
+    for (let offset = 0; offset < ingested.entries.length; offset += 25) {
+      const next = loadCatalogState(libraryRoot).state.imports.length + 1;
+      const outcome = await admitImport({
+        root: libraryRoot,
+        importId: `I-${String(next).padStart(4, "0")}`,
+        format: ingested.format,
+        adapterVersion: ingested.adapterVersion,
+        payloadHash: ingested.payloadHash,
+        entries: ingested.entries.slice(offset, offset + 25),
+        state: loadLibraryState(libraryRoot),
+        actor: { id: WRITE_ACTOR },
+        ts: now().toISOString(),
+      });
+      batches += 1;
+      accepted = accepted && outcome.accepted;
+      problems.push(...outcome.problems);
+    }
     imports.push({
       provider,
       request: String(payload.request ?? ""),
-      accepted: outcome.accepted,
+      accepted,
       entries: ingested.entries.length,
-      problems: [...ingested.problems, ...outcome.problems],
+      batches,
+      problems,
     });
   }
   return { imports };

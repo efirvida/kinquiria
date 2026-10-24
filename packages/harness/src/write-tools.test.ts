@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -18,7 +27,14 @@ import {
   loadCatalogState,
   loadLibraryState,
 } from "@gentle-science/library";
-import { bindKeywordConcept, importRun, promoteDraft, retractSource } from "./index.js";
+import {
+  bindKeywordConcept,
+  importRun,
+  LIBRARY_QUERIES,
+  promoteDraft,
+  queryLibrary,
+  retractSource,
+} from "./index.js";
 
 const TS = "2026-10-24T12:00:00Z";
 const claim = { id: "C-1", text: "Meshes reduce error.", questionIds: [] };
@@ -267,6 +283,90 @@ describe("importRun", () => {
     assert.equal(result.imports.length, 2);
     assert.ok(result.imports[0]?.problems.length);
     assert.equal(loadCatalogState(join(workspace, "lib")).state.sources.length, 2);
+  });
+
+  const payload = (count: number, abstract = "") => ({
+    provider: "openalex",
+    request: "recorded-openalex",
+    text: JSON.stringify({
+      results: Array.from({ length: count }, (_, i) => ({
+        id: `https://openalex.org/W${i + 1}`,
+        display_name: `Mesh refinement study ${i + 1}`,
+        doi: `https://doi.org/10.1000/mesh-${i + 1}`,
+        publication_year: 2020,
+        authorships: [{ author: { display_name: `Author ${i + 1}` } }],
+        abstract,
+      })),
+    }),
+  });
+
+  it("uses consecutive batches of at most 25, including exact and empty boundaries", async () => {
+    for (const count of [0, 1, 25, 26, 50, 51]) {
+      const libraryRoot = `lib-${count}`;
+      const saved = payload(count);
+      saveRun([saved]);
+      const result = await importRun(
+        { workspace, libraryRoot, runPath: "runs/run-1.json" },
+        { now: () => new Date(TS) },
+      );
+      assert.deepEqual(result.imports, [
+        {
+          provider: saved.provider,
+          request: saved.request,
+          accepted: count > 0,
+          entries: count,
+          batches: Math.ceil(count / 25),
+          problems: [],
+        },
+      ]);
+      const catalog = loadCatalogState(join(workspace, libraryRoot)).state;
+      assert.equal(catalog.sources.length, count);
+      assert.deepEqual(
+        catalog.imports.map((record) => record.id),
+        Array.from(
+          { length: Math.ceil(count / 25) },
+          (_, i) => `I-${String(i + 1).padStart(4, "0")}`,
+        ),
+      );
+      assert.deepEqual(
+        catalog.imports.map((record) => record.entries),
+        Array.from({ length: Math.ceil(count / 25) }, (_, batch) =>
+          Math.min(25, count - batch * 25),
+        ),
+      );
+    }
+  });
+
+  it("keeps every read-only library tool usable after importing 300 entries", async () => {
+    saveRun([payload(300, "Detailed mesh refinement evidence. ".repeat(100))]);
+    const request = { workspace, libraryRoot: "lib", runPath: "runs/run-1.json" };
+    const result = await importRun(request, { now: () => new Date(TS) });
+    assert.equal(result.imports[0]?.accepted, true);
+    assert.equal(result.imports[0]?.entries, 300);
+    const catalog = loadCatalogState(join(workspace, "lib")).state;
+    assert.equal(catalog.sources.length, 300);
+    for (const query of LIBRARY_QUERIES) {
+      const view = await queryLibrary(query, { ...request, id: catalog.sources[0]?.id ?? "" });
+      assert.deepEqual((view as { problems: string[] }).problems, [], query);
+    }
+    const journal = join(workspace, "lib/ledger/journal");
+    const largest = Math.max(
+      ...readdirSync(journal).map((name) => statSync(join(journal, name)).size),
+    );
+    assert.ok(largest < 1024 * 1024, `largest journal: ${largest} bytes`);
+    assert.deepEqual(result.imports, [
+      {
+        provider: "openalex",
+        request: "recorded-openalex",
+        accepted: true,
+        entries: 300,
+        batches: 12,
+        problems: [],
+      },
+    ]);
+    const repeated = await importRun(request, { now: () => new Date(TS) });
+    assert.equal(repeated.imports[0]?.accepted, true);
+    assert.equal(loadCatalogState(join(workspace, "lib")).state.sources.length, 300);
   });
 
   it("refuses a run file outside the workspace or that is not a run", async () => {

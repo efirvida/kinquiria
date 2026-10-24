@@ -148,7 +148,7 @@ export interface FoundWork {
 
 export const SEARCH_RESULT_LIMIT = 100;
 
-/** Run a bounded search across providers. Summaries only; nothing is admitted to a library. */
+/** Summarise at most min(limit, ceil(100 / providers asked)) rows per provider, 100 overall. */
 export async function searchProviders(
   request: SearchRequest,
   context: SearchContext,
@@ -205,7 +205,14 @@ export async function searchProviders(
 
   const works: FoundWork[] = [];
   const problems: string[] = [];
-  for (const payload of run.payloads) {
+  const perProviderLimit = Math.min(
+    request.limit ?? 25,
+    Math.ceil(SEARCH_RESULT_LIMIT / ids.length),
+  );
+  const providerCounts = new Map<string, number>();
+  let total = 0;
+  const payloads = ids.flatMap((id) => run.payloads.filter((payload) => payload.provider === id));
+  for (const payload of payloads) {
     const options = { provider: payload.provider as ProviderName };
     const ingested =
       payload.provider === "arxiv"
@@ -214,7 +221,11 @@ export async function searchProviders(
           ? ingestProviderXml(payload.text, options)
           : ingestProviderJson(payload.text, options);
     problems.push(...ingested.problems.map((problem) => `${payload.provider}: ${problem}`));
+    total += ingested.entries.length;
     for (const entry of ingested.entries) {
+      const count = providerCounts.get(payload.provider) ?? 0;
+      if (count >= perProviderLimit || works.length >= SEARCH_RESULT_LIMIT) break;
+      providerCounts.set(payload.provider, count + 1);
       const f = entry.fields;
       works.push({
         provider: payload.provider,
@@ -236,8 +247,8 @@ export async function searchProviders(
     query: run.query,
     startedAt: run.startedAt,
     coverage: run.coverage,
-    results: works.slice(0, SEARCH_RESULT_LIMIT),
-    omitted: Math.max(0, works.length - SEARCH_RESULT_LIMIT),
+    results: works,
+    omitted: total - works.length,
     problems,
     exhaustive: false,
     ...(savePath === undefined ? {} : { saved: request.savePath as string }),
