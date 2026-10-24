@@ -1,0 +1,36 @@
+{
+  "reviewer": "jd-judge-b",
+  "date": "2026-10-23",
+  "items": {
+    "R1": {
+      "relation": "mentions",
+      "limit": true,
+      "claim_faithful": true,
+      "note": "p.12: This passage only cautions that the line-averaged capture 'might be too inaccurate' where trailing vorticity matters and that the flow there is 3D, so an exact 2D/3D match is not expected. It neither states nor contradicts the 'smallest discrepancy at r=80 m' result, which appears in the preceding sentence on the same page (see R3). It limits how far the claim can be trusted. The claim wording matches the paper's statement."
+    },
+    "R2": {
+      "relation": "refutes",
+      "limit": null,
+      "claim_faithful": false,
+      "note": "p.14: The paper says SHS2 'seems to be the most reasonable approach' at the blade root. It cites large-scale separation as an issue for LineAve and RAV-AA there. The claim that LineAve is the most accurate and most reasonable method along the whole blade, root included, contradicts this. The claim overgeneralizes: LineAve is best at r=80 m (p.12) and at the tip (p.14), not at the root."
+    },
+    "R3": {
+      "relation": "supports",
+      "limit": null,
+      "claim_faithful": true,
+      "note": "p.12: 'At this location [r=80 m], the smallest differences between 2D and 3D are observed with the LineAve method', with a cd discrepancy of 5% for rcirc=0.8c and 11% for rcirc=1c. This matches the claim and its scope (DTU 10-MW, r=80 m, cd compared with 2D). The claim is faithful."
+    },
+    "R4": {
+      "relation": "supports",
+      "limit": null,
+      "claim_faithful": true,
+      "note": "p.8: 'The RAV-AA results are in all cases within the bounds of αex,2Dref.' The tolerance αex,2Dref=0.032° is derived earlier in the paper from a 5% cd requirement at r/R=75%. Table 1 on p.8 lists RAV-AA |Δα|ave of 0.016° at 0.25c and 0.017° at 1c, both below 0.032°. The claim is faithful."
+    },
+    "R5": {
+      "relation": "supports",
+      "limit": null,
+      "claim_faithful": true,
+      "note": "p.3, Section 2.1: 'The method can only be applied to steady-state conditions with uniform axial flow due to the annular averaging.' This is a direct statement and matches the claim."
+    }
+  }
+}
