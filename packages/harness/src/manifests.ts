@@ -257,6 +257,27 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
         "Open-access locations only; no paywall is passed. Needs a DOI or arXiv id. Unpaywall needs GENTLE_SCIENCE_MAILTO. A scanned PDF has no text layer and is attached with text not_extracted. Shapes of Unpaywall and Europe PMC responses were not verified against live services.",
     },
   },
+  {
+    tool: "library_enrich_references",
+    manifest: {
+      capability: "doc.references_extract",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Connect a library source to the works it cites, from the references its publisher deposited at Crossref; those not yet in the library stay pending as candidates.",
+      kind: "primitive",
+      consumes: ["source"],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "stochastic",
+      network: "required",
+      cost: { model: "none", wallSeconds: 10 },
+      fallbackWhenUnavailable:
+        "If Crossref does not answer or knows no references, the source keeps no outgoing citations; record that references were not obtained.",
+      limitations:
+        "Needs a DOI. Crossref deposits can be partial or missing: an empty list is not evidence that the work cites nothing. A reference never creates a source; pending references are candidates, and reaching one does not make it relevant. Response shape not verified against the live service.",
+    },
+  },
 ];
 
 const writeBase = {

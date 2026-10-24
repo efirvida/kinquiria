@@ -29,6 +29,8 @@ export {
   SEARCH_RESULT_LIMIT,
   searchProviders,
 } from "./discovery-tools.js";
+export type { EnrichContext, EnrichRequest, EnrichResult } from "./enrich-tool.js";
+export { enrichReferences } from "./enrich-tool.js";
 export type { PiLike, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
 export type { LedgerQuery, LedgerQueryRequest } from "./ledger-tools.js";

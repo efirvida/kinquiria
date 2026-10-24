@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acquireForSource, credentialAction, searchProviders } from "../dist/index.js";
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acquireForSource, credentialAction, enrichReferences, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -86,6 +86,30 @@ export default function discovery(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       return result(await acquireForSource(params, { env: process.env }));
+    },
+  });
+  pi.registerTool({
+    name: "library_enrich_references",
+    label: "Connect a source to the works it cites",
+    description:
+      "Ask Crossref for the references the publisher deposited with one library source's DOI and admit them through the library: a reference that is already a source becomes a citation edge; every other stays pending with its raw text, as a candidate for further reading. A reference never creates a source, and being reached does not make a candidate relevant. Idempotent. A deposit with no references is a fact about the deposit, not evidence of no citations. Uses the network; requestBudget (1 to 5) caps the HTTP requests. Returns counts, never the references.",
+    executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    parameters: {
+      type: "object",
+      properties: {
+        workspace: { ...string, description: "Explicit authorized local workspace root" },
+        libraryRoot: { ...string, description: "Existing library directory (the one that contains library/) inside the workspace" },
+        sourceId: { ...string, description: "Library source id with a DOI, for example S-0001" },
+        requestBudget: { type: "integer", minimum: 1, maximum: 5 },
+      },
+      required: ["workspace", "libraryRoot", "sourceId", "requestBudget"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      return result(await enrichReferences(params, { env: process.env }));
     },
   });
 }
