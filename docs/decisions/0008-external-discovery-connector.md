@@ -51,7 +51,7 @@
 
 - We maintain one connector per provider and its query translation.
 - Provider licensing and API terms vary; some need paid keys.
-- Dedup disagreements between findpapers and the resolver must surface as conflicts, adding review work.
+- Dedup disagreements between providers must surface as conflicts through the resolver, adding review work.
 
 ### Neutral
 
