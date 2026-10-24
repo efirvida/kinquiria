@@ -55,6 +55,9 @@ importers:
       '@gentle-science/library':
         specifier: workspace:*
         version: link:../library
+      '@gentle-science/writing':
+        specifier: workspace:*
+        version: link:../writing
 
   packages/ledger:
     dependencies:
