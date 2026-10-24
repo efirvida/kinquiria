@@ -1811,6 +1811,7 @@ export class FileLedger {
           kind: "content-hash-mismatch",
           path,
           detail: `live bytes (${liveHash}) differ from the last admitted revision (${change.newByteHash}); both versions preserved`,
+          ...(change.newByteHash ? { admittedByteHash: change.newByteHash } : {}),
         });
       }
     }

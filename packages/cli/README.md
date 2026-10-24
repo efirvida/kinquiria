@@ -30,6 +30,9 @@ From a built checkout (`pnpm install && pnpm typecheck`):
 
 ## Limits
 
+- For a drifted entity, `check` prints a line diff (`-`/`+`, capped at 40 lines) between
+  the admitted revision kept under `ledger/revisions/` and the live file, or says the
+  admitted bytes are not available. `--json` adds the same lines as `diff` on that finding.
 - `handoff` and `build` rebuild the ledger's disposable index (`ledger/index/`).
   The rebuild is byte-stable when nothing changed. `check` writes nothing.
 - No npm release (#19). Not wired into Pi.

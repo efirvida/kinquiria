@@ -6,7 +6,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { buildHandoff, FileLedger, renderHandoffMarkdown } from "@gentle-science/ledger";
+import {
+  buildHandoff,
+  describeDrift,
+  FileLedger,
+  renderHandoffMarkdown,
+} from "@gentle-science/ledger";
 import { buildManuscript } from "@gentle-science/writing";
 
 export interface Io {
@@ -48,13 +53,23 @@ async function check(argv: string[], io: Io): Promise<number> {
     options: { json: { type: "boolean" } },
   });
   if (positionals.length > 1) throw new UsageError("check takes at most one ledger");
-  const result = await openLedger(resolve(io.cwd, positionals[0] ?? ".")).check();
+  const root = resolve(io.cwd, positionals[0] ?? ".");
+  const result = await openLedger(root).check();
   const ok = result.drift.length === 0 && result.conflicts.length === 0;
-  if (values.json) io.out(`${JSON.stringify(result, null, 2)}\n`);
-  else if (ok) io.out("No drift or conflicts detected.\n");
+  const diffOf = (d: (typeof result.drift)[number]) =>
+    d.kind === "content-hash-mismatch" && d.admittedByteHash ? describeDrift(root, d) : [];
+  if (values.json) {
+    const drift = result.drift.map((d) => {
+      const diff = diffOf(d);
+      return diff.length > 0 ? { ...d, diff } : d;
+    });
+    io.out(`${JSON.stringify({ ...result, drift }, null, 2)}\n`);
+  } else if (ok) io.out("No drift or conflicts detected.\n");
   else {
-    for (const d of result.drift)
+    for (const d of result.drift) {
       io.out(`drift ${d.kind} ${d.path}${d.detail ? `: ${d.detail}` : ""}\n`);
+      for (const line of diffOf(d)) io.out(`${line}\n`);
+    }
     for (const c of result.conflicts) io.out(`conflict: ${c}\n`);
     io.out(`${result.drift.length} drift, ${result.conflicts.length} conflicts\n`);
   }
