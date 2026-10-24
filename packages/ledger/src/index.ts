@@ -179,6 +179,20 @@ export interface ImpactResult {
   readonly affectedQuestions: readonly string[];
 }
 
+/** One item `stale` reports: why it needs reassessment, as the retracted sources it traces to. */
+export interface StaleItem {
+  readonly id: string;
+  readonly because: readonly string[];
+}
+
+/** What `stale` returns: transitive dependents of retracted sources. Needs reassessment, not false. */
+export interface StaleResult {
+  readonly retractedSources: readonly string[];
+  readonly claims: readonly StaleItem[];
+  readonly artifacts: readonly StaleItem[];
+  readonly questions: readonly StaleItem[];
+}
+
 /**
  * Check coverage for a question on one dimension (§7.4): how many applicable
  * subjects have each outcome. A denominator, not a probability of truth.
@@ -212,6 +226,13 @@ export interface Ledger {
   lineage(claimId: string): Promise<readonly LineageNode[]>;
   /** What falls if this source is retracted. */
   impact(sourceId: string): Promise<ImpactResult>;
+  /** Withdraw a source by recording a `retraction` event; changes no entity file. */
+  retractSource(
+    sourceId: string,
+    input: { readonly reason: string; readonly agent: string },
+  ): Promise<{ readonly accepted: boolean; readonly problems: readonly string[] }>;
+  /** Transitive dependents of retracted sources; each says which source it traces to. */
+  stale(): Promise<StaleResult>;
   /** Outcome counts for one dimension across a question's claims and links. */
   checkCoverage(questionId: string, dimension: CheckDimension): Promise<CheckCoverage>;
   /** Reusable entity kinds this ledger stores, for capability compatibility checks. */

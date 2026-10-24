@@ -107,6 +107,15 @@ A lock from another host is refused because its liveness cannot be checked.
 Readers (`check`, `reindex`, queries, export) take no lock. Limits: one host and
 a local filesystem; exclusive create on network filesystems is not tested.
 
+## Retraction
+
+`retractSource(id, { reason, agent })` appends one `retraction` event,
+`retraction:source:<id>`, with the reason in its note; a second call records
+nothing, and an empty reason is refused. No entity file changes. `stale()` then
+lists, to a fixed point, the claims, artifacts and questions that trace to a
+retracted source, each with the sources it traces to (`because`). It means
+"reassess", never "false". `impact(id)` stays direct-only.
+
 ## Inspection and recovery
 
 - `check()` — drift detection, read-only: content-hash mismatches (manual
