@@ -363,6 +363,20 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "library_extract_pdf_references",
+    manifest: {
+      ...libraryRead,
+      capability: "doc.references_extract_pdf",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Extract references from a library source's newest stored PDF and admit citation edges or pending candidates.",
+      consumes: ["source", "asset"],
+      limitations:
+        "Needs a local GROBID service (GROBID=1 docker/devcontainer.sh shell); the PDF never leaves the machine. Reaching a reference does not make it relevant. No extracted references is a fact about the PDF extraction, not evidence of no citations. Idempotent; a reference never creates a source.",
+    },
+  },
+  {
     tool: "library_accept_candidate",
     manifest: {
       capability: "lit.accept",

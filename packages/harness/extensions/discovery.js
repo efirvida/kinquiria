@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, lookupOrcid, planAcquisition, runAcquisition, searchProviders } from "../dist/index.js";
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, extractPdfReferences, lookupOrcid, planAcquisition, runAcquisition, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -149,6 +149,29 @@ export default function discovery(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       return result(await enrichReferences(params, { env: process.env }));
+    },
+  });
+  pi.registerTool({
+    name: "library_extract_pdf_references",
+    label: "Extract references from a stored PDF",
+    description: "Extract references from the source's newest stored PDF using a local GROBID service (GROBID=1 docker/devcontainer.sh shell). The PDF never leaves the machine; grobidUrl accepts only loopback hosts. Writes citation edges for known sources and pending candidates for the rest, retaining raw reference text. Idempotent. Reaching a reference does not make it relevant; no extracted references is not evidence that the work cites nothing. Returns counts, never PDF content.",
+    executionMode: "sequential",
+    defaultActive: false,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    parameters: {
+      type: "object",
+      properties: {
+        workspace: { ...string, description: "Explicit authorized local workspace root" },
+        libraryRoot: { ...string, description: "Existing library inside the workspace" },
+        sourceId: { ...string, description: "Library source id, for example S-0001" },
+        grobidUrl: { ...string, description: "Local GROBID URL; defaults to http://127.0.0.1:8070" },
+      },
+      required: ["workspace", "libraryRoot", "sourceId"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      return result(await extractPdfReferences(params));
     },
   });
   pi.registerTool({
