@@ -8,6 +8,13 @@ export { checkPdfLocator, PDF_LIMITS, readPdf } from "./pdf.js";
 /** Reserved postures and orchestrator integration are not implemented by this service. */
 export const HARNESS_STATUS = "integration-point-reserved" as const;
 
+export type { AcquireContext, AcquireRequest, AcquireResult } from "./acquire-tools.js";
+export {
+  acquireForSource,
+  extractPdfText,
+  PDF_EXTRACTOR_ID,
+  registerPdfExtractor,
+} from "./acquire-tools.js";
 export type {
   CredentialContext,
   DialogUi,

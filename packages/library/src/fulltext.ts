@@ -10,7 +10,7 @@
 
 import { readAsset, storeAsset } from "./assets.js";
 import { ASSET_MEDIA_TYPE, type AssetMediaType, type VersionKind } from "./records.js";
-import { type ExtractedText, extractText } from "./text.js";
+import { type ExtractedText, extractTextAsync } from "./text.js";
 import type { AttachVersionOutcome } from "./versions.js";
 import { attachVersion } from "./versions.js";
 
@@ -51,7 +51,7 @@ export async function attachFullText(input: AttachFullTextInput): Promise<Attach
       text: { status: "not_extracted", reason: "the acquired bytes could not be read" },
     };
   }
-  const text = extractText(acquired.mediaType, original);
+  const text = await extractTextAsync(acquired.mediaType, original);
   const asset = {
     mediaType: acquired.mediaType,
     byteHash: acquired.byteHash,

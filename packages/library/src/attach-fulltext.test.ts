@@ -11,6 +11,8 @@ import {
   ASSET_MEDIA_TYPE,
   attachFullText,
   buildRetrievalIndex,
+  extractText,
+  registerTextExtractor,
   retrieve,
   validateAssetRecord,
 } from "./index.js";
@@ -171,5 +173,52 @@ describe("attachFullText", () => {
     assert.equal(LibraryCatalog.open(root).versionsOf("S-0001").length, 2);
     assert.equal(first.versionId, "V-0002");
     assert.ok(readFileSync(join(root, "library/versions/V-0002.json"), "utf8").includes("A-0001"));
+  });
+
+  it("uses an asynchronous extractor for a format, and the registry hands back what it replaced", async () => {
+    const restore = registerTextExtractor(ASSET_MEDIA_TYPE.pdf, {
+      id: "fake-pdf@1",
+      extract: async () => ({
+        text: "page one text",
+        blocks: [{ kind: "page", section: "page 1", text: "page one text", start: 0, end: 13 }],
+      }),
+    });
+    try {
+      const outcome = await attachFullText({
+        root,
+        sourceId: "S-0001",
+        versionKind: "preprint",
+        acquired: acquired(PDF, ASSET_MEDIA_TYPE.pdf),
+        actor: ACTOR,
+        ts: TS,
+      });
+      assert.equal(outcome.text.status, "extracted");
+      assert.equal((outcome.text as { extractor: string }).extractor, "fake-pdf@1");
+    } finally {
+      restore();
+    }
+    const after = await attachFullText({
+      root,
+      sourceId: "S-0001",
+      versionKind: "other",
+      acquired: acquired(Buffer.from("%PDF-1.7\nother\n"), ASSET_MEDIA_TYPE.pdf),
+      actor: ACTOR,
+      ts: TS,
+    });
+    assert.equal(after.text.status, "not_extracted");
+  });
+
+  it("a synchronous caller is told, not misled, when only an asynchronous extractor exists", () => {
+    const restore = registerTextExtractor(ASSET_MEDIA_TYPE.pdf, {
+      id: "slow@1",
+      extract: async () => ({ reason: "n/a" }),
+    });
+    try {
+      const result = extractText(ASSET_MEDIA_TYPE.pdf, PDF);
+      assert.equal(result.status, "not_extracted");
+      assert.match((result as { reason: string }).reason, /asynchronous/);
+    } finally {
+      restore();
+    }
   });
 });

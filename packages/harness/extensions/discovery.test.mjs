@@ -18,7 +18,7 @@ function host() {
 test("discovery tools start inactive, sequential, and say what they touch", () => {
   const { pi, tools } = host();
   discovery(pi);
-  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search"]);
+  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -52,4 +52,18 @@ test("they are listed under lit and activate only when described", async () => {
   capabilities(pi);
   await tools.get("capability_describe").execute("call", { capability: "lit.search" });
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "discovery_search"]);
+});
+
+test("acquiring full text needs a budget and a source, writes to a library, and reaches the open network", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  capabilities(pi);
+  const tool = tools.get("discovery_acquire_fulltext");
+  assert.deepEqual([...tool.parameters.required].sort(), ["libraryRoot", "requestBudget", "sourceId", "workspace"]);
+  assert.equal(tool.parameters.properties.requestBudget.maximum, 30);
+  assert.equal(tool.annotations.openWorldHint, true);
+  assert.equal(tool.annotations.readOnlyHint, false);
+  assert.equal(tool.defaultActive, false);
+  await tools.get("capability_describe").execute("call", { capability: "doc.fetch" });
+  assert.ok(pi.getActiveTools().includes("discovery_acquire_fulltext"));
 });
