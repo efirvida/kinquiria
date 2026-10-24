@@ -15,6 +15,8 @@ These records capture accepted **design intent**, alternatives and costs—not i
 | [0007 — Grounded retrieval](0007-grounded-retrieval.md) | Proposed | Retrieval as a capability; lexical first (FTS5+RRF); locator-bearing hits; `no_evidence` and degraded flag; retrieval is not support |
 | [0008 — External discovery connector](0008-external-discovery-connector.md) | Proposed | findpapers as a subprocess connector entering only via ADR-0005; coverage declared; discovery is not support |
 | [0009 — Named libraries with a resolution path](0009-named-libraries-with-resolution-path.md) | Accepted design intent (not implemented) | Library scoping (OQ16); `library_id` in the reference identity; cross-library dedup is a view |
+| [0010 — Acquisition and enrichment](0010-acquisition-and-enrichment.md) | Proposed | One path for import and discovery; always enrich against databases; full text as hashed Assets in any supported format; lawful access; bounded recursive expansion |
+| [0011 — Authors, institutions and keywords](0011-authors-institutions-and-keywords.md) | Proposed | Layered normalization; proposals for the ambiguous; ORCID/ROR; affiliation on the authorship; reference tree and bibliometrics as derived views with denominators |
 
 The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
 

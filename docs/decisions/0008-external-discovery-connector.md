@@ -3,6 +3,7 @@
 **Date:** 2026-10-23
 **Status:** Proposed (design intent only; findpapers not evaluated by execution)
 **Supersedes:** —
+**Narrowed by:** [ADR-0010](0010-acquisition-and-enrichment.md) (discovery is one of two entries to the shared enrichment path)
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.7, §22; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md)
 
 ## Context
