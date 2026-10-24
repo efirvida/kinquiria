@@ -46,6 +46,9 @@ importers:
       '@gentle-science/core':
         specifier: workspace:*
         version: link:../core
+      '@gentle-science/discovery':
+        specifier: workspace:*
+        version: link:../discovery
       '@gentle-science/ledger':
         specifier: workspace:*
         version: link:../ledger

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@gentle-science/core": "workspace:*",
+    "@gentle-science/discovery": "workspace:*",
     "@gentle-science/ledger": "workspace:*",
     "@gentle-science/library": "workspace:*"
   },
@@ -28,7 +29,7 @@
     "@earendil-works/pi-tui": { "optional": true }
   },
   "pi": {
-    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/capabilities.js"],
+    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/discovery.js", "./extensions/capabilities.js"],
     "prompts": ["./prompts"],
     "skills": ["./skills"],
     "subagents": {

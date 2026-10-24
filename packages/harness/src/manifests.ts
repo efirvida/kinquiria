@@ -170,3 +170,56 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
 ];
+
+/** Manifests of the tools registered by `extensions/discovery.js`. */
+export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "discovery_search",
+    manifest: {
+      capability: "lit.search",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Search OpenAlex, Crossref, arXiv, Semantic Scholar, PubMed, IEEE Xplore, Scopus and Web of Science with one boolean query and a request budget.",
+      kind: "primitive",
+      consumes: ["question"],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "stochastic",
+      network: "required",
+      auth: [
+        "IEEE_XPLORE_API_KEY",
+        "NCBI_API_KEY",
+        "SCOPUS_API_KEY",
+        "SEMANTIC_SCHOLAR_API_KEY",
+        "WOS_API_KEY",
+      ],
+      cost: { model: "none", wallSeconds: 30, money: "low" },
+      fallbackWhenUnavailable:
+        "A provider without its key, or that fails, is recorded in coverage and the others still run. Record the search as not executed for it; earlier evidence is not invalidated.",
+      limitations:
+        "Results are a sample of what providers index, not exhaustive; empty is not absence. Request shapes follow provider documentation and were not verified against live services. Keyed providers need their key (see lit.credentials). Discovery is not support: nothing here creates an evidence link, and nothing is admitted to a library.",
+    },
+  },
+  {
+    tool: "discovery_credentials",
+    manifest: {
+      capability: "lit.credentials",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Show which provider API keys are set, or have the person set or clear one. Values are never shown to the model.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 1 },
+      fallbackWhenUnavailable:
+        "Without an interactive session a key cannot be set here; set the environment variable named in the error.",
+      limitations:
+        "The value is typed into a terminal dialog that does not mask it. Stored in an owner-only file outside any workspace; the environment takes precedence.",
+    },
+  },
+];
