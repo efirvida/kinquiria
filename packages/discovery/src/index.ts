@@ -1,3 +1,12 @@
+export type {
+  AcquiredAsset,
+  AttemptOutcome,
+  AttemptSource,
+  FullTextAttempt,
+  FullTextCandidate,
+  FullTextResult,
+} from "./acquire.js";
+export { acquireFullText } from "./acquire.js";
 export type { AuthorizedRequest, Connector, SearchOptions, Translation } from "./connector.js";
 export type {
   CredentialName,
