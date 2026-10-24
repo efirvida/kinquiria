@@ -1,0 +1,246 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, test } from "node:test";
+import { type HttpClient, recordedHttp } from "@gentle-science/discovery";
+import {
+  admitImport,
+  attachFullText,
+  hashText,
+  type IngestedFields,
+  loadCatalogState,
+  loadLibraryState,
+  recordAcquisition,
+  storeAsset,
+} from "@gentle-science/library";
+import { planAcquisition, runAcquisition } from "./index.js";
+
+const TS = "2026-10-24T12:00:00.000Z";
+const xml = Buffer.from(
+  "<article><body><sec><title>Result</title><p>Mesh refinement works.</p></sec></body></article>",
+);
+let root: string;
+const options = () => ({ workspace: root, libraryRoot: "." });
+const context = (http: HttpClient = recordedHttp({})) => ({
+  env: {},
+  http,
+  now: () => new Date(TS),
+});
+const recordings = () =>
+  recordedHttp({
+    "www.ebi.ac.uk/europepmc/webservices/rest/search": {
+      status: 200,
+      headers: {},
+      body: JSON.stringify({ resultList: { result: [{ pmcid: "PMC1", isOpenAccess: "Y" }] } }),
+    },
+    "www.ebi.ac.uk/europepmc/webservices/rest/PMC1/fullTextXML": {
+      status: 200,
+      headers: {},
+      body: "",
+      bytes: xml,
+    },
+  });
+function snapshot() {
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const path = join(entry.parentPath, entry.name);
+      return [path, readFileSync(path).toString("hex")];
+    });
+}
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), "acquire-batch-"));
+  const fields: IngestedFields[] = [
+    { title: "Has text", doi: "10.1000/text" },
+    { title: "No identifier", url: "https://example.org/work" },
+    { title: "Arxiv", arxiv: "2401.00001" },
+    { title: "PDF", doi: "10.1000/pdf", pdfUrl: "https://example.org/paper.pdf?token=private" },
+    { title: "DOI", doi: "10.1000/doi" },
+    { title: "Recent", doi: "10.1000/recent", openAccess: true },
+    { title: "Stored", doi: "10.1000/stored" },
+    { title: "Open", doi: "10.1000/open", openAccess: true },
+  ];
+  const entries = fields.map((fields, position) => {
+    const raw = JSON.stringify(fields);
+    return { fields, position, raw, rawHash: hashText(raw), problems: [] };
+  });
+  const admitted = await admitImport({
+    root,
+    importId: "I-0001",
+    format: "provider-json",
+    adapterVersion: "test.v1",
+    payloadHash: hashText(JSON.stringify(fields)),
+    entries,
+    state: loadLibraryState(root),
+    actor: { id: "test" },
+    ts: TS,
+  });
+  assert.equal(admitted.accepted, true);
+  for (const [sourceId, data, mediaType] of [
+    ["S-0001", xml, "application/xml"],
+    ["S-0007", Buffer.from("%PDF-1.4\nscan"), "application/pdf"],
+  ] as const) {
+    const stored = storeAsset(root, data);
+    const attached = await attachFullText({
+      root,
+      sourceId,
+      versionKind: "publication",
+      acquired: {
+        ...stored,
+        mediaType,
+        retrievedFrom: "https://example.org/fulltext",
+        retrievedAt: TS,
+      },
+      actor: { id: "test" },
+      ts: TS,
+    });
+    assert.equal(attached.accepted, true);
+  }
+  const recorded = await recordAcquisition({
+    root,
+    sourceId: "S-0006",
+    status: "not_found",
+    attempts: [],
+    ts: TS,
+    actor: { id: "test" },
+  });
+  assert.equal(recorded.accepted, true);
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+test("plan is read-only, counts every category and orders evidence before arxiv before DOI", async () => {
+  const before = snapshot();
+  const plan = await planAcquisition(options(), context());
+  assert.deepEqual(plan.counts, {
+    has_text: 1,
+    stored_no_text: 1,
+    no_identifier: 1,
+    recently_failed: 1,
+    open_access_known: 2,
+    arxiv: 1,
+    doi_only: 0,
+    doi_only_skipped: 1,
+  });
+  assert.deepEqual(
+    plan.queue.map((item) => [item.sourceId, item.reason]),
+    [
+      ["S-0004", "open_access_known"],
+      ["S-0008", "open_access_known"],
+      ["S-0003", "arxiv"],
+    ],
+  );
+  assert.equal(plan.estimatedRequestsMax, 18);
+  assert.equal(plan.omitted, 0);
+  const all = await planAcquisition({ ...options(), includeUnknown: true, limit: 2 }, context());
+  assert.equal(all.counts.doi_only, 1);
+  assert.equal(all.counts.doi_only_skipped, 0);
+  assert.equal(all.omitted, 2);
+  assert.equal(all.estimatedRequestsMax, 12);
+  const subset = await planAcquisition(
+    { ...options(), sourceIds: ["S-0005"], includeUnknown: true },
+    context(),
+  );
+  assert.deepEqual(
+    subset.queue.map((item) => item.sourceId),
+    ["S-0005"],
+  );
+  assert.deepEqual(snapshot(), before);
+});
+
+test("one shared budget stops mid-source, resumes the remaining queue and then does nothing", async () => {
+  const args = { ...options(), sourceIds: ["S-0004", "S-0008"], requestBudget: 4, maxSources: 100 };
+  const first = await runAcquisition(args, context(recordings()));
+  assert.equal(first.attempted, 2);
+  assert.equal(first.stored, 1);
+  assert.equal(first.budgetExhausted, true);
+  assert.equal(first.remainingQueue, 1);
+  assert.deepEqual(
+    first.results.map((r) => r.status),
+    ["attached", "budget_exhausted"],
+  );
+  const second = await runAcquisition(args, context(recordings()));
+  assert.equal(second.stored, 1);
+  assert.equal(second.remainingQueue, 0);
+  const third = await runAcquisition(args, context(recordings()));
+  assert.equal(third.attempted, 0);
+  assert.deepEqual(
+    loadCatalogState(root).state.acquisitions.map((r) => r.status),
+    ["not_found", "stored", "budget_exhausted", "stored"],
+  );
+});
+
+test("success is not downloaded twice and results contain only safe summaries", async () => {
+  const args = { ...options(), sourceIds: ["S-0004"], requestBudget: 10, maxSources: 1 };
+  const ctx = {
+    ...context(recordings()),
+    env: { GENTLE_SCIENCE_MAILTO: "private-contact-sentinel" },
+  };
+  const first = await runAcquisition(args, ctx);
+  assert.equal(first.stored, 1);
+  assert.equal(first.results[0]?.textStatus, "extracted");
+  assert.ok((first.results[0]?.attemptedLocations ?? 0) > 0);
+  const serialized = JSON.stringify(first);
+  for (const secret of ["?", "private-contact-sentinel", "Mesh refinement works.", "token="])
+    assert.equal(serialized.includes(secret), false);
+  const before = snapshot();
+  const second = await runAcquisition(
+    args,
+    context({
+      get: async () => {
+        throw new Error("must not download twice");
+      },
+    }),
+  );
+  assert.equal(second.attempted, 0);
+  assert.deepEqual(snapshot(), before);
+});
+
+test("recent failures cool down, old failures retry, and zero days retries immediately", async () => {
+  const args = { ...options(), sourceIds: ["S-0006"], requestBudget: 20, maxSources: 1 };
+  assert.equal((await runAcquisition(args, context())).attempted, 0);
+  const old = { ...context(), now: () => new Date("2026-11-24T12:00:00.000Z") };
+  const failed = await runAcquisition(args, old);
+  assert.equal(failed.attempted, 1);
+  assert.equal(failed.notFound, 1);
+  assert.equal(failed.errors, 0);
+  assert.equal((await runAcquisition(args, old)).attempted, 0);
+  assert.equal((await runAcquisition({ ...args, retryAfterDays: 0 }, old)).attempted, 1);
+});
+
+test("maxSources and omitted entries remain resumable", async () => {
+  const args = {
+    ...options(),
+    sourceIds: ["S-0004", "S-0008"],
+    requestBudget: 20,
+    maxSources: 1,
+    limit: 1,
+  };
+  const first = await runAcquisition(args, context(recordings()));
+  assert.equal(first.attempted, 1);
+  assert.equal(first.remainingQueue, 1);
+  assert.equal((await runAcquisition(args, context(recordings()))).stored, 1);
+});
+
+test("invalid bounds and unknown sources reject without changes", async () => {
+  const before = snapshot();
+  for (const patch of [
+    { retryAfterDays: -1 },
+    { retryAfterDays: 366 },
+    { retryAfterDays: 0.5 },
+    { limit: 0 },
+    { limit: 201 },
+    { sourceIds: ["S-9999"] },
+  ])
+    await assert.rejects(planAcquisition({ ...options(), ...patch }, context()));
+  for (const patch of [
+    { requestBudget: 0 },
+    { requestBudget: 301 },
+    { maxSources: 0 },
+    { maxSources: 101 },
+  ])
+    await assert.rejects(
+      runAcquisition({ ...options(), requestBudget: 10, maxSources: 1, ...patch }, context()),
+    );
+  assert.deepEqual(snapshot(), before);
+});

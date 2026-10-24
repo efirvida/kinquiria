@@ -310,6 +310,38 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "library_plan_acquisition",
+    manifest: {
+      ...libraryRead,
+      capability: "doc.fetch_plan",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Plan a bounded full-text acquisition pass after discovery and import, without network or writes.",
+      consumes: ["source"],
+      limitations:
+        "Eligibility is not relevance. Skips stored content and recent failures; prioritizes PDF/open-access evidence, then arXiv. DOI-only sources require includeUnknown. Returns a capped queue and counts, not content.",
+    },
+  },
+  {
+    tool: "library_run_acquisition",
+    manifest: {
+      ...libraryRead,
+      capability: "doc.fetch_batch",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Acquire and record a bounded batch of open full texts with one shared request budget.",
+      consumes: ["source"],
+      produces: ["asset"],
+      determinism: "stochastic",
+      network: "required",
+      cost: { model: "none", wallSeconds: 60 },
+      limitations:
+        "Open locations only; no paywall is passed. An article without a PDF address or open-access evidence is tried only with includeUnknown; arXiv itself supplies an open location. Results are summaries, never content. Requires requestBudget (1 to 300) and maxSources (1 to 100). Budget interruptions resume immediately; negative lookups observe retryAfterDays. Credentials and contact configuration are the same as doc.fetch.",
+    },
+  },
+  {
     tool: "library_enrich_references",
     manifest: {
       capability: "doc.references_extract",

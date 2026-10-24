@@ -18,7 +18,7 @@ function host() {
 test("discovery tools start inactive, sequential, and say what they touch", () => {
   const { pi, tools } = host();
   discovery(pi);
-  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_enrich_references", "library_accept_candidate", "orcid_lookup"]);
+  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_plan_acquisition", "library_run_acquisition", "library_enrich_references", "library_accept_candidate", "orcid_lookup"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -51,6 +51,29 @@ test("a search cannot be issued without a request budget, and a credential value
   assert.equal(tools.get("discovery_search").parameters.properties.requestBudget.maximum, 50);
   const credentialParams = Object.keys(tools.get("discovery_credentials").parameters.properties);
   assert.deepEqual(credentialParams.sort(), ["action", "name"]);
+});
+
+test("batch acquisition tools are bounded, inactive and exposed only by description", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  capabilities(pi);
+  const plan = tools.get("library_plan_acquisition");
+  const run = tools.get("library_run_acquisition");
+  assert.equal(plan.annotations.readOnlyHint, true);
+  assert.equal(plan.annotations.openWorldHint, false);
+  assert.equal(run.annotations.readOnlyHint, false);
+  assert.equal(run.annotations.openWorldHint, true);
+  assert.ok(run.parameters.required.includes("requestBudget"));
+  assert.ok(run.parameters.required.includes("maxSources"));
+  assert.equal(run.parameters.properties.requestBudget.maximum, 300);
+  assert.equal(run.parameters.properties.maxSources.maximum, 100);
+  const found = await tools.get("capability_search").execute("call", { namespace: "doc" });
+  for (const capability of ["doc.fetch_plan", "doc.fetch_batch"]) assert.ok(found.details.capabilities.some((c) => c.capability === capability));
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search"]);
+  await tools.get("capability_describe").execute("call", { capability: "doc.fetch_plan" });
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_plan_acquisition"]);
+  await tools.get("capability_describe").execute("call", { capability: "doc.fetch_batch" });
+  assert.ok(pi.getActiveTools().includes("library_run_acquisition"));
 });
 
 test("a credential cannot be set from a session without a person to ask", async () => {

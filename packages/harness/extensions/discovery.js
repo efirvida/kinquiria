@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, lookupOrcid, searchProviders } from "../dist/index.js";
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, lookupOrcid, planAcquisition, runAcquisition, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -67,7 +67,7 @@ export default function discovery(pi) {
     name: "discovery_acquire_fulltext",
     label: "Acquire open full text",
     description:
-      "Fetch the open-access full text of one library source and attach it as a new version, with its extracted text as a second asset. Looks up the source's DOI or arXiv id in the library (never searches by title), then tries lawful open locations: arXiv, Unpaywall (needs GENTLE_SCIENCE_MAILTO), Europe PMC (JATS), Elsevier's and SpringerNature's open-access APIs (each needs its key; only articles flagged open access) and the PDF the DOI page advertises. A file is accepted by its bytes, not by what the server says it is. Uses the network; requestBudget (1 to 30) caps the HTTP requests. Writes to the library only when bytes were stored; finding nothing changes nothing. Returns attempts, ids and statuses, never the content. A PDF without a text layer is attached with text not_extracted.",
+      "Fetch the open-access full text of one library source and attach it as a new version, with its extracted text as a second asset. Looks up the source's DOI or arXiv id in the library (never searches by title), then tries lawful open locations: arXiv, Unpaywall (needs GENTLE_SCIENCE_MAILTO), Europe PMC (JATS), Elsevier's and SpringerNature's open-access APIs (each needs its key; only articles flagged open access) and the PDF the DOI page advertises. A file is accepted by its bytes, not by what the server says it is. Uses the network; requestBudget (1 to 30) caps the HTTP requests. Records every acquisition attempt, including when no full text is found; attaches a version and assets only when bytes were stored. Returns attempts, ids and statuses, never the content. A PDF without a text layer is attached with text not_extracted.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -86,6 +86,45 @@ export default function discovery(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       return result(await acquireForSource(params, { env: process.env, credentialsPath: credentialsPath(process.env) }));
+    },
+  });
+  const batchProperties = {
+    workspace: { ...string, description: "Explicit authorized local workspace root" },
+    libraryRoot: { ...string, description: "Existing library inside the workspace" },
+    sourceIds: { type: "array", items: string, uniqueItems: true },
+    includeUnknown: { type: "boolean", default: false },
+    retryAfterDays: { type: "integer", minimum: 0, maximum: 365, default: 30 },
+    limit: { type: "integer", minimum: 1, maximum: 200, default: 100 },
+  };
+  pi.registerTool({
+    name: "library_plan_acquisition",
+    label: "Plan open full-text acquisition",
+    description: "After discovery and import, inspect the library without network or writes and show the person which sources would be fetched. Skips stored content and recent failures; prioritizes descriptor PDF/open-access evidence, then arXiv. DOI-only sources require includeUnknown. Returns counts and a bounded queue, not content. Budget interruptions can resume immediately.",
+    executionMode: "sequential",
+    defaultActive: false,
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    parameters: { type: "object", properties: batchProperties, required: ["workspace", "libraryRoot"], additionalProperties: false },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      return result(await planAcquisition(params));
+    },
+  });
+  pi.registerTool({
+    name: "library_run_acquisition",
+    label: "Acquire a batch of open full texts",
+    description: "After showing library_plan_acquisition to the person, acquire the queued open full texts in order. Uses one shared requestBudget (1 to 300) and attempts at most maxSources (1 to 100). Writes acquisition records and attaches stored content and extracted text. Open locations only; sources without a PDF address or open-access evidence are tried only with includeUnknown (arXiv itself provides an open location). Returns summaries only, never content or request queries. Re-run to resume a budget interruption; recent negative lookups are not retried until retryAfterDays.",
+    executionMode: "sequential",
+    defaultActive: false,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    parameters: {
+      type: "object",
+      properties: { ...batchProperties, requestBudget: { type: "integer", minimum: 1, maximum: 300 }, maxSources: { type: "integer", minimum: 1, maximum: 100 } },
+      required: ["workspace", "libraryRoot", "requestBudget", "maxSources"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      return result(await runAcquisition(params, { env: process.env, credentialsPath: credentialsPath(process.env) }));
     },
   });
   pi.registerTool({

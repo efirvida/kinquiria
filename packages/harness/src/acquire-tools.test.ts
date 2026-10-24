@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { type HttpResponse, recordedHttp } from "@gentle-science/discovery";
 import {
   ASSET_MEDIA_TYPE,
+  acquisitionState,
   admitImport,
   extractText,
   extractTextAsync,
@@ -146,6 +147,10 @@ describe("acquireForSource", () => {
     assert.equal(result.text.status, "extracted");
     assert.equal(result.attempts.at(-1)?.source, "europepmc");
     const { state } = loadCatalogState(library);
+    assert.equal(state.acquisitions.length, 1);
+    assert.equal(state.acquisitions[0]?.status, "stored");
+    assert.equal(state.acquisitions[0]?.versionId, result.versionId);
+    assert.equal(acquisitionState(state, "S-0001").state, "has_text");
     assert.deepEqual(
       state.assets.map((a) => a.mediaType),
       [ASSET_MEDIA_TYPE.jats, ASSET_MEDIA_TYPE.text],
@@ -162,12 +167,20 @@ describe("acquireForSource", () => {
     assert.equal(text.includes("Adaptive refinement"), false);
   });
 
-  it("does nothing to the library when no full text is found, and says which locations were tried", async () => {
+  it("writes no version or asset when no full text is found, but records the locations tried", async () => {
     const before = readdirSync(join(library, "library/versions")).length;
     const result = await run({}, {});
     assert.equal(result.status, "not_found");
     assert.ok(result.attempts.length > 0);
     assert.equal(readdirSync(join(library, "library/versions")).length, before);
+    const { state } = loadCatalogState(library);
+    assert.equal(state.assets.length, 0);
+    assert.equal(state.acquisitions.length, 1);
+    assert.equal(state.acquisitions[0]?.status, "not_found");
+    assert.deepEqual(
+      state.acquisitions[0]?.attempts,
+      result.attempts.map((attempt) => ({ ...attempt, url: attempt.url.split(/[?#]/)[0] })),
+    );
   });
 
   it("refuses a source with no DOI or arXiv id instead of guessing from the title", async () => {
