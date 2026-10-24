@@ -26,10 +26,13 @@ export interface TextBlock {
   readonly end: number;
 }
 
+type Extraction = { text: string; blocks: readonly TextBlock[] } | { reason: string };
+
 export interface TextExtractor {
   /** Name and version, for example `html-text@1`. A change of behaviour is a new id. */
   readonly id: string;
-  extract(data: Buffer): { text: string; blocks: readonly TextBlock[] } | { reason: string };
+  /** May be asynchronous (a PDF reader runs a process); use `extractTextAsync` for those. */
+  extract(data: Buffer): Extraction | Promise<Extraction>;
 }
 
 export type ExtractedText =
@@ -270,28 +273,20 @@ const extractors = new Map<string, TextExtractor>([
   [ASSET_MEDIA_TYPE.jats, jatsText],
 ]);
 
-/** Add or replace the extractor for a media type, for example the PDF one from the harness. */
-export function registerTextExtractor(
-  mediaType: string,
-  extractor: Omit<TextExtractor, never>,
-): void {
+/**
+ * Add or replace the extractor for a media type, for example the PDF one from the harness.
+ * Returns a function that puts back what was there, so a caller can scope the change.
+ */
+export function registerTextExtractor(mediaType: string, extractor: TextExtractor): () => void {
+  const previous = extractors.get(mediaType);
   extractors.set(mediaType, extractor);
+  return () => {
+    if (previous === undefined) extractors.delete(mediaType);
+    else extractors.set(mediaType, previous);
+  };
 }
 
-export function extractText(mediaType: string, data: Buffer): ExtractedText {
-  const extractor = extractors.get(mediaType);
-  if (extractor === undefined) {
-    return { status: "not_extracted", reason: `no extractor for ${mediaType}` };
-  }
-  let result: ReturnType<TextExtractor["extract"]>;
-  try {
-    result = extractor.extract(data);
-  } catch (error) {
-    return {
-      status: "not_extracted",
-      reason: `${extractor.id} failed: ${(error as Error).message}`,
-    };
-  }
+function finish(extractor: TextExtractor, result: Extraction): ExtractedText {
   if ("reason" in result)
     return { status: "not_extracted", reason: `${extractor.id}: ${result.reason}` };
   return {
@@ -301,4 +296,42 @@ export function extractText(mediaType: string, data: Buffer): ExtractedText {
     textHash: sha256Bytes(Buffer.from(result.text, "utf8")),
     blocks: result.blocks,
   };
+}
+
+/** Synchronous extraction. A format whose extractor is asynchronous is reported, not run. */
+export function extractText(mediaType: string, data: Buffer): ExtractedText {
+  const extractor = extractors.get(mediaType);
+  if (extractor === undefined)
+    return { status: "not_extracted", reason: `no extractor for ${mediaType}` };
+  try {
+    const result = extractor.extract(data);
+    if (result instanceof Promise) {
+      result.catch(() => {});
+      return {
+        status: "not_extracted",
+        reason: `${extractor.id} is asynchronous: use extractTextAsync`,
+      };
+    }
+    return finish(extractor, result);
+  } catch (error) {
+    return {
+      status: "not_extracted",
+      reason: `${extractor.id} failed: ${(error as Error).message}`,
+    };
+  }
+}
+
+/** Extraction that also runs asynchronous extractors. */
+export async function extractTextAsync(mediaType: string, data: Buffer): Promise<ExtractedText> {
+  const extractor = extractors.get(mediaType);
+  if (extractor === undefined)
+    return { status: "not_extracted", reason: `no extractor for ${mediaType}` };
+  try {
+    return finish(extractor, await extractor.extract(data));
+  } catch (error) {
+    return {
+      status: "not_extracted",
+      reason: `${extractor.id} failed: ${(error as Error).message}`,
+    };
+  }
 }

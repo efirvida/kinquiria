@@ -222,4 +222,25 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
         "The value is typed into a terminal dialog that does not mask it. Stored in an owner-only file outside any workspace; the environment takes precedence.",
     },
   },
+  {
+    tool: "discovery_acquire_fulltext",
+    manifest: {
+      capability: "doc.fetch",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Fetch the open-access full text of a library source (PDF or JATS) by its DOI or arXiv id, attach it as a new version, and extract its text.",
+      kind: "primitive",
+      consumes: ["source"],
+      produces: ["asset"],
+      emitsDerivation: "none",
+      determinism: "stochastic",
+      network: "required",
+      cost: { model: "none", wallSeconds: 60 },
+      fallbackWhenUnavailable:
+        "If no open location answers, the source keeps its metadata only and the attempts are reported. Record the full text as not acquired; do not look for it elsewhere.",
+      limitations:
+        "Open-access locations only; no paywall is passed. Needs a DOI or arXiv id. Unpaywall needs GENTLE_SCIENCE_MAILTO. A scanned PDF has no text layer and is attached with text not_extracted. Shapes of Unpaywall and Europe PMC responses were not verified against live services.",
+    },
+  },
 ];

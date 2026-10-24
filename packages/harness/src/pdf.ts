@@ -288,3 +288,39 @@ export function checkPdfLocator(locator: Locator, pdf: PdfText): LocatorDecision
     ],
   };
 }
+
+/**
+ * Whole-document text for the library: one block per page, layout-preserving. Poppler runs from
+ * fixed paths with the bytes on stdin; the caps are the same as for page-selected reading.
+ */
+export async function pdfPagesText(
+  bytes: Buffer,
+  options: { readonly signal?: AbortSignal; readonly limits?: Partial<PdfLimits> } = {},
+): Promise<{ readonly assetId: string; readonly pages: readonly PdfPage[] }> {
+  const limits = pdfLimits(options.limits);
+  if (bytes.byteLength > limits.maxPdfBytes) throw new Error("PDF byte limit exceeded");
+  if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") throw new Error("not a PDF");
+  const overall = AbortSignal.timeout(limits.timeoutMs * 6);
+  const signal = options.signal ? AbortSignal.any([options.signal, overall]) : overall;
+  const info = await poppler("/usr/bin/pdfinfo", ["-"], bytes, 64 * 1024, limits.timeoutMs, signal);
+  const pageCount = Number(/^Pages:\s+(\d+)\s*$/m.exec(info)?.[1]);
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > limits.maxPages) {
+    throw new Error("PDF page count limit exceeded");
+  }
+  const pages: PdfPage[] = [];
+  let total = 0;
+  for (let page = 1; page <= pageCount; page++) {
+    const text = await poppler(
+      "/usr/bin/pdftotext",
+      ["-f", String(page), "-l", String(page), "-layout", "-enc", "UTF-8", "-", "-"],
+      bytes,
+      limits.maxTextBytes,
+      limits.timeoutMs,
+      signal,
+    );
+    total += Buffer.byteLength(text);
+    if (total > limits.maxTextBytes) throw new Error("PDF text byte limit exceeded");
+    pages.push({ page, text });
+  }
+  return { assetId: pdfHash(bytes), pages };
+}

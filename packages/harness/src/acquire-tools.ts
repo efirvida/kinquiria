@@ -1,0 +1,173 @@
+/**
+ * Acquire the open full text of one library source and attach it, with its extracted text.
+ *
+ * Reads the source's DOI or arXiv id from the library (never guesses from a title), asks lawful
+ * open locations through `acquireFullText`, and attaches what came back as a new version. The
+ * library is written only when bytes were actually stored; a search that finds nothing changes
+ * nothing. Results are summaries: attempts, ids and statuses, never the bytes.
+ */
+
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import {
+  acquireFullText,
+  budgeted,
+  type FullTextAttempt,
+  fetchHttp,
+  type HttpClient,
+} from "@gentle-science/discovery";
+import {
+  attachFullText,
+  type ExtractedText,
+  loadCatalogState,
+  registerTextExtractor,
+  type TextBlock,
+  type VersionKind,
+} from "@gentle-science/library";
+import { assertLedgerTree, pdfPagesText, workspacePath } from "./pdf.js";
+
+const SEPARATOR = "\n\n";
+
+export const PDF_EXTRACTOR_ID = "pdf-poppler@1";
+
+/** Text of a whole PDF as page blocks, or why none could be read. */
+export async function extractPdfText(
+  data: Buffer,
+): Promise<{ text: string; blocks: readonly TextBlock[] } | { reason: string }> {
+  let pages: Awaited<ReturnType<typeof pdfPagesText>>["pages"];
+  try {
+    pages = (await pdfPagesText(data)).pages;
+  } catch (error) {
+    return { reason: (error as Error).message };
+  }
+  const blocks: TextBlock[] = [];
+  let text = "";
+  for (const { page, text: raw } of pages) {
+    const body = raw.replace(/\f/g, "").trim();
+    if (body === "") continue;
+    if (text !== "") text += SEPARATOR;
+    const start = text.length;
+    text += body;
+    blocks.push({ kind: "page", section: `page ${page}`, text: body, start, end: text.length });
+  }
+  if (blocks.length === 0)
+    return { reason: "the PDF has no extractable text (a scan would need OCR)" };
+  return { text, blocks };
+}
+
+/** Register the PDF reader for `application/pdf`. Returns a function that undoes it. */
+export function registerPdfExtractor(): () => void {
+  return registerTextExtractor("application/pdf", {
+    id: PDF_EXTRACTOR_ID,
+    extract: extractPdfText,
+  });
+}
+
+export interface AcquireRequest {
+  readonly workspace: string;
+  readonly libraryRoot: string;
+  readonly sourceId: string;
+  readonly versionKind?: VersionKind;
+  /** Most HTTP requests the whole acquisition may make, 1 to 30. */
+  readonly requestBudget: number;
+}
+
+export interface AcquireContext {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly http?: HttpClient;
+  readonly now?: () => Date;
+}
+
+export interface AcquireResult {
+  readonly status: "attached" | "not_found" | "budget_exhausted" | "rejected";
+  readonly sourceId: string;
+  readonly attempts: readonly FullTextAttempt[];
+  readonly versionId?: string;
+  readonly assetIds?: readonly string[];
+  readonly text: Pick<ExtractedText, "status"> & {
+    extractor?: string;
+    blocks?: number;
+    reason?: string;
+  };
+  readonly problems: readonly string[];
+}
+
+export async function acquireForSource(
+  request: AcquireRequest,
+  context: AcquireContext,
+): Promise<AcquireResult> {
+  if (
+    !Number.isInteger(request.requestBudget) ||
+    request.requestBudget < 1 ||
+    request.requestBudget > 30
+  ) {
+    throw new Error("requestBudget must be an integer from 1 to 30");
+  }
+  const root = workspacePath(request.workspace, request.libraryRoot);
+  assertLedgerTree(request.workspace, root);
+  if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
+  const { state } = loadCatalogState(root);
+  const source = state.sources.find((candidate) => candidate.id === request.sourceId);
+  if (source === undefined) throw new Error(`source ${request.sourceId} does not exist`);
+  const idOf = (scheme: string) =>
+    source.externalIds.find((assertion) => assertion.scheme === scheme)?.value;
+  const doi = idOf("doi");
+  const arxiv = idOf("arxiv");
+  if (doi === undefined && arxiv === undefined) {
+    throw new Error(
+      `source ${request.sourceId} has no DOI or arXiv id: full text is not looked up by title`,
+    );
+  }
+
+  const now = context.now ?? (() => new Date());
+  const restore = registerPdfExtractor();
+  try {
+    const mailto = context.env.GENTLE_SCIENCE_MAILTO;
+    const found = await acquireFullText({
+      candidate: { ...(doi ? { doi } : {}), ...(arxiv ? { arxiv } : {}) },
+      libraryRoot: root,
+      http: budgeted(
+        context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+        request.requestBudget,
+      ),
+      ...(mailto ? { contactEmail: mailto } : {}),
+      now,
+    });
+    if (found.asset === undefined) {
+      return {
+        status: found.status === "budget_exhausted" ? "budget_exhausted" : "not_found",
+        sourceId: request.sourceId,
+        attempts: found.attempts,
+        text: { status: "not_extracted", reason: "no full text was acquired" },
+        problems: [],
+      };
+    }
+    const attached = await attachFullText({
+      root,
+      sourceId: request.sourceId,
+      versionKind: request.versionKind ?? "publication",
+      acquired: found.asset,
+      actor: { id: "harness:acquire" },
+      ts: now().toISOString(),
+    });
+    const text =
+      attached.text.status === "extracted"
+        ? {
+            status: "extracted" as const,
+            extractor: attached.text.extractor,
+            blocks: attached.text.blocks.length,
+          }
+        : { status: "not_extracted" as const, reason: attached.text.reason };
+    return {
+      status: attached.accepted ? "attached" : "rejected",
+      sourceId: request.sourceId,
+      attempts: found.attempts,
+      ...(attached.versionId ? { versionId: attached.versionId } : {}),
+      ...(attached.assetIds ? { assetIds: attached.assetIds } : {}),
+      text,
+      problems: attached.problems,
+    };
+  } finally {
+    restore();
+  }
+}

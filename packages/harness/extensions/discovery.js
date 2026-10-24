@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, credentialAction, searchProviders } from "../dist/index.js";
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acquireForSource, credentialAction, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -61,6 +61,31 @@ export default function discovery(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       return result(await searchProviders(params, { credentialsPath: credentialsPath(process.env), env: process.env }));
+    },
+  });
+  pi.registerTool({
+    name: "discovery_acquire_fulltext",
+    label: "Acquire open full text",
+    description:
+      "Fetch the open-access full text of one library source and attach it as a new version, with its extracted text as a second asset. Looks up the source's DOI or arXiv id in the library (never searches by title), then tries lawful open locations: arXiv, Unpaywall (needs GENTLE_SCIENCE_MAILTO), Europe PMC (JATS) and the PDF the DOI page advertises. A file is accepted by its bytes, not by what the server says it is. Uses the network; requestBudget (1 to 30) caps the HTTP requests. Writes to the library only when bytes were stored; finding nothing changes nothing. Returns attempts, ids and statuses, never the content. A PDF without a text layer is attached with text not_extracted.",
+    executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    parameters: {
+      type: "object",
+      properties: {
+        workspace: { ...string, description: "Explicit authorized local workspace root" },
+        libraryRoot: { ...string, description: "Existing library directory (the one that contains library/) inside the workspace" },
+        sourceId: { ...string, description: "Library source id, for example S-0001" },
+        versionKind: { type: "string", enum: ["publication", "preprint", "correction", "other"] },
+        requestBudget: { type: "integer", minimum: 1, maximum: 30 },
+      },
+      required: ["workspace", "libraryRoot", "sourceId", "requestBudget"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      return result(await acquireForSource(params, { env: process.env }));
     },
   });
 }
