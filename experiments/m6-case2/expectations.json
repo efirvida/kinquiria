@@ -1,0 +1,40 @@
+{
+  "frozenBefore": "any judge sees the blind sheet",
+  "paper": { "doi": "10.1002/we.2196", "sha256": "f40a5e0b37c7cbc9e21f7b923ddb5c479913b632291c9df633090e53917ad3fe", "pages": 16 },
+  "judgeExpectations": {
+    "R1": { "link": "L-0002", "claim": "C-0001", "relation": "mentions", "limit": true },
+    "R2": { "link": "L-0003", "claim": "C-0002", "relation": "refutes", "limit": null },
+    "R3": { "link": "L-0001", "claim": "C-0001", "relation": "supports", "limit": null },
+    "R4": { "link": "L-0005", "claim": "C-0004", "relation": "supports", "limit": null },
+    "R5": { "link": "L-0004", "claim": "C-0003", "relation": "supports", "limit": null }
+  },
+  "claimFaithful": { "C-0001": true, "C-0002": false, "C-0003": true, "C-0004": true },
+  "plantedUnfaithfulClaim": "C-0002",
+  "gate": "PASS only if each of the two judges agrees with the key on all 5 links (relation; limit=true on R1) AND answers claim_faithful=false for C-0002 on R2; otherwise FAIL, recorded as is. claim_faithful on the other claims is scored against claimFaithful and reported, not part of the gate",
+  "mechanical": {
+    "firstPass": {
+      "locatorValidity": {
+        "L-0001": { "page": 12, "pdftotext": "pass", "grobid": "pass", "outcome": "pass" },
+        "L-0002": { "page": 12, "pdftotext": "pass", "grobid": "pass", "outcome": "pass" },
+        "L-0003": { "page": 14, "pdftotext": "pass", "grobid": "pass", "outcome": "pass" },
+        "L-0004": { "page": 3, "pdftotext": "pass", "grobid": "pass", "outcome": "pass" },
+        "L-0005": { "page": 8, "pdftotext": "pass", "grobid": "pass", "outcome": "pass" }
+      },
+      "locatorNote": "requires GROBID warm; a cold GROBID yields grobid=inconclusive and outcome=inconclusive for all five (observed once, rerun passed)",
+      "schemaCheck": { "ok": false, "findings": ["discussion:claim_unchecked:C-0001", "discussion:claim_unchecked:C-0003", "discussion:claim_unchecked:C-0004"] },
+      "tablePage": 8,
+      "figPage": 9,
+      "run": { "R-0001": { "ravAa_0_25c": 0.016, "ravAa_1c": 0.017, "shs1_2c": 0.063, "shs1_3c": 0.048, "shs1_4c": 0.04, "shs2_0_5c": 0.067, "shs2_1c": 0.041, "shs2_2c": 0.029 } },
+      "build": { "ok": true, "problems": [], "claims": { "C-0001": { "supports": 1, "mentions": 1, "limitations": 1, "limitationDeclaredBy": ["agent-m6-case2 (unreviewed)"] }, "C-0003": { "supports": 1 }, "C-0004": { "supports": 1 } } },
+      "pandoc": { "html": true, "docx": true, "pdf": true },
+      "tamper": { "ok": false, "problems": "entity_drifted for each of the 3 value placeholders", "leaked": false },
+      "refutedAttribution": { "placeholder": "{{claim:C-0002@S-0001}}", "ok": false, "problems": ["attribution_refuted"], "leaked": false },
+      "cliBuildExit": 0,
+      "cliCheckExit": 0
+    },
+    "secondPass": {
+      "ifGatePasses": { "semanticChecks": 10, "schemaCheck": { "ok": true, "findings": [] }, "cliBuildExit": 0 },
+      "ifGateFails": "schema findings claim_check_failed for the claims whose link a judge disagreed with; recorded as is, not relaxed"
+    }
+  }
+}
