@@ -45,6 +45,8 @@ export {
 } from "./manifests.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";
+export type { RetrieveRequest } from "./retrieve-tool.js";
+export { retrieveFromLibrary } from "./retrieve-tool.js";
 export type {
   ConfirmUi,
   ImportOutcome,

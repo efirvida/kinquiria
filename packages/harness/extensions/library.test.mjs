@@ -18,7 +18,7 @@ function host() {
 test("library tools are read-only, sequential, explicit and start inactive", () => {
   const { pi, tools } = host();
   library(pi);
-  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals"]);
+  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_retrieve"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -33,7 +33,7 @@ test("they are listed under lit and activate only when described", async () => {
   library(pi);
   capabilities(pi);
   const found = await tools.get("capability_search").execute("call", { namespace: "lit" });
-  assert.deepEqual(found.details.capabilities.map((c) => c.capability), ["lit.authors", "lit.credentials", "lit.expand", "lit.keywords", "lit.resolve", "lit.search"]);
+  assert.deepEqual(found.details.capabilities.map((c) => c.capability), ["lit.authors", "lit.corpus_search", "lit.credentials", "lit.expand", "lit.keywords", "lit.resolve", "lit.search"]);
   await tools.get("capability_describe").execute("call", { capability: "lit.expand" });
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree"]);
 });

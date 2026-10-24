@@ -1,4 +1,4 @@
-import { LIBRARY_RESULT_LIMIT, queryLibrary } from "../dist/index.js";
+import { LIBRARY_RESULT_LIMIT, queryLibrary, retrieveFromLibrary } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 const location = {
@@ -33,4 +33,29 @@ export default function library(pi) {
   }, ["id"]));
   pi.registerTool(tool("library_keyword_groups", "Keyword groups", `Group keyword labels that share a normal form (at most ${LIBRARY_RESULT_LIMIT} groups).`, "keyword_groups"));
   pi.registerTool(tool("library_author_proposals", "Author merge proposals", `List author records that may be the same person, with evidence (at most ${LIBRARY_RESULT_LIMIT}).`, "author_proposals"));
+  pi.registerTool({
+    name: "library_retrieve",
+    label: "Retrieve passages",
+    description:
+      "Find passages in the full texts stored in a library (HTML, JATS or PDF text), by keyword match. Every hit names its source, the stored text asset and a character range into it, and is the verbatim block that matched. No match is no_evidence, never a guess; sources with no stored text are listed as degraded. A hit shows that text exists and where; it does not show the text supports anything. Read-only; rebuilds a lexical index on each call.",
+    executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    annotations,
+    parameters: {
+      type: "object",
+      properties: {
+        ...location,
+        query: { ...string, description: "Words to find; punctuation is not search syntax" },
+        sourceIds: { type: "array", items: string, uniqueItems: true, description: "Restrict to these sources" },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+      required: ["workspace", "libraryRoot", "query"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      const details = await retrieveFromLibrary(params);
+      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+    },
+  });
 }
