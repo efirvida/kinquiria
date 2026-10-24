@@ -290,7 +290,7 @@ export function checkPdfLocator(locator: Locator, pdf: PdfText): LocatorDecision
 }
 
 /**
- * Whole-document text for the library: one block per page, layout-preserving. Poppler runs from
+ * Whole-document text for the library: one block per page, in reading order. Poppler runs from
  * fixed paths with the bytes on stdin; the caps are the same as for page-selected reading.
  */
 export async function pdfPagesText(
@@ -312,7 +312,7 @@ export async function pdfPagesText(
   for (let page = 1; page <= pageCount; page++) {
     const text = await poppler(
       "/usr/bin/pdftotext",
-      ["-f", String(page), "-l", String(page), "-layout", "-enc", "UTF-8", "-", "-"],
+      ["-f", String(page), "-l", String(page), "-enc", "UTF-8", "-", "-"],
       bytes,
       limits.maxTextBytes,
       limits.timeoutMs,

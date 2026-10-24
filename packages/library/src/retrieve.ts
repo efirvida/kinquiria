@@ -31,8 +31,10 @@ export interface RetrievalHit {
   readonly textAssetId: string;
   readonly extractor: string;
   readonly locator: Locator;
-  /** The matched block, verbatim. */
+  /** Up to 400 characters around the first query-term match, verbatim. */
   readonly text: string;
+  /** The whole block's range in the stored text, for reading more. */
+  readonly block: { readonly start: number; readonly end: number };
   readonly section: string;
   readonly kind: string;
   readonly score: number;
@@ -109,6 +111,23 @@ function toMatch(query: string): string {
   return terms.map((term) => `"${term}"`).join(" ");
 }
 
+/** Word-aligned window within one block; offsets remain relative to its stored text. */
+function snippet(text: string, query: string): { text: string; start: number; end: number } {
+  if (text.length <= 400) return { text, start: 0, end: text.length };
+  const terms = new Set((query.match(/[\p{L}\p{N}]+/gu) ?? []).map((t) => t.toLowerCase()));
+  const first = [...text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)].find((m) =>
+    terms.has(m[0].toLowerCase()),
+  );
+  let start = Math.max(0, (first?.index ?? 0) - 200);
+  // Advance a partial word, then skip whitespace at the beginning of the window.
+  while (start > 0 && start < text.length && !/\s/u.test(text[start - 1] ?? "")) start++;
+  while (start < text.length && /\s/u.test(text[start] ?? "")) start++;
+  let end = Math.min(text.length, start + 400);
+  while (end > start && end < text.length && !/\s/u.test(text[end] ?? "")) end--;
+  while (end > start && /\s/u.test(text[end - 1] ?? "")) end--;
+  return { text: text.slice(start, end), start, end };
+}
+
 export function retrieve(
   index: RetrievalIndex,
   query: string,
@@ -131,8 +150,10 @@ export function retrieve(
   const hits: RetrievalHit[] = [];
   for (const row of rows) {
     if (scope !== undefined && !scope.has(row.source_id as string)) continue;
-    const start = Number(row.start);
-    const end = Number(row.finish);
+    const block = { start: Number(row.start), end: Number(row.finish) };
+    const span = snippet(row.text as string, query);
+    const start = block.start + span.start;
+    const end = block.start + span.end;
     hits.push({
       sourceId: row.source_id as string,
       textAssetId: row.text_asset as string,
@@ -147,7 +168,8 @@ export function retrieve(
           },
         ],
       },
-      text: row.text as string,
+      text: span.text,
+      block,
       section: row.section as string,
       kind: row.kind as string,
       score: -Number(row.rank),

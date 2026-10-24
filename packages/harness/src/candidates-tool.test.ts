@@ -100,6 +100,44 @@ const accept = (
   );
 
 describe("listCandidates", () => {
+  for (const [rawText, doi] of [
+    ["doi:10.1016/0021-9991(90)90232-8", "10.1016/0021-9991(90)90232-8"],
+    ["(see doi:10.1000/ABC)", "10.1000/abc"],
+    ["doi:10.1000/abc.", "10.1000/abc"],
+    ["doi:10.1000/abc,;:", "10.1000/abc"],
+    ["(doi:10.1000/a(b(c))).", "10.1000/a(b(c))"],
+    ["doi:10.1000/ends(in)", "10.1000/ends(in)"],
+  ]) {
+    it(`extracts the complete DOI from ${rawText}`, async () => {
+      const enriched = await enrichReferences(
+        { workspace: library, libraryRoot: ".", sourceId: "S-0001", requestBudget: 2 },
+        {
+          env: {},
+          http: recordedHttp(
+            crossref({
+              DOI: "10.1000/a",
+              reference: [
+                ...REFS,
+                { key: "extra", unstructured: rawText, "article-title": "DOI regression" },
+              ],
+            }),
+          ),
+          now: () => new Date(TS),
+        },
+      );
+      assert.equal(enriched.status, "enriched");
+      const before = JSON.stringify(loadCatalogState(library).state);
+      const result = await listCandidates({ workspace: library, libraryRoot: "." });
+      assert.deepEqual(
+        result.candidates.map((c) => c.doi),
+        [doi, "10.1000/zzz"].sort(),
+      );
+      assert.equal(result.withoutIdentifier, 1);
+      assert.equal(result.omitted, 0);
+      assert.equal(JSON.stringify(loadCatalogState(library).state), before);
+    });
+  }
+
   it("lists pending references that carry a DOI, once each, and counts those that cannot be followed", async () => {
     const result = await listCandidates({ workspace: library, libraryRoot: "." });
     assert.deepEqual(

@@ -96,6 +96,43 @@ describe("retrieve", () => {
     assert.deepEqual(retrieve(again, "mesh"), retrieve(index, "mesh"));
   });
 
+  for (const [name, body, query] of [
+    [
+      "middle and earliest query term",
+      `${"before ".repeat(100)}MESH ${"between ".repeat(100)}refinement ${"after ".repeat(100)}`.trimEnd(),
+      "refinement mesh",
+    ],
+    ["beginning", `mesh ${"after ".repeat(100)}`.trimEnd(), "mesh"],
+    ["end", `${"before ".repeat(100)}mesh`, "mesh"],
+    ["exactly 400 characters", `mesh ${"x".repeat(395)}`, "mesh"],
+    ["short block", "A mesh method.", "mesh"],
+  ] as const) {
+    it(`returns a bounded verbatim snippet around the first match: ${name}`, async () => {
+      const input = full("S-long", `<p>Neighbouring block.</p><p>${body}</p><p>Other block.</p>`);
+      const local = await buildRetrievalIndex([input]);
+      const hit = retrieve(local, query).hits[0];
+      assert.ok(hit);
+      const extracted = input.extracted;
+      assert.ok(extracted);
+      const block = extracted.blocks.find((b) => b.text === body);
+      assert.ok(block);
+      assert.ok(hit.text.length <= 400, `snippet length: ${hit.text.length}`);
+      assert.match(hit.text, /mesh/i);
+      assert.deepEqual(hit.block, { start: block.start, end: block.end });
+      assert.deepEqual(validateLocator(hit.locator), []);
+      const [start, end] = (hit.locator.selectors[0] as { value: string }).value
+        .slice(5)
+        .split(",")
+        .map(Number);
+      assert.ok(start !== undefined && end !== undefined);
+      assert.equal(extracted.text.slice(start, end), hit.text);
+      assert.ok(start >= block.start && end <= block.end);
+      assert.ok(start === block.start || /\s/u.test(extracted.text[start - 1] ?? ""));
+      assert.ok(end === block.end || /\s/u.test(extracted.text[end] ?? ""));
+      if (body.length <= 400) assert.equal(hit.text, body);
+    });
+  }
+
   it("respects the limit", () => {
     assert.equal(retrieve(index, "mesh", { limit: 1 }).hits.length, 1);
   });
