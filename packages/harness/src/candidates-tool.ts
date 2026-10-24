@@ -24,7 +24,24 @@ import {
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { type ConfirmUi, WRITE_ACTOR } from "./write-tools.js";
 
-const DOI_IN_TEXT = /doi:\s*(10\.\d{4,9}\/[^\s,;)]+)/i;
+const DOI_IN_TEXT = /doi:\s*(10\.\d{4,9}\/\S+)/i;
+
+function doiInText(text: string): string | undefined {
+  let doi = DOI_IN_TEXT.exec(text)?.[1]?.toLowerCase();
+  if (doi === undefined) return undefined;
+  let unmatched = 0;
+  for (const char of doi) {
+    if (char === "(") unmatched++;
+    else if (char === ")") unmatched--;
+  }
+  // Punctuation may alternate with closing parentheses around a citation.
+  for (;;) {
+    doi = doi.replace(/[.,;:]+$/, "");
+    if (!doi.endsWith(")") || unmatched >= 0) return doi;
+    doi = doi.slice(0, -1);
+    unmatched++;
+  }
+}
 
 function openLibrary(workspace: string, libraryRoot: string): string {
   const root = workspacePath(workspace, libraryRoot);
@@ -57,7 +74,7 @@ export async function listCandidates(request: {
   let withoutIdentifier = 0;
   for (const pending of state.pending) {
     if (pending.rawText === undefined) continue;
-    const doi = DOI_IN_TEXT.exec(pending.rawText)?.[1]?.toLowerCase().replace(/[.]+$/, "");
+    const doi = doiInText(pending.rawText);
     if (doi === undefined) {
       withoutIdentifier++;
       continue;
