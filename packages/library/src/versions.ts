@@ -40,6 +40,8 @@ export interface AttachAssetInput {
   readonly bytes?: number;
   readonly retrievedFrom?: string;
   readonly retrievedAt?: string;
+  readonly derivedFrom?: string;
+  readonly extractor?: string;
 }
 
 /** An explicit statement that this source has another version. */
@@ -54,6 +56,8 @@ export interface AttachVersionInput {
     readonly targetVersionId: string;
   }[];
   readonly asset?: AttachAssetInput;
+  /** Further assets of the same version, for example the text extracted from `asset`. */
+  readonly moreAssets?: readonly AttachAssetInput[];
   readonly actor: { readonly id: string; readonly session?: string };
   readonly ts: string;
 }
@@ -65,6 +69,7 @@ export interface AttachVersionOutcome {
   readonly transactionId?: string;
   readonly versionId?: string;
   readonly assetId?: string;
+  readonly assetIds?: readonly string[];
   readonly problems: readonly string[];
 }
 
@@ -104,24 +109,30 @@ export async function attachVersion(input: AttachVersionInput): Promise<AttachVe
   const versionId = counters.next("V");
   const planned: PlannedRecord[] = [];
 
-  let assetId: string | undefined;
-  if (input.asset !== undefined) {
-    assetId = counters.next("A");
+  const assetInputs = [
+    ...(input.asset === undefined ? [] : [input.asset]),
+    ...(input.moreAssets ?? []),
+  ];
+  const assetIds: string[] = [];
+  for (const item of assetInputs) {
+    const id = counters.next("A");
+    assetIds.push(id);
     const asset: AssetRecord = {
       recordVersion: LIBRARY_RECORD_VERSION,
-      id: assetId,
+      id,
       sourceVersionId: versionId,
-      mediaType: input.asset.mediaType,
-      byteHash: input.asset.byteHash,
-      ...(input.asset.bytes === undefined ? {} : { bytes: input.asset.bytes }),
-      ...(input.asset.retrievedFrom === undefined
-        ? {}
-        : { retrievedFrom: input.asset.retrievedFrom }),
-      ...(input.asset.retrievedAt === undefined ? {} : { retrievedAt: input.asset.retrievedAt }),
+      mediaType: item.mediaType,
+      byteHash: item.byteHash,
+      ...(item.bytes === undefined ? {} : { bytes: item.bytes }),
+      ...(item.retrievedFrom === undefined ? {} : { retrievedFrom: item.retrievedFrom }),
+      ...(item.retrievedAt === undefined ? {} : { retrievedAt: item.retrievedAt }),
+      ...(item.derivedFrom === undefined ? {} : { derivedFrom: item.derivedFrom }),
+      ...(item.extractor === undefined ? {} : { extractor: item.extractor }),
       provenance: { importId: `attach-${versionId}`, origin: `attach-version:${versionId}` },
     };
-    planned.push({ kind: "asset", path: `${ASSET_DIRECTORY}/${assetId}.json`, record: asset });
+    planned.push({ kind: "asset", path: `${ASSET_DIRECTORY}/${id}.json`, record: asset });
   }
+  const assetId = assetIds[0];
 
   const version: SourceVersionRecord = {
     recordVersion: LIBRARY_RECORD_VERSION,
@@ -131,7 +142,7 @@ export async function attachVersion(input: AttachVersionInput): Promise<AttachVe
     ...(input.title === undefined ? {} : { title: input.title }),
     ...(input.issued === undefined ? {} : { issued: input.issued }),
     relations,
-    assetIds: assetId === undefined ? [] : [assetId],
+    assetIds,
     provenance: { importId: `attach-${versionId}`, origin: `attach-version:${versionId}` },
   };
   planned.push({
@@ -149,6 +160,11 @@ export async function attachVersion(input: AttachVersionInput): Promise<AttachVe
     relations,
     assetHash: input.asset?.byteHash ?? null,
     assetMediaType: input.asset?.mediaType ?? null,
+    moreAssets: (input.moreAssets ?? []).map((item) => [
+      item.mediaType,
+      item.byteHash,
+      item.derivedFrom ?? null,
+    ]),
   };
   const pseudo: AdmitImportInput = {
     root: input.root,
@@ -177,7 +193,7 @@ export async function attachVersion(input: AttachVersionInput): Promise<AttachVe
     replay: outcome.replay,
     ...(outcome.transactionId === undefined ? {} : { transactionId: outcome.transactionId }),
     versionId,
-    ...(assetId === undefined ? {} : { assetId }),
+    ...(assetId === undefined ? {} : { assetId, assetIds }),
     problems: outcome.problems,
   };
 }

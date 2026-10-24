@@ -21,6 +21,7 @@ import {
 import type { LibraryState } from "./admission.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
+  type AssetRecord,
   type AuthorRecord,
   type AuthorshipRecord,
   type BibliographicIdScheme,
@@ -32,6 +33,7 @@ import {
   type PendingRecord,
   type SourceRecord,
   type SourceVersionRecord,
+  validateAssetRecord,
   validateAuthorRecord,
   validateAuthorshipRecord,
   validateCitationEdgeRecord,
@@ -46,6 +48,7 @@ import {
 /** Everything the library currently holds, as read from the committed files. */
 export interface CatalogState {
   readonly sources: readonly SourceRecord[];
+  readonly assets: readonly AssetRecord[];
   readonly versions: readonly SourceVersionRecord[];
   readonly authors: readonly AuthorRecord[];
   readonly authorships: readonly AuthorshipRecord[];
@@ -98,6 +101,7 @@ interface Loaded {
 
 const DIRECTORIES = {
   sources: "library/sources",
+  assets: "library/assets",
   versions: "library/versions",
   authors: "library/authors",
   authorships: "library/authorships",
@@ -158,6 +162,7 @@ export function loadCatalogState(root: string): Loaded {
 
   const state: CatalogState = {
     sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
+    assets: sortById(take<AssetRecord>(DIRECTORIES.assets, validateAssetRecord)),
     versions: sortById(
       take<SourceVersionRecord>(DIRECTORIES.versions, validateSourceVersionRecord),
     ),
@@ -561,6 +566,7 @@ export class LibraryCatalog {
   snapshot(): string {
     return canonicalJson({
       sources: this.state.sources,
+      ...(this.state.assets.length === 0 ? {} : { assets: this.state.assets }),
       versions: this.state.versions,
       authors: this.state.authors,
       authorships: this.state.authorships,

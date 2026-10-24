@@ -258,6 +258,10 @@ export interface AssetRecord {
   /** Where the bytes were retrieved from, when known. */
   readonly retrievedFrom?: string;
   readonly retrievedAt?: string;
+  /** For text extracted from another asset: that asset's `byteHash`. Offsets into this text mean nothing without `extractor`. */
+  readonly derivedFrom?: string;
+  /** Extractor name and version that produced this text, for example `jats-text@1`. */
+  readonly extractor?: string;
   readonly provenance: RecordProvenance;
 }
 
