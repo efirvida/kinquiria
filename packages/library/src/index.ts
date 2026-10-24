@@ -23,6 +23,7 @@ export * from "./concepts.js";
 export * from "./fulltext.js";
 export * from "./identity-ops.js";
 export * from "./ingest.js";
+export * from "./keyword-candidates.js";
 export * from "./keywords.js";
 export * from "./normalize.js";
 export * from "./records.js";
