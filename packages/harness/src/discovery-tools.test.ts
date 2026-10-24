@@ -143,6 +143,93 @@ describe("searchProviders", () => {
     assert.equal(JSON.stringify(result).includes(SECRET), false);
   });
 
+  it("caps each provider fairly, counts omissions, and preserves the requested order", async () => {
+    const many = JSON.stringify({
+      results: Array.from({ length: 276 }, (_, i) => ({
+        id: `https://openalex.org/W${i + 1}`,
+        display_name: `Mesh ${i + 1}`,
+      })),
+    });
+    for (const providers of [
+      ["openalex", "scopus"],
+      ["scopus", "openalex"],
+    ]) {
+      for (const limit of [3, 100]) {
+        const result = await searchProviders(
+          { query: "mesh", providers, limit, requestBudget: 5 },
+          {
+            ...base(),
+            env: { SCOPUS_API_KEY: SECRET },
+            http: recordedHttp({
+              "api.openalex.org": ok(many),
+              "api.elsevier.com": ok(SCOPUS),
+            }),
+          },
+        );
+        const shown = Math.min(limit, 50);
+        assert.deepEqual(
+          result.results.map((work) => work.provider),
+          providers.flatMap((provider) =>
+            Array(provider === "openalex" ? shown : 1).fill(provider),
+          ),
+        );
+        assert.equal(result.omitted, 276 - shown);
+        assert.equal(result.results.length, shown + 1);
+        assert.deepEqual(result.problems, []);
+      }
+    }
+  });
+
+  it("rounds the per-provider share up but never exceeds the overall 100 rows", async () => {
+    const many = JSON.stringify({
+      results: Array.from({ length: 120 }, (_, i) => ({
+        id: `https://openalex.org/W${i + 1}`,
+        display_name: `Mesh ${i + 1}`,
+      })),
+    });
+    const crossref = JSON.stringify({
+      message: {
+        items: Array.from({ length: 120 }, (_, i) => ({
+          DOI: `10.1000/mesh-${i + 1}`,
+          title: [`Mesh ${i + 1}`],
+        })),
+      },
+    });
+    const scopus = JSON.stringify({
+      "search-results": {
+        entry: Array.from({ length: 120 }, (_, i) => ({
+          "dc:identifier": `SCOPUS_ID:${i + 1}`,
+          "dc:title": `Mesh ${i + 1}`,
+        })),
+      },
+    });
+    const result = await searchProviders(
+      {
+        query: "mesh",
+        providers: ["openalex", "crossref", "scopus"],
+        limit: 100,
+        requestBudget: 5,
+      },
+      {
+        ...base(),
+        env: { SCOPUS_API_KEY: SECRET },
+        http: recordedHttp({
+          "api.openalex.org": ok(many),
+          "api.crossref.org": ok(crossref),
+          "api.elsevier.com": ok(scopus),
+        }),
+      },
+    );
+    assert.deepEqual(
+      ["openalex", "crossref", "scopus"].map(
+        (provider) => result.results.filter((work) => work.provider === provider).length,
+      ),
+      [34, 34, 32],
+    );
+    assert.equal(result.omitted, 260);
+    assert.deepEqual(result.problems, []);
+  });
+
   it("stops at the request budget and says so", async () => {
     const result = await run({ requestBudget: 1 }, { SCOPUS_API_KEY: SECRET });
     assert.deepEqual(
