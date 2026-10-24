@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { ASSET_MEDIA_TYPE, readAsset } from "@gentle-science/library";
 import { acquireFullText, budgeted, type HttpResponse, recordedHttp } from "./index.js";
 
+const ELSEVIER = readFileSync(new URL("../src/elsevier-real.fixture.xml", import.meta.url));
 const PDF = Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n");
 const JATS = Buffer.from(
   '<?xml version="1.0"?><article><front><article-meta><title-group><article-title>T</article-title></title-group></article-meta></front><body><sec><title>I</title><p>Text.</p></sec></body></article>',
@@ -211,31 +212,31 @@ describe("acquireFullText", () => {
   });
 
   describe("publisher open-access APIs (keyed)", () => {
-    const elsevier = (openaccess: string, originalText: string | undefined) =>
-      json({
-        "full-text-retrieval-response": {
-          coredata: { openaccess, "dc:title": "T" },
-          ...(originalText === undefined ? {} : { originalText }),
-        },
-      });
+    const elsevier = (openaccess: string) => ({
+      status: 200,
+      headers: { "content-type": "text/xml" },
+      body: ELSEVIER.toString("utf8").replace(
+        "<openaccess>1</openaccess>",
+        `<openaccess>${openaccess}</openaccess>`,
+      ),
+    });
     const springer = (html: string | undefined) =>
       json({
         records: html === undefined ? [] : [{ doi: "10.1007/x", title: "T", fullTextHtml: html }],
       });
 
-    it("takes Elsevier's open-access full text with the key in a header, stored as text", async () => {
+    it("takes Elsevier's open-access full text with the key in a header, stored as XML", async () => {
       const seen: (Record<string, string> | undefined)[] = [];
+      const urls: string[] = [];
       const base = recordedHttp({
-        "api.elsevier.com/content/article/doi": elsevier(
-          "1",
-          "Full text of an open-access article. ".repeat(10),
-        ),
+        "api.elsevier.com/content/article/doi": elsevier("1"),
       });
       const http = {
         ...base,
-        get: async (u: string, init?: { headers?: Record<string, string> }) => {
+        getBytes: async (u: string, init?: { headers?: Record<string, string> }) => {
           seen.push(init?.headers);
-          return (base.get as (u: string) => Promise<HttpResponse>)(u);
+          urls.push(u);
+          return (base.getBytes as (u: string) => Promise<HttpResponse>)(u);
         },
       };
       const result = await acquireFullText({
@@ -246,21 +247,24 @@ describe("acquireFullText", () => {
         credentials: { SCOPUS_API_KEY: "key-0123456789" },
       });
       assert.equal(result.status, "stored");
-      assert.equal(result.asset?.mediaType, ASSET_MEDIA_TYPE.text);
+      assert.equal(result.asset?.mediaType, "application/x-elsevier-fulltext+xml");
       assert.equal(result.attempts.find((a) => a.outcome === "stored")?.source, "elsevier");
       assert.equal(seen.find((h) => h?.["X-ELS-APIKey"])?.["X-ELS-APIKey"], "key-0123456789");
-      assert.match(
-        readAsset(root, result.asset?.byteHash as string).toString("utf8"),
-        /open-access article/,
+      assert.equal(seen.find((h) => h?.["X-ELS-APIKey"])?.Accept, "text/xml");
+      assert.ok(urls.every((u) => !u.includes("key-0123456789")));
+      assert.equal(
+        new URL(urls.find((u) => u.includes("api.elsevier.com")) as string).searchParams.get(
+          "view",
+        ),
+        "FULL",
       );
+      assert.equal(JSON.stringify(result).includes("key-0123456789"), false);
+      assert.deepEqual(readAsset(root, result.asset?.byteHash as string), ELSEVIER);
     });
 
     it("does not store Elsevier text for an article that is not open access, or when the key is absent", async () => {
       const rec = {
-        "api.elsevier.com/content/article/doi": elsevier(
-          "0",
-          "Paywalled text that must not be stored. ".repeat(10),
-        ),
+        "api.elsevier.com/content/article/doi": elsevier("0"),
       };
       const closed = await run({ doi: "10.1016/x" }, rec, {
         credentials: { SCOPUS_API_KEY: "key-0123456789" },
@@ -269,6 +273,40 @@ describe("acquireFullText", () => {
       assert.equal(closed.attempts.find((a) => a.source === "elsevier")?.outcome, "no_location");
       const keyless = await run({ doi: "10.1016/x" }, rec);
       assert.equal(keyless.attempts.find((a) => a.source === "elsevier")?.outcome, "skipped");
+      assert.equal(JSON.stringify(closed).includes("key-0123456789"), false);
+      assert.equal(closed.asset, undefined);
+      assert.equal(keyless.status, "not_found");
+      assert.equal(keyless.asset, undefined);
+      assert.throws(() => readdirSync(join(root, "library/blobs")), /ENOENT/);
+    });
+
+    it("rejects malformed or unrelated Elsevier answers with a detail and stores nothing", async () => {
+      for (const body of [
+        "<html>Not an article</html>",
+        JSON.stringify({
+          "full-text-retrieval-response": {
+            coredata: { openaccess: "1" },
+            originalText: "Flat text",
+          },
+        }),
+        ELSEVIER.toString().replace("</ce:para>", "</broken>"),
+        ELSEVIER.toString().slice(0, -80),
+      ]) {
+        const result = await run(
+          { doi: "10.1016/x" },
+          {
+            "api.elsevier.com/content/article/doi": { status: 200, headers: {}, body },
+          },
+          { credentials: { SCOPUS_API_KEY: "key-0123456789" } },
+        );
+        assert.equal(result.status, "not_found");
+        assert.equal(result.asset, undefined);
+        const attempt = result.attempts.find((a) => a.source === "elsevier");
+        assert.equal(attempt?.outcome, "no_location");
+        assert.match(attempt?.detail ?? "", /invalid Elsevier full-text XML/);
+        assert.equal(JSON.stringify(result).includes("key-0123456789"), false);
+        assert.throws(() => readdirSync(join(root, "library/blobs")), /ENOENT/);
+      }
     });
 
     it("takes SpringerNature's open-access HTML with its key as a parameter that is not recorded in the attempt", async () => {

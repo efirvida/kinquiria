@@ -268,6 +268,145 @@ const jatsText: TextExtractor = {
   },
 };
 
+interface XmlElement {
+  readonly name: string;
+  readonly children: (XmlElement | string)[];
+}
+
+/** A small, non-recovering XML reader: no DTDs or external entity resolution. */
+function parseElsevierXml(data: Buffer): XmlElement | undefined {
+  const source = data.toString("utf8").replace(/^﻿/, "");
+  const stack: XmlElement[] = [];
+  let root: XmlElement | undefined;
+  const pattern =
+    /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<\/?[A-Za-z_][\w:.-]*(?:\s+[A-Za-z_][\w:.-]*\s*=\s*(?:"[^"<]*"|'[^'<]*'))*\s*\/?>|[^<]+/gy;
+  let offset = 0;
+  while (offset < source.length) {
+    pattern.lastIndex = offset;
+    const match = pattern.exec(source);
+    if (match === null) return undefined;
+    const token = match[0];
+    offset = pattern.lastIndex;
+    if (token.startsWith("<!--") || token.startsWith("<?")) continue;
+    if (token.startsWith("<![CDATA[")) {
+      if (stack.length === 0) return undefined;
+      stack[stack.length - 1]?.children.push(token.slice(9, -3));
+    } else if (token.startsWith("</")) {
+      const name = token.slice(2, -1).trim();
+      if (stack.pop()?.name !== name) return undefined;
+    } else if (token.startsWith("<")) {
+      const name = /^<([\w:.-]+)/.exec(token)?.[1];
+      if (name === undefined) return undefined;
+      const element: XmlElement = { name, children: [] };
+      const parent = stack[stack.length - 1];
+      if (parent !== undefined) parent.children.push(element);
+      else if (root !== undefined) return undefined;
+      else root = element;
+      if (!token.endsWith("/>")) stack.push(element);
+    } else {
+      // Undefined entities are not valid XML; do not silently accept an HTML/error response.
+      if (/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(token)) return undefined;
+      const parent = stack[stack.length - 1];
+      if (parent !== undefined) parent.children.push(decodeEntities(token));
+      else if (token.trim() !== "") return undefined;
+    }
+  }
+  return stack.length === 0 && root?.name === "full-text-retrieval-response" ? root : undefined;
+}
+
+function elements(node: XmlElement): XmlElement[] {
+  return node.children.filter((child): child is XmlElement => typeof child !== "string");
+}
+
+function descendant(node: XmlElement, name: string): XmlElement | undefined {
+  if (node.name === name) return node;
+  for (const child of elements(node)) {
+    const found = descendant(child, name);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+const ELSEVIER_SKIP = new Set([
+  "ce:bibliography",
+  "xocs:references",
+  "ce:table",
+  "ce:figure",
+  "ce:fig",
+  "ce:display",
+  "ce:formula",
+  "ce:disp-formula",
+  "ce:inline-formula",
+  "ce:displayed-formula",
+  "ce:graphic",
+  "ce:footnote",
+  "ce:float-anchor",
+  "mml:math",
+]);
+
+function elsevierProse(node: XmlElement): string {
+  if (ELSEVIER_SKIP.has(node.name)) return "";
+  return node.children
+    .map((child) => (typeof child === "string" ? child : elsevierProse(child)))
+    .join("");
+}
+
+/** Undefined means malformed or not an Elsevier response; OA is asserted only by coredata. */
+export function inspectElsevierXml(
+  data: Buffer,
+): { openAccess: boolean; hasFullText: boolean } | undefined {
+  const root = parseElsevierXml(data);
+  if (root === undefined) return undefined;
+  const core = elements(root).find((node) => node.name === "coredata");
+  if (core === undefined) return undefined;
+  const flag = elements(core).find((node) => node.name === "openaccess");
+  const original = elements(root).find((node) => node.name === "originalText");
+  return {
+    openAccess: flag !== undefined && collapse(elsevierProse(flag)) === "1",
+    hasFullText: original !== undefined && descendant(original, "ce:sections") !== undefined,
+  };
+}
+
+const elsevierText: TextExtractor = {
+  id: "elsevier-xml@1",
+  extract(data) {
+    const root = parseElsevierXml(data);
+    if (root === undefined) return { reason: "invalid Elsevier full-text XML" };
+    const pending: PendingBlock[] = [];
+    const core = elements(root).find((node) => node.name === "coredata");
+    const title = core === undefined ? undefined : descendant(core, "dc:title");
+    const add = (kind: BlockKind, section: string, node: XmlElement) => {
+      const text = collapse(elsevierProse(node));
+      if (text !== "") pending.push({ kind, section, text });
+    };
+    if (title !== undefined) add("title", "", title);
+    const walk = (node: XmlElement, sections: readonly string[], abstract = false) => {
+      if (ELSEVIER_SKIP.has(node.name)) return;
+      if (node.name === "ce:section") {
+        const heading = elements(node).find((child) => child.name === "ce:section-title");
+        const path = [...sections, heading === undefined ? "" : collapse(elsevierProse(heading))];
+        if (heading !== undefined) add("heading", path.join(" > "), heading);
+        for (const child of elements(node)) {
+          if (child !== heading) walk(child, path, abstract);
+        }
+      } else if (node.name === "ce:para" || node.name === "ce:simple-para") {
+        add(
+          abstract ? "abstract" : "paragraph",
+          abstract ? "Abstract" : sections.join(" > "),
+          node,
+        );
+      } else {
+        for (const child of elements(node))
+          walk(child, sections, abstract || node.name === "ce:abstract");
+      }
+    };
+    const original = elements(root).find((node) => node.name === "originalText");
+    if (original !== undefined) walk(original, []);
+    if (pending.length === 0) return { reason: "Elsevier response has no extractable text" };
+    return assemble(pending);
+  },
+};
+
 const plainText: TextExtractor = {
   id: "plain-text@1",
   extract(data) {
@@ -286,6 +425,7 @@ const extractors = new Map<string, TextExtractor>([
   [ASSET_MEDIA_TYPE.text, plainText],
   [ASSET_MEDIA_TYPE.html, htmlText],
   [ASSET_MEDIA_TYPE.jats, jatsText],
+  [ASSET_MEDIA_TYPE.elsevierXml, elsevierText],
 ]);
 
 /**
