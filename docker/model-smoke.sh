@@ -195,7 +195,8 @@ try {
     let report;
     try { report = JSON.parse(final.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { throw new Error('final answer is not JSON'); }
     const problems = (mode === 'scout' ? core.validateScoutReport : core.validateVerifierReport)(report);
-    ensure(problems.length === 0 && report.ok === true, 'report validation failed or report is blocked');
+    ensure(problems.length === 0, `report validation failed: ${problems.map(p => p.path + ' ' + p.message).join('; ').slice(0, 300)}`);
+    ensure(report.ok === true, `report is blocked: ${String(report.blockedReason ?? '').slice(0, 200)}`);
     if (mode === 'scout') {
       ensure(report.findings.length > 0, 'scout returned no findings');
       // Synchronous; every finding must carry a symbol found on the cited lines.
