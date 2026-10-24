@@ -35,6 +35,12 @@ importers:
 
   packages/core: {}
 
+  packages/discovery:
+    dependencies:
+      '@gentle-science/library':
+        specifier: workspace:*
+        version: link:../library
+
   packages/harness:
     dependencies:
       '@gentle-science/core':

@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { ingestProviderJson } from "@gentle-science/library";
+import {
+  BudgetExceededError,
+  budgeted,
+  crossref,
+  type HttpClient,
+  type HttpResponse,
+  openalex,
+  parseQuery,
+  recordedHttp,
+  runDiscovery,
+} from "./index.js";
+
+const OPENALEX_PAGE = JSON.stringify({
+  meta: { count: 2 },
+  results: [
+    {
+      id: "https://openalex.org/W1",
+      display_name: "Mesh refinement",
+      publication_year: 2019,
+      doi: "https://doi.org/10.1/aaa",
+      authorships: [{ author: { display_name: "Ada Lovelace" } }],
+    },
+    {
+      id: "https://openalex.org/W2",
+      display_name: "Adaptive FEM",
+      publication_year: 2021,
+      authorships: [],
+    },
+  ],
+});
+const CROSSREF_PAGE = JSON.stringify({
+  message: {
+    "total-results": 1,
+    items: [
+      {
+        DOI: "10.1/aaa",
+        title: ["Mesh refinement"],
+        author: [{ given: "Ada", family: "Lovelace" }],
+        issued: { "date-parts": [[2019]] },
+      },
+    ],
+  },
+});
+
+const ok = (body: string): HttpResponse => ({ status: 200, headers: {}, body });
+const NOW = () => new Date("2026-10-24T12:00:00Z");
+
+describe("connector translation", () => {
+  it("openalex passes boolean structure through and records the translation", () => {
+    const t = openalex().translate(parseQuery('"finite element" AND (mesh OR grid) NOT linear'), {
+      limit: 25,
+      yearFrom: 2015,
+      yearTo: 2020,
+    });
+    assert.equal(t.status, "ok");
+    if (t.status !== "ok") return;
+    const url = new URL(t.requests[0] as string);
+    assert.equal(url.hostname, "api.openalex.org");
+    assert.equal(
+      url.searchParams.get("search"),
+      '("finite element" AND (mesh OR grid) AND NOT linear)',
+    );
+    assert.equal(url.searchParams.get("filter"), "publication_year:2015-2020");
+    assert.equal(url.searchParams.get("per-page"), "25");
+  });
+
+  it("crossref cannot express OR, NOT or fields, so it refuses the whole query instead of approximating", () => {
+    for (const text of ["a OR b", "a NOT b", "title:a"]) {
+      const t = crossref().translate(parseQuery(text), {});
+      assert.equal(t.status, "unsupported_query", text);
+    }
+    const t = crossref().translate(parseQuery('mesh "finite element"'), { limit: 5 });
+    assert.equal(t.status, "ok");
+  });
+});
+
+describe("runDiscovery", () => {
+  const query = parseQuery("mesh");
+
+  it("collects payloads and records query, translation, date and per-provider coverage", async () => {
+    const http = recordedHttp({
+      "api.openalex.org": ok(OPENALEX_PAGE),
+      "api.crossref.org": ok(CROSSREF_PAGE),
+    });
+    const run = await runDiscovery({ query, connectors: [openalex(), crossref()], http, now: NOW });
+    assert.equal(run.startedAt, "2026-10-24T12:00:00.000Z");
+    assert.equal(run.exhaustive, false);
+    assert.deepEqual(
+      run.coverage.map((c) => [c.provider, c.status, c.returned]),
+      [
+        ["openalex", "ok", 2],
+        ["crossref", "ok", 1],
+      ],
+    );
+    assert.equal(run.payloads.length, 2);
+    assert.match(run.coverage[0]?.requests[0] ?? "", /^https:\/\/api\.openalex\.org\/works\?/);
+  });
+
+  it("one provider failing is recorded and the others still complete", async () => {
+    const http = recordedHttp({
+      "api.openalex.org": { status: 503, headers: {}, body: "down" },
+      "api.crossref.org": ok(CROSSREF_PAGE),
+    });
+    const run = await runDiscovery({ query, connectors: [openalex(), crossref()], http, now: NOW });
+    assert.deepEqual(
+      run.coverage.map((c) => [c.provider, c.status]),
+      [
+        ["openalex", "failed"],
+        ["crossref", "ok"],
+      ],
+    );
+    assert.match(run.coverage[0]?.detail ?? "", /503/);
+    assert.equal(run.payloads.length, 1);
+  });
+
+  it("reports rate limiting separately from failure", async () => {
+    const http = recordedHttp({
+      "api.openalex.org": { status: 429, headers: { "retry-after": "30" }, body: "" },
+    });
+    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW });
+    assert.equal(run.coverage[0]?.status, "rate_limited");
+  });
+
+  it("a thrown network error is a failure of that provider, not of the run", async () => {
+    const http: HttpClient = {
+      get: async () => {
+        throw new Error("socket hang up");
+      },
+    };
+    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW });
+    assert.equal(run.coverage[0]?.status, "failed");
+    assert.match(run.coverage[0]?.detail ?? "", /socket hang up/);
+  });
+
+  it("an unsupported query is reported, not run, and makes no request", async () => {
+    let calls = 0;
+    const http: HttpClient = {
+      get: async () => {
+        calls++;
+        return ok(CROSSREF_PAGE);
+      },
+    };
+    const run = await runDiscovery({
+      query: parseQuery("a OR b"),
+      connectors: [crossref()],
+      http,
+      now: NOW,
+    });
+    assert.equal(run.coverage[0]?.status, "unsupported_query");
+    assert.equal(calls, 0);
+  });
+
+  it("a connector that needs a key is unavailable without one and never reads it into the record", async () => {
+    const keyed = { ...openalex(), id: "scopus-like", auth: ["SCOPUS_API_KEY"] };
+    const run = await runDiscovery({
+      query,
+      connectors: [keyed],
+      http: recordedHttp({}),
+      now: NOW,
+      credentials: {},
+    });
+    assert.equal(run.coverage[0]?.status, "unavailable");
+    assert.match(run.coverage[0]?.detail ?? "", /SCOPUS_API_KEY/);
+  });
+
+  it("stops at the request budget and says so, keeping what was collected", async () => {
+    const http = budgeted(
+      recordedHttp({
+        "api.openalex.org": ok(OPENALEX_PAGE),
+        "api.crossref.org": ok(CROSSREF_PAGE),
+      }),
+      1,
+    );
+    const run = await runDiscovery({ query, connectors: [openalex(), crossref()], http, now: NOW });
+    assert.deepEqual(
+      run.coverage.map((c) => c.status),
+      ["ok", "budget_exhausted"],
+    );
+    assert.equal(run.payloads.length, 1);
+    await assert.rejects(budgeted(recordedHttp({}), 0).get("https://x.test/"), BudgetExceededError);
+  });
+
+  it("payloads go straight into the library's provider ingestion", async () => {
+    const http = recordedHttp({ "api.openalex.org": ok(OPENALEX_PAGE) });
+    const run = await runDiscovery({ query, connectors: [openalex()], http, now: NOW });
+    const payload = run.payloads[0];
+    const ingested = ingestProviderJson(payload?.text ?? "", { provider: "openalex" });
+    assert.equal(ingested.entries.length, 2);
+    assert.equal(ingested.entries[0]?.fields.title, "Mesh refinement");
+  });
+});
