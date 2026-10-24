@@ -58,4 +58,10 @@ export type {
   RetractRequest,
   WriteContext,
 } from "./write-tools.js";
-export { importRun, promoteDraft, retractSource, WRITE_ACTOR } from "./write-tools.js";
+export {
+  bindKeywordConcept,
+  importRun,
+  promoteDraft,
+  retractSource,
+  WRITE_ACTOR,
+} from "./write-tools.js";
