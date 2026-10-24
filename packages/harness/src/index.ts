@@ -41,6 +41,16 @@ export {
   EVIDENCE_CAPABILITIES,
   LEDGER_CAPABILITIES,
   LIBRARY_CAPABILITIES,
+  WRITE_CAPABILITIES,
 } from "./manifests.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";
+export type {
+  ConfirmUi,
+  ImportOutcome,
+  ImportRunRequest,
+  PromoteRequest,
+  RetractRequest,
+  WriteContext,
+} from "./write-tools.js";
+export { importRun, promoteDraft, retractSource, WRITE_ACTOR } from "./write-tools.js";

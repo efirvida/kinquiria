@@ -38,7 +38,7 @@ test("the capability registry lists them under evidence and prov, and describing
   ledger(pi);
   capabilities(pi);
   const found = await tools.get("capability_search").execute("call", { namespace: "prov" });
-  assert.deepEqual(found.details.capabilities.map((c) => c.capability), ["prov.drift", "prov.staleness"]);
+  assert.deepEqual(found.details.capabilities.map((c) => c.capability), ["prov.drift", "prov.retract", "prov.staleness"]);
   const { details } = await tools.get("capability_describe").execute("call", { capability: "evidence.lineage" });
   assert.equal(details.tool, "ledger_lineage");
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "ledger_lineage"]);
