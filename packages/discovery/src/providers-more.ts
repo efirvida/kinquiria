@@ -131,6 +131,10 @@ export function semanticScholar(): Connector {
       return url.toString();
     },
     count: (body) => countJson(body, (value) => value.data),
+    truncate(body, max) {
+      const page = JSON.parse(body) as { data: unknown[] };
+      return JSON.stringify({ ...page, data: page.data.slice(0, max) });
+    },
     authorize: (url, credentials) => ({
       url,
       ...(credentials.SEMANTIC_SCHOLAR_API_KEY
@@ -175,7 +179,9 @@ export function pubmed(): Connector {
       });
     },
     count: (body) =>
-      countJson(body, (value) => (value.result as Record<string, unknown> | undefined)?.uids),
+      /<PubmedArticleSet[\s/>]/.test(body)
+        ? (body.match(/<PubmedArticle[\s/>]/g) ?? []).length
+        : undefined,
     keep: (request) => !request.includes("/esearch.fcgi"),
     followUp(body, request) {
       if (!request.includes("/esearch.fcgi")) return undefined;

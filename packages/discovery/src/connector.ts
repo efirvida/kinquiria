@@ -30,6 +30,11 @@ export interface Connector {
   /** Records in a returned page, for the coverage record. */
   count(body: string): number | undefined;
   /**
+   * Cut a kept payload to at most max records, still valid for the library adapter.
+   * Applied after the fact: the request still transferred the larger answer.
+   */
+  truncate?(body: string, max: number): string;
+  /**
    * Add the credential to a request: a header, or a query parameter that exists only on the wire.
    * The URL a connector returns from `translate` never carries a secret; that is what is recorded.
    */
