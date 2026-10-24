@@ -36,6 +36,11 @@ export interface Connector {
   authorize?(url: string, credentials: Readonly<Record<string, string>>): AuthorizedRequest;
   /** Further requests a response calls for (for example PubMed's summary after its search). */
   followUp?(body: string, request: string): readonly string[] | undefined;
+  /**
+   * The next page of the same search, or undefined when there is none (a short page, no token).
+   * The run asks for it only while fewer records than requested were returned.
+   */
+  nextPage?(body: string, request: string): string | undefined;
   /** False for a request whose response is only a step and not a payload to ingest. Default true. */
   keep?(request: string): boolean;
 }

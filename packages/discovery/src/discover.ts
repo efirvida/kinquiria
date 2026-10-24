@@ -35,6 +35,9 @@ function waitFor(response: HttpResponse | undefined, attempt: number): number {
   return Number.isFinite(asked) && asked > 0 ? Math.min(asked * 1000, BACKOFF_CAP_MS) : backoff;
 }
 
+/** The most records one run asks of one provider. */
+const MAX_WANTED = 500;
+
 /** Steps one connector may take in one run, including follow-ups. */
 const MAX_REQUESTS_PER_CONNECTOR = 6;
 
@@ -82,6 +85,7 @@ export async function runDiscovery(input: {
   readonly clock?: Clock;
 }): Promise<DiscoveryRun> {
   const clock = input.clock ?? realClock;
+  const wanted = Math.min(input.options?.limit ?? 25, MAX_WANTED);
   const options = input.options ?? {};
   const credentials = input.credentials ?? {};
   const coverage: ProviderCoverage[] = [];
@@ -175,6 +179,10 @@ export async function runDiscovery(input: {
         payloads.push({ provider: connector.id, request, text: response.body });
       }
       queue.push(...(connector.followUp?.(response.body, request) ?? []));
+      if (returned < wanted) {
+        const next = connector.nextPage?.(response.body, request);
+        if (next !== undefined) queue.push(next);
+      }
     }
     coverage.push({
       ...base(connector),
