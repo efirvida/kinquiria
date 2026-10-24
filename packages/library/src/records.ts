@@ -88,6 +88,7 @@ export const ASSET_MEDIA_TYPE = {
   html: "text/html",
   jats: "application/xml",
   tex: "application/x-tex",
+  text: "text/plain",
   csv: "text/csv",
   json: "application/json",
   imagePng: "image/png",
