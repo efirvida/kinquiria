@@ -15,6 +15,7 @@
 
 export * from "./adapters.js";
 export * from "./admission.js";
+export * from "./assets.js";
 export * from "./bibtex.js";
 export * from "./catalog.js";
 export * from "./identity-ops.js";
@@ -22,4 +23,5 @@ export * from "./ingest.js";
 export * from "./normalize.js";
 export * from "./records.js";
 export * from "./resolve.js";
+export * from "./text.js";
 export * from "./versions.js";
