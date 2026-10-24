@@ -1,0 +1,1097 @@
+{
+ "meta": {
+  "notice": "No API key, so this request shares one free daily budget ($0.10) with everyone on your network's IP address. Get a free key with its own $1/day at https://openalex.org/settings/api and add api_key=YOUR_KEY to your requests. An AI agent can get one for its user in one call: POST https://api.openalex.org/api-keys with {\"email\": \"<your user's email>\"}; we email them a link, and the key works once they click it. Docs for agents: https://help.openalex.org/llms.txt",
+  "count": 6579,
+  "db_response_time_ms": 132,
+  "page": 1,
+  "per_page": 5,
+  "groups_count": null,
+  "x_query": {
+   "oql": "get works with (stemmed \"adaptive mesh refinement\" AND elliptic) in the full text",
+   "x_new_oql": "get works with (stemmed \"adaptive mesh refinement\" AND elliptic) in the full text",
+   "oqo": {
+    "get_rows": "works",
+    "filter_rows": [
+     {
+      "column_id": "fulltext.search",
+      "value": "\"adaptive mesh refinement\"",
+      "operator": "has"
+     },
+     {
+      "column_id": "fulltext.search",
+      "value": "elliptic",
+      "operator": "has"
+     }
+    ]
+   },
+   "url": "/works?filter=fulltext.search:%22adaptive mesh refinement%22,fulltext.search:elliptic&per_page=5",
+   "order": "best matches first",
+   "order_default": true
+  },
+  "cost_usd": 0.001
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W2071036364",
+   "doi": null,
+   "title": "A Review of a Posteriori Error Estimation and Adaptive Mesh-Refinement Techniques",
+   "display_name": "A Review of a Posteriori Error Estimation and Adaptive Mesh-Refinement Techniques",
+   "relevance_score": 79.08765,
+   "publication_year": 1996,
+   "publication_date": "1996-05-28",
+   "ids": {
+    "openalex": "https://openalex.org/W2071036364",
+    "mag": "2071036364"
+   },
+   "language": "en",
+   "primary_location": {
+    "id": "pmh:oai:aleph.bib-bvb.de:BVB01-007158404",
+    "doi": null,
+    "is_oa": false,
+    "landing_page_url": "http://bvbr.bib-bvb.de:8991/F?func=service&amp;doc_library=BVB01&amp;local_base=BVB01&amp;doc_number=007158404&amp;sequence=000002&amp;line_number=0001&amp;func_code=DB_RECORDS&amp;service_type=MEDIA",
+    "pdf_url": null,
+    "source": null,
+    "license": null,
+    "license_id": null,
+    "version": "submittedVersion",
+    "is_accepted": false,
+    "is_published": false,
+    "raw_source_name": "",
+    "raw_type": "text"
+   },
+   "volume": null,
+   "type": "article",
+   "indexed_in": [],
+   "open_access": {
+    "is_oa": false,
+    "oa_status": "closed",
+    "oa_url": null,
+    "any_repository_has_fulltext": false
+   },
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5020163821",
+      "display_name": "R. Verf\u00fcrth",
+      "orcid": "https://orcid.org/0000-0002-7355-427X",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-7355-427X"
+      ]
+     },
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": true,
+     "raw_author_name": "R. Verf\u00fcrth",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    }
+   ],
+   "institutions": [],
+   "countries_distinct_count": 0,
+   "institutions_distinct_count": 0,
+   "corresponding_author_ids": [
+    "https://openalex.org/A5020163821"
+   ],
+   "corresponding_institution_ids": [],
+   "apc_list": null,
+   "apc_paid": null,
+   "fwci": 56.9612,
+   "has_fulltext": false,
+   "cited_by_count": 1948,
+   "citation_normalized_percentile": {
+    "value": 0.99988095,
+    "is_in_top_1_percent": true,
+    "is_in_top_10_percent": true
+   },
+   "cited_by_percentile_year": {
+    "min": 99,
+    "max": 100
+   },
+   "biblio": {
+    "volume": null,
+    "issue": null,
+    "first_page": null,
+    "last_page": null
+   },
+   "is_retracted": false,
+   "is_paratext": false,
+   "is_xpac": false,
+   "primary_topic": {
+    "id": "https://openalex.org/T10339",
+    "display_name": "Advanced Numerical Methods in Computational Mathematics",
+    "score": 0.9984999895095825,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2206",
+     "display_name": "Computational Mechanics"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/22",
+     "display_name": "Engineering"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/3",
+     "display_name": "Physical Sciences"
+    }
+   },
+   "topics": [
+    {
+     "id": "https://openalex.org/T10339",
+     "display_name": "Advanced Numerical Methods in Computational Mathematics",
+     "score": 0.9984999895095825,
+     "subfield": {
+      "id": "https://openalex.org/subfields/2206",
+      "display_name": "Computational Mechanics"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/22",
+      "display_name": "Engineering"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T10173",
+     "display_name": "Computational Fluid Dynamics and Aerodynamics",
+     "score": 9.999999747378752e-05,
+     "subfield": {
+      "id": "https://openalex.org/subfields/2206",
+      "display_name": "Computational Mechanics"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/22",
+      "display_name": "Engineering"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T10792",
+     "display_name": "Matrix Theory and Algorithms",
+     "score": 9.999999747378752e-05,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1703",
+      "display_name": "Computational Theory and Mathematics"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    }
+   ],
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/a-posteriori-error-estimates",
+     "display_name": "a posteriori error estimation",
+     "score": 0.9940000176429749
+    },
+    {
+     "id": "https://openalex.org/keywords/adaptive-mesh-refinement",
+     "display_name": "adaptive mesh refinement",
+     "score": 0.9980000257492065
+    },
+    {
+     "id": "https://openalex.org/keywords/finite-element-analysis",
+     "display_name": "finite element analysis",
+     "score": 0.6269999742507935
+    },
+    {
+     "id": "https://openalex.org/keywords/elliptic-equations",
+     "display_name": "elliptic equations",
+     "score": 0.9760000109672546
+    },
+    {
+     "id": "https://openalex.org/keywords/nonlinear-equations",
+     "display_name": "nonlinear equations",
+     "score": 0.9430000185966492
+    },
+    {
+     "id": "https://openalex.org/keywords/error-indicators",
+     "display_name": "error indicators",
+     "score": 0.4300000071525574
+    },
+    {
+     "id": "https://openalex.org/keywords/adaptive-finite-element-method",
+     "display_name": "adaptive finite element method",
+     "score": 0.5370000004768372
+    }
+   ],
+   "concepts": [
+    {
+     "id": "https://openalex.org/C131053463",
+     "wikidata": "https://www.wikidata.org/wiki/Q4680751",
+     "display_name": "Adaptive mesh refinement",
+     "level": 2,
+     "score": 0.7825822830200195
+    },
+    {
+     "id": "https://openalex.org/C75553542",
+     "wikidata": "https://www.wikidata.org/wiki/Q178161",
+     "display_name": "A priori and a posteriori",
+     "level": 2,
+     "score": 0.7013298869132996
+    },
+    {
+     "id": "https://openalex.org/C41008148",
+     "wikidata": "https://www.wikidata.org/wiki/Q21198",
+     "display_name": "Computer science",
+     "level": 0,
+     "score": 0.5587189793586731
+    },
+    {
+     "id": "https://openalex.org/C11413529",
+     "wikidata": "https://www.wikidata.org/wiki/Q8366",
+     "display_name": "Algorithm",
+     "level": 1,
+     "score": 0.3539189398288727
+    },
+    {
+     "id": "https://openalex.org/C459310",
+     "wikidata": "https://www.wikidata.org/wiki/Q117801",
+     "display_name": "Computational science",
+     "level": 1,
+     "score": 0.16571122407913208
+    },
+    {
+     "id": "https://openalex.org/C111472728",
+     "wikidata": "https://www.wikidata.org/wiki/Q9471",
+     "display_name": "Epistemology",
+     "level": 1,
+     "score": 0.0
+    },
+    {
+     "id": "https://openalex.org/C138885662",
+     "wikidata": "https://www.wikidata.org/wiki/Q5891",
+     "display_name": "Philosophy",
+     "level": 0,
+     "score": 0.0
+    }
+   ],
+   "mesh": [],
+   "locations_count": 2,
+   "locations": [
+    {
+     "id": "pmh:oai:aleph.bib-bvb.de:BVB01-007158404",
+     "doi": null,
+     "is_oa": false,
+     "landing_page_url": "http://bvbr.bib-bvb.de:8991/F?func=service&amp;doc_library=BVB01&amp;local_base=BVB01&amp;doc_number=007158404&amp;sequence=000002&amp;line_number=0001&amp;func_code=DB_RECORDS&amp;service_type=MEDIA",
+     "pdf_url": null,
+     "source": null,
+     "license": null,
+     "license_id": null,
+     "version": "submittedVersion",
+     "is_accepted": false,
+     "is_published": false,
+     "raw_source_name": "",
+     "raw_type": "text"
+    },
+    {
+     "id": "mag:2071036364",
+     "doi": null,
+     "is_oa": false,
+     "landing_page_url": "http://ci.nii.ac.jp/ncid/BA29680126",
+     "pdf_url": null,
+     "source": {
+      "id": "https://openalex.org/S4210197683",
+      "display_name": "Medical Entomology and Zoology",
+      "issn_l": "0424-7086",
+      "issn": [
+       "0424-7086",
+       "2185-5609"
+      ],
+      "is_oa": false,
+      "is_in_doaj": false,
+      "is_core": true,
+      "listed_in": [
+       "cwts-core"
+      ],
+      "host_organization": "https://openalex.org/P4310319750",
+      "host_organization_name": "Japan Society of Medical Entomology and Zoology",
+      "host_organization_lineage": [
+       "https://openalex.org/P4310319750"
+      ],
+      "host_organization_lineage_names": [
+       "Japan Society of Medical Entomology and Zoology"
+      ],
+      "type": "journal"
+     },
+     "license": null,
+     "license_id": null,
+     "version": null,
+     "is_accepted": false,
+     "is_published": null,
+     "raw_source_name": null,
+     "raw_type": null
+    }
+   ],
+   "best_oa_location": null,
+   "sustainable_development_goals": [],
+   "sustainable_development_goals_aurora": [],
+   "study_designs": [],
+   "awards": [],
+   "funders": [],
+   "has_content": {
+    "pdf": false,
+    "grobid_xml": false
+   },
+   "content_urls": null,
+   "referenced_works_count": 0,
+   "referenced_works": [],
+   "related_works": [
+    "https://openalex.org/W3149667697",
+    "https://openalex.org/W2505585705",
+    "https://openalex.org/W2199169705",
+    "https://openalex.org/W2157121531",
+    "https://openalex.org/W2155395549",
+    "https://openalex.org/W2148639620",
+    "https://openalex.org/W2133147107",
+    "https://openalex.org/W2122602456",
+    "https://openalex.org/W2107813568",
+    "https://openalex.org/W2084743165",
+    "https://openalex.org/W2041523977",
+    "https://openalex.org/W2039924562",
+    "https://openalex.org/W2009985306",
+    "https://openalex.org/W1995479616",
+    "https://openalex.org/W1995404822",
+    "https://openalex.org/W1994336408",
+    "https://openalex.org/W1989594010",
+    "https://openalex.org/W1985629301",
+    "https://openalex.org/W1674659126",
+    "https://openalex.org/W1492326914"
+   ],
+   "abstract_inverted_index": {
+    "Introduction.": [
+     0
+    ],
+    "A": [
+     1
+    ],
+    "Simple": [
+     2
+    ],
+    "Model": [
+     3
+    ],
+    "Problem.": [
+     4
+    ],
+    "Abstract": [
+     5
+    ],
+    "Nonlinear": [
+     6
+    ],
+    "Equations.": [
+     7
+    ],
+    "Finite": [
+     8
+    ],
+    "Element": [
+     9
+    ],
+    "Discretizations": [
+     10
+    ],
+    "of": [
+     11
+    ],
+    "Elliptic": [
+     12
+    ],
+    "PDEs.": [
+     13
+    ],
+    "Practical": [
+     14
+    ],
+    "Implementation.": [
+     15
+    ],
+    "Bibliography.": [
+     16
+    ],
+    "Subject": [
+     17
+    ],
+    "Index.": [
+     18
+    ]
+   },
+   "counts_by_year": [
+    {
+     "year": 2025,
+     "cited_by_count": 19
+    },
+    {
+     "year": 2024,
+     "cited_by_count": 18
+    },
+    {
+     "year": 2023,
+     "cited_by_count": 32
+    },
+    {
+     "year": 2022,
+     "cited_by_count": 32
+    },
+    {
+     "year": 2021,
+     "cited_by_count": 50
+    },
+    {
+     "year": 2020,
+     "cited_by_count": 47
+    },
+    {
+     "year": 2019,
+     "cited_by_count": 55
+    },
+    {
+     "year": 2018,
+     "cited_by_count": 59
+    },
+    {
+     "year": 2017,
+     "cited_by_count": 55
+    },
+    {
+     "year": 2016,
+     "cited_by_count": 54
+    },
+    {
+     "year": 2015,
+     "cited_by_count": 70
+    },
+    {
+     "year": 2014,
+     "cited_by_count": 92
+    },
+    {
+     "year": 2013,
+     "cited_by_count": 111
+    },
+    {
+     "year": 2012,
+     "cited_by_count": 103
+    }
+   ],
+   "updated_date": "2026-10-12T09:40:04.860316",
+   "created_date": "2025-10-10T00:00:00"
+  },
+  {
+   "id": "https://openalex.org/W1985629301",
+   "doi": "https://doi.org/10.1016/0377-0427(94)90290-9",
+   "title": "A posteriori error estimation and adaptive mesh-refinement techniques",
+   "display_name": "A posteriori error estimation and adaptive mesh-refinement techniques",
+   "relevance_score": 75.73767,
+   "publication_year": 1994,
+   "publication_date": "1994-05-01",
+   "ids": {
+    "openalex": "https://openalex.org/W1985629301",
+    "doi": "https://doi.org/10.1016/0377-0427(94)90290-9",
+    "mag": "1985629301"
+   },
+   "language": "en",
+   "primary_location": {
+    "id": "doi:10.1016/0377-0427(94)90290-9",
+    "doi": "https://doi.org/10.1016/0377-0427(94)90290-9",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.1016/0377-0427(94)90290-9",
+    "pdf_url": "https://www.sciencedirect.com/science/article/pii/0377042794902909/pdf",
+    "source": {
+     "id": "https://openalex.org/S165473669",
+     "display_name": "Journal of Computational and Applied Mathematics",
+     "issn_l": "0377-0427",
+     "issn": [
+      "0377-0427",
+      "1879-1778"
+     ],
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": true,
+     "listed_in": [
+      "anvur-class-a",
+      "anvur-scientific",
+      "cwts-core",
+      "dongbi-b",
+      "jufo-1",
+      "norway-1",
+      "poland-100",
+      "russia-white-list-1",
+      "vabb-shw"
+     ],
+     "host_organization": "https://openalex.org/P4310320990",
+     "host_organization_name": "Elsevier BV",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310320990"
+     ],
+     "host_organization_lineage_names": [
+      "Elsevier BV"
+     ],
+     "type": "journal"
+    },
+    "license": null,
+    "license_id": null,
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Journal of Computational and Applied Mathematics",
+    "raw_type": "journal-article"
+   },
+   "volume": null,
+   "type": "article",
+   "indexed_in": [
+    "crossref"
+   ],
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "bronze",
+    "oa_url": "https://www.sciencedirect.com/science/article/pii/0377042794902909/pdf",
+    "any_repository_has_fulltext": false
+   },
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5020163821",
+      "display_name": "R. Verf\u00fcrth",
+      "orcid": "https://orcid.org/0000-0002-7355-427X",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-7355-427X"
+      ]
+     },
+     "institutions": [
+      {
+       "id": "https://openalex.org/I904495901",
+       "display_name": "Ruhr University Bochum",
+       "ror": "https://ror.org/04tsk2644",
+       "country_code": "DE",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I904495901"
+       ]
+      }
+     ],
+     "countries": [
+      "DE"
+     ],
+     "is_corresponding": true,
+     "raw_author_name": "R. Verf\u00fcrth",
+     "raw_affiliation_strings": [
+      "Fakult\u00e4t f\u00fcr Mathematik, Ruhr-Universit\u00e4t Bochum, D-44780 Bochum Germany",
+      "Fakult\u00e4t f\u00fcr Mathematik, Ruhr\u2010Universit\u00e4t Bochum, D\u201044780 Bochum, Germany"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Fakult\u00e4t f\u00fcr Mathematik, Ruhr-Universit\u00e4t Bochum, D-44780 Bochum Germany",
+       "institution_ids": [
+        "https://openalex.org/I904495901"
+       ]
+      },
+      {
+       "raw_affiliation_string": "Fakult\u00e4t f\u00fcr Mathematik, Ruhr\u2010Universit\u00e4t Bochum, D\u201044780 Bochum, Germany",
+       "institution_ids": [
+        "https://openalex.org/I904495901"
+       ]
+      }
+     ]
+    }
+   ],
+   "institutions": [],
+   "countries_distinct_count": 1,
+   "institutions_distinct_count": 1,
+   "corresponding_author_ids": [
+    "https://openalex.org/A5020163821"
+   ],
+   "corresponding_institution_ids": [
+    "https://openalex.org/I904495901"
+   ],
+   "apc_list": {
+    "value": 3250,
+    "currency": "USD",
+    "value_usd": 3250
+   },
+   "apc_paid": null,
+   "fwci": 15.3497,
+   "has_fulltext": true,
+   "cited_by_count": 480,
+   "citation_normalized_percentile": {
+    "value": 0.99652662,
+    "is_in_top_1_percent": true,
+    "is_in_top_10_percent": true
+   },
+   "cited_by_percentile_year": {
+    "min": 99,
+    "max": 100
+   },
+   "biblio": {
+    "volume": "50",
+    "issue": "1-3",
+    "first_page": "67",
+    "last_page": "83"
+   },
+   "is_retracted": false,
+   "is_paratext": false,
+   "is_xpac": false,
+   "primary_topic": {
+    "id": "https://openalex.org/T10339",
+    "display_name": "Advanced Numerical Methods in Computational Mathematics",
+    "score": 0.9990000128746033,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2206",
+     "display_name": "Computational Mechanics"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/22",
+     "display_name": "Engineering"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/3",
+     "display_name": "Physical Sciences"
+    }
+   },
+   "topics": [
+    {
+     "id": "https://openalex.org/T10339",
+     "display_name": "Advanced Numerical Methods in Computational Mathematics",
+     "score": 0.9990000128746033,
+     "subfield": {
+      "id": "https://openalex.org/subfields/2206",
+      "display_name": "Computational Mechanics"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/22",
+      "display_name": "Engineering"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T12727",
+     "display_name": "Differential Equations and Numerical Methods",
+     "score": 0.00019999999494757503,
+     "subfield": {
+      "id": "https://openalex.org/subfields/2612",
+      "display_name": "Numerical Analysis"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/26",
+      "display_name": "Mathematics"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T10792",
+     "display_name": "Matrix Theory and Algorithms",
+     "score": 9.999999747378752e-05,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1703",
+      "display_name": "Computational Theory and Mathematics"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    }
+   ],
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/a-posteriori-error-estimates",
+     "display_name": "a posteriori error estimation",
+     "score": 0.9940000176429749
+    },
+    {
+     "id": "https://openalex.org/keywords/adaptive-mesh-refinement",
+     "display_name": "adaptive mesh refinement",
+     "score": 0.996999979019165
+    },
+    {
+     "id": "https://openalex.org/keywords/elliptic-equations",
+     "display_name": "elliptic equations",
+     "score": 0.9990000128746033
+    },
+    {
+     "id": "https://openalex.org/keywords/error-bounds",
+     "display_name": "error bounds",
+     "score": 0.8109999895095825
+    },
+    {
+     "id": "https://openalex.org/keywords/singularities-of-solutions",
+     "display_name": "singularities of solutions",
+     "score": 0.6840000152587891
+    }
+   ],
+   "concepts": [
+    {
+     "id": "https://openalex.org/C33923547",
+     "wikidata": "https://www.wikidata.org/wiki/Q395",
+     "display_name": "Mathematics",
+     "level": 0,
+     "score": 0.8558017015457153
+    },
+    {
+     "id": "https://openalex.org/C185429906",
+     "wikidata": "https://www.wikidata.org/wiki/Q1130160",
+     "display_name": "Estimator",
+     "level": 2,
+     "score": 0.8195706605911255
+    },
+    {
+     "id": "https://openalex.org/C93779851",
+     "wikidata": "https://www.wikidata.org/wiki/Q271977",
+     "display_name": "Partial differential equation",
+     "level": 2,
+     "score": 0.6084263920783997
+    },
+    {
+     "id": "https://openalex.org/C75553542",
+     "wikidata": "https://www.wikidata.org/wiki/Q178161",
+     "display_name": "A priori and a posteriori",
+     "level": 2,
+     "score": 0.5950654149055481
+    },
+    {
+     "id": "https://openalex.org/C12843",
+     "wikidata": "https://www.wikidata.org/wiki/Q201721",
+     "display_name": "Gravitational singularity",
+     "level": 2,
+     "score": 0.553691029548645
+    },
+    {
+     "id": "https://openalex.org/C28826006",
+     "wikidata": "https://www.wikidata.org/wiki/Q33521",
+     "display_name": "Applied mathematics",
+     "level": 1,
+     "score": 0.5236099362373352
+    },
+    {
+     "id": "https://openalex.org/C131053463",
+     "wikidata": "https://www.wikidata.org/wiki/Q4680751",
+     "display_name": "Adaptive mesh refinement",
+     "level": 2,
+     "score": 0.4992105960845947
+    },
+    {
+     "id": "https://openalex.org/C187691185",
+     "wikidata": "https://www.wikidata.org/wiki/Q2020720",
+     "display_name": "Grid",
+     "level": 2,
+     "score": 0.4943835735321045
+    },
+    {
+     "id": "https://openalex.org/C182310444",
+     "wikidata": "https://www.wikidata.org/wiki/Q1332643",
+     "display_name": "Boundary value problem",
+     "level": 2,
+     "score": 0.4707793891429901
+    },
+    {
+     "id": "https://openalex.org/C163681178",
+     "wikidata": "https://www.wikidata.org/wiki/Q1149279",
+     "display_name": "Neumann boundary condition",
+     "level": 3,
+     "score": 0.43397676944732666
+    },
+    {
+     "id": "https://openalex.org/C62354387",
+     "wikidata": "https://www.wikidata.org/wiki/Q875399",
+     "display_name": "Boundary (topology)",
+     "level": 2,
+     "score": 0.4234501123428345
+    },
+    {
+     "id": "https://openalex.org/C54067925",
+     "wikidata": "https://www.wikidata.org/wiki/Q3607962",
+     "display_name": "Elliptic partial differential equation",
+     "level": 3,
+     "score": 0.41723090410232544
+    },
+    {
+     "id": "https://openalex.org/C126255220",
+     "wikidata": "https://www.wikidata.org/wiki/Q141495",
+     "display_name": "Mathematical optimization",
+     "level": 1,
+     "score": 0.3551214337348938
+    },
+    {
+     "id": "https://openalex.org/C134306372",
+     "wikidata": "https://www.wikidata.org/wiki/Q7754",
+     "display_name": "Mathematical analysis",
+     "level": 1,
+     "score": 0.25492703914642334
+    },
+    {
+     "id": "https://openalex.org/C2524010",
+     "wikidata": "https://www.wikidata.org/wiki/Q8087",
+     "display_name": "Geometry",
+     "level": 1,
+     "score": 0.1523970067501068
+    },
+    {
+     "id": "https://openalex.org/C105795698",
+     "wikidata": "https://www.wikidata.org/wiki/Q12483",
+     "display_name": "Statistics",
+     "level": 1,
+     "score": 0.0
+    },
+    {
+     "id": "https://openalex.org/C111472728",
+     "wikidata": "https://www.wikidata.org/wiki/Q9471",
+     "display_name": "Epistemology",
+     "level": 1,
+     "score": 0.0
+    },
+    {
+     "id": "https://openalex.org/C459310",
+     "wikidata": "https://www.wikidata.org/wiki/Q117801",
+     "display_name": "Computational science",
+     "level": 1,
+     "score": 0.0
+    },
+    {
+     "id": "https://openalex.org/C138885662",
+     "wikidata": "https://www.wikidata.org/wiki/Q5891",
+     "display_name": "Philosophy",
+     "level": 0,
+     "score": 0.0
+    }
+   ],
+   "mesh": [],
+   "locations_count": 1,
+   "locations": [
+    {
+     "id": "doi:10.1016/0377-0427(94)90290-9",
+     "doi": "https://doi.org/10.1016/0377-0427(94)90290-9",
+     "is_oa": true,
+     "landing_page_url": "https://doi.org/10.1016/0377-0427(94)90290-9",
+     "pdf_url": "https://www.sciencedirect.com/science/article/pii/0377042794902909/pdf",
+     "source": {
+      "id": "https://openalex.org/S165473669",
+      "display_name": "Journal of Computational and Applied Mathematics",
+      "issn_l": "0377-0427",
+      "issn": [
+       "0377-0427",
+       "1879-1778"
+      ],
+      "is_oa": false,
+      "is_in_doaj": false,
+      "is_core": true,
+      "listed_in": [
+       "anvur-class-a",
+       "anvur-scientific",
+       "cwts-core",
+       "dongbi-b",
+       "jufo-1",
+       "norway-1",
+       "poland-100",
+       "russia-white-list-1",
+       "vabb-shw"
+      ],
+      "host_organization": "https://openalex.org/P4310320990",
+      "host_organization_name": "Elsevier BV",
+      "host_organization_lineage": [
+       "https://openalex.org/P4310320990"
+      ],
+      "host_organization_lineage_names": [
+       "Elsevier BV"
+      ],
+      "type": "journal"
+     },
+     "license": null,
+     "license_id": null,
+     "version": "publishedVersion",
+     "is_accepted": true,
+     "is_published": true,
+     "raw_source_name": "Journal of Computational and Applied Mathematics",
+     "raw_type": "journal-article"
+    }
+   ],
+   "best_oa_location": {
+    "id": "doi:10.1016/0377-0427(94)90290-9",
+    "doi": "https://doi.org/10.1016/0377-0427(94)90290-9",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.1016/0377-0427(94)90290-9",
+    "pdf_url": "https://www.sciencedirect.com/science/article/pii/0377042794902909/pdf",
+    "source": {
+     "id": "https://openalex.org/S165473669",
+     "display_name": "Journal of Computational and Applied Mathematics",
+     "issn_l": "0377-0427",
+     "issn": [
+      "0377-0427",
+      "1879-1778"
+     ],
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": true,
+     "listed_in": [
+      "anvur-class-a",
+      "anvur-scientific",
+      "cwts-core",
+      "dongbi-b",
+      "jufo-1",
+      "norway-1",
+      "poland-100",
+      "russia-white-list-1",
+      "vabb-shw"
+     ],
+     "host_organization": "https://openalex.org/P4310320990",
+     "host_organization_name": "Elsevier BV",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310320990"
+     ],
+     "host_organization_lineage_names": [
+      "Elsevier BV"
+     ],
+     "type": "journal"
+    },
+    "license": null,
+    "license_id": null,
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Journal of Computational and Applied Mathematics",
+    "raw_type": "journal-article"
+   },
+   "sustainable_development_goals": [],
+   "sustainable_development_goals_aurora": [],
+   "study_designs": [],
+   "awards": [],
+   "funders": [],
+   "has_content": {
+    "pdf": true,
+    "grobid_xml": true
+   },
+   "content_urls": {
+    "pdf": "https://content.openalex.org/works/W1985629301.pdf",
+    "grobid_xml": "https://content.openalex.org/works/W1985629301.grobid-xml"
+   },
+   "referenced_works_count": 26,
+   "referenced_works": [
+    "https://openalex.org/W21480455",
+    "https://openalex.org/W58401268",
+    "https://openalex.org/W1523673167",
+    "https://openalex.org/W1591299961",
+    "https://openalex.org/W1963978816",
+    "https://openalex.org/W1970676116",
+    "https://openalex.org/W1970733603",
+    "https://openalex.org/W1989594010",
+    "https://openalex.org/W1994336408",
+    "https://openalex.org/W2003652951",
+    "https://openalex.org/W2003836934",
+    "https://openalex.org/W2031768487",
+    "https://openalex.org/W2035983406",
+    "https://openalex.org/W2045382809",
+    "https://openalex.org/W2050313876",
+    "https://openalex.org/W2057084976",
+    "https://openalex.org/W2064416388",
+    "https://openalex.org/W2068363147",
+    "https://openalex.org/W2069947289",
+    "https://openalex.org/W2095044295",
+    "https://openalex.org/W2122602456",
+    "https://openalex.org/W2137568470",
+    "https://openalex.org/W2381246980",
+    "https://openalex.org/W2477313398",
+    "https://openalex.org/W2489174213",
+    "https://openalex.org/W2808511068"
+   ],
+   "related_works": [
+    "https://openalex.org/W4245687327",
+    "https://openalex.org/W2112549839",
+    "https://openalex.org/W4254637135",
+    "https://openalex.org/W2905483137",
+    "https://openalex.org/W3034896902",
+    "https://openalex.org/W3207307312",
+    "https://openalex.org/W4388311650",
+    "https://openalex.org/W2282634062",
+    "https://openalex.org/W4385775167",
+    "https://openalex.org/W2075814715"
+   ],
+   "abstract_inverted_index": null,
+   "counts_by_year": [
+    {
+     "year": 2026,
+     "cited_by_count": 17
+    },
+    {
+     "year": 2025,
+     "cited_by_count": 27
+    },
+    {
+     "year": 2024,
+     "cited_by_count": 17
+    },
+    {
+     "year": 2023,
+     "cited_by_count": 25
+    },
+    {
+     "year": 2022,
+     "cited_by_count": 45
+    },
+    {
+     "year": 2021,
+     "cited_by_count": 30
+    },
+    {
+     "year": 2020,
+     "cited_by_count": 12
+    },
+    {
+     "year": 2019,
+     "cited_by_count": 22
+    },
+    {
+     "year": 2018,
+     "cited_by_count": 14
+    },
+    {
+     "year": 2017,
+     "cited_by_count": 15
+    },
+    {
+     "year": 2016,
+     "cited_by_count": 17
+    },
+    {
+     "year": 2015,
+     "cited_by_count": 11
+    },
+    {
+     "year": 2014,
+     "cited_by_count": 18
+    },
+    {
+     "year": 2013,
+     "cited_by_count": 11
+    },
+    {
+     "year": 2012,
+     "cited_by_count": 21
+    }
+   ],
+   "updated_date": "2026-10-16T09:59:22.235173",
+   "created_date": "2025-10-10T00:00:00"
+  }
+ ],
+ "group_by": []
+}

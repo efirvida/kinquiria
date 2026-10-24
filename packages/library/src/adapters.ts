@@ -330,6 +330,63 @@ function providerItems(provider: ProviderName, value: unknown): unknown[] | unde
   return Array.isArray(record.results) ? record.results : undefined;
 }
 
+function objectValue(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function objectList(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value) ? value.map(objectValue) : [];
+}
+
+function distinctStrings(values: unknown[]): string[] {
+  return [...new Set(values.map(asString).filter((v): v is string => v !== undefined))];
+}
+
+function pageCount(first: unknown, last: unknown): number | undefined {
+  const plainInteger = (v: unknown) =>
+    (typeof v === "string" && /^\d+$/.test(v)) ||
+    (typeof v === "number" && Number.isSafeInteger(v) && v >= 0);
+  if (!plainInteger(first) || !plainInteger(last)) return undefined;
+  const start = Number(first);
+  const end = Number(last);
+  const count = end - start + 1;
+  return Number.isSafeInteger(start) &&
+    Number.isSafeInteger(end) &&
+    end >= start &&
+    Number.isSafeInteger(count)
+    ? count
+    : undefined;
+}
+
+function crossrefSourceType(value: unknown): string | undefined {
+  const type = asString(value);
+  if (type === undefined) return undefined;
+  switch (type) {
+    case "journal-article":
+      return "journal";
+    case "proceedings-article":
+      return "conference";
+    case "book-chapter":
+    case "book":
+    case "monograph":
+      return "book";
+    case "posted-content":
+      return "repository";
+    default:
+      return "other";
+  }
+}
+
+function creativeCommonsUrl(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.hostname === "creativecommons.org" || url.hostname.endsWith(".creativecommons.org");
+  } catch {
+    return false;
+  }
+}
+
 function crossrefEntry(item: unknown, position: number): IngestedEntry {
   const record = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
   const crossref = crossrefAuthors(record.author);
@@ -349,6 +406,34 @@ function crossrefEntry(item: unknown, position: number): IngestedEntry {
       doi: asString(record.DOI),
       url: asString(record.URL),
       keywords: subject === undefined || subject.length === 0 ? undefined : subject,
+      subjects: subject,
+      citations:
+        typeof record["is-referenced-by-count"] === "number"
+          ? record["is-referenced-by-count"]
+          : undefined,
+      language: asString(record.language),
+      funders: distinctStrings(objectList(record.funder).map((f) => f.name)),
+      issn: firstOf(record.ISSN),
+      sourceType: crossrefSourceType(record.type),
+      pdfUrl: asString(
+        objectList(record.link).find((l) => l["content-type"] === "application/pdf")?.URL,
+      ),
+      openAccess: objectList(record.license).some(
+        (l) => l["content-version"] === "vor" && creativeCommonsUrl(l.URL),
+      )
+        ? true
+        : undefined,
+      // updated-by retraction presence in the live API is UNVERIFIED; absence is not false.
+      retracted: objectList(record["updated-by"]).some((u) => u.type === "retraction")
+        ? true
+        : undefined,
+      pageCount:
+        typeof record.page === "string" && /^\d+-\d+$/.test(record.page)
+          ? pageCount(...(record.page.split("-") as [string, string]))
+          : undefined,
+      referenceDois: objectList(record.reference)
+        .map((r) => r.DOI)
+        .filter((doi): doi is string => typeof doi === "string"),
       volume: asString(record.volume),
       pages: asString(record.page),
       publisher: asString(record.publisher),
@@ -410,6 +495,10 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
       ? (location as Record<string, unknown>).source
       : undefined;
   const title = asString(record.display_name) ?? asString(record.title);
+  const topics = objectList(record.topics);
+  const sourceRecord = objectValue(source);
+  const biblio = objectValue(record.biblio);
+  // referenced_works contains OpenAlex ids, NOT DOIs; do not map it to referenceDois.
   return entry(
     position,
     JSON.stringify(item),
@@ -427,6 +516,24 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
           : undefined,
       doi: asString(record.doi)?.replace(/^https?:\/\/doi\.org\//i, ""),
       url: id,
+      openAccess:
+        typeof objectValue(record.open_access).is_oa === "boolean"
+          ? objectValue(record.open_access).is_oa
+          : undefined,
+      pdfUrl: asString(objectValue(record.best_oa_location).pdf_url),
+      retracted: typeof record.is_retracted === "boolean" ? record.is_retracted : undefined,
+      citations: typeof record.cited_by_count === "number" ? record.cited_by_count : undefined,
+      fieldsOfStudy: distinctStrings(
+        [...topics, objectValue(record.primary_topic)].map(
+          (t) => objectValue(t.field).display_name,
+        ),
+      ),
+      subjects: distinctStrings(topics.map((t) => objectValue(t.subfield).display_name)),
+      language: asString(record.language),
+      funders: distinctStrings(objectList(record.funders).map((f) => f.display_name)),
+      issn: asString(sourceRecord.issn_l) ?? firstOf(sourceRecord.issn),
+      sourceType: asString(sourceRecord.type),
+      pageCount: pageCount(biblio.first_page, biblio.last_page),
       keywords: keywords === undefined || keywords.length === 0 ? undefined : keywords,
       entryType: asString(record.type),
       providerId,
