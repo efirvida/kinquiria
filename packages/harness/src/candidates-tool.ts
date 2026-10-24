@@ -54,6 +54,8 @@ export interface Candidate {
   readonly doi: string;
   readonly rawText: string;
   readonly pendingIds: readonly string[];
+  readonly citedBy: readonly string[];
+  readonly citedByCount: number;
 }
 
 export async function listCandidates(request: {
@@ -70,7 +72,9 @@ export async function listCandidates(request: {
         .map((assertion) => assertion.value.toLowerCase()),
     ),
   );
-  const byDoi = new Map<string, { rawText: string; pendingIds: string[] }>();
+  const sourceIds = new Set(state.sources.map((source) => source.id));
+  const sourceByVersion = new Map(state.versions.map((version) => [version.id, version.sourceId]));
+  const byDoi = new Map<string, { rawText: string; pendingIds: string[]; citedBy: Set<string> }>();
   let withoutIdentifier = 0;
   for (const pending of state.pending) {
     if (pending.rawText === undefined) continue;
@@ -80,13 +84,28 @@ export async function listCandidates(request: {
       continue;
     }
     if (known.has(doi)) continue;
-    const entry = byDoi.get(doi) ?? { rawText: pending.rawText.slice(0, 300), pendingIds: [] };
+    const entry = byDoi.get(doi) ?? {
+      rawText: pending.rawText.slice(0, 300),
+      pendingIds: [],
+      citedBy: new Set<string>(),
+    };
     entry.pendingIds.push(pending.id);
+    const sourceId =
+      pending.citingVersionId === undefined
+        ? undefined
+        : sourceByVersion.get(pending.citingVersionId);
+    if (sourceId !== undefined && sourceIds.has(sourceId)) entry.citedBy.add(sourceId);
     byDoi.set(doi, entry);
   }
   const all = [...byDoi.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([doi, v]) => ({ doi, ...v }));
+    .map(([doi, entry]) => ({
+      doi,
+      rawText: entry.rawText,
+      pendingIds: entry.pendingIds,
+      citedBy: [...entry.citedBy].sort(),
+      citedByCount: entry.citedBy.size,
+    }))
+    .sort((a, b) => b.citedByCount - a.citedByCount || (a.doi < b.doi ? -1 : 1));
   const limit = Math.min(request.limit ?? 100, 200);
   return {
     candidates: all.slice(0, limit),

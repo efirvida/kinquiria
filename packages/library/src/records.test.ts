@@ -542,6 +542,19 @@ describe("citations: mention and edge stay separate", () => {
 });
 
 describe("pending and import records", () => {
+  it("validates optional pending citing-version ids and preserves records without one", () => {
+    assert.deepEqual(validatePendingRecord(pending()), []);
+    assert.deepEqual(validatePendingRecord(pending({ citingVersionId: "V-0001" })), []);
+    for (const citingVersionId of ["10.1000/external", "", null, 17]) {
+      assert.deepEqual(validatePendingRecord(pending({ citingVersionId })), [
+        {
+          path: "citingVersionId",
+          message: "must be a stable internal id like C-0001 (uppercase, hyphen, 4+ digit suffix)",
+        },
+      ]);
+    }
+  });
+
   it("PRESERVE legacy records coexist with additive identity and retained-input fields", () => {
     assert.deepEqual(validateSourceRecord(source()), []);
     assert.deepEqual(validateSourceRecord(source({ isbnScope: "container" })), []);

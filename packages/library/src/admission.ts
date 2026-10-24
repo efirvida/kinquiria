@@ -1000,6 +1000,7 @@ export async function admitReferences(input: AdmitReferencesInput): Promise<Admi
         recordVersion: LIBRARY_RECORD_VERSION,
         id: pendingId,
         identityKey: pendingIdentity(entry, input.citingVersionId),
+        citingVersionId: input.citingVersionId,
         // A reference never creates a source, so a missing title is unresolved,
         // not a failed new-source admission (the import route's title guard).
         reason:

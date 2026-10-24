@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -99,7 +99,118 @@ const accept = (
     { ui, env: {}, http: recordedHttp(rec), now: () => new Date(TS) },
   );
 
+function libraryBytes(directory = library): unknown {
+  return readdirSync(directory, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
+    .map((entry) => [
+      entry.name,
+      entry.isDirectory()
+        ? libraryBytes(join(directory, entry.name))
+        : readFileSync(join(directory, entry.name)).toString("hex"),
+    ]);
+}
+
+async function enrich(sourceId: string, doi: string, dois: readonly string[]) {
+  const result = await enrichReferences(
+    { workspace: library, libraryRoot: ".", sourceId, requestBudget: 2 },
+    {
+      env: {},
+      http: recordedHttp(
+        crossref({
+          DOI: doi,
+          reference: dois.map((DOI, index) => ({
+            key: `r${index}`,
+            DOI,
+            "article-title": `Reference ${index}`,
+          })),
+        }),
+      ),
+      now: () => new Date(TS),
+    },
+  );
+  assert.equal(result.status, "enriched");
+}
+
+async function importText(text: string) {
+  const ingested = ingestBibtex(text);
+  const outcome = await admitImport({
+    root: library,
+    importId: `I-${String(loadCatalogState(library).state.imports.length + 1).padStart(4, "0")}`,
+    format: ingested.format,
+    adapterVersion: ingested.adapterVersion,
+    payloadHash: ingested.payloadHash,
+    entries: ingested.entries,
+    state: loadLibraryState(library),
+    actor: { id: "a" },
+    ts: TS,
+  });
+  assert.equal(outcome.accepted, true, JSON.stringify(outcome.problems));
+}
+
 describe("listCandidates", () => {
+  it("ranks overlapping references by distinct library sources, with DOI ties and unknown origins last", async () => {
+    await importText("@article{c, title={Third source}, doi={10.1000/c}}");
+    await importText("@misc{legacy, note={doi:10.1000/000-unknown }}");
+    await enrich("S-0001", "10.1000/a", [
+      "10.1000/top",
+      "10.1000/top",
+      "10.1000/two",
+      "10.1000/one-b",
+      "10.1000/one-a",
+    ]);
+    await enrich("S-0002", "10.1000/b", ["10.1000/top", "10.1000/two"]);
+    await enrich("S-0003", "10.1000/c", ["10.1000/top"]);
+    const before = libraryBytes();
+    const result = await listCandidates({ workspace: library, libraryRoot: "." });
+    assert.deepEqual(
+      result.candidates.map((candidate) => ({
+        doi: candidate.doi,
+        citedBy: Reflect.get(candidate, "citedBy"),
+        citedByCount: Reflect.get(candidate, "citedByCount"),
+      })),
+      [
+        { doi: "10.1000/top", citedBy: ["S-0001", "S-0002", "S-0003"], citedByCount: 3 },
+        { doi: "10.1000/two", citedBy: ["S-0001", "S-0002"], citedByCount: 2 },
+        { doi: "10.1000/one-a", citedBy: ["S-0001"], citedByCount: 1 },
+        { doi: "10.1000/one-b", citedBy: ["S-0001"], citedByCount: 1 },
+        { doi: "10.1000/zzz", citedBy: ["S-0001"], citedByCount: 1 },
+        { doi: "10.1000/000-unknown", citedBy: [], citedByCount: 0 },
+      ],
+    );
+    assert.equal(result.candidates[0]?.pendingIds.length, 4);
+    assert.equal(result.withoutIdentifier, 1);
+    assert.equal(result.omitted, 0);
+    const limited = await listCandidates({ workspace: library, libraryRoot: ".", limit: 2 });
+    assert.deepEqual(limited.candidates, result.candidates.slice(0, 2));
+    assert.equal(limited.omitted, 4);
+    assert.equal(limited.withoutIdentifier, 1);
+    assert.deepEqual(libraryBytes(), before);
+  });
+
+  it("applies the 200 cap after ranking, preserving default limit and omitted counts", async () => {
+    await enrich("S-0001", "10.1000/a", [
+      ...Array.from(
+        { length: 201 },
+        (_, index) => `10.1000/filler-${String(index).padStart(3, "0")}`,
+      ),
+      "10.1000/zz-top",
+    ]);
+    await enrich("S-0002", "10.1000/b", ["10.1000/zz-top"]);
+    const before = libraryBytes();
+    const capped = await listCandidates({ workspace: library, libraryRoot: ".", limit: 999 });
+    assert.equal(capped.candidates.length, 200);
+    assert.equal(capped.candidates[0]?.doi, "10.1000/zz-top");
+    assert.equal(Reflect.get(capped.candidates[0] ?? {}, "citedByCount"), 2);
+    assert.equal(capped.candidates[199]?.doi, "10.1000/filler-198");
+    assert.equal(capped.omitted, 3);
+    assert.equal(capped.withoutIdentifier, 1);
+    const defaults = await listCandidates({ workspace: library, libraryRoot: "." });
+    assert.deepEqual(defaults.candidates, capped.candidates.slice(0, 100));
+    assert.equal(defaults.omitted, 103);
+    assert.equal(defaults.withoutIdentifier, 1);
+    assert.deepEqual(libraryBytes(), before);
+  });
+
   for (const [rawText, doi] of [
     ["doi:10.1016/0021-9991(90)90232-8", "10.1016/0021-9991(90)90232-8"],
     ["(see doi:10.1000/ABC)", "10.1000/abc"],
