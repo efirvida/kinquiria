@@ -21,6 +21,7 @@ export function openalex(options: { readonly mailto?: string } = {}): Connector 
   return {
     id: "openalex",
     version: "openalex-connector@1",
+    minIntervalMs: 150,
     translate(query, search) {
       if ([...walk(query)].some((node) => "field" in node && node.field !== undefined)) {
         return {
@@ -62,6 +63,7 @@ export function crossref(options: { readonly mailto?: string } = {}): Connector 
   return {
     id: "crossref",
     version: "crossref-connector@1",
+    minIntervalMs: 100,
     translate(query, search) {
       const parts = conjunction(query);
       if (parts === undefined) {

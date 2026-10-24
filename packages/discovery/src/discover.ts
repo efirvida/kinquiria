@@ -9,8 +9,31 @@
 
 import type { Connector, SearchOptions } from "./connector.js";
 import { redact } from "./credentials.js";
-import { BudgetExceededError, type HttpClient } from "./http.js";
+import { BudgetExceededError, type HttpClient, type HttpResponse } from "./http.js";
 import { formatQuery, type QueryNode } from "./query.js";
+
+/** Time the run reads and waits on; tests replace it so no test sleeps. */
+export interface Clock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
+const realClock: Clock = {
+  now: () => Date.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+/** Attempts per request: the first plus three retries. */
+const MAX_ATTEMPTS = 4;
+const BACKOFF_BASE_MS = 1000;
+const BACKOFF_CAP_MS = 30_000;
+const RETRYABLE = new Set([429, 502, 503, 504]);
+
+function waitFor(response: HttpResponse | undefined, attempt: number): number {
+  const asked = Number(response?.headers["retry-after"]);
+  const backoff = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_CAP_MS);
+  return Number.isFinite(asked) && asked > 0 ? Math.min(asked * 1000, BACKOFF_CAP_MS) : backoff;
+}
 
 /** Steps one connector may take in one run, including follow-ups. */
 const MAX_REQUESTS_PER_CONNECTOR = 6;
@@ -56,7 +79,9 @@ export async function runDiscovery(input: {
   readonly credentials?: Readonly<Record<string, string>>;
   readonly now?: () => Date;
   readonly signal?: AbortSignal;
+  readonly clock?: Clock;
 }): Promise<DiscoveryRun> {
+  const clock = input.clock ?? realClock;
   const options = input.options ?? {};
   const credentials = input.credentials ?? {};
   const coverage: ProviderCoverage[] = [];
@@ -93,37 +118,63 @@ export async function runDiscovery(input: {
     let detail: string | undefined;
     const sent: string[] = [];
     const queue = [...translation.requests];
+    let lastSent: number | undefined;
     while (queue.length > 0 && sent.length < MAX_REQUESTS_PER_CONNECTOR) {
       const request = queue.shift() as string;
-      input.signal?.throwIfAborted();
-      try {
-        sent.push(request);
-        const authorized = connector.authorize?.(request, credentials) ?? { url: request };
-        const response = await input.http.get(authorized.url, {
-          ...(authorized.headers ? { headers: authorized.headers } : {}),
-          ...(input.signal ? { signal: input.signal } : {}),
-        });
-        if (response.status === 429) {
-          status = "rate_limited";
-          detail = `HTTP 429${response.headers["retry-after"] ? `, retry after ${response.headers["retry-after"]}s` : ""}`;
-          break;
+      sent.push(request);
+      const authorized = connector.authorize?.(request, credentials) ?? { url: request };
+      let response: HttpResponse | undefined;
+      let failure: Error | undefined;
+      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        input.signal?.throwIfAborted();
+        if (lastSent !== undefined && connector.minIntervalMs !== undefined) {
+          const wait = connector.minIntervalMs - (clock.now() - lastSent);
+          if (wait > 0) await clock.sleep(wait);
         }
-        if (response.status < 200 || response.status >= 300) {
-          status = "failed";
-          detail = `HTTP ${response.status}`;
-          break;
+        try {
+          lastSent = clock.now();
+          response = await input.http.get(authorized.url, {
+            ...(authorized.headers ? { headers: authorized.headers } : {}),
+            ...(input.signal ? { signal: input.signal } : {}),
+          });
+          failure = undefined;
+          if (!RETRYABLE.has(response.status)) break;
+        } catch (error) {
+          if (error instanceof BudgetExceededError) {
+            failure = error;
+            break;
+          }
+          failure = error as Error;
+          response = undefined;
         }
-        if (connector.keep?.(request) ?? true) {
-          returned += connector.count(response.body) ?? 0;
-          payloads.push({ provider: connector.id, request, text: response.body });
-        }
-        queue.push(...(connector.followUp?.(response.body, request) ?? []));
-      } catch (error) {
-        status = error instanceof BudgetExceededError ? "budget_exhausted" : "failed";
-        if (error instanceof BudgetExceededError) sent.pop();
-        detail = redact((error as Error).message, secrets);
+        if (attempt < MAX_ATTEMPTS - 1) await clock.sleep(waitFor(response, attempt));
+      }
+      if (failure instanceof BudgetExceededError) {
+        status = "budget_exhausted";
+        sent.pop();
+        detail = failure.message;
         break;
       }
+      if (failure !== undefined || response === undefined) {
+        status = "failed";
+        detail = redact((failure as Error).message, secrets);
+        break;
+      }
+      if (response.status === 429) {
+        status = "rate_limited";
+        detail = `HTTP 429${response.headers["retry-after"] ? `, retry after ${response.headers["retry-after"]}s` : ""}`;
+        break;
+      }
+      if (response.status < 200 || response.status >= 300) {
+        status = "failed";
+        detail = `HTTP ${response.status}`;
+        break;
+      }
+      if (connector.keep?.(request) ?? true) {
+        returned += connector.count(response.body) ?? 0;
+        payloads.push({ provider: connector.id, request, text: response.body });
+      }
+      queue.push(...(connector.followUp?.(response.body, request) ?? []));
     }
     coverage.push({
       ...base(connector),

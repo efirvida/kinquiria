@@ -59,6 +59,7 @@ export function arxiv(): Connector {
   return {
     id: "arxiv",
     version: "arxiv-connector@1",
+    minIntervalMs: 3000,
     translate(query, options) {
       return build(query, arxivDialect, (rendered) => {
         const from = options.yearFrom === undefined ? undefined : `${options.yearFrom}01010000`;
@@ -92,6 +93,7 @@ export function semanticScholar(): Connector {
   return {
     id: "semanticscholar",
     version: "semanticscholar-connector@1",
+    minIntervalMs: 1100,
     optionalAuth: ["SEMANTIC_SCHOLAR_API_KEY"],
     translate(query, options) {
       if (hasField(query))
@@ -136,6 +138,7 @@ export function pubmed(): Connector {
   return {
     id: "pubmed",
     version: "pubmed-connector@1",
+    minIntervalMs: 340,
     optionalAuth: ["NCBI_API_KEY"],
     translate(query, options) {
       return build(query, pubmedDialect, (rendered) => {
@@ -205,6 +208,7 @@ export function ieee(): Connector {
   return {
     id: "ieee",
     version: "ieee-connector@1",
+    minIntervalMs: 500,
     auth: ["IEEE_XPLORE_API_KEY"],
     translate(query, options) {
       return build(query, ieeeDialect, (rendered) => {
@@ -220,8 +224,10 @@ export function ieee(): Connector {
     count: (body) => countJson(body, (value) => value.articles),
     authorize(url, credentials) {
       const signed = new URL(url);
-      signed.searchParams.set("apikey", credentials.IEEE_XPLORE_API_KEY ?? "");
-      return { url: signed.toString() };
+      const key = credentials.IEEE_XPLORE_API_KEY ?? "";
+      signed.searchParams.set("apikey", key);
+      // The reference client sends the key both ways; some gateways read only the header.
+      return { url: signed.toString(), headers: { "X-API-Key": key } };
     },
   };
 }
@@ -251,12 +257,14 @@ export function scopus(): Connector {
   return {
     id: "scopus",
     version: "scopus-connector@1",
+    minIntervalMs: 500,
     auth: ["SCOPUS_API_KEY"],
     translate(query, options) {
       return build(query, scopusDialect, (rendered) => {
         const url = new URL("https://api.elsevier.com/content/search/scopus");
         url.searchParams.set("query", rendered);
         url.searchParams.set("count", String(clamp(options, 25)));
+        url.searchParams.set("view", "STANDARD");
         if (options.yearFrom !== undefined || options.yearTo !== undefined) {
           url.searchParams.set("date", `${options.yearFrom ?? 1900}-${options.yearTo ?? 2100}`);
         }
@@ -293,6 +301,7 @@ export function wos(): Connector {
   return {
     id: "wos",
     version: "wos-connector@1",
+    minIntervalMs: 1000,
     auth: ["WOS_API_KEY"],
     translate(query, options) {
       if ([...walk(query)].some((node) => "field" in node && node.field === "abstract")) {
