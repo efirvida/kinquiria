@@ -64,6 +64,10 @@ Retrieval is necessary but not sufficient for faithfulness. A retriever can retu
 
 - Does not reduce hallucination by itself; effect is unmeasured. A comparison against unguided answering is needed before claiming benefit.
 
+## Language note (2026-10-24)
+
+The lexical retriever (FTS5) is Node-native. If the embedding trigger below fires, there is no Node.js RAG to adopt: an embedding or graph accelerator may need a Python component until a Node implementation exists. That component stays behind the same `retrieve` contract and remains a rebuildable index, never the store of record. Discovery connectors (ADR-0008) are unaffected and stay in TypeScript.
+
 ## Reconsideration triggers
 
 Add embeddings or a graph index when a recorded case shows lexical retrieval missing evidence that is present in the corpus, or when the corpus exceeds what FTS5 serves acceptably (the §11.5 ranges are unmeasured estimates).
