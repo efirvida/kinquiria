@@ -432,6 +432,8 @@ export interface PendingRecord {
   readonly payloadHash: string;
   readonly importId: string;
   readonly position?: number;
+  /** The version whose unresolved reference produced this pending record, when known. */
+  readonly citingVersionId?: string;
   readonly candidateIds: readonly string[];
   readonly detail?: string;
   /** Exact declared-field fingerprint, independent of citekey, position and attempt. */
@@ -970,6 +972,9 @@ export function validatePendingRecord(value: unknown): readonly ValidationProble
     checkInternalId(record.importId, "importId", problems);
     if (record.position !== undefined && !isNonNegativeInteger(record.position)) {
       problems.push({ path: "position", message: "must be a non-negative integer" });
+    }
+    if (record.citingVersionId !== undefined) {
+      checkInternalId(record.citingVersionId, "citingVersionId", problems);
     }
     for (const field of ["identityKey", "titleKey"] as const) {
       if (record[field] !== undefined) checkNonEmptyString(record[field], field, problems);

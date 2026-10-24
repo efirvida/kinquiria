@@ -68,7 +68,7 @@ export default function library(pi) {
     name: "library_candidates",
     label: "Candidates for further reading",
     description:
-      "List the references of the library's sources that are not sources themselves and carry a DOI: the candidates for further reading, each once, with the reference text as written. Also counts the references that have no identifier and cannot be followed. Being listed does not make a candidate relevant. Read-only; use library_accept_candidate to take one in, after a person decides.",
+      "List the references of the library's sources that are not sources themselves and carry a DOI: the candidates for further reading, each once, with the reference text as written. Ordered by how many distinct library sources cite them (descending, then DOI ascending), with the source ids and count. Search imports are admitted without a relevance judgement: this counts library sources, not sources a person judged relevant; a future relevance record would enable that distinction. Also counts the references that have no identifier and cannot be followed. Being listed does not make a candidate relevant. Read-only; use library_accept_candidate to take one in, after a person decides.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     annotations,
