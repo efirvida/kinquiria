@@ -18,7 +18,7 @@ function host() {
 test("discovery tools start inactive, sequential, and say what they touch", () => {
   const { pi, tools } = host();
   discovery(pi);
-  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_plan_acquisition", "library_run_acquisition", "library_enrich_references", "library_accept_candidate", "orcid_lookup"]);
+  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_plan_acquisition", "library_run_acquisition", "library_enrich_references", "library_extract_pdf_references", "library_accept_candidate", "orcid_lookup"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -26,6 +26,23 @@ test("discovery tools start inactive, sequential, and say what they touch", () =
   assert.equal(tools.get("discovery_search").annotations.openWorldHint, true);
   assert.equal(tools.get("discovery_credentials").annotations.destructiveHint, true);
   assert.deepEqual(pi.getActiveTools(), []);
+});
+
+test("PDF references stay local, write the library, and activate only when described", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  capabilities(pi);
+  const tool = tools.get("library_extract_pdf_references");
+  assert.ok(tool);
+  assert.equal(tool.annotations.openWorldHint, false);
+  assert.equal(tool.annotations.readOnlyHint, false);
+  assert.equal(tool.annotations.idempotentHint, true);
+  assert.deepEqual(tool.parameters.required, ["workspace", "libraryRoot", "sourceId"]);
+  assert.ok(tool.parameters.properties.grobidUrl);
+  assert.equal(tool.defaultActive, false);
+  const described = await tools.get("capability_describe").execute("call", { capability: "doc.references_extract_pdf" });
+  assert.ok(JSON.stringify(described).includes("GROBID"));
+  assert.ok(pi.getActiveTools().includes("library_extract_pdf_references"));
 });
 
 test("ORCID lookup is read-only, bounded, searchable under doc and activates alone", async () => {
