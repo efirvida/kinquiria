@@ -304,3 +304,47 @@ export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
 ];
+
+/** Manifests of the tools registered by `extensions/record.js`. */
+export const RECORD_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "ledger_handoff",
+    manifest: {
+      kind: "primitive",
+      capability: "prov.query",
+      namespace: "prov",
+      version: "0.0.0",
+      description:
+        "Get the resumable state of a research record: integrity first, then claims with their links and checks, sources, never-run check dimensions and runs.",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Derived from recorded links and checks, not a verdict. Truncated past 30000 characters. Rebuilds the ledger's disposable index.",
+    },
+  },
+  {
+    tool: "writing_build",
+    manifest: {
+      kind: "primitive",
+      capability: "manuscript.check",
+      namespace: "manuscript",
+      version: "0.0.0",
+      description:
+        "Build a manuscript from a template and the ledger; every figure, table and value must resolve to a recorded artifact or the build fails closed.",
+      consumes: ["artifact", "source"],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 5 },
+      fallbackWhenUnavailable:
+        "An unresolved placeholder stays visible and is reported; do not fill it in by hand.",
+      limitations:
+        "Checks that what the text points at exists with the recorded hash; it does not check that the text says something true. Does not convert to PDF or docx.",
+    },
+  },
+];
