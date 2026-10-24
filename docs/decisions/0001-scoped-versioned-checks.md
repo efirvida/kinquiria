@@ -2,6 +2,7 @@
 
 **Date:** Acceptance recorded in the preimplementation design review; calendar date not recorded.
 **Status:** Accepted (design intent only; not implemented or experimentally validated)
+**Implementation (2026-10-24):** `packages/core/src/checks.ts`; revision-bound queries in `packages/ledger/src/engine.ts`; subagent reports that cannot say a global verdict in `packages/core/src/subagent.ts`.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §7.4, §12, §17, §24; [M0 protocol](../../odd/tasks/srh-m0-spike.md)
 

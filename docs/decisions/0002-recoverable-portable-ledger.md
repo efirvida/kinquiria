@@ -2,6 +2,7 @@
 
 **Date:** Acceptance recorded in the preimplementation design review; calendar date not recorded.
 **Status:** Accepted (design intent only; not an implemented durability guarantee)
+**Implementation (2026-10-24):** `packages/ledger/src` (transactions, journal, recovery, drift, exclusive writer lock, derived index).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §11, §14, §20.1, §24; [ADR-0001](0001-scoped-versioned-checks.md)
 

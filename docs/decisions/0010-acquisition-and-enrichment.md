@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-24
 **Status:** Proposed (design intent only; nothing implemented or measured)
+**Implementation (2026-10-24):** Partial: lawful full-text acquisition (`packages/discovery/src/acquire.ts`), asset store and attach (`packages/library/src/assets.ts`, `fulltext.ts`), tool `discovery_acquire_fulltext`. Not done: enrichment of every entry against databases, recursive expansion over the network. Nothing run live.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.3, §10.7, §22.2; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md)
 
