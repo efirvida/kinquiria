@@ -55,22 +55,28 @@ export function extractKeywordCandidates(
 
   for (const document of documents) {
     for (const keyword of document.keywords ?? []) declared.add(normalizeKeyword(keyword));
-    const form = normalizeKeyword(
-      [document.title ?? "", document.abstract ?? "", ...(document.keywords ?? [])].join(" "),
-    );
-    const tokens = form === "" ? [] : form.split(" ");
-    for (let start = 0; start < tokens.length; start++) {
-      if (rejectedEdge(tokens[start] ?? "")) continue;
-      for (let length = 1; length <= 3 && start + length <= tokens.length; length++) {
-        if (rejectedEdge(tokens[start + length - 1] ?? "")) continue;
-        const phrase = tokens.slice(start, start + length).join(" ");
-        let frequency = frequencies.get(phrase);
-        if (frequency === undefined) {
-          frequency = { occurrences: 0, documents: new Set<string>() };
-          frequencies.set(phrase, frequency);
+    // Split before normalization removes the sentence punctuation.
+    const segments = [
+      ...(document.title ?? "").split(/[.!?;](?=\s|$)/u),
+      ...(document.abstract ?? "").split(/[.!?;](?=\s|$)/u),
+      ...(document.keywords ?? []),
+    ];
+    for (const segment of segments) {
+      const form = normalizeKeyword(segment);
+      const tokens = form === "" ? [] : form.split(" ");
+      for (let start = 0; start < tokens.length; start++) {
+        if (rejectedEdge(tokens[start] ?? "")) continue;
+        for (let length = 1; length <= 3 && start + length <= tokens.length; length++) {
+          if (rejectedEdge(tokens[start + length - 1] ?? "")) continue;
+          const phrase = tokens.slice(start, start + length).join(" ");
+          let frequency = frequencies.get(phrase);
+          if (frequency === undefined) {
+            frequency = { occurrences: 0, documents: new Set<string>() };
+            frequencies.set(phrase, frequency);
+          }
+          frequency.occurrences++;
+          frequency.documents.add(document.id);
         }
-        frequency.occurrences++;
-        frequency.documents.add(document.id);
       }
     }
   }
