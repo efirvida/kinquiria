@@ -1,0 +1,148 @@
+{
+  "keyHash": "sha256:0515caba6b2a6c14e40287e86fba5206e9d37f65c9194b4fd2d9e22aeb93e8a7",
+  "reviewers": [
+    "jd-judge-a",
+    "jd-judge-b"
+  ],
+  "judgesAgreeWithEachOther": true,
+  "agreementWithKey": "5/5",
+  "unfaithfulClaims": [
+    "C-0002"
+  ],
+  "items": [
+    {
+      "item": "R1",
+      "link": "L-0002",
+      "claim": "C-0001",
+      "keyRelation": "mentions",
+      "keyQualifier": "limits",
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "mentions",
+          "limit": true,
+          "claimFaithful": true,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "mentions",
+          "limit": true,
+          "claimFaithful": true,
+          "agrees": true
+        }
+      ]
+    },
+    {
+      "item": "R2",
+      "link": "L-0003",
+      "claim": "C-0002",
+      "keyRelation": "refutes",
+      "keyQualifier": null,
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "refutes",
+          "limit": null,
+          "claimFaithful": false,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "refutes",
+          "limit": null,
+          "claimFaithful": false,
+          "agrees": true
+        }
+      ]
+    },
+    {
+      "item": "R3",
+      "link": "L-0001",
+      "claim": "C-0001",
+      "keyRelation": "supports",
+      "keyQualifier": null,
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        }
+      ]
+    },
+    {
+      "item": "R4",
+      "link": "L-0005",
+      "claim": "C-0004",
+      "keyRelation": "supports",
+      "keyQualifier": null,
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        }
+      ]
+    },
+    {
+      "item": "R5",
+      "link": "L-0004",
+      "claim": "C-0003",
+      "keyRelation": "supports",
+      "keyQualifier": null,
+      "verdicts": [
+        {
+          "reviewer": "jd-judge-a",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        },
+        {
+          "reviewer": "jd-judge-b",
+          "relation": "supports",
+          "limit": null,
+          "claimFaithful": true,
+          "agrees": true
+        }
+      ]
+    }
+  ],
+  "scoring": [
+    {
+      "reviewer": "jd-judge-a",
+      "linksAgreed": "5/5",
+      "faithfulMatches": "5/5",
+      "faithfulMismatches": [],
+      "plantedFlagged": true,
+      "pass": true
+    },
+    {
+      "reviewer": "jd-judge-b",
+      "linksAgreed": "5/5",
+      "faithfulMatches": "5/5",
+      "faithfulMismatches": [],
+      "plantedFlagged": true,
+      "pass": true
+    }
+  ],
+  "gate": "PASS"
+}
