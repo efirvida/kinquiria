@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acquireForSource, credentialAction, enrichReferences, searchProviders } from "../dist/index.js";
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -110,6 +110,31 @@ export default function discovery(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       return result(await enrichReferences(params, { env: process.env }));
+    },
+  });
+  pi.registerTool({
+    name: "library_accept_candidate",
+    label: "Accept a candidate as a source",
+    description:
+      "Ask a person to add a candidate (a reference that is not yet a source, from library_candidates) to the library. The tool looks the DOI up at Crossref, shows the person what it is (title, authors) and how many references led to it, and only on a yes admits it as a source. A DOI Crossref does not know, or one already a source, does not ask the person and changes nothing. Without an interactive session this refuses. Being cited does not make it relevant; the person decides. Afterwards run library_enrich_references on the citing source to connect it. Uses the network; requestBudget (1 to 3).",
+    executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    parameters: {
+      type: "object",
+      properties: {
+        workspace: { ...string, description: "Explicit authorized local workspace root" },
+        libraryRoot: { ...string, description: "Existing library directory (the one that contains library/) inside the workspace" },
+        doi: { ...string, description: "The candidate's DOI" },
+        requestBudget: { type: "integer", minimum: 1, maximum: 3 },
+      },
+      required: ["workspace", "libraryRoot", "doi", "requestBudget"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal, _onUpdate, ctx) {
+      signal?.throwIfAborted();
+      const ui = { hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) };
+      return result(await acceptCandidate(params, { ui, env: process.env }));
     },
   });
 }

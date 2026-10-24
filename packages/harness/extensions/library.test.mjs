@@ -18,7 +18,7 @@ function host() {
 test("library tools are read-only, sequential, explicit and start inactive", () => {
   const { pi, tools } = host();
   library(pi);
-  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_retrieve"]);
+  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_retrieve", "library_candidates"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");

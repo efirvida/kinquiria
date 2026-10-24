@@ -73,10 +73,15 @@ export function crossrefReferences(work: Record<string, unknown>): DepositedRefe
     const authors = text(r.author);
     const year = text(r.year);
     const key = text(r.key);
+    // The DOI stays in the raw text: a pending reference keeps only its text, and the DOI is what lets a person follow it.
+    const written = text(r.unstructured);
     const rawText =
-      text(r.unstructured) ??
-      ([authors, year && `(${year})`, title, doi && `doi:${doi}`].filter(Boolean).join(" ") ||
-        `reference ${position + 1} (no text deposited)`);
+      written !== undefined
+        ? doi !== undefined && !written.toLowerCase().includes(doi)
+          ? `${written} doi:${doi}`
+          : written
+        : [authors, year && `(${year})`, title, doi && `doi:${doi}`].filter(Boolean).join(" ") ||
+          `reference ${position + 1} (no text deposited)`;
     return {
       position,
       ...(key ? { key } : {}),

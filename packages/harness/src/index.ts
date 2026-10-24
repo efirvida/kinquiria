@@ -15,6 +15,8 @@ export {
   PDF_EXTRACTOR_ID,
   registerPdfExtractor,
 } from "./acquire-tools.js";
+export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
+export { acceptCandidate, listCandidates } from "./candidates-tool.js";
 export type {
   CredentialContext,
   DialogUi,
