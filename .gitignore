@@ -60,3 +60,6 @@ experiments/m2-bib/private/
 
 # M0 live extraction: isolated ledger, raw model output and sessions
 experiments/m0-extraction/work/
+
+# M6 human review packet: copyrighted PDFs
+experiments/m6-human/private/
