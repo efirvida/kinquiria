@@ -77,7 +77,8 @@ describe("retrieveFromLibrary", () => {
       (a) => a.mediaType === ASSET_MEDIA_TYPE.text && a.byteHash === hit?.textAssetId,
     );
     assert.ok(textAsset, "the hit's text asset is in the library");
-    const [start, end] = (hit?.locator.selectors[0] as { value: string }).value
+    assert.ok(hit);
+    const [start, end] = (hit.locator.selectors[0] as { value: string }).value
       .replace("char=", "")
       .split(",")
       .map(Number);
