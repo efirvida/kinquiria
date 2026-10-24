@@ -11,6 +11,7 @@
 import { ingestBibtex } from "./bibtex.js";
 import {
   ADAPTER_VERSION,
+  type AuthorDetail,
   compactFields,
   hashText,
   type IngestedEntry,
@@ -192,6 +193,40 @@ function firstOf(value: unknown): string | undefined {
   return Array.isArray(value) ? asString(value[0]) : asString(value);
 }
 
+/** Authors of a Crossref item with the ORCID and affiliation names it gives, aligned by index. */
+function crossrefAuthors(value: unknown): {
+  names: readonly string[] | undefined;
+  details: readonly (AuthorDetail | undefined)[] | undefined;
+} {
+  if (!Array.isArray(value)) return { names: undefined, details: undefined };
+  const names: string[] = [];
+  const details: (AuthorDetail | undefined)[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = item as Record<string, unknown>;
+    const family = asString(record.family);
+    const given = asString(record.given);
+    const literal = asString(record.literal ?? record.name);
+    const name =
+      family !== undefined && given !== undefined ? `${family}, ${given}` : (family ?? literal);
+    if (name === undefined) continue;
+    names.push(name);
+    const affiliations = (Array.isArray(record.affiliation) ? record.affiliation : [])
+      .map((a) => asString((a as Record<string, unknown> | null)?.name))
+      .filter((n): n is string => n !== undefined)
+      .map((n) => ({ name: n }));
+    const orcid = asString(record.ORCID);
+    details.push(
+      orcid === undefined && affiliations.length === 0
+        ? undefined
+        : { ...(orcid ? { orcid } : {}), ...(affiliations.length > 0 ? { affiliations } : {}) },
+    );
+  }
+  return names.length === 0
+    ? { names: undefined, details: undefined }
+    : { names, details: details.some((d) => d !== undefined) ? details : undefined };
+}
+
 function nameList(value: unknown): readonly string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const names: string[] = [];
@@ -297,6 +332,7 @@ function providerItems(provider: ProviderName, value: unknown): unknown[] | unde
 
 function crossrefEntry(item: unknown, position: number): IngestedEntry {
   const record = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
+  const crossref = crossrefAuthors(record.author);
   const title = firstOf(record.title);
   const subject = Array.isArray(record.subject)
     ? record.subject.filter((value): value is string => typeof value === "string")
@@ -306,7 +342,8 @@ function crossrefEntry(item: unknown, position: number): IngestedEntry {
     JSON.stringify(item),
     {
       title,
-      authors: nameList(record.author),
+      authors: crossref.names,
+      authorDetails: crossref.details,
       year: yearOf(record.issued),
       container: firstOf(record["container-title"]),
       doi: asString(record.DOI),
@@ -328,12 +365,35 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
   const providerId = id?.replace(/^https?:\/\/openalex\.org\//i, "");
   const authorships = Array.isArray(record.authorships) ? record.authorships : [];
   const authors: string[] = [];
+  const authorDetails: (AuthorDetail | undefined)[] = [];
   for (const authorship of authorships) {
     if (typeof authorship !== "object" || authorship === null) continue;
-    const author = (authorship as Record<string, unknown>).author;
+    const entryRecord = authorship as Record<string, unknown>;
+    const author = entryRecord.author;
     if (typeof author !== "object" || author === null) continue;
     const name = asString((author as Record<string, unknown>).display_name);
-    if (name !== undefined) authors.push(name);
+    if (name === undefined) continue;
+    authors.push(name);
+    const orcid = asString((author as Record<string, unknown>).orcid);
+    const institutions = (Array.isArray(entryRecord.institutions) ? entryRecord.institutions : [])
+      .map((i) => (typeof i === "object" && i !== null ? (i as Record<string, unknown>) : {}))
+      .map((i) => {
+        const institution = asString(i.display_name);
+        const ror = asString(i.ror)?.replace(/^https?:\/\/ror\.org\//i, "");
+        const country = asString(i.country_code);
+        return institution === undefined
+          ? undefined
+          : { name: institution, ...(ror ? { ror } : {}), ...(country ? { country } : {}) };
+      })
+      .filter((i): i is NonNullable<typeof i> => i !== undefined);
+    authorDetails.push(
+      orcid === undefined && institutions.length === 0
+        ? undefined
+        : {
+            ...(orcid ? { orcid } : {}),
+            ...(institutions.length > 0 ? { affiliations: institutions } : {}),
+          },
+    );
   }
   const keywords = Array.isArray(record.keywords)
     ? record.keywords
@@ -356,6 +416,7 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
     {
       title,
       authors: authors.length === 0 ? undefined : authors,
+      authorDetails: authorDetails.some((d) => d !== undefined) ? authorDetails : undefined,
       year:
         typeof record.publication_year === "number"
           ? String(record.publication_year)
