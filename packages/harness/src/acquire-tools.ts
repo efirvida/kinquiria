@@ -3,8 +3,8 @@
  *
  * Reads the source's DOI or arXiv id from the library (never guesses from a title), asks lawful
  * open locations through `acquireFullText`, and attaches what came back as a new version. The
- * library is written only when bytes were actually stored; a search that finds nothing changes
- * nothing. Results are summaries: attempts, ids and statuses, never the bytes.
+ * library records every completed attempt, including searches that find nothing.
+ * Results are summaries: attempts, ids and statuses, never the bytes.
  */
 
 import { existsSync } from "node:fs";
@@ -22,8 +22,10 @@ import {
 } from "@gentle-science/discovery";
 import {
   attachFullText,
+  describeSource,
   type ExtractedText,
   loadCatalogState,
+  recordAcquisition,
   registerTextExtractor,
   type TextBlock,
   type VersionKind,
@@ -109,10 +111,30 @@ export async function acquireForSource(
   ) {
     throw new Error("requestBudget must be an integer from 1 to 30");
   }
+  return acquireSourceCore(request, {
+    ...context,
+    http: budgeted(acquisitionHttp(context), request.requestBudget),
+  });
+}
+
+/** A batch supplies its one already-budgeted client here. */
+export function acquisitionHttp(context: AcquireContext): HttpClient {
+  return context.http ?? fetchHttp({ userAgent: "gentle-science research harness" });
+}
+
+export function acquisitionLibrary(request: { workspace: string; libraryRoot: string }) {
   const root = workspacePath(request.workspace, request.libraryRoot);
   assertLedgerTree(request.workspace, root);
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
-  const { state } = loadCatalogState(root);
+  return { root, state: loadCatalogState(root).state };
+}
+
+/** Acquire, attach and record one source; never creates a per-source budget. */
+export async function acquireSourceCore(
+  request: Omit<AcquireRequest, "requestBudget">,
+  context: AcquireContext & { readonly http: HttpClient },
+): Promise<AcquireResult> {
+  const { root, state } = acquisitionLibrary(request);
   const source = state.sources.find((candidate) => candidate.id === request.sourceId);
   if (source === undefined) throw new Error(`source ${request.sourceId} does not exist`);
   const idOf = (scheme: string) =>
@@ -130,12 +152,13 @@ export async function acquireForSource(
   try {
     const mailto = context.env.GENTLE_SCIENCE_MAILTO;
     const found = await acquireFullText({
-      candidate: { ...(doi ? { doi } : {}), ...(arxiv ? { arxiv } : {}) },
+      candidate: {
+        ...(doi ? { doi } : {}),
+        ...(arxiv ? { arxiv } : {}),
+        pdfUrls: describeSource(state.descriptors, request.sourceId).pdfUrls.map(({ url }) => url),
+      },
       libraryRoot: root,
-      http: budgeted(
-        context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
-        request.requestBudget,
-      ),
+      http: context.http,
       ...(mailto ? { contactEmail: mailto } : {}),
       credentials: resolveCredentials(
         [
@@ -148,14 +171,35 @@ export async function acquireForSource(
       ).values,
       now,
     });
+    const remember = async (result: AcquireResult): Promise<AcquireResult> => {
+      const recorded = await recordAcquisition({
+        root,
+        sourceId: request.sourceId,
+        ts: now().toISOString(),
+        status:
+          result.status === "attached"
+            ? "stored"
+            : result.status === "rejected"
+              ? "error"
+              : result.status,
+        attempts: result.attempts,
+        ...(result.versionId ? { versionId: result.versionId } : {}),
+        ...(result.assetIds ? { assetIds: result.assetIds } : {}),
+        actor: { id: "harness:acquire" },
+      });
+      if (!recorded.accepted) throw new Error(recorded.problems.join("; "));
+      return result;
+    };
+    // recordAcquisition strips request queries; batch results expose only the count.
+    const attempts = found.attempts;
     if (found.asset === undefined) {
-      return {
+      return await remember({
         status: found.status === "budget_exhausted" ? "budget_exhausted" : "not_found",
         sourceId: request.sourceId,
-        attempts: found.attempts,
+        attempts,
         text: { status: "not_extracted", reason: "no full text was acquired" },
         problems: [],
-      };
+      });
     }
     const attached = await attachFullText({
       root,
@@ -173,15 +217,15 @@ export async function acquireForSource(
             blocks: attached.text.blocks.length,
           }
         : { status: "not_extracted" as const, reason: attached.text.reason };
-    return {
+    return await remember({
       status: attached.accepted ? "attached" : "rejected",
       sourceId: request.sourceId,
-      attempts: found.attempts,
+      attempts,
       ...(attached.versionId ? { versionId: attached.versionId } : {}),
       ...(attached.assetIds ? { assetIds: attached.assetIds } : {}),
       text,
       problems: attached.problems,
-    };
+    });
   } finally {
     restore();
   }
