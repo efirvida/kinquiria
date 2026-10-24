@@ -20,6 +20,7 @@ export * from "./bibtex.js";
 export * from "./catalog.js";
 export * from "./identity-ops.js";
 export * from "./ingest.js";
+export * from "./keywords.js";
 export * from "./normalize.js";
 export * from "./records.js";
 export * from "./resolve.js";
