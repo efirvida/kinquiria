@@ -10,7 +10,9 @@ export const HARNESS_STATUS = "integration-point-reserved" as const;
 
 export type { PiLike, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
+export type { LedgerQuery, LedgerQueryRequest } from "./ledger-tools.js";
+export { LEDGER_QUERIES, LEDGER_RESULT_LIMIT, queryLedger } from "./ledger-tools.js";
 export type { CapabilityEntry } from "./manifests.js";
-export { EVIDENCE_CAPABILITIES } from "./manifests.js";
+export { EVIDENCE_CAPABILITIES, LEDGER_CAPABILITIES } from "./manifests.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";

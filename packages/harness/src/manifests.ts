@@ -49,3 +49,70 @@ export const EVIDENCE_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
 ];
+
+const ledgerRead = {
+  kind: "primitive",
+  consumes: [],
+  produces: [],
+  emitsDerivation: "none",
+  determinism: "deterministic",
+  network: "none",
+  cost: { model: "none", wallSeconds: 1 },
+} as const;
+
+/** Manifests of the read-only tools registered by `extensions/ledger.js`. */
+export const LEDGER_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "ledger_lineage",
+    manifest: {
+      ...ledgerRead,
+      capability: "evidence.lineage",
+      namespace: "evidence",
+      version: "0.0.0",
+      description:
+        "From a claim id, walk to its derivations and evidence links with their locators and pages.",
+      consumes: ["claim"],
+      limitations:
+        "Reads the ledger only. Links whose file drifted from the admitted revision are not served. At most 200 nodes are returned; the rest are counted.",
+    },
+  },
+  {
+    tool: "ledger_impact",
+    manifest: {
+      ...ledgerRead,
+      capability: "evidence.impact",
+      namespace: "evidence",
+      version: "0.0.0",
+      description:
+        "From a source id, list the claims, artifacts and questions that need reassessment if it changes or is withdrawn.",
+      consumes: ["source"],
+      limitations: "Names what to reassess, not what is false. Reads the ledger only.",
+    },
+  },
+  {
+    tool: "ledger_stale",
+    manifest: {
+      ...ledgerRead,
+      capability: "prov.staleness",
+      namespace: "prov",
+      version: "0.0.0",
+      description:
+        "List claims, artifacts and questions that transitively depend on a retracted source, each with the source it traces to.",
+      limitations:
+        "Needs reassessment, not false. Covers retraction events recorded in this ledger only.",
+    },
+  },
+  {
+    tool: "ledger_drift",
+    manifest: {
+      ...ledgerRead,
+      capability: "prov.drift",
+      namespace: "prov",
+      version: "0.0.0",
+      description:
+        "Report drift between ledger files and the recorded state, and preserved conflicts. Resolves nothing.",
+      limitations:
+        "A finding, not an error. Does not repair; recovery is an explicit separate action.",
+    },
+  },
+];
