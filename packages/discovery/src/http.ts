@@ -4,10 +4,17 @@ export interface HttpResponse {
   readonly status: number;
   readonly headers: Readonly<Record<string, string>>;
   readonly body: string;
+  /** The raw bytes, present on responses from `getBytes`. */
+  readonly bytes?: Uint8Array;
 }
 
 export interface HttpClient {
   get(
+    url: string,
+    init?: { readonly headers?: Readonly<Record<string, string>>; readonly signal?: AbortSignal },
+  ): Promise<HttpResponse>;
+  /** Like `get`, for content that must not be decoded as text (PDF). Optional: text-only clients omit it. */
+  getBytes?(
     url: string,
     init?: { readonly headers?: Readonly<Record<string, string>>; readonly signal?: AbortSignal },
   ): Promise<HttpResponse>;
@@ -28,6 +35,15 @@ export function budgeted(client: HttpClient, limit: number): HttpClient {
       used++;
       return client.get(url, init);
     },
+    ...(client.getBytes === undefined
+      ? {}
+      : {
+          getBytes(url, init) {
+            if (used >= limit) return Promise.reject(new BudgetExceededError(limit));
+            used++;
+            return (client.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init);
+          },
+        }),
   };
 }
 
@@ -36,20 +52,27 @@ export function budgeted(client: HttpClient, limit: number): HttpClient {
  * matching key answers, and anything else is a 404 saying nothing was recorded.
  */
 export function recordedHttp(recordings: Readonly<Record<string, HttpResponse>>): HttpClient {
+  const answer = (url: string): HttpResponse => {
+    const parsed = new URL(url);
+    const target = `${parsed.hostname}${parsed.pathname}`;
+    const key = Object.keys(recordings)
+      .filter((candidate) => target.startsWith(candidate))
+      .sort((a, b) => b.length - a.length)[0];
+    return (
+      (key === undefined ? undefined : recordings[key]) ?? {
+        status: 404,
+        headers: {},
+        body: "no recording",
+      }
+    );
+  };
   return {
     async get(url) {
-      const parsed = new URL(url);
-      const target = `${parsed.hostname}${parsed.pathname}`;
-      const key = Object.keys(recordings)
-        .filter((candidate) => target.startsWith(candidate))
-        .sort((a, b) => b.length - a.length)[0];
-      return (
-        (key === undefined ? undefined : recordings[key]) ?? {
-          status: 404,
-          headers: {},
-          body: "no recording",
-        }
-      );
+      return answer(url);
+    },
+    async getBytes(url) {
+      const response = answer(url);
+      return { ...response, bytes: response.bytes ?? Buffer.from(response.body, "utf8") };
     },
   };
 }
@@ -58,23 +81,38 @@ export function recordedHttp(recordings: Readonly<Record<string, HttpResponse>>)
 export function fetchHttp(
   options: { readonly timeoutMs?: number; readonly userAgent?: string } = {},
 ): HttpClient {
+  const request = async (
+    url: string,
+    init?: { readonly headers?: Readonly<Record<string, string>>; readonly signal?: AbortSignal },
+  ) => {
+    const signal = AbortSignal.any([
+      AbortSignal.timeout(options.timeoutMs ?? 20_000),
+      ...(init?.signal ? [init.signal] : []),
+    ]);
+    return fetch(url, {
+      headers: {
+        ...(options.userAgent ? { "user-agent": options.userAgent } : {}),
+        ...init?.headers,
+      },
+      signal,
+    });
+  };
   return {
     async get(url, init) {
-      const signal = AbortSignal.any([
-        AbortSignal.timeout(options.timeoutMs ?? 20_000),
-        ...(init?.signal ? [init.signal] : []),
-      ]);
-      const response = await fetch(url, {
-        headers: {
-          ...(options.userAgent ? { "user-agent": options.userAgent } : {}),
-          ...init?.headers,
-        },
-        signal,
-      });
+      const response = await request(url, init);
       return {
         status: response.status,
         headers: Object.fromEntries(response.headers),
         body: await response.text(),
+      };
+    },
+    async getBytes(url, init) {
+      const response = await request(url, init);
+      return {
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: "",
+        bytes: new Uint8Array(await response.arrayBuffer()),
       };
     },
   };
