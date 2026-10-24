@@ -3,6 +3,7 @@ import {
   EVIDENCE_CAPABILITIES,
   LEDGER_CAPABILITIES,
   LIBRARY_CAPABILITIES,
+  WRITE_CAPABILITIES,
   capabilityExtension,
 } from "../dist/index.js";
 
@@ -12,4 +13,5 @@ export default capabilityExtension([
   ...LEDGER_CAPABILITIES,
   ...LIBRARY_CAPABILITIES,
   ...DISCOVERY_CAPABILITIES,
+  ...WRITE_CAPABILITIES,
 ]);

@@ -244,3 +244,63 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
 ];
+
+const writeBase = {
+  kind: "primitive",
+  produces: [],
+  emitsDerivation: "required",
+  determinism: "deterministic",
+  network: "none",
+  cost: { model: "none", wallSeconds: 2 },
+} as const;
+
+/** Manifests of the tools registered by `extensions/write.js`. */
+export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "ledger_promote_draft",
+    manifest: {
+      ...writeBase,
+      capability: "evidence.link",
+      namespace: "evidence",
+      version: "0.0.0",
+      description:
+        "Promote a staged draft claim and its evidence link into the ledger, on the draft's own passing mechanical locator check, after a person confirms.",
+      consumes: ["claim", "evidence-link"],
+      produces: ["claim", "evidence-link", "check"],
+      fallbackWhenUnavailable:
+        "Without an interactive person the draft stays a draft; do not promote another way.",
+      limitations:
+        "A person must confirm each promotion. Records the claim, link and a locator-validity check only: whether the source supports the claim is a separate check and is not run here.",
+    },
+  },
+  {
+    tool: "ledger_retract_source",
+    manifest: {
+      ...writeBase,
+      capability: "prov.retract",
+      namespace: "prov",
+      version: "0.0.0",
+      description:
+        "Record that a source was withdrawn, after a person confirms. Claims, artifacts and questions that depend on it become stale.",
+      consumes: ["source"],
+      limitations:
+        "A person must confirm. Changes no entity file; dependents need reassessment, they are not declared false.",
+    },
+  },
+  {
+    tool: "library_import_run",
+    manifest: {
+      ...writeBase,
+      capability: "lit.resolve",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Admit the results of a saved search into a bibliographic library through normalize, resolve and admit; possible duplicates stay pending.",
+      consumes: ["question"],
+      produces: ["source"],
+      emitsDerivation: "none",
+      limitations:
+        "Additive and idempotent, attributed to agent:harness. Resolution is conservative: an entry without an identifier, or one that may duplicate a source, is pending for a person, not merged. Reads a run saved by lit.search; it does not search.",
+    },
+  },
+];
