@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ingestProviderAtom, ingestProviderJson } from "@gentle-science/library";
+import { ingestProviderAtom, ingestProviderJson, ingestProviderXml } from "@gentle-science/library";
 import {
   arxiv,
   type Connector,
@@ -80,13 +80,13 @@ describe("PubMed", () => {
     assert.equal(u.searchParams.get("maxdate"), "2012");
   });
 
-  it("follows up with esummary for the ids found, and keeps only the summary", () => {
+  it("follows up with efetch XML for the ids found, and keeps only the records", () => {
     const connector = pubmed();
     const follow = connector.followUp?.(
       JSON.stringify({ esearchresult: { idlist: ["1", "2"] } }),
       "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?x=1",
     );
-    assert.equal(new URL(follow?.[0] as string).pathname, "/entrez/eutils/esummary.fcgi");
+    assert.equal(new URL(follow?.[0] as string).pathname, "/entrez/eutils/efetch.fcgi");
     assert.equal(new URL(follow?.[0] as string).searchParams.get("id"), "1,2");
     assert.equal(
       connector.keep?.("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?x=1"),
@@ -221,22 +221,17 @@ describe("runDiscovery with keys", () => {
     assert.equal(withKey[0]?.["x-api-key"], undefined);
   });
 
-  it("PubMed runs esearch then esummary, keeping only the summary payload", async () => {
+  it("PubMed runs esearch then efetch, keeping only the records payload", async () => {
     const http = recordedHttp({
       "eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi": {
         status: 200,
         headers: {},
         body: JSON.stringify({ esearchresult: { idlist: ["123"] } }),
       },
-      "eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi": {
+      "eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi": {
         status: 200,
         headers: {},
-        body: JSON.stringify({
-          result: {
-            uids: ["123"],
-            123: { uid: "123", title: "A trial.", pubdate: "2020", authors: [], articleids: [] },
-          },
-        }),
+        body: "<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>123</PMID><Article><ArticleTitle>A trial.</ArticleTitle></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>",
       },
     });
     const run = await runDiscovery({ query: q("mesh"), connectors: [pubmed()], http, now: NOW });
@@ -244,7 +239,7 @@ describe("runDiscovery with keys", () => {
     assert.equal(run.coverage[0]?.requests.length, 2);
     assert.equal(run.payloads.length, 1);
     assert.equal(
-      ingestProviderJson(run.payloads[0]?.text ?? "", { provider: "pubmed" }).entries.length,
+      ingestProviderXml(run.payloads[0]?.text ?? "", { provider: "pubmed" }).entries.length,
       1,
     );
   });

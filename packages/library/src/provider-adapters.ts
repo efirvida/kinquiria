@@ -217,3 +217,59 @@ export function atomEntries(text: string): { entries: IngestedEntry[] } | { prob
   });
   return { entries };
 }
+
+/** Entries of a PubMed efetch article set (the abstract and keywords esummary lacks), or why none. */
+export function pubmedXmlEntries(text: string): { entries: IngestedEntry[] } | { problem: string } {
+  if (!/<PubmedArticleSet[\s>]/.test(text)) {
+    const error = tag(text, "ERROR");
+    return { problem: error ? `NCBI error: ${error}` : "payload is not a PubMed article set" };
+  }
+  const blocks = [...text.matchAll(/<PubmedArticle>([\s\S]*?)<\/PubmedArticle>/g)].map(
+    (m) => m[1] as string,
+  );
+  const entries = blocks.map((block, position) => {
+    const authors = [...block.matchAll(/<Author(?:\s[^>]*)?>([\s\S]*?)<\/Author>/g)]
+      .map((m) => {
+        const family = tag(m[1] as string, "LastName");
+        const given = tag(m[1] as string, "ForeName");
+        return family && given
+          ? `${family}, ${given}`
+          : (family ?? tag(m[1] as string, "CollectiveName"));
+      })
+      .filter((name): name is string => name !== undefined);
+    const abstracts = [
+      ...block.matchAll(/<AbstractText(?:\s+Label="([^"]*)")?[^>]*>([\s\S]*?)<\/AbstractText>/g),
+    ]
+      .map((m) => {
+        const body = decode((m[2] as string).replace(/<[^>]+>/g, ""))
+          .replace(/\s+/g, " ")
+          .trim();
+        return m[1] ? `${m[1]}: ${body}` : body;
+      })
+      .filter((part) => part !== "");
+    const keywords = [...block.matchAll(/<Keyword(?:\s[^>]*)?>([\s\S]*?)<\/Keyword>/g)]
+      .map((m) => decode((m[1] as string).replace(/<[^>]+>/g, "")).trim())
+      .filter((word) => word !== "");
+    const doi =
+      /<ELocationID[^>]*EIdType="doi"[^>]*>([^<]+)<\/ELocationID>/.exec(block)?.[1] ??
+      /<ArticleId[^>]*IdType="doi"[^>]*>([^<]+)<\/ArticleId>/.exec(block)?.[1];
+    const pmid = /<PMID[^>]*>(\d+)<\/PMID>/.exec(block)?.[1];
+    const title = tag(block, "ArticleTitle");
+    return entry(position, block.trim(), {
+      title:
+        title === undefined
+          ? undefined
+          : decode(title.replace(/<[^>]+>/g, ""))
+              .replace(/\s+/g, " ")
+              .trim(),
+      authors: authors.length > 0 ? authors : undefined,
+      year: yearIn(tag(block, "Year") ?? tag(block, "MedlineDate")),
+      container: tag(block, "Title"),
+      doi: doi?.trim(),
+      abstract: abstracts.length > 0 ? abstracts.join(" ") : undefined,
+      keywords: keywords.length > 0 ? keywords : undefined,
+      providerId: pmid,
+    });
+  });
+  return { entries };
+}

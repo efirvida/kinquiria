@@ -140,6 +140,7 @@ export const IMPORT_FORMAT = {
   cslJson: "csl-json",
   providerJson: "provider-json",
   providerAtom: "provider-atom",
+  providerXml: "provider-xml",
   extractedReferences: "extracted-references",
 } as const;
 
