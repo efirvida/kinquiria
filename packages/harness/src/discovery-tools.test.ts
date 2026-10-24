@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,6 +54,13 @@ describe("credentialAction", () => {
     );
     assert.equal(result.status.find((s) => s.name === "SCOPUS_API_KEY")?.source, "environment");
     assert.equal(result.status.find((s) => s.name === "WOS_API_KEY")?.set, false);
+    assert.deepEqual(
+      result.status.find((s) => s.name === "OPENALEX_API_KEY"),
+      {
+        name: "OPENALEX_API_KEY",
+        set: false,
+      },
+    );
     assert.equal(JSON.stringify(result).includes(SECRET), false);
   });
 
@@ -131,6 +139,39 @@ describe("searchProviders", () => {
       [["openalex", "Mesh refinement", "2019", "10.1/aaa"]],
     );
     assert.equal(result.exhaustive, false);
+  });
+
+  it("sends an optional OpenAlex credential from env but never returns or records it", async () => {
+    const dummy = randomUUID();
+    const seen: string[] = [];
+    const recording = recordedHttp({ "api.openalex.org": ok(OPENALEX) });
+    const result = await searchProviders(
+      { query: "mesh", providers: ["openalex"], requestBudget: 1 },
+      {
+        ...base(),
+        env: { OPENALEX_API_KEY: dummy },
+        http: {
+          get: async (url, init) => {
+            seen.push(url);
+            return recording.get(url, init);
+          },
+        },
+      },
+    );
+    assert.equal(seen.length, 1);
+    assert.ok(new URL(seen[0] as string).searchParams.get("api_key") === dummy);
+    assert.deepEqual(
+      result.coverage.map((c) => c.status),
+      ["ok"],
+    );
+    assert.equal(result.results[0]?.title, "Mesh refinement");
+    assert.equal(result.results.length, 1);
+    assert.equal(result.coverage[0]?.requests.length, 1);
+    assert.equal(
+      new URL(result.coverage[0]?.requests[0] as string).searchParams.has("api_key"),
+      false,
+    );
+    assert.equal(JSON.stringify(result).includes(dummy), false);
   });
 
   it("uses a key from the environment and never returns it", async () => {

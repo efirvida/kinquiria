@@ -23,6 +23,7 @@ export function openalex(options: { readonly mailto?: string } = {}): Connector 
     id: "openalex",
     version: "openalex-connector@1",
     minIntervalMs: 150,
+    optionalAuth: ["OPENALEX_API_KEY"],
     translate(query, search) {
       if ([...walk(query)].some((node) => "field" in node && node.field !== undefined)) {
         return {
@@ -49,6 +50,12 @@ export function openalex(options: { readonly mailto?: string } = {}): Connector 
         { param: "page", sizeParam: "per-page", first: 1, kind: "page" },
       ),
     count: (body) => jsonCount(body, (value) => value.results),
+    authorize(url, credentials) {
+      if (!credentials.OPENALEX_API_KEY) return { url };
+      const signed = new URL(url);
+      signed.searchParams.set("api_key", credentials.OPENALEX_API_KEY);
+      return { url: signed.toString() };
+    },
   };
 }
 
