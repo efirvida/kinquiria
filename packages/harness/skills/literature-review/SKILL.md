@@ -1,0 +1,23 @@
+---
+name: literature-review
+description: Run a bibliographic search for a research question and bring the relevant works into the library with their full text, then draft claims with locators. Use when starting or extending a literature review, not for a single lookup.
+---
+
+# Literature review
+
+A suggested path, not a state machine. **The ledger and the library record no position in this chain**: do not store "step 3 of 7" anywhere. To find out where things stand, ask the records (`ledger_drift`, `ledger_stale`, `library_reference_tree`, the pending list); to resume, start from what they say.
+
+Enable a tool with `capability_describe` before you use it. Everything that reaches the network needs an explicit `requestBudget`.
+
+1. **Say the question and write the query.** Keep the research question in the user's words. Turn it into one boolean query: `"finite element" AND (mesh OR grid) NOT linear`, with `title:`, `abstract:` or `author:` where useful. Terms that mean the same thing (an acronym and its expansion) go in with OR; do not assume the library knows they are the same.
+2. **Search.** `discovery_search` with `savePath` so the run is kept. Read the coverage: a provider without its key, one that could not express the query, or one that was rate limited is *not* "no results". Results are a sample, not the literature. If keys are missing, ask the person to set them with `discovery_credentials`; never ask for a key in the conversation.
+3. **Import.** `library_import_run` on the saved run. Duplicates and entries without an identifier stay pending; show them to the person and do not resolve them yourself.
+4. **Choose what is relevant.** Relevance is the person's decision (or a reasoned proposal you mark as yours). Reaching a work through a search or a citation does not make it relevant, and it never supports a claim.
+5. **Follow references if asked.** `library_reference_tree` walks what is already stored. Going further means another bounded search for the cited works; the depth and budget are decisions you state.
+6. **Get the full text.** `discovery_acquire_fulltext` for each accepted source that has a DOI or arXiv id. If it finds nothing, say the source stays metadata-only; do not look for it elsewhere.
+7. **Draft claims with locators.** `evidence_extract_claims` on selected pages. These are drafts: nothing is promoted and semantic support is not assessed.
+8. **Verify, separately.** Launch the `verifier` agent with a bounded brief: the claims, their revisions, the files it may read. Do not give it your reasoning if you want a blind review, and say which you chose.
+9. **Promote with a person.** `ledger_promote_draft` shows the person the claim, the evidence and the check; they confirm or decline. Record what the verifier said as what it said, per dimension and revision, with its limitations.
+
+## Stop and report when
+A provider or tool fails, a budget is spent, the person declines, or a step would need something you were not given. Report what was done, what was not, and what each unfinished item is waiting for. An empty or partial result is reported as partial.
