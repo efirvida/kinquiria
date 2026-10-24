@@ -13,6 +13,25 @@ export interface CapabilitySearch {
   readonly namespace?: string;
 }
 
+const FILLER = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "that",
+  "this",
+  "are",
+  "into",
+  "one",
+  "you",
+  "can",
+  "what",
+  "how",
+  "does",
+  "all",
+]);
+
 const byId = (a: { capability: string }, b: { capability: string }) =>
   a.capability < b.capability ? -1 : a.capability > b.capability ? 1 : 0;
 
@@ -39,22 +58,31 @@ export class CapabilityRegistry {
     return [...new Set([...this.#manifests.values()].map((m) => m.namespace))].sort();
   }
 
-  /** Case-insensitive text match over id and description, narrowed by namespace; both are optional. */
+  /**
+   * Words of the query (3+ letters, filler removed) matched anywhere in id, namespace and
+   * description, ranked by how many match. One word of the query is enough to list a capability,
+   * so a phrase a model writes still finds something; the more words match, the earlier it comes.
+   */
   search({ query, namespace }: CapabilitySearch = {}): CapabilitySummary[] {
-    const needle = query?.toLowerCase();
+    const words = [
+      ...new Set(
+        (query?.toLowerCase().match(/[a-z0-9_]{3,}/g) ?? []).filter((w) => !FILLER.has(w)),
+      ),
+    ];
     return [...this.#manifests.values()]
       .filter((m) => namespace === undefined || m.namespace === namespace)
-      .filter(
-        (m) =>
-          needle === undefined || `${m.capability} ${m.description}`.toLowerCase().includes(needle),
-      )
-      .map(({ capability, namespace: ns, kind, description }) => ({
+      .map((m) => {
+        const haystack = `${m.capability} ${m.namespace} ${m.description}`.toLowerCase();
+        return { m, score: words.filter((w) => haystack.includes(w)).length };
+      })
+      .filter(({ score }) => words.length === 0 || score > 0)
+      .sort((x, y) => y.score - x.score || byId(x.m, y.m))
+      .map(({ m: { capability, namespace: ns, kind, description } }) => ({
         capability,
         namespace: ns,
         kind,
         description,
-      }))
-      .sort(byId);
+      }));
   }
 
   describe(capability: string): CapabilityManifest | undefined {

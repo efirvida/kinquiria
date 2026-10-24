@@ -18,7 +18,7 @@ function host() {
 test("record tools start inactive, sequential and explicit about the workspace", () => {
   const { pi, tools } = host();
   record(pi);
-  assert.deepEqual([...tools.keys()], ["ledger_handoff", "writing_build"]);
+  assert.deepEqual([...tools.keys()], ["ledger_handoff", "writing_build", "scout_check_refs"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");

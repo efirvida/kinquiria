@@ -13,9 +13,12 @@ COPY --from=node /usr/local/bin /usr/local/bin
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 
 # poppler: the harness tests read PDFs with pdfinfo/pdftotext. pandoc: M6 html/docx/pdf.
+# ripgrep and fd: Pi's grep and find tools need rg and fd (offline it cannot download them), so a
+# model in this container cannot search files without them.
 RUN apt-get -o Acquire::Retries=5 update \
  && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
-      git ca-certificates curl poppler-utils pandoc util-linux \
+      git ca-certificates curl poppler-utils pandoc util-linux ripgrep fd-find \
+ && ln -s "$(command -v fdfind)" /usr/local/bin/fd \
  && rm -rf /var/lib/apt/lists/*
 
 # Tectonic is the PDF engine (pandoc --pdf-engine tectonic): one 10 MB static binary

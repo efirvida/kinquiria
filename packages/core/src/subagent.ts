@@ -37,6 +37,8 @@ export interface ScoutFinding {
   /** `path:line` or `path:start-end`. */
   readonly ref: string;
   readonly note: string;
+  /** An exact identifier or string that appears on the cited line(s); lets the reference be checked mechanically. */
+  readonly symbol?: string;
 }
 export interface ScoutReport extends SubagentReport {
   readonly findings: readonly ScoutFinding[];
@@ -159,6 +161,15 @@ export function validateScoutReport(value: unknown): readonly ValidationProblem[
     }
     if (typeof finding.ref !== "string" || !REF.test(finding.ref)) {
       problems.push({ path: `${at}.ref`, message: "must be path:line or path:start-end" });
+    }
+    if (
+      finding.symbol !== undefined &&
+      (!text(finding.symbol) || (finding.symbol as string).length > 120)
+    ) {
+      problems.push({
+        path: `${at}.symbol`,
+        message: "must be a non-empty literal of at most 120 characters",
+      });
     }
     if (
       !text(finding.note) ||

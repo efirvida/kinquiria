@@ -25,12 +25,12 @@ Reply with one JSON object and nothing else. Keep it under 8000 bytes, about 2k 
   "derivationIds": [],
   "checksRun": [],
   "checksFailed": [],
-  "findings": [{ "ref": "path:line", "note": "what is there, at most 300 characters" }],
+  "findings": [{ "ref": "path:line", "symbol": "an exact identifier on that line", "note": "what is there, at most 300 characters" }],
   "nextStep": "optional, what the parent should do with this"
 }
 ```
 
-- Every finding has a `ref` of the form `path:line` or `path:start-end`. A finding without a location is not a finding.
+- Every finding has a `ref` of the form `path:line` or `path:start-end`, and a `symbol`: an exact identifier or string that appears on those lines. Take line numbers from what a tool showed you (a numbered read, a grep result); never estimate them. The parent checks every `symbol` against the cited lines mechanically, and a wrong line is reported as a mismatch. Paths are relative to the root the parent named in the task (the repository or workspace root); if it named none, relative to the current directory. A finding without a location is not a finding.
 - Ids are ids (`C-0001`, `S-0003`), never the text of what they name.
 - If you could not do what was asked, set `"ok": false` and give `blockedReason`: what you tried and what stopped you. Do not return an empty success, and do not leave the failure out.
 - You judge nothing. Whether a source supports a claim is not yours to say; say where the text is.

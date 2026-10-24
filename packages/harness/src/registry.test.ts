@@ -90,4 +90,49 @@ describe("CapabilityRegistry", () => {
       ],
     );
   });
+
+  it("finds by several words, in any order, ranked by how many match, and ignores filler", () => {
+    const registry = new CapabilityRegistry();
+    registry.register(
+      manifest("prov.drift", {
+        namespace: "prov",
+        description: "Report drift between ledger files and the recorded state",
+      }),
+    );
+    registry.register(
+      manifest("prov.staleness", {
+        namespace: "prov",
+        description: "List dependents of a retracted source",
+      }),
+    );
+    registry.register(
+      manifest("evidence.lineage", {
+        namespace: "evidence",
+        description: "Walk from a claim to its ledger evidence",
+      }),
+    );
+    assert.deepEqual(
+      registry.search({ query: "ledger drift" }).map((c) => c.capability),
+      ["prov.drift", "evidence.lineage"],
+    );
+    assert.deepEqual(
+      registry.search({ query: "drift ledger" }).map((c) => c.capability),
+      ["prov.drift", "evidence.lineage"],
+    );
+    assert.deepEqual(
+      registry.search({ query: "report the drift of the ledger" }).map((c) => c.capability),
+      ["prov.drift", "evidence.lineage"],
+    );
+    assert.deepEqual(
+      registry.search({ query: "retracted source", namespace: "prov" }).map((c) => c.capability),
+      ["prov.staleness"],
+    );
+  });
+
+  it("treats a query with nothing but filler as no query, and finds nothing for words that match nothing", () => {
+    const registry = new CapabilityRegistry();
+    registry.register(manifest("lit.search", { description: "Search literature" }));
+    assert.equal(registry.search({ query: "the of and" }).length, 1);
+    assert.deepEqual(registry.search({ query: "quantum chromodynamics" }), []);
+  });
 });
