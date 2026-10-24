@@ -303,4 +303,20 @@ export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
         "Additive and idempotent, attributed to agent:harness. Resolution is conservative: an entry without an identifier, or one that may duplicate a source, is pending for a person, not merged. Reads a run saved by lit.search; it does not search.",
     },
   },
+  {
+    tool: "library_bind_concept",
+    manifest: {
+      ...writeBase,
+      capability: "lit.concepts",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Record that several keyword labels are one concept, after a person confirms; the way an acronym and its expansion are joined.",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      limitations:
+        "A person must confirm. Explicit and attributed; a label belongs to at most one concept. The approver is recorded as human:confirmed-in-session because Pi does not say who answered. Undoing a binding is not implemented.",
+    },
+  },
 ];

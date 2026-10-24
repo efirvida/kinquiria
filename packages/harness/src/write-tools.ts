@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { DraftClaims, FileLedger } from "@gentle-science/ledger";
 import {
   admitImport,
+  bindConcept,
   type ImportFormat,
   ingest,
   loadCatalogState,
@@ -198,4 +199,56 @@ export async function importRun(
     });
   }
   return { imports };
+}
+
+export interface BindConceptRequest {
+  readonly workspace: string;
+  readonly libraryRoot: string;
+  readonly preferredLabel: string;
+  readonly labelIds: readonly string[];
+}
+
+/**
+ * Bind keyword labels into one concept after a person confirms. The only way an acronym and its
+ * expansion become one concept. The approval is recorded as `human:confirmed-in-session`: Pi does
+ * not say who answered the dialog, so that is all this can claim.
+ */
+export async function bindKeywordConcept(
+  request: BindConceptRequest,
+  context: WriteContext,
+): Promise<{
+  status: "bound" | "declined" | "rejected";
+  conceptId?: string;
+  problems: readonly string[];
+}> {
+  needPerson(context.ui, "binding keywords into a concept");
+  const root = workspacePath(request.workspace, request.libraryRoot);
+  assertLedgerTree(request.workspace, root);
+  if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
+  const { state } = loadCatalogState(root);
+  const shown = [...new Set(request.labelIds)].map((id) => {
+    const label = state.keywordLabels.find((candidate) => candidate.id === id);
+    return label === undefined ? `${id} (unknown)` : `${id}: ${label.label}`;
+  });
+  const message = [
+    `Treat these keyword labels as one concept, "${request.preferredLabel}":`,
+    ...shown.map((line) => `  ${line}`),
+    "Queries that ask for concept expansion will then find all of them. This is recorded with your approval.",
+  ].join("\n");
+  if (!(await context.ui.confirm("Bind keywords into one concept?", message))) {
+    return { status: "declined", problems: [] };
+  }
+  const result = await bindConcept({
+    root,
+    preferredLabel: request.preferredLabel,
+    labelIds: request.labelIds,
+    approvedBy: "human:confirmed-in-session",
+    actor: { id: WRITE_ACTOR, ...(context.session ? { session: context.session } : {}) },
+    ts: (context.now ?? (() => new Date()))().toISOString(),
+  });
+  return {
+    status: result.accepted ? "bound" : "rejected",
+    ...(result.conceptId ? { conceptId: result.conceptId } : {}),
+    problems: result.problems,
+  };
 }

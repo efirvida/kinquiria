@@ -18,7 +18,7 @@ function host() {
 test("write tools start inactive and say whether they change the scientific record", () => {
   const { pi, tools } = host();
   write(pi);
-  assert.deepEqual([...tools.keys()], ["ledger_promote_draft", "ledger_retract_source", "library_import_run"]);
+  assert.deepEqual([...tools.keys()], ["ledger_promote_draft", "ledger_retract_source", "library_import_run", "library_bind_concept"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");

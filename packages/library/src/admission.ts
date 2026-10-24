@@ -62,6 +62,7 @@ import {
   validateAuthorshipRecord,
   validateCitationEdgeRecord,
   validateCitationMentionRecord,
+  validateConceptRecord,
   validateImportRecord,
   validateKeywordLabelRecord,
   validatePendingRecord,
@@ -215,6 +216,7 @@ export type RecordKind =
   | "mention"
   | "edge"
   | "asset"
+  | "concept"
   | "identity";
 
 export interface PlannedRecord {
@@ -390,6 +392,8 @@ function validateRecord(planned: PlannedRecord): readonly { path: string; messag
       return validateCitationEdgeRecord(planned.record);
     case "asset":
       return validateAssetRecord(planned.record);
+    case "concept":
+      return validateConceptRecord(planned.record);
     case "identity":
       return validateIdentityEvent(planned.record);
   }
