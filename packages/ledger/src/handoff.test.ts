@@ -509,6 +509,68 @@ async function seedEvidence() {
 }
 
 describe("handoff statements and evidence (#57)", () => {
+  it("states which item of the evidence file each check corresponds to, or that none is recorded", async () => {
+    await seedEvidence();
+    await commit("tx3", [
+      check(
+        "K-10",
+        { kind: "claim", id: "C-0001", revision: revOf("claim", "C-0001") },
+        "pass",
+        "semantic-support",
+        [],
+        { evidence: "judge.json", evidenceItem: "R3" },
+      ),
+    ]);
+    const h = await buildHandoff(ledger);
+    const applied = h.claims[0]?.checks ?? [];
+    assert.deepEqual(applied.find((k) => k.id === "K-10")?.evidence, {
+      path: "judge.json",
+      included: false,
+      item: "R3",
+    });
+    assert.equal(applied.find((k) => k.id === "K-01")?.evidence?.item, undefined);
+    const md = renderHandoffMarkdown(h);
+    assert.match(md, /check K-10: .*evidence: judge\.json — item R3 \(not included/);
+    assert.match(md, /check K-01: .*evidence: rev\/a\.json — item: none recorded \(/);
+  });
+
+  it("says what a limits link limits: claim, passage, page, who declared it and the note", async () => {
+    await seedStatements();
+    await commit("tx3", [
+      rlink("L-0010", "C-0004", "mentions", {
+        qualifier: { value: "limits", by: "agent-x", note: "excludes mean bias" },
+        locator: {
+          asset: `asset:sha256:${"9".repeat(64)}`,
+          selectors: [
+            { type: "TextQuoteSelector", exact: "relative only", prefix: "", suffix: "" },
+            { type: "FragmentSelector", value: "page=9" },
+          ],
+        },
+      }),
+    ]);
+    const h = await buildHandoff(ledger);
+    const lim = h.statements.find((s) => s.claimId === "C-0001")?.limitations[0];
+    assert.deepEqual(lim?.limits, { claimId: "C-0001", claimText: "BEM predicts thrust" });
+    assert.equal(lim?.by, "agent-x");
+    const l10 = h.claims.find((c) => c.id === "C-0004")?.links.find((l) => l.id === "L-0010");
+    assert.equal(l10?.qualifier?.note, "excludes mean bias");
+    assert.deepEqual(l10?.limits, { claimId: "C-0004", claimText: "claim" });
+    assert.equal(h.statements.find((s) => s.claimId === "C-0004")?.limitations[0]?.page, "9");
+    assert.equal(
+      h.statements.find((s) => s.claimId === "C-0004")?.limitations[0]?.note,
+      "excludes mean bias",
+    );
+    const md = renderHandoffMarkdown(h);
+    assert.match(
+      md,
+      /limits claim C-0004 \("claim"\): "relative only", page 9, declared by agent-x — note: excludes mean bias/,
+    );
+    assert.match(
+      md,
+      /limits claim C-0001 \("BEM predicts thrust"\): "only BEM", declared by agent-x/,
+    );
+  });
+
   it("derives a statement per claim from recorded links and checks", async () => {
     await seedStatements();
     const h = await buildHandoff(ledger);
@@ -529,7 +591,13 @@ describe("handoff statements and evidence (#57)", () => {
       { link: "L-0001", target: { kind: "source", id: "S-0001" }, page: "1" },
     ]);
     assert.deepEqual(s1?.limitations, [
-      { link: "L-0002", by: "agent-x", quote: "only BEM", confirmed: true },
+      {
+        link: "L-0002",
+        by: "agent-x",
+        quote: "only BEM",
+        limits: { claimId: "C-0001", claimText: "BEM predicts thrust" },
+        confirmed: true,
+      },
     ]);
     assert.deepEqual(s1?.counterEvidence, []);
     assert.equal(s2?.reason, "refuted by L-0003; no confirmed supporting link");

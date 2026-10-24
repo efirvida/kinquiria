@@ -54,14 +54,21 @@ export interface AppliedCheck {
   readonly outcome: CheckOutcome;
   readonly performedBy: { readonly id: string; readonly exposure: string };
   /** The file this check points to; `included` when it is present under `<ledger>/evidence/`. */
-  readonly evidence?: { readonly path: string; readonly included: boolean };
+  readonly evidence?: {
+    readonly path: string;
+    readonly included: boolean;
+    /** The item of the evidence file this check corresponds to, when the check records it. */
+    readonly item?: string;
+  };
 }
 
 export interface LinkReport {
   readonly id: string;
   readonly relation: string;
   readonly target: { readonly kind: string; readonly id: string };
-  readonly qualifier?: { readonly value: string; readonly by: string };
+  readonly qualifier?: { readonly value: string; readonly by: string; readonly note?: string };
+  /** For a `limits` link: the claim whose reach the passage narrows. */
+  readonly limits?: { readonly claimId: string; readonly claimText: string };
   /** Page and first quote of the link's locator, when it has them. */
   readonly locator?: { readonly page?: string; readonly quote?: string };
   readonly checks: readonly AppliedCheck[];
@@ -86,6 +93,10 @@ export interface ClaimStatement {
     readonly link: string;
     readonly by: string;
     readonly quote?: string;
+    readonly page?: string;
+    readonly note?: string;
+    /** The claim this passage limits. */
+    readonly limits: { readonly claimId: string; readonly claimText: string };
     readonly confirmed: boolean;
   }[];
   /** Refuting link ids. */
@@ -184,6 +195,19 @@ function evidenceRelative(path: string): string | undefined {
   return rel === ".." || rel.startsWith(`..${sep}`) ? undefined : rel;
 }
 
+/** What a `limits` passage limits: the claim, the passage, its page, who declared it and any note. */
+function limitsLine(
+  limits: { readonly claimId: string; readonly claimText: string },
+  quote: string | undefined,
+  page: string | undefined,
+  by: string,
+  note: string | undefined,
+): string {
+  const passage = [quote !== undefined ? `"${quote}"` : "no quoted passage"];
+  if (page !== undefined) passage.push(`page ${page}`);
+  return `limits claim ${limits.claimId} ("${limits.claimText}"): ${passage.join(", ")}, declared by ${by}${note !== undefined ? ` — note: ${note}` : ""}`;
+}
+
 function locatorOf(locator: unknown): { page?: string; quote?: string } | undefined {
   const selectors = (locator as { selectors?: { type?: string; exact?: string; value?: string }[] })
     ?.selectors;
@@ -267,6 +291,7 @@ export async function buildHandoff(
                 evidence: {
                   path: r.evidence,
                   included: includedEvidence(r.evidence),
+                  ...(typeof r.evidenceItem === "string" ? { item: r.evidenceItem } : {}),
                 },
               }
             : {}),
@@ -277,13 +302,14 @@ export async function buildHandoff(
   const claims: ClaimReport[] = [];
   for (const c of entities.filter((e) => e.kind === "claim").sort(byKey((e) => e.id))) {
     const body = content(c);
+    const claimText = typeof body.text === "string" ? body.text : "";
     const links: LinkReport[] = [];
     for (const l of entities
       .filter((e) => e.kind === "evidence-link" && content(e).claimId === c.id)
       .sort(byKey((e) => e.id))) {
       const lc = content(l);
       const target = (lc.target ?? {}) as { kind?: unknown; id?: unknown };
-      const q = lc.qualifier as { value?: unknown; by?: unknown } | undefined;
+      const q = lc.qualifier as { value?: unknown; by?: unknown; note?: unknown } | undefined;
       const locator = locatorOf(lc.locator);
       links.push({
         id: l.id,
@@ -293,8 +319,15 @@ export async function buildHandoff(
           id: typeof target.id === "string" ? target.id : "?",
         },
         ...(q && typeof q.value === "string"
-          ? { qualifier: { value: q.value, by: typeof q.by === "string" ? q.by : "?" } }
+          ? {
+              qualifier: {
+                value: q.value,
+                by: typeof q.by === "string" ? q.by : "?",
+                ...(typeof q.note === "string" && q.note.trim() !== "" ? { note: q.note } : {}),
+              },
+            }
           : {}),
+        ...(q?.value === "limits" ? { limits: { claimId: c.id, claimText: claimText } } : {}),
         ...(locator ? { locator } : {}),
         checks: await appliedChecks(l),
       });
@@ -303,7 +336,7 @@ export async function buildHandoff(
     const supported = links.some((l) => l.relation === "supports");
     claims.push({
       id: c.id,
-      text: typeof body.text === "string" ? body.text : "",
+      text: claimText,
       ...(body.scope !== undefined
         ? { scope: typeof body.scope === "string" ? body.scope : JSON.stringify(body.scope) }
         : {}),
@@ -362,6 +395,9 @@ export async function buildHandoff(
         link: l.id,
         by: l.qualifier?.by as string,
         ...(l.locator?.quote !== undefined ? { quote: l.locator.quote } : {}),
+        ...(l.locator?.page !== undefined ? { page: l.locator.page } : {}),
+        ...(l.qualifier?.note !== undefined ? { note: l.qualifier.note } : {}),
+        limits: { claimId: c.id, claimText: c.text },
         confirmed: allPass(outcomesOf(l.checks, "semantic-support")),
       }));
     return {
@@ -509,6 +545,7 @@ export function renderHandoffMarkdown(h: Handoff): string {
     for (const l of s.limitations)
       out.push(
         `  - limitation (${l.link}, declared by ${l.by}, ${l.confirmed ? "confirmed" : "unconfirmed"})${l.quote !== undefined ? `: "${l.quote}"` : ""}`,
+        `    - ${limitsLine(l.limits, l.quote, l.page, l.by, l.note)}`,
       );
     if (s.counterEvidence.length > 0)
       out.push(`  - counter-evidence: ${s.counterEvidence.join(", ")}`);
@@ -541,7 +578,7 @@ export function renderHandoffMarkdown(h: Handoff): string {
       );
     for (const k of checks)
       out.push(
-        `${indent}- check ${k.id}: ${k.dimension} / ${k.outcome} / ${k.performedBy.id} / ${k.performedBy.exposure}${k.evidence ? ` / evidence ${k.evidence.path} (${k.evidence.included ? "included" : "not included"} in this record)` : ""}`,
+        `${indent}- check ${k.id}: ${k.dimension} / ${k.outcome} / ${k.performedBy.id} / ${k.performedBy.exposure}${k.evidence ? ` / evidence: ${k.evidence.path} — ${k.evidence.item !== undefined ? `item ${k.evidence.item}` : "item: none recorded"} (${k.evidence.included ? "included" : "not included"} in this record)` : ""}`,
       );
   };
   for (const c of h.claims) {
@@ -552,6 +589,10 @@ export function renderHandoffMarkdown(h: Handoff): string {
     for (const l of c.links) {
       const q = l.qualifier ? ` (qualifier: ${l.qualifier.value}, by ${l.qualifier.by})` : "";
       out.push(`- link ${l.id}: ${l.relation}${q} → ${l.target.kind} ${l.target.id}`);
+      if (l.limits)
+        out.push(
+          `  - ${limitsLine(l.limits, l.locator?.quote, l.locator?.page, l.qualifier?.by ?? "?", l.qualifier?.note)}`,
+        );
       renderChecks(l.checks, "  ");
     }
     out.push("");

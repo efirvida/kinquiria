@@ -86,6 +86,8 @@ export interface CheckRecord {
   readonly limitations: readonly string[];
   /** Pointer to the retained evidence: a log, a region crop, a comparison report. */
   readonly evidence?: string;
+  /** Which item of the evidence file this check corresponds to (e.g. a row or id inside a judge's responses file). */
+  readonly evidenceItem?: string;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -187,6 +189,10 @@ export function validateCheck(value: unknown): readonly ValidationProblem[] {
 
   if (value.evidence !== undefined && !isNonEmptyString(value.evidence)) {
     problems.push({ path: "$.evidence", message: "must be a non-empty string when present" });
+  }
+
+  if (value.evidenceItem !== undefined && !isNonEmptyString(value.evidenceItem)) {
+    problems.push({ path: "$.evidenceItem", message: "must be a non-empty string when present" });
   }
 
   return problems;

@@ -104,4 +104,12 @@ describe("validateCheck", () => {
       "$.procedure.version",
     ]);
   });
+
+  it("accepts an evidence item next to the evidence pointer and rejects an empty one", () => {
+    assert.deepEqual(validateCheck(validCheck({ evidence: "r.json", evidenceItem: "R1" })), []);
+    assert.deepEqual(
+      validateCheck(validCheck({ evidence: "r.json", evidenceItem: " " })).map((p) => p.path),
+      ["$.evidenceItem"],
+    );
+  });
 });
