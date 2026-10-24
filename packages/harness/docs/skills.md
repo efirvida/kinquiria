@@ -1,6 +1,6 @@
 # Skills
 
-Method skills: instructions for *how to reason* over capabilities, adding no new code. Populated from **M2**, and only when a real research task needs them (`ARCHITECTURE.md` §10.1).
+Method skills: instructions for *how to reason* over capabilities, adding no new code (`ARCHITECTURE.md` §10.1). Implemented: [`literature-review`](../skills/literature-review/SKILL.md), a suggested path that records no chain position. The table below lists candidates that are not implemented.
 
 Prospective candidates, not implemented or experimentally validated:
 

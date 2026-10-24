@@ -1,6 +1,6 @@
 # Agents
 
-Planned subagent definitions use Markdown with frontmatter, following the existing gentle/Pi convention. **No operational agents are implemented here.** Bibliographic postures begin at M2, after M0a/M0b and M1; see the [package README](../README.md).
+Subagent definitions use Markdown with frontmatter (`name`, `description`, `tools`), the format of Pi's example subagent extension and of the Pi Subagents extension. Two are defined in [`agents/`](../agents): `scout` and `verifier`. **Loading them is not yet observed:** Pi 1.4.0 core has no subagents and ignores the `pi.subagents.agents` manifest key; whether the Pi Subagents extension reads it was not checked. The report each returns is validated by `validateScoutReport` and `validateVerifierReport` in `@gentle-science/core`. See the [package README](../README.md).
 
 ## Reviewer separation
 
