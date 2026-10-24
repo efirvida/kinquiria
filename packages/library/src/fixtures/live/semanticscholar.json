@@ -1,0 +1,69 @@
+{
+ "total": 276,
+ "token": null,
+ "data": [
+  {
+   "paperId": "0046363ccae113a9213c270d65b5f356e441bc8a",
+   "externalIds": {
+    "MAG": "2891208280",
+    "DOI": "10.1155/2018/3721258",
+    "CorpusId": 59362350
+   },
+   "url": "https://www.semanticscholar.org/paper/0046363ccae113a9213c270d65b5f356e441bc8a",
+   "title": "A Numerical Method for Solving Elliptic Interface Problems Using Petrov-Galerkin Formulation with Adaptive Refinement",
+   "venue": "Mathematical Problems in Engineering",
+   "year": 2018,
+   "openAccessPdf": {
+    "url": "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1155/2018/3721258",
+    "status": "HYBRID",
+    "license": "CCBY",
+    "disclaimer": "Notice: Paper or abstract available at https://api.unpaywall.org/v2/10.1155/2018/3721258?email=<INSERT_YOUR_EMAIL> or https://doi.org/10.1155/2018/3721258, which is subject to the license by the author or copyright owner provided with this content. Please go to the source to verify the license and copyright information for your use."
+   },
+   "authors": [
+    {
+     "authorId": "2108907024",
+     "name": "Li-Qun Wang"
+    },
+    {
+     "authorId": "2663233",
+     "name": "Song-Ming Hou"
+    },
+    {
+     "authorId": "2152999205",
+     "name": "Li-Wei Shi"
+    }
+   ],
+   "abstract": "Elliptic interface problems have wide applications in engineering and science. Non-body-fitted grid has the advantage of saving the cost of mesh generation. In this paper, we propose a Petrov-Galerkin formulation using non-body-fitted grid for solving elliptic interface problems. In this method, adaptive mesh refinement is employed for cells with large errors. The new mesh still has all triangles being right triangles of the same shape. Numerical experiments show side-by-side comparison that to obtain the same accuracy, our new method has much less overall CPU time compared with the previous method even with some cost on mesh generation."
+  },
+  {
+   "paperId": "009fa797ebe5a3d06503a360fb27b57d009dc2ab",
+   "externalIds": {
+    "MAG": "2020572471",
+    "DBLP": "journals/siamsc/HowellB97",
+    "DOI": "10.1137/S1064827594270555",
+    "CorpusId": 17462456
+   },
+   "url": "https://www.semanticscholar.org/paper/009fa797ebe5a3d06503a360fb27b57d009dc2ab",
+   "title": "An Adaptive Mesh Projection Method for Viscous Incompressible Flow",
+   "venue": "SIAM Journal on Scientific Computing",
+   "year": 1997,
+   "openAccessPdf": {
+    "url": "",
+    "status": "CLOSED",
+    "license": null,
+    "disclaimer": "Notice: The following paper fields have been elided by the publisher: {'abstract'}. Paper or abstract available at https://api.unpaywall.org/v2/10.1137/S1064827594270555?email=<INSERT_YOUR_EMAIL> or https://doi.org/10.1137/S1064827594270555, which is subject to the license by the author or copyright owner provided with this content. Please go to the source to verify the license and copyright information for your use."
+   },
+   "authors": [
+    {
+     "authorId": "92213330",
+     "name": "L. Howell"
+    },
+    {
+     "authorId": "152387052",
+     "name": "J. Bell"
+    }
+   ],
+   "abstract": null
+  }
+ ]
+}
