@@ -8,6 +8,7 @@ import {
   pubmed,
   recordedHttp,
   runDiscovery,
+  scopus,
   semanticScholar,
 } from "./index.js";
 
@@ -33,7 +34,70 @@ async function scholarRun(body: string, limit?: number) {
   });
 }
 
+const emptyScopus = JSON.stringify({
+  "search-results": {
+    "opensearch:totalResults": "0",
+    entry: [{ "@_fa": "true", error: "Result set was empty" }],
+  },
+});
+
 describe("live-provider regressions", () => {
+  it("counts no Scopus results or next page for the empty-result placeholder", () => {
+    const connector = scopus();
+    assert.equal(connector.count(emptyScopus), 0);
+    assert.equal(
+      connector.nextPage?.(emptyScopus, "https://api.elsevier.com/content/search/scopus?count=1"),
+      undefined,
+    );
+  });
+
+  it("counts only Scopus entries without an error key", () => {
+    const body = JSON.stringify({
+      "search-results": {
+        entry: [
+          { "dc:title": "Real result" },
+          { error: "Result set was empty" },
+          { error: "" },
+          { error: false },
+        ],
+      },
+    });
+    assert.equal(scopus().count(body), 1);
+  });
+
+  it("leaves non-Scopus bodies uncounted", () => {
+    for (const body of ["not JSON", "null", "{}", '{"search-results":{}}', '{"entry":[]}']) {
+      assert.equal(scopus().count(body), undefined, body);
+    }
+  });
+
+  it("preserves real Scopus result counts and full-page pagination", () => {
+    const body = JSON.stringify({ "search-results": { entry: [{ "dc:title": "Real result" }] } });
+    const request = "https://api.elsevier.com/content/search/scopus?count=1";
+    assert.equal(scopus().count(body), 1);
+    assert.equal(scopus().nextPage?.(body, request), `${request}&start=1`);
+  });
+
+  it("records empty Scopus coverage without ingestible results", async () => {
+    const run = await runDiscovery({
+      query,
+      connectors: [scopus()],
+      credentials: { SCOPUS_API_KEY: "recorded-test-key" },
+      options: { limit: 1 },
+      http: recordedHttp({ "api.elsevier.com": ok(emptyScopus) }),
+      clock,
+    });
+    assert.equal(run.coverage[0]?.status, "ok");
+    assert.equal(run.coverage[0]?.returned, 0);
+    assert.equal(run.coverage[0]?.requests.length, 1);
+    assert.equal(
+      run.payloads.flatMap(
+        (payload) => ingestProviderJson(payload.text, { provider: "scopus" }).entries,
+      ).length,
+      0,
+    );
+  });
+
   it("counts the real PubMed efetch fixture, including its DOCTYPE", () => {
     assert.equal(pubmed().count(fixture), 1);
     assert.equal(pubmed().count("<PubmedArticleSet></PubmedArticleSet>"), 0);

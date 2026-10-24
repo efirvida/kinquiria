@@ -285,6 +285,13 @@ const scopusDialect: Dialect = {
   not: { kind: "binary", op: "AND NOT" },
 };
 
+function countScopus(body: string): number | undefined {
+  return countJson(body, (value) => {
+    const entries = (value["search-results"] as Record<string, unknown> | undefined)?.entry;
+    return Array.isArray(entries) ? entries.filter((entry) => !("error" in entry)) : undefined;
+  });
+}
+
 /** Scopus Search API. Needs `SCOPUS_API_KEY`, sent as a header. The standard view returns at most 25 per request. */
 export function scopus(): Connector {
   return {
@@ -305,19 +312,13 @@ export function scopus(): Connector {
       });
     },
     nextPage: (body, request) =>
-      nextPageUrl(
-        countJson(
-          body,
-          (value) => (value["search-results"] as Record<string, unknown> | undefined)?.entry,
-        ),
-        request,
-        { param: "start", sizeParam: "count", first: 0, kind: "offset" },
-      ),
-    count: (body) =>
-      countJson(
-        body,
-        (value) => (value["search-results"] as Record<string, unknown> | undefined)?.entry,
-      ),
+      nextPageUrl(countScopus(body), request, {
+        param: "start",
+        sizeParam: "count",
+        first: 0,
+        kind: "offset",
+      }),
+    count: countScopus,
     authorize: (url, credentials) => ({
       url,
       headers: { "X-ELS-APIKey": credentials.SCOPUS_API_KEY ?? "", Accept: "application/json" },
