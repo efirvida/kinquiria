@@ -21,6 +21,7 @@ import { dirname } from "node:path";
 export const CREDENTIAL_NAMES = [
   "IEEE_XPLORE_API_KEY",
   "NCBI_API_KEY",
+  "OPENALEX_API_KEY",
   "SCOPUS_API_KEY",
   "SEMANTIC_SCHOLAR_API_KEY",
   "SPRINGER_OA_API_KEY",
