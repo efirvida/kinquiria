@@ -24,5 +24,6 @@ export * from "./keywords.js";
 export * from "./normalize.js";
 export * from "./records.js";
 export * from "./resolve.js";
+export * from "./retrieve.js";
 export * from "./text.js";
 export * from "./versions.js";
