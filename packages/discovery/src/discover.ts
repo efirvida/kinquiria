@@ -8,8 +8,12 @@
  */
 
 import type { Connector, SearchOptions } from "./connector.js";
+import { redact } from "./credentials.js";
 import { BudgetExceededError, type HttpClient } from "./http.js";
 import { formatQuery, type QueryNode } from "./query.js";
+
+/** Steps one connector may take in one run, including follow-ups. */
+const MAX_REQUESTS_PER_CONNECTOR = 6;
 
 export type CoverageStatus =
   | "ok"
@@ -80,17 +84,23 @@ export async function runDiscovery(input: {
       });
       continue;
     }
+    // Only the values this connector may use are ever near a request or an error message.
+    const secrets = [...(connector.auth ?? []), ...(connector.optionalAuth ?? [])]
+      .map((name) => credentials[name])
+      .filter((v): v is string => !!v);
     let returned = 0;
     let status: CoverageStatus = "ok";
     let detail: string | undefined;
     const sent: string[] = [];
-    for (const request of translation.requests) {
+    const queue = [...translation.requests];
+    while (queue.length > 0 && sent.length < MAX_REQUESTS_PER_CONNECTOR) {
+      const request = queue.shift() as string;
       input.signal?.throwIfAborted();
       try {
         sent.push(request);
-        const headers = connector.headers?.(credentials);
-        const response = await input.http.get(request, {
-          ...(headers ? { headers } : {}),
+        const authorized = connector.authorize?.(request, credentials) ?? { url: request };
+        const response = await input.http.get(authorized.url, {
+          ...(authorized.headers ? { headers: authorized.headers } : {}),
           ...(input.signal ? { signal: input.signal } : {}),
         });
         if (response.status === 429) {
@@ -103,12 +113,15 @@ export async function runDiscovery(input: {
           detail = `HTTP ${response.status}`;
           break;
         }
-        returned += connector.count(response.body) ?? 0;
-        payloads.push({ provider: connector.id, request, text: response.body });
+        if (connector.keep?.(request) ?? true) {
+          returned += connector.count(response.body) ?? 0;
+          payloads.push({ provider: connector.id, request, text: response.body });
+        }
+        queue.push(...(connector.followUp?.(response.body, request) ?? []));
       } catch (error) {
         status = error instanceof BudgetExceededError ? "budget_exhausted" : "failed";
         if (error instanceof BudgetExceededError) sent.pop();
-        detail = (error as Error).message;
+        detail = redact((error as Error).message, secrets);
         break;
       }
     }
