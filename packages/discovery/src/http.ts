@@ -31,11 +31,25 @@ export function budgeted(client: HttpClient, limit: number): HttpClient {
   };
 }
 
-/** Responses keyed by hostname; anything else is a 404 saying nothing was recorded. */
-export function recordedHttp(byHost: Readonly<Record<string, HttpResponse>>): HttpClient {
+/**
+ * Recorded responses. A key is a hostname, or a hostname followed by a path prefix; the longest
+ * matching key answers, and anything else is a 404 saying nothing was recorded.
+ */
+export function recordedHttp(recordings: Readonly<Record<string, HttpResponse>>): HttpClient {
   return {
     async get(url) {
-      return byHost[new URL(url).hostname] ?? { status: 404, headers: {}, body: "no recording" };
+      const parsed = new URL(url);
+      const target = `${parsed.hostname}${parsed.pathname}`;
+      const key = Object.keys(recordings)
+        .filter((candidate) => target.startsWith(candidate))
+        .sort((a, b) => b.length - a.length)[0];
+      return (
+        (key === undefined ? undefined : recordings[key]) ?? {
+          status: 404,
+          headers: {},
+          body: "no recording",
+        }
+      );
     },
   };
 }

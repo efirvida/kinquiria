@@ -11,14 +11,29 @@ export type Translation =
   /** Part of the query cannot be expressed; the connector does not approximate it. */
   | { readonly status: "unsupported_query"; readonly reason: string };
 
+export interface AuthorizedRequest {
+  readonly url: string;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
 export interface Connector {
   /** Provider name; matches the library adapter's name where one exists. */
   readonly id: string;
-  /** Credential names this provider needs. Empty or absent: none. Values are never recorded. */
+  /** Credential names this provider needs. Absent or empty: none. Values are never recorded. */
   readonly auth?: readonly string[];
+  /** Credential names used when present (a higher rate limit) and not required. */
+  readonly optionalAuth?: readonly string[];
   readonly version: string;
   translate(query: QueryNode, options: SearchOptions): Translation;
   /** Records in a returned page, for the coverage record. */
   count(body: string): number | undefined;
-  headers?(credentials: Readonly<Record<string, string>>): Readonly<Record<string, string>>;
+  /**
+   * Add the credential to a request: a header, or a query parameter that exists only on the wire.
+   * The URL a connector returns from `translate` never carries a secret; that is what is recorded.
+   */
+  authorize?(url: string, credentials: Readonly<Record<string, string>>): AuthorizedRequest;
+  /** Further requests a response calls for (for example PubMed's summary after its search). */
+  followUp?(body: string, request: string): readonly string[] | undefined;
+  /** False for a request whose response is only a step and not a payload to ingest. Default true. */
+  keep?(request: string): boolean;
 }
