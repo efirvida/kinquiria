@@ -1,0 +1,219 @@
+/**
+ * Mapping of further provider payloads to ingested entries — ADR-0008, ADR-0010.
+ *
+ * arXiv (Atom), Semantic Scholar, PubMed (esummary), IEEE Xplore, Scopus and Web of Science
+ * (Starter). Each reads only what the payload declares and reports a payload of an unexpected
+ * shape as a problem; an unreadable answer is never an empty result. The shapes follow the
+ * providers' documentation and recorded-shape fixtures; no live capture backs them.
+ */
+
+import { compactFields, hashText, type IngestedEntry } from "./ingest.js";
+
+type Obj = Record<string, unknown>;
+
+const obj = (value: unknown): Obj =>
+  typeof value === "object" && value !== null ? (value as Obj) : {};
+const str = (value: unknown): string | undefined => {
+  if (typeof value === "number") return String(value);
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+};
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map(str).filter((s): s is string => s !== undefined) : [];
+const yearIn = (value: unknown): string | undefined =>
+  /\b(1[5-9]|20)\d{2}\b/.exec(str(value) ?? "")?.[0];
+
+function entry(position: number, item: unknown, fields: Record<string, unknown>): IngestedEntry {
+  const raw = typeof item === "string" ? item : JSON.stringify(item);
+  const compact = compactFields(fields);
+  return {
+    position,
+    raw,
+    rawHash: hashText(raw),
+    fields: compact,
+    problems: compact.title === undefined ? ["entry has no title"] : [],
+  };
+}
+
+type Mapper = (item: unknown, position: number) => IngestedEntry;
+
+const semanticScholar: Mapper = (item, position) => {
+  const r = obj(item);
+  const ids = obj(r.externalIds);
+  const authors = Array.isArray(r.authors)
+    ? r.authors.map((a) => str(obj(a).name)).filter((n): n is string => n !== undefined)
+    : [];
+  return entry(position, item, {
+    title: str(r.title),
+    authors: authors.length > 0 ? authors : undefined,
+    year: str(r.year),
+    container: str(r.venue),
+    doi: str(ids.DOI),
+    arxiv: str(ids.ArXiv),
+    url: str(r.url),
+    abstract: str(r.abstract),
+    providerId: str(r.paperId),
+  });
+};
+
+const pubmed: Mapper = (item, position) => {
+  const r = obj(item);
+  const ids = Array.isArray(r.articleids) ? r.articleids.map(obj) : [];
+  const idOf = (type: string) => str(ids.find((id) => id.idtype === type)?.value);
+  const authors = Array.isArray(r.authors)
+    ? r.authors.map((a) => str(obj(a).name)).filter((n): n is string => n !== undefined)
+    : [];
+  return entry(position, item, {
+    title: str(r.title),
+    authors: authors.length > 0 ? authors : undefined,
+    year: yearIn(r.pubdate),
+    container: str(r.fulljournalname) ?? str(r.source),
+    doi: idOf("doi"),
+    providerId: str(r.uid) ?? idOf("pubmed"),
+  });
+};
+
+const ieee: Mapper = (item, position) => {
+  const r = obj(item);
+  const list = obj(r.authors).authors;
+  const authors = Array.isArray(list)
+    ? list.map((a) => str(obj(a).full_name)).filter((n): n is string => n !== undefined)
+    : [];
+  return entry(position, item, {
+    title: str(r.title),
+    authors: authors.length > 0 ? authors : undefined,
+    year: str(r.publication_year),
+    container: str(r.publication_title),
+    doi: str(r.doi),
+    url: str(r.html_url),
+    abstract: str(r.abstract),
+    providerId: str(r.article_number),
+  });
+};
+
+const scopus: Mapper = (item, position) => {
+  const r = obj(item);
+  const creator = str(r["dc:creator"]);
+  return entry(position, item, {
+    title: str(r["dc:title"]),
+    authors: creator === undefined ? undefined : [creator],
+    year: yearIn(r["prism:coverDate"]),
+    container: str(r["prism:publicationName"]),
+    doi: str(r["prism:doi"]),
+    providerId: str(r["dc:identifier"]),
+  });
+};
+
+const wos: Mapper = (item, position) => {
+  const r = obj(item);
+  const source = obj(r.source);
+  const list = obj(r.names).authors;
+  const authors = Array.isArray(list)
+    ? list.map((a) => str(obj(a).displayName)).filter((n): n is string => n !== undefined)
+    : [];
+  const keywords = strings(obj(r.keywords).authorKeywords);
+  return entry(position, item, {
+    title: str(r.title),
+    authors: authors.length > 0 ? authors : undefined,
+    year: str(source.publishYear),
+    container: str(source.sourceTitle),
+    doi: str(obj(r.identifiers).doi),
+    keywords: keywords.length > 0 ? keywords : undefined,
+    providerId: str(r.uid),
+  });
+};
+
+interface Reader {
+  readonly items: (value: unknown) => unknown[] | undefined;
+  readonly missing: string;
+  readonly map: Mapper;
+}
+
+const READERS: Readonly<Record<string, Reader>> = {
+  semanticscholar: {
+    items: (v) => (Array.isArray(obj(v).data) ? (obj(v).data as unknown[]) : undefined),
+    missing: "payload has no data array",
+    map: semanticScholar,
+  },
+  pubmed: {
+    items: (v) => {
+      const result = obj(obj(v).result);
+      return Array.isArray(result.uids) ? result.uids.map((uid) => result[String(uid)]) : undefined;
+    },
+    missing: "payload has no result.uids list",
+    map: pubmed,
+  },
+  ieee: {
+    items: (v) => (Array.isArray(obj(v).articles) ? (obj(v).articles as unknown[]) : undefined),
+    missing: "payload has no articles array",
+    map: ieee,
+  },
+  scopus: {
+    items: (v) => {
+      const entries = obj(obj(v)["search-results"]).entry;
+      return Array.isArray(entries) ? entries : undefined;
+    },
+    missing: "payload has no search-results.entry array",
+    map: scopus,
+  },
+  wos: {
+    items: (v) => (Array.isArray(obj(v).hits) ? (obj(v).hits as unknown[]) : undefined),
+    missing: "payload has no hits array",
+    map: wos,
+  },
+};
+
+/** Entries of a JSON payload from one of the further providers, or why none could be read. */
+export function jsonProviderEntries(
+  provider: string,
+  value: unknown,
+): { entries: IngestedEntry[] } | { problem: string } {
+  const reader = READERS[provider];
+  if (reader === undefined) return { problem: `no reader for provider ${provider}` };
+  const items = reader.items(value);
+  if (items === undefined) return { problem: reader.missing };
+  // An error body such as {"error": ...} or a Scopus entry that only says "Result set was empty" is a problem, not a record.
+  const real = items.filter((item) => !("error" in obj(item)));
+  return { entries: real.map((item, index) => reader.map(item, index)) };
+}
+
+function decode(text: string): string {
+  return text
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+      String.fromCodePoint(Number.parseInt(hex, 16)),
+    )
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function tag(block: string, name: string): string | undefined {
+  const match = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`).exec(block);
+  const value = match?.[1] === undefined ? undefined : decode(match[1]).replace(/\s+/g, " ").trim();
+  return value === "" ? undefined : value;
+}
+
+/** Entries of an arXiv Atom feed, or why it is not one. */
+export function atomEntries(text: string): { entries: IngestedEntry[] } | { problem: string } {
+  if (!/<feed[\s>]/.test(text)) return { problem: "payload is not an Atom feed" };
+  const blocks = [...text.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => m[1] as string);
+  const entries = blocks.map((block, position) => {
+    const id = tag(block, "id")?.replace(/^https?:\/\/arxiv\.org\/abs\//, "");
+    const authors = [...block.matchAll(/<author>([\s\S]*?)<\/author>/g)]
+      .map((m) => tag(m[1] as string, "name"))
+      .filter((n): n is string => n !== undefined);
+    return entry(position, block.trim(), {
+      title: tag(block, "title"),
+      authors: authors.length > 0 ? authors : undefined,
+      year: yearIn(tag(block, "published")),
+      arxiv: id,
+      doi: tag(block, "arxiv:doi"),
+      abstract: tag(block, "summary"),
+      url: tag(block, "id"),
+      providerId: id,
+    });
+  });
+  return { entries };
+}

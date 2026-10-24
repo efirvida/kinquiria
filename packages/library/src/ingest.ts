@@ -17,6 +17,7 @@ export const ADAPTER_VERSION = {
   ris: "adapter.ris.v1",
   cslJson: "adapter.csl-json.v1",
   providerJson: "adapter.provider-json.v1",
+  providerAtom: "adapter.provider-atom.v1",
   extractedReferences: "adapter.extracted-references.v1",
 } as const;
 

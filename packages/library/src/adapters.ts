@@ -18,12 +18,19 @@ import {
   splitAuthors,
   splitKeywords,
 } from "./ingest.js";
+import { atomEntries, jsonProviderEntries } from "./provider-adapters.js";
 import type { ImportFormat } from "./records.js";
 
 /** The providers whose recorded payload shapes this build understands. */
 export const PROVIDER = {
   crossref: "crossref",
   openalex: "openalex",
+  arxiv: "arxiv",
+  semanticscholar: "semanticscholar",
+  pubmed: "pubmed",
+  ieee: "ieee",
+  scopus: "scopus",
+  wos: "wos",
 } as const;
 
 export type ProviderName = (typeof PROVIDER)[keyof typeof PROVIDER];
@@ -370,6 +377,8 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
 /** Ingest a recorded provider response. No network call happens here. */
 export function ingestProviderJson(text: string, options: IngestOptions = {}): IngestResult {
   const provider = options.provider ?? PROVIDER.crossref;
+  if (provider !== PROVIDER.crossref && provider !== PROVIDER.openalex)
+    return ingestFurtherProvider(text, provider, options);
   const parsed = parsedJson(text);
   if ("problem" in parsed) {
     return result(
@@ -407,6 +416,58 @@ export function ingestProviderJson(text: string, options: IngestOptions = {}): I
     entries,
     [],
     { provider, coverage: { returned: items.length } },
+  );
+}
+
+function ingestFurtherProvider(
+  text: string,
+  provider: ProviderName,
+  options: IngestOptions,
+): IngestResult {
+  const context = { ...options, provider };
+  const parsed = parsedJson(text);
+  if ("problem" in parsed)
+    return result(
+      "provider-json",
+      ADAPTER_VERSION.providerJson,
+      text,
+      context,
+      [],
+      [parsed.problem],
+    );
+  const read = jsonProviderEntries(provider, parsed.value);
+  if ("problem" in read)
+    return result("provider-json", ADAPTER_VERSION.providerJson, text, context, [], [read.problem]);
+  return result("provider-json", ADAPTER_VERSION.providerJson, text, context, read.entries, [], {
+    provider,
+    coverage: { returned: read.entries.length },
+  });
+}
+
+/** Ingest a recorded arXiv Atom response. No network call happens here. */
+export function ingestProviderAtom(text: string, options: IngestOptions = {}): IngestResult {
+  const provider = options.provider ?? PROVIDER.arxiv;
+  const read = atomEntries(text);
+  if ("problem" in read)
+    return result(
+      "provider-atom",
+      ADAPTER_VERSION.providerAtom,
+      text,
+      { ...options, provider },
+      [],
+      [read.problem],
+    );
+  return result(
+    "provider-atom",
+    ADAPTER_VERSION.providerAtom,
+    text,
+    { ...options, provider },
+    read.entries,
+    [],
+    {
+      provider,
+      coverage: { returned: read.entries.length },
+    },
   );
 }
 
@@ -497,6 +558,8 @@ export function ingest(
       return ingestCslJson(text, options);
     case "provider-json":
       return ingestProviderJson(text, options);
+    case "provider-atom":
+      return ingestProviderAtom(text, options);
     case "extracted-references":
       return ingestExtractedReferences(text, options);
   }
