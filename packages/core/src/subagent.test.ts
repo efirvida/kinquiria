@@ -195,3 +195,22 @@ describe("validateVerifierReport", () => {
     );
   });
 });
+
+describe("scout finding symbol", () => {
+  const withSymbol = (symbol: unknown) => ({
+    ok: true,
+    artifactIds: [],
+    claimIds: [],
+    derivationIds: [],
+    checksRun: [],
+    checksFailed: [],
+    findings: [{ ref: "a.ts:1", note: "n", symbol }],
+  });
+  it("accepts an optional literal to check against the cited lines, and refuses an empty or oversized one", () => {
+    assert.deepEqual(validateScoutReport(withSymbol("REVIEW_EXPOSURE")), []);
+    assert.deepEqual(paths(validateScoutReport(withSymbol(""))), ["$.findings[0].symbol"]);
+    assert.deepEqual(paths(validateScoutReport(withSymbol("x".repeat(200)))), [
+      "$.findings[0].symbol",
+    ]);
+  });
+});

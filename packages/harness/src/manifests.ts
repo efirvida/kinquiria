@@ -433,4 +433,23 @@ export const RECORD_CAPABILITIES: readonly CapabilityEntry[] = [
         "Checks that what the text points at exists with the recorded hash; it does not check that the text says something true. Does not convert to PDF or docx.",
     },
   },
+  {
+    tool: "scout_check_refs",
+    manifest: {
+      kind: "primitive",
+      capability: "doc.check_refs",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Check the path:line references of a scout report against the files: confirmed only if the cited lines contain the finding's symbol.",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 1 },
+      limitations:
+        "Confirms that the cited lines contain a literal, not that the note about them is right. A finding without a symbol is unchecked. Files over 2 MiB are refused.",
+    },
+  },
 ];
