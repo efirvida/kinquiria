@@ -18,7 +18,7 @@ import {
   splitAuthors,
   splitKeywords,
 } from "./ingest.js";
-import { atomEntries, jsonProviderEntries } from "./provider-adapters.js";
+import { atomEntries, jsonProviderEntries, pubmedXmlEntries } from "./provider-adapters.js";
 import type { ImportFormat } from "./records.js";
 
 /** The providers whose recorded payload shapes this build understands. */
@@ -471,6 +471,33 @@ export function ingestProviderAtom(text: string, options: IngestOptions = {}): I
   );
 }
 
+/** Ingest a recorded PubMed efetch response (XML). No network call happens here. */
+export function ingestProviderXml(text: string, options: IngestOptions = {}): IngestResult {
+  const provider = options.provider ?? PROVIDER.pubmed;
+  const read = pubmedXmlEntries(text);
+  if ("problem" in read)
+    return result(
+      "provider-xml",
+      ADAPTER_VERSION.providerXml,
+      text,
+      { ...options, provider },
+      [],
+      [read.problem],
+    );
+  return result(
+    "provider-xml",
+    ADAPTER_VERSION.providerXml,
+    text,
+    { ...options, provider },
+    read.entries,
+    [],
+    {
+      provider,
+      coverage: { returned: read.entries.length },
+    },
+  );
+}
+
 // -------------------------------------------------- extracted references
 
 /** Ingest references extracted from a document: raw text, positions and declared values. */
@@ -560,6 +587,8 @@ export function ingest(
       return ingestProviderJson(text, options);
     case "provider-atom":
       return ingestProviderAtom(text, options);
+    case "provider-xml":
+      return ingestProviderXml(text, options);
     case "extracted-references":
       return ingestExtractedReferences(text, options);
   }

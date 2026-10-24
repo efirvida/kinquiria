@@ -133,7 +133,7 @@ const pubmedDialect: Dialect = {
 };
 const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
 
-/** PubMed through NCBI E-utilities: a search for ids, then a summary of them. A key raises the rate limit. */
+/** PubMed through NCBI E-utilities: a search for ids, then the full records of them (efetch). A key raises the rate limit. */
 export function pubmed(): Connector {
   return {
     id: "pubmed",
@@ -171,10 +171,12 @@ export function pubmed(): Connector {
         return undefined;
       }
       if (!Array.isArray(ids) || ids.length === 0) return undefined;
-      const url = new URL(`${EUTILS}/esummary.fcgi`);
+      // efetch, not esummary: only efetch carries the abstract and the keywords.
+      const url = new URL(`${EUTILS}/efetch.fcgi`);
       url.searchParams.set("db", "pubmed");
       url.searchParams.set("id", ids.map(String).join(","));
-      url.searchParams.set("retmode", "json");
+      url.searchParams.set("retmode", "xml");
+      url.searchParams.set("rettype", "abstract");
       return [url.toString()];
     },
     authorize(url, credentials) {

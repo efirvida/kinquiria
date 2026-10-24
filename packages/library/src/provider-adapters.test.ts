@@ -6,7 +6,13 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ingest, ingestProviderAtom, ingestProviderJson, PROVIDER } from "./adapters.js";
+import {
+  ingest,
+  ingestProviderAtom,
+  ingestProviderJson,
+  ingestProviderXml,
+  PROVIDER,
+} from "./adapters.js";
 
 const ARXIV = `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
@@ -222,5 +228,82 @@ describe("keyed and further providers (JSON)", () => {
     });
     assert.equal(result.coverage?.returned, 0);
     assert.deepEqual(result.problems, []);
+  });
+});
+
+const PUBMED_XML = `<?xml version="1.0"?>
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID Version="1">123</PMID>
+      <Article>
+        <Journal><JournalIssue><PubDate><Year>2020</Year><Month>Jan</Month></PubDate></JournalIssue><Title>The Journal</Title></Journal>
+        <ArticleTitle>A trial of <i>meshes</i> &amp; grids.</ArticleTitle>
+        <ELocationID EIdType="doi" ValidYN="Y">10.2/bbb</ELocationID>
+        <Abstract>
+          <AbstractText Label="BACKGROUND">Meshes matter.</AbstractText>
+          <AbstractText Label="RESULTS">They help.</AbstractText>
+        </Abstract>
+        <AuthorList>
+          <Author><LastName>Smith</LastName><ForeName>John</ForeName></Author>
+          <Author><CollectiveName>The Mesh Group</CollectiveName></Author>
+        </AuthorList>
+      </Article>
+      <KeywordList><Keyword>mesh</Keyword><Keyword>grid</Keyword></KeywordList>
+    </MedlineCitation>
+    <PubmedData><ArticleIdList><ArticleId IdType="pubmed">123</ArticleId><ArticleId IdType="pmc">PMC999</ArticleId></ArticleIdList></PubmedData>
+  </PubmedArticle>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID>456</PMID>
+      <Article>
+        <Journal><JournalIssue><PubDate><MedlineDate>1998 Dec-1999 Jan</MedlineDate></PubDate></JournalIssue><Title>Old Journal</Title></Journal>
+        <ArticleTitle>An old article</ArticleTitle>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+</PubmedArticleSet>`;
+
+describe("PubMed efetch XML", () => {
+  const result = ingestProviderXml(PUBMED_XML, { provider: PROVIDER.pubmed });
+
+  it("reads title, authors, year, journal, identifiers, keywords and the labelled abstract", () => {
+    assert.equal(result.format, "provider-xml");
+    assert.equal(result.coverage?.returned, 2);
+    const first = result.entries[0]?.fields;
+    assert.equal(first?.title, "A trial of meshes & grids.");
+    assert.deepEqual(first?.authors, ["Smith, John", "The Mesh Group"]);
+    assert.equal(first?.year, "2020");
+    assert.equal(first?.container, "The Journal");
+    assert.equal(first?.doi, "10.2/bbb");
+    assert.equal(first?.providerId, "123");
+    assert.deepEqual(first?.keywords, ["mesh", "grid"]);
+    assert.equal(first?.abstract, "BACKGROUND: Meshes matter. RESULTS: They help.");
+  });
+
+  it("takes the first year of a MedlineDate range and tolerates a record with little in it", () => {
+    const second = result.entries[1]?.fields;
+    assert.equal(second?.year, "1998");
+    assert.equal(second?.abstract, undefined);
+    assert.equal(second?.providerId, "456");
+  });
+
+  it("reports a payload that is not a PubMed article set, and an NCBI error body", () => {
+    assert.match(
+      ingestProviderXml("<html>busy</html>", { provider: PROVIDER.pubmed }).problems[0] ?? "",
+      /not a PubMed article set/,
+    );
+    const err = ingestProviderXml("<eFetchResult><ERROR>Invalid uid</ERROR></eFetchResult>", {
+      provider: PROVIDER.pubmed,
+    });
+    assert.equal(err.entries.length, 0);
+    assert.ok(err.problems.length > 0);
+  });
+
+  it("routes through ingest() by format", () => {
+    assert.equal(
+      ingest("provider-xml", PUBMED_XML, { provider: PROVIDER.pubmed }).entries.length,
+      2,
+    );
   });
 });

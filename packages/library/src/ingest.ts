@@ -18,6 +18,7 @@ export const ADAPTER_VERSION = {
   cslJson: "adapter.csl-json.v1",
   providerJson: "adapter.provider-json.v1",
   providerAtom: "adapter.provider-atom.v1",
+  providerXml: "adapter.provider-xml.v1",
   extractedReferences: "adapter.extracted-references.v1",
 } as const;
 

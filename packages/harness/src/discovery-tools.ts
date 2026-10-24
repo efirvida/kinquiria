@@ -34,7 +34,12 @@ import {
   validateCredentialValue,
   wos,
 } from "@gentle-science/discovery";
-import { ingestProviderAtom, ingestProviderJson, type ProviderName } from "@gentle-science/library";
+import {
+  ingestProviderAtom,
+  ingestProviderJson,
+  ingestProviderXml,
+  type ProviderName,
+} from "@gentle-science/library";
 import { workspacePath } from "./pdf.js";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -201,10 +206,13 @@ export async function searchProviders(
   const works: FoundWork[] = [];
   const problems: string[] = [];
   for (const payload of run.payloads) {
+    const options = { provider: payload.provider as ProviderName };
     const ingested =
       payload.provider === "arxiv"
-        ? ingestProviderAtom(payload.text, { provider: "arxiv" })
-        : ingestProviderJson(payload.text, { provider: payload.provider as ProviderName });
+        ? ingestProviderAtom(payload.text, options)
+        : payload.provider === "pubmed"
+          ? ingestProviderXml(payload.text, options)
+          : ingestProviderJson(payload.text, options);
     problems.push(...ingested.problems.map((problem) => `${payload.provider}: ${problem}`));
     for (const entry of ingested.entries) {
       const f = entry.fields;
