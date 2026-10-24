@@ -45,6 +45,7 @@ test("MOCK registration uses plain schemas, explicit inputs and host sequential 
   assert.deepEqual([...tools.keys()], ["evidence_extract_claims", "evidence_verify_locator"]);
   for (const tool of tools.values()) {
     assert.equal(tool.executionMode, "sequential");
+    assert.equal(tool.defaultActive, false, "exposed lazily through capability_describe (#28)");
     assert.equal(tool.parameters.type, "object");
     for (const key of ["workspace", "pdfPath", "pages", "source", "requestId"]) assert.ok(tool.parameters.required.includes(key));
   }

@@ -27,7 +27,7 @@
     "@earendil-works/pi-tui": { "optional": true }
   },
   "pi": {
-    "extensions": ["./extensions/evidence.js"],
+    "extensions": ["./extensions/evidence.js", "./extensions/capabilities.js"],
     "prompts": ["./prompts"],
     "skills": ["./skills"],
     "subagents": {
