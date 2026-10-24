@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/R62K9OXqeegkbnqW88tNcy1T9L0</id>
+  <title>arXiv Query: search_query=(all:"adaptive mesh refinement" AND all:elliptic)&amp;id_list=&amp;start=0&amp;max_results=5</title>
+  <updated>2026-10-24T13:59:04Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22adaptive+mesh+refinement%22+AND+all:elliptic&amp;start=0&amp;max_results=5&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>57</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/gr-qc/0411112v2</id>
+    <title>Multigrid elliptic equation solver with adaptive mesh refinement</title>
+    <updated>2005-03-22T16:38:54Z</updated>
+    <link href="https://arxiv.org/abs/gr-qc/0411112v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/gr-qc/0411112v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  In this paper we describe in detail the computational algorithm used by our parallel multigrid elliptic equation solver with adaptive mesh refinement. Our code uses truncation error estimates to adaptively refine the grid as part of the solution process. The presentation includes a discussion of the orders of accuracy that we use for prolongation and restriction operators to ensure second order accurate results and to minimize computational work. Code tests are presented that confirm the overall second order accuracy and demonstrate the savings in computational resources provided by adaptive mesh refinement.</summary>
+    <category term="gr-qc" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2004-11-23T17:30:55Z</published>
+    <arxiv:comment>12 pages, 9 figures, Modified in response to reviewer suggestions, added figure, added references. Accepted for publication in J. Comp. Phys</arxiv:comment>
+    <arxiv:primary_category term="gr-qc"/>
+    <arxiv:journal_ref>J.Comput.Phys. 209 (2005) 582-598</arxiv:journal_ref>
+    <author>
+      <name>J. David Brown</name>
+    </author>
+    <author>
+      <name>Lisa L. Lowe</name>
+    </author>
+    <arxiv:doi>10.1016/j.jcp.2005.03.026</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.jcp.2005.03.026" title="doi"/>
+  </entry>
+<entry>
+    <id>http://arxiv.org/abs/gr-qc/0508110v2</id>
+    <title>Adaptive Mesh Refinement for Coupled Elliptic-Hyperbolic Systems</title>
+    <updated>2006-08-01T13:41:43Z</updated>
+    <link href="https://arxiv.org/abs/gr-qc/0508110v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/gr-qc/0508110v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  We present a modification to the Berger and Oliger adaptive mesh refinement algorithm designed to solve systems of coupled, non-linear, hyperbolic and elliptic partial differential equations. Such systems typically arise during constrained evolution of the field equations of general relativity. The novel aspect of this algorithm is a technique of "extrapolation and delayed solution" used to deal with the non-local nature of the solution of the elliptic equations, driven by dynamical sources, within the usual Berger and Oliger time-stepping framework. We show empirical results demonstrating the effectiveness of this technique in axisymmetric gravitational collapse simulations. We also describe several other details of the code, including truncation error estimation using a self-shadow hierarchy, and the refinement-boundary interpolation operators that are used to help suppress spurious high-frequency solution components ("noise").</summary>
+    <category term="gr-qc" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2005-08-28T19:46:50Z</published>
+    <arxiv:comment>31 pages, 15 figures; replaced with published version</arxiv:comment>
+    <arxiv:primary_category term="gr-qc"/>
+    <arxiv:journal_ref>J.Comput.Phys. 218 (2006) 246-274</arxiv:journal_ref>
+    <author>
+      <name>Frans Pretorius</name>
+    </author>
+    <author>
+      <name>Matthew W. Choptuik</name>
+    </author>
+    <arxiv:doi>10.1016/j.jcp.2006.02.011</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.jcp.2006.02.011" title="doi"/>
+  </entry>
+</feed>

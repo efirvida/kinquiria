@@ -111,7 +111,10 @@ export function semanticScholar(): Connector {
       return build(query, s2Dialect, (rendered) => {
         const url = new URL("https://api.semanticscholar.org/graph/v1/paper/search/bulk");
         url.searchParams.set("query", rendered);
-        url.searchParams.set("fields", "title,year,venue,abstract,authors,externalIds,url");
+        url.searchParams.set(
+          "fields",
+          "title,year,venue,abstract,authors,externalIds,url,isOpenAccess,citationCount,fieldsOfStudy,publicationTypes,journal",
+        );
         if (options.yearFrom !== undefined || options.yearTo !== undefined) {
           url.searchParams.set("year", `${options.yearFrom ?? ""}-${options.yearTo ?? ""}`);
         }

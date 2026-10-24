@@ -1,0 +1,180 @@
+{
+ "search-results": {
+  "opensearch:totalResults": "242",
+  "opensearch:startIndex": "0",
+  "opensearch:itemsPerPage": "5",
+  "opensearch:Query": {
+   "@role": "request",
+   "@searchTerms": "(TITLE-ABS-KEY(\"adaptive mesh refinement\") AND TITLE-ABS-KEY(elliptic))",
+   "@startPage": "0"
+  },
+  "link": [
+   {
+    "@_fa": "true",
+    "@ref": "self",
+    "@href": "https://api.elsevier.com/content/search/scopus?start=0&count=5&query=%28TITLE-ABS-KEY%28%22adaptive+mesh+refinement%22%29+AND+TITLE-ABS-KEY%28elliptic%29%29&view=STANDARD",
+    "@type": "application/json"
+   },
+   {
+    "@_fa": "true",
+    "@ref": "first",
+    "@href": "https://api.elsevier.com/content/search/scopus?start=0&count=5&query=%28TITLE-ABS-KEY%28%22adaptive+mesh+refinement%22%29+AND+TITLE-ABS-KEY%28elliptic%29%29&view=STANDARD",
+    "@type": "application/json"
+   },
+   {
+    "@_fa": "true",
+    "@ref": "next",
+    "@href": "https://api.elsevier.com/content/search/scopus?start=5&count=5&query=%28TITLE-ABS-KEY%28%22adaptive+mesh+refinement%22%29+AND+TITLE-ABS-KEY%28elliptic%29%29&view=STANDARD",
+    "@type": "application/json"
+   },
+   {
+    "@_fa": "true",
+    "@ref": "last",
+    "@href": "https://api.elsevier.com/content/search/scopus?start=237&count=5&query=%28TITLE-ABS-KEY%28%22adaptive+mesh+refinement%22%29+AND+TITLE-ABS-KEY%28elliptic%29%29&view=STANDARD",
+    "@type": "application/json"
+   }
+  ],
+  "entry": [
+   {
+    "@_fa": "true",
+    "link": [
+     {
+      "@_fa": "true",
+      "@ref": "self",
+      "@href": "https://api.elsevier.com/content/abstract/scopus_id/105027268072"
+     },
+     {
+      "@_fa": "true",
+      "@ref": "author-affiliation",
+      "@href": "https://api.elsevier.com/content/abstract/scopus_id/105027268072?field=author,affiliation"
+     },
+     {
+      "@_fa": "true",
+      "@ref": "scopus",
+      "@href": "https://www.scopus.com/inward/record.uri?partnerID=HzOxMe3b&scp=105027268072&origin=inward"
+     },
+     {
+      "@_fa": "true",
+      "@ref": "scopus-citedby",
+      "@href": "https://www.scopus.com/inward/citedby.uri?partnerID=HzOxMe3b&scp=105027268072&origin=inward"
+     }
+    ],
+    "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105027268072",
+    "dc:identifier": "SCOPUS_ID:105027268072",
+    "eid": "2-s2.0-105027268072",
+    "dc:title": "An Adaptive Refinement Strategy Based on Equilibrated Flux Error Estimation for Elliptic Problems in Conforming Finite Element Settings",
+    "dc:creator": "Devloo P.R.B.",
+    "prism:publicationName": "Latin American Journal of Solids and Structures",
+    "prism:issn": "16797817",
+    "prism:eIssn": "16797825",
+    "prism:volume": "23",
+    "prism:issueIdentifier": "2",
+    "prism:pageRange": null,
+    "prism:coverDate": "2026-12-08",
+    "prism:coverDisplayDate": "8 December 2026",
+    "prism:doi": "10.1590/1679-7825/e8860",
+    "citedby-count": "0",
+    "affiliation": [
+     {
+      "@_fa": "true",
+      "affilname": "Universidade Estadual de Campinas",
+      "affiliation-city": "Campinas",
+      "affiliation-country": "Brazil"
+     }
+    ],
+    "prism:aggregationType": "Journal",
+    "subtype": "ar",
+    "subtypeDescription": "Article",
+    "article-number": "e8860",
+    "source-id": "13900154710",
+    "openaccess": "1",
+    "openaccessFlag": true,
+    "freetoread": {
+     "value": [
+      {
+       "$": "all"
+      },
+      {
+       "$": "publisherfullgold"
+      }
+     ]
+    },
+    "freetoreadLabel": {
+     "value": [
+      {
+       "$": "All Open Access"
+      },
+      {
+       "$": "Gold"
+      }
+     ]
+    }
+   },
+   {
+    "@_fa": "true",
+    "link": [
+     {
+      "@_fa": "true",
+      "@ref": "self",
+      "@href": "https://api.elsevier.com/content/abstract/scopus_id/105033981473"
+     },
+     {
+      "@_fa": "true",
+      "@ref": "author-affiliation",
+      "@href": "https://api.elsevier.com/content/abstract/scopus_id/105033981473?field=author,affiliation"
+     },
+     {
+      "@_fa": "true",
+      "@ref": "scopus",
+      "@href": "https://www.scopus.com/inward/record.uri?partnerID=HzOxMe3b&scp=105033981473&origin=inward"
+     },
+     {
+      "@_fa": "true",
+      "@ref": "scopus-citedby",
+      "@href": "https://www.scopus.com/inward/citedby.uri?partnerID=HzOxMe3b&scp=105033981473&origin=inward"
+     },
+     {
+      "@_fa": "true",
+      "@ref": "full-text",
+      "@href": "https://api.elsevier.com/content/article/eid/1-s2.0-S0377042726002529"
+     }
+    ],
+    "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105033981473",
+    "dc:identifier": "SCOPUS_ID:105033981473",
+    "eid": "2-s2.0-105033981473",
+    "dc:title": "A reduced mixed finite element method with a priori and a posteriori error analysis",
+    "dc:creator": "Adhikari R.B.",
+    "prism:publicationName": "Journal of Computational and Applied Mathematics",
+    "prism:issn": "03770427",
+    "prism:volume": "486",
+    "prism:pageRange": null,
+    "prism:coverDate": "2026-11-01",
+    "prism:coverDisplayDate": "November 2026",
+    "prism:doi": "10.1016/j.cam.2026.117609",
+    "pii": "S0377042726002529",
+    "citedby-count": "0",
+    "affiliation": [
+     {
+      "@_fa": "true",
+      "affilname": "Oklahoma State University",
+      "affiliation-city": "Stillwater",
+      "affiliation-country": "United States"
+     },
+     {
+      "@_fa": "true",
+      "affilname": "Glenville State University",
+      "affiliation-city": "Glenville",
+      "affiliation-country": "United States"
+     }
+    ],
+    "prism:aggregationType": "Journal",
+    "subtype": "ar",
+    "subtypeDescription": "Article",
+    "article-number": "117609",
+    "source-id": "23847",
+    "openaccess": "0",
+    "openaccessFlag": false
+   }
+  ]
+ }
+}
