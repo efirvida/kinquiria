@@ -8,7 +8,7 @@
 
 ## Status
 
-**Experimental prototype, unreleased (all packages `0.0.0`).** Every milestone M0–M6 has been exercised once, mostly on single real papers, and each has open gates (see [Roadmap](#roadmap)). The packages are TypeScript libraries with tests. A minimal `research` CLI checks, hands off and builds an existing record ([`packages/cli`](packages/cli/README.md)); creating a record still requires writing code, and there is **no Pi integration yet** (`packages/harness` is a stub). Contracts follow [ADR-0001](docs/decisions/0001-scoped-versioned-checks.md) (scoped checks, no global `verified`) and [ADR-0006](docs/decisions/0006-structural-locators.md) (structural locators).
+**Experimental prototype, unreleased (all packages `0.0.0`).** Every milestone M0–M6 has been exercised once, mostly on single real papers, and each has open gates (see [Roadmap](#roadmap)). The packages are TypeScript libraries with tests. A minimal `research` CLI checks, hands off and builds an existing record ([`packages/cli`](packages/cli/README.md)); creating a record still requires writing code. [`packages/harness`](packages/harness/README.md) is a Pi package with lazily exposed tools, two agent definitions, a skill and a prompt; it has been loaded in Pi 1.4.0 and its tools registered, but **no model has ever called them, no provider has been contacted, and no subagent runtime has loaded the agents** (see `odd/tasks/` for what each unit did and did not observe). Contracts follow [ADR-0001](docs/decisions/0001-scoped-versioned-checks.md) (scoped checks, no global `verified`) and [ADR-0006](docs/decisions/0006-structural-locators.md) (structural locators).
 
 [ARCHITECTURE.md](ARCHITECTURE.md) provides the detailed design. The [decision records](docs/decisions/README.md) distinguish accepted design intent from reversible defaults and untested hypotheses. References and reviews in the experiments are agent-authored or LLM-judged unless stated; no human-validated benchmark, population result or measured advantage over manual work is claimed.
 
@@ -101,10 +101,11 @@ gentle-science/
 │   ├── core/             entity, event, check and locator contracts
 │   ├── ledger/           durable ledger, checks, lineage/impact, handoff
 │   ├── library/          bibliographic ingestion and citation index
+│   ├── discovery/        literature search connectors, credentials, full-text acquisition
 │   ├── compute/          grant-bound Runs (simulated backend only)
 │   ├── writing/          traceable manuscripts
 │   ├── cli/              `research check | handoff | build`
-│   └── harness/          planned Pi integration (stub)
+│   └── harness/          Pi package: tools, agents, skill, prompt (never run with a model)
 ├── experiments/          one directory per milestone case, with results and limits
 ├── docs/decisions/       accepted design intent, alternatives and limitations
 └── odd/tasks/            per-milestone specs, tasks and evidence logs

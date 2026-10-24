@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-15
 **Status:** Accepted (design intent only; tools and quality untested here)
+**Implementation (2026-10-24):** Partial: Poppler PDF text in `packages/harness/src/pdf.ts` and `packages/harness/src/acquire-tools.ts`; HTML and JATS text in `packages/library/src/text.ts`. Tables, charts and formulas are experiments (M2b, M3), not packages.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md); [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0003](0003-incremental-validation-roadmap.md)
 

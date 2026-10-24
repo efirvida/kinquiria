@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-24
 **Status:** Proposed (design intent only; nothing implemented or measured)
+**Implementation (2026-10-24):** Partial: keyword normal forms (`packages/library/src/keywords.ts`), author merge proposals (`authors.ts`), reference tree (`reference-tree.ts`), read-only tools. Not done: ORCID or ROR lookups, affiliations, approving proposals, bibliometrics.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §22.2; [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0010](0010-acquisition-and-enrichment.md)
 

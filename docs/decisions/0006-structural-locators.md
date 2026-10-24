@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-15
 **Status:** Proposed (pending M0-lite evidence)
+**Implementation (2026-10-24):** `packages/core/src/locator.ts`; used by the PDF reader and by retrieval hits (`char=` ranges over stored text). Status is the owner's to change.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §12.2, §12.3, §24.4; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0004](0004-local-first-scientific-extraction.md); [M0 protocol](../../odd/tasks/srh-m0-spike.md)
 

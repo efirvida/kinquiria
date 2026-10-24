@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-23 (records a decision taken earlier in ARCHITECTURE.md §22.3.1, revision 4; that date was not recorded)
 **Status:** Accepted (design intent; not implemented: the code has one library and no `library_id`)
+**Implementation (2026-10-24):** Not implemented: the code has one library per directory and no `library_id`.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §22.2.2, §22.3, §22.3.1, §22.6 (OQ16), OQ10; [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0003](0003-incremental-validation-roadmap.md); issue #16
 

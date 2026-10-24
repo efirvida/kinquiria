@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-23
 **Status:** Proposed (design intent only; amended 2026-10-24: own Node.js connectors instead of a findpapers subprocess; nothing implemented)
+**Implementation (2026-10-24):** `packages/discovery/src` (typed query; OpenAlex, Crossref, arXiv, Semantic Scholar, PubMed, IEEE, Scopus, Web of Science; credentials; spacing, retries, pagination). No connector has been run against a live service.
 **Supersedes:** —
 **Narrowed by:** [ADR-0010](0010-acquisition-and-enrichment.md) (discovery is one of two entries to the shared enrichment path)
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.7, §22; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md)

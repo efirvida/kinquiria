@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-15
 **Status:** Accepted (design intent only; resolver and examples unimplemented)
+**Implementation (2026-10-24):** `packages/library/src` (adapters for BibTeX, RIS, CSL-JSON, eight providers and extracted references; normalize, resolve, admit; pending; identity operations).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md); [ADR-0002](0002-recoverable-portable-ledger.md); [ADR-0003](0003-incremental-validation-roadmap.md)
 

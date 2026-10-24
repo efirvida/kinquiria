@@ -27,3 +27,5 @@ Accepted commitments do not settle every implementation choice. ADR-0005 refines
 Use [0000-template.md](0000-template.md), named `NNNN-short-title.md`. Include context, the decision, rejected alternatives, positive **and negative** consequences, and compliance links. Distinguish acceptance of intent from measured evidence, and state default-reconsideration triggers.
 
 Normal future development follows the repository contribution process. These preimplementation records are documentation-only corrections; no issue, implementation PR or experiment is claimed by their acceptance.
+
+Each record carries an **Implementation** line saying where, if anywhere, it exists in the code. A record's *Status* says whether the intent is accepted; it says nothing about whether the code was run against the real world. Most of the integration code has been tested only with recorded or generated inputs; `odd/tasks/` says, per unit, what was and was not observed.
