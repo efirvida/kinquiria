@@ -1,0 +1,92 @@
+# ADR-0010 — Every entry to the library enriches against external databases, and full texts are acquired in the format they come in
+
+**Date:** 2026-10-24
+**Status:** Proposed (design intent only; nothing implemented or measured)
+**Supersedes:** —
+**Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.3, §10.7, §22.2; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md)
+
+## Context
+
+Today `packages/library` only parses what it is handed: it makes no network request, and provider JSON enters only as recorded responses. Two gaps follow.
+
+1. **Enrichment is not a step.** A bare DOI, a title, or a `.bib` entry without abstract, identifiers or references stays as sparse as it arrived. ADR-0005 defines one normalize → resolve → admit pipeline but not a step that asks databases for what is missing. ADR-0008 describes discovery as another way in, so import and discovery overlap without a shared step.
+2. **Nothing acquires full text, and nothing assumes it is a PDF.** `doc.fetch` is a single line in §10.3 and issue #30, scoped to PDF and tied to a parser. A paper that exists as HTML, JATS/XML, TeX source or an arXiv preprint without a PDF has no path to a processed text. ADR-0004 prefers JATS/TeX/MathML for mathematics but does not say how to obtain them.
+
+Load-bearing constraints: identity is resolved before admission (ADR-0005); results carry provenance and declared coverage; an empty answer is not evidence of absence; access must be lawful and granted (ADR-0004, ADR-0008).
+
+## Decision
+
+1. **One path, two entries.** Import (BibTeX, RIS, CSL-JSON, extracted references) and discovery (ADR-0008 search, recursive expansion below) both end in the same sequence: normalize → **enrich** → resolve → admit. Neither bypasses it. ADR-0008 is the discovery entry; this ADR is the step they share.
+2. **Enrichment always runs and is idempotent.** For each entry the pipeline queries the configured databases by the strongest identifier it has (DOI, arXiv id, OpenAlex id, PMID), and by title and authors only to *propose* candidates. It fills missing metadata, abstracts, identifiers, ORCID and affiliations (ADR-0011), and references. Fields from a database are assertions with provider, query, date and retained raw payload, never overwrites of what the user supplied. Disagreement is a visible conflict. Re-running changes nothing already recorded.
+3. **Coverage is recorded per entry.** Which providers answered, failed or were rate-limited, and that the result is not exhaustive. A failed provider degrades the entry visibly; it does not abort the others and does not read as "no data".
+4. **Full text is acquired as an Asset, by content hash, in the format found.** Supported kinds: PDF, HTML, JATS/XML, TeX source, plain text. The Asset records media type, origin URL, license where stated, retrieval date and `content_hash`. A different representation of the same work is a different Asset of one version, not a new Source.
+5. **Lawful access only.** Sources of full text are open-access locations reported by databases (for example Unpaywall, arXiv, PubMed Central, publisher OA links) and files the user already holds. No circumvention of access controls and no shadow libraries. Credentials are named, never stored in records. Each network operation needs a grant with a request budget (ADR-0008 §4).
+6. **A format needs an extractor, or it is refused explicitly.** Each supported media type maps to one extractor that yields text with structural locators (ADR-0006) and a declared quality. An unsupported format is stored as an Asset with `text: not_extracted` and the reason; it is not silently dropped and not guessed at.
+7. **Degraded is a state.** An entry with metadata only, abstract only, or an unextracted Asset is flagged with its reason, and retrieval (ADR-0007) reports it. "No full text found" is recorded with the providers asked.
+8. **Recursive expansion is bounded and decided.** From sources a human or an agent accepted as relevant, a tool follows references (backward) and citations (forward) to produce *pending candidates*:
+   - Inputs: the accepted set, direction, maximum depth, per-hop and total request budget.
+   - Each hop goes through the shared path; duplicates of admitted Sources or of already-pending candidates are not re-added.
+   - The frontier, depth, direction and budget used are recorded with the result; a run that stopped on a budget says so.
+   - **Reaching a candidate is not relevance.** Acceptance is a separate recorded decision with its author; only accepted candidates seed the next round. Expansion creates no `EvidenceLink` and no claim support (ADR-0008 §7).
+9. **The network is injectable.** All provider access goes through a client interface so tests use recorded responses and no test needs the network.
+
+## Options considered
+
+### Option A — Keep import and discovery as separate pipelines
+
+- **Pros:** no change to ADR-0005 or ADR-0008.
+- **Cons:** two places to implement enrichment, provenance and coverage; they diverge.
+- **Rejected because:** the overlap is the problem.
+
+### Option B — Enrich only on explicit request
+
+- **Pros:** fewer surprise requests.
+- **Cons:** libraries stay sparse by default; every consumer must remember to ask.
+- **Rejected because:** the owner's requirement is that ingestion always attempts it. The grant and budget already bound the cost, and a user can set the budget to zero.
+
+### Option C — PDF only for full text
+
+- **Pros:** one extractor; matches existing code.
+- **Cons:** excludes HTML, JATS and TeX, which are often cleaner and carry structure and mathematics.
+- **Rejected because:** ADR-0004 already prefers structured sources; the format set must be open to them.
+
+### Option D — Fetch through any available mirror
+
+- **Pros:** highest hit rate.
+- **Cons:** legal and licensing exposure; unpredictable provenance.
+- **Rejected because:** lawful access is a precondition, not a preference.
+
+## Consequences
+
+### Positive
+
+- Import and discovery share identity, provenance and coverage rules.
+- Text in several formats becomes retrievable (ADR-0007) with locators.
+- Expansion is reproducible: the frontier and budget are in the record.
+
+### Negative
+
+- Every ingestion may issue network requests; budgets, rate limits and offline behaviour must be explicit.
+- Provider licensing and API terms differ; some content cannot be retained.
+- One extractor per format is a maintenance cost; HTML and JATS quality varies by publisher and is unmeasured.
+- Recursive expansion can grow quickly; depth and budget limits will sometimes stop useful chains.
+
+### Neutral
+
+- Whether enrichment improves downstream results over manual curation is unmeasured.
+
+## Acceptance (prospective, not executed)
+
+- Enriching the same entry twice leaves canonical Sources, authorships, Assets and CitationEdges unchanged.
+- One provider failing is recorded in coverage and the others still complete.
+- A DOI whose database title conflicts with the supplied title stays pending.
+- An HTML or JATS Asset yields text with locators; an unsupported format is stored with `text: not_extracted`.
+- An expansion stopped by a budget reports the frontier left.
+
+## Reconsideration triggers
+
+Replace an extractor or provider when it fails the idempotency criterion or its terms change. Revisit decision 2 if the request volume proves unacceptable in real use.
+
+## Compliance
+
+Complies with ADR-0005 (single pipeline, no bypass), ADR-0004 (local-first, explicit grants), ADR-0006 (locators), ADR-0007 (degraded flag) and ADR-0008, which it narrows to the discovery entry. Changes ARCHITECTURE §10.3 (`doc.fetch` becomes format-aware) and adds `lit.expand` bounds (§10.3).
