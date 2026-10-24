@@ -26,7 +26,14 @@ export interface FullTextCandidate {
   readonly pdfUrls?: readonly string[];
 }
 
-export type AttemptSource = "metadata" | "arxiv" | "unpaywall" | "europepmc" | "landing-page";
+export type AttemptSource =
+  | "metadata"
+  | "arxiv"
+  | "unpaywall"
+  | "europepmc"
+  | "elsevier"
+  | "springernature"
+  | "landing-page";
 export type AttemptOutcome =
   | "stored"
   | "not_pdf"
@@ -69,8 +76,12 @@ interface Step {
 const isHttp = (url: string) => /^https?:\/\//i.test(url);
 const EUROPEPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest";
 
-async function text(http: HttpClient, url: string): Promise<HttpResponse> {
-  return http.get(url);
+async function text(
+  http: HttpClient,
+  url: string,
+  headers?: Readonly<Record<string, string>>,
+): Promise<HttpResponse> {
+  return http.get(url, headers ? { headers } : undefined);
 }
 
 /** Acquire the best open full text for a work, or say why none was found. */
@@ -79,6 +90,8 @@ export async function acquireFullText(input: {
   readonly libraryRoot: string;
   readonly http: HttpClient;
   readonly contactEmail?: string;
+  /** Keys by credential name (`SCOPUS_API_KEY` is the Elsevier key, `SPRINGER_OA_API_KEY`). Never recorded. */
+  readonly credentials?: Readonly<Record<string, string>>;
   readonly now?: () => Date;
   readonly signal?: AbortSignal;
 }): Promise<FullTextResult> {
@@ -162,12 +175,37 @@ export async function acquireFullText(input: {
   };
 
   // Resolvers that need a JSON or HTML answer first. A spent budget ends the whole acquisition.
-  const lookup = async (
+  const keep = (
     source: AttemptSource,
     url: string,
+    bytes: Buffer,
+    mediaType: AssetMediaType,
+  ): FullTextResult => {
+    const stored = storeAsset(input.libraryRoot, bytes);
+    attempts.push({ source, url, outcome: "stored" });
+    return {
+      status: "stored",
+      attempts,
+      asset: {
+        byteHash: stored.byteHash,
+        mediaType,
+        bytes: stored.bytes,
+        retrievedFrom: url,
+        retrievedAt: (input.now ?? (() => new Date()))().toISOString(),
+        created: stored.created,
+      },
+    };
+  };
+
+  // `shown` is what is recorded when the request URL carries a key.
+  const lookup = async (
+    source: AttemptSource,
+    requestUrl: string,
+    options: { readonly headers?: Readonly<Record<string, string>>; readonly shown?: string } = {},
   ): Promise<{ response?: HttpResponse; stop?: FullTextResult }> => {
+    const url = options.shown ?? requestUrl;
     try {
-      const response = await text(http, url);
+      const response = await text(http, requestUrl, options.headers);
       if (response.status < 200 || response.status >= 300) {
         attempts.push({ source, url, outcome: "http_error", detail: `HTTP ${response.status}` });
         return {};
@@ -249,6 +287,87 @@ export async function acquireFullText(input: {
           }),
         );
         if (done) return done;
+      }
+    }
+
+    const elsevierKey = input.credentials?.SCOPUS_API_KEY;
+    const elsevierUrl = `https://api.elsevier.com/content/article/doi/${encodeURIComponent(doi)}?view=FULL&httpAccept=application%2Fjson`;
+    if (elsevierKey === undefined) {
+      attempts.push({
+        source: "elsevier",
+        url: "https://api.elsevier.com/",
+        outcome: "skipped",
+        detail: "no Elsevier key (SCOPUS_API_KEY)",
+      });
+    } else {
+      const { response, stop } = await lookup("elsevier", elsevierUrl, {
+        headers: { "X-ELS-APIKey": elsevierKey, Accept: "application/json" },
+      });
+      if (stop) return stop;
+      if (response) {
+        const root = parseJson(response.body)["full-text-retrieval-response"] as
+          | Record<string, unknown>
+          | undefined;
+        const core = (root?.coredata ?? {}) as Record<string, unknown>;
+        const open =
+          core.openaccess === "1" ||
+          core.openaccess === 1 ||
+          core.openaccess === true ||
+          core.openaccessFlag === true;
+        const original = typeof root?.originalText === "string" ? root.originalText : "";
+        // Only an article flagged open access is kept; a paywalled article returns metadata, and its text is never stored.
+        if (!open || original.trim() === "")
+          attempts.push({
+            source: "elsevier",
+            url: elsevierUrl,
+            outcome: "no_location",
+            detail: "not open access, or no text returned",
+          });
+        else
+          return keep(
+            "elsevier",
+            elsevierUrl,
+            Buffer.from(original, "utf8"),
+            ASSET_MEDIA_TYPE.text,
+          );
+      }
+    }
+
+    const springerKey = input.credentials?.SPRINGER_OA_API_KEY;
+    const springerShown = `https://api.springernature.com/openaccess/json?q=doi:${encodeURIComponent(doi)}`;
+    if (springerKey === undefined) {
+      attempts.push({
+        source: "springernature",
+        url: "https://api.springernature.com/",
+        outcome: "skipped",
+        detail: "no SpringerNature open-access key (SPRINGER_OA_API_KEY)",
+      });
+    } else {
+      const { response, stop } = await lookup(
+        "springernature",
+        `${springerShown}&api_key=${encodeURIComponent(springerKey)}`,
+        { shown: springerShown },
+      );
+      if (stop) return stop;
+      if (response) {
+        const records = parseJson(response.body).records;
+        const html = Array.isArray(records)
+          ? (records[0] as Record<string, unknown> | undefined)?.fullTextHtml
+          : undefined;
+        if (typeof html !== "string" || html.trim() === "")
+          attempts.push({
+            source: "springernature",
+            url: springerShown,
+            outcome: "no_location",
+            detail: "no open-access full text",
+          });
+        else
+          return keep(
+            "springernature",
+            springerShown,
+            Buffer.from(html, "utf8"),
+            ASSET_MEDIA_TYPE.html,
+          );
       }
     }
 

@@ -209,4 +209,100 @@ describe("acquireFullText", () => {
       ["skipped", "skipped"],
     );
   });
+
+  describe("publisher open-access APIs (keyed)", () => {
+    const elsevier = (openaccess: string, originalText: string | undefined) =>
+      json({
+        "full-text-retrieval-response": {
+          coredata: { openaccess, "dc:title": "T" },
+          ...(originalText === undefined ? {} : { originalText }),
+        },
+      });
+    const springer = (html: string | undefined) =>
+      json({
+        records: html === undefined ? [] : [{ doi: "10.1007/x", title: "T", fullTextHtml: html }],
+      });
+
+    it("takes Elsevier's open-access full text with the key in a header, stored as text", async () => {
+      const seen: (Record<string, string> | undefined)[] = [];
+      const base = recordedHttp({
+        "api.elsevier.com/content/article/doi": elsevier(
+          "1",
+          "Full text of an open-access article. ".repeat(10),
+        ),
+      });
+      const http = {
+        ...base,
+        get: async (u: string, init?: { headers?: Record<string, string> }) => {
+          seen.push(init?.headers);
+          return (base.get as (u: string) => Promise<HttpResponse>)(u);
+        },
+      };
+      const result = await acquireFullText({
+        candidate: { doi: "10.1016/x" },
+        libraryRoot: root,
+        http,
+        now: NOW,
+        credentials: { SCOPUS_API_KEY: "key-0123456789" },
+      });
+      assert.equal(result.status, "stored");
+      assert.equal(result.asset?.mediaType, ASSET_MEDIA_TYPE.text);
+      assert.equal(result.attempts.find((a) => a.outcome === "stored")?.source, "elsevier");
+      assert.equal(seen.find((h) => h?.["X-ELS-APIKey"])?.["X-ELS-APIKey"], "key-0123456789");
+      assert.match(
+        readAsset(root, result.asset?.byteHash as string).toString("utf8"),
+        /open-access article/,
+      );
+    });
+
+    it("does not store Elsevier text for an article that is not open access, or when the key is absent", async () => {
+      const rec = {
+        "api.elsevier.com/content/article/doi": elsevier(
+          "0",
+          "Paywalled text that must not be stored. ".repeat(10),
+        ),
+      };
+      const closed = await run({ doi: "10.1016/x" }, rec, {
+        credentials: { SCOPUS_API_KEY: "key-0123456789" },
+      });
+      assert.equal(closed.status, "not_found");
+      assert.equal(closed.attempts.find((a) => a.source === "elsevier")?.outcome, "no_location");
+      const keyless = await run({ doi: "10.1016/x" }, rec);
+      assert.equal(keyless.attempts.find((a) => a.source === "elsevier")?.outcome, "skipped");
+    });
+
+    it("takes SpringerNature's open-access HTML with its key as a parameter that is not recorded in the attempt", async () => {
+      const result = await run(
+        { doi: "10.1007/x" },
+        {
+          "api.springernature.com/openaccess": springer(
+            "<html><body><p>Open access body.</p></body></html>",
+          ),
+        },
+        { credentials: { SPRINGER_OA_API_KEY: "key-0123456789" } },
+      );
+      assert.equal(result.status, "stored");
+      assert.equal(result.asset?.mediaType, ASSET_MEDIA_TYPE.html);
+      const attempt = result.attempts.find((a) => a.source === "springernature");
+      assert.equal(JSON.stringify(result).includes("key-0123456789"), false);
+      assert.equal(attempt?.outcome, "stored");
+    });
+
+    it("reports an API that returns no open-access record, and skips without a key", async () => {
+      const none = await run(
+        { doi: "10.1007/x" },
+        { "api.springernature.com/openaccess": springer(undefined) },
+        { credentials: { SPRINGER_OA_API_KEY: "key-0123456789" } },
+      );
+      assert.equal(
+        none.attempts.find((a) => a.source === "springernature")?.outcome,
+        "no_location",
+      );
+      assert.equal(
+        (await run({ doi: "10.1007/x" }, {})).attempts.find((a) => a.source === "springernature")
+          ?.outcome,
+        "skipped",
+      );
+    });
+  });
 });

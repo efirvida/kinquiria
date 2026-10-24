@@ -12,9 +12,13 @@ import { join } from "node:path";
 import {
   acquireFullText,
   budgeted,
+  CREDENTIAL_NAMES,
+  envCredentials,
   type FullTextAttempt,
   fetchHttp,
+  fileCredentials,
   type HttpClient,
+  resolveCredentials,
 } from "@gentle-science/discovery";
 import {
   attachFullText,
@@ -74,6 +78,8 @@ export interface AcquireRequest {
 
 export interface AcquireContext {
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** Where stored provider keys live; the environment takes precedence. */
+  readonly credentialsPath?: string;
   readonly http?: HttpClient;
   readonly now?: () => Date;
 }
@@ -131,6 +137,15 @@ export async function acquireForSource(
         request.requestBudget,
       ),
       ...(mailto ? { contactEmail: mailto } : {}),
+      credentials: resolveCredentials(
+        [
+          { label: "environment", store: envCredentials(context.env) },
+          ...(context.credentialsPath === undefined
+            ? []
+            : [{ label: "file", store: fileCredentials(context.credentialsPath) }]),
+        ],
+        CREDENTIAL_NAMES,
+      ).values,
       now,
     });
     if (found.asset === undefined) {
