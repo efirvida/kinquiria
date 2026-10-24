@@ -7,6 +7,7 @@
  * (ARCHITECTURE.md §23.3, rule R2).
  */
 
+export * from "./capabilities.js";
 export * from "./checks.js";
 export * from "./entities.js";
 export * from "./events.js";
