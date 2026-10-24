@@ -24,6 +24,8 @@ export interface Connector {
   /** Credential names used when present (a higher rate limit) and not required. */
   readonly optionalAuth?: readonly string[];
   readonly version: string;
+  /** Least time between two of this provider's requests, from its published rate limit. */
+  readonly minIntervalMs?: number;
   translate(query: QueryNode, options: SearchOptions): Translation;
   /** Records in a returned page, for the coverage record. */
   count(body: string): number | undefined;
