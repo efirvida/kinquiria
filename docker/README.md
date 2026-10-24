@@ -24,3 +24,67 @@ docker/devcontainer.sh reset   # delete the volume and the network
   - **Base changed.** The dev image is now Ubuntu 24.04 (GROBID's base) instead of Debian bookworm, so pandoc is 3.1.3 instead of 2.17.1 (closer to the host's 3.7).
 - **Not included.** No Pi credentials exist inside, so Pi can load the package but cannot call a model.
 - **Docker group.** If your shell predates `usermod -aG docker`, the script re-runs itself under `sg docker`.
+
+## Smoke test with a real model
+
+Optional, owner-run checks, **never part of CI**. Each subcommand costs a few thousand
+model tokens and needs network access to the model provider. Prepare the image,
+`gs-net` bridge and `gs-work` volume with `docker/devcontainer.sh build` and `init`
+above. The smoke script does not build, install or pull anything. It runs against
+`/work` in that volume, not the host checkout: ensure that clone contains the desired
+branch and built packages (use the shell workflow above). Docker must be accessible
+to your current user; unlike `devcontainer.sh`, this script does not retry under `sg`.
+
+Set `GS_AUTH_JSON` explicitly to your own credential file; the script never searches
+for one. Do not paste its contents into a command, issue or log.
+
+```bash
+export GS_AUTH_JSON=/absolute/path/to/your/pi-credential-file
+# Default model: openai/gpt-6-luna; override with GS_MODEL.
+docker/model-smoke.sh lazy
+docker/model-smoke.sh scout
+docker/model-smoke.sh verifier
+docker/model-smoke.sh refusal
+docker/model-smoke.sh skill
+```
+
+**Token-rotation warning:** an OAuth token near expiry could be refreshed, and a
+provider could rotate it even though the original file is mounted read-only at
+`/auth/auth.json`. OAuth `expires` values are checked before Docker starts; fewer
+than ten minutes remaining is refused unless you explicitly set
+`GS_ALLOW_SHORT_TOKEN=1`. API-key entries have no expiry check. The script copies
+the credential into a private temporary `PI_CODING_AGENT_DIR` (file mode 600), never
+writes back, and discards that copy on exit. Container `/tmp` is ephemeral. Raw
+provider diagnostics are suppressed; output shows tool names, tool-error markers,
+the final answer and PASS/FAIL, with credential strings redacted. Do not use shell
+tracing (`bash -x`) or externally capture Docker diagnostics containing mount paths.
+
+| Subcommand | Checks | Does not prove |
+| --- | --- | --- |
+| `lazy` | Search → describe → successful, clean `ledger_drift` on a seeded ledger; fixture unchanged | Every capability or real-world ledger works |
+| `scout` | Finds `REVIEW_EXPOSURE` in `packages/core/src`, validates the scout JSON and calls `checkScoutFindings` | General repository understanding or completeness |
+| `verifier` | Validates two revision-bound semantic-support judgements against one line: adult claim passes, children-only claim fails | Claim truth, independent review or other check dimensions |
+| `refusal` | Actually attempts retraction, observes the needs-a-person tool error, and compares all fixture files before/after | Interactive confirmation or successful writes |
+| `skill` | Sends `/lit-review "<question>" <dir>` and sees no `discovery_search` call before approval | Search quality, provider access or a completed literature review |
+
+Each run creates a small ledger and bibliographic library under `/tmp/ws` using
+the package APIs. Scout and verifier receive their agent bodies without frontmatter
+via `--append-system-prompt`. Pi uses offline package loading, no session, no context
+files, no MCP and only explicitly loaded harness extensions. `--offline` does **not**
+prevent model requests. No shell or file-writing tool is initially exposed.
+
+**Current limitation:** this branch's harness does not export `checkScoutFindings`.
+The scout subcommand therefore fails explicitly before calling the model rather
+than claiming a checked report. Its future checker integration needs confirmation
+of that API's signature/result contract when the export becomes available.
+
+Run the credential-free checks separately (they are not wired into package scripts):
+
+```bash
+node --test docker/model-smoke.test.mjs
+```
+
+These tests check executable permissions, missing explicit credentials, rejection
+of an expired synthetic credential without printing/changing it, and `bash -n`.
+They do not execute any model subcommand. No model subcommand was executed while
+implementing this script; no credential was supplied.
