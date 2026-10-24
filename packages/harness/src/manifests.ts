@@ -169,6 +169,20 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
         "Proposals only; nothing is merged. The same name alone proposes nothing and conflicting ORCIDs rule a merge out. Name keys suit Western naming and can be wrong elsewhere.",
     },
   },
+  {
+    tool: "library_retrieve",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.corpus_search",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Find passages in the full texts stored in a library; each hit has its source, the stored text asset and a character range.",
+      consumes: ["source", "asset"],
+      limitations:
+        "Lexical matching only: it misses paraphrase and other languages. A hit shows where text exists, not that it supports a claim. Sources with no stored text are degraded and listed. Abstract-only text is shallow.",
+    },
+  },
 ];
 
 /** Manifests of the tools registered by `extensions/discovery.js`. */
