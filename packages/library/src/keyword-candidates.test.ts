@@ -86,6 +86,70 @@ describe("extractKeywordCandidates", () => {
     assert.ok(!find(result, ""));
   });
 
+  it("never joins a title or abstract to a declared keyword", () => {
+    for (const field of ["title", "abstract"] as const) {
+      const result = extractKeywordCandidates([
+        { id: "a", [field]: "elliptic problems", keywords: ["mesh"] },
+      ]);
+      assert.ok(!result.some((candidate) => /\bproblem mesh\b/.test(candidate.phrase)));
+      assert.ok(find(result, "elliptic problem"));
+      assert.equal(find(result, "mesh")?.declared, true);
+    }
+  });
+
+  it("keeps declared keywords separate unless a text field supplies the phrase", () => {
+    const keywords = ["finite element", "method"];
+    assert.ok(!find(extractKeywordCandidates([{ id: "a", keywords }]), "finite element method"));
+    for (const field of ["title", "abstract"] as const) {
+      assert.deepEqual(
+        find(
+          extractKeywordCandidates([{ id: "a", keywords, [field]: "finite element method" }]),
+          "finite element method",
+        ),
+        { phrase: "finite element method", score: 1.5, documents: ["a"], declared: false },
+      );
+    }
+  });
+
+  it("blocks sentence boundaries in titles and abstracts", () => {
+    for (const field of ["title", "abstract"] as const) {
+      for (const punctuation of [".", "!", "?", ";"]) {
+        assert.deepEqual(
+          extractKeywordCandidates([{ id: "a", [field]: `converges${punctuation} Mesh` }]),
+          [
+            { phrase: "converge", score: 1, documents: ["a"], declared: false },
+            { phrase: "mesh", score: 1, documents: ["a"], declared: false },
+          ],
+        );
+      }
+    }
+  });
+
+  it("keeps title and abstract separate", () => {
+    assert.deepEqual(extractKeywordCandidates([{ id: "a", title: "elliptic", abstract: "mesh" }]), [
+      { phrase: "elliptic", score: 1, documents: ["a"], declared: false },
+      { phrase: "mesh", score: 1, documents: ["a"], declared: false },
+    ]);
+  });
+
+  it("counts occurrences across segments but counts each document only once", () => {
+    const result = extractKeywordCandidates(
+      [
+        {
+          id: "b",
+          title: "finite element. finite element",
+          abstract: "finite element! finite element;",
+          keywords: ["finite element", "finite element"],
+        },
+        { id: "a", title: "finite element" },
+      ],
+      { minDocuments: 2 },
+    );
+    assert.deepEqual(result, [
+      { phrase: "finite element", score: 7 * 1.25, documents: ["a", "b"], declared: true },
+    ]);
+  });
+
   it("is pure and deterministic under shuffled input, with sorted unique document ids", () => {
     const documents = [
       { id: "z", title: "alpha beta alpha beta", keywords: ["Alpha Beta"] },
