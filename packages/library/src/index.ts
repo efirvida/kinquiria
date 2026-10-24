@@ -23,6 +23,7 @@ export * from "./ingest.js";
 export * from "./keywords.js";
 export * from "./normalize.js";
 export * from "./records.js";
+export * from "./reference-tree.js";
 export * from "./resolve.js";
 export * from "./retrieve.js";
 export * from "./text.js";
