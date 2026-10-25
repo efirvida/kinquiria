@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="theme.js"></script>
+<title>Mark options — Gentle Science</title>
+<!-- Mockup only: the app bundles IBM Plex (OFL). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  body { overflow: auto; height: auto; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: var(--s-6); }
+  h1 { font-size: var(--text-3xl); margin: 0 0 var(--s-1); }
+  .lead { color: var(--ink-muted); margin: 0 0 var(--s-6); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); }
+  .opt { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s-4); }
+  .opt h2 { font-size: var(--text-xl); margin: 0; display: flex; gap: var(--s-2); align-items: baseline; }
+  .opt h2 .k { color: var(--primary); }
+  .opt p { color: var(--ink-muted); font-size: var(--text-md); margin: var(--s-1) 0 var(--s-4); min-height: 3.2em; }
+  .row { display: flex; align-items: flex-end; gap: var(--s-4); }
+  .row svg { flex: none; }
+  .bar { margin-top: var(--s-4); display: flex; align-items: center; gap: var(--s-2); height: 38px; padding: 0 var(--s-3);
+         background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-control); }
+  .bar .a { font-weight: 400; } .bar .b { font-weight: 600; }
+  .dark-sample { margin-top: var(--s-2); display: flex; align-items: center; gap: var(--s-2); height: 38px; padding: 0 var(--s-3);
+         background: var(--ink); color: var(--paper); border-radius: var(--radius-control); }
+  .dark-sample .b { font-weight: 600; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 0. Current: two sources feeding one claim -->
+    <symbol id="m0" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <path d="M7 7C12.5 7 11.5 12 17 12M7 17C12.5 17 11.5 12 17 12" style="fill:none;stroke:var(--on-primary);stroke-width:1.7;stroke-linecap:round"/>
+      <circle cx="6.8" cy="7" r="2.3" style="fill:var(--on-primary)"/>
+      <circle cx="6.8" cy="17" r="2.3" style="fill:var(--on-primary)"/>
+      <circle cx="17.4" cy="12" r="3" style="fill:var(--on-primary)"/>
+    </symbol>
+    <!-- A. Leaf whose vein ends in a node: gentle + a traced line of evidence -->
+    <symbol id="mA" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <path d="M5.5 18.5C5.5 10.5 10.5 5.5 18.5 5.5C18.5 13.5 13.5 18.5 5.5 18.5Z" style="fill:var(--on-primary)"/>
+      <path d="M5.5 18.5L13.2 10.8" style="fill:none;stroke:var(--primary);stroke-width:1.6;stroke-linecap:round"/>
+      <circle cx="13.6" cy="10.4" r="1.6" style="fill:var(--primary)"/>
+    </symbol>
+    <!-- B. Erlenmeyer flask with a leaf growing from it -->
+    <symbol id="mB" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <path d="M10.2 9.5V12.2L6.6 17.6A1.3 1.3 0 0 0 7.7 19.6H16.3A1.3 1.3 0 0 0 17.4 17.6L13.8 12.2V9.5" style="fill:none;stroke:var(--on-primary);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"/>
+      <path d="M8.3 16.2H15.7L16.7 17.8A.9.9 0 0 1 15.9 19.1H8.1A.9.9 0 0 1 7.3 17.8Z" style="fill:var(--on-primary)"/>
+      <path d="M12 9.5C12 6.5 13.8 4.6 17 4.4C17 7.4 15.2 9.2 12 9.5Z" style="fill:var(--on-primary)"/>
+      <path d="M12 9.5C11.6 7.6 10.2 6.4 7.8 6.2" style="fill:none;stroke:var(--on-primary);stroke-width:1.5;stroke-linecap:round"/>
+    </symbol>
+    <!-- C. Geometric lowercase g whose ear is a node -->
+    <symbol id="mC" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
+      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
+      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    </symbol>
+    <!-- D. Spiral of growth: a gentle curve that keeps widening -->
+    <symbol id="mD" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <path d="M12.6 11.6A.9.9 0 0 1 11.7 12.5A1.6 1.6 0 0 1 10.1 10.9A2.6 2.6 0 0 1 12.7 8.3A4 4 0 0 1 16.7 12.3A5.8 5.8 0 0 1 10.9 18.1A7 7 0 0 1 4.6 12" style="fill:none;stroke:var(--on-primary);stroke-width:1.9;stroke-linecap:round"/>
+      <circle cx="12.6" cy="11.6" r="1.5" style="fill:var(--on-primary)"/>
+    </symbol>
+    <!-- E. Lens over a page: careful reading -->
+    <symbol id="mE" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <path d="M6 5.5H13.5L17 9V18.5H6Z" style="fill:none;stroke:var(--on-primary);stroke-width:1.6;stroke-linejoin:round"/>
+      <path d="M8.5 9.5H11.5M8.5 12H10.5" style="fill:none;stroke:var(--on-primary);stroke-width:1.5;stroke-linecap:round"/>
+      <circle cx="14" cy="14.5" r="3.4" style="fill:var(--primary);stroke:var(--on-primary);stroke-width:1.8"/>
+      <path d="M16.5 17L19 19.5" style="fill:none;stroke:var(--on-primary);stroke-width:2;stroke-linecap:round"/>
+    </symbol>
+    <!-- F. Orbit: one steady arc around a point, careful exploration -->
+    <symbol id="mF" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <ellipse cx="12" cy="12" rx="7.5" ry="3.6" transform="rotate(-30 12 12)" style="fill:none;stroke:var(--on-primary);stroke-width:1.6"/>
+      <circle cx="12" cy="12" r="2.6" style="fill:var(--on-primary)"/>
+      <circle cx="18.2" cy="8.1" r="1.6" style="fill:var(--on-primary)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <h1>Mark options</h1>
+  <p class="lead">Each option at 16, 24, 32 and 64 px, in the title-bar lockup, and on a dark bar. Use the theme menu to check the dark theme.</p>
+  <div class="grid">
+    <!-- template repeated per option -->
+    <section class="opt"><h2><span class="k">0</span> Current: merge</h2><p>Two sources feeding one claim. Reads as a generic share or git-merge icon.</p>
+      <div class="row"><svg width="16" height="16"><use href="#m0"/></svg><svg width="24" height="24"><use href="#m0"/></svg><svg width="32" height="32"><use href="#m0"/></svg><svg width="64" height="64"><use href="#m0"/></svg></div>
+      <div class="bar"><svg width="20" height="20"><use href="#m0"/></svg><span class="a">gentle</span><span class="b">science</span></div>
+      <div class="dark-sample"><svg width="20" height="20"><use href="#m0"/></svg><span>gentle</span><span class="b">science</span></div></section>
+    <section class="opt"><h2><span class="k">A</span> Leaf</h2><p>A leaf for <em>gentle</em>; its vein is a traced line ending in a node, the evidence path.</p>
+      <div class="row"><svg width="16" height="16"><use href="#mA"/></svg><svg width="24" height="24"><use href="#mA"/></svg><svg width="32" height="32"><use href="#mA"/></svg><svg width="64" height="64"><use href="#mA"/></svg></div>
+      <div class="bar"><svg width="20" height="20"><use href="#mA"/></svg><span class="a">gentle</span><span class="b">science</span></div>
+      <div class="dark-sample"><svg width="20" height="20"><use href="#mA"/></svg><span>gentle</span><span class="b">science</span></div></section>
+    <section class="opt"><h2><span class="k">B</span> Flask and sprout</h2><p>The name, literally: a lab flask with a leaf growing out of it.</p>
+      <div class="row"><svg width="16" height="16"><use href="#mB"/></svg><svg width="24" height="24"><use href="#mB"/></svg><svg width="32" height="32"><use href="#mB"/></svg><svg width="64" height="64"><use href="#mB"/></svg></div>
+      <div class="bar"><svg width="20" height="20"><use href="#mB"/></svg><span class="a">gentle</span><span class="b">science</span></div>
+      <div class="dark-sample"><svg width="20" height="20"><use href="#mB"/></svg><span>gentle</span><span class="b">science</span></div></section>
+    <section class="opt"><h2><span class="k">C</span> Monogram g</h2><p>A geometric lowercase <em>g</em>; its ear is a node. Typographic and quiet.</p>
+      <div class="row"><svg width="16" height="16"><use href="#mC"/></svg><svg width="24" height="24"><use href="#mC"/></svg><svg width="32" height="32"><use href="#mC"/></svg><svg width="64" height="64"><use href="#mC"/></svg></div>
+      <div class="bar"><svg width="20" height="20"><use href="#mC"/></svg><span class="a">gentle</span><span class="b">science</span></div>
+      <div class="dark-sample"><svg width="20" height="20"><use href="#mC"/></svg><span>gentle</span><span class="b">science</span></div></section>
+    <section class="opt"><h2><span class="k">D</span> Spiral</h2><p>A curve that keeps widening from one point: inquiry that grows from a question.</p>
+      <div class="row"><svg width="16" height="16"><use href="#mD"/></svg><svg width="24" height="24"><use href="#mD"/></svg><svg width="32" height="32"><use href="#mD"/></svg><svg width="64" height="64"><use href="#mD"/></svg></div>
+      <div class="bar"><svg width="20" height="20"><use href="#mD"/></svg><span class="a">gentle</span><span class="b">science</span></div>
+      <div class="dark-sample"><svg width="20" height="20"><use href="#mD"/></svg><span>gentle</span><span class="b">science</span></div></section>
+    <section class="opt"><h2><span class="k">E</span> Lens on a page</h2><p>Close reading of a source, the core habit the ledger records.</p>
+      <div class="row"><svg width="16" height="16"><use href="#mE"/></svg><svg width="24" height="24"><use href="#mE"/></svg><svg width="32" height="32"><use href="#mE"/></svg><svg width="64" height="64"><use href="#mE"/></svg></div>
+      <div class="bar"><svg width="20" height="20"><use href="#mE"/></svg><span class="a">gentle</span><span class="b">science</span></div>
+      <div class="dark-sample"><svg width="20" height="20"><use href="#mE"/></svg><span>gentle</span><span class="b">science</span></div></section>
+    <section class="opt"><h2><span class="k">F</span> Orbit</h2><p>One steady orbit around a point: careful exploration, physical-science flavour.</p>
+      <div class="row"><svg width="16" height="16"><use href="#mF"/></svg><svg width="24" height="24"><use href="#mF"/></svg><svg width="32" height="32"><use href="#mF"/></svg><svg width="64" height="64"><use href="#mF"/></svg></div>
+      <div class="bar"><svg width="20" height="20"><use href="#mF"/></svg><span class="a">gentle</span><span class="b">science</span></div>
+      <div class="dark-sample"><svg width="20" height="20"><use href="#mF"/></svg><span>gentle</span><span class="b">science</span></div></section>
+  </div>
+</div>
+</body>
+</html>

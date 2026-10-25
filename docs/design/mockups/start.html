@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Untitled study — Gentle Science</title>
+<script src="theme.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  /* Start screen only */
+  .start { flex: 1; min-height: 0; overflow: auto; display: flex; }
+  .start-col { width: 100%; max-width: 760px; margin: auto; padding: var(--s-8) var(--s-4) var(--s-8); display: flex; flex-direction: column; gap: var(--s-6); }
+  .start-head h1 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-3xl); font-weight: 600; line-height: 1.25; }
+  .start-head .meta { margin-top: 2px; display: flex; align-items: center; gap: var(--s-2); }
+  .start-head code { font-size: var(--text-sm); }
+
+  /* The agent composer is the primary element */
+  .ask { border: 1.5px solid var(--agent); border-radius: var(--radius-card); background: var(--surface); }
+  .ask:focus-within { box-shadow: var(--focus-ring); }
+  .ask-label { display: flex; align-items: center; gap: 6px; padding: var(--s-3) var(--s-4) 0; font-size: var(--text-sm); font-weight: 600; color: var(--agent); }
+  .ask .textarea { display: block; width: 100%; min-height: 96px; padding: var(--s-2) var(--s-4) var(--s-2); border: 0; background: transparent; box-shadow: none; font-size: var(--text-xl); line-height: 1.5; }
+  .ask .textarea:focus-visible { box-shadow: none; }
+  .ask .textarea::placeholder { color: var(--ink-muted); }
+  .ask-bar { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-3); }
+  .ask-bar .select { height: 28px; font-size: var(--text-sm); background: var(--sunken); }
+  .ask-bar .send { margin-left: auto; }
+  .promise { margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+
+  .block-sub { font-size: var(--text-sm); color: var(--ink-muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+  .filters .chip { height: 24px; padding: 0 var(--s-3); font-size: var(--text-sm); }
+  .suggest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-top: var(--s-3); }
+  .suggest {
+    display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-2);
+    padding: var(--s-3); text-align: left; min-height: 96px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--ink);
+    font-size: var(--text-md); line-height: 1.45;
+    transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  }
+  .suggest:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .suggest[hidden] { display: none; }
+  .suggest .foot { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-xs); color: var(--ink-muted); }
+  .suggest .foot .chip { height: 18px; font-size: var(--text-xs); padding: 0 6px; }
+  .suggest .foot .disc { margin-left: auto; }
+
+  .wf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); margin-top: var(--s-3); }
+  .wf { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+  .wf-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary); margin-bottom: var(--s-1); }
+  .wf h3 { font-size: var(--text-md); font-weight: 600; }
+  .wf p { flex: 1; font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.4; }
+  .wf .btn { align-self: flex-start; margin: var(--s-1) 0 0 calc(var(--s-2) * -1); color: var(--primary); }
+  .wf .btn:hover { color: var(--primary-hover); }
+
+  /* Side panel empty state */
+  .dropzone { margin: var(--s-3) var(--s-2) 0; padding: var(--s-4) var(--s-3); text-align: center; color: var(--ink-muted); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-card); background: var(--surface); }
+  .dropzone .i { width: 24px; height: 24px; color: var(--ink-muted); }
+  .dropzone p { margin-top: var(--s-2); font-size: var(--text-md); color: var(--ink); }
+  .dropzone .meta { margin-top: 2px; }
+  .links { display: flex; flex-direction: column; gap: 1px; margin: var(--s-3) var(--s-2) 0; }
+  .link-btn { display: flex; align-items: flex-start; gap: var(--s-2); min-height: 28px; padding: 5px var(--s-2); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--primary); font-size: var(--text-md); text-align: left; }
+  .link-btn:hover { background: var(--sunken); color: var(--primary-hover); }
+</style>
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
+    <symbol id="mark" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
+      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
+      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Untitled study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select">
+        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="workbench no-dock">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+    <aside class="sidepanel" aria-label="Files side panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Files</h2>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New file" title="New file"><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Refresh file tree" title="Refresh file tree"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="panel-body">
+        <ul class="tree" role="tree" aria-label="Project files">
+          <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">untitled-study</span><span class="trail"><span class="badge-count">empty</span></span></li>
+        </ul>
+        <div class="dropzone" role="group" aria-label="Drop zone">
+          <svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>
+          <p>Drop PDFs, data or a .bib file here</p>
+          <p class="meta">They are copied into the project folder.</p>
+        </div>
+        <div class="links">
+          <button class="link-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg>New file</button>
+          <button class="link-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg>Import references</button>
+          <button class="link-btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open folder in system file manager</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" aria-label="Start">
+      <div class="tabbar" role="tablist" aria-label="Open views">
+        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Start</button>
+      </div>
+
+      <div class="start">
+        <div class="start-col">
+
+          <header class="start-head">
+            <h1><span id="project-name">Untitled study</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename project" title="Rename project"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button></h1>
+            <p class="meta">Empty project · <code>~/research/untitled-study</code></p>
+          </header>
+
+          <section aria-label="Ask the agent">
+            <div class="ask">
+              <div class="ask-label"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</div>
+              <label class="sr-only" for="prompt">What do you want to find out?</label>
+              <textarea class="textarea" id="prompt" rows="3" placeholder="What do you want to find out?"></textarea>
+              <div class="ask-bar">
+                <button class="btn btn-ghost btn-icon" type="button" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></button>
+                <label class="sr-only" for="model">Model</label>
+                <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
+                <label class="sr-only" for="thinking">Thinking level</label>
+                <select class="select" id="thinking"><option>Thinking: off</option><option>Thinking: low</option><option selected>Thinking: medium</option><option>Thinking: high</option></select>
+                <button class="btn btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div>
+            <p class="promise">The agent plans first and asks before it imports, edits or runs anything.</p>
+          </section>
+
+          <section aria-labelledby="examples-title">
+            <h2 class="block-title" id="examples-title">Try a question</h2>
+            <p class="block-sub">Pick one to fill the box, then change it to fit your work.</p>
+            <div class="filters" role="group" aria-label="Discipline">
+              <button class="chip chip-selected" type="button" aria-pressed="true" data-filter="all">All</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="Engineering">Engineering</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="Life sciences">Life sciences</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="Chemistry &amp; materials">Chemistry &amp; materials</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="Physical &amp; earth sciences">Physical &amp; earth sciences</button>
+              <button class="chip" type="button" aria-pressed="false" data-filter="Social sciences">Social sciences</button>
+            </div>
+            <div class="suggest-grid">
+              <button class="suggest" type="button" data-discipline="Engineering">
+                <span class="q">What fatigue models are used for bonded composite joints under variable-amplitude loading, and how were they validated?</span>
+                <span class="foot"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Literature review</span><span class="disc">Engineering</span></span>
+              </button>
+              <button class="suggest" type="button" data-discipline="Life sciences">
+                <span class="q">Which biomarkers have been proposed for early detection of sepsis, and how strong is the evidence for each?</span>
+                <span class="foot"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Literature review</span><span class="disc">Life sciences</span></span>
+              </button>
+              <button class="suggest" type="button" data-discipline="Chemistry &amp; materials">
+                <span class="q">Collect the reported ionic conductivities of sulfide solid electrolytes, with the temperature and method of each measurement.</span>
+                <span class="foot"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Read papers</span><span class="disc">Chemistry &amp; materials</span></span>
+              </button>
+              <button class="suggest" type="button" data-discipline="Physical &amp; earth sciences">
+                <span class="q">Fit a trend to data/sst_monthly.csv and report it with an uncertainty, accounting for seasonality.</span>
+                <span class="foot"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg>Analyze data</span><span class="disc">Physical &amp; earth sciences</span></span>
+              </button>
+              <button class="suggest" type="button" data-discipline="Social sciences">
+                <span class="q">Find randomized trials on cash transfers and school attendance and extract their effect sizes into a table.</span>
+                <span class="foot"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Literature review</span><span class="disc">Social sciences</span></span>
+              </button>
+              <button class="suggest" type="button" data-discipline="Engineering">
+                <span class="q">Re-run the mesh convergence study in the attached paper and compare my numbers with Table 3.</span>
+                <span class="foot"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Reproduce</span><span class="disc">Engineering</span></span>
+              </button>
+            </div>
+          </section>
+
+          <section aria-labelledby="wf-title">
+            <h2 class="block-title" id="wf-title">Or start from a workflow</h2>
+            <div class="wf-grid">
+              <article class="wf">
+                <span class="wf-ico"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></span>
+                <h3>Review the literature</h3>
+                <p>Search, screen and import sources, with the reasons for each decision.</p>
+                <button class="btn btn-ghost btn-sm" type="button">Start a review<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+              </article>
+              <article class="wf">
+                <span class="wf-ico"><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg></span>
+                <h3>Import references</h3>
+                <p>Bring in a .bib file, a Zotero export or a folder of PDFs.</p>
+                <button class="btn btn-ghost btn-sm" type="button">Import…<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+              </article>
+              <article class="wf">
+                <span class="wf-ico"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span>
+                <h3>Read a paper closely</h3>
+                <p>Extract claims, tables and equations with their exact location.</p>
+                <button class="btn btn-ghost btn-sm" type="button">Open a PDF…<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+              </article>
+              <article class="wf">
+                <span class="wf-ico"><svg class="i" aria-hidden="true"><use href="#i-notebook"/></svg></span>
+                <h3>Analyze data</h3>
+                <p>A Python, R or Julia notebook whose results become tracked runs.</p>
+                <button class="btn btn-ghost btn-sm" type="button">New notebook<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+              </article>
+              <article class="wf">
+                <span class="wf-ico"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg></span>
+                <h3>Write a manuscript</h3>
+                <p>Start from a journal template; citations and values stay linked.</p>
+                <button class="btn btn-ghost btn-sm" type="button">Choose a template…<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+              </article>
+              <article class="wf">
+                <span class="wf-ico"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></span>
+                <h3>Reproduce a result</h3>
+                <p>Re-run a published analysis and compare it with the reported numbers.</p>
+                <button class="btn btn-ghost btn-sm" type="button">Start<svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+              </article>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" title="First run: preparing the base environment (Python 3.12, R 4.4)"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Setting up base environment · Python 3.12, R 4.4 · <span class="tnum">62%</span></button>
+      <span class="progress" role="progressbar" aria-label="Base environment setup" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><span style="width:62%"></span></span>
+      <span class="sb-sep" aria-hidden="true" style="margin-left:var(--s-2)"></span>
+      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>no kernel yet</button>
+    </div>
+    <div>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var prompt = document.getElementById('prompt');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.suggest'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('[data-filter]'));
+
+  cards.forEach(function (card) {
+    card.addEventListener('click', function () {
+      prompt.value = card.querySelector('.q').textContent;
+      prompt.focus();
+      prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+    });
+  });
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var filter = chip.getAttribute('data-filter');
+      chips.forEach(function (c) {
+        var on = c === chip;
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        c.classList.toggle('chip-selected', on);
+      });
+      cards.forEach(function (card) {
+        card.hidden = filter !== 'all' && card.getAttribute('data-discipline') !== filter;
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

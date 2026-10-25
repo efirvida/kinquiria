@@ -1,0 +1,132 @@
+/*
+ * Library page styles (library.html, library-chart.html). Loaded after mockup.css.
+ * Uses tokens only: no colours of its own.
+ */
+
+/* ---------- Library layout ---------- */
+.strip { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); padding: var(--s-3); border-top: 1px solid var(--border); background: var(--paper); }
+.strip .card { display: flex; flex-direction: column; min-width: 0; }
+.card-head { display: flex; align-items: flex-start; gap: var(--s-2); }
+.card-head .grow { min-width: 0; }
+.card-tools { display: flex; align-items: center; gap: 2px; flex: none; margin: -2px -4px 0 0; }
+.denominator { margin-top: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+/* The toolbar carries five filters, so its search field is narrower than elsewhere */
+.toolbar .field { width: 128px; flex: none; }
+.chip-icon { padding: 0 5px; }
+
+/* ---------- Charts ---------- */
+.chart { display: block; width: 100%; height: auto; margin-top: var(--s-2); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--border); stroke-width: 1; }
+.chart .axis { fill: var(--ink-muted); font: 400 10px var(--font-sans); }
+.chart .axis.is-selected, .chart .val.is-selected { fill: var(--primary); font-weight: 600; }
+.chart .val { fill: var(--ink-muted); font: 400 10px var(--font-sans); }
+.chart .bar { fill: color-mix(in srgb, var(--ink-muted) 55%, var(--surface)); }
+.chart .bar.is-selected { fill: var(--primary); }
+.net { display: block; width: 100%; height: auto; margin-top: var(--s-2); }
+.net .edge { stroke: var(--border-strong); fill: none; stroke-linecap: round; }
+.net .node { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 1.5; }
+.net .node.is-selected { fill: var(--primary); }
+.net .label { fill: var(--ink); font: 400 10px var(--font-sans); text-anchor: middle; }
+.net .label.is-selected { font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { width: 28px; height: 14px; flex: none; }
+.legend .node { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 1.5; }
+.legend .node.is-selected { fill: var(--primary); }
+.legend .edge { stroke: var(--border-strong); stroke-linecap: round; }
+
+/* ---------- Reference details (dock tab) ---------- */
+.ref-scroll { gap: 0; padding: var(--s-3); }
+.ref-sec { padding-bottom: var(--s-3); }
+.ref-sec + .ref-sec { padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.ref-sec:last-child { padding-bottom: 0; }
+.ref-label {
+  display: flex; align-items: center; gap: var(--s-2); min-height: 24px; margin-bottom: 2px;
+  font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted);
+}
+.ref-label .count { font-weight: 400; font-variant-numeric: tabular-nums; }
+.ref-label .btn { margin-left: auto; }
+
+.ref-kind { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
+.ref-kind .btn { margin-left: auto; }
+.ref-title { font-size: var(--text-xl); line-height: 1.3; font-weight: 600; }
+
+/* Authors; the affiliation tooltip (.tip) opens under the whole list */
+.authors { position: relative; display: flex; flex-wrap: wrap; gap: 2px var(--s-3); margin-top: var(--s-2); font-size: var(--text-md); }
+.author { display: inline-flex; align-items: center; gap: 3px; border-radius: 3px; cursor: default; }
+.author:hover, .author:focus-visible { text-decoration: underline dotted var(--ink-faint); text-underline-offset: 3px; }
+.author .orcid { width: 14px; height: 14px; color: var(--ink-muted); }
+.author .tip .orcid-id { display: block; margin-top: 2px; font: 400 11.5px / 1.4 var(--font-mono); color: var(--ink-muted); }
+
+/* Identifier list */
+.ref-dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 3px var(--s-2); align-items: center; margin: var(--s-3) 0 0; font-size: var(--text-md); }
+.ref-dl dt { font-size: var(--text-sm); color: var(--ink-muted); }
+.ref-dl dd { display: flex; align-items: center; gap: 4px; min-width: 0; margin: 0; min-height: 24px; }
+.ref-dl .id { font: 400 12px / 1.4 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-dl .btn-icon { margin: -2px 0; }
+.ref-dl.is-wide { grid-template-columns: 96px minmax(0, 1fr); }
+.ref-dl .id + .btn { margin-left: -2px; }
+
+/* Abstract */
+.abstract { font-family: var(--font-serif); font-size: var(--text-lg); line-height: 21px; max-width: var(--read-measure); }
+.abstract.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; line-clamp: 6; overflow: hidden; }
+.abstract-more { margin: 2px 0 0 -8px; color: var(--primary); }
+.abstract-more:hover { color: var(--primary-hover); }
+.keywords { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s-2); }
+
+/* Full text block */
+.ref-block { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--paper); padding: var(--s-3); }
+.ref-block-head { display: flex; align-items: center; gap: var(--s-2); }
+.ref-block-head .name { font-weight: 600; }
+.ref-block-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-3); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.ref-block-meta .hash { font: 400 11.5px / 1.4 var(--font-mono); color: var(--ink); }
+.ref-block-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); margin-top: var(--s-3); }
+.ref-block-actions .row-break { flex-basis: 100%; height: 0; }
+.ref-block-actions .btn-ghost { margin-left: -8px; }
+.ref-block-actions .btn-ghost + .btn-ghost { margin-left: 0; }
+.ref-block-actions .meta { font-size: var(--text-sm); }
+
+/* Notes on this reference */
+.note-list { display: flex; flex-direction: column; }
+.note-row { display: grid; grid-template-columns: 14px 96px minmax(0, 1fr); align-items: center; gap: var(--s-2); height: 26px; padding: 0 var(--s-1); border-radius: var(--radius-control); }
+.note-row:hover { background: var(--sunken); }
+.note-row .i { width: 14px; height: 14px; color: var(--ink-muted); }
+.note-row .loc { font: 400 11.5px / 1 var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
+.note-row .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-caption { margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+
+/* ---------- Expanded chart view (library-chart.html) ---------- */
+.chart-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chart-head { display: flex; align-items: flex-start; gap: var(--s-2); flex: none; padding: var(--s-3) var(--s-4) var(--s-2); }
+.chart-head h1 { font-size: var(--text-2xl); line-height: 1.25; font-weight: 600; }
+.chart-head .sub { margin-top: 2px; font-size: var(--text-md); color: var(--ink-muted); }
+.chart-head .tools { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); }
+.export { position: relative; }
+.export .menu { right: 0; width: 280px; }
+
+.chart-filters { display: flex; align-items: flex-end; gap: var(--s-3); flex: none; padding: var(--s-2) var(--s-4) var(--s-3); border-bottom: 1px solid var(--border); }
+.chart-filters .f { min-width: 0; }
+.chart-filters .range { display: flex; align-items: center; gap: var(--s-1); color: var(--ink-muted); }
+.chart-filters .select { min-width: 64px; }
+.chart-filters #f-collection { width: 140px; }
+.chart-filters #f-type { width: 116px; }
+.chart-filters .grow { flex: 1; }
+
+.chart-figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: var(--s-3) var(--s-4) var(--s-3); }
+.chart-xl { flex: 1; min-height: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.chart-xl .grid { stroke: var(--border); stroke-width: 1; }
+.chart-xl .baseline { stroke: var(--border-strong); stroke-width: 1; }
+.chart-xl .axis { fill: var(--ink-muted); font: 400 12px var(--font-sans); }
+.chart-xl .axis.is-selected, .chart-xl .val.is-selected { fill: var(--primary); font-weight: 600; }
+.chart-xl .axis-title { fill: var(--ink); font: 500 12px var(--font-sans); }
+.chart-xl .val { fill: var(--ink-muted); font: 400 12px var(--font-sans); }
+.chart-xl .bar { fill: color-mix(in srgb, var(--ink-muted) 55%, var(--surface)); }
+.chart-xl .bar.is-selected { fill: var(--primary); }
+.chart-xl .bar.is-partial { fill: var(--surface); stroke: var(--ink-muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.chart-caption { flex: none; margin-top: var(--s-2); font-size: var(--text-sm); line-height: 1.5; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.chart-caption .denominator-line { color: var(--ink); font-weight: 500; }
+.chart-caption .swatch { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 0; vertical-align: -1px; border-radius: 2px; }
+.chart-caption .swatch.is-selected { background: var(--primary); }
+.chart-caption .swatch.is-partial { border: 1.5px dashed var(--ink-muted); }
+.chart-caption .legend-row { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); margin-top: 2px; }

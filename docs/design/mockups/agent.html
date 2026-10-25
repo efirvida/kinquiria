@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Agent — Gentle Science</title>
+<script src="theme.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="agent.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
+    <symbol id="mark" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
+      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
+      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-file-check" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14.5l2 2 4-4"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 8l-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5l-3 14"/></symbol>
+    <symbol id="i-git-branch" viewBox="0 0 24 24"><path d="M6 3.5v12"/><circle cx="18" cy="6.5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M18 9a8.5 8.5 0 0 1-8.5 8.5"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6M8 15h8"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select">
+        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- No dock: the conversation is the main area -->
+  <div class="workbench no-dock">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+    <aside class="sidepanel" aria-label="Agent side panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Agent</h2>
+      </div>
+
+      <div class="newsess-wrap">
+        <div class="newsess">
+          <button class="btn btn-primary newsess-main" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New session</button>
+          <button class="btn btn-primary newsess-caret" id="newsess-caret" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="newsess-menu" aria-label="Choose the kind of session" title="Choose the kind of session"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+        </div>
+        <div class="menu" id="newsess-menu" role="menu" aria-label="New session" hidden>
+          <button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Research session</button>
+          <button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Code session…</button>
+          <hr class="menu-sep">
+          <p class="menu-note">A code session starts by choosing the code subject's repository.</p>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <div class="panel-section">
+          <div class="section-label"><svg class="i i-sm" aria-hidden="true"><use href="#i-flask"/></svg>Research<span class="count">3</span></div>
+          <div class="sess-list" role="listbox" aria-label="Research sessions">
+            <button class="sess" type="button" role="option" aria-selected="false" data-view="research">
+              <svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>
+              <span class="sess-title">Fatigue limit, GFRP laminate</span>
+              <span class="sess-when">now</span>
+              <span class="sess-sub"><span class="sess-run"><span class="adot" aria-hidden="true"></span>Running</span><span>1 confirmation waits</span></span>
+            </button>
+            <button class="sess" type="button" role="option" aria-selected="false">
+              <svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>
+              <span class="sess-title">Reproduce Fig. 5 of Okonkwo 2019</span>
+              <span class="sess-when">1 h</span>
+              <span class="sess-sub"><span>independent review · 2 of 3 checks run</span></span>
+            </button>
+            <button class="sess" type="button" role="option" aria-selected="false">
+              <svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>
+              <span class="sess-title">Method critique of C-011</span>
+              <span class="sess-when">Tue</span>
+              <span class="sess-sub"><span>method review ready</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-label"><svg class="i i-sm" aria-hidden="true"><use href="#i-code"/></svg>Code<span class="count">2</span></div>
+          <div class="sess-list" role="listbox" aria-label="Code sessions">
+            <button class="sess" type="button" role="option" aria-selected="true" data-view="code">
+              <svg class="i" aria-hidden="true"><use href="#i-code"/></svg>
+              <span class="sess-title">Basquin S–N fit</span>
+              <span class="sess-when">5 min</span>
+              <span class="sess-sub is-code"><span class="repo">code/sn-fit</span><span class="branch"><svg class="i" aria-hidden="true"><use href="#i-git-branch"/></svg>feat/basquin-fit</span></span>
+            </button>
+            <button class="sess" type="button" role="option" aria-selected="false">
+              <svg class="i" aria-hidden="true"><use href="#i-code"/></svg>
+              <span class="sess-title">Export units in post-processing</span>
+              <span class="sess-when">2 d</span>
+              <span class="sess-sub is-code"><span class="repo">code/fe-post</span><span class="branch"><svg class="i" aria-hidden="true"><use href="#i-git-branch"/></svg>fix/export-units</span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-foot"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>The dock's Agent tab follows the session you open here.</span></div>
+    </aside>
+
+    <main class="agent-main" aria-label="Agent session">
+
+      <!-- ================= Code session ================= -->
+      <section class="session" id="session-code" aria-label="Code session">
+        <header class="s-head">
+          <div class="col">
+            <div class="s-row">
+              <div class="s-title-wrap">
+                <h1 class="s-title">Basquin S–N fit</h1>
+                <span class="kind-badge"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Code session</span>
+              </div>
+              <div class="pop-anchor">
+                <button class="chip pop-chip" type="button" aria-expanded="false" aria-controls="pop-grounding" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Grounding · Project knowledge: <span class="on">on</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+                <div class="pop" id="pop-grounding" role="dialog" aria-label="Grounding tools" hidden>
+                  <h2>Project knowledge: on</h2>
+                  <p class="pop-sub">Six read-only tools, answered by the server and never by reading the research directory.</p>
+                  <ul class="pop-tools">
+                    <li><code>workspace_search</code><span>Notes, highlights, files</span></li>
+                    <li><code>workspace_read</code><span>One note or file, by id</span></li>
+                    <li><code>library_retrieve</code><span>Passages from the library</span></li>
+                    <li><code>ledger_lineage</code><span>Where a claim comes from</span></li>
+                    <li><code>ledger_findings</code><span>Check results and findings</span></li>
+                    <li><code>discovery search</code><span>OpenAlex, Crossref, arXiv</span></li>
+                  </ul>
+                  <div class="pop-note"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Read-only. A code session cannot change the ledger, library or notes; findings become proposals.</span></div>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+            </div>
+            <div class="s-row s-meta">
+              <span class="item" title="Code subject: the repository this session works in"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="repo">code/sn-fit</span></span>
+              <span class="item" title="Branch"><svg class="i" aria-hidden="true"><use href="#i-git-branch"/></svg><span class="branch">feat/basquin-fit</span></span>
+              <span class="dotsep" aria-hidden="true"></span>
+              <span class="run-badge" title="Environment of this session. Lockfile digest: first 8 characters of the sha256 of pixi.lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="env">fatigue-fe</span><span class="digest">3f9c1a7e</span><span class="state is-on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>locked</span></span>
+            </div>
+          </div>
+        </header>
+
+        <div class="s-mode">
+          <div class="col"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p>The agent writes and tests the code in <code>code/sn-fit</code>, grounded in the project's sources and notes.</p></div>
+        </div>
+
+        <div class="convo" id="convo-code" tabindex="0" aria-label="Conversation">
+          <div class="col">
+            <div class="msg msg-user">
+              <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">11:08</span></div>
+              <div class="msg-body"><p>Implement the Basquin S–N fit used in our fatigue analysis, with the parameters from the sources.</p></div>
+            </div>
+
+            <div class="msg msg-agent">
+              <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">11:08</span></div>
+
+              <div class="stack-6">
+                <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Grounding from the project<span class="rest"><svg class="i" style="vertical-align:-2px" aria-hidden="true"><use href="#i-lock"/></svg> read-only</span></div>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="trunc"><code>workspace_search</code> · “Basquin” · <span class="tnum">4 hits</span></span><span class="end tnum">0.1 s</span></summary>
+                  <div class="detail"><p>3 notes and 1 highlight mention the Basquin relation. Opened: the note <i>S–N fit, what we use</i> and the highlight on p. 7.</p></div>
+                </details>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · <span class="tnum">3 hits</span> · Okonkwo 2019 p. 7 §4.1</span><span class="end tnum">0.1 s</span></summary>
+                  <div class="detail"><p>Lexical search over the thesis library: <code>Basquin AND (S-N OR fatigue life)</code>. 3 passages from 2 sources; the best match is Okonkwo et al. 2019, p. 7, §4.1, with the parameters in Table 3.</p></div>
+                </details>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="trunc"><code>ledger_lineage</code> · C-004</span><span class="end tnum">0.0 s</span></summary>
+                  <div class="detail"><p>C-004 cites Okonkwo 2019, p. 7. Locator and semantic support are supported; execution and method have not been checked yet.</p></div>
+                </details>
+              </div>
+
+              <div class="msg-body">
+                <p>The fit follows Basquin's relation as given in <a class="cite" href="reader.html">Okonkwo et al. 2019, §4.1, eq. (7)</a>, the source behind <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · locator supported · semantic supported · execution inconclusive · method not run">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button>:</p>
+                <figure class="eqn" aria-label="σa equals σ′f times 2N f to the power b">
+                  <span class="eqn-body"><span class="up">σ</span><sub>a</sub> = <span class="up">σ′</span><sub>f</sub> (<span class="up">2</span><i>N</i><sub>f</sub>)<sup><i>b</i></sup></span>
+                  <span class="eqn-no">(7)</span>
+                </figure>
+                <p class="eqn-key">Parameters from Table 3, p. 7: <code>σ′f = 548 MPa</code> · <code>b = −0.092</code> · stress ratio <code>R = 0.1</code></p>
+              </div>
+
+              <p class="gap"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Not found in the project's sources:</b> fatigue limit for this laminate — I will not assume one; please add a source or a value.</span></p>
+
+              <div class="stack-6">
+                <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Writing and testing code<span class="rest">in <code>code/sn-fit</code></span></div>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span class="trunc"><code>write</code> <span class="path">src/sn_fit.py</span></span><span class="end tnum">new · 11 lines</span></summary>
+                  <div class="detail"><p>Created <span class="path">src/sn_fit.py</span>. Docstring cites the source and locator; no fatigue limit is assumed.</p></div>
+                </details>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span class="trunc"><code>write</code> <span class="path">tests/test_sn_fit.py</span></span><span class="end tnum">new · 34 lines</span></summary>
+                  <div class="detail"><p>Created <span class="path">tests/test_sn_fit.py</span>, written before the implementation: a round trip, monotonic life, the Table 3 point at 2<i>N</i><sub>f</sub> = 1, and input validation.</p></div>
+                </details>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-terminal"/></svg><span class="trunc"><code>run</code> pytest · <span class="tnum">6 passed</span></span><span class="end"><span class="run-badge" title="Run in the environment fatigue-fe, lockfile 3f9c1a7e"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="env">fatigue-fe</span><span class="digest">3f9c1a7e</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>passed</span></span></span></summary>
+                  <div class="detail"><p>6 passed in 0.4 s, in the sandbox. Recorded as a Run with its environment digest.</p></div>
+                </details>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-file-check"/></svg><span class="trunc">Review receipt · 2 files, no open findings</span><span class="end mono">9c2e41f0</span></summary>
+                  <div class="detail"><p>The review of this change before it was reported. The receipt stays with the Run.</p></div>
+                </details>
+              </div>
+
+              <figure class="codeblock" aria-label="src/sn_fit.py">
+                <div class="codeblock-head"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="path">src/sn_fit.py</span><span class="grow"></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy code" title="Copy code"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+                <div class="code" role="region" aria-label="Code excerpt">
+                  <div class="code-line"><span class="ln">1</span><span class="lc"><span class="tk-str">"""Basquin S–N fit for the GFRP laminate."""</span></span></div>
+                  <div class="code-line"><span class="ln">2</span><span class="lc"><span class="tk-kw">import</span> numpy <span class="tk-kw">as</span> np</span></div>
+                  <div class="code-line"><span class="ln">3</span><span class="lc"></span></div>
+                  <div class="code-line"><span class="ln">4</span><span class="lc"><span class="tk-kw">def</span> <b>basquin_life</b>(stress_amp, sigma_f=<span class="tk-math">548.0</span>, b=<span class="tk-math">-0.092</span>):</span></div>
+                  <div class="code-line"><span class="ln">5</span><span class="lc">    <span class="tk-str">"""Cycles to failure N_f for a stress amplitude in MPa.</span></span></div>
+                  <div class="code-line"><span class="ln">6</span><span class="lc"></span></div>
+                  <div class="code-line"><span class="ln">7</span><span class="lc"><span class="tk-str">    sigma_a = sigma_f' * (2 * N_f) ** b</span></span></div>
+                  <div class="code-line"><span class="ln">8</span><span class="lc"><span class="tk-str">    Source: <span class="tk-cite">Okonkwo et al. 2019, §4.1, eq. (7)</span>; Table 3, p. 7.</span></span></div>
+                  <div class="code-line"><span class="ln">9</span><span class="lc"><span class="tk-str">    No fatigue limit: not found in the project's sources.</span></span></div>
+                  <div class="code-line"><span class="ln">10</span><span class="lc"><span class="tk-str">    """</span></span></div>
+                  <div class="code-line"><span class="ln">11</span><span class="lc">    <span class="tk-kw">return</span> <span class="tk-math">0.5</span> * (np.asarray(stress_amp) / sigma_f) ** (<span class="tk-math">1.0</span> / b)</span></div>
+                </div>
+              </figure>
+            </div>
+
+            <!-- A code session reaches the research side only through a proposal -->
+            <section class="proposal" aria-labelledby="prop-title">
+              <div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">a note for the research side</span><span class="when">11:09</span></div>
+              <h3 class="note-title" id="prop-title">Fatigue limit for the GFRP laminate not reported in the library</h3>
+              <p class="note-body">Found while writing <code>src/sn_fit.py</code>: none of the library's sources reports it. Nothing is written until you accept.</p>
+              <p class="proposal-where"><svg class="i i-sm" aria-hidden="true"><use href="#i-pencil"/></svg>Accepting adds it to Notes · Blade fatigue study</p>
+              <div class="card-actions">
+                <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button>
+                <button class="btn" type="button">Reject</button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="s-composer">
+          <div class="col">
+            <div class="composer-box">
+              <label class="sr-only" for="prompt-code">Message the agent</label>
+              <textarea class="textarea" id="prompt-code" rows="2" placeholder="Message the agent about code/sn-fit"></textarea>
+              <div class="composer-bar">
+                <span class="composer-for"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Agent · Sonnet 5.5 · low</span>
+                <label class="sr-only" for="model-code">Model</label>
+                <select class="select" id="model-code"><option selected>Sonnet 5.5</option><option>Opus 5.5</option><option>Haiku 5.5</option></select>
+                <label class="sr-only" for="thinking-code">Thinking level</label>
+                <select class="select" id="thinking-code"><option>Thinking: off</option><option selected>Thinking: low</option><option>Thinking: medium</option><option>Thinking: high</option></select>
+                <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></button>
+                <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div>
+            <p class="composer-hint">Mention <code>@sources</code>, <code>@notes</code> or a claim to point it at project knowledge.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Research session ================= -->
+      <section class="session" id="session-research" aria-label="Research session" hidden>
+        <header class="s-head">
+          <div class="col">
+            <div class="s-row">
+              <div class="s-title-wrap">
+                <h1 class="s-title">Fatigue limit, GFRP laminate</h1>
+                <span class="kind-badge"><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Research session</span>
+              </div>
+              <div class="pop-anchor">
+                <button class="chip pop-chip" type="button" aria-expanded="false" aria-controls="pop-orch" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Writes need you<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+                <div class="pop" id="pop-orch" role="dialog" aria-label="What the agent can do" hidden>
+                  <h2>The agent plans, then hands off</h2>
+                  <p class="pop-sub">It plans the work and hands each kind of task off, in the background when it is long.</p>
+                  <ul class="pop-tools">
+                    <li><b>Literature search</b><span>Read-only exploration</span></li>
+                    <li><b>Extraction</b><span>Bounded extraction or computation</span></li>
+                    <li><b>Writing</b><span>Synthesis, no new claims</span></li>
+                    <li><b>Verification</b><span>Evidence checks</span></li>
+                    <li><b>Method review</b><span>Method review</span></li>
+                  </ul>
+                  <div class="pop-note"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Every change to a manuscript, map, note or the record is a proposal or a confirmation that only a person gives.</span></div>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+            </div>
+            <div class="s-meta s-row">
+              <span class="item"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Library ‘thesis’</span>
+              <span class="dotsep" aria-hidden="true"></span>
+              <span class="item"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Started 10:42</span>
+              <span class="dotsep" aria-hidden="true"></span>
+              <span class="run-badge" title="Environment of this session"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span class="env">base</span><span class="digest">a1b2c3d4</span><span class="state is-on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>locked</span></span>
+            </div>
+          </div>
+        </header>
+
+        <div class="s-mode">
+          <div class="col"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p>The agent plans first and asks before it imports, edits or runs anything.</p></div>
+        </div>
+
+        <div class="convo" id="convo-research" tabindex="0" aria-label="Conversation">
+          <div class="col">
+            <div class="msg msg-user">
+              <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+              <div class="msg-body"><p>The fatigue limit for our GFRP laminate is missing from the library. Find published values and add the strongest candidates.</p></div>
+            </div>
+
+            <div class="msg msg-agent">
+              <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
+              <div class="msg-body"><p>I will check the library first, then search OpenAlex in the background for glass/epoxy laminates at R = 0.1, so the values are comparable to Okonkwo 2019.</p></div>
+
+              <div class="stack-6">
+                <details class="trace is-empty">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · no evidence</span><span class="end tnum">0.1 s</span></summary>
+                  <div class="detail"><p>Lexical search over the thesis library and the ledger: <code>fatigue limit AND (GFRP OR glass)</code>. Nothing relevant.</p></div>
+                </details>
+                <details class="trace is-subagent">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-bot"/></svg><span class="trunc">Literature search · background · <span class="tnum">0:41</span></span><span class="end"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>running</span></summary>
+                  <div class="detail"><p>Searching OpenAlex from 2015, 48 results so far; screening abstracts for an endurance limit or a run-out at 10<sup>7</sup> cycles.</p></div>
+                </details>
+              </div>
+
+              <div class="msg-body"><p>Two candidates meet the criteria and neither is in the library. I have prepared the import below and will start the full-text check once you confirm<span class="caret" aria-hidden="true"></span></p></div>
+            </div>
+
+            <!-- Confirmation: a person's decision, teal -->
+            <section class="dialog is-inline" role="group" aria-labelledby="confirm-title">
+              <div class="dialog-head">
+                <svg class="i i-lg" aria-hidden="true"><use href="#i-check-circle"/></svg>
+                <div>
+                  <h3 class="dialog-title" id="confirm-title">Import 2 candidates into Library ‘thesis’?</h3>
+                  <p class="dialog-note">Needs your confirmation. Imported records start as unverified and nothing is cited yet.</p>
+                </div>
+              </div>
+              <ul class="dialog-list">
+                <li><span class="trunc">Endurance limit of glass/epoxy laminates under tension–tension fatigue</span><span class="year">2021</span></li>
+                <li><span class="trunc">Run-out criteria for GFRP coupons at 10⁷ cycles</span><span class="year">2018</span></li>
+              </ul>
+              <div class="dialog-actions">
+                <button class="btn" type="button">Cancel</button>
+                <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="s-composer">
+          <div class="col">
+            <div class="composer-box">
+              <label class="sr-only" for="prompt-research">Message the agent</label>
+              <textarea class="textarea" id="prompt-research" rows="2" placeholder="Message the agent"></textarea>
+              <div class="composer-bar">
+                <span class="composer-for"><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Agent · Sonnet 5.5 · medium</span>
+                <label class="sr-only" for="model-research">Model</label>
+                <select class="select" id="model-research"><option selected>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
+                <label class="sr-only" for="thinking-research">Thinking level</label>
+                <select class="select" id="thinking-research"><option>Thinking: off</option><option>Thinking: low</option><option selected>Thinking: medium</option><option>Thinking: high</option></select>
+                <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Attach a file" title="Attach a file"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg></button>
+                <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div>
+            <p class="composer-hint">Type <code>@</code> to mention a file, claim or reference.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" title="Agent sessions"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>5 sessions · 1 running</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
+    </div>
+    <div>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* Mockup only: switch between the code session (default) and the research session (#research),
+   open the new-session menu and the header popovers. #grounding opens the grounding popover,
+   #end scrolls the conversation to its last message (the page itself never scrolls). */
+(function () {
+  var code = document.getElementById('session-code');
+  var research = document.getElementById('session-research');
+  var rows = document.querySelectorAll('.sess[data-view]');
+
+  function show(view) {
+    var isResearch = view === 'research';
+    code.hidden = isResearch;
+    research.hidden = !isResearch;
+    document.title = (isResearch ? 'Research session' : 'Code session') + ' — Agent — Gentle Science';
+    document.querySelectorAll('.sess').forEach(function (row) {
+      row.setAttribute('aria-selected', row.getAttribute('data-view') === view ? 'true' : 'false');
+    });
+  }
+  function fromHash() {
+    var hash = location.hash;
+    show(/research/.test(hash) ? 'research' : 'code');
+    if (/grounding/.test(hash)) toggle(document.querySelector('#session-code .pop-chip'), true);
+    if (/end/.test(hash)) document.querySelectorAll('.convo').forEach(function (c) { c.scrollTop = c.scrollHeight; });
+  }
+  rows.forEach(function (row) {
+    row.addEventListener('click', function () {
+      var view = row.getAttribute('data-view');
+      history.replaceState(null, '', view === 'research' ? '#research' : location.pathname + location.search);
+      show(view);
+    });
+  });
+
+  function toggle(button, force) {
+    if (!button) return;
+    var target = document.getElementById(button.getAttribute('aria-controls'));
+    var open = force === undefined ? target.hidden : force;
+    target.hidden = !open;
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  document.querySelectorAll('.pop-chip, #newsess-caret').forEach(function (button) {
+    button.addEventListener('click', function (event) { event.stopPropagation(); toggle(button); });
+  });
+  function closeAll() {
+    document.querySelectorAll('.pop-chip, #newsess-caret').forEach(function (button) { toggle(button, false); });
+  }
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('.pop, .menu')) closeAll();
+  });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeAll(); });
+
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>

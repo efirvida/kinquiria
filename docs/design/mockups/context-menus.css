@@ -1,0 +1,186 @@
+/*
+ * Context menus catalogue — page styles.
+ * Design-system page: it scrolls, has no app shell, and defines no colours of its own.
+ * The menus themselves reuse .menu / .menu-item / .hint from mockup.css.
+ */
+
+body { overflow: auto; }
+
+.cm-top { position: sticky; top: 0; z-index: 100; grid-template-columns: 1fr auto; }
+.cm-page { max-width: 1400px; margin: 0 auto; padding: var(--s-8) var(--s-6) 96px; display: flex; flex-direction: column; gap: var(--s-8); }
+
+/* ---------- Intro and rules ---------- */
+.cm-intro h1 { font-size: var(--text-3xl); font-weight: 600; }
+.cm-intro > p { margin-top: var(--s-2); max-width: 72ch; color: var(--ink-muted); }
+.cm-rules {
+  margin-top: var(--s-4); padding: var(--s-4) var(--s-5);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.cm-rules h2 { font-size: var(--text-lg); font-weight: 600; }
+.cm-rules ul { margin-top: var(--s-2); columns: 2; column-gap: var(--s-8); }
+.cm-rules li { position: relative; padding-left: var(--s-4); break-inside: avoid; margin-bottom: var(--s-2); }
+.cm-rules li::before {
+  content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--ink-faint);
+}
+.cm-rules b { font-weight: 600; }
+.cm-order { margin-top: var(--s-1); display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-1); color: var(--ink-muted); font-size: var(--text-sm); }
+.cm-order .i { width: 12px; height: 12px; color: var(--ink-faint); }
+.cm-order span.step { padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: var(--radius-full); background: var(--paper); color: var(--ink); }
+.cm-order span.step.is-agent { color: var(--ink); }
+.cm-order span.step.is-agent .i { color: var(--agent); }
+.cm-order span.step { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- Grid and cards ---------- */
+.cm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.cm-card {
+  display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; padding: var(--s-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.cm-card > header h2 { font-size: var(--text-lg); font-weight: 600; }
+.cm-card > header p { margin-top: 2px; color: var(--ink-muted); font-size: var(--text-sm); }
+.cm-card > header p code { font-size: var(--text-sm); color: var(--ink); }
+.cm-stage {
+  position: relative; flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--s-2);
+  padding: var(--s-4); min-width: 0;
+  background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-control);
+}
+.cm-stage-label { font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+
+/* ---------- The object that was right-clicked ---------- */
+.cm-snippet {
+  position: relative; min-width: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control);
+}
+.cm-snippet.is-pad { padding: var(--s-2); }
+.cm-snippet .code { padding: var(--s-2) 0; }
+.cm-snippet .code-line .lc { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.cm-cursor {
+  position: absolute; left: var(--x, 0); top: var(--y, 0); z-index: 3; pointer-events: none;
+  width: 18px; height: 18px; fill: var(--surface); stroke: var(--ink); stroke-width: 1.6;
+  filter: drop-shadow(0 1px 1px var(--border-strong));
+}
+.cm-sel { background: color-mix(in srgb, var(--primary) 22%, transparent); border-radius: 2px; }
+.cm-find { text-decoration: underline wavy var(--ink-muted); text-decoration-thickness: 1.5px; text-underline-offset: 4px; background: var(--sunken); border-radius: 2px; }
+.cm-snippet .val-pill { height: 18px; }
+
+/* Tree and list rows */
+.cm-snippet .tree { padding: var(--s-1); }
+.cm-snippet .tree-row[aria-selected="true"] { background: var(--primary-soft); }
+.cm-row-meta { margin-left: auto; color: var(--ink-muted); font-size: var(--text-sm); font-weight: 400; }
+.tree-row[aria-selected="true"] .cm-row-meta { color: var(--ink-muted); }
+
+/* Library table */
+.cm-snippet .table { table-layout: auto; }
+.cm-snippet .table th, .cm-snippet .table td { padding: 6px var(--s-3); text-align: left; white-space: nowrap; }
+.cm-snippet .table td.cell-wide { white-space: normal; }
+.cm-snippet .table tbody tr:hover td { background: transparent; }
+.cm-snippet .table tbody tr[aria-selected="true"]:hover td { background: var(--primary-soft); }
+
+/* PDF page strip */
+.cm-pdf {
+  position: relative; padding: var(--s-3) var(--s-4);
+  background: var(--pdf-paper); color: var(--pdf-ink);
+  font: 400 13px / 1.6 var(--font-serif);
+  border-radius: var(--radius-control); box-shadow: 0 0 0 1px var(--border-strong);
+}
+.cm-pdf .pdf-sel { background: color-mix(in srgb, var(--primary) 26%, var(--pdf-paper)); }
+.cm-pdf .pdf-muted { color: var(--pdf-muted); }
+
+/* Notes list and map */
+.cm-note-row { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); }
+.cm-note-row[aria-selected="true"] { background: var(--primary-soft); }
+.cm-note-row .i { color: var(--ink-muted); }
+.cm-note-row b { font-weight: 500; }
+.cm-note-row .cm-row-meta { margin-left: auto; }
+.cm-canvas {
+  position: relative; height: 112px; overflow: hidden; border-radius: var(--radius-control);
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--border-strong) 1px, transparent 1.4px);
+  background-size: 16px 16px;
+}
+.cm-canvas .cm-node {
+  position: absolute; left: var(--nx); top: var(--ny); display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 var(--s-3); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  font-size: var(--text-md); white-space: nowrap;
+}
+.cm-canvas .cm-node .i { color: var(--ink-muted); }
+.cm-canvas .cm-node.is-selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 1px var(--primary); }
+.cm-canvas .cm-edge { position: absolute; left: var(--ex); top: var(--ey); width: var(--ew); height: 0; border-top: 1.5px solid var(--border-strong); }
+
+/* Ledger row */
+.cm-ledger { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); }
+.cm-ledger .claim-text { flex: 1 1 auto; min-width: 0; color: var(--ink); }
+.cm-ledger .claim-chip { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Notebook cell */
+.cm-cell .src { padding: var(--s-2) var(--s-3); font: 400 var(--code-size) / 21px var(--font-mono); white-space: pre; overflow: hidden; }
+.cm-cell .out { padding: var(--s-2) var(--s-3); border-top: 1px dashed var(--border-strong); background: var(--sunken); font: 400 12px / 18px var(--font-mono); color: var(--ink-muted); white-space: pre; overflow: hidden; border-radius: 0 0 var(--radius-control) var(--radius-control); }
+.cm-cell .src .k { color: var(--syn-cmd); font-weight: 500; }
+.cm-cell .src .s { color: var(--syn-math); }
+
+/* Agent message */
+.cm-snippet .msg-agent { padding: var(--s-3) var(--s-3) var(--s-3) var(--s-3); margin: var(--s-1); }
+
+/* Review card */
+.cm-review { padding: var(--s-3); border-left: 3px solid var(--author-2); border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.cm-review .who { display: flex; align-items: center; gap: var(--s-2); font-weight: 600; font-size: var(--text-sm); }
+.cm-review .who .when { margin-left: auto; font-weight: 400; color: var(--ink-muted); }
+.cm-review .avatar { width: 8px; height: 8px; border-radius: 50%; background: var(--author-2); }
+.cm-review .quote { margin-top: 6px; padding-left: var(--s-2); border-left: 2px solid var(--border-strong); color: var(--ink-muted); font-size: var(--text-sm); font-family: var(--font-serif); }
+.cm-review p { margin-top: 6px; }
+
+/* Tabs */
+.cm-snippet .tabbar { height: 34px; border-bottom: 0; border-radius: var(--radius-control); }
+.cm-snippet .tab.is-target { background: var(--sunken); color: var(--ink); }
+
+/* ---------- Native menu imitation ---------- */
+/* Captions take the width of the menu above them, so a submenu opening to the right never covers them */
+.cm-at { margin-left: var(--cx, 0); display: grid; justify-items: start; width: max-content; max-width: 100%; gap: var(--s-2); }
+.cm-at > .cm-caption, .cm-at > .cm-tip { width: 0; min-width: 100%; max-width: none; }
+.menu.cm-menu {
+  position: relative; right: auto; top: auto; z-index: auto;
+  display: block; width: max-content; min-width: 236px; max-width: 100%;
+}
+.menu.cm-menu .menu-item { cursor: default; white-space: nowrap; }
+.menu.cm-menu .menu-item.is-active { background: var(--sunken); }
+.menu.cm-menu .menu-item.is-lead { font-weight: 600; }
+.menu.cm-menu .menu-item code { font-size: var(--text-sm); color: var(--ink-muted); margin-left: 2px; }
+.menu.cm-menu .menu-item .sub-arrow { margin-left: auto; width: 12px; height: 12px; color: var(--ink-muted); }
+.menu.cm-menu .menu-item .hint { padding-left: var(--s-4); }
+.menu.cm-menu .menu-item .hint + .sub-arrow { margin-left: var(--s-2); }
+/* Menus that carry an agent item reserve the icon column, as native menus do */
+.menu.cm-menu.has-icons .menu-item:not(.has-ico) { padding-left: calc(var(--s-2) + 16px + var(--s-2)); }
+.menu.cm-menu .menu-note { max-width: 260px; }
+
+/* One open submenu per card: it sits to the right of its parent item */
+.cm-host { position: relative; }
+.menu.cm-submenu {
+  position: absolute; left: calc(100% + 3px); top: -5px; right: auto; z-index: 2;
+  display: block; width: max-content; min-width: 196px;
+}
+.cm-host.is-up > .menu.cm-submenu { top: auto; bottom: -5px; }
+.menu.cm-submenu .menu-item { cursor: default; white-space: nowrap; }
+
+/* Caption that sits under a menu: a tooltip or a reason */
+.cm-tip {
+  max-width: 300px; padding: 4px var(--s-2);
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  color: var(--ink); font-size: var(--text-sm); line-height: 1.4;
+}
+.cm-tip .i { width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px; color: var(--ink-muted); }
+.cm-caption { color: var(--ink-muted); font-size: var(--text-sm); max-width: 360px; }
+
+/* ---------- Closing note ---------- */
+.cm-foot {
+  display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-3) var(--s-4);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--ink-muted);
+}
+.cm-foot .i { margin-top: 2px; }
+.cm-foot code { color: var(--ink); }
+
+@media (max-width: 1100px) {
+  .cm-grid { grid-template-columns: minmax(0, 1fr); }
+  .cm-rules ul { columns: 1; }
+}

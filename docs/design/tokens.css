@@ -1,0 +1,216 @@
+/*
+ * Gentle Science design tokens — see identity.md.
+ * Light theme is the default; dark applies with [data-theme="dark"]
+ * or, when no theme is set, with the system preference.
+ */
+
+:root {
+  /* Surfaces and ink */
+  --paper: #f6f5f1;
+  --surface: #ffffff;
+  --sunken: #eeece6;
+  --border: #dedad0;
+  --border-strong: #c9c4b8;
+  --ink: #1c2024;
+  --ink-muted: #5b626a;
+  --ink-faint: #6b7178;
+
+  /* Primary: the app's own actions */
+  --primary: #0d6e69;
+  --primary-hover: #0a5a56;
+  --primary-soft: #e2f0ee;
+  --on-primary: #ffffff;
+
+  /* Agent: anything authored or proposed by the agent */
+  --agent: #4b55c8;
+  --agent-hover: #3d46ad;
+  --agent-soft: #ecedfb;
+  --on-agent: #ffffff;
+
+  /* Check states (ADR-0001 dimensions) */
+  --supported: #2a7046;
+  --supported-soft: #e3f2e8;
+  --refuted: #b4382f;
+  --refuted-soft: #f9e5e3;
+  --inconclusive: #875800;
+  --inconclusive-soft: #fbf0d9;
+  --not-run: #6b7178;
+  --not-run-soft: #eef0f1;
+
+  /* Human reviewers' colours; none is indigo */
+  --author-1: #a63f62;
+  --author-2: #266d89;
+  --author-3: #4f6577;
+  --author-4: #8a4f7d;
+  --author-5: #9a5432;
+  --author-6: #7a5aa6;
+
+  /* Categorical series for charts and graphs (clusters, themes, categories).
+     Okabe-Ito based, colour-blind safe; used only inside a chart, where its legend defines the meaning. */
+  --series-1: #0072b2;
+  --series-2: #d55e00;
+  --series-3: #008a65;
+  --series-4: #b8659a;
+  --series-5: #a86e00;
+  --series-6: #8c564b;
+  --series-7: #7d7200;
+  --series-8: #6b7178;
+
+  /* PDF preview: the page stays white in both themes, as in any PDF viewer */
+  --pdf-paper: #ffffff;
+  --pdf-ink: #242424;
+  --pdf-muted: #7a7a7a;
+  --pdf-rule: #c7c7c7;
+  --pdf-fill: #f0f0f0;
+
+  /* LaTeX syntax: quiet tints of ink; never a role colour (teal, indigo, states) */
+  --syn-cmd: color-mix(in srgb, var(--ink) 45%, var(--author-5));
+  --syn-math: color-mix(in srgb, var(--ink) 40%, var(--author-3));
+  --syn-brace: var(--ink-muted);
+  --syn-comment: var(--ink-faint);
+
+  /* Type */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 14px;
+  --text-xl: 16px;
+  --text-2xl: 20px;
+  --text-3xl: 24px;
+  --leading-ui: 1.4;
+  --leading-read: 1.62;
+  --code-size: 13.5px;
+  --read-size: 16px;
+  --read-measure: 72ch;
+
+  /* Space (4 px grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  /* Shape */
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-full: 999px;
+  --shadow-float: 0 1px 2px rgb(20 23 25 / 0.06), 0 8px 24px rgb(20 23 25 / 0.12);
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+
+  /* Layout */
+  --titlebar-h: 38px;
+  --statusbar-h: 24px;
+  --activitybar-w: 48px;
+  --sidepanel-w: 264px;
+  --dock-w: 380px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+}
+
+:root[data-theme="dark"] {
+  --paper: #141719;
+  --surface: #1b1f22;
+  --sunken: #101315;
+  --border: #2c3237;
+  --border-strong: #3a4147;
+  --ink: #e5e7e9;
+  --ink-muted: #9aa1a8;
+  --ink-faint: #7b828a;
+
+  --primary: #3db5ac;
+  --primary-hover: #5cc6be;
+  --primary-soft: #16302e;
+  --on-primary: #0b1a19;
+
+  --agent: #8e95f0;
+  --agent-hover: #a8aef5;
+  --agent-soft: #23264a;
+  --on-agent: #12142b;
+
+  --supported: #5cb980;
+  --supported-soft: #17301f;
+  --refuted: #e5766c;
+  --refuted-soft: #3a1c19;
+  --inconclusive: #d9a441;
+  --inconclusive-soft: #33280f;
+  --not-run: #7b828a;
+  --not-run-soft: #23282c;
+
+  --author-1: #e07c9c;
+  --author-2: #6bb4d1;
+  --author-3: #93a9bc;
+  --author-4: #d08cc3;
+  --author-5: #d98b63;
+  --author-6: #b195dc;
+
+  --series-1: #3fa0e0;
+  --series-2: #f08a4b;
+  --series-3: #2fc39a;
+  --series-4: #e09ac4;
+  --series-5: #f2b73d;
+  --series-6: #c99a8e;
+  --series-7: #d8cb55;
+  --series-8: #9aa1a8;
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #141719;
+    --surface: #1b1f22;
+    --sunken: #101315;
+    --border: #2c3237;
+    --border-strong: #3a4147;
+    --ink: #e5e7e9;
+    --ink-muted: #9aa1a8;
+    --ink-faint: #7b828a;
+    --primary: #3db5ac;
+    --primary-hover: #5cc6be;
+    --primary-soft: #16302e;
+    --on-primary: #0b1a19;
+    --agent: #8e95f0;
+    --agent-hover: #a8aef5;
+    --agent-soft: #23264a;
+    --on-agent: #12142b;
+    --supported: #5cb980;
+    --supported-soft: #17301f;
+    --refuted: #e5766c;
+    --refuted-soft: #3a1c19;
+    --inconclusive: #d9a441;
+    --inconclusive-soft: #33280f;
+    --not-run: #7b828a;
+    --not-run-soft: #23282c;
+    --author-1: #e07c9c;
+    --author-2: #6bb4d1;
+    --author-3: #93a9bc;
+    --author-4: #d08cc3;
+    --author-5: #d98b63;
+    --author-6: #b195dc;
+
+    --series-1: #3fa0e0;
+    --series-2: #f08a4b;
+    --series-3: #2fc39a;
+    --series-4: #e09ac4;
+    --series-5: #f2b73d;
+    --series-6: #c99a8e;
+    --series-7: #d8cb55;
+    --series-8: #9aa1a8;
+    --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+  }
+}

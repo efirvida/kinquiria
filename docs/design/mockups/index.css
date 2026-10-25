@@ -1,0 +1,22 @@
+/* Mockup catalogue: no app shell, so this page scrolls. Loaded after mockup.css. */
+body { overflow: auto; height: auto; }
+.ix-top { position: sticky; top: 0; z-index: 10; grid-template-columns: 1fr auto; }
+.ix { max-width: 1120px; margin: 0 auto; padding: var(--s-8) var(--s-6) 96px; display: flex; flex-direction: column; gap: var(--s-8); }
+.ix-intro h1 { font-size: var(--text-3xl); font-weight: 600; line-height: 1.25; }
+.ix-intro > p { margin-top: var(--s-2); max-width: 72ch; }
+.ix-intro .callout { max-width: 72ch; }
+.ix-group-head { display: flex; align-items: baseline; gap: var(--s-3); padding-bottom: var(--s-2); border-bottom: 1px solid var(--border); }
+.ix-group-head h2 { font-size: var(--text-2xl); font-weight: 600; }
+.ix-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--s-3); margin-top: var(--s-3); }
+.ix-card {
+  display: flex; flex-direction: column; gap: var(--s-1); height: 100%; padding: var(--s-3);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+  color: var(--ink); text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.ix-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+.ix-name { font-size: var(--text-lg); font-weight: 600; color: var(--primary); }
+.ix-desc { flex: 1; color: var(--ink-muted); line-height: 1.45; }
+.ix-file { font-size: var(--text-xs); color: var(--ink-muted); }
+.ix-note { margin-top: var(--s-2); max-width: 72ch; }
+.ix-note code { font-size: var(--text-sm); }

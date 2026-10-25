@@ -1,0 +1,138 @@
+/* Notebook — page-only styles (loaded after mockup.css) */
+
+/* Python syntax: quiet tints of ink, never a role colour. --syn-math is reused for numbers;
+   the rest are derived here. Comments use muted ink, because faint ink does not reach 4.5:1
+   on the sunken code background. */
+:root {
+  --syn-kw: color-mix(in srgb, var(--ink) 30%, var(--author-6));
+  --syn-fn: color-mix(in srgb, var(--ink) 35%, var(--author-2));
+  --syn-str: color-mix(in srgb, var(--ink) 35%, var(--author-5));
+  --syn-num: var(--syn-math);
+  --syn-note: var(--ink-muted);
+}
+
+/* The dock is collapsed to a rail; the notebook keeps the width */
+.workbench.has-rail { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr) 44px; }
+.dock-rail {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s-2) 0;
+  background: var(--paper); border-left: 1px solid var(--border);
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink-muted);
+}
+.rail-btn:hover { background: var(--sunken); color: var(--ink); }
+.rail-badge {
+  position: absolute; top: 2px; right: 1px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: var(--radius-full);
+  background: var(--agent); color: var(--on-agent); font-size: 10px; font-weight: 600; line-height: 14px; text-align: center;
+}
+
+/* ---------- Side panel ---------- */
+.sidepanel .kernel-card { flex: none; margin: 0 var(--s-2) var(--s-2); background: var(--surface); }
+.kernel-head { display: flex; align-items: center; gap: var(--s-2); }
+.kernel-head .i { color: var(--ink-muted); }
+.kernel-head .card-title { flex: 1; }
+.kdot { width: 7px; height: 7px; flex: none; border-radius: 50%; border: 1.5px solid var(--ink-muted); }
+.kernel-list { margin: var(--s-3) 0 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--text-sm); }
+.kernel-list > div { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.kernel-list dt { color: var(--ink-muted); }
+.kernel-list dd { margin: 0; font-weight: 500; }
+.kernel-list dd.mono { font-size: 11.5px; font-weight: 400; }
+.kernel-card .card-actions { margin-top: var(--s-3); }
+.kernel-card .card-actions .btn { flex: 1; }
+
+/* ---------- Notebook ---------- */
+.nb-toolbar {
+  display: flex; align-items: center; gap: var(--s-1); height: 40px; flex: none; padding: 0 var(--s-3);
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.nb-toolbar .meta { margin-right: var(--s-2); }
+.tb-sep { width: 1px; height: 16px; margin: 0 var(--s-1); background: var(--border); }
+.nb-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--s-5) var(--s-6) var(--s-6); }
+.nb { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-3); }
+
+.cell { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s-2); }
+.cell-gutter { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 6px; font-size: var(--text-sm); color: var(--ink-muted); }
+.cell-kind { font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); padding-top: 6px; }
+.cell-gutter .count { font: 400 12.5px / 1.2 var(--font-mono); color: var(--ink-muted); }
+.cell-run {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--ink-muted);
+}
+.cell-run:hover { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.cell-run .i { width: 12px; height: 12px; margin-left: 1px; }
+.cell-state { display: inline-flex; align-items: center; gap: 3px; font-size: var(--text-xs); color: var(--ink-muted); white-space: nowrap; }
+.cell-state.is-ok { color: var(--supported); }
+.cell-state .i-sm { width: 11px; height: 11px; }
+
+.cell-main { position: relative; min-width: 0; border-left: 3px solid transparent; padding-left: var(--s-3); }
+.cell.is-selected .cell-main { border-left-color: var(--primary); }
+.cell.is-agent .cell-main { border-left-color: var(--agent); }
+.cell-tools {
+  position: absolute; right: 0; top: -14px; z-index: 2; display: inline-flex; gap: 2px; padding: 2px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+}
+
+/* Code */
+.src {
+  margin: 0; padding: 10px var(--s-3); overflow: auto;
+  background: var(--sunken); border: 1px solid var(--border); border-radius: var(--radius-control);
+  font: 400 var(--code-size) / 21px var(--font-mono); color: var(--ink); tab-size: 4;
+}
+.src code { font: inherit; white-space: pre; }
+.src .k { color: var(--syn-kw); font-weight: 500; }
+.src .f { color: var(--syn-fn); }
+.src .s { color: var(--syn-str); }
+.src .n { color: var(--syn-num); }
+.src .b { color: var(--syn-fn); }
+.src .c { color: var(--syn-note); font-style: italic; }
+.cell.is-agent .src { background: var(--agent-soft); border-color: color-mix(in srgb, var(--agent) 35%, var(--border)); }
+
+/* Markdown cell, rendered */
+.cell-md .md { padding: var(--s-1) 0; font-family: var(--font-serif); font-size: var(--read-size); line-height: var(--leading-read); max-width: var(--read-measure); }
+.cell-md h1 { font-size: 22px; line-height: 1.3; font-weight: 600; }
+.cell-md p { margin-top: var(--s-2); }
+.cell-md code { font-size: 13.5px; padding: 0 4px; border-radius: 4px; background: var(--sunken); }
+.cell-md var { font-style: italic; }
+
+/* Agent cell */
+.agent-bar { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); flex-wrap: wrap; }
+.agent-note { flex: 1 1 200px; min-width: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.agent-actions { display: inline-flex; gap: var(--s-2); margin-left: auto; }
+
+/* Outputs */
+.out { margin-top: var(--s-2); display: flex; flex-direction: column; gap: var(--s-2); }
+.out-text { margin: 0; font: 400 var(--code-size) / 21px var(--font-mono); color: var(--ink); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.out-table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.out-table th, .out-table td { height: 26px; padding: 0 var(--s-3); white-space: nowrap; text-align: left; }
+.out-table thead th { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); background: var(--paper); border-bottom: 1px solid var(--border-strong); }
+.out-table tbody th { font-weight: 400; color: var(--ink-muted); text-align: right; padding-right: var(--s-2); }
+.out-table td { border-bottom: 1px solid var(--border); }
+.out-table tbody tr:last-child td { border-bottom: 0; }
+.out-table .r { text-align: right; }
+
+.plot { margin: 0; padding: var(--s-2) var(--s-3) var(--s-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.plot > svg { display: block; width: 100%; max-width: 540px; height: auto; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.plot .grid { stroke: var(--border); stroke-width: 1; }
+.plot .frame { stroke: var(--border-strong); stroke-width: 1; }
+.plot .axis { fill: var(--ink-muted); font: 400 10.5px var(--font-sans); }
+.plot .axis-title { fill: var(--ink-muted); font: 500 11px var(--font-sans); }
+.plot .band { fill: color-mix(in srgb, var(--ink) 11%, transparent); stroke: none; }
+.plot .fit { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.plot .pt { fill: color-mix(in srgb, var(--ink-muted) 70%, var(--surface)); stroke: var(--surface); stroke-width: 0.75; }
+.plot .legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-1); padding: 0 var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+.plot .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.plot .legend svg { width: 14px; height: 12px; flex: none; }
+.plot .legend svg:has(.fit), .plot .legend svg:has(.band) { width: 28px; }
+
+/* Kept as artifact: ties the output to the Run that produced it and to the claim that uses it */
+.kept {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3);
+  padding: var(--s-2) var(--s-3); background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+}
+.kept-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--primary); }
+.kept-name { font-size: 12px; color: var(--ink-muted); }
+.kept-used { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--ink-muted); }
+
+.add-cell { display: flex; gap: var(--s-1); padding-left: 72px; }

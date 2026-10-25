@@ -1,0 +1,92 @@
+/*
+ * Ledger page — styles that only this page uses. Loaded after mockup.css.
+ * Colours come from tokens.css and mockup.css; none is defined here.
+ */
+
+/* ---------- Side panel: filters ---------- */
+.lg-checks { display: flex; flex-direction: column; gap: 1px; }
+.lg-checks label {
+  display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 var(--s-2);
+  border-radius: var(--radius-control); cursor: pointer;
+}
+.lg-checks label:hover { background: var(--sunken); }
+.lg-checks .i { color: var(--ink-muted); }
+.lg-checks .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-checks .badge-count { font-size: var(--text-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.lg-checks input { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--primary); }
+.lg-filter { display: flex; flex-direction: column; gap: var(--s-2); padding: 2px var(--s-2) var(--s-1); }
+.lg-filter .select { width: 100%; }
+.lg-states { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.lg-states .chip { gap: 5px; }
+
+/* ---------- Summary strip: one row per check dimension, never one number ---------- */
+.lg-summary { flex: none; padding: var(--s-3); border-bottom: 1px solid var(--border); background: var(--paper); }
+.lg-sum-head { display: flex; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-2); }
+.lg-sum-head h3 { font-size: var(--text-md); font-weight: 600; }
+.lg-sum { display: flex; flex-direction: column; gap: 6px; }
+.lg-sum-row { display: grid; grid-template-columns: 112px 140px minmax(0, 1fr); align-items: center; gap: var(--s-3); min-height: 20px; }
+.lg-sum-name { font-weight: 500; }
+.lg-bar { display: flex; gap: 2px; height: 8px; }
+.lg-bar > span { min-width: 4px; border-radius: 2px; }
+.lg-bar .seg-p { background: var(--supported); }
+.lg-bar .seg-i { background: var(--inconclusive); }
+.lg-bar .seg-f { background: var(--refuted); }
+.lg-bar .seg-n { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--not-run); }
+.lg-sum-counts { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.lg-n { display: inline-flex; align-items: center; gap: 5px; }
+.lg-n b { font-weight: 600; color: var(--ink); }
+.lg-n.is-zero, .lg-n.is-zero b { color: var(--ink-faint); }
+.lg-of { color: var(--ink-muted); }
+
+/* ---------- Toolbar, table, pager ---------- */
+.lg-table .claim-chip { cursor: pointer; }
+.lg-stmt { color: var(--ink); }
+.lg-last span { color: var(--ink); font-weight: 500; }
+.lg-last { color: var(--ink-muted); font-size: var(--text-sm); }
+.lg-ev { display: inline-flex; align-items: center; gap: var(--s-2); }
+.lg-ev > span { display: inline-flex; align-items: center; gap: 3px; }
+.lg-ev .i { width: 12px; height: 12px; }
+.lg-status { gap: 4px; }
+.lg-status .i { width: 12px; height: 12px; }
+.lg-status.is-draft { border-style: dashed; }
+.lg-pager { display: flex; align-items: center; gap: var(--s-2); height: 36px; flex: none; padding: 0 var(--s-3); border-top: 1px solid var(--border); background: var(--paper); }
+
+/* A retracted claim stays in the record: struck through and muted, never deleted */
+.lg-retracted .lg-stmt { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--ink-faint); }
+.lg-retracted td:not(:first-child):not(:last-child) { color: var(--ink-faint); }
+.lg-retracted .claim-chip { opacity: 0.65; }
+.lg-retracted .lg-last span { color: inherit; }
+
+/* ---------- Dock: claim ---------- */
+.lg-prov { color: var(--agent); }
+.lg-prov .i { color: var(--agent); }
+.lg-record li { justify-content: space-between; }
+.lg-record .lg-rec-val { text-align: right; color: var(--ink); }
+
+/* Finding lifecycle: open -> addressed -> confirmed */
+.lg-life { display: flex; align-items: center; gap: var(--s-1); }
+.lg-step { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 var(--s-2); border: 1px solid var(--border-strong); border-radius: var(--radius-full); color: var(--ink-muted); font-size: var(--text-sm); }
+.lg-step b { font-weight: 600; color: var(--ink); }
+.lg-step .i { width: 12px; height: 12px; }
+.lg-step.is-open { background: var(--inconclusive-soft); border-color: var(--inconclusive); color: var(--inconclusive); }
+.lg-arrow .i { width: 12px; height: 12px; color: var(--ink-faint); }
+.lg-life-note { margin-top: var(--s-2); }
+.lg-findings { margin-top: var(--s-3); }
+
+.lg-finding { padding: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.lg-finding.is-open { border-color: var(--inconclusive); border-left-width: 3px; }
+.lg-finding.is-addressed, .lg-finding.is-confirmed { background: var(--paper); }
+.lg-f-top { display: flex; align-items: center; gap: var(--s-2); }
+.lg-who { font-weight: 600; color: var(--tc, var(--ink)); }
+.lg-who.is-agent { color: var(--agent); }
+.lg-f-top .mono { margin-left: auto; }
+.lg-state { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); font-weight: 500; color: var(--ink-muted); }
+.lg-state .i { width: 12px; height: 12px; }
+.lg-state.is-open { color: var(--inconclusive); }
+.lg-state.is-confirmed { color: var(--supported); }
+.lg-f-text { margin-top: 6px; }
+.lg-trail { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-faint); }
+.lg-trail li { display: inline-flex; align-items: center; gap: 4px; }
+.lg-trail li.is-done { color: var(--ink-muted); }
+.lg-trail .i { width: 12px; height: 12px; color: var(--supported); }
+.lg-f-actions { margin-top: var(--s-2); }

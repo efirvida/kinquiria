@@ -1,0 +1,100 @@
+/*
+ * Manuscript source pane as a CodeMirror 6 editor, and its context menu. Loaded after manuscript-comment.css by manuscript.html.
+ * Applies tokens only and defines no colours of its own. The editor theme itself lives in manuscript-editor.js (EditorView.theme).
+ * Shared with the other menus in mockup.css: the disabled item, the agent icon and .sb-msg. What stays here is the pointer-positioned, stacked menu this editor builds.
+ */
+
+/* ---------- Host: the editor fills the pane and scrolls itself ---------- */
+.pane-body.editor-host { display: flex; flex-direction: column; overflow: hidden; }
+.editor-host .cm-editor { flex: 1 1 auto; min-height: 0; }
+.editor-fallback { margin: var(--s-4); color: var(--refuted); font-size: var(--text-md); }
+
+/* ---------- Left margin: review markers and tracked-change bars ---------- */
+.cm-margin .cm-gutterElement { position: relative; box-shadow: inset 3px 0 0 var(--bar, transparent); }
+.cm-margin .cm-gutterElement.cb-1 { --bar: var(--author-1); }
+.cm-margin .cm-gutterElement.cb-agent { --bar: var(--agent); }
+.cm-margin .margin-cell { display: block; height: 100%; }
+/* .gm is absolutely placed in manuscript-comment.css for the old line-number cell; here it sits in the margin cell */
+.cm-margin .gm { left: 8px; top: 2px; }
+
+/* ---------- Widgets inside the text ---------- */
+.cm-content .claim-chip { height: 18px; margin-left: 4px; font-size: 11px; vertical-align: 1px; }
+.cm-content .val-pill { cursor: default; }
+.cm-content .val-pill:hover { border-color: var(--ink-muted); }
+.val-pill.is-missing { border-color: var(--refuted); background: var(--refuted-soft); }
+.val-pill.is-missing b { color: var(--refuted); }
+/* \cite, \ref and \label keys: a dotted underline says they answer a right-click */
+.cm-content .cm-key { text-decoration: underline dotted 1px var(--ink-faint); text-underline-offset: 3px; }
+/* The tooltip of the LTeX+ finding opens under the word, like the one tooltip pattern */
+.cm-tooltip-lint .cm-diagnostic-warning { padding-right: var(--s-3); }
+
+/* ---------- Context menu: imitates the native Electron menu (real app: Menu.popup) ---------- */
+.ctx-layer { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
+/* One floating thing at a time: the LTeX+ tooltip steps aside while a menu is open */
+.has-ctx-menu .cm-tooltip { display: none; }
+.ctx-menu {
+  position: fixed; right: auto; top: 0; left: 0; z-index: 1000; pointer-events: auto;
+  min-width: 236px; max-height: calc(100vh - 12px); overflow-y: auto; outline: none;
+}
+.ctx-menu .menu-item { gap: var(--s-2); white-space: nowrap; }
+.ctx-menu .menu-item:focus-visible { box-shadow: none; }
+.ctx-menu .menu-item:focus, .ctx-menu .menu-item:hover { background: var(--sunken); }
+.ctx-menu .menu-item:focus-visible { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+.ctx-menu .menu-item[aria-expanded="true"] { background: var(--sunken); }
+.ctx-menu .ci { width: 16px; height: 16px; flex: none; }
+.ctx-menu .label { flex: 1 1 auto; text-align: left; }
+.ctx-menu .menu-item .hint { margin-left: var(--s-4); }
+.ctx-menu .menu-item .sub { margin-left: var(--s-4); width: 12px; height: 12px; }
+.ctx-menu .menu-item.is-primary .label { font-weight: 600; }
+/* Items that do not apply right now are greyed because greying explains something (nothing selected; already suggesting) */
+.ctx-menu .menu-item[aria-disabled="true"] .hint, .ctx-menu .menu-item[aria-disabled="true"] .i { color: var(--ink-faint); }
+.ctx-menu .menu-item[aria-disabled="true"]:hover, .ctx-menu .menu-item[aria-disabled="true"]:focus { background: transparent; cursor: default; }
+/* The agent's items carry the indigo sparkle; the text stays ink and the row keeps the normal 28 px height
+   (manuscript-comment.css styles .menu-item.is-agent for the @-mention list) */
+.ctx-menu .menu-item.is-agent { height: 28px; align-items: center; padding: 0 var(--s-2); color: var(--ink); line-height: inherit; }
+.ctx-menu .menu-item.is-agent .i { margin-top: 0; color: var(--agent); }
+.ctx-menu .menu-item.is-agent:hover, .ctx-menu .menu-item.is-agent:focus { background: var(--sunken); }
+.ctx-menu .menu-item.is-agent:focus-visible { background: var(--primary-soft); }
+
+/* Tracked insert and delete keep their look inside the editor (mockup.css .tc), and anchors keep .anchor.
+   A suggested deletion is a widget, not document text: it cannot be selected or edited. */
+.cm-content ins.tc, .cm-content del.tc { text-decoration-skip-ink: none; }
+.cm-content del.tc-del { user-select: none; cursor: default; }
+
+/* The agent's proposal is a ghost (the wrapper carries the spacing, so the gutter stays aligned): indigo, dashed, with the sparkle, not part of the document until a person accepts it */
+.agent-ghost-wrap { padding: 3px 0; }
+.agent-ghost {
+  display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; padding: 2px var(--s-2) 2px 6px;
+  border: 1.5px dashed var(--agent); border-radius: var(--radius-control);
+  background: var(--agent-soft); color: var(--agent);
+  font: 400 var(--code-size) / 21px var(--font-mono); user-select: none; cursor: default;
+}
+.agent-ghost > .i { width: 14px; height: 14px; margin-top: 3px; color: var(--agent); }
+.agent-ghost .ghost-label { font: 600 var(--text-sm) / 21px var(--font-sans); }
+.agent-ghost .ghost-text {
+  flex: 1 1 240px; min-width: 0; color: var(--agent); overflow-wrap: anywhere;
+  text-decoration: underline dashed var(--agent); text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+}
+.agent-ghost .ghost-actions { display: inline-flex; gap: var(--s-1); margin-left: auto; }
+.ghost-btn {
+  display: inline-flex; align-items: center; gap: 3px; height: 21px; padding: 0 var(--s-2) 0 6px;
+  border: 1px solid var(--agent); border-radius: var(--radius-control); background: var(--surface); color: var(--agent);
+  font: 500 var(--text-sm) / 1 var(--font-sans);
+}
+.ghost-btn:hover { background: var(--agent-soft); }
+.ghost-btn.is-accept { background: var(--agent); color: var(--on-agent); }
+.ghost-btn.is-accept:hover { background: var(--agent-hover); }
+.ghost-btn .i { stroke-width: 2; }
+
+/* "1 agent proposal pending": status bar item, indigo like the agent's other marks */
+.sb-item[hidden] { display: none; }
+.sb-agent { color: var(--agent); }
+.sb-agent .i { color: var(--agent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ctx-menu { animation: ctx-in var(--dur-fast) var(--ease); }
+}
+@keyframes ctx-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+
+/* Shown only if the editor modules cannot load (for example, no network access to esm.sh) */
+.editor-error { margin: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--refuted); border-radius: var(--radius-control); background: var(--refuted-soft); color: var(--ink); font: var(--text-md) / var(--leading-ui) var(--font-sans); }

@@ -1,0 +1,136 @@
+/*
+ * Manuscript: review comments. Loaded after mockup.css by manuscript.html and manuscript-comment.html.
+ * Applies tokens only and defines no colours of its own.
+ * Only the two manuscript pages use .gm (gutter marker), .sel, .selbar, .kinds and .mention-menu, so they stay here.
+ */
+
+/* ---------- Source gutter: room for comment markers ---------- */
+.code-line { grid-template-columns: 72px minmax(0, 1fr); }
+.code-line .ln { position: relative; padding-right: 10px; }
+
+/* Gutter marker. One author: the pill takes that author's colour. Several authors: neutral pill, one dot per author.
+   A draft is dashed and has no count, so it never reads as a posted comment. */
+.gm {
+  position: absolute; left: 4px; top: 2px;
+  display: inline-flex; align-items: center; gap: 1px; height: 17px; padding: 0 4px 0 3px;
+  border: 1px solid var(--tc, var(--border-strong)); border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tc, var(--ink-muted)) 12%, var(--surface));
+  color: var(--tc, var(--ink-muted));
+  font: 600 10px / 1 var(--font-sans); font-variant-numeric: tabular-nums;
+}
+.gm:hover { background: color-mix(in srgb, var(--tc, var(--ink-muted)) 22%, var(--surface)); }
+.gm .i { width: 10px; height: 10px; }
+.gm.is-multi { --tc: var(--ink-muted); color: var(--ink); }
+.gm-who { display: inline-flex; align-items: center; margin-left: 2px; }
+.gm-who i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--tc); box-shadow: 0 0 0 1.5px var(--surface); }
+.gm-who i + i { margin-left: -2px; }
+.gm.is-pending { border-style: dashed; background: var(--surface); padding: 0 3px; }
+
+/* ---------- Selection in the source, and its toolbar ---------- */
+.sel {
+  background: var(--primary-soft); border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.quote .sel { color: var(--ink); }
+/* The synced-line tint would hide a selection; the selection wins */
+.code-line.has-sel .lc { background: transparent; }
+
+.split { position: relative; }
+.selbar {
+  position: absolute; z-index: 20; top: 510px; left: 56px;
+  display: flex; align-items: center; gap: 2px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+}
+.selbar::after {
+  content: ""; position: absolute; left: 36px; bottom: -5px; width: 8px; height: 8px;
+  background: var(--surface); border-right: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong);
+  transform: rotate(45deg);
+}
+.selbar .btn { height: 26px; padding: 0 var(--s-2) 0 6px; gap: 4px; font-size: var(--text-sm); }
+.selbar .btn-primary kbd {
+  margin-left: 2px; padding: 0 4px; font-size: 10px; line-height: 14px;
+  background: transparent; color: inherit; border-color: color-mix(in srgb, var(--on-primary) 55%, transparent);
+}
+.selbar-sep { width: 1px; height: 16px; margin: 0 2px; background: var(--border-strong); }
+
+/* manuscript.html no longer shows a floating toolbar: a right-click opens the context menu (manuscript-editor.css) */
+.selbar a.btn { text-decoration: none; }
+.selbar [hidden] { display: none; }
+/* Selection uses the app's selection role, not the browser default */
+.code ::selection, .pdf-page ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); color: inherit; }
+.selbar-where { padding: 0 var(--s-2) 0 var(--s-1); color: var(--ink-muted); font: 11px / 1 var(--font-mono); white-space: nowrap; }
+
+/* A % comment in the source can be lifted into the review layer. Shown on line hover or focus; pinned here for the mockup. */
+.lift {
+  display: inline-flex; align-items: center; gap: 4px; height: 17px; margin-left: var(--s-2); padding: 0 7px 0 5px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-full); background: transparent;
+  color: var(--ink-muted); font: 400 11px / 1 var(--font-sans); vertical-align: 1px; white-space: nowrap;
+}
+.lift .i { width: 11px; height: 11px; }
+.lift:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+
+/* ---------- Review dock ---------- */
+.dock-head.is-stacked { flex-direction: column; align-items: stretch; gap: var(--s-2); }
+.dock-head-row { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.dock-head-row .select { height: 24px; width: 104px; font-size: var(--text-sm); }
+.dock-head-row .select.is-wide { width: 116px; }
+.show-resolved { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); white-space: nowrap; }
+
+.tag.is-new { gap: 4px; color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.tag .i { width: 10px; height: 10px; }
+.comment-head .tag { flex: none; }
+
+/* The draft: teal edge because it is the thing being edited; the person's colour stays on name, avatar and quote */
+.comment.is-draft { border-color: var(--primary); border-left-width: 3px; }
+
+.kinds { display: flex; flex-wrap: wrap; gap: 3px; margin-top: var(--s-3); }
+.kinds .chip { height: 22px; padding: 0 6px; gap: 3px; cursor: pointer; }
+.kinds .chip .i { width: 11px; height: 11px; }
+.kinds .chip[aria-checked="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 500; box-shadow: 0 0 0 1px var(--primary); }
+
+.draft-field { position: relative; margin-top: var(--s-3); }
+.draft-field .textarea { display: block; width: 100%; min-height: 196px; font-size: var(--text-md); }
+.draft-field .textarea:focus-visible { border-color: var(--primary); }
+
+/* @-mention list: the shared .menu, opened under the caret and as wide as the field */
+.mention-menu { left: 0; right: 0; top: 52px; min-width: 0; }
+.mention-menu .menu-item[aria-selected="true"] { background: var(--primary-soft); }
+.mention-menu .menu-item .avatar { width: 20px; height: 20px; font-size: 10px; }
+.mention-menu .menu-item { height: 26px; }
+.menu-item.is-agent { height: auto; align-items: flex-start; padding: 6px var(--s-2); color: var(--agent); line-height: 1.35; }
+.menu-item.is-agent .i { margin-top: 1px; color: var(--agent); }
+.menu-item.is-agent:hover { background: var(--agent-soft); }
+
+.visibility, .origin { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--s-2); font-size: var(--text-sm); line-height: 1.4; color: var(--ink-muted); }
+.visibility .i, .origin .i { margin-top: 2px; }
+.visibility code, .origin code { font-size: 11.5px; color: var(--ink); }
+.origin { padding-top: var(--s-2); border-top: 1px dashed var(--border); }
+
+/* ---------- PDF: comment bubble and an unmappable selection ---------- */
+.pdf-page p.has-bubble { position: relative; }
+.pdf-bubble {
+  position: absolute; right: -26px; top: -2px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 1.5px solid var(--tc); border-radius: 50% 50% 50% 2px;
+  background: color-mix(in srgb, var(--tc) 14%, var(--pdf-paper)); color: var(--tc);
+}
+.pdf-bubble .i { width: 11px; height: 11px; }
+.pdf-bubble:hover { background: color-mix(in srgb, var(--tc) 28%, var(--pdf-paper)); }
+
+.pdf-sel {
+  background: color-mix(in srgb, var(--primary) 24%, transparent); border-radius: 1px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+/* Text the PDF cannot map back to source (generated values, figures): dashed edge, and the callout opens above because the text below is in use */
+.pdf-gen { position: relative; outline: 1px dashed var(--primary); outline-offset: 2px; }
+.pdf-gen .tip {
+  top: auto; bottom: calc(100% + 8px); left: auto; right: -130px; width: 230px;
+  font-family: var(--font-sans); font-size: var(--text-sm); font-style: normal; text-align: left; text-indent: 0; hyphens: none; line-height: 1.4;
+}
+.pdf-gen .tip::after {
+  content: ""; position: absolute; right: 138px; bottom: -5px; width: 8px; height: 8px;
+  background: var(--surface); border-right: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong);
+  transform: rotate(45deg);
+}
+.pdf-gen .tip .i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; color: var(--primary); }
+.pdf-gen .tip code { font-size: 11px; }

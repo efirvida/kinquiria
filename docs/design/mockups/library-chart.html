@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Publications per year — thesis — Gentle Science</title>
+<script src="theme.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
+    <symbol id="mark" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
+      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
+      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="fill:currentColor;stroke:none"/><path d="M8.6 10.8v5.6M12 10.8h1.8a2.8 2.8 0 0 1 0 5.6H12z" style="stroke:var(--surface)"/><circle cx="8.6" cy="8" r=".4" style="fill:var(--surface);stroke:var(--surface)"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select">
+        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+    <aside class="sidepanel" aria-label="Library side panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Library</h2>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add reference" title="Add reference"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="panel-body">
+        <div class="panel-section">
+          <div class="section-label">Libraries</div>
+          <ul class="tree" role="tree" aria-label="Libraries and collections">
+            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" aria-selected="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Bonded joints</span><span class="trail"><span class="badge-count">61</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fatigue models</span><span class="trail"><span class="badge-count">47</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Test standards</span><span class="trail"><span class="badge-count">18</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">FE validation</span><span class="trail"><span class="badge-count">39</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Group shared</span><span class="trail"><span class="badge-count">1,082</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg><span class="label">Inbox</span><span class="trail"><span class="badge-count">12</span></span></li>
+          </ul>
+        </div>
+        <div class="panel-section">
+          <div class="section-label">Saved searches</div>
+          <ul class="tree" aria-label="Saved searches">
+            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
+            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>
+            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">rainflow counting joints</span><span class="trail"><span class="badge-count">9</span></span></li>
+            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">adhesive ageing standards</span><span class="trail"><span class="badge-count">24</span></span></li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" aria-label="Library, expanded chart">
+      <div class="tabbar" role="tablist" aria-label="Open views">
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</button>
+        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Publications per year <span class="tab-close" role="img" aria-label="Close Publications per year"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
+      </div>
+
+      <div class="chart-page">
+        <header class="chart-head">
+          <div class="grow">
+            <h1 id="xl-heading">Publications per year</h1>
+            <p class="sub">Records in library ‘thesis’ by publication year</p>
+          </div>
+          <div class="tools">
+            <a class="btn" href="library.html" aria-label="Collapse chart and return to the library" title="Collapse (Esc)"><svg class="i" aria-hidden="true"><use href="#i-minimize"/></svg>Collapse</a>
+            <div class="export">
+              <button class="btn" type="button" id="export-button" aria-haspopup="menu" aria-expanded="true" aria-controls="export-menu"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Export<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <div class="menu" id="export-menu" role="menu" aria-labelledby="export-button">
+                <button class="menu-item" type="button" role="menuitem" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>SVG<span class="hint">vector</span></button>
+                <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>PNG, 1×<span class="hint">716 × 590 px</span></button>
+                <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>PNG, 2×<span class="hint">1432 × 1180 px</span></button>
+                <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>PDF (vector)<span class="hint">for print</span></button>
+                <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>CSV data<span class="hint">14 rows</span></button>
+                <hr class="menu-sep">
+                <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy with caption<span class="hint">image + text</span></button>
+                <hr class="menu-sep">
+                <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1"><span class="box" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>Include caption and denominator</button>
+                <p class="menu-note">The caption and the denominator are written into SVG, PNG and PDF. CSV always carries them as header rows.</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="chart-filters" role="group" aria-label="Chart filters">
+          <div class="f">
+            <span class="field-label" id="f-years">Year range</span>
+            <div class="range" role="group" aria-labelledby="f-years">
+              <select class="select" aria-label="From year"><option>2013</option><option>2015</option></select>
+              <span aria-hidden="true">–</span>
+              <select class="select" aria-label="To year"><option>2026</option><option>2024</option></select>
+            </div>
+          </div>
+          <div class="f">
+            <label class="field-label" for="f-collection">Collection</label>
+            <select class="select wide" id="f-collection"><option>All of thesis</option><option>Bonded joints (61)</option><option>Fatigue models (47)</option><option>Test standards (18)</option><option>FE validation (39)</option></select>
+          </div>
+          <div class="f">
+            <label class="field-label" for="f-type">Document type</label>
+            <select class="select wide" id="f-type"><option>All types</option><option>Journal article</option><option>Conference paper</option><option>Report</option><option>Thesis</option></select>
+          </div>
+          <span class="grow"></span>
+          <button class="btn btn-ghost btn-sm" type="button" aria-disabled="true" title="All filters are at their defaults"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Reset filters</button>
+        </div>
+
+        <figure class="chart-figure" aria-labelledby="xl-heading">
+<svg class="chart-xl" viewBox="0 0 716 590" role="img" aria-labelledby="xl-title xl-desc">
+<title id="xl-title">Publications per year, 2013 to 2026</title>
+<desc id="xl-desc">Bar chart of 202 dated records from library thesis. The peak is 28 records in 2021. The year of the selected reference, 2019, is highlighted. 2026 is a partial year.</desc>
+<line class="baseline" x1="56" x2="704" y1="530.0" y2="530.0"/>
+<text class="axis" x="48" y="534.0" text-anchor="end">0</text>
+<line class="grid" x1="56" x2="704" y1="445.0" y2="445.0"/>
+<text class="axis" x="48" y="449.0" text-anchor="end">5</text>
+<line class="grid" x1="56" x2="704" y1="360.0" y2="360.0"/>
+<text class="axis" x="48" y="364.0" text-anchor="end">10</text>
+<line class="grid" x1="56" x2="704" y1="275.0" y2="275.0"/>
+<text class="axis" x="48" y="279.0" text-anchor="end">15</text>
+<line class="grid" x1="56" x2="704" y1="190.0" y2="190.0"/>
+<text class="axis" x="48" y="194.0" text-anchor="end">20</text>
+<line class="grid" x1="56" x2="704" y1="105.0" y2="105.0"/>
+<text class="axis" x="48" y="109.0" text-anchor="end">25</text>
+<line class="grid" x1="56" x2="704" y1="20.0" y2="20.0"/>
+<text class="axis" x="48" y="24.0" text-anchor="end">30</text>
+<rect class="bar" x="64.1" y="445.0" width="30" height="85.0" rx="3"><title>2013: 5 records</title></rect>
+<text class="val" x="79.1" y="439.0" text-anchor="middle">5</text>
+<text class="axis" x="79.1" y="548" text-anchor="middle">2013</text>
+<rect class="bar" x="110.4" y="394.0" width="30" height="136.0" rx="3"><title>2014: 8 records</title></rect>
+<text class="val" x="125.4" y="388.0" text-anchor="middle">8</text>
+<text class="axis" x="125.4" y="548" text-anchor="middle">2014</text>
+<rect class="bar" x="156.7" y="343.0" width="30" height="187.0" rx="3"><title>2015: 11 records</title></rect>
+<text class="val" x="171.7" y="337.0" text-anchor="middle">11</text>
+<text class="axis" x="171.7" y="548" text-anchor="middle">2015</text>
+<rect class="bar" x="203.0" y="292.0" width="30" height="238.0" rx="3"><title>2016: 14 records</title></rect>
+<text class="val" x="218.0" y="286.0" text-anchor="middle">14</text>
+<text class="axis" x="218.0" y="548" text-anchor="middle">2016</text>
+<rect class="bar" x="249.3" y="241.0" width="30" height="289.0" rx="3"><title>2017: 17 records</title></rect>
+<text class="val" x="264.3" y="235.0" text-anchor="middle">17</text>
+<text class="axis" x="264.3" y="548" text-anchor="middle">2017</text>
+<rect class="bar" x="295.6" y="173.0" width="30" height="357.0" rx="3"><title>2018: 21 records</title></rect>
+<text class="val" x="310.6" y="167.0" text-anchor="middle">21</text>
+<text class="axis" x="310.6" y="548" text-anchor="middle">2018</text>
+<rect class="bar is-selected" x="341.9" y="122.0" width="30" height="408.0" rx="3"><title>2019: 24 records</title></rect>
+<text class="val is-selected" x="356.9" y="116.0" text-anchor="middle">24</text>
+<text class="axis is-selected" x="356.9" y="548" text-anchor="middle">2019</text>
+<rect class="bar" x="388.1" y="139.0" width="30" height="391.0" rx="3"><title>2020: 23 records</title></rect>
+<text class="val" x="403.1" y="133.0" text-anchor="middle">23</text>
+<text class="axis" x="403.1" y="548" text-anchor="middle">2020</text>
+<rect class="bar" x="434.4" y="54.0" width="30" height="476.0" rx="3"><title>2021: 28 records</title></rect>
+<text class="val" x="449.4" y="48.0" text-anchor="middle">28</text>
+<text class="axis" x="449.4" y="548" text-anchor="middle">2021</text>
+<rect class="bar" x="480.7" y="207.0" width="30" height="323.0" rx="3"><title>2022: 19 records</title></rect>
+<text class="val" x="495.7" y="201.0" text-anchor="middle">19</text>
+<text class="axis" x="495.7" y="548" text-anchor="middle">2022</text>
+<rect class="bar" x="527.0" y="292.0" width="30" height="238.0" rx="3"><title>2023: 14 records</title></rect>
+<text class="val" x="542.0" y="286.0" text-anchor="middle">14</text>
+<text class="axis" x="542.0" y="548" text-anchor="middle">2023</text>
+<rect class="bar" x="573.3" y="360.0" width="30" height="170.0" rx="3"><title>2024: 10 records</title></rect>
+<text class="val" x="588.3" y="354.0" text-anchor="middle">10</text>
+<text class="axis" x="588.3" y="548" text-anchor="middle">2024</text>
+<rect class="bar" x="619.6" y="428.0" width="30" height="102.0" rx="3"><title>2025: 6 records</title></rect>
+<text class="val" x="634.6" y="422.0" text-anchor="middle">6</text>
+<text class="axis" x="634.6" y="548" text-anchor="middle">2025</text>
+<rect class="bar is-partial" x="665.9" y="496.0" width="30" height="34.0" rx="3"><title>2026: 2 records (partial year)</title></rect>
+<text class="val" x="680.9" y="490.0" text-anchor="middle">2</text>
+<text class="axis" x="680.9" y="548" text-anchor="middle">2026*</text>
+<text class="axis-title" x="380.0" y="574" text-anchor="middle">Publication year</text>
+<text class="axis-title" transform="rotate(-90)" x="-275.0" y="14" text-anchor="middle">Records published (n)</text>
+</svg>
+          <figcaption class="chart-caption">
+            <span class="denominator-line">n = 214 records, 12 without year, 202 plotted · source: library ‘thesis’ · 2026-10-25</span>
+            <span class="legend-row">
+              <span><span class="swatch is-selected" aria-hidden="true"></span>Highlighted: year of the selected reference, Okonkwo et al. 2019</span>
+              <span><span class="swatch is-partial" aria-hidden="true"></span>* 2026 is a partial year, counted to 2026-10-25</span>
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="true" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-reference"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Reference</button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
+        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent">
+        <div class="dock-head">
+          <h2>Literature scan</h2>
+          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Working</span>
+          <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+
+        <div class="dock-scroll">
+          <!-- User -->
+          <div class="msg msg-user">
+            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+            <div class="msg-body"><p>Find recent work on cohesive-zone models for fatigue of bonded joints and add the strongest candidates to the thesis library.</p></div>
+          </div>
+
+          <!-- Agent, in progress -->
+          <div class="msg msg-agent">
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
+            <div class="msg-body"><p>I will search OpenAlex from 2019 onwards, then screen the results against your inclusion notes: bonded joints, fatigue, experimental data or a validated model.</p></div>
+
+            <details class="trace">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="trunc"><code>discovery_search</code> · OpenAlex · <span class="tnum">48 results</span></span><span class="end tnum">0.9 s</span></summary>
+              <div class="detail">Query: cohesive zone AND fatigue AND (adhesive OR bonded), from 2019. Sorted by relevance.</div>
+            </details>
+
+            <details class="trace">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · <span class="tnum">9 hits</span> · <span class="tnum">3 sources</span></span><span class="end tnum">0.1 s</span></summary>
+              <div class="detail">Lexical search (SQLite FTS5) over the thesis library and the ledger: <code>cohesive zone AND fatigue</code>. 9 passages from 3 sources, ranked by relevance.</div>
+            </details>
+            <p class="trace-note is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>degraded: 12 of 214 sources are abstract-only</p>
+
+            <details class="trace is-subagent">
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-bot"/></svg><span class="trunc">Literature search · background · <span class="tnum">0:41</span></span><span class="end"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>running</span></summary>
+              <div class="detail">Checking which of the 48 results cite items already in the library.</div>
+            </details>
+
+            <div class="msg-body"><p>48 results screened, 3 meet the criteria and none is in the library yet. I have prepared the import below and will start the full-text check once you confirm<span class="caret" aria-hidden="true"></span></p></div>
+          </div>
+
+          <!-- Confirmation: a person's decision, teal -->
+          <section class="dialog" role="group" aria-labelledby="confirm-title">
+            <div class="dialog-head">
+              <svg class="i i-lg" aria-hidden="true"><use href="#i-check-circle"/></svg>
+              <div>
+                <h3 class="dialog-title" id="confirm-title">Import 3 candidates into Library ‘thesis’?</h3>
+                <p class="dialog-note">Needs your confirmation. Imported records start as unverified and nothing is cited yet.</p>
+              </div>
+            </div>
+            <ul class="dialog-list">
+              <li><span class="trunc">Rate-dependent cohesive law for adhesive fatigue crack growth</span><span class="year">2024</span></li>
+              <li><span class="trunc">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="year">2022</span></li>
+              <li><span class="trunc">Cohesive-zone calibration under spectrum loading in joints</span><span class="year">2023</span></li>
+            </ul>
+            <div class="dialog-actions">
+              <button class="btn" type="button">Cancel</button>
+              <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="composer">
+          <div class="composer-box">
+            <label class="sr-only" for="prompt">Message the agent</label>
+            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
+            <div class="composer-bar">
+              <label class="sr-only" for="model">Model</label>
+              <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
+              <label class="sr-only" for="thinking">Thinking level</label>
+              <select class="select" id="thinking"><option>Thinking: off</option><option>Thinking: low</option><option selected>Thinking: medium</option><option>Thinking: high</option></select>
+              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+            </div>
+          </div>
+          <p class="composer-hint">Enter to send · Shift+Enter for a new line</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" title="Library thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 records</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Records without a publication year are left out of the year chart"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>12 without year</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
+    </div>
+    <div>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>
