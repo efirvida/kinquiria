@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "steps": [
+    { "action": "prompt", "text": "Hello" },
+    { "action": "event", "event": { "type": "turn_start" } },
+    { "action": "event", "event": { "type": "text", "text": "Hello, scientist." } },
+    { "action": "event", "event": { "type": "turn_end" } }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@gentle-science/driver",
+  "version": "0.0.0",
+  "description": "Typed, transport-independent Pi SDK and scripted session drivers.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --build",
+    "test": "tsc --build && node --test dist/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.4.0"
+  }
+}

@@ -1,0 +1,53 @@
+import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
+
+export type DialogRequest =
+  | { kind: "confirm"; title: string; message: string }
+  | { kind: "select"; title: string; options: string[] }
+  | { kind: "input"; title: string; placeholder?: string }
+  | { kind: "editor"; title: string; prefill?: string };
+export type DialogAnswer = string | boolean | undefined;
+export type DialogHandler = (request: DialogRequest, signal: AbortSignal) => Promise<DialogAnswer>;
+
+export type DriverEvent =
+  | { type: "turn_start" }
+  | { type: "turn_end" }
+  | { type: "text"; text: string }
+  | { type: "tool_start"; id: string; name: string; input: unknown }
+  | { type: "tool_end"; id: string; name: string; result: unknown; isError: boolean }
+  | { type: "subagent_start"; id: string }
+  | { type: "subagent_end"; id: string; isError: boolean }
+  | { type: "handoff"; id: string; target: string }
+  | { type: "dialog"; request: DialogRequest }
+  | { type: "error"; message: string };
+
+export interface PiDriver {
+  subscribe(listener: (event: DriverEvent) => void): () => void;
+  prompt(text: string): Promise<void>;
+  steer(text: string): Promise<void>;
+  abort(): Promise<void>;
+  dispose(): Promise<void>;
+}
+
+export interface SdkDriverOptions {
+  cwd: string;
+  agentDir: string;
+  model: { provider: string; id: string };
+  /** Local installed package directories or extension files; never installed by the driver. */
+  extensions?: string[];
+  harnessPackage?: string;
+  subagentsPackage?: string;
+  extensionFactory?: ExtensionFactory;
+  onDialog: DialogHandler;
+  /** Explicit tool allowlist; default is no built-in tools. */
+  tools?: string[];
+}
+
+export type ScriptStep =
+  | { action: "prompt" | "steer"; text: string }
+  | { action: "event"; event: Exclude<DriverEvent, { type: "dialog" }> }
+  | { action: "dialog"; request: DialogRequest; answer?: DialogAnswer }
+  | { action: "abort" };
+export interface AgentScript {
+  version: 1;
+  steps: ScriptStep[];
+}

@@ -1,6 +1,11 @@
 packages:
   - packages/*
 
+# pnpm 11 uses allowBuilds for the same policy as ignoredBuiltDependencies below.
+allowBuilds:
+  "@google/genai": false
+  protobufjs: false
+
 # Pi supplies its own packages to extensions and skills at runtime, so the
 # peerDependencies declared by the harness package must NOT be installed here.
 # Without this, pnpm pulls Pi's entire dependency tree (159 packages, including
