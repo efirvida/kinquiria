@@ -1,0 +1,373 @@
+# ADR-0013 — A desktop workbench: Electron shell, the Pi SDK in a utility process, LaTeX manuscripts with a sidecar review layer, managed toolchains in a sandbox
+
+**Date:** 2026-10-25
+**Status:** Proposed (architecture only; no spike run)
+**Implementation:** None. No package, prototype or measurement exists. Every property below is read from documentation or from the projects cited, not observed here.
+**Supersedes:** —
+**Related:** [visual identity and layout](../design/identity.md); [ARCHITECTURE.md](../../ARCHITECTURE.md) D7, D8, P11, §10.5, §15.3.1, §16; [ADR-0006](0006-structural-locators.md), [ADR-0011](0011-authors-institutions-and-keywords.md), [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md)
+
+## Context
+
+The harness has no user interface beyond a Pi terminal session. The owner wants a desktop workbench for any science, not only engineering, with at least these views: talk to the agent, a LaTeX editor with a compiled side view and Office-style review tools, a mind map, a file browser, bibliography management and bibliometrics, and a data-analysis notebook. The references named were OpenScience, Obsidian, Claude Science, VS Code for LaTeX and Overleaf.
+
+The forces, the load-bearing ones first:
+
+- **Pi can be driven two ways.**
+  - RPC: `--mode rpc`, JSONL over stdin/stdout with no port. Extension dialogs arrive as `extension_ui_request` and are answered with `extension_ui_response` (Pi `docs/rpc.md:48`).
+  - SDK: a session created in-process.
+    - Inline extension factories are passed through `DefaultResourceLoader` (`docs/sdk.md`, "Configuring a session").
+    - Dialogs go to a host-supplied `ExtensionUIContext` passed to `bindExtensions` (`dist/core/agent-session.d.ts:167`).
+    - SDK sessions do not load the CLI's built-in `codemode`, `tool_search` or MCP extensions unless they are added.
+- **Everything we own is TypeScript on Node.** Ledger, library, writing, discovery and harness are Node packages, and Pi needs Node. A shell whose backend is not Node still has to ship Node.
+- **Agent execution needs a boundary.** Pi's `bash` tool runs unsandboxed. §15.3.1 requires grants that the host enforces and that `bash` cannot bypass. The dev container gives some isolation today, but it is not a production runtime and is not available on every user machine.
+- **Scientists need Python, R, Julia and TeX** installed without root, on Linux, macOS and Windows.
+- **The manuscript is a projection of the ledger (§16.1).** `packages/writing` implements that over Markdown and Pandoc (`build.ts`). The owner wants LaTeX as the canonical manuscript format and Markdown only for notes.
+- **P11 forbids forking, vendoring or patching.**
+
+What the comparable products do, as checked on 2026-10-25:
+
+- **OpenScience** (Apache-2.0): an Electron shell starts the packaged runtime on a random loopback port and opens the same web workspace in a native window, never exposing Node APIs to the page (its `ARCHITECTURE.md:106`).
+- **pi-gui** (MIT, Electron): the renderer talks only to a typed preload/IPC surface. Electron main supervises sessions through `packages/pi-sdk-driver`, a thin adapter over the Pi SDK in the same process; it does not use RPC. Access to private Pi APIs is isolated in explicit compatibility seams (`packages/pi-sdk-driver/src/compat`). Pi extensions can declare desktop views, mounted in an opaque-origin iframe with one message port and a CSP that denies network, workers and nested frames; the Pi extension stays the owner of the domain state (its `docs/architecture.md`). Its extension-view helper is private, not an npm release.
+- **pi-agent-desktop** (MIT, Tauri): bundles a Next.js server, a Node runtime and the Pi SDK, embedded in-process (`lib/rpc-manager.ts` calls `createAgentSessionServices`/`createAgentSessionFromServices`). On Linux it requires WebKitGTK 4.1, and it binds to `127.0.0.1` unless a LAN mode with a password is chosen.
+- **Claude Science** (beta): on first launch it creates read-only micromamba environments in `~/.claude-science` (Python and R starters, then task environments from conda-forge, bioconda, PyPI, CRAN and Bioconductor), has no root or system package manager, and builds from source with conda-forge compilers. On Linux its sandbox needs bubblewrap and socat, and it refuses to start rather than run code unsandboxed ([tools and environments](https://claude.com/docs/claude-science/tools-and-environments), [remote Linux server](https://claude.com/docs/claude-science/run-on-remote-linux-server)).
+
+## Decision
+
+### Process architecture
+
+1. **Electron is the shell, and it stays thin.** The main process owns windows, menus, file dialogs and updates. Renderers run with context isolation and the renderer sandbox, and get no Node API. The UI is a web application written in **React** (decided 2026-10-25). Electron does not require React. React was chosen because pi-gui, the closest reference, uses it, because xyflow (React Flow) is the most mature node editor for canvases, and because Kepler.gl (decision 15) requires it. Kepler.gl 3.3 requires React 19.
+2. **A workbench server owns everything else, in an Electron utility process.**
+   - `workbench-server` runs as an Electron `utilityProcess`, so a crash or a long computation in it never freezes or kills the window.
+   - It hosts the Pi SDK in-process, imports the ledger, library and writing packages directly, runs language servers, LaTeX builds and notebook kernels, and watches the project's files.
+   - Main hands the renderer and the server the two ends of a `MessagePort`. No TCP port is opened, so there is nothing for another local process to reach.
+   - A browser mode would later add a WebSocket on `127.0.0.1` with a per-launch token, as a second transport over the same messages. Serving the harness to remote clients stays deferred.
+   - **Pi sits behind our own driver.** `pi-driver` is a thin adapter over the SDK, following pi-gui's `pi-sdk-driver`: create, prompt, steer, abort and dispose a session, receive events, and answer dialogs. The rest of the server calls the driver, never the SDK. Any access to private Pi APIs is isolated in named compatibility seams, so a Pi change fails in one place. If the SDK coupling proves too costly, the driver can be reimplemented over RPC without touching its callers.
+3. **The UI talks to the orchestrator only (ADR-0012).** The agent view renders the session's event stream as a trace: turns, tool calls, subagents and handoffs. The driver supplies an `ExtensionUIContext` that forwards each dialog to the UI and its answer back. That covers the existing human-confirmation rule (promoting a draft, retracting a source, binding a concept, accepting a candidate) and key entry, which is typed by a person and never passed as a tool argument.
+4. **The agent acts on the other views through tools, and its writes are proposals.** `workbench-tools` is an inline extension factory that the driver passes to every session it creates. Its tools call the server's own objects directly, with no back channel: read the open file and the selection, open a view, propose a manuscript change, add a node to a map, propose a note, run a notebook cell. The agent sees UI state only through these tools. Every agent change to a manuscript, a map or a note arrives as a pending proposal that a person accepts or rejects. Running a cell or a build goes through the compute grants (§15.3.1).
+
+### Writing
+
+5. **LaTeX is the canonical manuscript format, and Markdown is for notes.**
+   - Editor: CodeMirror 6 (MIT), the same editor Overleaf has used since 2023.
+     - **Overleaf's LaTeX support is not reused.** Its Lezer LaTeX grammar and editor features live in the Overleaf repository under AGPL-3.0. The package derived from that grammar, `codemirror-lang-latex`, is AGPL-3.0-or-later from its current releases on. Shipping either inside the installer would put the whole app under AGPL.
+     - **What is used instead:** highlighting starts from the MIT `stex` mode in `@codemirror/legacy-modes`. Structure (outline, `\ref`/`\cite` completion, labels) comes from the texlab language server, which runs as a separate process. A LaTeX Lezer grammar of our own, under MIT, is the path if the legacy mode falls short.
+     - **A context menu, not a floating toolbar.** This is a desktop app, so a right-click opens a native Electron context menu (`Menu.popup`), with the platform's look, keyboard handling and accessibility. Its items depend on what is under the cursor:
+       - **Always:** Cut, Copy, Paste, Paste as plain text, Select all, Toggle `%` comment.
+       - **On a selection:**
+         - *Format* (`\textbf`, `\emph`, `\texttt`, inline and display math);
+         - *Review* (Comment, Note, Suggest edit);
+         - *Research* (Link to claim…, Find evidence in library, Ask the agent ▸ Rewrite more clearly / Check against sources / Explain / Other…);
+         - *Show in PDF*.
+       - **On a grammar or spelling finding:** LTeX+'s suggestions first, then Add to dictionary and Ignore this rule.
+       - **On a `\cite` key:** Open reference, Open PDF, Claims citing it.
+       - **On a `\ref` or `\label`:** Go to definition, Find references, Rename label.
+       - **On a `\gsval`:** Show claim, Where this value comes from, Refresh from the ledger.
+       - **Anywhere, *Insert*:**
+         - citation from the library;
+         - reference to a label;
+         - value from the ledger;
+         - figure from an artifact;
+         - table from a run.
+
+       Agent items keep the indigo marker where the platform menu allows an icon.
+     - **What makes it more than Overleaf:**
+       - citations, values, figures and tables are inserted from the library and ledger, never typed by hand;
+       - claims, values and evidence are shown inline;
+       - tracked changes and comments sit in a side panel;
+       - grammar runs offline;
+       - the agent's edits arrive as proposals in the same review flow as a coauthor's.
+   - Build: latexmk over TeX Live, or Tectonic for light installs.
+   - Preview: pdf.js, with SyncTeX for jumping between source and PDF.
+   - Grammar and spelling: LTeX+ (`ltex-ls-plus`, LanguageTool, offline, MPL-2.0) as a language server.
+   - Structure (completion of `\ref`/`\cite`, labels, outline): texlab, GPL-3.0-or-later and published on conda-forge. It is installed into a managed environment (decision 12) and run as a separate language-server process. It is never linked and never shipped inside the installer, so its license does not reach our code and we do not redistribute it.
+6. **Ledger values enter LaTeX as generated macros.** The build writes `refs.bib` (as today) and a generated `gs-values.tex` defining one macro per cited value, for example `\gsval{C-004/mean}`. This replaces the `{{value:…}}` placeholders of §16.3 for LaTeX. The source compiles for a coauthor without the app as long as the generated files travel with it. Pandoc is no longer on the manuscript path and is never bundled. It stays optional for DOCX export, installed into a managed environment on request.
+7. **Review lives in a sidecar, and the `.tex` stays clean.** Comments, threads, tracked changes and claim bindings are stored next to the source, as JSON records with an append-only history (D7). Tracked changes cover both a person's edits in suggestion mode and every agent proposal. The file on disk is always what the editor holds; review state is drawn over it:
+   - a person's insertion in suggestion mode is in the file and marked, so rejecting it removes the text;
+   - a person's deletion is removed from the file and shown as a struck-through widget, so rejecting it restores the text;
+   - an agent proposal is not in the file until a person accepts it (decision 4). It is shown as an indigo ghost widget with Accept and Reject. Each item is anchored with W3C `TextQuoteSelector` plus `TextPositionSelector` (ADR-0006). Re-anchoring happens in three steps:
+   1. An edit made inside the app maps the anchors through the editor's own change set, exactly.
+   2. An edit made outside the app is detected by the content hash recorded at the last sync. The anchors are mapped through a text diff from the last-synced snapshot, which the review store keeps, to the new content.
+   3. If that fails, the quote with its prefix and suffix is searched for. An anchor that still cannot be placed is shown as orphaned, never silently dropped. The UI shows these items in a side panel, as Office does. Exporting them into LaTeX markup (for example the `changes` package) is a possible later export, not a storage format.
+
+### Other views
+
+8. **One notes system for the whole project, and maps built on it.**
+   - **A note is a Markdown file** under `notes/`, with YAML front matter. Free notes, reading notes on a PDF, and notes on a claim, a reference, a notebook cell or a manuscript passage are all the same kind of object.
+   - **Anchored notes.** A note can carry an `anchor`: the asset or entity it is about, plus an ADR-0006 selector (page, structural address, quoted text). A PDF highlight is an anchored note with an optional empty body, not a second annotation format. Anchors are re-placed like review anchors (decision 7).
+   - **Links.** `[[wikilinks]]` connect notes to each other and, by id, to ledger and library entities (`[[C-004]]`, `[[ref:okonkwo2019]]`). A note never copies an entity's content.
+   - **Available everywhere.**
+     - The server keeps a derived index (full text, links, backlinks, anchors) that can be rebuilt from the files. The command palette, every view's "notes on this" list, maps and the agent read from it.
+     - The agent gets tools to search and read notes. A note it writes or edits arrives as a proposal (decision 4), and it is marked as agent-written once accepted.
+   - **A note is not knowledge (D2).** Turning a note into a claim goes through the ledger's draft and promotion path with a person's confirmation. The note keeps a link to the claim it became.
+   - **Engram is bridged, never the store.** gentle-pi keeps its own memory in Engram, a third-party Go binary with its own SQLite store in the user's home (`~/.engram/engram.db`). That is the code agent's working and procedural memory (ARCHITECTURE.md §14.1), not the project's notes. Notes stay in `notes/`, because they must outlive any tool (D7). A bridge talks to Engram through its CLI or HTTP API, as a separate process behind an adapter:
+     - **Engram to notes:** observations a person selects are imported as note proposals, with origin `engram:<id>`. A person accepts them, and importing again adds nothing new.
+     - **Notes to Engram, opt-in:** a note or tag marked "share with code agents" is copied to Engram, keyed by the note's id and revision, so gentle-pi's own memory search finds it in code sessions. The copy is derived and refreshed on change, never read back as the note.
+     - **Unavailability is visible:** if Engram is not installed or not running, the bridge reports it as unavailable, and nothing in the notes system depends on it. This answers the predecessor's reason for dropping Engram, its silent failure mode (ARCHITECTURE.md §22).
+     - **Licence:** Engram's licence was not confirmed, because GitHub detects none in its repository. Process separation keeps it out of our distribution either way.
+   - **Mind maps are JSON Canvas files.** A canvas node can embed a note, including an anchored one with its source strip and an "open in reader" link, or reference a ledger or library entity by id.
+9. **Bibliography and bibliometrics are views over `packages/library`.** They show the reference tree, co-authorship, and keyword and concept co-occurrence, each with its denominator (ADR-0011). Edits from these views go through the same tools and confirmations as the agent's.
+   - **Reference details.** Selecting a reference shows its metadata: authors with ORCID where known, venue, identifiers, abstract, keywords, full-text status with the asset hash, citation counts with source and date. It also shows the notes on it, and the claims, maps and manuscripts that use it. **Open PDF** opens the stored full text in the in-app reader.
+   - **Keywords, concepts and themes come before authors.** Organising the literature by subject is the library's main use, and author relations are secondary. The library has a vocabulary area that follows ADR-0011 §1–4 and the literature-classification epic (#162):
+     - **Keywords:**
+       - keyword groups by normal form, with every label as printed and its sources;
+       - declared and inferred keywords kept apart;
+       - each group's bound concept and vocabulary origin, binding and splitting a concept by a person (#157), and the query expansion every search declares.
+     - **Review queue:** pending equivalences and inferred keywords, each with its origin: controlled vocabulary, agent, deterministic candidate, or a model selection with its stability and abstention (#176). Only a person accepts, rejects or splits.
+     - **Taxonomy:** versioned themes with definition, includes and excludes, with the reserved `none` / `other` / `unclear` routes (#174). Theme assignments show their state: proposed, confirmed, overridden or unstable (#175). The thematic view is grouped by theme, with denominators and a confirmed-only mode (#177).
+     - **Discovery by asking the agent.** The research question is the entry point.
+       - The agent shows each stage as it goes:
+         1. it plans one or more typed queries;
+         2. it runs them on the chosen providers, which is a `scout` task (ADR-0012);
+         3. it screens each result's relevance with a one-line reason and the packet it saw (title only or with abstract);
+         4. it returns the list.
+       - The queries it ran are shown in the manual builder, so a person can read them, edit them and run them again. Nothing about the search is hidden in the conversation.
+       - The agent's screening is a set of proposals. Importing stays a person's action.
+     - **Discovery from imported sources** (ADR-0010 decisions 1 and 8). A person drops a `.bib`, RIS or CSL-JSON file, one or more PDFs, or a folder, or picks sources already in the library.
+       - **Import report:** the import runs the shared path (normalize, enrich, resolve, admit). Its report says how many entries were admitted, matched existing sources, were degraded (metadata only, no full text) or are in conflict.
+       - **Expansion:** from the accepted seeds, the person chooses the direction (references, citations or both), the depth and a request budget. The result is a list of pending candidates ranked by how many seeds cite them or are cited by them, with the frontier and the budget used recorded.
+       - **Acceptance:** reaching a candidate is not relevance. The agent may screen the candidates as proposals, and only a person accepts. Accepted candidates can seed the next round.
+     - **The three discovery modes share one results list and keep detail out of the way.** Each mode shows its one input and its primary action. Scope options, budgets, stage details and per-result reasons sit behind a disclosure, a popover or the row's detail pane, available on demand but not on screen by default. The always-visible summary is one line with the denominators.
+     - **Discovery from the vocabulary:** a search is built from chosen keywords and concepts as an ADR-0008 typed query with its expansion declared. Each result's relevance to the research question is shown as `relevant` / `not_relevant` / `unclear`, separating a person's judgment from a model's proposal (#152, #178). Downloads and counts skip `not_relevant` sources and list them.
+     - **Keyword maps.** A map can be generated from the vocabulary, with concepts as nodes linked by co-occurrence and the sources, notes, claims and manuscript passages where each concept appears. It is a derived view with its denominator, like bibliometrics. Saving it as a JSON Canvas makes an editable snapshot marked with the vocabulary version it came from. Editing the map never changes the vocabulary.
+
+     Every model selection appears as a proposal. While the decision-model spike (#165) has not passed, the area works with deterministic normal forms, controlled vocabularies, TF-IDF candidates and agent proposals alone.
+   - **Bibliometric maps replace VOSviewer inside the app, and can be exported to it** (#180 networks and export, #181 map views).
+     - **Networks.** `packages/library` builds the networks VOSviewer builds, as derived views with denominators:
+       - co-authorship by author, organisation and country;
+       - keyword and concept co-occurrence;
+       - citation, co-citation and bibliographic coupling, from the stored `CitationEdge`s;
+       - term co-occurrence from titles and abstracts once abstracts are stored (#157).
+
+       Each network offers full or fractional counting and a minimum threshold, and reports what it could not count.
+     - **Layout and clustering.** The server computes them with `networkanalysis-ts` (MIT, the TypeScript port of CWTS's network analysis library by VOSviewer's author): VOS layout and Leiden clustering, with resolution and seed recorded, so a map can be reproduced. ECharts draws the label, overlay (mean year, mean citations) and density views (decision 15).
+     - **Synonyms.** Concepts approved by a person replace VOSviewer's thesaurus file.
+     - **Export to VOSviewer.** Every network can be exported in the VOSviewer JSON format, and as VOSviewer map and network files. Someone used to VOSviewer can open it in VOSviewer or VOSviewer Online and keep working there. The export carries the counting method, the thresholds and the denominator in its description.
+     - **Not embedded.** The `vosviewer-online` React component (MIT) is not embedded, because it requires React 17 or 18, while the app uses React 19.
+   - **Retrieval coverage is shown where results are used, not in a view of its own.** The ADR-0007 index is lexical, derived and rebuildable, so there is nothing to curate by hand. Coverage appears in three places:
+     - the library shows whether each reference is searchable in full text, abstract only or not indexed;
+     - the agent trace shows each retrieval's hits and any `degraded` reason or `no_evidence`;
+     - settings show the index state, its coverage and a Rebuild action.
+
+     A management view is reconsidered only when embeddings are added, which is ADR-0007's own trigger, because then there are models and reindexing to choose.
+   - **Charts can be expanded to the whole main area and exported** as SVG, PNG, PDF or their data as CSV. The export includes the caption with the denominator and the source by default, so a figure never leaves the app without its *n*.
+10. **Notebooks use the Jupyter protocol.** `jupyter_server` runs in a managed environment, with ipykernel, IRkernel and IJulia as kernels, and notebooks are stored as `.ipynb`. A cell output the user keeps becomes an Artifact produced by a `Run` (D8), with the environment's lockfile as its `env_digest`.
+11. **Viewers are plugins by media type.** The core ships text, PDF, image, CSV and Markdown viewers. Domain viewers are separate packages registered by a manifest: meshes and fields (VTK), molecules, FITS, HDF5 and NetCDF. PDFs open inside the app, never in an external viewer by default. In the reader, a highlight becomes an ADR-0006 locator. That locator can be saved as an anchored note (decision 8), offered as evidence for a claim, or both.
+
+### Agent modes
+
+17. **One agent in the UI, with two kinds of session: research and code.** A person talks to one agent, the orchestrator (ADR-0012 decision 1). It delegates underneath, and the UI never names an internal agent: no posture names (scout, worker, verifier, critic, judge, writer) and no gentle-pi. The trace shows the work being done ("searching the literature in the background", "independent review · 2 reviewers", "writing and testing code"), its state and its result. It does not show who inside the system does it. The activity bar's first entry is **Agent**. It opens the conversation full width, with the session list in the side panel, grouped by kind. The dock's Agent tab shows the current session from any other view.
+    - **Research session:** the orchestrator as everywhere else in this record.
+    - **Code session:** the same orchestrator, with a minimal code-mode prompt, bound to a code subject's repository.
+      - **The orchestrator stays thin.** It reads the request and gathers what the project knows. It then delegates the code work to gentle-pi, which runs as a separate Pi process (ADR-0012 decision 7) with the grounding pack below and the orchestrator's brief.
+      - **gentle-pi keeps full responsibility for the code:** its own prompt, its test-first discipline and its review lifecycle. The orchestrator does not write code itself.
+      - **A grounding tool pack, read-only:**
+        - `workspace_search`/`workspace_read` (ADR-0014);
+        - `library_retrieve` (ADR-0007);
+        - the ledger queries (`ledger_lineage`, `ledger_findings`);
+        - discovery search.
+
+        It is available to both the orchestrator and the delegated code process. It is the code process's only door to the project's retrieval (the RAG of ADR-0007). When embeddings or hybrid ranking are added, they go inside `library_retrieve` and `workspace_search`, so code sessions get them with no other change. The `degraded` and `no_evidence` outcomes reach the code process too.
+
+        The tools query the server, never the research directory's files. That keeps the separation `code.ts` enforces between a code repository and the research directory.
+      - **A short grounding brief**, injected as a prompt section into the delegated code process. It tells it to:
+        - take equations, parameters, constants and methods from the project's sources and notes;
+        - cite the source and locator in a code comment or docstring;
+        - say "not found in the project's sources" instead of filling a gap from memory.
+    - **What does not change:**
+      - The code process cannot write to the ledger, library or notes. A finding it wants recorded becomes a proposal (decision 4).
+      - Runs started from a code session are still `Run`s with their environment digest (D8). Network and execution grants are the same as for any agent execution (decision 13).
+    - **Configuration names tasks, not agents.** Settings choose a model and thinking level per kind of work: literature search, extraction, writing, verification, method review, comparison of reviews, and code. The mapping to postures and to the code process is internal.
+    - **What this changes in ADR-0012:** decision 7 keeps gentle-pi as a separate Pi process started by the orchestrator. This adds an interactive code session in which the orchestrator delegates to it repeatedly with the grounding pack, instead of once with `--no-extensions` and a single brief.
+
+### Background work
+
+16. **Long work runs in the background, and the app tells a person when it changes state.** Background work includes:
+    - delegated subagents and panels (ADR-0012);
+    - delegated sweeps (ADR-0014);
+    - LaTeX builds;
+    - environment installs;
+    - discovery and acquisition batches;
+    - notebook runs and remote jobs (§15.5).
+
+    Every one of them is a **task** with an owner (the agent or the app), a state (queued, running, needs you, done, failed, cancelled) and a link to its result.
+    - **One task list.** The server keeps the tasks and their history, so they survive a window reload. A Tasks panel shows running tasks with progress and lets a person cancel one.
+    - **Notifications by urgency.**
+      - *Needs you* (a confirmation, a proposal waiting, a key to enter) stays in a notification center until it is handled, and raises a badge.
+      - *Done* shows a short toast and stays in the center.
+      - *Failed* shows a toast with the reason and a link to the log.
+      - When the window is not focused, *needs you* and *failed* also raise a native OS notification. *Done* does so only when a person asked to be told.
+      - A notification never steals focus and never runs anything by itself. Opening it goes to the result.
+    - **Colour roles hold.** The agent's tasks are marked indigo, the app's teal, and failures use the error colour. A finished check result keeps its own check-state colours.
+    - **Settings decide the noise.** Each kind can be turned on or off for native notifications and given quiet hours. *Needs you* cannot be silenced in the app, only outside it.
+
+### Visualization
+
+15. **One visualization layer of our own, with a single API and theme, over three engines chosen by the kind of content.** Every view draws charts, graphs and maps through our layer, which maps the design tokens to each engine's theme and gives every figure the same export (decision 9). No view uses an engine directly.
+    - **Data: Apache ECharts** (Apache-2.0), with ECharts-GL (BSD-3-Clause) for 3D scatter, point clouds and GPU graph layouts. It covers the charts, the citation and co-occurrence networks, the keyword map and point clouds, and exports SVG and PNG.
+    - **Editable canvases: HTML.** Mind maps and canvases are documents of editable text, so their nodes are DOM cards and their edges SVG. They are built with xyflow / React Flow (MIT). This cannot be WebGL, because text in WebGL cannot be edited, selected or read by assistive technology.
+    - **Spatial: three.js** (MIT), only inside viewer plugins (decision 11) for meshes, fields and molecules.
+    - **Geographic: Kepler.gl** (MIT, built on deck.gl and MapLibre GL), as a viewer plugin for geospatial research. It renders millions of points and aggregates on the fly: hexbins, arcs, time.
+      - It ships its own panels and theme, so the plugin themes it from our tokens as far as its API allows. Where it does not, the difference is accepted inside the plugin's area.
+      - It runs inside its own Redux store, separate from the app's state.
+      - Its map export is raster (image) plus HTML and CSV. A map figure therefore leaves the app as PNG with its caption and attribution, never as SVG or PDF.
+      - Base-map tiles come from a provider the person configures in Data sources, with its attribution shown on every map and in every export. The default is no base map.
+      - `tile.openstreetmap.org` is never a default, because its policy does not allow heavy use.
+      - Tile requests are network access and need a grant (§15.3.1).
+
+### Runtime
+
+12. **Toolchains are managed environments.**
+    - pixi over conda-forge installs Python, R, Julia and TeX into the app's data directory, without root or a system package manager. Julia comes from the `julia-forge` channel, which repackages the official binary unmodified.
+    - A first run creates a small base environment that holds `jupyter_server`. Everything else is created on demand behind a permission card.
+    - A project's `pixi.toml` and `pixi.lock` define its environments.
+13. **Agent-initiated processes run in a sandbox, or do not run.** Kernels, builds and every command the agent runs go through `@anthropic-ai/sandbox-runtime` (Apache-2.0, a beta research preview, so it sits behind our own adapter). It uses bubblewrap on Linux, `sandbox-exec` on macOS, and a dedicated local account with a Windows Filtering Platform egress filter on Windows. The server configures it from the grants (§15.3.1). If the sandbox cannot be set up, agent execution is refused, following Claude Science. A process the user starts by hand from the UI is not agent execution.
+    - **Per command, not the whole of Pi.** Pi's own example extension (`examples/extensions/sandbox/index.ts`) replaces the built-in `bash` with one built by `createBashTool` whose operations call `SandboxManager.wrapWithSandbox(command)`. Pi's model calls therefore stay outside the sandbox and need no network grant.
+    - **Overriding `bash` is not enough.** Pi says other tools still run on the host unless they delegate their operations (`docs/containerization.md:183`). We also override `read`, `write`, `edit`, `grep`, `find` and `ls` through their operation interfaces (`ReadOperations`, `WriteOperations`, `EditOperations`, as in `examples/extensions/ssh.ts`), with the same path grants. Our own extension tools (ledger, library, discovery) run on the host and must check grants in their own code.
+
+### Settings
+
+14. **Settings have two levels, and secrets have one.**
+    - **User defaults** live in the app's data directory and apply to every project.
+    - **Project overrides** live in the project as a readable file. Every overridden value is shown as such.
+    - Settings cover four things:
+      - the model and default thinking per role (orchestrator, each ADR-0012 posture, and the gentle-pi code subprocess), with the thinking ceiling and panel sizes;
+      - data sources and their credentials;
+      - system-wide tools (TeX, language servers, kernels, GROBID, viewer plugins) and package sources;
+      - permissions and the sandbox.
+    - **Credentials are never project settings.** They are the seven names in `packages/discovery/src/credentials.ts`. A person types each into a masked field, or it is read from the environment. Its value is stored in an owner-only file, is never shown back, and never reaches the model, a record or a log (ADR-0008).
+    - **The agent cannot change settings.** It can only propose a change, for example a missing package, as a proposal card (decision 4).
+
+## Options considered
+
+### Shell — Tauri
+
+- **Pros:** much smaller binary and lower idle memory, with the system webview instead of a bundled Chromium.
+- **Cons:** Pi and our packages need Node, so Tauri must still ship a Node sidecar, which removes much of the size advantage. It renders through a different engine per platform: WebKitGTK on Linux, WKWebView on macOS and WebView2 on Windows. Our heaviest views (pdf.js, WebGL graphs, notebook output, VTK) would have to be tested on all three. The backend is Rust, a second language.
+- **Rejected because:** the owner prefers the more mature project once WebKitGTK is a doubt. pi-agent-desktop shows that Tauri with a bundled Node and the Pi SDK works, at the price of requiring WebKitGTK 4.1 on Linux, so the doubt is about our heavier views, not about Pi. The UI stays a web app with no shell API in it, so moving back is a change of shell, not a rewrite.
+
+### Driving Pi — RPC subprocess with a loopback WebSocket (the first draft of this record)
+
+- **Pros:**
+  - process isolation from Pi;
+  - only the public JSONL protocol, so Pi upgrades are decoupled;
+  - OpenScience uses the same loopback pattern.
+- **Cons:**
+  - `workbench-tools` and the sandboxed tool overrides would have to be separate `-e` packages calling back into the server over a second channel;
+  - the WebSocket opens a local port that any process of the same user can try.
+- **Rejected because:** neither Pi desktop app examined uses RPC; both embed the SDK. The driver keeps RPC as the exit.
+
+### Shell — Electron (chosen)
+
+- **Pros:** one Chromium on every platform, Node already inside, mature packaging and updates, and the same pattern as OpenScience.
+- **Cons:** heavier binary and memory, and Chromium security updates to track.
+
+### Browser only, served by the server
+
+- **Rejected for now because:** it lacks native windows, file dialogs and updates, and it pushes toward a non-loopback server, which stays deferred. Decision 2 keeps it possible.
+
+### A VS Code extension set, or a code-oss/Theia distribution
+
+- **Pros:** an editor, LSP hosting, terminals and LaTeX Workshop already exist.
+- **Cons:** the layout is code-first. Custom views live inside editor panes, and a distribution is a fork to maintain.
+- **Rejected because:** a fork breaks P11, and the extension API cannot give the science-first layout the owner asked for.
+
+### Manuscript — Markdown with Pandoc as canonical (the current `writing`)
+
+- **Rejected by the owner:** LaTeX is the standard in the target fields. The ledger projection is kept and only its LaTeX surface changes (decision 6).
+
+### Review markup inside the `.tex` (`changes`, CriticMarkup, comment conventions)
+
+- **Pros:** one file, visible to any editor.
+- **Cons:** pollutes the source coauthors compile, conflicts with journal classes, and is hard to anchor to claims.
+- **Rejected as storage,** kept as a possible export.
+
+### Visualization — three.js for everything
+
+- **Pros:** one dependency, and strong for 3D and large scenes.
+- **Cons:**
+  - it has no axes, scales, legends or layouts, so a charting library would be built on top;
+  - its `SVGRenderer` does not support textures and handles text poorly, while vector export with captions is a requirement (decision 9);
+  - editable text in mind maps does not belong in WebGL.
+- **Rejected because:** it moves the cost into building a charting and canvas toolkit. three.js stays for the spatial content it is best at.
+
+### Maps — Leaflet
+
+- **Pros:** small (about 40 kB), BSD-2-Clause, simple, and independent of any framework.
+- **Cons:** no WebGL, so it is slower on large datasets, and it has no spatial aggregation.
+- **Rejected because:** the owner preferred Kepler.gl's orientation to analysis.
+
+### Maps — deck.gl and MapLibre directly, without Kepler.gl
+
+- **Pros:** the same rendering as Kepler.gl, fully inside our layer and theme.
+- **Cons:** the exploration UI (layer panel, filters, time playback) that Kepler.gl provides would have to be built.
+- **Not chosen for now.** It is the exit path if Kepler.gl's own UI, its alpha releases or its raster-only export become a problem.
+
+### Runtime — Docker or another container engine
+
+- **Rejected because:** it needs a daemon or a desktop product on macOS and Windows, and the organizational licensing of the desktop product is a barrier. It also does not install the toolchains a user's other tools can share. The dev container stays for development.
+
+### Runtime — micromamba instead of pixi
+
+- **Pros:** proven by Claude Science, and a single binary.
+- **Cons:** no project lockfile as a first-class object.
+- **Not chosen because:** pixi's lockfile is the `env_digest` the `Run` needs. Both use conda-forge, so switching later is cheap.
+
+## Consequences
+
+### Positive
+
+- Each view sits on a component that already exists and has a permissive license or a process boundary. P11 holds.
+- Coauthors keep a plain `.tex` that compiles without the app.
+- Review, mind maps and notes are readable files that survive the app (D7).
+- The agent can work across views, and nothing it writes is final without a person.
+- Notebook results enter the ledger through `Run`s with a lockfile digest.
+- One UI codebase serves all three platforms.
+
+### Negative
+
+- Electron's installer and memory are heavier than the "as light as possible" goal.
+- `packages/writing` must learn LaTeX. The Markdown coupling is local: `{{value:…}}`/`{{claim:…}}` placeholders (`writing.ts`) and splitting sections on `## ` (`schema.ts:56`), in a package of about 815 lines. Section rules move to `\section`, values to generated macros and claims to sidecar bindings. Its Markdown path becomes secondary.
+- Notes anchored in PDFs inherit the locator problems seen in M0, where quote matching failed on hyphenation, math and page breaks. The structural address must decide where the anchor goes, as ADR-0006 says, and the quote is only supporting evidence.
+- One notes folder that people, the agent and the index all write to needs the same conflict and recovery care as the ledger. That includes edits made in other editors while the app is closed.
+- Sidecar anchors drift when the file is edited outside the app. Re-anchoring can fail, and orphaned items are real work for the user.
+- LTeX+ ships a Java runtime and LanguageTool's memory footprint, and a structure LSP is a second language server to run.
+- First-run and on-demand environments download gigabytes and can fail on slow or filtered networks. A corporate mirror setting will be needed.
+- The Windows sandbox is weaker, and sandbox-runtime's README documents why:
+  - it needs a one-time elevated install;
+  - its network filter stops commands that connect directly, but not code written to defeat it (a thread that impersonates the anonymous token, or a token derived from its own);
+  - DNS, SMB shares and WSL are not fenced;
+  - Schannel-based clients do not work inside it;
+  - tools installed under the user's profile are unreachable without a profile read grant, which affects managed environments in the app data directory;
+  - grants apply to the whole session, not per command.
+  Windows therefore gets a weaker, labelled guarantee, or no agent execution at all. That choice is open.
+- On Linux the sandbox needs bubblewrap, socat and ripgrep installed system-wide. A `.deb` or `.rpm` can declare them as dependencies; an AppImage cannot, so the app has to check for them at start and name what is missing.
+- A code session delegates to gentle-pi with our grounding pack loaded in the same Pi process. Their tool names must not collide, and a gentle-pi update can change how its prompt interacts with the grounding brief. Whether the code process actually prefers project sources over its own memory is a hypothesis to measure, not a property of the brief.
+- Hiding internal agents makes the UI simpler, but a person can no longer tell from the UI which model did which part. That information stays in the recorded `Run` and the check records, and is shown in a detail view on request.
+- Kepler.gl's 3.3 line is in alpha, it pins React 19 and react-redux 9, and its UI does not follow our design system.
+- Three visualization engines plus Kepler.gl are four dependencies to keep themed alike. Our layer hides them, but every token change must be mapped four times, and export must look the same from each. ECharts-GL has many open issues, and how active its maintenance is was not checked.
+- Overriding seven built-in tools couples us to Pi's tool-operation interfaces, which can change between releases.
+- Embedding the SDK ties the server to Pi's in-process API and its release cadence. pi-gui needed compatibility seams for private APIs, and we should expect to as well. A Pi failure takes down the server, though not the window.
+- Whether pi-subagents (ADR-0012) loads and runs its children correctly inside an SDK session hosted in a utility process, rather than under the CLI, is unknown.
+- Tectonic lacks `--shell-escape` (minted and similar), so TeX Live remains needed for some documents.
+
+### Neutral
+
+- The deferred remote server is untouched. The message layer between the renderer and the server is the seam where a WebSocket transport, and later a remote one, would attach.
+
+## Acceptance spike (to run before this becomes Accepted)
+
+On Linux first, then macOS and Windows:
+
+1. Electron launches the server as a utility process, connected to the renderer by a `MessagePort`, and the server creates an SDK session through `pi-driver`. A turn streams to the agent view, a confirmation dialog is answered from the UI, and pi-subagents runs a background `scout` in that session.
+2. A `workbench-tools` proposal lands in an open `.tex` as a pending tracked change and is accepted from the side panel.
+3. A comment survives an outside edit above it (re-anchored) and becomes orphaned when its quoted text is deleted. A PDF highlight saved as a note shows up in the note index, in a map node and in an agent search, all from the same file.
+4. latexmk or Tectonic builds a real paper from the owner's corpus, and SyncTeX jumps both ways.
+5. pixi creates Python and R environments without root, and a kept cell output becomes an Artifact whose `Run` carries the lockfile digest.
+6. A sandboxed agent command cannot read outside the project or reach a host absent from the grant. The sandbox is refused cleanly where it cannot be set up.
+7. Idle memory and installer size are measured and recorded, so the weight cost is known, not assumed.
+
+## Compliance
+
+Complies with P11, D7, D8, ADR-0006, ADR-0011 and ADR-0012, and with §15.3.1, which it starts to enforce through the sandbox. It amends §16: LaTeX becomes the canonical manuscript format, generated macros replace placeholders for LaTeX, and Pandoc leaves the manuscript path and becomes an optional exporter. It does not change §10.5: `workbench-tools` is our own Pi extension, not MCP. It complies with P11: the SDK is used through its public exports, and any private access goes through a named seam, not a patch.
+
+texlab is GPL-3.0-or-later and stays behind a process boundary, installed by the user's environment, never shipped by us. The license of each domain viewer is checked at adoption. LanguageTool, inside LTeX+, is used only as a separate process.
