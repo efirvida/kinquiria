@@ -1,4 +1,5 @@
 import {
+  COMPUTE_CAPABILITIES,
   CURATION_CAPABILITIES,
   DISCOVERY_CAPABILITIES,
   EVIDENCE_CAPABILITIES,
@@ -14,6 +15,7 @@ import {
 
 /** Lazy exposure (#28): the model sees `capability_search` and `capability_describe`; each capability's tool is activated by describing it. */
 export default capabilityExtension([
+  ...COMPUTE_CAPABILITIES,
   ...EVIDENCE_CAPABILITIES,
   ...LEDGER_CAPABILITIES,
   ...LIBRARY_CAPABILITIES,

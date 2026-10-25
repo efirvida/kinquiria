@@ -1,5 +1,29 @@
 import type { CapabilityManifest } from "@gentle-science/core";
 
+export const COMPUTE_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "compute_execute",
+    manifest: {
+      capability: "compute.execute",
+      namespace: "compute",
+      version: "0.0.0",
+      description:
+        "Run a bounded local command inside a sandbox with a person-approved grant; retain a Run and its provenance.",
+      kind: "primitive",
+      consumes: ["asset"],
+      produces: ["run"],
+      emitsDerivation: "none",
+      determinism: "stochastic",
+      network: "optional",
+      cost: { model: "none", wallSeconds: 600 },
+      fallbackWhenUnavailable:
+        "Refuses when the sandbox or interactive person is unavailable; never run unsandboxed.",
+      limitations:
+        "Linux only. Captures local runtime metadata, not a locked scientific environment. Execution reproduction remains a separate check. Existing regular files up to 64 MiB only; logs capped at 1 MiB; no remote backend or notebooks.",
+    },
+  },
+];
+
 /** A capability and the Pi tool that implements it. */
 export interface CapabilityEntry {
   readonly manifest: CapabilityManifest;

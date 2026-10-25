@@ -8,3 +8,5 @@ export type {
   RunState,
 } from "./compute.js";
 export { ComputeService, RunStore, SimulatedBackend, toRunEntity } from "./compute.js";
+export type { Sandbox, SandboxRequest, SandboxResult } from "./local.js";
+export { LocalBackend, localSpec, RuntimeSandbox } from "./local.js";

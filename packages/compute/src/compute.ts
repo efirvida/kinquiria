@@ -20,6 +20,8 @@ export interface Grant {
   readonly maxCost: number;
   readonly maxWallSeconds: number;
   readonly readPaths: readonly string[];
+  readonly writePaths?: readonly string[];
+  readonly networkHosts?: readonly string[];
   readonly network: boolean;
   readonly secrets: readonly string[];
   /** Same unit as the injected clock. */
@@ -28,6 +30,11 @@ export interface Grant {
 
 export interface RunSpec {
   readonly command: string;
+  readonly cwd?: string;
+  readonly writes?: readonly string[];
+  readonly networkHosts?: readonly string[];
+  readonly envDigest?: string;
+  readonly inputs?: Readonly<Record<string, string>>;
   /** Hash of the exact code executed (§15.6). */
   readonly codeHash: string;
   readonly reads: readonly string[];
@@ -118,6 +125,10 @@ export class ComputeService {
     if (this.o.clock() >= g.expiresAt) return "grant expired";
     if (!g.operations.includes("submit")) return "operation submit not granted";
     if (spec.network && !g.network) return "network not granted";
+    const host = spec.networkHosts?.find((h) => !g.networkHosts?.includes(h));
+    if (host) return `network host not granted: ${host}`;
+    const write = spec.writes?.find((p) => !g.writePaths?.includes(p));
+    if (write) return `write-path not granted: ${write}`;
     const path = spec.reads.find((p) => !g.readPaths.includes(p));
     if (path) return `read-path not granted: ${path}`;
     const secret = spec.secrets.find((s) => !g.secrets.includes(s));

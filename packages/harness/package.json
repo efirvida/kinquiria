@@ -12,6 +12,7 @@
     "test": "tsc --build && node --test dist/*.test.js extensions/*.test.mjs"
   },
   "dependencies": {
+    "@gentle-science/compute": "workspace:*",
     "@gentle-science/core": "workspace:*",
     "@gentle-science/discovery": "workspace:*",
     "@gentle-science/ledger": "workspace:*",
@@ -32,7 +33,7 @@
     "@earendil-works/pi-tui": { "optional": true }
   },
   "pi": {
-    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/discovery.js", "./extensions/write.js", "./extensions/record.js", "./extensions/capabilities.js", "./extensions/delegation.js", "./extensions/proposals.js", "./extensions/taxonomy.js", "./extensions/curation.js", "./extensions/workspace.js"],
+    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/discovery.js", "./extensions/write.js", "./extensions/record.js", "./extensions/capabilities.js", "./extensions/delegation.js", "./extensions/proposals.js", "./extensions/taxonomy.js", "./extensions/curation.js", "./extensions/workspace.js", "./extensions/compute.js"],
     "prompts": ["./prompts"],
     "skills": ["./skills"],
     "subagents": {

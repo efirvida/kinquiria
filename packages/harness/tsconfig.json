@@ -6,5 +6,5 @@
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["src"],
-  "references": [{ "path": "../core" }, { "path": "../ledger" }, { "path": "../library" }, { "path": "../discovery" }, { "path": "../writing" }]
+  "references": [{ "path": "../compute" }, { "path": "../core" }, { "path": "../ledger" }, { "path": "../library" }, { "path": "../discovery" }, { "path": "../writing" }]
 }

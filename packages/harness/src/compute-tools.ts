@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import { realpathSync } from "node:fs";
+import { relative, sep } from "node:path";
+import {
+  ComputeService,
+  type Grant,
+  LocalBackend,
+  localSpec,
+  RunStore,
+  RuntimeSandbox,
+  type Sandbox,
+} from "@gentle-science/compute";
+import { assertLedgerTree, workspacePath } from "./pdf.js";
+import type { ConfirmUi } from "./write-tools.js";
+
+export interface ExecuteRequest {
+  readonly workspace: string;
+  readonly runsRoot: string;
+  readonly command: string;
+  readonly reads?: readonly string[];
+  readonly writes?: readonly string[];
+  readonly networkHosts?: readonly string[];
+  readonly wallSeconds: number;
+}
+/** One person-approved grant per command, never a reusable agent-created permission. */
+export async function executeCompute(
+  request: ExecuteRequest,
+  context: { ui: ConfirmUi; sandbox?: Sandbox; clock?: () => number },
+) {
+  if (!context.ui.hasUI)
+    throw new Error(
+      "running a command needs a person to confirm it; this session has no interactive user",
+    );
+  const workspace = realpathSync(request.workspace);
+  const root = workspacePath(workspace, request.runsRoot);
+  if (root === workspace) throw new Error("runsRoot must be a dedicated directory");
+  assertLedgerTree(workspace, root);
+  const reads = (request.reads ?? []).map((p) => workspacePath(workspace, p));
+  const writes = (request.writes ?? []).map((p) => workspacePath(workspace, p));
+  for (const p of [...reads, ...writes]) {
+    const rel = relative(p, root);
+    if (rel === "" || (!rel.startsWith(`..${sep}`) && rel !== ".."))
+      throw new Error("Run records cannot be granted to a command");
+    if (p.startsWith(`${root}${sep}`))
+      throw new Error("Run records cannot be granted to a command");
+  }
+  const networkHosts = [...(request.networkHosts ?? [])];
+  const message = [
+    request.command,
+    `Working directory: ${workspace}`,
+    `Read: ${reads.join(", ") || "none"}`,
+    `Write: ${writes.join(", ") || "none"}`,
+    `Network: ${networkHosts.join(", ") || "off"}`,
+    `Timeout: ${request.wallSeconds} seconds`,
+    "Read-only toolchain baseline: /usr, /bin, /lib, /lib64, loader cache, CA certificates and sandbox seccomp helpers. Logs are retained. This does not check reproduction.",
+  ].join("\n");
+  if (!(await context.ui.confirm("Grant this sandboxed command?", message)))
+    return { status: "declined" as const };
+  const clock = context.clock ?? Date.now;
+  const sandbox = context.sandbox ?? new RuntimeSandbox();
+  // Refuse before creating a store or reading input bytes without an approved grant.
+  if (!(await sandbox.available())) throw new Error("sandbox unavailable; execution refused");
+  const spec = localSpec({
+    command: request.command,
+    cwd: workspace,
+    reads,
+    writes,
+    networkHosts,
+    wallSeconds: request.wallSeconds,
+  });
+  const grant: Grant = {
+    id: `G-${randomUUID()}`,
+    backend: "local",
+    operations: ["submit", "collect", "cancel"],
+    maxCost: 0,
+    maxWallSeconds: request.wallSeconds,
+    readPaths: reads,
+    writePaths: writes,
+    network: networkHosts.length > 0,
+    networkHosts,
+    secrets: [],
+    expiresAt: clock() + (request.wallSeconds + 30) * 1000,
+  };
+  const service = new ComputeService({
+    store: new RunStore(root),
+    backend: new LocalBackend(sandbox),
+    grants: [grant],
+    clock,
+  });
+  const queued = await service.submit(spec);
+  const runs = await service.refresh();
+  return { status: "recorded" as const, run: runs.find((r) => r.id === queued.id) ?? queued };
+}

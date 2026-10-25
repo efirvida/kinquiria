@@ -1,7 +1,7 @@
 {
   "name": "@gentle-science/compute",
   "version": "0.0.0",
-  "description": "Remote-compute contract: explicit grants, budgets and durable, recoverable Runs behind a backend interface. No real provider is bundled.",
+  "description": "Grant-bound durable Runs with a fail-closed local sandbox and a simulated remote backend.",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -16,12 +16,13 @@
   ],
   "scripts": {
     "typecheck": "tsc --build",
-    "test": "tsc --build && node --test dist/*.test.js"
+    "test": "tsc --build && node --test dist/*.test.js local.test.mjs"
   },
   "engines": {
     "node": ">=22.19.0"
   },
   "dependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.81",
     "@gentle-science/ledger": "workspace:*"
   }
 }
