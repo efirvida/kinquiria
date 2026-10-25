@@ -7,6 +7,7 @@ import {
   PROPOSAL_CAPABILITIES,
   RECORD_CAPABILITIES,
   TAXONOMY_CAPABILITIES,
+  WORKSPACE_CAPABILITIES,
   WRITE_CAPABILITIES,
   capabilityExtension,
 } from "../dist/index.js";
@@ -22,4 +23,5 @@ export default capabilityExtension([
   ...PROPOSAL_CAPABILITIES,
   ...TAXONOMY_CAPABILITIES,
   ...CURATION_CAPABILITIES,
+  ...WORKSPACE_CAPABILITIES,
 ]);

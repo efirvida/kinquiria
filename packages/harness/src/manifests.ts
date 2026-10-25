@@ -615,6 +615,56 @@ export const CURATION_CAPABILITIES: readonly CapabilityEntry[] = [
   },
 ];
 
+const workspaceBase = {
+  kind: "primitive",
+  produces: [],
+  consumes: [],
+  emitsDerivation: "none",
+  determinism: "deterministic",
+  network: "none",
+  cost: { model: "none", wallSeconds: 2 },
+} as const;
+
+/** Manifests of the tools registered by `extensions/workspace.js` (ADR-0014, #183). */
+export const WORKSPACE_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "workspace_search",
+    manifest: {
+      ...workspaceBase,
+      capability: "doc.workspace_search",
+      namespace: "doc",
+      version: "0.0.0",
+      description: "Search notes, proposals, claims and references; one line per hit, no content.",
+      limitations:
+        "Lexical word matching, rebuilt from the files on each call. It finds words, not meaning; a hit is not evidence.",
+    },
+  },
+  {
+    tool: "workspace_read",
+    manifest: {
+      ...workspaceBase,
+      capability: "doc.workspace_read",
+      namespace: "doc",
+      version: "0.0.0",
+      description: "Read one workspace item under a token cap, with a pointer to the rest.",
+      limitations:
+        "Returns text as stored; a note is not knowledge until promoted through the ledger.",
+    },
+  },
+  {
+    tool: "workspace_neighbors",
+    manifest: {
+      ...workspaceBase,
+      capability: "doc.workspace_neighbors",
+      namespace: "doc",
+      version: "0.0.0",
+      description: "One step of links and backlinks from a workspace item.",
+      limitations:
+        "Only explicit links ([[wikilinks]] and proposal targets); no inferred relations.",
+    },
+  },
+];
+
 /** Manifests of the tools registered by `extensions/write.js`. */
 export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
   {

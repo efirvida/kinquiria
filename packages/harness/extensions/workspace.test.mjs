@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import capabilities from "./capabilities.js";
+import workspaceExtension from "./workspace.js";
+
+function host() {
+  const tools = new Map();
+  const hooks = {};
+  let active = new Set();
+  const pi = {
+    registerTool(tool) { tools.set(tool.name, tool); if (tool.defaultActive !== false) active.add(tool.name); },
+    on(name, fn) { hooks[name] = fn; },
+    getAllTools: () => [...tools.values()].map(({ name, description, parameters }) => ({ name, description, parameters })),
+    getActiveTools: () => [...active],
+    setActiveTools(names) { active = new Set(names.filter((n) => tools.has(n))); },
+  };
+  return { pi, tools, hooks };
+}
+
+test("workspace tools are read-only, start inactive, and are found under doc", async () => {
+  const { pi, tools } = host();
+  workspaceExtension(pi);
+  capabilities(pi);
+  for (const name of ["workspace_search", "workspace_read", "workspace_neighbors"]) {
+    assert.equal(tools.get(name).defaultActive, false);
+    assert.equal(tools.get(name).annotations.readOnlyHint, true);
+  }
+  const found = await tools.get("capability_search").execute("c", { namespace: "doc" });
+  const ids = found.details.capabilities.map((c) => c.capability);
+  for (const id of ["doc.workspace_search", "doc.workspace_read", "doc.workspace_neighbors"]) assert.ok(ids.includes(id), id);
+});
+
+test("a read result carries what was read, for the turn's trace", async () => {
+  const { pi, tools } = host();
+  workspaceExtension(pi);
+  const workspace = mkdtempSync(join(tmpdir(), "ws-tools-"));
+  try {
+    mkdirSync(join(workspace, "notes"));
+    writeFileSync(join(workspace, "notes/a.md"), "# A\nalpha\n");
+    const out = await tools.get("workspace_read").execute("c", { workspace, id: "note:a" });
+    assert.equal(out.details.read.id, "note:a");
+    assert.match(out.details.read.revision, /^sha256:/);
+  } finally { rmSync(workspace, { recursive: true, force: true }); }
+});
+
+test("the context card is added to the turn only when the workbench provides UI state", async () => {
+  const { pi, hooks } = host();
+  workspaceExtension(pi);
+  const workspace = mkdtempSync(join(tmpdir(), "ws-card-"));
+  const before = { state: process.env.GS_UI_STATE };
+  try {
+    delete process.env.GS_UI_STATE;
+    assert.equal(hooks.before_agent_start({ systemPrompt: "base" }), undefined);
+    const file = join(workspace, "ui.json");
+    writeFileSync(file, JSON.stringify({ workspace, activeView: "editor", selectedIds: ["note:a"] }));
+    process.env.GS_UI_STATE = file;
+    const out = hooks.before_agent_start({ systemPrompt: "base" });
+    assert.match(out.systemPrompt, /^base\n/);
+    assert.match(out.systemPrompt, /Active view: editor/);
+    assert.match(out.systemPrompt, /note:a/);
+  } finally {
+    if (before.state === undefined) delete process.env.GS_UI_STATE; else process.env.GS_UI_STATE = before.state;
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});

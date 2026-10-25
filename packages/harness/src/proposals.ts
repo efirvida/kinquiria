@@ -155,9 +155,9 @@ export async function proposeChange(
   return { proposal, status: "pending" };
 }
 
-export async function listProposals(
-  request: Location & { readonly status?: ProposalStatus },
-): Promise<{ proposals: readonly ProposalView[] }> {
+export function listProposals(request: Location & { readonly status?: ProposalStatus }): {
+  proposals: readonly ProposalView[];
+} {
   const { proposals, decisions } = dirs(request);
   const decided = new Map(
     load<ProposalDecisionRecord>(decisions, validateProposalDecision).map((d) => [d.proposalId, d]),

@@ -67,6 +67,7 @@ export {
   PROPOSAL_CAPABILITIES,
   RECORD_CAPABILITIES,
   TAXONOMY_CAPABILITIES,
+  WORKSPACE_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
@@ -92,6 +93,23 @@ export {
   proposeTaxonomyVersion,
   readTaxonomies,
 } from "./taxonomy-tools.js";
+export type {
+  UiState,
+  WorkspaceHit,
+  WorkspaceIndex,
+  WorkspaceItem,
+  WorkspaceKind,
+  WorkspaceWhere,
+} from "./workspace.js";
+export {
+  buildContextCard,
+  buildWorkspaceIndex,
+  WORKSPACE_KINDS,
+  WORKSPACE_LIMITS,
+  workspaceNeighbors,
+  workspaceRead,
+  workspaceSearch,
+} from "./workspace.js";
 export type {
   ConfirmUi,
   ImportOutcome,

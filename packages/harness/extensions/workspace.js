@@ -1,0 +1,50 @@
+import { readFileSync } from "node:fs";
+import { buildContextCard, buildWorkspaceIndex, WORKSPACE_KINDS, workspaceNeighbors, workspaceRead, workspaceSearch } from "../dist/index.js";
+
+const string = { type: "string", minLength: 1 };
+const where = {
+  workspace: { ...string, description: "Explicit authorized local workspace root" },
+  notesDir: { ...string, description: "Workspace-relative notes directory; notes when omitted" },
+  proposalsRoot: { ...string, description: "Workspace-relative proposals directory, for example research/proposals" },
+  ledgerRoot: { ...string, description: "Existing ledger directory inside the workspace" },
+  libraryRoot: { ...string, description: "Existing library directory inside the workspace" },
+};
+const kinds = { type: "array", items: { type: "string", enum: WORKSPACE_KINDS }, uniqueItems: true };
+const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
+
+function tool(name, label, description, properties, required, run) {
+  return {
+    name, label, description: `${description} Read-only.`, executionMode: "sequential",
+    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    annotations,
+    parameters: { type: "object", properties: { ...where, ...properties }, required: ["workspace", ...required], additionalProperties: false },
+    async execute(_id, params, signal) { signal?.throwIfAborted(); return result(run(params)); },
+  };
+}
+
+/**
+ * The agent pulls workspace knowledge on demand (ADR-0014). The context card is added to a turn
+ * only when the workbench writes the UI state to the file named by GS_UI_STATE.
+ */
+export default function workspace(pi) {
+  pi.registerTool(tool("workspace_search", "Search the workspace",
+    "Search notes, proposals, claims and references. Returns one line per hit (id, kind, title, locator, revision), never content; use workspace_read for an item. Paginated with a cursor; 10 hits by default.",
+    { query: string, kinds, scope: { ...string, description: "A workspace-relative file or an id: only it and what links to or from it" }, limit: { type: "integer", minimum: 1, maximum: 50 }, cursor: string },
+    ["query"], (p) => workspaceSearch(p)));
+  pi.registerTool(tool("workspace_read", "Read a workspace item",
+    "Read one workspace item under a token cap. A longer item is truncated and returns `next`, the part to ask for to continue. The result says which id and revision were read.",
+    { id: string, part: { ...string, description: 'A pointer like "chars:2000" from an earlier read' }, maxTokens: { type: "integer", minimum: 50, maximum: 8000 } },
+    ["id"], (p) => workspaceRead(p)));
+  pi.registerTool(tool("workspace_neighbors", "Workspace links",
+    "One step of links and backlinks from a workspace item, as one line per item.",
+    { id: string, kinds }, ["id"], (p) => workspaceNeighbors(p)));
+  pi.on("before_agent_start", (event) => {
+    const file = process.env.GS_UI_STATE;
+    if (!file) return undefined;
+    const state = JSON.parse(readFileSync(file, "utf8"));
+    if (typeof state?.workspace !== "string") return undefined;
+    const card = buildContextCard(state, buildWorkspaceIndex({ workspace: state.workspace, ...(state.proposalsRoot ? { proposalsRoot: state.proposalsRoot } : {}) }));
+    return { systemPrompt: `${event.systemPrompt}\nWhat the person is looking at (ids and counts only; read items with workspace_read):\n${card.text}` };
+  });
+}
