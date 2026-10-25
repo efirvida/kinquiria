@@ -1,6 +1,8 @@
 // Credential-free observer: persist selected evidence, never provider bodies or headers.
 import { appendFileSync, readFileSync, existsSync } from "node:fs";
 import { ORCHESTRATOR_PROMPT } from "../../packages/harness/dist/delegation/prompt.js";
+// The prompt starts with a newline, so its first line is empty and would match any text.
+export const ORCHESTRATOR_MARKER = ORCHESTRATOR_PROMPT.trim().split("\n")[0];
 
 export default function observe(pi) {
   const file = process.env.GS_E2E_EVENTS;
@@ -27,18 +29,18 @@ export default function observe(pi) {
   });
   pi.on("context_with_system", (e, ctx) => {
     const text = JSON.stringify(e.messages);
-    log(ctx, { kind: "system", orchestrator: text.includes(ORCHESTRATOR_PROMPT.split("\n")[0]), roles: e.messages.map(m => m.role), nativeInstructions: /Use (?:the )?(?:subagent|bg_wait)\b/.test(text) });
+    log(ctx, { kind: "system", orchestrator: text.includes(ORCHESTRATOR_MARKER), roles: e.messages.map(m => m.role), nativeInstructions: /Use (?:the )?(?:subagent|bg_wait)\b/.test(text) });
   });
   pi.on("before_provider_request", (event, ctx) => {
     const level = pi.getThinkingLevel();
     if (ctx.model?.provider !== "nan" || !["off", "minimal", "low", "medium"].includes(level)) stop(ctx);
     const rows = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
-    if (existsSync("/tmp/WATCHDOG_TRIPPED") || rows.reduce((n, r) => n + (r.tokens ?? r.usage?.totalTokens ?? 0), 0) >= 110000) stop(ctx);
+    if (existsSync("/tmp/WATCHDOG_TRIPPED") || rows.reduce((n, r) => n + (r.tokens ?? r.usage?.totalTokens ?? 0), 0) >= 115000) stop(ctx);
     const payload = event.payload;
     const text = JSON.stringify(payload);
     const tools = (payload?.tools ?? []).map(t => t.function?.name ?? t.name);
     const system = (payload?.messages ?? []).filter(m => m.role === "system").map(m => JSON.stringify(m.content)).join("\n");
-    log(ctx, { kind: "request", model: ctx.model.id, thinking: level, tools, payloadKeys: Object.keys(payload ?? {}), orchestrator: text.includes(ORCHESTRATOR_PROMPT.split("\n")[0]), nativeInstructions: /Use (?:the )?(?:subagent|bg_wait)\b/.test(system), canary: text.includes("PARENT_ONLY_7c192"), agents: ["scout", "worker", "writer", "verifier", "critic", "judge"].filter(n => system.includes(n)), nativeDeclarations: tools.filter(n => ["subagent", "bg_wait", "subagent_supervisor"].includes(n)) });
+    log(ctx, { kind: "request", model: ctx.model.id, thinking: level, tools, payloadKeys: Object.keys(payload ?? {}), orchestrator: text.includes(ORCHESTRATOR_MARKER), nativeInstructions: /Use (?:the )?(?:subagent|bg_wait)\b/.test(system), canary: text.includes("PARENT_ONLY_7c192"), agents: ["scout", "worker", "writer", "verifier", "critic", "judge"].filter(n => system.includes(n)), nativeDeclarations: tools.filter(n => ["subagent", "bg_wait", "subagent_supervisor"].includes(n)) });
   });
   pi.on("before_agent_start", (e, ctx) => log(ctx, { kind: "input", firstLineConfig: e.prompt?.startsWith("GS_CHILD_CONFIG ") ?? false, wrappedConfig: e.prompt?.includes("GS_CHILD_CONFIG ") ?? false }));
   pi.on("message_end", (e, ctx) => {
