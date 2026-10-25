@@ -15,7 +15,15 @@ Live evidence comes from one container run with NaN models ([`experiments/orches
 - **Passed:** loading, gentle-pi as a subprocess, and refusing to record checks without a UI.
 - **Failed:** delegation, the panel and the thinking audit. Children's reports did not conform, and the run went over its budget.
 
-The conformance fix (`409402f`) has **not** been run live yet. The runtime properties were first observed in the spike ([`experiments/agent-runtime-spike/`](../../experiments/agent-runtime-spike/README.md), [task](../../odd/tasks/agent-runtime-spike.md)).
+A rerun after the conformance fix (`409402f`) stayed within its budget (93k of 150k tokens, [`experiments/orchestrator-e2e/rerun/`](../../experiments/orchestrator-e2e/rerun/README.md)):
+
+- **Passed:**
+  - delegation to `scout` (one launch, no repair, a valid report);
+  - two blind verifiers with valid reports and no parent marker in their context;
+  - recording their checks and reading them back with `findings()`.
+- **Failed:** the `judge` was launched without a model, and the thinking audit could not find its configuration after a `Task:` label.
+
+Both are fixed in `d2ff789`, which has not run live. The runtime properties were first observed in the spike ([`experiments/agent-runtime-spike/`](../../experiments/agent-runtime-spike/README.md), [task](../../odd/tasks/agent-runtime-spike.md)).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) D5, D8, P11, §7.4, §9; [ADR-0001](0001-scoped-versioned-checks.md)
 
