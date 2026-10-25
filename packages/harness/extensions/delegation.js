@@ -2,6 +2,7 @@ import { DelegationService, thinkingCeiling } from "../dist/delegation/service.j
 import { PiSubagentsRuntime, nativeLoadoutBridge } from "../dist/delegation/pi-subagents.js";
 import { codeDelegate } from "../dist/delegation/code.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
+import { CODE_MODE_PROMPT } from "../dist/delegation/grounding.js";
 import { parentModel, personOverride } from "../dist/delegation/override.js";
 import { recordChecks } from "../dist/write-tools.js";
 
@@ -25,7 +26,7 @@ export default function delegation(pi) {
   // The orchestrator prompt is for the parent only. Children have no delegate tool (their agents do not
   // declare it); in pi-subagents 0.82.1 they run in-process, so PI_SUBAGENT_CHILD alone does not reach them.
   const isChild = () => process.env.PI_SUBAGENT_CHILD === "1" || (typeof pi.getActiveTools === "function" && !pi.getActiveTools().includes("delegate"));
-  pi.on("before_agent_start", event => isChild() ? undefined : ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}` }));
+  pi.on("before_agent_start", event => isChild() ? undefined : ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}${process.env.GS_SESSION_KIND === "code" ? `\n${CODE_MODE_PROMPT}` : ""}` }));
   const register = (name, description, properties, required, execute) => pi.registerTool({
     name, label: name, description, executionMode: "sequential",
     prepareLoadout: bridge.prepareLoadout,
@@ -54,7 +55,7 @@ export default function delegation(pi) {
     { posture: { type: "string", enum: ["verifier", "critic"] }, brief: { ...string, maxLength: 16000 }, subjects: { type: "array", items: subject, minItems: 1, maxItems: 40 }, models: { type: "array", items: string, minItems: 2, maxItems: 4 }, lenses: { type: "array", items: string, maxItems: 4, uniqueItems: true, description: "Review lens ids (methodological-rigour, statistical-validity, citation-integrity); their questions go into every reviewer's brief" }, personApprovedOverride: { type: "boolean", description: "Request a repeat of this panel; the person is asked to confirm it." } }, ["posture", "brief", "subjects", "models"],
     async (p, ctx) => getService().panel({ ...p, personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, p.posture, p.brief), cwd: ctx.cwd }));
   register("code_delegate", "Run gentle-pi as a separate timed pi process in a separate git code subject; return exit code, handoff path and changed paths.",
-    { repo: string, researchDir: string, brief: { ...string, maxLength: 16000 }, timeoutMs: { type: "integer", minimum: 1, maximum: 600000 } }, ["repo", "researchDir", "brief"],
+    { repo: string, researchDir: string, brief: { ...string, maxLength: 16000 }, timeoutMs: { type: "integer", minimum: 1, maximum: 600000 }, grounding: { type: "object", properties: { ledgerRoot: string, libraryRoot: string, notesDir: string, proposalsRoot: string }, additionalProperties: false, description: "Where the code process's read-only grounding tools read, relative to researchDir" } }, ["repo", "researchDir", "brief"],
     p => codeDelegate(p));
   register("ledger_record_checks", "Record a batch of revision-bound CheckRecords through the ledger transaction API after one person confirmation; refuses without UI.",
     { workspace: string, ledgerRoot: string, checks: { type: "array", items: { type: "object" }, minItems: 1, maxItems: 160 } }, ["workspace", "ledgerRoot", "checks"],

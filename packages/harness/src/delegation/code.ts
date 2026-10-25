@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
+import { GROUNDING_BRIEF, GROUNDING_EXTENSION } from "./grounding.js";
 import type { Thinking } from "./runtime.js";
 import { capThinking, thinkingCeiling } from "./service.js";
 
@@ -10,6 +11,7 @@ const exec = promisify(execFile);
 interface ProcessOptions {
   cwd: string;
   timeoutMs: number;
+  env?: NodeJS.ProcessEnv;
 }
 interface ProcessResult {
   exitCode: number | null;
@@ -34,6 +36,7 @@ const defaults: CodeDependencies = {
     return new Promise((resolve, reject) => {
       const child = spawn(command, args, {
         cwd: options.cwd,
+        ...(options.env ? { env: options.env } : {}),
         stdio: ["ignore", "ignore", "ignore"],
         detached: true,
       });
@@ -70,6 +73,13 @@ export async function codeDelegate(
     brief: string;
     gentlePi?: string;
     timeoutMs?: number;
+    /** Where the grounding pack reads, relative to the research directory (#186). */
+    grounding?: {
+      ledgerRoot?: string;
+      libraryRoot?: string;
+      notesDir?: string;
+      proposalsRoot?: string;
+    };
   },
   dependencies: CodeDependencies = defaults,
 ) {
@@ -116,13 +126,26 @@ export async function codeDelegate(
     "--no-mcp",
     "-e",
     gentlePi,
+    "-e",
+    GROUNDING_EXTENSION,
+    "--append-system-prompt",
+    GROUNDING_BRIEF,
     "--model",
     model,
     "--thinking",
     thinking,
     `${request.brief}\nWrite a file handoff at ${handoffPath}, including changed paths, tests, remaining risks and any review receipt path. Never stage, commit, push or publish.`,
   ];
-  const result = await dependencies.run("pi", args, { cwd: repo, timeoutMs });
+  const g = request.grounding ?? {};
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    GS_GROUNDING_WORKSPACE: research,
+    ...(g.ledgerRoot ? { GS_GROUNDING_LEDGER: g.ledgerRoot } : {}),
+    ...(g.libraryRoot ? { GS_GROUNDING_LIBRARY: g.libraryRoot } : {}),
+    ...(g.notesDir ? { GS_GROUNDING_NOTES: g.notesDir } : {}),
+    GS_GROUNDING_PROPOSALS: g.proposalsRoot ?? "proposals",
+  };
+  const result = await dependencies.run("pi", args, { cwd: repo, timeoutMs, env });
   // Includes pre-existing dirty/untracked paths; it is a workspace observation, not authorship proof.
   let hasHead = true;
   try {

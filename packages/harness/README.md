@@ -30,6 +30,7 @@ The optional pinned peer declares compatibility without installing it into this 
 | `GS_GENTLE_PI` | unset | Absolute installed gentle-pi extension/package path for `code_delegate`'s separate `pi -e` process; absence refuses code delegation. |
 | `GS_CODE_MODEL` | `nan/glm5.3-flash` | Explicit model for the separate code subprocess, without a thinking suffix. |
 | `GS_CODE_THINKING` | `low` | Explicit code subprocess thinking, capped by `GS_MAX_THINKING`; invalid levels refuse before spawn. |
+| `GS_SESSION_KIND` | unset | `code` makes the session a code session: the orchestrator gets a short code-mode prompt, never writes code and delegates it to gentle-pi with `code_delegate` (ADR-0013 decision 17). |
 | `code_delegate.timeoutMs` | 180000 | Per-call deadline, 1–600000 ms; timeout kills the spawned process group on POSIX. |
 
 Always-visible tools (not capability search):
@@ -40,7 +41,7 @@ Always-visible tools (not capability search):
 | `delegate_wait` | `runId`; report, pending state or child's question and request id. For a paused panel, wait on its returned `panelId` after answering the child. |
 | `delegate_reply` | `runId`, `requestId`, `message`; answers only that pending owned child question. |
 | `review_panel` | verifier/critic `posture`, `brief`, `subjects` revision refs, 2–4 `models`; parallel blind reviews saved to files, then judge's comparison and paths, bounded to 6000 bytes on completion (roughly 1.5k tokens). Never pass author rationale or parent transcript. |
-| `code_delegate` | `repo`, `researchDir`, `brief`, optional `timeoutMs`; separate gentle-pi subprocess; exit code, timeout flag, handoff path and changed paths. Canonical git root must be separate from research, neither inside it nor containing it. Changed paths include pre-existing dirty/untracked files and are not authorship proof. A returned handoff path is a requested output, not proof that a failing child wrote it. |
+| `code_delegate` | `repo`, `researchDir`, `brief`, optional `timeoutMs` and `grounding` (`ledgerRoot`, `libraryRoot`, `notesDir`, `proposalsRoot`, relative to `researchDir`). The gentle-pi process also loads the read-only grounding pack (`extensions/grounding.js`: `workspace_search`, `workspace_read`, `library_retrieve`, `ledger_lineage`, `ledger_findings`, `discovery_search`, plus `propose_change`), bound to the research directory, and a grounding brief appended to its system prompt: take equations, parameters and methods from the sources, cite the source and locator, and say "not found in the project's sources" instead of guessing; separate gentle-pi subprocess; exit code, timeout flag, handoff path and changed paths. Canonical git root must be separate from research, neither inside it nor containing it. Changed paths include pre-existing dirty/untracked files and are not authorship proof. A returned handoff path is a requested output, not proof that a failing child wrote it. |
 | `ledger_record_checks` | `workspace`, `ledgerRoot`, 1–160 `checks`; one person-confirmation dialog for the entire batch, then the existing atomic ledger transaction API. No UI/decline means no write. Reviews stay separate. |
 
 Child reports use the peer's native structured-output channel, followed by strict posture validation. The current generic object schema does not guarantee posture conformance; invalid reports remain failures, not silently repaired data. The child thinking configuration is a unique standalone `GS_CHILD_CONFIG` line inside the native task envelope, which may prepend output instructions.
@@ -166,3 +167,8 @@ Software review by gentle is evidence about software, not scientific validity. D
 Before execution, authorize file/network/secret/resource access and limits. Artifacts retain code actually executed, inputs/outputs, dependencies/environment, tolerances and review profile; proposed code is not an executed run. Preserve iteration alternatives and failures. Promote temporary work explicitly into durable records.
 
 See [ADR-0001](../../docs/decisions/0001-scoped-versioned-checks.md), [ADR-0002](../../docs/decisions/0002-recoverable-portable-ledger.md) and the [M0 protocol](../../odd/tasks/srh-m0-spike.md). The orchestration integration and its deterministic tests are described below; this is not live acceptance evidence.
+
+## Settings name tasks, not agents
+
+Model and thinking settings are named by the kind of work, never by an internal agent: the person configures *code*, not gentle-pi (ADR-0013 decision 17). Today the code task is set with `GS_CODE_MODEL` and `GS_CODE_THINKING`. The workbench's settings will name the remaining tasks the same way (literature search, extraction, writing, verification, method review, comparison of reviews), and the mapping from task to posture stays internal.
+

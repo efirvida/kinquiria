@@ -1,0 +1,52 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { proposeChange, queryLedger, retrieveFromLibrary, searchProviders, workspaceRead, workspaceSearch, WORKSPACE_KINDS } from "../dist/index.js";
+
+/**
+ * The read-only grounding pack of a delegated code process (ADR-0013 decision 17, #186).
+ * code_delegate binds it to the research workspace through GS_GROUNDING_* variables, so the
+ * code process names no paths and cannot point the tools elsewhere. Nothing here writes to the
+ * ledger, the library or the notes; propose_change records a proposal a person decides.
+ */
+const string = { type: "string", minLength: 1 };
+const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
+const credentialsPath = (env) => env.GENTLE_SCIENCE_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "gentle-science", "credentials.json");
+
+export default function grounding(pi) {
+  const workspace = process.env.GS_GROUNDING_WORKSPACE;
+  if (!workspace) return;
+  const ledgerRoot = process.env.GS_GROUNDING_LEDGER;
+  const libraryRoot = process.env.GS_GROUNDING_LIBRARY;
+  const notesDir = process.env.GS_GROUNDING_NOTES;
+  const proposalsRoot = process.env.GS_GROUNDING_PROPOSALS || "proposals";
+  const where = { workspace, ...(notesDir ? { notesDir } : {}), proposalsRoot, ...(ledgerRoot ? { ledgerRoot } : {}), ...(libraryRoot ? { libraryRoot } : {}) };
+  const tool = (name, description, properties, required, run, annotations = readOnly) =>
+    pi.registerTool({
+      name, label: name, description, executionMode: "sequential", annotations,
+      parameters: { type: "object", properties, required, additionalProperties: false },
+      async execute(_id, params, signal) { signal?.throwIfAborted(); return result(await run(params)); },
+    });
+  const need = (value, what) => { if (!value) throw new Error(`the project has no ${what} bound to this code session`); return value; };
+
+  tool("workspace_search", "Search the research project's notes, proposals, claims and references; one line per hit, never content.",
+    { query: string, kinds: { type: "array", items: { type: "string", enum: WORKSPACE_KINDS } }, limit: { type: "integer", minimum: 1, maximum: 50 }, cursor: string }, ["query"],
+    (p) => workspaceSearch({ ...where, ...p }));
+  tool("workspace_read", "Read one research-project item under a token cap; returns `next` to continue a long item.",
+    { id: string, part: string, maxTokens: { type: "integer", minimum: 50, maximum: 8000 } }, ["id"],
+    (p) => workspaceRead({ ...where, ...p }));
+  tool("library_retrieve", "Retrieve passages from the project's library, each with its source and locator. No hit is not evidence of absence.",
+    { query: string, sourceIds: { type: "array", items: string }, limit: { type: "integer", minimum: 1, maximum: 50 } }, ["query"],
+    (p) => retrieveFromLibrary({ workspace, libraryRoot: need(libraryRoot, "library"), ...p }));
+  tool("ledger_lineage", "Walk from a ledger claim to its evidence links and locators.",
+    { id: string }, ["id"], (p) => queryLedger("lineage", { workspace, ledgerRoot: need(ledgerRoot, "ledger"), id: p.id }));
+  tool("ledger_findings", "Review findings on a ledger subject (open, addressed, confirmed).",
+    { id: string, kind: string, dimension: string }, ["id"], (p) => queryLedger("findings", { workspace, ledgerRoot: need(ledgerRoot, "ledger"), ...p }));
+  tool("discovery_search", "Search literature providers with one boolean query; nothing is admitted to the library. requestBudget caps HTTP requests.",
+    { query: string, limit: { type: "integer", minimum: 1, maximum: 100 }, requestBudget: { type: "integer", minimum: 1, maximum: 20 } }, ["query", "requestBudget"],
+    (p) => searchProviders(p, { credentialsPath: credentialsPath(process.env), env: process.env }), { ...readOnly, openWorldHint: true });
+  tool("propose_change", "Propose a change to a research-project file (for example a finding as a new note under notes/). It changes nothing; a person decides.",
+    { target: string, change: { type: "object" }, rationale: { type: "string", maxLength: 2000 } }, ["target", "change"],
+    (p) => proposeChange({ workspace, proposalsRoot, ...p }, { author: "agent:code-session" }),
+    { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false });
+}
