@@ -8,6 +8,7 @@
 .strip .card { display: flex; flex-direction: column; min-width: 0; }
 .card-head { display: flex; align-items: flex-start; gap: var(--s-2); }
 .card-head .grow { min-width: 0; }
+.card-tools .btn[hidden] { display: none; }
 .card-tools { display: flex; align-items: center; gap: 2px; flex: none; margin: -2px -4px 0 0; }
 .denominator { margin-top: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
@@ -15,26 +16,30 @@
 .toolbar .field { width: 128px; flex: none; }
 .chip-icon { padding: 0 5px; }
 
+/* Network expanded: the card takes the main area, the side panel and the dock give up theirs. */
+.workbench.is-chart-max { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
+.workbench.is-chart-max > .sidepanel, .workbench.is-chart-max > .dock { display: none; }
+.workbench.is-chart-max .main > .toolbar, .workbench.is-chart-max .main > .table-scroll,
+.workbench.is-chart-max .strip > .card:first-child { display: none; }
+.workbench.is-chart-max .strip { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+.workbench.is-chart-max .viz-net { flex: 1 1 0; height: auto; min-height: 0; }
+#net-max[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
+
 /* ---------- Charts ---------- */
-.chart { display: block; width: 100%; height: auto; margin-top: var(--s-2); font-variant-numeric: tabular-nums; }
-.chart .grid { stroke: var(--border); stroke-width: 1; }
-.chart .axis { fill: var(--ink-muted); font: 400 10px var(--font-sans); }
-.chart .axis.is-selected, .chart .val.is-selected { fill: var(--primary); font-weight: 600; }
-.chart .val { fill: var(--ink-muted); font: 400 10px var(--font-sans); }
-.chart .bar { fill: color-mix(in srgb, var(--ink-muted) 55%, var(--surface)); }
-.chart .bar.is-selected { fill: var(--primary); }
-.net { display: block; width: 100%; height: auto; margin-top: var(--s-2); }
-.net .edge { stroke: var(--border-strong); fill: none; stroke-linecap: round; }
-.net .node { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 1.5; }
-.net .node.is-selected { fill: var(--primary); }
-.net .label { fill: var(--ink); font: 400 10px var(--font-sans); text-anchor: middle; }
-.net .label.is-selected { font-weight: 600; }
-.legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+/* GSViz (viz.js) draws into these hosts. overflow:hidden keeps the canvas from pushing the card's size. */
+.viz { position: relative; min-width: 0; margin-top: var(--s-2); overflow: hidden; font-variant-numeric: tabular-nums; }
+.viz-bars { flex: 1 1 0; min-height: 168px; }
+.viz-net { height: 205px; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend svg { width: 28px; height: 14px; flex: none; }
-.legend .node { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 1.5; }
-.legend .node.is-selected { fill: var(--primary); }
-.legend .edge { stroke: var(--border-strong); stroke-linecap: round; }
+.legend .clusters svg { width: 14px; }
+.legend .sw { stroke: var(--surface); stroke-width: 1.2; }
+.legend .sw-1 { fill: var(--series-1); }
+.legend .sw-2 { fill: var(--series-2); }
+.legend .sw-3 { fill: var(--series-3); }
+.legend .node { fill: var(--sunken); stroke: var(--ink-muted); stroke-width: 1.5; }
+.legend .edge { stroke: var(--ink-muted); stroke-linecap: round; }
 
 /* ---------- Reference details (dock tab) ---------- */
 .ref-scroll { gap: 0; padding: var(--s-3); }
@@ -114,16 +119,7 @@
 .chart-filters .grow { flex: 1; }
 
 .chart-figure { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: var(--s-3) var(--s-4) var(--s-3); }
-.chart-xl { flex: 1; min-height: 0; width: 100%; font-variant-numeric: tabular-nums; }
-.chart-xl .grid { stroke: var(--border); stroke-width: 1; }
-.chart-xl .baseline { stroke: var(--border-strong); stroke-width: 1; }
-.chart-xl .axis { fill: var(--ink-muted); font: 400 12px var(--font-sans); }
-.chart-xl .axis.is-selected, .chart-xl .val.is-selected { fill: var(--primary); font-weight: 600; }
-.chart-xl .axis-title { fill: var(--ink); font: 500 12px var(--font-sans); }
-.chart-xl .val { fill: var(--ink-muted); font: 400 12px var(--font-sans); }
-.chart-xl .bar { fill: color-mix(in srgb, var(--ink-muted) 55%, var(--surface)); }
-.chart-xl .bar.is-selected { fill: var(--primary); }
-.chart-xl .bar.is-partial { fill: var(--surface); stroke: var(--ink-muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.chart-xl { flex: 1; min-height: 0; width: 100%; overflow: hidden; font-variant-numeric: tabular-nums; }
 .chart-caption { flex: none; margin-top: var(--s-2); font-size: var(--text-sm); line-height: 1.5; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .chart-caption .denominator-line { color: var(--ink); font-weight: 500; }
 .chart-caption .swatch { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 0; vertical-align: -1px; border-radius: 2px; }

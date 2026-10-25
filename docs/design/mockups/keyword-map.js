@@ -281,8 +281,7 @@
         return { name: t.name, symbol: 'circle', itemStyle: { color: P.series[i], borderColor: P.surface } };
       }),
       force: { repulsion: 420, gravity: 0.06, edgeLength: [50, 170], friction: 0.15, layoutAnimation: false },
-      /* Symbols keep a fixed pixel size: the view fits the graph into its box with different x and y scales,
-         and scaling symbols with it squashed circles into ellipses. */
+      /* Symbols keep their pixel size at any fit, so node size reads as the number of sources. */
       nodeScaleRatio: 0,
       scaleLimit: { min: 0.4, max: 5 },
       edgeSymbol: ['none', 'none'],
@@ -290,8 +289,11 @@
       emphasis: { focus: 'adjacency', scale: 1.15, lineStyle: { opacity: 0.9 }, label: { fontWeight: 600 } },
       lineStyle: { curveness: 0.06 }
     };
-    if (exporting) { series.left = 24; series.right = 130; series.top = 24; series.bottom = extent.caption + 12; }
-    else { series.left = 64; series.right = 140; series.top = 48; series.bottom = 28; }
+    /* Only a position is given, never both a width and a height (or all four edges): ECharts then keeps the
+       graph's aspect ratio (util/layout.js getLayoutRect) and scales x and y alike. Fixing all four edges
+       stretched the graph to the box with different x and y scales, which squashed every circle. */
+    if (exporting) { series.left = 'center'; series.top = 24; }
+    else { series.left = 'center'; series.top = 'middle'; }
 
     var out = {
       animation: !exporting, animationDuration: 280, animationDurationUpdate: 180,
@@ -395,11 +397,30 @@
     zoomPct();
   }
 
+  /* Fit: drop the roam state (zoom and pan) and draw again, so the whole graph is back in view.
+     A graphRoam with zoom 1 multiplies the current zoom by 1 and changes nothing. */
   function fit() {
-    chart.setOption({ series: [{ zoom: 1, center: null }] });
-    chart.dispatchAction({ type: 'graphRoam', seriesIndex: 0, zoom: 1 });
+    chart.clear();
+    render();
     zoomPct();
   }
+
+  /* Expand: the map takes the side panel's and the dock's space; Esc or the same button returns. */
+  var maxBtn = document.getElementById('km-max');
+  var workbench = document.querySelector('.workbench');
+  function setMax(on) {
+    workbench.classList.toggle('is-chart-max', on);
+    maxBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var label = on ? 'Restore the layout (Esc)' : 'Expand the map (Esc to return)';
+    maxBtn.setAttribute('aria-label', label);
+    maxBtn.setAttribute('title', label);
+    maxBtn.querySelector('use').setAttribute('href', on ? '#i-minimize' : '#i-maximize');
+    requestAnimationFrame(function () { chart.resize(); fit(); });
+  }
+  maxBtn.addEventListener('click', function () { setMax(!workbench.classList.contains('is-chart-max')); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && workbench.classList.contains('is-chart-max') && !document.querySelector('[role="menu"]:not([hidden]), .nc:not([hidden])')) setMax(false);
+  });
 
   chart.on('click', function (p) { if (p.dataType === 'node') select(p.name); });
   chart.on('graphRoam', zoomPct);

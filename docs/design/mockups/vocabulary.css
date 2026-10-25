@@ -299,3 +299,8 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 .cv.km-chart { background-image: none; cursor: default; }
 .km-canvas { position: absolute; inset: 0; }
 .ref-dl > [hidden] { display: none; }
+
+/* Keyword map expanded: the map takes the side panel's and the dock's space; Esc or the same button returns. */
+.workbench.is-chart-max { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
+.workbench.is-chart-max > .sidepanel, .workbench.is-chart-max > .dock { display: none; }
+#km-max[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }

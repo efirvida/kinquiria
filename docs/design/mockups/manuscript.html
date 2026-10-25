@@ -79,6 +79,9 @@
     <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.1"/></symbol>
+    <symbol id="i-check-square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.3l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.4-3.2 2.8-5 6-5s5.6 1.8 6 5M16 5.6a3.2 3.2 0 0 1 0 5.8M18 14.8c1.7.6 2.8 2.1 3 4.7"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.5h14a1 1 0 0 1 1 1V14l-6 6H5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z"/><path d="M14 20v-5a1 1 0 0 1 1-1h5M8 9h8M8 12.5h4"/></symbol>
   </defs>
 </svg>
@@ -168,7 +171,8 @@
           <div class="pane-head">
             <span class="path">main.tex</span>
             <span class="grow"></span>
-            <a class="btn btn-ghost btn-icon btn-sm" href="manuscript-comment.html" aria-label="Add review comment" title="Add review comment (Ctrl+Alt+M)"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg></a>
+            <button class="btn btn-ghost btn-icon btn-sm" id="add-comment" type="button" aria-label="Comment on the selection" title="Comment: discuss with coauthors · in Review, resolvable (Ctrl+Alt+M)"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg></button>
+            <button class="btn btn-ghost btn-icon btn-sm" id="add-note" type="button" aria-label="Note on the selection" title="Note: keep for yourself · in Notes, usable in maps and by the agent (Ctrl+Alt+N)"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg></button>
             <div class="seg" role="group" aria-label="Editing mode">
               <button type="button" aria-pressed="false"><svg class="i i-sm" aria-hidden="true"><use href="#i-pencil"/></svg>Editing</button>
               <button type="button" aria-pressed="true"><svg class="i i-sm" aria-hidden="true"><use href="#i-pencil"/></svg>Suggesting</button>
@@ -178,6 +182,10 @@
           <div class="pane-body editor-host" id="editor">
             <p class="editor-fallback" hidden>The editor could not load. CodeMirror 6 comes from esm.sh in this mockup; check the network and reload.</p>
           </div>
+          <p class="pane-hint" id="sel-hint">
+            <span class="when-idle">Select text to comment on it or keep a note</span>
+            <span class="when-selected" hidden>Right-click or <kbd>Ctrl+Alt+M</kbd> to comment · <kbd>Ctrl+Alt+N</kbd> for a note</span>
+          </p>
         </section>
 
         <!-- PDF preview -->
@@ -284,7 +292,7 @@
           </article>
 
           <!-- Comment, author 2 -->
-          <article class="comment by-2" aria-label="Comment by Priya Nair">
+          <article class="comment by-2" aria-label="Comment by Priya Nair" data-thread="nair">
             <header class="comment-head">
               <span class="avatar" aria-hidden="true">PN</span>
               <span class="who">Priya Nair</span>
@@ -302,7 +310,7 @@
           </article>
 
           <!-- Comment, author 5 -->
-          <article class="comment by-5" aria-label="Comment by Ines Karlsson">
+          <article class="comment by-5" aria-label="Comment by Ines Karlsson" data-thread="karlsson">
             <header class="comment-head">
               <span class="avatar" aria-hidden="true">IK</span>
               <span class="who">Ines Karlsson</span>

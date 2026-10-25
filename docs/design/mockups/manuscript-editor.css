@@ -13,9 +13,34 @@
 .cm-margin .cm-gutterElement { position: relative; box-shadow: inset 3px 0 0 var(--bar, transparent); }
 .cm-margin .cm-gutterElement.cb-1 { --bar: var(--author-1); }
 .cm-margin .cm-gutterElement.cb-agent { --bar: var(--agent); }
-.cm-margin .margin-cell { display: block; height: 100%; }
-/* .gm is absolutely placed in manuscript-comment.css for the old line-number cell; here it sits in the margin cell */
-.cm-margin .gm { left: 8px; top: 2px; }
+.cm-margin .margin-cell { display: flex; align-items: flex-start; gap: 3px; height: 100%; padding: 2px 0 0 8px; }
+/* .gm is absolutely placed in manuscript-comment.css for the old line-number cell; here it sits in the margin cell, with the note markers */
+.cm-margin .gm { position: static; }
+/* A note marker is neutral and square-cornered, a comment marker takes its author's colour and is a pill: they never read as the same thing */
+.cm-margin .nm {
+  display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px; padding: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--sunken); color: var(--ink-muted);
+}
+.cm-margin .nm:hover { border-color: var(--ink-muted); color: var(--ink); }
+.cm-margin .nm .i { width: 11px; height: 11px; }
+
+/* The "+" that starts a comment, on the hovered line or the line of the selection. It sits in the line-number gutter, left of the number (manuscript-editor.js sets `left`). */
+.add-comment {
+  position: absolute; left: 3px; top: 0; z-index: 250; display: grid; place-items: center; width: 18px; height: 18px; padding: 0;
+  border: 1px solid var(--primary); border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary);
+}
+.add-comment[hidden] { display: none; }
+.add-comment:hover { background: var(--primary); color: var(--on-primary); }
+.add-comment:focus-visible { box-shadow: var(--focus-ring); }
+.add-comment .i { width: 12px; height: 12px; stroke-width: 2; }
+
+/* The hint under the source: how to start a comment or a note */
+.pane-hint {
+  flex: none; display: flex; align-items: center; min-height: 24px; padding: 0 var(--s-3);
+  border-top: 1px solid var(--border); background: var(--paper); color: var(--ink-muted); font-size: var(--text-sm);
+}
+.pane-hint [hidden] { display: none; }
+.pane-hint kbd { margin: 0 1px; }
 
 /* ---------- Widgets inside the text ---------- */
 .cm-content .claim-chip { height: 18px; margin-left: 4px; font-size: 11px; vertical-align: 1px; }
@@ -51,6 +76,12 @@
 .ctx-menu .menu-item[aria-disabled="true"]:hover, .ctx-menu .menu-item[aria-disabled="true"]:focus { background: transparent; cursor: default; }
 /* The agent's items carry the indigo sparkle; the text stays ink and the row keeps the normal 28 px height
    (manuscript-comment.css styles .menu-item.is-agent for the @-mention list) */
+/* A row with a one-line description under its label (Comment, Note, Suggest edit) */
+.ctx-menu .menu-item.has-desc { height: auto; min-height: 28px; align-items: flex-start; padding: 5px var(--s-2); }
+.ctx-menu .menu-item.has-desc .ci { margin-top: 1px; }
+.ctx-menu .menu-item.has-desc .text { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ctx-menu .menu-item.has-desc .desc { max-width: 236px; font-size: var(--text-xs); line-height: 1.35; color: var(--ink-muted); white-space: normal; }
+.ctx-menu .menu-item.has-desc .hint { margin-top: 1px; }
 .ctx-menu .menu-item.is-agent { height: 28px; align-items: center; padding: 0 var(--s-2); color: var(--ink); line-height: inherit; }
 .ctx-menu .menu-item.is-agent .i { margin-top: 0; color: var(--agent); }
 .ctx-menu .menu-item.is-agent:hover, .ctx-menu .menu-item.is-agent:focus { background: var(--sunken); }
@@ -90,6 +121,39 @@
 .sb-item[hidden] { display: none; }
 .sb-agent { color: var(--agent); }
 .sb-agent .i { color: var(--agent); }
+
+/* ---------- Comment composer in the Review tab, posted comments, and the note popover ---------- */
+.comment.is-inplace .textarea { min-height: 104px; }
+/* Name, kind and time stay whole; the header wraps to a second line instead of breaking them */
+.dock .comment-head { flex-wrap: wrap; row-gap: 2px; }
+.dock .comment-head .who, .dock .comment-head .when { white-space: nowrap; }
+.comment.is-flash { box-shadow: 0 0 0 2px var(--primary); }
+.thread-item .mention { color: var(--primary); font-weight: 500; }
+.thread-item .mention.is-agent { color: var(--agent); }
+
+.note-pop {
+  position: fixed; z-index: 900; width: 360px; padding: var(--s-3);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float);
+  font: 400 var(--text-md) / var(--leading-ui) var(--font-sans);
+}
+.note-pop > * + * { margin-top: var(--s-2); }
+.note-pop .field-label { display: block; margin-bottom: 2px; font-size: var(--text-sm); color: var(--ink-muted); }
+.note-pop .input { width: 100%; }
+.note-head { display: flex; align-items: center; gap: var(--s-2); }
+.note-head .i { color: var(--primary); }
+.note-head h3 { flex: 1; font-size: var(--text-lg); font-weight: 600; }
+.note-editor { border: 1px solid var(--primary); border-radius: var(--radius-control); background: var(--sunken); box-shadow: var(--focus-ring); overflow: hidden; }
+.note-ed-bar { display: flex; justify-content: space-between; padding: 3px var(--s-2); border-bottom: 1px solid var(--border); background: var(--paper); }
+.note-ed-bar .meta { font-size: var(--text-xs); }
+.note-md {
+  display: block; width: 100%; min-height: 112px; padding: var(--s-2); resize: none; border: 0; outline: none; background: transparent;
+  color: var(--ink); font: 400 var(--text-md) / 1.5 var(--font-mono);
+}
+.note-anchor { display: flex; align-items: center; gap: 6px; color: var(--ink-muted); }
+.note-anchor code { font: 400 11.5px / 1.3 var(--font-mono); color: var(--ink); }
+.note-save-line { display: flex; align-items: flex-start; gap: 6px; }
+.note-save-line .i { width: 14px; height: 14px; margin-top: 1px; color: var(--ink-muted); }
+.note-save-line code { font-size: 11.5px; color: var(--ink); }
 
 @media (prefers-reduced-motion: no-preference) {
   .ctx-menu { animation: ctx-in var(--dur-fast) var(--ease); }

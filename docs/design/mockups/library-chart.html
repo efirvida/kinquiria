@@ -170,7 +170,7 @@
             <div class="export">
               <button class="btn" type="button" id="export-button" aria-haspopup="menu" aria-expanded="true" aria-controls="export-menu"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Export<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
               <div class="menu" id="export-menu" role="menu" aria-labelledby="export-button">
-                <button class="menu-item" type="button" role="menuitem" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>SVG<span class="hint">vector</span></button>
+                <button class="menu-item" type="button" role="menuitem" tabindex="0" id="export-svg"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>SVG<span class="hint">vector</span></button>
                 <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>PNG, 1×<span class="hint">716 × 590 px</span></button>
                 <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>PNG, 2×<span class="hint">1432 × 1180 px</span></button>
                 <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>PDF (vector)<span class="hint">for print</span></button>
@@ -178,8 +178,8 @@
                 <hr class="menu-sep">
                 <button class="menu-item" type="button" role="menuitem" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy with caption<span class="hint">image + text</span></button>
                 <hr class="menu-sep">
-                <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1"><span class="box" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>Include caption and denominator</button>
-                <p class="menu-note">The caption and the denominator are written into SVG, PNG and PDF. CSV always carries them as header rows.</p>
+                <button class="menu-item" type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1" id="export-caption"><span class="box" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>Include caption and denominator</button>
+                <p class="menu-note" id="export-status" role="status">The caption and the denominator are written into SVG, PNG and PDF. CSV always carries them as header rows.</p>
               </div>
             </div>
           </div>
@@ -207,68 +207,7 @@
         </div>
 
         <figure class="chart-figure" aria-labelledby="xl-heading">
-<svg class="chart-xl" viewBox="0 0 716 590" role="img" aria-labelledby="xl-title xl-desc">
-<title id="xl-title">Publications per year, 2013 to 2026</title>
-<desc id="xl-desc">Bar chart of 202 dated records from library thesis. The peak is 28 records in 2021. The year of the selected reference, 2019, is highlighted. 2026 is a partial year.</desc>
-<line class="baseline" x1="56" x2="704" y1="530.0" y2="530.0"/>
-<text class="axis" x="48" y="534.0" text-anchor="end">0</text>
-<line class="grid" x1="56" x2="704" y1="445.0" y2="445.0"/>
-<text class="axis" x="48" y="449.0" text-anchor="end">5</text>
-<line class="grid" x1="56" x2="704" y1="360.0" y2="360.0"/>
-<text class="axis" x="48" y="364.0" text-anchor="end">10</text>
-<line class="grid" x1="56" x2="704" y1="275.0" y2="275.0"/>
-<text class="axis" x="48" y="279.0" text-anchor="end">15</text>
-<line class="grid" x1="56" x2="704" y1="190.0" y2="190.0"/>
-<text class="axis" x="48" y="194.0" text-anchor="end">20</text>
-<line class="grid" x1="56" x2="704" y1="105.0" y2="105.0"/>
-<text class="axis" x="48" y="109.0" text-anchor="end">25</text>
-<line class="grid" x1="56" x2="704" y1="20.0" y2="20.0"/>
-<text class="axis" x="48" y="24.0" text-anchor="end">30</text>
-<rect class="bar" x="64.1" y="445.0" width="30" height="85.0" rx="3"><title>2013: 5 records</title></rect>
-<text class="val" x="79.1" y="439.0" text-anchor="middle">5</text>
-<text class="axis" x="79.1" y="548" text-anchor="middle">2013</text>
-<rect class="bar" x="110.4" y="394.0" width="30" height="136.0" rx="3"><title>2014: 8 records</title></rect>
-<text class="val" x="125.4" y="388.0" text-anchor="middle">8</text>
-<text class="axis" x="125.4" y="548" text-anchor="middle">2014</text>
-<rect class="bar" x="156.7" y="343.0" width="30" height="187.0" rx="3"><title>2015: 11 records</title></rect>
-<text class="val" x="171.7" y="337.0" text-anchor="middle">11</text>
-<text class="axis" x="171.7" y="548" text-anchor="middle">2015</text>
-<rect class="bar" x="203.0" y="292.0" width="30" height="238.0" rx="3"><title>2016: 14 records</title></rect>
-<text class="val" x="218.0" y="286.0" text-anchor="middle">14</text>
-<text class="axis" x="218.0" y="548" text-anchor="middle">2016</text>
-<rect class="bar" x="249.3" y="241.0" width="30" height="289.0" rx="3"><title>2017: 17 records</title></rect>
-<text class="val" x="264.3" y="235.0" text-anchor="middle">17</text>
-<text class="axis" x="264.3" y="548" text-anchor="middle">2017</text>
-<rect class="bar" x="295.6" y="173.0" width="30" height="357.0" rx="3"><title>2018: 21 records</title></rect>
-<text class="val" x="310.6" y="167.0" text-anchor="middle">21</text>
-<text class="axis" x="310.6" y="548" text-anchor="middle">2018</text>
-<rect class="bar is-selected" x="341.9" y="122.0" width="30" height="408.0" rx="3"><title>2019: 24 records</title></rect>
-<text class="val is-selected" x="356.9" y="116.0" text-anchor="middle">24</text>
-<text class="axis is-selected" x="356.9" y="548" text-anchor="middle">2019</text>
-<rect class="bar" x="388.1" y="139.0" width="30" height="391.0" rx="3"><title>2020: 23 records</title></rect>
-<text class="val" x="403.1" y="133.0" text-anchor="middle">23</text>
-<text class="axis" x="403.1" y="548" text-anchor="middle">2020</text>
-<rect class="bar" x="434.4" y="54.0" width="30" height="476.0" rx="3"><title>2021: 28 records</title></rect>
-<text class="val" x="449.4" y="48.0" text-anchor="middle">28</text>
-<text class="axis" x="449.4" y="548" text-anchor="middle">2021</text>
-<rect class="bar" x="480.7" y="207.0" width="30" height="323.0" rx="3"><title>2022: 19 records</title></rect>
-<text class="val" x="495.7" y="201.0" text-anchor="middle">19</text>
-<text class="axis" x="495.7" y="548" text-anchor="middle">2022</text>
-<rect class="bar" x="527.0" y="292.0" width="30" height="238.0" rx="3"><title>2023: 14 records</title></rect>
-<text class="val" x="542.0" y="286.0" text-anchor="middle">14</text>
-<text class="axis" x="542.0" y="548" text-anchor="middle">2023</text>
-<rect class="bar" x="573.3" y="360.0" width="30" height="170.0" rx="3"><title>2024: 10 records</title></rect>
-<text class="val" x="588.3" y="354.0" text-anchor="middle">10</text>
-<text class="axis" x="588.3" y="548" text-anchor="middle">2024</text>
-<rect class="bar" x="619.6" y="428.0" width="30" height="102.0" rx="3"><title>2025: 6 records</title></rect>
-<text class="val" x="634.6" y="422.0" text-anchor="middle">6</text>
-<text class="axis" x="634.6" y="548" text-anchor="middle">2025</text>
-<rect class="bar is-partial" x="665.9" y="496.0" width="30" height="34.0" rx="3"><title>2026: 2 records (partial year)</title></rect>
-<text class="val" x="680.9" y="490.0" text-anchor="middle">2</text>
-<text class="axis" x="680.9" y="548" text-anchor="middle">2026*</text>
-<text class="axis-title" x="380.0" y="574" text-anchor="middle">Publication year</text>
-<text class="axis-title" transform="rotate(-90)" x="-275.0" y="14" text-anchor="middle">Records published (n)</text>
-</svg>
+<div class="chart-xl" id="xl-chart"></div>
           <figcaption class="chart-caption">
             <span class="denominator-line">n = 214 records, 12 without year, 202 plotted · source: library ‘thesis’ · 2026-10-25</span>
             <span class="legend-row">
@@ -380,5 +319,44 @@
   </footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" integrity="sha384-pPi0zxBAoDu6+JXW/C68UZLvBUUtU+7zonhif43rqj7pxsGyqyqzcian2Rj37Rss" crossorigin="anonymous"></script>
+<script src="viz.js"></script>
+<script>
+/* Mockup only: the figures are invented. SVG export is real: the caption and the denominator are written under the chart. */
+(function () {
+  var host = document.getElementById('xl-chart');
+  if (!window.GSViz || !window.echarts) { host.textContent = 'The chart library did not load.'; return; }
+
+  var chart = GSViz.bars(host, {
+    x: [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026],
+    y: [5, 8, 11, 14, 17, 21, 24, 23, 28, 19, 14, 10, 6, 2],
+    highlight: 2019, partial: 2026, unit: 'records', xTitle: 'Publication year', yTitle: 'Records published (n)',
+    description: 'Bar chart of 202 dated records from library thesis, 2013 to 2026. The peak is 28 records in 2021. The year of the selected reference, 2019, is highlighted. 2026 is a partial year.'
+  });
+
+  var captionBox = document.getElementById('export-caption');
+  var status = document.getElementById('export-status');
+  var note = status.textContent;
+  var CAPTION = [
+    'Publications per year · library ‘thesis’ · 2013–2026',
+    'n = 214 records, 12 without year, 202 plotted · source: library ‘thesis’ · 2026-10-25',
+    'Highlighted: year of the selected reference, Okonkwo et al. 2019. * 2026 is a partial year, counted to 2026-10-25.'
+  ];
+
+  document.getElementById('export-svg').addEventListener('click', function () {
+    var withCaption = captionBox.getAttribute('aria-checked') === 'true';
+    GSViz.download(GSViz.exportSVG(chart, withCaption ? CAPTION : null), 'publications-per-year-thesis.svg');
+    status.textContent = withCaption ? 'Saved publications-per-year-thesis.svg with the caption and the denominator.' : 'Saved publications-per-year-thesis.svg without a caption.';
+  });
+  captionBox.addEventListener('click', function () {
+    captionBox.setAttribute('aria-checked', captionBox.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+    status.textContent = note;
+  });
+  /* The other formats are not built in the mockup. */
+  document.querySelectorAll('#export-menu .menu-item[role="menuitem"]:not(#export-svg)').forEach(function (item) {
+    item.addEventListener('click', function () { status.textContent = 'Not built in this mockup: ' + item.firstChild.nextSibling.nodeValue.trim() + ' export.'; });
+  });
+})();
+</script>
 </body>
 </html>

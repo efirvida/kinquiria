@@ -58,15 +58,17 @@ const DOC = [
 const LEDGER = { "C-004/mean": "231 400" };
 
 /* Review items. Anchors are marks on text ranges; the gutter marker of a thread is derived from where its anchor is now. */
-const PEOPLE = { 1: "Tomás Herrera", 2: "Priya Nair", 5: "Ines Karlsson" };
-const ME = 1; // the person at the keyboard in this mockup: Tomás Herrera, author colour 1
+const PEOPLE = { 1: "Tomás Herrera", 2: "Priya Nair", 4: "Eduardo Firvida", 5: "Ines Karlsson" };
+const ME = 1; // the author of the typed tracked changes in this mockup: Tomás Herrera, author colour 1
+const YOU = 4; // the account owner, who writes the comments and the notes: Eduardo Firvida, author colour 4
 const AGENT_SENTENCE = "Failure initiated at the adhesive interface in 41 of 48 coupons.";
 const THREADS = {
   nair: { by: 2, comments: [2, 1] },
   karlsson: { by: 5, comments: [5] },
 };
 
-const COMMENT_PAGE = "manuscript-comment.html";
+/* Notes kept for oneself: id -> { title, slug, line }. They live in notes/, never in the Review tab (ADR-0013 decision 8). */
+const NOTES = {};
 
 /* ---------- Small helpers ---------- */
 
@@ -95,13 +97,14 @@ function icon(name, cls = "") {
 
 /* The status bar shows what a mockup action would have done, for a moment. */
 let statusTimer = 0;
-function status(message) {
+function status(message, link) {
   const box = $("#sb-msg");
   if (!box) return;
-  box.textContent = message;
+  if (link) box.replaceChildren(el("span", {}, message, " · ", el("a", { href: link.href }, link.label)));
+  else box.textContent = message;
   box.hidden = false;
   clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => { box.hidden = true; }, 2600);
+  statusTimer = setTimeout(() => { box.hidden = true; }, link ? 7000 : 2600);
 }
 
 const fileLine = (state, pos) => state.doc.lineAt(pos).number + FIRST_LINE - 1;
@@ -216,6 +219,8 @@ const suggestingField = StateField.define({
 });
 
 const dropGroup = StateEffect.define();   // value: group id; removes its records, leaves the text as it is
+const addDecos = StateEffect.define();    // value: ranges of decorations to add (a posted comment's anchor, a saved note's anchor)
+const setPending = StateEffect.define();  // value: { from, to } the open composer or note popover is about, or null
 const Untracked = Annotation.define();    // edits made by accept / reject are never themselves tracked
 
 /* Typing, pasting, Enter, Backspace, Delete and Cut. Programmatic edits (menu Format wraps, the grammar fix, comment toggling) stay untracked. */
@@ -276,11 +281,31 @@ const reviewLayer = StateField.define({
     }
     for (const e of tr.effects) {
       if (e.is(dropGroup)) deco = deco.update({ filter: (_f, _t, v) => v.spec.group !== e.value });
+      if (e.is(addDecos)) deco = deco.update({ add: e.value, sort: true });
     }
     return deco;
   },
   provide: (f) => EditorView.decorations.from(f),
 });
+
+/* The text a comment or a note is being written about: teal while the composer or popover is open, mapped through edits */
+const pendingField = StateField.define({
+  create: () => Decoration.none,
+  update(value, tr) {
+    value = value.map(tr.changes);
+    for (const e of tr.effects) {
+      if (e.is(setPending)) value = e.value ? Decoration.set([Decoration.mark({ class: "cm-pending" }).range(e.value.from, e.value.to)]) : Decoration.none;
+    }
+    return value;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+function pendingRange(state) {
+  let range = null;
+  state.field(pendingField).between(0, state.doc.length, (from, to) => { range ??= { from, to }; });
+  return range;
+}
 
 function recordsOf(state, group) {
   const parts = [];
@@ -393,32 +418,49 @@ function tokenAt(state, pos) {
 /* ---------- Left margin: review markers, tracked-change bars (one custom gutter) ---------- */
 
 class MarginMarker extends GutterMarker {
-  constructor(thread, bar) {
+  constructor(threads, notes, bar) {
     super();
-    this.thread = thread;
+    this.threads = threads;
+    this.notes = notes;
     this.bar = bar;
     this.elementClass = bar ? `cb-${bar}` : "";
   }
-  eq(other) { return other.thread === this.thread && other.bar === this.bar && other.line === this.line; }
+  eq(other) {
+    return other.threads.join() === this.threads.join() && other.notes.join() === this.notes.join()
+      && other.bar === this.bar && other.line === this.line;
+  }
   toDOM() {
     const holder = el("span", { class: "margin-cell" });
-    if (!this.thread) return holder;
-    const { by, comments } = THREADS[this.thread];
+    if (this.threads.length) holder.append(this.commentButton());
+    for (const id of this.notes) holder.append(this.noteButton(id));
+    return holder;
+  }
+  commentButton() {
+    const comments = this.threads.flatMap((id) => THREADS[id].comments);
+    const by = THREADS[this.threads[0]].by;
     const multi = new Set(comments).size > 1;
     const names = [...new Set(comments)].map((n) => PEOPLE[n]);
-    const line = this.line;
     const who = names.length > 1 ? names.join(" and ") : names[0];
     const btn = el("button", {
       class: `gm by-${by}${multi ? " is-multi" : ""}`, type: "button",
-      "aria-label": `${comments.length} comment${comments.length > 1 ? "s" : ""} on line ${line}, by ${who}`,
+      "aria-label": `${comments.length} comment${comments.length > 1 ? "s" : ""} on line ${this.line}, by ${who}`,
       title: `${comments.length} comment${comments.length > 1 ? "s" : ""} · ${names.join(", ")}`,
     }, icon("comment"), el("span", { class: "n" }, String(comments.length)));
     if (multi) {
       btn.append(el("span", { class: "gm-who", "aria-hidden": "true" }, ...[...new Set(comments)].map((n) => el("i", { class: `by-${n}` }))));
     }
-    btn.addEventListener("click", () => status(`Would scroll the Review panel to the thread by ${names[0]}`));
-    holder.append(btn);
-    return holder;
+    const thread = this.threads[0];
+    btn.addEventListener("click", () => focusThread(thread, names[0]));
+    return btn;
+  }
+  noteButton(id) {
+    const note = NOTES[id];
+    const btn = el("button", {
+      class: "nm", type: "button", "data-note": id,
+      "aria-label": `Note on line ${this.line}: ${note.title}`, title: `Note · ${note.title}`,
+    }, icon("note"));
+    btn.addEventListener("click", () => status(`Would open notes/${note.slug}.md in Notes`));
+    return btn;
   }
 }
 
@@ -426,16 +468,17 @@ function buildMargin(state) {
   const byLine = new Map();
   const layer = state.field(reviewLayer);
   layer.between(0, state.doc.length, (from, _to, deco) => {
-    const { thread, bar } = deco.spec;
-    if (!thread && !bar) return;
+    const { thread, bar, note } = deco.spec;
+    if (!thread && !bar && !note) return;
     const line = state.doc.lineAt(from);
-    const slot = byLine.get(line.from) ?? { thread: null, bar: null };
-    slot.thread ??= thread ?? null;
+    const slot = byLine.get(line.from) ?? { threads: [], notes: [], bar: null };
+    if (thread && !slot.threads.includes(thread)) slot.threads.push(thread);
+    if (note && !slot.notes.includes(note)) slot.notes.push(note);
     slot.bar ??= bar ?? null;
     byLine.set(line.from, slot);
   });
   const markers = [...byLine.entries()].sort((a, b) => a[0] - b[0]).map(([pos, slot]) => {
-    const marker = new MarginMarker(slot.thread, slot.bar);
+    const marker = new MarginMarker(slot.threads, slot.notes, slot.bar);
     marker.line = fileLine(state, pos);
     return marker.range(pos);
   });
@@ -445,7 +488,7 @@ function buildMargin(state) {
 const marginGutter = gutter({
   class: "cm-margin",
   markers: (view) => buildMargin(view.state),
-  lineMarkerChange: (update) => update.docChanged,
+  lineMarkerChange: (update) => update.docChanged || update.transactions.some((tr) => tr.effects.length > 0),
 });
 
 /* ---------- The synced line (SyncTeX): follows the cursor line, tinted, with its number in teal ---------- */
@@ -511,10 +554,18 @@ const editorTheme = EditorView.theme({
   ".cm-gutters": { backgroundColor: "var(--surface)", color: "var(--ink-faint)", border: "none" },
   ".cm-gutterElement": { boxSizing: "border-box" },
   ".cm-lineNumbers .cm-gutterElement": {
-    minWidth: "26px", padding: "0 var(--s-3) 0 0", textAlign: "right", fontVariantNumeric: "tabular-nums",
+    minWidth: "54px", padding: "0 var(--s-3) 0 0", textAlign: "right", fontVariantNumeric: "tabular-nums",
   },
   ".cm-lineNumbers .cm-gutterElement.is-sync": { color: "var(--primary)", fontWeight: "500" },
-  ".cm-margin": { width: "46px" },
+  ".cm-margin": { width: "58px" },
+  ".cm-pending": {
+    backgroundColor: "color-mix(in srgb, var(--primary) 28%, transparent)", borderRadius: "2px",
+    boxShadow: "0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent)",
+  },
+  ".cm-note-anchor": {
+    backgroundColor: "color-mix(in srgb, var(--ink-muted) 10%, transparent)",
+    textDecoration: "underline dashed 1px var(--ink-muted)", textUnderlineOffset: "3px",
+  },
 
   ".cm-math, .cm-math span": { color: "var(--syn-math)", fontWeight: "400" },
   ".cm-envname, .cm-envname span": { color: "var(--ink)", fontWeight: "600" },
@@ -561,6 +612,7 @@ const state0 = () => EditorState.create({
     highlight,
     suggestingField,
     reviewLayer,
+    pendingField,
     structure,
     marginGutter,
     lineNumbers({ formatNumber: (n) => String(n + FIRST_LINE - 1) }),
@@ -568,7 +620,9 @@ const state0 = () => EditorState.create({
     ltex,
     editorTheme,
     keymap.of([
-      { key: "Ctrl-Alt-m", run: () => { location.href = COMMENT_PAGE; return true; } },
+      { key: "Ctrl-Alt-m", run: (v) => startComment(v) },
+      { key: "Ctrl-Alt-n", run: (v) => startNote(v) },
+      { key: "Escape", run: (v) => cancelPending(v) },
       ...defaultKeymap,
       ...historyKeymap,
     ]),
@@ -603,6 +657,13 @@ function onUpdate(update) {
   if (update.docChanged || update.transactions?.some((t) => t.effects.length)) showPending(update.state);
   if (!update.selectionSet && !update.docChanged) return;
   const { state } = update;
+  showSelectionHint(state);
+  ui.placeAddButton?.();
+  if (ui.composer) {
+    const r = pendingRange(state);
+    if (r) ui.composer.when.textContent = `line ${fileLine(state, r.from)}`;
+  }
+  if (ui.note && update.docChanged) placeNote(update.view);
   const head = state.selection.main.head;
   const line = state.doc.lineAt(head);
   const n = line.number + FIRST_LINE - 1;
@@ -649,6 +710,423 @@ const actions = {
     })), { userEvent: "input", annotations: Untracked.of(true), scrollIntoView: true });
   },
 };
+
+/* ---------- Comment and note, in place (ADR-0013 decisions 7 and 8) ----------
+   Comment: discuss with coauthors. It lives in the review sidecar (main.tex.review.json), shows in the Review tab and can be resolved.
+   Note: keep for yourself. It is a Markdown file in notes/, usable in maps, in search and by the agent. A note is not knowledge.
+   Both start from a selection (or from the text of the line) and both stay in the editor: nothing here navigates away. */
+
+const MENTIONS = [
+  { handle: "tomas", name: "Tomás Herrera", by: 1 },
+  { handle: "priya", name: "Priya Nair", by: 2 },
+  { handle: "ines", name: "Ines Karlsson", by: 5 },
+  { handle: "agent", name: "Agent", agent: true },
+];
+const KINDS = [
+  { id: "comment", label: "Comment", icon: "comment" },
+  { id: "question", label: "Question", icon: "help" },
+  { id: "suggestion", label: "Suggestion", icon: "pencil" },
+  { id: "todo", label: "To do", icon: "check-square" },
+];
+
+const ui = { composer: null, note: null, threads: 0, notes: 0, placeAddButton: null };
+
+const initials = (name) => name.split(" ").map((w) => w[0]).join("");
+
+/* What a comment or a note is about: the selection, or, with a bare cursor, the text of its line */
+function targetOf(view) {
+  const { from, to } = view.state.selection.main;
+  if (from !== to) return { from, to };
+  return lineSpan(view.state, from);
+}
+
+function lineSpan(state, pos) {
+  const line = state.doc.lineAt(pos);
+  const from = line.from + (line.text.length - line.text.trimStart().length);
+  const to = line.from + line.text.trimEnd().length;
+  return to > from ? { from, to } : null;
+}
+
+const shorten = (text, n = 140) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
+
+function showReviewTab() {
+  for (const tab of document.querySelectorAll(".dock > .tabbar .tab")) {
+    tab.setAttribute("aria-selected", String(tab.textContent.trim().startsWith("Review")));
+  }
+}
+
+/* The Review count and its summary line follow the cards */
+function bumpReviewCount(delta) {
+  const count = $(".tab-count");
+  if (!count) return;
+  const n = Math.max(0, Number(count.textContent) + delta);
+  count.textContent = String(n);
+  const meta = $(".dock-head .meta");
+  if (meta) meta.textContent = `${Math.max(0, n - 1)} open · 1 anchor lost`;
+}
+
+/* Gutter click on a comment marker: bring its card into view in the Review tab */
+function focusThread(id, firstName) {
+  const card = document.querySelector(`.dock [data-thread="${id}"]`);
+  if (!card) { status(`Would scroll the Review panel to the thread by ${firstName}`); return; }
+  showReviewTab();
+  card.scrollIntoView({ block: "nearest" });
+  card.classList.add("is-flash");
+  setTimeout(() => card.classList.remove("is-flash"), 1200);
+}
+
+function startComment(view) {
+  const range = targetOf(view);
+  if (!range) { status("Select some text, or put the cursor on a line with text, to comment on it"); return true; }
+  openComposer(view, range);
+  return true;
+}
+
+function startNote(view) {
+  const range = targetOf(view);
+  if (!range) { status("Select some text, or put the cursor on a line with text, to keep a note on it"); return true; }
+  openNote(view, range);
+  return true;
+}
+
+/* Escape in the editor: cancel whatever is open; with nothing open, let the editor have the key */
+function cancelPending(view) {
+  if (ui.note) { closeNote(view); return true; }
+  if (ui.composer) { closeComposer(view); return true; }
+  return false;
+}
+
+/* ----- The comment composer: the top card of the Review tab ----- */
+
+function openComposer(view, range) {
+  closeNote(view, { refocus: false });
+  const keep = ui.composer ? { text: ui.composer.ta.value, kind: ui.composer.kind } : null;
+  ui.composer?.card.remove();
+  const state = view.state;
+  const line = fileLine(state, range.from);
+  const quote = state.sliceDoc(range.from, range.to);
+  const kindId = keep?.kind ?? "comment";
+
+  const kinds = el("div", { class: "kinds", role: "radiogroup", "aria-label": "Kind of comment" },
+    ...KINDS.map((k) => el("button", {
+      class: "chip", type: "button", role: "radio", "aria-checked": String(k.id === kindId), "data-kind": k.id, tabindex: k.id === kindId ? "0" : "-1",
+    }, icon(k.icon), k.label)));
+  const ta = el("textarea", {
+    class: "textarea", id: "draft-text", rows: "4", "aria-controls": "mention-list", "aria-expanded": "false", "aria-haspopup": "listbox",
+    placeholder: "Write a comment. Type @ to mention a coauthor or the agent.",
+  });
+  ta.value = keep?.text ?? "";
+  const list = el("div", { class: "menu mention-menu", id: "mention-list", role: "listbox", "aria-label": "Mention a coauthor or the agent", hidden: true });
+  const when = el("span", { class: "when" }, `line ${line}`);
+  const post = el("button", { class: "btn btn-primary", type: "button" }, "Post");
+  const cancel = el("button", { class: "btn btn-ghost", type: "button" }, "Cancel");
+  const card = el("article", { class: `comment is-draft is-inplace by-${YOU}`, "aria-label": `New comment, draft, on line ${line}` },
+    el("header", { class: "comment-head" },
+      el("span", { class: "avatar", "aria-hidden": "true" }, initials(PEOPLE[YOU])),
+      el("span", { class: "who" }, PEOPLE[YOU]),
+      el("span", { class: "tag is-new" }, icon("pencil", "i-sm"), "New comment"),
+      when),
+    el("blockquote", { class: "quote" }, el("span", { class: "sel" }, shorten(quote))),
+    kinds,
+    el("div", { class: "draft-field" }, el("label", { class: "sr-only", for: "draft-text" }, "Comment text"), ta, list),
+    el("p", { class: "visibility" }, icon("users", "i-sm"),
+      el("span", {}, "Visible to all coauthors · stored in ", el("code", {}, "main.tex.review.json"), ", not in the .tex")),
+    el("div", { class: "card-actions" }, post, cancel, el("span", { class: "meta", style: "margin-left:auto" }, "Ctrl+Enter to post")));
+
+  const c = { card, ta, when, kind: kindId, range };
+  ui.composer = c;
+  $(".dock-scroll")?.prepend(card);
+  showReviewTab();
+  $(".dock-scroll").scrollTop = 0;
+
+  kinds.addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    c.kind = chip.dataset.kind;
+    for (const b of kinds.children) { b.setAttribute("aria-checked", String(b === chip)); b.tabIndex = b === chip ? 0 : -1; }
+  });
+  kinds.addEventListener("keydown", (e) => {
+    const i = [...kinds.children].indexOf(document.activeElement);
+    if (i < 0 || !["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    e.preventDefault();
+    const next = kinds.children[(i + (e.key === "ArrowRight" ? 1 : kinds.children.length - 1)) % kinds.children.length];
+    next.click();
+    next.focus();
+  });
+  wireMentions(ta, list);
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); postComment(view); }
+  });
+  ta.addEventListener("input", () => ta.removeAttribute("aria-invalid"));
+  post.addEventListener("click", () => postComment(view));
+  cancel.addEventListener("click", () => closeComposer(view));
+
+  /* The selection stays, and the text is drawn teal for as long as the card is open */
+  view.dispatch({
+    selection: EditorSelection.range(range.from, range.to),
+    effects: [setPending.of(range), EditorView.scrollIntoView(range.from, { y: "nearest", yMargin: 40 })],
+  });
+  ta.focus();
+}
+
+function closeComposer(view, { refocus = true } = {}) {
+  const c = ui.composer;
+  if (!c) return;
+  c.card.remove();
+  ui.composer = null;
+  view.dispatch({ effects: setPending.of(null) });
+  if (refocus) view.focus();
+}
+
+function postComment(view) {
+  const c = ui.composer;
+  if (!c) return;
+  const text = c.ta.value.trim();
+  if (!text) {
+    c.ta.setAttribute("aria-invalid", "true");
+    c.ta.focus();
+    status("Write the comment first");
+    return;
+  }
+  const range = pendingRange(view.state) ?? c.range;
+  const line = fileLine(view.state, range.from);
+  const quote = view.state.sliceDoc(range.from, range.to);
+  const id = `mine-${++ui.threads}`;
+  THREADS[id] = { by: YOU, comments: [YOU] };
+
+  const kind = KINDS.find((k) => k.id === c.kind);
+  const asksAgent = /(^|\s)@agent\b/.test(text);
+  const body = el("p", {});
+  for (const part of text.split(/(@\w+)/)) {
+    if (/^@\w+$/.test(part)) body.append(el("span", { class: `mention${part === "@agent" ? " is-agent" : ""}` }, part));
+    else body.append(part);
+  }
+  const card = el("article", { class: `comment by-${YOU}`, "data-thread": id, "aria-label": `Comment by ${PEOPLE[YOU]}` },
+    el("header", { class: "comment-head" },
+      el("span", { class: "avatar", "aria-hidden": "true" }, initials(PEOPLE[YOU])),
+      el("span", { class: "who" }, PEOPLE[YOU]),
+      kind.id !== "comment" ? el("span", { class: "tag" }, icon(kind.icon, "i-sm"), kind.label) : null,
+      el("span", { class: "when" }, `Just now · line ${line}`)),
+    el("blockquote", { class: "quote" }, shorten(quote)),
+    el("div", { class: "thread" }, el("div", { class: "thread-item" }, body)),
+    asksAgent ? el("p", { class: "visibility" }, icon("sparkle", "i-sm ico-agent"), el("span", {}, "Asked the agent · its reply arrives here as a proposal")) : null,
+    el("div", { class: "card-actions" },
+      el("button", { class: "btn btn-sm btn-ghost", type: "button" }, icon("corner-down"), "Reply"),
+      el("button", { class: "btn btn-sm", type: "button", style: "margin-left:auto" }, icon("check"), "Resolve")));
+
+  const anchor = Decoration.mark({
+    class: `anchor by-${YOU}`, inclusive: false, thread: id, attributes: { title: `Comment by ${PEOPLE[YOU]}` },
+  }).range(range.from, range.to);
+  c.card.replaceWith(card);
+  ui.composer = null;
+  bumpReviewCount(1);
+  view.dispatch({ effects: [addDecos.of([anchor]), setPending.of(null)] });
+  view.focus();
+  status(asksAgent ? "Comment posted · the agent will reply with a proposal" : "Comment posted");
+}
+
+/* @-mentions: a list under the field while the word before the caret starts with @ */
+function wireMentions(ta, list) {
+  let matches = [];
+  let active = 0;
+  const query = () => {
+    const m = /(^|\s)@(\w*)$/.exec(ta.value.slice(0, ta.selectionStart));
+    return m ? m[2].toLowerCase() : null;
+  };
+  const close = () => { list.hidden = true; matches = []; ta.setAttribute("aria-expanded", "false"); ta.removeAttribute("aria-activedescendant"); };
+  const choose = (m) => {
+    const caret = ta.selectionStart;
+    const before = ta.value.slice(0, caret).replace(/@\w*$/, `@${m.handle} `);
+    ta.value = before + ta.value.slice(caret);
+    ta.setSelectionRange(before.length, before.length);
+    close();
+    ta.focus();
+  };
+  const render = () => {
+    list.replaceChildren();
+    matches.forEach((m, i) => {
+      const row = el("div", { class: `menu-item${m.agent ? " is-agent" : ""}`, role: "option", id: `mention-${m.handle}`, "aria-selected": String(i === active) });
+      if (m.agent) row.append(icon("sparkle"), el("span", {}, el("b", {}, "@agent"), " — the agent replies with a proposal"));
+      else row.append(el("span", { class: `avatar avatar-sm by-${m.by}`, "aria-hidden": "true" }, initials(m.name)), m.name, el("span", { class: "hint" }, `@${m.handle}`));
+      row.addEventListener("mousedown", (e) => { e.preventDefault(); choose(m); });
+      if (m.agent && i > 0) list.append(el("hr", { class: "menu-sep" }));
+      list.append(row);
+    });
+    ta.setAttribute("aria-activedescendant", `mention-${matches[active].handle}`);
+  };
+  const refresh = () => {
+    const q = query();
+    matches = q == null ? [] : MENTIONS.filter((m) => m.handle.startsWith(q) || m.name.toLowerCase().includes(q));
+    if (!matches.length) { close(); return; }
+    active = Math.min(active, matches.length - 1);
+    list.hidden = false;
+    ta.setAttribute("aria-expanded", "true");
+    render();
+  };
+  ta.addEventListener("input", () => { active = 0; refresh(); });
+  ta.addEventListener("click", refresh);
+  ta.addEventListener("blur", close);
+  ta.addEventListener("keydown", (e) => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      active = (active + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length;
+      render();
+    } else if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey) || e.key === "Tab") {
+      e.preventDefault();
+      choose(matches[active]);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  });
+}
+
+/* ----- The note popover: next to the selection, over the pane ----- */
+
+function openNote(view, range) {
+  closeComposer(view, { refocus: false });
+  closeNote(view, { refocus: false });
+  const state = view.state;
+  const line = fileLine(state, range.from);
+  const text = state.sliceDoc(range.from, range.to);
+  const base = `main-tex-line-${line}`;
+  let slug = base;
+  for (let n = 2; Object.values(NOTES).some((x) => x.slug === slug); n += 1) slug = `${base}-${n}`;
+  const title = shorten(text.trim().split(/\s+/).slice(0, 6).join(" "), 60);
+
+  const titleField = el("input", { class: "input", id: "note-title", type: "text", value: title, autocomplete: "off" });
+  const md = el("textarea", { class: "note-md", id: "note-md", rows: "5", "aria-label": "Note, Markdown", spellcheck: "false" });
+  md.value = `${text.split("\n").map((l) => `> ${l}`).join("\n")}\n\n`;
+  const save = el("button", { class: "btn btn-primary", type: "button" }, icon("check"), "Save");
+  const cancel = el("button", { class: "btn btn-ghost", type: "button" }, "Cancel");
+  const pop = el("section", { class: "note-pop", role: "dialog", "aria-label": "New note" },
+    el("div", { class: "note-head" }, icon("note"), el("h3", {}, "New note"), el("span", { class: "tag" }, "Only you")),
+    el("label", { class: "field-label", for: "note-title" }, "Title"),
+    titleField,
+    el("div", { class: "note-editor", role: "group", "aria-label": "Note, Markdown" },
+      el("div", { class: "note-ed-bar" }, el("span", { class: "meta" }, "Markdown"), el("span", { class: "meta mono" }, `notes/${slug}.md`)),
+      md),
+    el("p", { class: "meta" }, "Type ", el("code", {}, "[["), " to link a claim, a reference or another note"),
+    el("p", { class: "note-anchor" }, icon("target", "i-sm"), el("code", {}, `main.tex · line ${line} · structural address`)),
+    el("p", { class: "note-save-line meta" }, icon("file-text"),
+      el("span", {}, "Saved to ", el("code", {}, `notes/${slug}.md`), " · available in maps, search and to the agent")),
+    el("div", { class: "card-actions" }, save, cancel, el("span", { class: "meta", style: "margin-left:auto" }, "Ctrl+Enter to save")));
+
+  ui.note = { pop, titleField, md, slug, range, title };
+  document.body.append(pop);
+  view.dispatch({
+    selection: EditorSelection.range(range.from, range.to),
+    effects: [setPending.of(range), EditorView.scrollIntoView(range.from, { y: "nearest", yMargin: 40 })],
+  });
+  placeNote(view);
+  md.focus();
+  md.setSelectionRange(md.value.length, md.value.length);
+
+  for (const field of [titleField, md]) {
+    field.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveNote(view); }
+    });
+  }
+  save.addEventListener("click", () => saveNote(view));
+  cancel.addEventListener("click", () => closeNote(view));
+}
+
+/* Under the end of the selection; above it when there is no room; always inside the window */
+function placeNote(view) {
+  const n = ui.note;
+  if (!n) return;
+  const range = pendingRange(view.state) ?? n.range;
+  const pane = view.dom.getBoundingClientRect();
+  const block = view.lineBlockAt(range.to);
+  const c = view.coordsAtPos(range.to) ?? { left: pane.left + 60, top: view.documentTop + block.top, bottom: view.documentTop + block.bottom };
+  const w = n.pop.offsetWidth;
+  const h = n.pop.offsetHeight;
+  const pad = 8;
+  const left = Math.max(pane.left + pad, Math.min(c.left - 24, innerWidth - w - pad));
+  let top = c.bottom + 8;
+  if (top + h > innerHeight - pad) top = c.top - h - 8;
+  top = Math.max(pad, Math.min(top, innerHeight - h - pad));
+  n.pop.style.left = `${left}px`;
+  n.pop.style.top = `${top}px`;
+}
+
+function closeNote(view, { refocus = true } = {}) {
+  const n = ui.note;
+  if (!n) return;
+  n.pop.remove();
+  ui.note = null;
+  view.dispatch({ effects: setPending.of(null) });
+  if (refocus) view.focus();
+}
+
+function saveNote(view) {
+  const n = ui.note;
+  if (!n) return;
+  const range = pendingRange(view.state) ?? n.range;
+  const title = n.titleField.value.trim() || n.title || "Untitled note";
+  const id = `note-${++ui.notes}`;
+  NOTES[id] = { title, slug: n.slug };
+  const anchor = Decoration.mark({
+    class: "cm-note-anchor", inclusive: false, note: id, attributes: { title: `Note · ${title}` },
+  }).range(range.from, range.to);
+  n.pop.remove();
+  ui.note = null;
+  view.dispatch({ effects: [addDecos.of([anchor]), setPending.of(null)] });
+  view.focus();
+  status("Note saved", { href: "map.html", label: "Open in Notes" });
+}
+
+/* ----- The "+" in the gutter: on the line under the pointer, or on the line of the selection ----- */
+
+function installAddButton(view) {
+  const btn = el("button", {
+    class: "add-comment", type: "button", hidden: true, "aria-label": "Comment on this line", title: "Comment on this line (Ctrl+Alt+M)",
+  }, icon("plus"));
+  view.dom.append(btn);
+  let hover = null;
+  let at = null;
+
+  const place = () => {
+    const sel = view.state.selection.main;
+    const pos = hover ?? (sel.empty ? null : sel.from);
+    if (pos == null) { btn.hidden = true; return; }
+    const block = view.lineBlockAt(pos);
+    const top = block.top + view.documentTop - view.dom.getBoundingClientRect().top;
+    btn.hidden = top < 0 || top > view.dom.clientHeight - 18;
+    btn.style.top = `${top + 1}px`;
+    /* Over the line numbers, so it never covers a comment or note marker, which live in the margin gutter to their left */
+    const numbers = view.dom.querySelector(".cm-lineNumbers");
+    if (numbers) btn.style.left = `${numbers.getBoundingClientRect().left - view.dom.getBoundingClientRect().left + 1}px`;
+    at = view.state.doc.lineAt(pos).from;
+  };
+  view.dom.addEventListener("mousemove", (e) => {
+    const next = view.state.doc.lineAt(view.posAtCoords({ x: e.clientX, y: e.clientY }, false)).from;
+    if (next !== hover) { hover = next; place(); }
+  });
+  view.dom.addEventListener("mouseleave", () => { hover = null; place(); });
+  view.scrollDOM.addEventListener("scroll", place, { passive: true });
+  /* Pressing it must not take the selection away from the text */
+  btn.addEventListener("mousedown", (e) => e.preventDefault());
+  btn.addEventListener("click", () => {
+    const sel = view.state.selection.main;
+    const onSelection = !sel.empty && at != null && view.state.doc.lineAt(sel.from).from === at;
+    const range = onSelection ? sel : lineSpan(view.state, at ?? sel.from);
+    if (!range) { status("There is no text on this line to comment on"); return; }
+    openComposer(view, range);
+  });
+  ui.placeAddButton = place;
+}
+
+/* The hint under the pane says how to start, and changes once there is a selection */
+function showSelectionHint(state) {
+  const empty = state.selection.main.empty;
+  const idle = $("#sel-hint .when-idle");
+  const selected = $("#sel-hint .when-selected");
+  if (idle) idle.hidden = !empty;
+  if (selected) selected.hidden = empty;
+}
 
 /* ---------- Context menu (imitates the native Electron menu) ---------- */
 
@@ -724,11 +1202,11 @@ function buildMenuModel(view, hit) {
       { label: "Find evidence in library", icon: "library", run: say("Would search the library for evidence for the selection") },
     ]);
     groups.push([
-      { label: "Comment", icon: "comment", hint: "Ctrl+Alt+M", run: () => { location.href = COMMENT_PAGE; } },
-      { label: "Note", icon: "note", run: say("Would save an anchored note on the selection") },
+      { label: "Comment", icon: "comment", hint: "Ctrl+Alt+M", desc: "discuss with coauthors · in Review, resolvable", run: () => startComment(view) },
+      { label: "Note", icon: "note", hint: "Ctrl+Alt+N", desc: "keep for yourself · in Notes, usable in maps and by the agent", run: () => startNote(view) },
       {
-        label: "Suggest edit", icon: "pencil", disabled: suggesting,
-        title: suggesting ? "The pane is already in Suggesting mode" : "Switch to Suggesting for this span only",
+        label: "Suggest edit", icon: "pencil", disabled: suggesting, desc: "propose a change to the text",
+        title: suggesting ? "The pane is already in Suggesting mode" : "Propose a change to the text",
         run: say("Would switch to Suggesting for this span"),
       },
     ]);
@@ -783,12 +1261,13 @@ function renderMenu(items, label) {
   for (const item of items) {
     if (item.separator) { menu.append(el("hr", { class: "menu-sep", role: "separator" })); continue; }
     const row = el("button", {
-      class: `menu-item${item.agent ? " is-agent" : ""}${item.bold ? " is-primary" : ""}`, type: "button", role: "menuitem", tabindex: "-1",
+      class: `menu-item${item.agent ? " is-agent" : ""}${item.bold ? " is-primary" : ""}${item.desc ? " has-desc" : ""}`, type: "button", role: "menuitem", tabindex: "-1",
       "aria-disabled": item.disabled ? "true" : null, "aria-haspopup": item.children ? "menu" : null,
-      "aria-expanded": item.children ? "false" : null, title: item.title,
+      "aria-expanded": item.children ? "false" : null, title: item.title ?? item.desc,
     });
     row.append(item.icon || item.agent ? icon(item.agent ? "sparkle" : item.icon, "ci") : el("span", { class: "ci" }));
-    row.append(el("span", { class: "label" }, item.label));
+    if (item.desc) row.append(el("span", { class: "text" }, el("span", { class: "label" }, item.label), el("span", { class: "desc" }, item.desc)));
+    else row.append(el("span", { class: "label" }, item.label));
     if (item.hint) row.append(el("span", { class: "hint" }, item.hint));
     if (item.children) row.append(icon("chevron-right", "sub"));
     row._item = item;
@@ -978,8 +1457,7 @@ function wireReviewChrome(view) {
     if (btn.dataset.act === "accept") (group.startsWith("agent") ? acceptAgent : acceptGroup)(view, group);
     else (group.startsWith("agent") ? (v, g) => dropRecord(v, g, "review.reject") : rejectGroup)(view, group);
     card.hidden = true;
-    const count = $(".tab-count");
-    if (count) count.textContent = String(Math.max(0, Number(count.textContent) - 1));
+    bumpReviewCount(-1);
   });
 }
 
@@ -990,11 +1468,23 @@ try {
   const view = new EditorView({ state: state0(), parent: host });
   host.querySelector(".editor-fallback")?.remove();
   installContextMenu(view);
+  installAddButton(view);
   wireReviewChrome(view);
+  $("#add-comment")?.addEventListener("click", () => startComment(view));
+  $("#add-note")?.addEventListener("click", () => startNote(view));
+  /* Escape also cancels from the composer or the popover, where the editor does not have focus */
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !e.defaultPrevented && !menus.layer) cancelPending(view);
+  });
+  view.scrollDOM.addEventListener("scroll", () => placeNote(view), { passive: true });
+  addEventListener("resize", () => placeNote(view));
   showPending(view.state);
-  onUpdate({ selectionSet: true, state: view.state });
+  onUpdate({ selectionSet: true, state: view.state, view });
   /* Hooks for the test script and for anyone poking at the mockup in the console */
-  window.gsEditor = { view, status, openMenu, closeMenu, forceLinting: () => forceLinting(view) };
+  window.gsEditor = {
+    view, status, openMenu, closeMenu, forceLinting: () => forceLinting(view),
+    startComment: () => startComment(view), startNote: () => startNote(view),
+  };
   document.documentElement.dataset.editor = "ready";
 } catch (error) {
   console.error(error);
