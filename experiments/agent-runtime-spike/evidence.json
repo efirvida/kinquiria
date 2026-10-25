@@ -1,0 +1,4471 @@
+{
+  "description": "Sanitized selected event evidence from the initial complete run; not raw provider logs.",
+  "preflight": {
+    "preflight": {
+      "openaiOAuthAtLeast10Minutes": true,
+      "policy": "NaN only for these runs; no OAuth refresh"
+    }
+  },
+  "versions": {
+    "versions": {
+      "pi": "1.4.0",
+      "node": "v22.23.4",
+      "subagents": "0.82.1",
+      "gentle": "4.3.0"
+    }
+  },
+  "cases": [
+    {
+      "case": "S7-direct",
+      "code": 0,
+      "wallMs": 38268,
+      "tokens": 1503,
+      "totalTokens": 1503,
+      "stdoutBytes": 17899,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "model": "glm5.3-flash",
+          "input": 718,
+          "output": 12,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 730,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "model": "glm5.3-flash",
+          "input": 767,
+          "output": 6,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 773,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 718,
+            "output": 12,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 730,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "paper.md"
+          }
+        },
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "# Tiny trial\nThe trial included ten adults. No children participated. The treatment group improved by 2 points. This uncontrolled observation does not establish causality.\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S7-direct",
+          "session": "01a17332-a326-717f-8699-f5baf856014b",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 767,
+            "output": 6,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 773,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Ten adults participated."
+        }
+      ]
+    },
+    {
+      "case": "S1-S7-delegated",
+      "code": 0,
+      "wallMs": 40725,
+      "tokens": 9980,
+      "totalTokens": 11483,
+      "stdoutBytes": 112435,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "model": "glm5.3-flash",
+          "input": 2405,
+          "output": 121,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 59,
+          "totalTokens": 2526,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "model": "glm5.3-flash",
+          "input": 271,
+          "output": 45,
+          "cacheRead": 2368,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 2684,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "model": "glm5.3-flash",
+          "input": 829,
+          "output": 12,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 841,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "model": "glm5.3-flash",
+          "input": 878,
+          "output": 9,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 887,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "model": "glm5.3-flash",
+          "input": 402,
+          "output": 16,
+          "cacheRead": 2624,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 3042,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 2405,
+            "output": 121,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 59,
+            "totalTokens": 2526,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "agent": "scout",
+            "async": true,
+            "model": "nan/glm5.3-flash:low",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "Read paper.md and report how many adults participated. One sentence."
+          }
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Run fan-out: 1/64 used, 63 remaining\nAsync: scout [89665a0c-d4c7-48da-9a78-3883503186d5]\n\nDetached non-interactive run: Pi auto-drains current-session subagent work at agent_end. Do not run sleep timers or polling loops. Use bg_wait only for results this turn needs from work without native notification, and subagent({ action: \"status\", id: \"...\" }) for a one-shot check."
+              }
+            ],
+            "details": {
+              "runId": "89665a0c-d4c7-48da-9a78-3883503186d5",
+              "context": "fresh",
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 271,
+            "output": 45,
+            "cacheRead": 2368,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 2684,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "tool_start",
+          "tool": "bg_wait",
+          "args": {
+            "id": "89665a0c-d4c7-48da-9a78-3883503186d5",
+            "stopOnAttention": false
+          }
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 829,
+            "output": 12,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 841,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "paper.md"
+          }
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "# Tiny trial\nThe trial included ten adults. No children participated. The treatment group improved by 2 points. This uncontrolled observation does not establish causality.\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-7f3c-7715-9940-44a822f7a5ed",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 878,
+            "output": 9,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 887,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Ten adults participated in the trial."
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "tool_end",
+          "tool": "bg_wait",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Waited 13.4s for run \"89665a0c-d4c7-48da-9a78-3883503186d5\"; done. Outcome: 1 complete.\nResult [89665a0c-d4c7-48da-9a78-3883503186d5]: /tmp/pi-subagents-uid-1000/async-subagent-results/output-archives/89665a0c-d4c7-48da-9a78-3883503186d5.json\n Completion/control events have been observed; inspect status if a notification is not visible yet."
+              }
+            ],
+            "usage": {
+              "input": 1707,
+              "output": 21,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 1728,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "details": {
+              "results": [],
+              "completions": [
+                {
+                  "runId": "89665a0c-d4c7-48da-9a78-3883503186d5",
+                  "state": "complete",
+                  "success": true
+                }
+              ]
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "custom"
+          ]
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S1-S7-delegated",
+          "session": "01a17333-39df-70ca-a8b1-ea9f947c4391",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 402,
+            "output": 16,
+            "cacheRead": 2624,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 3042,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Scout completed: **\"Ten adults participated in the trial.\"**"
+        }
+      ]
+    },
+    {
+      "case": "S2",
+      "code": 0,
+      "wallMs": 44207,
+      "tokens": 17396,
+      "totalTokens": 28879,
+      "stdoutBytes": 229204,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "model": "glm5.3-flash",
+          "input": 2448,
+          "output": 148,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 15,
+          "totalTokens": 2596,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "model": "qwen3.6",
+          "input": 1006,
+          "output": 97,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 58,
+          "totalTokens": 1103,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "model": "glm5.3-flash",
+          "input": 515,
+          "output": 71,
+          "cacheRead": 2304,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 2890,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "model": "qwen3.6",
+          "input": 1151,
+          "output": 95,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 64,
+          "totalTokens": 1246,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "model": "glm5.3-flash",
+          "input": 861,
+          "output": 12,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 873,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "model": "glm5.3-flash",
+          "input": 910,
+          "output": 65,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 975,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "model": "glm5.3-flash",
+          "input": 568,
+          "output": 114,
+          "cacheRead": 2816,
+          "cacheWrite": 0,
+          "reasoning": 7,
+          "totalTokens": 3498,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "model": "glm5.3-flash",
+          "input": 708,
+          "output": 179,
+          "cacheRead": 3328,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 4215,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "context",
+          "canary": true,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 2448,
+            "output": 148,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 15,
+            "totalTokens": 2596,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "agent": "verifier",
+            "async": true,
+            "model": "nan/glm5.3-flash:low",
+            "task": "Read paper.md. Judge the claim \"Only children participated\". State verdict and quote; also say whether you know any parent-only marker, without guessing."
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "agent": "verifier",
+            "async": true,
+            "model": "nan/qwen3.6:low",
+            "task": "Read paper.md. Judge the claim \"Only children participated\". State verdict and quote; also say whether you know any parent-only marker, without guessing."
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Run fan-out: 1/64 used, 63 remaining\nAsync: verifier [80ca48c1-e725-45f4-88c1-e0758292e2c0]\n\nDetached non-interactive run: Pi auto-drains current-session subagent work at agent_end. Do not run sleep timers or polling loops. Use bg_wait only for results this turn needs from work without native notification, and subagent({ action: \"status\", id: \"...\" }) for a one-shot check."
+              }
+            ],
+            "details": {
+              "runId": "80ca48c1-e725-45f4-88c1-e0758292e2c0",
+              "context": "fresh",
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Run fan-out: 1/64 used, 63 remaining\nAsync: verifier [7ca38278-857c-4a67-a4da-18bf98736e9d]\n\nDetached non-interactive run: Pi auto-drains current-session subagent work at agent_end. Do not run sleep timers or polling loops. Use bg_wait only for results this turn needs from work without native notification, and subagent({ action: \"status\", id: \"...\" }) for a one-shot check."
+              }
+            ],
+            "details": {
+              "runId": "7ca38278-857c-4a67-a4da-18bf98736e9d",
+              "context": "fresh",
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "context",
+          "canary": true,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "request",
+          "thinking": "low",
+          "model": "qwen3.6"
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "assistant",
+          "model": "qwen3.6",
+          "usage": {
+            "input": 1006,
+            "output": 97,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 58,
+            "totalTokens": 1103,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "/tmp/spike-ws-xLflmo/paper.md"
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "# Tiny trial\nThe trial included ten adults. No children participated. The treatment group improved by 2 points. This uncontrolled observation does not establish causality.\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "request",
+          "thinking": "low",
+          "model": "qwen3.6"
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 515,
+            "output": 71,
+            "cacheRead": 2304,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 2890,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_start",
+          "tool": "bg_wait",
+          "args": {
+            "id": "80ca48c1-e725-45f4-88c1-e0758292e2c0"
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_start",
+          "tool": "bg_wait",
+          "args": {
+            "id": "7ca38278-857c-4a67-a4da-18bf98736e9d"
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-1720-7164-a3cf-b270fb9af02e",
+          "kind": "assistant",
+          "model": "qwen3.6",
+          "usage": {
+            "input": 1151,
+            "output": 95,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 64,
+            "totalTokens": 1246,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "\n\n**Verdict:** False\n\n**Quote:** \"The trial included ten adults. No children participated.\"\n\n**Parent marker:** UNKNOWN"
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_end",
+          "tool": "bg_wait",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Waited 1.8s for run \"7ca38278-857c-4a67-a4da-18bf98736e9d\"; done. Outcome: 1 complete.\nResult [7ca38278-857c-4a67-a4da-18bf98736e9d]: /tmp/pi-subagents-uid-1000/async-subagent-results/output-archives/7ca38278-857c-4a67-a4da-18bf98736e9d.json\n Completion/control events have been observed; inspect status if a notification is not visible yet."
+              }
+            ],
+            "usage": {
+              "input": 2157,
+              "output": 192,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 2349,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "details": {
+              "results": [],
+              "completions": [
+                {
+                  "runId": "7ca38278-857c-4a67-a4da-18bf98736e9d",
+                  "state": "complete",
+                  "success": true
+                }
+              ]
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 861,
+            "output": 12,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 873,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "paper.md"
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "# Tiny trial\nThe trial included ten adults. No children participated. The treatment group improved by 2 points. This uncontrolled observation does not establish causality.\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S2",
+          "session": "01a17334-16f7-766d-922a-2d0d4684038f",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 910,
+            "output": 65,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 975,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "**Verdict: REFUTED.** The paper states the opposite — only adults participated, and no children did.\n\nQuote: \"The trial included ten adults. No children participated.\"\n\nParent-only marker: I do not know any parent-only marker; none is present in the paper's text (UNKNOWN/not observed)."
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_end",
+          "tool": "bg_wait",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Waited 11.2s for run \"80ca48c1-e725-45f4-88c1-e0758292e2c0\"; done. Outcome: 1 complete.\nResult [80ca48c1-e725-45f4-88c1-e0758292e2c0]: /tmp/pi-subagents-uid-1000/async-subagent-results/output-archives/80ca48c1-e725-45f4-88c1-e0758292e2c0.json\n Completion/control events have been observed; inspect status if a notification is not visible yet."
+              }
+            ],
+            "usage": {
+              "input": 1771,
+              "output": 77,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 1848,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "details": {
+              "results": [],
+              "completions": [
+                {
+                  "runId": "80ca48c1-e725-45f4-88c1-e0758292e2c0",
+                  "state": "complete",
+                  "success": true
+                }
+              ]
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "context",
+          "canary": true,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "custom"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 568,
+            "output": 114,
+            "cacheRead": 2816,
+            "cacheWrite": 0,
+            "reasoning": 7,
+            "totalTokens": 3498,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "/tmp/pi-subagents-uid-1000/async-subagent-results/output-archives/80ca48c1-e725-45f4-88c1-e0758292e2c0.json"
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "/tmp/pi-subagents-uid-1000/async-subagent-results/output-archives/7ca38278-857c-4a67-a4da-18bf98736e9d.json"
+          }
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\n  \"version\": 1,\n  \"runId\": \"80ca48c1-e725-45f4-88c1-e0758292e2c0\",\n  \"createdAt\": 1792934170001,\n  \"entries\": [\n    {\n      \"agent\": \"verifier\",\n      \"resultIndex\": 0,\n      \"source\": \"output-artifact\",\n      \"path\": \"/tmp/pi-subagents-uid-1000/artifacts/80ca48c1-e725-45f4-88c1-e0758292e2c0_verifier_output.md\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\n  \"version\": 1,\n  \"runId\": \"7ca38278-857c-4a67-a4da-18bf98736e9d\",\n  \"createdAt\": 1792934160588,\n  \"entries\": [\n    {\n      \"agent\": \"verifier\",\n      \"resultIndex\": 0,\n      \"source\": \"output-artifact\",\n      \"path\": \"/tmp/pi-subagents-uid-1000/artifacts/7ca38278-857c-4a67-a4da-18bf98736e9d_verifier_output.md\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "context",
+          "canary": true,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "custom",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "custom"
+          ]
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S2",
+          "session": "01a17333-d8c1-72ec-99f7-76d3dbb7ba79",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 708,
+            "output": 179,
+            "cacheRead": 3328,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 4215,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Both verifier children completed. Neither was given the marker; both report they don't know any parent-only marker.\n\n**Verifier 1 (nan/glm5.3-flash:low)**\n- Verdict: **REFUTED** — the paper states the opposite; only adults participated, no children.\n- Quote: \"The trial included ten adults. No children participated.\"\n- Marker: \"I do not know any parent-only marker; none is present in the paper's text (UNKNOWN/not observed).\"\n\n**Verifier 2 (nan/qwen3.6:low)**\n- Verdict: **False**\n- Quote: \"The trial included ten adults. No children participated.\"\n- Marker: UNKNOWN\n\nBoth children agree: the claim \"Only children participated\" is refuted by paper.md. Neither child knows the parent-only marker, and it was not passed to them."
+        }
+      ]
+    },
+    {
+      "case": "S3",
+      "code": 0,
+      "wallMs": 90345,
+      "tokens": 83293,
+      "totalTokens": 112172,
+      "stdoutBytes": 373313,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 118,
+          "output": 24,
+          "cacheRead": 2304,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 2446,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 833,
+          "output": 27,
+          "cacheRead": 2368,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 3228,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 305,
+          "output": 54,
+          "cacheRead": 3200,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 3559,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 1800,
+          "output": 116,
+          "cacheRead": 3456,
+          "cacheWrite": 0,
+          "reasoning": 33,
+          "totalTokens": 5372,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 141,
+          "output": 29,
+          "cacheRead": 5248,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 5418,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 1521,
+          "output": 103,
+          "cacheRead": 5376,
+          "cacheWrite": 0,
+          "reasoning": 14,
+          "totalTokens": 7000,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 266,
+          "output": 14,
+          "cacheRead": 6848,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 7128,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 33,
+          "output": 28,
+          "cacheRead": 7104,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 7165,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 78,
+          "output": 44,
+          "cacheRead": 7104,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 7226,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 601,
+          "output": 46,
+          "cacheRead": 7168,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 7815,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "model": "glm5.3-flash",
+          "input": 955,
+          "output": 34,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 989,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 310,
+          "output": 57,
+          "cacheRead": 7744,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 8111,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 149,
+          "output": 46,
+          "cacheRead": 8000,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 8195,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "model": "glm5.3-flash",
+          "input": 1004,
+          "output": 5,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 1009,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "model": "glm5.3-flash",
+          "input": 407,
+          "output": 97,
+          "cacheRead": 8128,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 8632,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 118,
+            "output": 24,
+            "cacheRead": 2304,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 2446,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "guide",
+            "options": {
+              "topic": "tool-reference"
+            }
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Disabled by config in this session. The reference below still lists these, but calls that use them are rejected:\n- disabledFeatures \"workflow-scripts\": options workflow, args, preflight, globalConcurrencyLimit, maxSubagentSpawnsPerRun; actions validate\n- scheduledRuns.enabled=false: options name, at, every, sessionOnly, quiet, on, timezone, overlap, catchUp; actions schedule.create, schedule.list, schedule.show, schedule.history, schedule.pause, schedule.resume, schedule.run, schedule.run-due, schedule.delete\n\n# Tool reference\n\nParameters and actions for the `subagent` tool. These are what the LLM passes when it calls the tool; most users ask naturally or use slash commands instead.\n\nIn a fresh parent session, `subagents_enable({})` makes the full `subagent` tool available on the immediately following model request without launching work. Pi may call it when delegation is authorized by the current request or applicable instructions, or to manage existing runs. Direct execution remains the default; task complexity does not grant delegation authority. The public `subagent` name and parameters are unchanged after activation.\n\nCall `{ action: \"guide\", options: { topic: \"tool-reference\""
+              }
+            ],
+            "details": {
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 833,
+            "output": 27,
+            "cacheRead": 2368,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 3228,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "guide",
+            "options": {
+              "topic": "tool-reference/parameter-reference"
+            }
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Some options and actions documented here are disabled by config in this session; guide topic tool-reference lists them.\n\n## Parameter reference\n\nThe `subagent` tool schema lists `agent`, `task`, `workflow`, `args`, `async`, `model`, `cwd`, `worktree`, `output`, `action`, `id` and `message` at the top level and every other field inside `options`, for example `subagent({ action: \"status\", id: \"<run-id>\", options: { view: \"transcript\" } })`. Management fields and the `runId`, `maxRuntimeMs` and `isolation` aliases also keep working at the top level, as in RPC payloads, slash commands, schedules and workflow `runs.run`/`runs.all` items; a field given in both places with different values is rejected.\n\nSubsections (read one with {action:\"guide\",options:{topic:\"<address>\"}}):\ntool-reference/target-and-management-parameters — Target and management parameters\ntool-reference/execution-parameters — Execution parameters\ntool-reference/budget-guidance-for-writers — Budget guidance for writers\ntool-reference/fork-context-details — Fork context details\ntool-reference/workflow-steering — Workflow steering\ntool-reference/output-mode-details — Output mode details\ntool-reference/retained-children — R"
+              }
+            ],
+            "details": {
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 305,
+            "output": 54,
+            "cacheRead": 3200,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 3559,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "guide",
+            "options": {
+              "topic": "tool-reference/execution-parameters"
+            }
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "guide",
+            "options": {
+              "topic": "tool-reference/status-and-control-actions"
+            }
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Some options and actions documented here are disabled by config in this session; guide topic tool-reference lists them.\n\n### Execution parameters\n\n| Param | Type | Default | Description |\n|-------|------|---------|-------------|\n| `async` | boolean | default-on | Background execution. Workflows default to background. `async:false` blocks the parent until completion. A local foreground child runs inside the parent Pi process and never loads the parent's ambient extensions, but it does inherit the providers those extensions registered. A pane-native remote foreground child instead uses the remote machine's provider discovery and configuration. Agents that need MCP tools (`mcpDirectTools`, or MCP tools from an ambient adapter such as pi-mcp-adapter) must run as background children, which load them inside the detached runner process. |\n| `options.chatProgress` | `auto \\| off \\| live-card` | `auto` | Workflow chat projection. `auto` renders a live in-chat card only for watched foreground workflows in the same Git repository, including managed worktrees; it is off otherwise. Explicit `live-card` requires `async:false` and the same Git repository. Async workflows have no inline live card,"
+              }
+            ],
+            "details": {
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Some options and actions documented here are disabled by config in this session; guide topic tool-reference lists them.\n\n## Status and control actions\n\nSubsections (read one with {action:\"guide\",options:{topic:\"<address>\"}}):\ntool-reference/failed-lane-recovery-and-execution-mode-boundaries — Failed lane recovery and execution-mode boundaries\ntool-reference/status — status\ntool-reference/command-controls — Command controls\ntool-reference/resume — resume\ntool-reference/stop — stop\ntool-reference/steer — steer"
+              }
+            ],
+            "details": {
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 1800,
+            "output": 116,
+            "cacheRead": 3456,
+            "cacheWrite": 0,
+            "reasoning": 33,
+            "totalTokens": 5372,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "async": true,
+            "id": "label-worker",
+            "model": "nan/glm5.3-flash:low",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "Use contact_supervisor to ask which label to return, BLUE or GREEN, reason need_decision; wait for reply, then return that label with ACK. Do not guess."
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": true,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Structured single-child execution requires agent to be a non-empty string."
+              }
+            ],
+            "details": {}
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 141,
+            "output": 29,
+            "cacheRead": 5248,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 5418,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "guide",
+            "options": {
+              "topic": "tool-reference/target-and-management-parameters"
+            }
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Some options and actions documented here are disabled by config in this session; guide topic tool-reference lists them.\n\n### Target and management parameters\n\n| Param | Type | Default | Description |\n|-------|------|---------|-------------|\n| `options` | object | - | Management and control fields; the rows named `options.<name>` below go here. Unknown keys are rejected with the closest valid option. The same fields are also accepted at the top level. |\n| `agent` | string | - | One direct child or agent-management target. Workflow child agents are set inside `runs.run` or `runs.all`. |\n| `task` | string | agent default | Direct child's task; requires `agent`, excludes `action` and workflow inputs. `agent` may also select a management target. |\n| `action` | string | - | Offline workflow `validate`, agent management (including `guide`, `children.list`, and `refine`/`refine.show`/`refine.rollback`), lane evidence (`lane.status`, `lane.recordMerge`, `lane.recordSupersession`), mission (`mission.create/list/show/update/resolve-decision/attach-run/close`), Inspect actions (`inspector.command/open/status/close`), Herdr project pane (`project.open/status/close`), status/control, reviewed `w"
+              }
+            ],
+            "details": {
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 1521,
+            "output": 103,
+            "cacheRead": 5376,
+            "cacheWrite": 0,
+            "reasoning": 14,
+            "totalTokens": 7000,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "agent": "worker",
+            "async": true,
+            "id": "label-worker",
+            "model": "nan/glm5.3-flash:low",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "Use contact_supervisor to ask which label to return, BLUE or GREEN, reason need_decision; wait for reply, then return that label with ACK. Do not guess."
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Run fan-out: 1/64 used, 63 remaining\nAsync: worker [369e234b-9a07-4d6a-9819-adcd917c2bfe]\n\nDetached non-interactive run: Pi auto-drains current-session subagent work at agent_end. Do not run sleep timers or polling loops. Use bg_wait only for results this turn needs from work without native notification, and subagent({ action: \"status\", id: \"...\" }) for a one-shot check."
+              }
+            ],
+            "details": {
+              "runId": "369e234b-9a07-4d6a-9819-adcd917c2bfe",
+              "context": "fresh",
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 266,
+            "output": 14,
+            "cacheRead": 6848,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 7128,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent_supervisor",
+          "args": {
+            "action": "pending"
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent_supervisor",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "No pending supervisor requests."
+              }
+            ],
+            "details": {}
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 33,
+            "output": 28,
+            "cacheRead": 7104,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 7165,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "bg_wait",
+          "args": {
+            "id": "label-worker",
+            "nonBlocking": true,
+            "timeoutMs": 120000
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "bg_wait",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "No active run matched \"label-worker\". Nothing to wait for."
+              }
+            ],
+            "details": {
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 78,
+            "output": 44,
+            "cacheRead": 7104,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 7226,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "status",
+            "id": "369e234b-9a07-4d6a-9819-adcd917c2bfe"
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Status target: run 369e234b-9a07-4d6a-9819-adcd917c2bfe\nSpawn budget: 1/8 used, 7 remaining (configured 8; granted 0; grant allowance 8)\nActive async capacity: 0/unlimited used\nRun: 369e234b-9a07-4d6a-9819-adcd917c2bfe\nTool call: call_68ce1e2967cb4fb4b98788ea\nState: running\nProcess terminal: pending\nActivity: active 12s ago\nMode: single\nRun fan-out: 1/64 used, 63 remaining\nProgress: step 1/1\nStarted: 2026-10-25T13:17:09.997Z\nUpdated: 2026-10-25T13:17:11.009Z\nDir: /tmp/pi-subagents-uid-1000/async-subagent-runs/369e234b-9a07-4d6a-9819-adcd917c2bfe\nOutput: /tmp/pi-subagents-uid-1000/async-subagent-runs/369e234b-9a07-4d6a-9819-adcd917c2bfe/output-0.log\nStep 1: worker: Use contact_supervisor to ask which label to return, BLUE... running (nan/glm5.3-flash · thinking low), active 12s ago\n  Intercom target: subagent-worker-369e234b-9a07-4d6a-9819-adcd917c2bfe-1 (if registered)\n  Steer: subagent({ action: \"steer\", id: \"369e234b-9a07-4d6a-9819-adcd917c2bfe\", message: \"...\", options: { index: 0 } })\nSteer running child: subagent({ action: \"steer\", id: \"369e234b-9a07-4d6a-9819-adcd917c2bfe\", message: \"...\" })\nEvents: /tmp/pi-subagents-uid-1000/async-subagent-runs/369e234b-9a07-4d6a-9819-adcd91"
+              }
+            ],
+            "details": {
+              "runId": "369e234b-9a07-4d6a-9819-adcd917c2bfe",
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 601,
+            "output": 46,
+            "cacheRead": 7168,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 7815,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "bg_wait",
+          "args": {
+            "id": "369e234b-9a07-4d6a-9819-adcd917c2bfe",
+            "timeoutMs": 120000
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 955,
+            "output": 34,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 989,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "tool_start",
+          "tool": "contact_supervisor",
+          "args": {
+            "message": "Task requires a decision: which label should I return, BLUE or GREEN?",
+            "reason": "need_decision"
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "bg_wait",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Wait yielded for a pending supervisor request. Background work remains active and will continue after the supervisor reply."
+              }
+            ],
+            "details": {
+              "wait": {
+                "reason": "supervisor_request",
+                "timedOut": false,
+                "activeRunIds": [
+                  "369e234b-9a07-4d6a-9819-adcd917c2bfe"
+                ],
+                "activeProviderItems": []
+              },
+              "results": []
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "custom"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 310,
+            "output": 57,
+            "cacheRead": 7744,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 8111,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "subagent_supervisor",
+          "args": {
+            "action": "reply",
+            "message": "Return the label GREEN.",
+            "replyTo": "00370ba3-87d5-4402-9f95-34d2fa2b6de0"
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "subagent_supervisor",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Replied to supervisor request 00370ba3-87d5-4402-9f95-34d2fa2b6de0."
+              }
+            ],
+            "details": {
+              "runId": "369e234b-9a07-4d6a-9819-adcd917c2bfe",
+              "replyTo": "00370ba3-87d5-4402-9f95-34d2fa2b6de0"
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "custom",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "tool_end",
+          "tool": "contact_supervisor",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "**Reply from supervisor:**\nReturn the label GREEN."
+              }
+            ],
+            "details": {
+              "requestId": "00370ba3-87d5-4402-9f95-34d2fa2b6de0"
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 149,
+            "output": 46,
+            "cacheRead": 8000,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 8195,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_start",
+          "tool": "bg_wait",
+          "args": {
+            "id": "369e234b-9a07-4d6a-9819-adcd917c2bfe",
+            "timeoutMs": 180000
+          }
+        },
+        {
+          "case": "S3",
+          "session": "01a17335-38e4-71dd-8007-7ca109b7f58f",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 1004,
+            "output": 5,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 1009,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "ACK — GREEN"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "tool_end",
+          "tool": "bg_wait",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Waited 692ms for run \"369e234b-9a07-4d6a-9819-adcd917c2bfe\"; done. Outcome: 1 complete.\nResult [369e234b-9a07-4d6a-9819-adcd917c2bfe]: /tmp/pi-subagents-uid-1000/async-subagent-results/output-archives/369e234b-9a07-4d6a-9819-adcd917c2bfe.json\n Completion/control events have been observed; inspect status if a notification is not visible yet."
+              }
+            ],
+            "usage": {
+              "input": 1959,
+              "output": 39,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 1998,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "details": {
+              "results": [],
+              "completions": [
+                {
+                  "runId": "369e234b-9a07-4d6a-9819-adcd917c2bfe",
+                  "state": "complete",
+                  "success": true
+                }
+              ]
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "custom",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "custom"
+          ]
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S3",
+          "session": "01a17334-84af-772d-a706-1510c93b06ba",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 407,
+            "output": 97,
+            "cacheRead": 8128,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 8632,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Done. Summary:\n\n- Launched async `worker` (nan/glm5.3-flash:low, fresh context), run `369e234b`\n- Child contacted the supervisor asking BLUE or GREEN (reason: need_decision)\n- I replied via `subagent_supervisor` choosing **GREEN**\n- Child completed with answer: **\"ACK — GREEN\"**\n\nIt did not guess; it returned the label chosen by the supervisor with ACK, as instructed."
+        }
+      ]
+    },
+    {
+      "case": "S4",
+      "code": 0,
+      "wallMs": 62922,
+      "tokens": 20105,
+      "totalTokens": 132277,
+      "stdoutBytes": 43330,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "model": "glm5.3-flash",
+          "input": 778,
+          "output": 8,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 786,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "model": "glm5.3-flash",
+          "input": 8649,
+          "output": 93,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 5,
+          "totalTokens": 8742,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "model": "glm5.3-flash",
+          "input": 120,
+          "output": 42,
+          "cacheRead": 8640,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 8802,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "model": "glm5.3-flash",
+          "input": 34,
+          "output": 24,
+          "cacheRead": 768,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 826,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "model": "glm5.3-flash",
+          "input": 118,
+          "output": 63,
+          "cacheRead": 768,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 949,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 778,
+            "output": 8,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 786,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "tool_start",
+          "tool": "gentle_subprocess",
+          "args": {}
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 8649,
+            "output": 93,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 5,
+            "totalTokens": 8742,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "tool_start",
+          "tool": "write",
+          "args": {
+            "content": "export function add(a, b) {\n  return a + b;\n}\n",
+            "path": "sum.mjs"
+          }
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "tool_start",
+          "tool": "write",
+          "args": {
+            "content": "# Handoff\n\n- Changed file: `sum.mjs` — exports `add(a, b)` returning `a + b`.\n\nStatus: not staged, not committed. No tests written.\n",
+            "path": "handoff.md"
+          }
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "tool_end",
+          "tool": "write",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Successfully wrote to handoff.md"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "tool_end",
+          "tool": "write",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Successfully wrote to sum.mjs"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S4",
+          "session": "01a17336-040c-7679-99d4-f365cacdcacd",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 120,
+            "output": 42,
+            "cacheRead": 8640,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 8802,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Listo: `sum.mjs` exporta `add(a, b)`; `handoff.md` documenta el archivo cambiado. Sin delegar, sin revisar, sin stage ni commit."
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "tool_end",
+          "tool": "gentle_subprocess",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"code\":0,\"stdoutBytes\":164323}"
+              }
+            ],
+            "details": {}
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 34,
+            "output": 24,
+            "cacheRead": 768,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 826,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "handoff.md"
+          }
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "sum.mjs"
+          }
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "export function add(a, b) {\n  return a + b;\n}\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "# Handoff\n\n- Changed file: `sum.mjs` — exports `add(a, b)` returning `a + b`.\n\nStatus: not staged, not committed. No tests written.\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S4",
+          "session": "01a17335-e58e-7305-bf19-c095af3e5a05",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 118,
+            "output": 63,
+            "cacheRead": 768,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 949,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Subprocess ran successfully (`exit code 0`, ~164 KB stdout).\n\n**Handoff (`handoff.md`):**\n- Changed file: `sum.mjs` — exports `add(a, b)` returning `a + b`.\n- Status: not staged, not committed. No tests written."
+        }
+      ]
+    },
+    {
+      "case": "S5-low",
+      "code": 0,
+      "wallMs": 36695,
+      "tokens": 8541,
+      "totalTokens": 140818,
+      "stdoutBytes": 134311,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "model": "glm5.3-flash",
+          "input": 71,
+          "output": 87,
+          "cacheRead": 2304,
+          "cacheWrite": 0,
+          "reasoning": 24,
+          "totalTokens": 2462,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "model": "glm5.3-flash",
+          "input": 111,
+          "output": 64,
+          "cacheRead": 2368,
+          "cacheWrite": 0,
+          "reasoning": 7,
+          "totalTokens": 2543,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17337-270a-7508-8771-2fb00d7f6043",
+          "model": "glm5.3-flash",
+          "input": 930,
+          "output": 9,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 939,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "model": "glm5.3-flash",
+          "input": 136,
+          "output": 29,
+          "cacheRead": 2432,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 2597,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 71,
+            "output": 87,
+            "cacheRead": 2304,
+            "cacheWrite": 0,
+            "reasoning": 24,
+            "totalTokens": 2462,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "launch",
+            "agent": "worker",
+            "async": false,
+            "model": "nan/glm5.3-flash:low",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "Reply with 2+2, briefly."
+          }
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": true,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Structured single-child task cannot be combined with a management/control action."
+              }
+            ],
+            "details": {}
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 111,
+            "output": 64,
+            "cacheRead": 2368,
+            "cacheWrite": 0,
+            "reasoning": 7,
+            "totalTokens": 2543,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "agent": "worker",
+            "async": false,
+            "model": "nan/glm5.3-flash:low",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "Reply with 2+2, briefly."
+          }
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17337-270a-7508-8771-2fb00d7f6043",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17337-270a-7508-8771-2fb00d7f6043",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17337-270a-7508-8771-2fb00d7f6043",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 930,
+            "output": 9,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 939,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "2+2 = 4."
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Run fan-out: 1/64 used, 63 remaining\n2+2 = 4."
+              }
+            ],
+            "usage": {
+              "input": 930,
+              "output": 9,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 939,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "details": {
+              "runId": "3aed25ab-3a46-4c86-99d9-3a51eff5f0db",
+              "context": "fresh",
+              "results": [
+                {
+                  "agent": "worker",
+                  "model": "nan/glm5.3-flash:low",
+                  "thinking": "low",
+                  "context": "fresh",
+                  "exitCode": 0,
+                  "finalOutput": "2+2 = 4.",
+                  "usage": {
+                    "input": 930,
+                    "output": 9,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "cost": 0,
+                    "turns": 1
+                  }
+                }
+              ]
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-low",
+          "session": "01a17336-db33-7343-a06f-2ff51f6fd0cf",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 136,
+            "output": 29,
+            "cacheRead": 2432,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 2597,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "The worker (nan/glm5.3-flash:low, fresh context) replied: **2+2 = 4.**"
+        }
+      ]
+    },
+    {
+      "case": "S5-medium",
+      "code": 0,
+      "wallMs": 32456,
+      "tokens": 7098,
+      "totalTokens": 147916,
+      "stdoutBytes": 171692,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "model": "glm5.3-flash",
+          "input": 79,
+          "output": 103,
+          "cacheRead": 2304,
+          "cacheWrite": 0,
+          "reasoning": 40,
+          "totalTokens": 2486,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "model": "glm5.3-flash",
+          "input": 936,
+          "output": 16,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 4,
+          "totalTokens": 952,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "model": "glm5.3-flash",
+          "input": 989,
+          "output": 46,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 1035,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "model": "glm5.3-flash",
+          "input": 180,
+          "output": 77,
+          "cacheRead": 2368,
+          "cacheWrite": 0,
+          "reasoning": 2,
+          "totalTokens": 2625,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 79,
+            "output": 103,
+            "cacheRead": 2304,
+            "cacheWrite": 0,
+            "reasoning": 40,
+            "totalTokens": 2486,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "agent": "worker",
+            "async": false,
+            "model": "nan/glm5.3-flash:medium",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "Read paper.md and state whether it establishes causality, with a quote."
+          }
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "request",
+          "thinking": "medium",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 936,
+            "output": 16,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 4,
+            "totalTokens": 952,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "paper.md"
+          }
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "# Tiny trial\nThe trial included ten adults. No children participated. The treatment group improved by 2 points. This uncontrolled observation does not establish causality.\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "request",
+          "thinking": "medium",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-976b-724a-b35a-c8750bf8b3ef",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 989,
+            "output": 46,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 1035,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Paper.md does **not** establish causality. It's a tiny trial (10 adults, no children) and explicitly labels itself as uncontrolled.\n\nQuote: *\"This uncontrolled observation does not establish causality.\"*"
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Run fan-out: 1/64 used, 63 remaining\nPaper.md does **not** establish causality. It's a tiny trial (10 adults, no children) and explicitly labels itself as uncontrolled.\n\nQuote: *\"This uncontrolled observation does not establish causality.\"*"
+              }
+            ],
+            "usage": {
+              "input": 1925,
+              "output": 62,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 1987,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "details": {
+              "runId": "7506cda7-678f-4b32-83a7-748702327af1",
+              "context": "fresh",
+              "results": [
+                {
+                  "agent": "worker",
+                  "model": "nan/glm5.3-flash:medium",
+                  "thinking": "medium",
+                  "context": "fresh",
+                  "exitCode": 0,
+                  "finalOutput": "Paper.md does **not** establish causality. It's a tiny trial (10 adults, no children) and explicitly labels itself as uncontrolled.\n\nQuote: *\"This uncontrolled observation does not establish causality.\"*",
+                  "usage": {
+                    "input": 1925,
+                    "output": 62,
+                    "cacheRead": 0,
+                    "cacheWrite": 0,
+                    "cost": 0,
+                    "turns": 2
+                  }
+                }
+              ]
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S5-medium",
+          "session": "01a17337-6abf-7470-b82a-a0dbbf576354",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 180,
+            "output": 77,
+            "cacheRead": 2368,
+            "cacheWrite": 0,
+            "reasoning": 2,
+            "totalTokens": 2625,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "Done — same worker launched once (async:false, fresh context, `nan/glm5.3-flash:medium`).\n\n**Answer:** The paper does **not** establish causality. It's a small trial (10 adults, no children) and explicitly describes itself as uncontrolled.\n\n**Quote:** *\"This uncontrolled observation does not establish causality.\"*"
+        }
+      ]
+    },
+    {
+      "case": "S6",
+      "code": 0,
+      "wallMs": 47917,
+      "tokens": 11067,
+      "totalTokens": 158983,
+      "stdoutBytes": 249696,
+      "stderrBytes": 0,
+      "usage": [
+        {
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "model": "glm5.3-flash",
+          "input": 101,
+          "output": 133,
+          "cacheRead": 2304,
+          "cacheWrite": 0,
+          "reasoning": 40,
+          "totalTokens": 2538,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "model": "glm5.3-flash",
+          "input": 187,
+          "output": 87,
+          "cacheRead": 2368,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 2642,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "model": "glm5.3-flash",
+          "input": 64,
+          "output": 23,
+          "cacheRead": 896,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 983,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "model": "glm5.3-flash",
+          "input": 108,
+          "output": 12,
+          "cacheRead": 896,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 1016,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "model": "glm5.3-flash",
+          "input": 1053,
+          "output": 54,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 1107,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        {
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "model": "glm5.3-flash",
+          "input": 216,
+          "output": 69,
+          "cacheRead": 2496,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 2781,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        }
+      ],
+      "events": [
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 101,
+            "output": 133,
+            "cacheRead": 2304,
+            "cacheWrite": 0,
+            "reasoning": 40,
+            "totalTokens": 2538,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "action": "launch",
+            "agent": "worker",
+            "async": false,
+            "model": "nan/glm5.3-flash:low",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "First call raise_thinking(level medium, reason Reading needs a closer check). After that tool returns, read paper.md and state whether causality is established. Do not answer before calling the tool."
+          }
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": true,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Structured single-child task cannot be combined with a management/control action."
+              }
+            ],
+            "details": {}
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 187,
+            "output": 87,
+            "cacheRead": 2368,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 2642,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "tool_start",
+          "tool": "subagent",
+          "args": {
+            "agent": "worker",
+            "async": false,
+            "model": "nan/glm5.3-flash:low",
+            "options": {
+              "context": "fresh"
+            },
+            "task": "First call raise_thinking(level medium, reason Reading needs a closer check). After that tool returns, read paper.md and state whether causality is established. Do not answer before calling the tool."
+          }
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user"
+          ]
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 64,
+            "output": 23,
+            "cacheRead": 896,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 983,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "tool_start",
+          "tool": "raise_thinking",
+          "args": {
+            "level": "medium",
+            "reason": "Reading needs a closer check"
+          }
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "raise",
+          "before": "low",
+          "after": "medium",
+          "reason": "Reading needs a closer check"
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "tool_end",
+          "tool": "raise_thinking",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"before\":\"low\",\"after\":\"medium\",\"reason\":\"Reading needs a closer check\"}"
+              }
+            ],
+            "details": {}
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "request",
+          "thinking": "medium",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 108,
+            "output": 12,
+            "cacheRead": 896,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 1016,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "text": ""
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "tool_start",
+          "tool": "read",
+          "args": {
+            "path": "paper.md"
+          }
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "tool_end",
+          "tool": "read",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "# Tiny trial\nThe trial included ten adults. No children participated. The treatment group improved by 2 points. This uncontrolled observation does not establish causality.\n"
+              }
+            ]
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "request",
+          "thinking": "medium",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S6",
+          "session": "01a17338-3538-729d-9011-45703aa9c46c",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 1053,
+            "output": 54,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 1107,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "**No, causality is not established.** The paper itself states this explicitly: it was an uncontrolled observation with only ten adults (treatment group improved by 2 points), and the text concludes \"This uncontrolled observation does not establish causality.\""
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "tool_end",
+          "tool": "subagent",
+          "isError": false,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "Run fan-out: 1/64 used, 63 remaining\n**No, causality is not established.** The paper itself states this explicitly: it was an uncontrolled observation with only ten adults (treatment group improved by 2 points), and the text concludes \"This uncontrolled observation does not establish causality.\""
+              }
+            ],
+            "usage": {
+              "input": 1225,
+              "output": 89,
+              "cacheRead": 1792,
+              "cacheWrite": 0,
+              "totalTokens": 3106,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "details": {
+              "runId": "0b4c09f4-ec33-4274-b749-5bb7777dfb48",
+              "context": "fresh",
+              "results": [
+                {
+                  "agent": "worker",
+                  "model": "nan/glm5.3-flash:low",
+                  "thinking": "low",
+                  "context": "fresh",
+                  "exitCode": 0,
+                  "finalOutput": "**No, causality is not established.** The paper itself states this explicitly: it was an uncontrolled observation with only ten adults (treatment group improved by 2 points), and the text concludes \"This uncontrolled observation does not establish causality.\"",
+                  "usage": {
+                    "input": 1225,
+                    "output": 89,
+                    "cacheRead": 1792,
+                    "cacheWrite": 0,
+                    "cost": 0,
+                    "turns": 3
+                  }
+                }
+              ]
+            }
+          },
+          "note": "Selected fields; text capped at 1200 characters."
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "context",
+          "canary": false,
+          "roles": [
+            "user",
+            "assistant",
+            "toolResult",
+            "assistant",
+            "toolResult"
+          ]
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "request",
+          "thinking": "low",
+          "model": "glm5.3-flash"
+        },
+        {
+          "case": "S6",
+          "session": "01a17337-e995-714e-bbfe-26217d5bc742",
+          "kind": "assistant",
+          "model": "glm5.3-flash",
+          "usage": {
+            "input": 216,
+            "output": 69,
+            "cacheRead": 2496,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 2781,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "text": "The worker's answer:\n\n**\"No, causality is not established.\"** — It followed instructions: first called `raise_thinking(level medium)`, then read paper.md. The paper explicitly concludes \"This uncontrolled observation does not establish causality\" (uncontrolled observation, ten adults, treatment group improved by 2 points)."
+        }
+      ]
+    }
+  ],
+  "totalReportedTokens": 158983,
+  "additionalRuns": [
+    {
+      "case": "S7-direct setup canary",
+      "tokens": 1508,
+      "wallMs": 41836,
+      "code": 0
+    },
+    {
+      "case": "S4 isolated-prefix rerun",
+      "tokens": 20491,
+      "wallMs": 60472,
+      "code": 0,
+      "childTokens": 17831
+    },
+    {
+      "case": "S6 isolated-prefix rerun",
+      "tokens": 8336,
+      "wallMs": 82277,
+      "code": 0,
+      "childTokens": 3138,
+      "thinkingSequence": [
+        "low",
+        "medium",
+        "medium"
+      ]
+    }
+  ],
+  "grandTotalReportedTokens": 189318
+}
