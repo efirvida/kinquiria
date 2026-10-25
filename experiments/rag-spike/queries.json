@@ -1,0 +1,253 @@
+[
+ {
+  "id": "P01",
+  "kind": "paraphrase",
+  "query": "How wide should the Gaussian used to spread blade forces over the grid be, so that results do not depend on the mesh?",
+  "gold": [
+   "Wind Energy - 2017 - Martínez‐Tossas - Optimal smoothing len",
+   "sol_136_03_031003"
+  ]
+ },
+ {
+  "id": "P02",
+  "kind": "paraphrase",
+  "query": "Cheaper way to simulate a rotor by averaging the blade loading around the circle instead of following each blade",
+  "gold": [
+   "Mohammadi2024_actuator-sector-model-parametric"
+  ]
+ },
+ {
+  "id": "P03",
+  "kind": "paraphrase",
+  "query": "A solver for the rotor momentum balance that always finds a solution, even in awkward regions of the blade design space",
+  "gold": [
+   "ning2013"
+  ]
+ },
+ {
+  "id": "P04",
+  "kind": "paraphrase",
+  "query": "Correction for the loss of loading near the end of the blade in momentum-based rotor models",
+  "gold": [
+   "Wind Energy - 2005 - Shen - Tip loss corrections for wind"
+  ]
+ },
+ {
+  "id": "P05",
+  "kind": "paraphrase",
+  "query": "Recovering the induced velocity that is lost when the blade forces are spread over the flow grid",
+  "gold": [
+   "wes-4-369-2019",
+   "MeyerForsting2020_fast-vortex-smearing-correction"
+  ]
+ },
+ {
+  "id": "P06",
+  "kind": "paraphrase",
+  "query": "How do I get the local angle of attack on a blade section out of a full flow simulation?",
+  "gold": [
+   "Wind Energy - 2018 - Jost - Extracting the angle of attack o",
+   "Wind Energy - 2024 - Zormpa - The Effect of Flow Sampling on"
+  ]
+ },
+ {
+  "id": "P07",
+  "kind": "paraphrase",
+  "query": "Triangular shell element that avoids locking by adding an extra internal node and a cubic function at the centre",
+  "gold": [
+   "The_MITC3+_shell_element_and_its_performance",
+   "mitc3+_no_lineal",
+   "jun2018",
+   "lee2019"
+  ]
+ },
+ {
+  "id": "P08",
+  "kind": "paraphrase",
+  "query": "Improving the in-plane accuracy of a three-node shell by averaging strains over neighbouring sub-cells",
+  "gold": [
+   "lee2019"
+  ]
+ },
+ {
+  "id": "P09",
+  "kind": "paraphrase",
+  "query": "Standard test problems where curved thin-structure elements lock or converge slowly",
+  "gold": [
+   "32452534",
+   "Performance_of_the_MITC3+_and_MITC4+_shell_elements_in_widel"
+  ]
+ },
+ {
+  "id": "P10",
+  "kind": "paraphrase",
+  "query": "How the back-and-forth motion of a floating platform changes the loads on the rotor",
+  "gold": [
+   "Unsteady aeroelastic performance of the 15 MW floating offsh",
+   "Wind Energy - 2021 - Ramos‐García - Investigation of the flo"
+  ]
+ },
+ {
+  "id": "P11",
+  "kind": "paraphrase",
+  "query": "Basic dimensions and rating of the large offshore reference machine used in recent studies",
+  "gold": [
+   "75698"
+  ]
+ },
+ {
+  "id": "P12",
+  "kind": "paraphrase",
+  "query": "Coupled fluid and beam-structure simulations of a rotor when the wind arrives at an angle",
+  "gold": [
+   "fenrg-13-1571567",
+   "wes-11-1531-2026"
+  ]
+ },
+ {
+  "id": "P13",
+  "kind": "paraphrase",
+  "query": "Cheaper than resolving the blade geometry: representing the rotor as a surface that carries the forces",
+  "gold": [
+   "1-s2.0-S0960148114007162-main",
+   "proceeding_shen",
+   "energies-17-00753",
+   "138994"
+  ]
+ },
+ {
+  "id": "P14",
+  "kind": "paraphrase",
+  "query": "How to include the effect of the hub housing on the wake when only the blades are modelled by forces",
+  "gold": [
+   "1702.02108v4",
+   "energies-17-00753"
+  ]
+ },
+ {
+  "id": "P15",
+  "kind": "paraphrase",
+  "query": "Linking a time-domain airfoil aerodynamics model to a CFD code for helicopter rotors",
+  "gold": [
+   "161926",
+   "138994"
+  ]
+ },
+ {
+  "id": "P16",
+  "kind": "paraphrase",
+  "query": "Flow solver where solid bodies are imposed by forcing the momentum on a Cartesian mesh that does not follow the geometry",
+  "gold": [
+   "SciTech2020_Manuscript_HSPark_DLinton_BThornberf",
+   "JackPark_04Jun24_elib"
+  ]
+ },
+ {
+  "id": "P17",
+  "kind": "paraphrase",
+  "query": "A triangle element suited to analysing a thin doubly curved concrete dam",
+  "gold": [
+   "U0707194204"
+  ]
+ },
+ {
+  "id": "P18",
+  "kind": "paraphrase",
+  "query": "Comparing beam, shell and solid models of a very long blade for accuracy under large deflection",
+  "gold": [
+   "1-s2.0-S0263822325001643-main",
+   "1-s2.0-S0141029618308800-main",
+   "1-s2.0-S0141029625005462-main"
+  ]
+ },
+ {
+  "id": "P19",
+  "kind": "paraphrase",
+  "query": "Review of four-node plate bending formulations and how they are measured against each other",
+  "gold": [
+   "1-s2.0-S0045794917317078-main"
+  ]
+ },
+ {
+  "id": "P20",
+  "kind": "paraphrase",
+  "query": "Shell element that needs a single integration point per element",
+  "gold": [
+   "1-s2.0-S0045794923002377-main"
+  ]
+ },
+ {
+  "id": "P21",
+  "kind": "paraphrase",
+  "query": "Adding a rotation about the normal at each node of a four-node shell",
+  "gold": [
+   "1-s2.0-S0045794924003511-main"
+  ]
+ },
+ {
+  "id": "X01",
+  "kind": "crosslingual",
+  "query": "¿Qué diferencias hay entre el elemento implementado en Python y la formulación teórica original?",
+  "gold": [
+   "Implementación del MITC4_MITC4+ en MITC4.py vs formulaciones"
+  ]
+ },
+ {
+  "id": "X02",
+  "kind": "crosslingual",
+  "query": "modelado acoplado de turbinas eólicas flotantes con un solver de código abierto",
+  "gold": [
+   "Memòria"
+  ]
+ },
+ {
+  "id": "X03",
+  "kind": "crosslingual",
+  "query": "corrección de las pérdidas en la punta de la pala",
+  "gold": [
+   "Wind Energy - 2005 - Shen - Tip loss corrections for wind",
+   "Wind Energy - 2019 - Dağ - A new tip correction for actuator"
+  ]
+ },
+ {
+  "id": "X04",
+  "kind": "crosslingual",
+  "query": "cómo elegir el ancho del suavizado en el método de línea actuadora",
+  "gold": [
+   "Wind Energy - 2017 - Martínez‐Tossas - Optimal smoothing len",
+   "sol_136_03_031003"
+  ]
+ },
+ {
+  "id": "K01",
+  "kind": "keyword",
+  "query": "Raasch challenge",
+  "gold": [
+   "32452534"
+  ]
+ },
+ {
+  "id": "K02",
+  "kind": "keyword",
+  "query": "73.7 million elements",
+  "gold": [
+   "1-s2.0-S0263822325001643-main"
+  ]
+ },
+ {
+  "id": "K03",
+  "kind": "keyword",
+  "query": "generalized dynamic-wake theory",
+  "gold": [
+   "36881"
+  ]
+ },
+ {
+  "id": "K04",
+  "kind": "keyword",
+  "query": "interpolation covers",
+  "gold": [
+   "jun2018"
+  ]
+ }
+]

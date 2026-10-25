@@ -64,3 +64,7 @@ experiments/m0-extraction/work/
 
 # M6 human review packet: copyrighted PDFs
 experiments/m6-human/private/
+
+# RAG spike: extracted text of the owner's PDFs and model caches
+experiments/rag-spike/private/
+experiments/rag-spike/node_modules/

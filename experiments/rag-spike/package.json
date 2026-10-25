@@ -1,0 +1,11 @@
+{
+  "name": "rag-spike",
+  "private": true,
+  "type": "module",
+  "description": "ADR-0018 spike: lexical retrieval against vectors on the owner's real PDFs. Disposable.",
+  "dependencies": {
+    "@huggingface/transformers": "4.3.1",
+    "@lancedb/lancedb": "0.40.0",
+    "apache-arrow": "18.1.0"
+  }
+}

@@ -1,0 +1,1006 @@
+{
+ "summary": {
+  "all": {
+   "n": 29,
+   "L0": {
+    "hit5": 4,
+    "mrr": 0.138,
+    "empty": 25
+   },
+   "L1": {
+    "hit5": 24,
+    "mrr": 0.607,
+    "empty": 0
+   },
+   "V": {
+    "hit5": 20,
+    "mrr": 0.539,
+    "empty": 0
+   },
+   "H": {
+    "hit5": 25,
+    "mrr": 0.627,
+    "empty": 0
+   }
+  },
+  "paraphrase": {
+   "n": 21,
+   "L0": {
+    "hit5": 0,
+    "mrr": 0,
+    "empty": 21
+   },
+   "L1": {
+    "hit5": 18,
+    "mrr": 0.571,
+    "empty": 0
+   },
+   "V": {
+    "hit5": 14,
+    "mrr": 0.499,
+    "empty": 0
+   },
+   "H": {
+    "hit5": 18,
+    "mrr": 0.626,
+    "empty": 0
+   }
+  },
+  "crosslingual": {
+   "n": 4,
+   "L0": {
+    "hit5": 0,
+    "mrr": 0,
+    "empty": 4
+   },
+   "L1": {
+    "hit5": 2,
+    "mrr": 0.406,
+    "empty": 0
+   },
+   "V": {
+    "hit5": 3,
+    "mrr": 0.661,
+    "empty": 0
+   },
+   "H": {
+    "hit5": 3,
+    "mrr": 0.458,
+    "empty": 0
+   }
+  },
+  "keyword": {
+   "n": 4,
+   "L0": {
+    "hit5": 4,
+    "mrr": 1,
+    "empty": 0
+   },
+   "L1": {
+    "hit5": 4,
+    "mrr": 1,
+    "empty": 0
+   },
+   "V": {
+    "hit5": 3,
+    "mrr": 0.625,
+    "empty": 0
+   },
+   "H": {
+    "hit5": 4,
+    "mrr": 0.8,
+    "empty": 0
+   }
+  }
+ },
+ "cost": {
+  "model": "Xenova/multilingual-e5-small",
+  "chunks": 3462,
+  "l0BuildMs": 9584,
+  "l1BuildMs": 7524,
+  "vectorBuildMs": 2310525,
+  "lanceBytes": 5346600,
+  "dim": 384
+ },
+ "results": [
+  {
+   "id": "P01",
+   "kind": "paraphrase",
+   "query": "How wide should the Gaussian used to spread blade forces over the grid be, so that results do not depend on the mesh?",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 21
+    },
+    "V": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 30
+    },
+    "H": {
+     "firstGoldRank": 3,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 32
+    }
+   }
+  },
+  {
+   "id": "P02",
+   "kind": "paraphrase",
+   "query": "Cheaper way to simulate a rotor by averaging the blade loading around the circle instead of following each blade",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 8,
+     "hit5": false,
+     "goldInTop10": 1,
+     "returned": 29
+    },
+    "V": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 24
+    },
+    "H": {
+     "firstGoldRank": 13,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 34
+    }
+   }
+  },
+  {
+   "id": "P03",
+   "kind": "paraphrase",
+   "query": "A solver for the rotor momentum balance that always finds a solution, even in awkward regions of the blade design space",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 33
+    },
+    "V": {
+     "firstGoldRank": 23,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 29
+    },
+    "H": {
+     "firstGoldRank": 3,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 35
+    }
+   }
+  },
+  {
+   "id": "P04",
+   "kind": "paraphrase",
+   "query": "Correction for the loss of loading near the end of the blade in momentum-based rotor models",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 22
+    },
+    "V": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 27
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 32
+    }
+   }
+  },
+  {
+   "id": "P05",
+   "kind": "paraphrase",
+   "query": "Recovering the induced velocity that is lost when the blade forces are spread over the flow grid",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 12,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 27
+    },
+    "V": {
+     "firstGoldRank": 5,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 27
+    },
+    "H": {
+     "firstGoldRank": 5,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 31
+    }
+   }
+  },
+  {
+   "id": "P06",
+   "kind": "paraphrase",
+   "query": "How do I get the local angle of attack on a blade section out of a full flow simulation?",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 4,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 26
+    },
+    "V": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 27
+    },
+    "H": {
+     "firstGoldRank": 4,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 32
+    }
+   }
+  },
+  {
+   "id": "P07",
+   "kind": "paraphrase",
+   "query": "Triangular shell element that avoids locking by adding an extra internal node and a cubic function at the centre",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 4,
+     "returned": 18
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 4,
+     "returned": 13
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 4,
+     "returned": 19
+    }
+   }
+  },
+  {
+   "id": "P08",
+   "kind": "paraphrase",
+   "query": "Improving the in-plane accuracy of a three-node shell by averaging strains over neighbouring sub-cells",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 5,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 20
+    },
+    "V": {
+     "firstGoldRank": 7,
+     "hit5": false,
+     "goldInTop10": 1,
+     "returned": 18
+    },
+    "H": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 24
+    }
+   }
+  },
+  {
+   "id": "P09",
+   "kind": "paraphrase",
+   "query": "Standard test problems where curved thin-structure elements lock or converge slowly",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 21
+    },
+    "V": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 16
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 21
+    }
+   }
+  },
+  {
+   "id": "P10",
+   "kind": "paraphrase",
+   "query": "How the back-and-forth motion of a floating platform changes the loads on the rotor",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 9
+    },
+    "V": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 18
+    },
+    "H": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 19
+    }
+   }
+  },
+  {
+   "id": "P11",
+   "kind": "paraphrase",
+   "query": "Basic dimensions and rating of the large offshore reference machine used in recent studies",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 24
+    },
+    "V": {
+     "firstGoldRank": 4,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 21
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 34
+    }
+   }
+  },
+  {
+   "id": "P12",
+   "kind": "paraphrase",
+   "query": "Coupled fluid and beam-structure simulations of a rotor when the wind arrives at an angle",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 4,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 26
+    },
+    "V": {
+     "firstGoldRank": 7,
+     "hit5": false,
+     "goldInTop10": 1,
+     "returned": 23
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 31
+    }
+   }
+  },
+  {
+   "id": "P13",
+   "kind": "paraphrase",
+   "query": "Cheaper than resolving the blade geometry: representing the rotor as a surface that carries the forces",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 8,
+     "hit5": false,
+     "goldInTop10": 1,
+     "returned": 30
+    },
+    "V": {
+     "firstGoldRank": 15,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 28
+    },
+    "H": {
+     "firstGoldRank": 4,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 34
+    }
+   }
+  },
+  {
+   "id": "P14",
+   "kind": "paraphrase",
+   "query": "How to include the effect of the hub housing on the wake when only the blades are modelled by forces",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 4,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 25
+    },
+    "V": {
+     "firstGoldRank": 21,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 25
+    },
+    "H": {
+     "firstGoldRank": 12,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 29
+    }
+   }
+  },
+  {
+   "id": "P15",
+   "kind": "paraphrase",
+   "query": "Linking a time-domain airfoil aerodynamics model to a CFD code for helicopter rotors",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 24
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 24
+    },
+    "H": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 30
+    }
+   }
+  },
+  {
+   "id": "P16",
+   "kind": "paraphrase",
+   "query": "Flow solver where solid bodies are imposed by forcing the momentum on a Cartesian mesh that does not follow the geometry",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 29
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 31
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 38
+    }
+   }
+  },
+  {
+   "id": "P17",
+   "kind": "paraphrase",
+   "query": "A triangle element suited to analysing a thin doubly curved concrete dam",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 24
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 17
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 26
+    }
+   }
+  },
+  {
+   "id": "P18",
+   "kind": "paraphrase",
+   "query": "Comparing beam, shell and solid models of a very long blade for accuracy under large deflection",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 3,
+     "returned": 18
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 3,
+     "returned": 25
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 3,
+     "returned": 29
+    }
+   }
+  },
+  {
+   "id": "P19",
+   "kind": "paraphrase",
+   "query": "Review of four-node plate bending formulations and how they are measured against each other",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 20
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 21
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 24
+    }
+   }
+  },
+  {
+   "id": "P20",
+   "kind": "paraphrase",
+   "query": "Shell element that needs a single integration point per element",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 5,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 20
+    },
+    "V": {
+     "firstGoldRank": 12,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 15
+    },
+    "H": {
+     "firstGoldRank": 9,
+     "hit5": false,
+     "goldInTop10": 1,
+     "returned": 22
+    }
+   }
+  },
+  {
+   "id": "P21",
+   "kind": "paraphrase",
+   "query": "Adding a rotation about the normal at each node of a four-node shell",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 23
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 22
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 26
+    }
+   }
+  },
+  {
+   "id": "X01",
+   "kind": "crosslingual",
+   "query": "¿Qué diferencias hay entre el elemento implementado en Python y la formulación teórica original?",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 37
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 29
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 43
+    }
+   }
+  },
+  {
+   "id": "X02",
+   "kind": "crosslingual",
+   "query": "modelado acoplado de turbinas eólicas flotantes con un solver de código abierto",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 36
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 23
+    },
+    "H": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 40
+    }
+   }
+  },
+  {
+   "id": "X03",
+   "kind": "crosslingual",
+   "query": "corrección de las pérdidas en la punta de la pala",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 11,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 30
+    },
+    "V": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 26
+    },
+    "H": {
+     "firstGoldRank": 4,
+     "hit5": true,
+     "goldInTop10": 2,
+     "returned": 39
+    }
+   }
+  },
+  {
+   "id": "X04",
+   "kind": "crosslingual",
+   "query": "cómo elegir el ancho del suavizado en el método de línea actuadora",
+   "arms": {
+    "L0": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 0
+    },
+    "L1": {
+     "firstGoldRank": 30,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 36
+    },
+    "V": {
+     "firstGoldRank": 7,
+     "hit5": false,
+     "goldInTop10": 1,
+     "returned": 26
+    },
+    "H": {
+     "firstGoldRank": 12,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 44
+    }
+   }
+  },
+  {
+   "id": "K01",
+   "kind": "keyword",
+   "query": "Raasch challenge",
+   "arms": {
+    "L0": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 3
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 13
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 21
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 27
+    }
+   }
+  },
+  {
+   "id": "K02",
+   "kind": "keyword",
+   "query": "73.7 million elements",
+   "arms": {
+    "L0": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 1
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 30
+    },
+    "V": {
+     "firstGoldRank": null,
+     "hit5": false,
+     "goldInTop10": 0,
+     "returned": 18
+    },
+    "H": {
+     "firstGoldRank": 5,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 34
+    }
+   }
+  },
+  {
+   "id": "K03",
+   "kind": "keyword",
+   "query": "generalized dynamic-wake theory",
+   "arms": {
+    "L0": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 2
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 23
+    },
+    "V": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 27
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 31
+    }
+   }
+  },
+  {
+   "id": "K04",
+   "kind": "keyword",
+   "query": "interpolation covers",
+   "arms": {
+    "L0": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 6
+    },
+    "L1": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 32
+    },
+    "V": {
+     "firstGoldRank": 2,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 25
+    },
+    "H": {
+     "firstGoldRank": 1,
+     "hit5": true,
+     "goldInTop10": 1,
+     "returned": 35
+    }
+   }
+  }
+ ]
+}

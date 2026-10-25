@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Proposed (owner wants LanceDB; the gate in decision 1 is not yet met)
-**Implementation:** none. Lexical retrieval only (`packages/library/src/retrieve.ts`, ADR-0007).
+**Implementation:** none. Lexical retrieval only (`packages/library/src/retrieve.ts`, ADR-0007). A first spike ran on 2026-10-25: `experiments/rag-spike/` (result below).
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md) (contract, trigger, one derived index); [ADR-0013](0013-desktop-workbench.md) decision 17; [ADR-0002](0002-recoverable-portable-ledger.md)
 
@@ -21,6 +21,16 @@ Checked on 2026-10-25: `@lancedb/lancedb` 0.40.0 and `apache-arrow` are Apache-2
 5. **Embeddings go inside the existing tools.** They are added inside `library_retrieve` and `workspace_search` (ADR-0013 decision 17), so the orchestrator and code sessions get them with no change of contract. `no_evidence` and `degraded` keep their meaning.
 6. **The embedding model is chosen on licence first.** Candidate models are compared on licence, size, languages (the owner's corpus mixes Spanish and English), and whether they run locally. Results from different models are declared non-comparable (ADR-0007 decision 5): a model change marks the index stale.
 7. **LanceDB is a candidate, not a decision.** The spike also tries the alternative already named in ADR-0007 (`sqlite-vec` in the existing SQLite file), because one file is simpler to keep consistent. The choice follows the measurement.
+
+## Spike result (2026-10-25, first run)
+
+29 queries over the owner's 52 PDFs (3,462 chunks); details and limits in `experiments/rag-spike/README.md`. Sources found in the top 5: production lexical 4, BM25 with OR of the terms 24, vectors 20, fusion 25.
+
+- The recorded failure is mostly the lexical retriever itself: it requires every query term in one block, so it returned nothing for 25 of 29 queries. That is fixed without embeddings.
+- On top of a fixed lexical search, vectors added one query in five of the misses and helped the four Spanish-to-English queries; they missed an exact-term query. Cost: 38 minutes of CPU to embed 3,462 chunks.
+- The gate of decision 1 is therefore **met only weakly**: for cross-language and some paraphrase queries, not for the general case. The queries are the agent's, unreviewed, and n is small.
+
+Proposed next steps, in order: (a) a separate task to change production `retrieve` to a ranked OR with stop words, measured on these queries; (b) the owner reviews or replaces the queries; (c) re-run the vectors against the fixed lexical search, with a GPU or a smaller corpus, only if cross-language retrieval matters to the owner.
 
 ## Rejected alternatives
 
