@@ -20,13 +20,14 @@ OpenScience (an OpenCode fork, Apache-2.0, reviewed 2026-10-25) adds one load-be
 
 ## Decision
 
-1. **One orchestrator.** The user talks only to the Pi parent session, driven by our system prompt. It plans, delegates by A1 (context budget), A2 (review separation) or A3 (real parallelism), synthesizes and delivers. A role existing is not a reason to delegate.
+1. **One orchestrator that does no domain work.** The user talks only to the Pi parent session, driven by our system prompt. Delegation is decided by the **kind** of task, not by an estimate of whether it is simple or heavy: every task inside a posture's charter is delegated to that posture. The orchestrator itself does only conversation, planning, synthesis, direct ledger queries, and tasks no posture covers. This replaces the A1/A2/A3 admission test of ARCHITECTURE.md §9.2 for posture tasks; A2 and A3 still decide panels and parallel fan-out.
 2. **Postures, not jobs.** `scout` (read-only exploration), `worker` (bounded extraction or computation on a declared surface), `writer` (synthesis that introduces no new claims), `verifier` (evidence) and `critic` (method). A posture is added to the package when a real task needs it.
 3. **Blind panels and a judge, on demand.** `verifier` and `critic` can run as a panel: N instances, fresh context, the brief without the author's rationale, a different model family where available. A `judge` compares the panel and maps agreement, disagreement and possibly correlated error. The judge decides nothing about truth: each review stays in the ledger as its own check (ADR-0001), disagreement is retained. Panels are used for claims that matter and for final writing, never as a gate on every answer.
-4. **Review findings have a lifecycle.** `open → addressed → confirmed`, where `confirmed` requires a later, separate review pass. A fix is never closed by the fixer's assertion.
-5. **Writing is a flow, not an agent.** Drafting the work after the research is a prompt and skill that use `writer` over `packages/writing`, then a blind panel on fidelity, then the judge, then the owner.
-6. **gentle-pi runs as a separate Pi process.** For a code subject, the orchestrator launches `pi` with gentle-pi inside that subject's repository, with a brief, and receives a file handoff plus gentle's review receipt, which enters the ledger as part of a `Run`. gentle-pi is never loaded into our session, so its orchestrator prompt, its updates and any future TUI of ours do not interfere.
-7. **pi-subagents as a pinned dependency behind a thin adapter.** Our code calls our adapter (launch, background, wait, notify, child-to-parent query, per-agent model, fresh context), never pi-subagents directly. If pi-subagents is abandoned, blocks us, or the project outgrows it, the adapter is reimplemented by our own minimal runtime (option C) without touching the postures or the tools.
+4. **One definition per posture, thinking level per task.** No posture is duplicated per thinking level. The orchestrator sets the initial level on each launch (pi-subagents' `:level` model suffix). Postures allowed to do so may raise their own level with a recorded reason, through a tool of ours over Pi's `setThinkingLevel`; they never lower it and never exceed the configured ceiling (`maxThinking`).
+5. **Review findings have a lifecycle.** `open → addressed → confirmed`, where `confirmed` requires a later, separate review pass. A fix is never closed by the fixer's assertion.
+6. **Writing is a flow, not an agent.** Drafting the work after the research is a prompt and skill that use `writer` over `packages/writing`, then a blind panel on fidelity, then the judge, then the owner.
+7. **gentle-pi runs as a separate Pi process.** For a code subject, the orchestrator launches `pi` with gentle-pi inside that subject's repository, with a brief, and receives a file handoff plus gentle's review receipt, which enters the ledger as part of a `Run`. gentle-pi is never loaded into our session, so its orchestrator prompt, its updates and any future TUI of ours do not interfere.
+8. **pi-subagents as a pinned dependency behind a thin adapter.** Our code calls our adapter (launch, background, wait, notify, child-to-parent query, per-agent model, fresh context), never pi-subagents directly. If pi-subagents is abandoned, blocks us, or the project outgrows it, the adapter is reimplemented by our own minimal runtime (option C) without touching the postures or the tools.
 
 ## Options considered
 
@@ -56,16 +57,29 @@ OpenScience (an OpenCode fork, Apache-2.0, reviewed 2026-10-25) adds one load-be
 
 - **Rejected because:** two orchestrator prompts collide, and gentle-pi's development would affect ours.
 
+### Delegation — by estimated difficulty (gentle-pi's rule) or by A1/A2/A3 only
+
+- **Pros:** cheap and fast for small tasks; the orchestrator keeps the conversation's context. OpenScience measured this direction favourably on execution benchmarks.
+- **Cons:** the orchestrator does domain work with a generic prompt; behaviour depends on a difficulty guess; authorship of each activity is less clear.
+- **Rejected because:** the owner prefers specialized postures doing domain work and a lean orchestrator. The cost (one session start per delegation, briefs replacing conversation) is accepted and must be measured in the spike.
+
+### Thinking level — one posture definition per level
+
+- **Rejected because:** it multiplies agents for a parameter pi-subagents already accepts per launch.
+
 ## Consequences
 
 ### Positive
 
-- The user has one interlocutor; delegation stays demand-driven.
+- The user has one interlocutor; the orchestrator stays lean and every domain activity has an author with a declared posture.
+- One `worker` covers a commit at low thinking and reading an article at high thinking.
 - Blind panels give several independent-by-construction views without a global verdict.
 - gentle-pi, pi-subagents and Pi update on their own schedules.
 
 ### Negative
 
+- Delegating every posture task adds a session start and a brief to tasks the orchestrator could have answered in seconds; tightly conversational tasks may need a brief longer than the task.
+- Self-raised thinking is unobserved: whether `setThinkingLevel` takes effect mid-session inside a pi-subagents child is unknown.
 - Panels multiply model cost; their benefit is a hypothesis to measure, not a given. Separate contexts and model families do not guarantee independence.
 - The adapter is one more layer, and it can drift from pi-subagents' behaviour.
 - A gentle-pi subprocess means one more process, its own model configuration and its own failure modes to surface.
@@ -77,4 +91,4 @@ OpenScience (an OpenCode fork, Apache-2.0, reviewed 2026-10-25) adds one load-be
 
 ## Compliance
 
-Complies with D5, D8, P11 and ADR-0001. Refines ARCHITECTURE.md §9 (adds the `judge`, blind panels and the finding lifecycle; writing as a flow) and §7.4 (gentle-pi as a subprocess). Acceptance requires a spike on Pi 1.4.0 that observes: a background `scout` notifying the parent; two blind `verifier`s on different models; a child querying the parent; gentle-pi launched as a subprocess returning a handoff.
+Complies with D8, P11 and ADR-0001. Amends D5 and ARCHITECTURE.md §9.2: posture tasks are delegated by kind, and "the role exists" becomes a sufficient reason when the task falls inside that posture's charter. Refines §9 (adds the `judge`, blind panels, the finding lifecycle and per-task thinking; writing as a flow) and §7.4 (gentle-pi as a subprocess). Acceptance requires a spike on Pi 1.4.0 that observes: a background `scout` notifying the parent; two blind `verifier`s on different models; a child querying the parent; gentle-pi launched as a subprocess returning a handoff; one `worker` launched at two thinking levels; a child raising its own level within the ceiling; and the cost of delegating a small posture task compared with the orchestrator doing it.
