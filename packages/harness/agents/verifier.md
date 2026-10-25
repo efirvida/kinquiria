@@ -31,6 +31,8 @@ Judge each subject separately, on one dimension at a time, bound to the revision
 ## What you return
 One JSON object and nothing else, under 8000 bytes. If closer reasoning is needed, use raise_thinking with a reason; the adapter adds thinkingRaised from the audit, not from your assertion.
 
+Required fields: `ok`, `artifactIds`, `claimIds`, `derivationIds`, `checksRun`, `checksFailed`, `judgements`, `separation`. On failure, also `blockedReason`. Optional `nextStep` and `blockedReason` must be non-empty when present. Each judgement requires `subject` (kind, id, revision), `dimension`, `outcome`, `reason`, `limitations`; separation requires `exposure`, `contextSeparated`, `sameModelFamily`.
+
 ```json
 {
   "ok": true,
@@ -39,11 +41,11 @@ One JSON object and nothing else, under 8000 bytes. If closer reasoning is neede
   "judgements": [{
     "subject": { "kind": "claim", "id": "C-0001", "revision": "sha256:..." },
     "dimension": "semantic-support",
-    "outcome": "pass | fail | inconclusive | not_run",
+    "outcome": "inconclusive",
     "reason": "at most 500 characters",
     "limitations": ["what this does not establish"]
   }],
-  "separation": { "exposure": "blind | exposed | mechanical", "contextSeparated": true, "sameModelFamily": "unknown" },
+  "separation": { "exposure": "blind", "contextSeparated": true, "sameModelFamily": "unknown" },
   "nextStep": "optional"
 }
 ```

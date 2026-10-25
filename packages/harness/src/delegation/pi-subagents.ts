@@ -1,6 +1,7 @@
 /** The sole protocol boundary for pi-subagents 0.82.1. No runtime import: it is a Pi peer package. */
 import { randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
+import { SUBAGENT_REPORT_SCHEMAS } from "@gentle-science/core";
 import type { LaunchRequest, RunResult, SubagentRuntime } from "./runtime.js";
 
 export interface EventBus {
@@ -14,6 +15,17 @@ export type NativeExecute = (name: string, args: Data) => Promise<unknown>;
 
 export class PiSubagentsRuntime implements SubagentRuntime {
   private outputs = new Map<string, string>();
+  private budgets = new Map<
+    string,
+    {
+      cap: number;
+      timer: ReturnType<typeof setInterval>;
+      failed?: RunResult;
+      pending?: Promise<RunResult | undefined>;
+      spent: number;
+      prior: number;
+    }
+  >();
   constructor(
     private events: EventBus,
     private execute: NativeExecute,
@@ -70,7 +82,7 @@ export class PiSubagentsRuntime implements SubagentRuntime {
       mission: false,
       // Native structured_output avoids prose/fences and needs no child write permission.
       // Posture-specific semantic validation still belongs to DelegationService.
-      outputSchema: { type: "object" },
+      outputSchema: SUBAGENT_REPORT_SCHEMAS[request.posture],
       timeoutMs: 180000,
       ...(request.reportPath ? { output: request.reportPath, outputMode: "file-only" } : {}),
     });
@@ -79,7 +91,94 @@ export class PiSubagentsRuntime implements SubagentRuntime {
     if (typeof runId !== "string")
       throw new Error("delegation runtime returned no run id; do not redispatch");
     if (request.reportPath) this.outputs.set(runId, request.reportPath);
+    this.watchBudget(runId, request.tokenCap ?? 40000);
     return { runId };
+  }
+
+  dispose(): void {
+    for (const budget of this.budgets.values()) clearInterval(budget.timer);
+  }
+
+  private watchBudget(runId: string, cap: number, spent = 0): void {
+    const timer = setInterval(() => {
+      void this.checkBudget(runId).catch(() => {
+        /* Runtime timeout remains a backstop if status is unavailable. */
+      });
+    }, 1000);
+    timer.unref();
+    this.budgets.set(runId, { cap, timer, spent, prior: spent });
+  }
+
+  private async checkBudget(runId: string): Promise<RunResult | undefined> {
+    const budget = this.budgets.get(runId);
+    if (!budget) return undefined;
+    if (budget.failed) return budget.failed;
+    if (budget.pending) return budget.pending;
+    const pending = this.inspectBudget(runId);
+    budget.pending = pending;
+    try {
+      return await pending;
+    } finally {
+      delete budget.pending;
+    }
+  }
+
+  private async inspectBudget(runId: string): Promise<RunResult | undefined> {
+    const budget = this.budgets.get(runId);
+    if (!budget) return undefined;
+    const state = object(await this.status(runId));
+    const details = object(state.details);
+    if (typeof details.totalTokens === "number")
+      budget.spent = Math.max(budget.spent, budget.prior + details.totalTokens);
+    if (budget.spent >= budget.cap) {
+      clearInterval(budget.timer);
+      budget.failed = {
+        status: "failed",
+        runId,
+        reason: `reported token cap ${budget.cap} reached; stop requested`,
+      };
+      try {
+        await this.rpc("stop", { id: runId });
+      } catch {
+        budget.failed = {
+          status: "failed",
+          runId,
+          reason: `reported token cap ${budget.cap} reached; stop unconfirmed; inspect runtime evidence`,
+        };
+      }
+      return budget.failed;
+    }
+    if (["complete", "completed", "failed", "stopped", "rejected"].includes(String(details.state)))
+      clearInterval(budget.timer);
+    return undefined;
+  }
+
+  async repair(
+    runId: string,
+    problems: readonly { path: string; message: string }[],
+    output: string,
+  ): Promise<{ runId: string }> {
+    const capped = await this.checkBudget(runId);
+    if (capped) throw new Error("cannot repair after token cap");
+    // 0.82.1 resume revives the retained child session, never a new fresh spawn.
+    // The runtime authoritatively checks ownership, eligibility, contract and lease.
+    await this.status(runId);
+    const data = await this.rpc("resume", {
+      id: runId,
+      message: `Repair only your report. Validation problems: ${JSON.stringify(problems)}. Return one conforming JSON object.`,
+      output,
+      outputMode: "file-only",
+    });
+    const details = object(data.details);
+    const id = details.runId ?? details.asyncId;
+    if (typeof id !== "string")
+      throw new Error("continuation returned no run id; do not redispatch");
+    this.outputs.set(id, output);
+    const old = this.budgets.get(runId);
+    if (old) clearInterval(old.timer);
+    // A repair is part of the same delegation budget, not a fresh token allowance.
+    this.watchBudget(id, old?.cap ?? 40000, old?.spent ?? 0);
+    return { runId: id };
   }
 
   async status(runId: string): Promise<unknown> {
@@ -112,22 +211,28 @@ export class PiSubagentsRuntime implements SubagentRuntime {
   private savedReport(runId: string): RunResult | undefined {
     const output = this.outputs.get(runId);
     if (!output) return undefined;
-    if (statSync(output).size > 8000) throw new Error("invalid child report: exceeds 8000 bytes");
+    if (statSync(output).size > 8000) return { status: "completed", report: null };
     return { status: "completed", report: parseReport(readFileSync(output, "utf8")) };
   }
 
   async wait(runId: string): Promise<RunResult> {
     await this.rpc("ping");
+    const capped = await this.checkBudget(runId);
+    if (capped) return capped;
     const question = await this.question(runId);
     if (question) return question;
     const result = object(
       await this.execute("bg_wait", { id: runId, stopOnAttention: false, timeoutMs: 120000 }),
     );
     if (result.isError) throw new Error("delegation wait failed");
+    const afterWait = await this.checkBudget(runId);
+    if (afterWait) return afterWait;
     const details = object(result.details);
     const completions = Array.isArray(details.completions) ? details.completions.map(object) : [];
     const complete = completions.find((c) => c.runId === runId);
     if (complete) {
+      const budget = this.budgets.get(runId);
+      if (budget) clearInterval(budget.timer);
       if (complete.success === false)
         return {
           status: "failed",
@@ -171,11 +276,11 @@ export class PiSubagentsRuntime implements SubagentRuntime {
   }
 }
 function parseReport(text: string): unknown {
-  if (Buffer.byteLength(text) > 8000) throw new Error("invalid child report: exceeds 8000 bytes");
+  if (Buffer.byteLength(text) > 8000) return null;
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error("invalid child report: expected one JSON object");
+    return null;
   }
 }
 

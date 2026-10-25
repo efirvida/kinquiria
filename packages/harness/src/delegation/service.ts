@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -23,6 +23,12 @@ const validators = {
   critic: validateCriticReport,
   judge: validateJudgeReport,
 };
+export function tokenCap(value = process.env.GS_CHILD_TOKEN_CAP ?? "40000"): number {
+  const cap = Number(value);
+  if (!Number.isSafeInteger(cap) || cap <= 0)
+    throw new Error("GS_CHILD_TOKEN_CAP must be a positive safe integer");
+  return cap;
+}
 export const THINKING_LEVELS: readonly Thinking[] = ["low", "medium", "high"];
 export function thinkingCeiling(value = process.env.GS_MAX_THINKING ?? "medium"): Thinking {
   if (!THINKING_LEVELS.includes(value as Thinking))
@@ -41,6 +47,7 @@ interface PanelRequest {
   subjects: readonly RevisionRef[];
   models: readonly string[];
   cwd: string;
+  personApprovedOverride?: boolean;
 }
 interface PanelState {
   request: PanelRequest;
@@ -48,24 +55,50 @@ interface PanelState {
   files: string[];
   judgeRun?: string;
   completed?: RunResult;
+  failures?: RunResult[];
+  reviewers: { id: string; model: string }[];
 }
 export class DelegationService {
-  private runs = new Map<string, { posture: Posture; auditPath?: string }>();
+  private launches = new Set<string>();
+  private runs = new Map<
+    string,
+    {
+      posture: Posture;
+      reportPath: string;
+      auditPath?: string;
+      currentId: string;
+      repaired: boolean;
+      failed?: RunResult;
+    }
+  >();
+  private waits = new Map<string, Promise<RunResult>>();
   private panels = new Map<string, PanelState>();
   constructor(
     private runtime: SubagentRuntime,
-    private options: { ceiling: Thinking; artifactDir?: string },
+    private options: { ceiling: Thinking; artifactDir?: string; tokenCap?: number },
   ) {}
   private directory(): string {
     return this.options.artifactDir ?? mkdtempSync(join(tmpdir(), "gs-delegation-"));
+  }
+
+  private reserve(posture: Posture, brief: string, override = false): void {
+    const key = `${posture}:${createHash("sha256").update(brief).digest("hex")}`;
+    if (this.launches.has(key) && !override)
+      throw new Error(
+        "identical task already launched in this session; requires explicit person-approved override",
+      );
+    // Reserve before awaiting launch: a lost RPC receipt never permits redispatch.
+    this.launches.add(key);
   }
 
   async delegate(request: LaunchRequest): Promise<RunResult | { runId: string }> {
     if (!Object.hasOwn(validators, request.posture)) throw new Error("unknown posture");
     if (!request.brief.trim() || Buffer.byteLength(request.brief) > 16000)
       throw new Error("brief must be 1–16000 bytes");
+    this.reserve(request.posture, request.brief, request.personApprovedOverride);
     const dir = this.directory();
     const token = randomUUID();
+    const reportPath = join(dir, `${token}.report.json`);
     const auditPath = ["worker", "writer", "verifier", "critic"].includes(request.posture)
       ? join(dir, `${token}.thinking.jsonl`)
       : undefined;
@@ -74,24 +107,45 @@ export class DelegationService {
       context: "fresh",
       thinking: capThinking(request.thinking, this.options.ceiling),
       ceiling: this.options.ceiling,
-      reportPath: join(dir, `${token}.report.json`),
+      reportPath,
+      tokenCap: this.options.tokenCap ?? tokenCap(),
       ...(auditPath ? { auditPath } : {}),
     });
-    this.runs.set(run.runId, { posture: request.posture, ...(auditPath ? { auditPath } : {}) });
+    this.runs.set(run.runId, {
+      posture: request.posture,
+      reportPath,
+      currentId: run.runId,
+      repaired: false,
+      ...(auditPath ? { auditPath } : {}),
+    });
     return request.background ? run : this.wait(run.runId);
   }
 
   async wait(runId: string): Promise<RunResult> {
+    const active = this.waits.get(runId);
+    if (active) return active;
+    const pending = this.readRun(runId);
+    this.waits.set(runId, pending);
+    try {
+      return await pending;
+    } finally {
+      this.waits.delete(runId);
+    }
+  }
+
+  private async readRun(runId: string): Promise<RunResult> {
     const panel = this.panels.get(runId);
     if (panel) return this.waitPanel(runId, panel);
     const run = this.runs.get(runId);
     if (!run) throw new Error("unknown owned run id");
-    const result = await this.runtime.wait(runId);
-    if (result.status !== "completed") return result;
-    if (typeof result.report !== "object" || result.report === null)
-      throw new Error("invalid child report");
+    if (run.failed) return run.failed;
+    const result = await this.runtime.wait(run.currentId);
+    if (result.status !== "completed") return { ...result, runId };
     // Child assertions and runtime launch metadata are not escalation evidence.
-    const report = { ...result.report } as Record<string, unknown>;
+    const report =
+      typeof result.report === "object" && result.report !== null && !Array.isArray(result.report)
+        ? ({ ...result.report } as Record<string, unknown>)
+        : {};
     delete report.thinkingRaised;
     if (run.auditPath) {
       let audit: ThinkingRaised[] = [];
@@ -108,8 +162,34 @@ export class DelegationService {
       if (audit.length) report.thinkingRaised = audit;
     }
     const problems = validators[run.posture](report);
-    if (problems.length)
-      throw new Error(`invalid ${run.posture} report: ${JSON.stringify(problems)}`);
+    if (problems.length) {
+      // Persist raw output even for fake/alternate runtimes; never replace the original on repair.
+      const rawPath = run.repaired ? `${run.reportPath}.repair.json` : run.reportPath;
+      if (!existsSync(rawPath))
+        writeFileSync(rawPath, JSON.stringify(result.report ?? null), { flag: "wx", mode: 0o600 });
+      if (!run.repaired && this.runtime.repair) {
+        run.repaired = true;
+        try {
+          const resumed = await this.runtime.repair(
+            run.currentId,
+            problems,
+            `${run.reportPath}.repair.json`,
+          );
+          run.currentId = resumed.runId;
+          return this.readRun(runId);
+        } catch {
+          // Eligibility or continuation failure is terminal, never a spawn fallback.
+        }
+      }
+      run.failed = {
+        status: "failed",
+        runId,
+        reason: `invalid ${run.posture} report; repair exhausted or unavailable`,
+        problems,
+        reportPath: rawPath,
+      };
+      return run.failed;
+    }
     return { status: "completed", report: report as unknown as SubagentReport };
   }
 
@@ -117,7 +197,7 @@ export class DelegationService {
     if (!this.runs.has(runId)) throw new Error("unknown owned run id");
     if (!message.trim() || message.length > 4000)
       throw new Error("reply must be 1–4000 characters");
-    return this.runtime.reply(runId, requestId, message);
+    return this.runtime.reply(this.runs.get(runId)?.currentId ?? runId, requestId, message);
   }
 
   async panel(request: PanelRequest): Promise<RunResult> {
@@ -128,12 +208,14 @@ export class DelegationService {
     if (!request.subjects.length || request.subjects.some((s) => !s.id || !s.kind || !s.revision))
       throw new Error("panel needs pinned subject revision refs");
     const brief = `${request.brief}\nSubjects: ${JSON.stringify(request.subjects)}`;
+    this.reserve(request.posture, brief, request.personApprovedOverride);
     const runs = await Promise.all(
-      request.models.map((model) =>
+      request.models.map((model, index) =>
         this.delegate({
           posture: request.posture,
-          brief,
+          brief: `${brief}\nIndependent reviewer R${index + 1}.`,
           model,
+          personApprovedOverride: request.personApprovedOverride === true,
           thinking: "medium",
           context: "fresh",
           background: true,
@@ -146,6 +228,7 @@ export class DelegationService {
       request,
       runs: runs.map((run) => (run as { runId: string }).runId),
       files: [],
+      reviewers: [],
     };
     this.panels.set(panelId, state);
     return this.waitPanel(panelId, state);
@@ -156,27 +239,61 @@ export class DelegationService {
     const dir = this.directory();
     if (!state.judgeRun) {
       const results = await Promise.all(state.runs.map((run) => this.wait(run)));
-      const unfinished = results.find((r) => r.status !== "completed");
+      const unfinished = results.find((r) => r.status === "pending" || r.status === "question");
       if (unfinished) return { ...unfinished, panelId };
+      state.failures = results.filter((r) => r.status === "failed");
       for (const [index, result] of results.entries()) {
         if (result.status !== "completed") continue;
         const report = result.report as {
           judgements: { subject: RevisionRef }[];
           separation: { exposure: string; contextSeparated: boolean };
         };
+        const problems: { path: string; message: string }[] = [];
         if (!report.separation.contextSeparated || report.separation.exposure !== "blind")
-          throw new Error("panel review did not remain blind");
+          problems.push({ path: "$.separation", message: "panel review did not remain blind" });
         const same = (a: RevisionRef, b: RevisionRef) =>
           a.kind === b.kind && a.id === b.id && a.revision === b.revision;
         for (const j of report.judgements)
           if (!state.request.subjects.some((s) => same(s, j.subject)))
-            throw new Error("panel report has an unrequested subject revision");
+            problems.push({
+              path: "$.judgements",
+              message: "panel report has an unrequested subject revision",
+            });
         for (const s of state.request.subjects)
           if (!report.judgements.some((j) => same(s, j.subject)))
-            throw new Error("panel report omitted a subject revision");
+            problems.push({
+              path: "$.judgements",
+              message: "panel report omitted a subject revision",
+            });
+        if (problems.length) {
+          const rawPath = join(dir, `${randomUUID()}.invalid.R${index + 1}.json`);
+          writeFileSync(rawPath, JSON.stringify(report), { flag: "wx", mode: 0o600 });
+          state.failures.push({
+            status: "failed",
+            runId: state.runs[index] as string,
+            reason: "invalid panel reviewer report",
+            problems,
+            reportPath: rawPath,
+          });
+          continue;
+        }
         const file = join(dir, `${randomUUID()}.R${index + 1}.json`);
         writeFileSync(file, JSON.stringify(report, null, 2), { flag: "wx", mode: 0o600 });
         state.files.push(file);
+        state.reviewers.push({
+          id: `R${state.files.length}`,
+          model: state.request.models[index] as string,
+        });
+      }
+      if (state.files.length < 2) {
+        state.completed = {
+          status: "failed",
+          runId: panelId,
+          reason: "fewer than two valid reviewers",
+          failures: state.failures,
+          files: state.files,
+        };
+        return state.completed;
       }
       const launched = await this.delegate({
         posture: "judge",
@@ -189,16 +306,35 @@ export class DelegationService {
       state.judgeRun = (launched as { runId: string }).runId;
     }
     const judged = await this.wait(state.judgeRun);
+    if (judged.status === "failed") {
+      state.completed = {
+        ...judged,
+        panelId,
+        files: state.files,
+        failures: [...(state.failures ?? []), judged],
+      };
+      return state.completed;
+    }
     if (judged.status !== "completed") return { ...judged, panelId };
     const judgeFile = join(dir, `${randomUUID()}.judge.json`);
     writeFileSync(judgeFile, JSON.stringify(judged.report, null, 2), { flag: "wx", mode: 0o600 });
-    const full: RunResult = {
-      status: "completed",
-      report: judged.report,
-      exposure: "blind",
-      files: [...state.files, judgeFile],
-      reviewers: state.request.models.map((model, i) => ({ id: `R${i + 1}`, model })),
-    };
+    const full: RunResult = state.failures?.length
+      ? {
+          status: "failed",
+          runId: panelId,
+          reason: "panel contains failed reviewers; judge map retained",
+          failures: state.failures,
+          report: judged.report,
+          files: [...state.files, judgeFile],
+          reviewers: state.reviewers,
+        }
+      : {
+          status: "completed",
+          report: judged.report,
+          exposure: "blind",
+          files: [...state.files, judgeFile],
+          reviewers: state.reviewers,
+        };
     if (Buffer.byteLength(JSON.stringify(full)) > 6000)
       full.report = "Map exceeds inline budget; read judge file.";
     state.completed = full;

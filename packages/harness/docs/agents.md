@@ -51,6 +51,11 @@ assertions and the peer's launch-level metadata. Scout and judge cannot raise.
 ids. Reviewers launch in parallel with fresh context and the same brief only.
 Never pass author rationale, previous reviews, or the parent transcript. Their
 reports must declare blind exposure and contain the requested subject revisions.
+Invalid reviewers remain explicit failures; they do not discard valid siblings.
+Judge reads only valid reports if at least two survive; otherwise the panel fails
+without launching judge. A mixed panel returns `status: "failed"` with `failures`,
+the valid files and the judge map. Returned reviewer ids map valid file order to
+models (not the original positions of failed reviewers).
 Reports are saved privately, then judge reads those files; the return includes
 its bounded comparison and file paths. Reviewer identities R1…RN correspond to
 model order. Prefer different model families when available; separate contexts
@@ -70,7 +75,7 @@ confirmation means no record change. Model agreement is never a global scientifi
 ## Runtime boundary and limits
 
 Only `src/delegation/pi-subagents.ts` knows the native protocol. It uses in-process
-v1 event-bus RPC for ping/spawn/status. RPC is async-only, so foreground requests
+v1 event-bus RPC for ping/spawn/status/resume/stop. RPC is async-only, so foreground requests
 are launched in background then waited. Structured delegation was not chosen
 because it is foreground-only. The peer has no supervisor/wait RPC methods:
 Pi's public `prepareLoadout` seam retains those package-owned executable tools
@@ -78,6 +83,48 @@ while hiding native declarations, and the adapter calls them internally. The
 0.82.1 pending DTO omits message text; only the adapter parses its pending text.
 Runtime notifications are reduced to our small wait instruction before model
 context. Filter the peer's skill/prompt resources as documented in the README.
+
+### Conformance, repair and duplicate launches
+
+Every launch sends its exact core posture JSON Schema as `outputSchema`, including
+reviewers and judge. All report objects reject unknown fields; required fields,
+enums, non-empty strings and per-field bounds match the core contracts. The
+validator additionally checks serialized UTF-8 bytes, writer claim inclusion and
+strictly increasing thinking changes. Each agent file includes one valid JSON
+example and lists its required fields. Optional `nextStep` must not be blank.
+
+On a structurally invalid report the service retains the raw file and sends the
+validation problems once via RPC `resume` to that exact retained child. In 0.82.1
+this opens the stored session context under a new runtime id; it is **not** a fresh
+spawn and retains the model/tools/budgets. The service keeps the original public
+owned id for waits and replies. Missing recovery/session eligibility, a rejected
+resume or an invalid repaired report fails closed, without a spawn fallback.
+Terminal validation failures carry `problems` and `reportPath`; repeated waits do
+not spend another repair round. Panel-specific blind/revision eligibility failures
+are reported rather than treating an exposed review as blind.
+
+The orchestrator must report failed delegations to the person, never relaunch the
+same task. The session service reserves a posture + SHA-256 brief identity before
+launch, including when the launch receipt is lost. An identical launch is refused
+unless `personApprovedOverride: true` explicitly attests the person's approval.
+The flag is available on `delegate` and `review_panel`; it is not automatic retry
+authority. Independent panel reviewer labels distinguish the sibling briefs.
+
+### Reported-token cap
+
+`GS_CHILD_TOKEN_CAP` is a positive safe integer, default **40000** reported tokens
+per child, including judge. Embedders may set `DelegationService`'s `tokenCap`
+option. Repair shares the original delegation allowance instead of resetting it.
+The adapter samples targeted status `details.totalTokens` every second while a
+run is owned, including background runs, and checks before/after waits. At or
+above the cap it calls RPC `stop` and returns a failed result naming the cap; no
+report is accepted after that boundary. Session shutdown disposes the monitors.
+
+This caps **reported** usage, not tokens reserved before a provider request. One
+response or delayed usage update can overshoot before cancellation. A stop receipt
+is not process-terminal proof. If usage/status is unavailable, the explicit native
+`timeoutMs: 180000` is the backstop, not a claim that unreported tokens were
+counted. No live provider accounting or cancellation has been verified here.
 
 The peer is installed separately, not imported through another package's private
 node_modules. If absent, runtime requests return a blocked result naming

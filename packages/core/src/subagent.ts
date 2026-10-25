@@ -107,6 +107,137 @@ const BASE_KEYS = [
 ];
 const REF = /^[^\s:]+:\d+(?:-\d+)?$/;
 
+// JSON Schema covers structure; validators also enforce serialized byte budget and
+// cross-field semantics (claim inclusion and monotonic thinking escalation).
+export interface ReportJsonSchema {
+  type?: string;
+  properties?: Record<string, ReportJsonSchema>;
+  required?: string[];
+  additionalProperties?: boolean;
+  items?: ReportJsonSchema;
+  maxItems?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  enum?: readonly unknown[];
+  const?: unknown;
+  if?: ReportJsonSchema;
+  then?: ReportJsonSchema;
+}
+const nonempty = { type: "string", minLength: 1, pattern: "\\S" };
+const bounded = (maxLength: number) => ({ ...nonempty, maxLength });
+const array = (items: ReportJsonSchema, maxItems?: number) => ({
+  type: "array",
+  items,
+  ...(maxItems === undefined ? {} : { maxItems }),
+});
+const shape = (
+  properties: Record<string, ReportJsonSchema>,
+  required = Object.keys(properties),
+) => ({ type: "object", properties, required, additionalProperties: false });
+const idList = array({ ...nonempty, pattern: "^\\S+$" }, SUBAGENT_REPORT_LIMITS.maxIds);
+const noteList = array(
+  bounded(SUBAGENT_REPORT_LIMITS.maxReasonChars),
+  SUBAGENT_REPORT_LIMITS.maxJudgements,
+);
+const subjectSchema = shape({ kind: nonempty, id: nonempty, revision: nonempty });
+const separationSchema = shape({
+  exposure: { enum: Object.values(REVIEW_EXPOSURE) },
+  contextSeparated: { type: "boolean" },
+  sameModelFamily: { enum: [true, false, "unknown"] },
+});
+const judgementSchema = (dimensions: readonly string[]) =>
+  shape({
+    subject: subjectSchema,
+    dimension: { enum: dimensions },
+    outcome: { enum: ALL_CHECK_OUTCOMES },
+    reason: bounded(SUBAGENT_REPORT_LIMITS.maxReasonChars),
+    limitations: array(nonempty),
+  });
+const baseProperties = {
+  ok: { type: "boolean" },
+  artifactIds: idList,
+  claimIds: idList,
+  derivationIds: idList,
+  checksRun: idList,
+  checksFailed: idList,
+  blockedReason: nonempty,
+  nextStep: nonempty,
+  thinkingRaised: array(
+    shape({
+      from: { enum: ["low", "medium", "high"] },
+      to: { enum: ["low", "medium", "high"] },
+      reason: bounded(500),
+    }),
+    10,
+  ),
+};
+const reportSchema = (extra: Record<string, ReportJsonSchema>) => ({
+  ...shape({ ...baseProperties, ...extra }, [
+    "ok",
+    "artifactIds",
+    "claimIds",
+    "derivationIds",
+    "checksRun",
+    "checksFailed",
+    ...Object.keys(extra),
+  ]),
+  if: { properties: { ok: { const: false } }, required: ["ok"] },
+  // biome-ignore lint/suspicious/noThenProperty: JSON Schema conditional keyword, not a thenable.
+  then: { required: ["blockedReason"] },
+});
+export const WORKER_REPORT_SCHEMA = reportSchema({});
+export const SCOUT_REPORT_SCHEMA = reportSchema({
+  findings: array(
+    shape(
+      {
+        ref: { type: "string", pattern: REF.source },
+        note: bounded(SUBAGENT_REPORT_LIMITS.maxNoteChars),
+        symbol: bounded(120),
+      },
+      ["ref", "note"],
+    ),
+    SUBAGENT_REPORT_LIMITS.maxFindings,
+  ),
+});
+export const WRITER_REPORT_SCHEMA = reportSchema({
+  usedClaimIds: idList,
+  introducedNoNewClaims: { const: true },
+  ungrounded: noteList,
+});
+export const VERIFIER_REPORT_SCHEMA = reportSchema({
+  judgements: array(judgementSchema(ALL_CHECK_DIMENSIONS), SUBAGENT_REPORT_LIMITS.maxJudgements),
+  separation: separationSchema,
+});
+export const CRITIC_REPORT_SCHEMA = reportSchema({
+  judgements: array(
+    judgementSchema(["methodological-assessment"]),
+    SUBAGENT_REPORT_LIMITS.maxJudgements,
+  ),
+  separation: separationSchema,
+});
+export const JUDGE_REPORT_SCHEMA = reportSchema({
+  items: array(
+    shape({
+      subject: subjectSchema,
+      dimension: { enum: ALL_CHECK_DIMENSIONS },
+      agreements: noteList,
+      disagreements: array(shape({ reviewer: nonempty, position: bounded(500) }), 40),
+      possibleCorrelatedError: noteList,
+      limitations: noteList,
+    }),
+    SUBAGENT_REPORT_LIMITS.maxJudgements,
+  ),
+});
+export const SUBAGENT_REPORT_SCHEMAS = {
+  scout: SCOUT_REPORT_SCHEMA,
+  worker: WORKER_REPORT_SCHEMA,
+  writer: WRITER_REPORT_SCHEMA,
+  verifier: VERIFIER_REPORT_SCHEMA,
+  critic: CRITIC_REPORT_SCHEMA,
+  judge: JUDGE_REPORT_SCHEMA,
+};
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -127,11 +258,41 @@ function ids(value: unknown, path: string, problems: ValidationProblem[]): void 
   });
 }
 
+function unknownFields(
+  value: unknown,
+  schema: ReportJsonSchema,
+  path: string,
+  problems: ValidationProblem[],
+): void {
+  if (Array.isArray(value) && schema.items)
+    value.forEach((item, i) => {
+      unknownFields(item, schema.items as ReportJsonSchema, `${path}[${i}]`, problems);
+    });
+  if (!isObject(value) || !schema.properties) return;
+  for (const key of Object.keys(value)) {
+    const child = schema.properties[key];
+    if (!child && schema.additionalProperties === false)
+      problems.push({ path: `${path}.${key}`, message: "is not part of the report" });
+    else if (child) unknownFields(value[key], child, `${path}.${key}`, problems);
+  }
+}
+
 function base(
   value: Record<string, unknown>,
   extraKeys: readonly string[],
   problems: ValidationProblem[],
 ): void {
+  const schema = extraKeys.includes("findings")
+    ? SCOUT_REPORT_SCHEMA
+    : extraKeys.includes("judgements")
+      ? VERIFIER_REPORT_SCHEMA
+      : extraKeys.includes("items")
+        ? JUDGE_REPORT_SCHEMA
+        : WRITER_REPORT_SCHEMA;
+  for (const key of extraKeys) {
+    const child = schema.properties[key];
+    if (child) unknownFields(value[key], child, `$.${key}`, problems);
+  }
   if (typeof value.ok !== "boolean")
     problems.push({ path: "$.ok", message: "is required and must be a boolean" });
   for (const key of ["artifactIds", "claimIds", "derivationIds", "checksRun", "checksFailed"]) {

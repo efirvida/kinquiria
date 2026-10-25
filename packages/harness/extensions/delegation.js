@@ -2,6 +2,7 @@ import { DelegationService, thinkingCeiling } from "../dist/delegation/service.j
 import { PiSubagentsRuntime, nativeLoadoutBridge } from "../dist/delegation/pi-subagents.js";
 import { codeDelegate } from "../dist/delegation/code.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
+import { personOverride } from "../dist/delegation/override.js";
 import { recordChecks } from "../dist/write-tools.js";
 
 const string = { type: "string", minLength: 1 };
@@ -17,7 +18,7 @@ export default function delegation(pi) {
   let runtime;
   const getRuntime = () => runtime ??= new PiSubagentsRuntime(pi.events, bridge.execute);
   const getService = () => service ??= new DelegationService(getRuntime(), { ceiling: thinkingCeiling() });
-  const reset = () => { service = undefined; runtime = undefined; };
+  const reset = () => { runtime?.dispose(); service = undefined; runtime = undefined; };
   pi.on("session_start", reset);
   pi.on("session_shutdown", reset);
   pi.on("context", bridge.context);
@@ -39,16 +40,16 @@ export default function delegation(pi) {
     },
   });
   register("delegate", "Delegate one bounded task to a posture with fresh context; return its validated report or a background run id.",
-    { posture, brief: { ...string, maxLength: 16000 }, thinking, background: { type: "boolean" }, model: string }, ["posture", "brief", "thinking", "background"],
-    (p, ctx) => getService().delegate({ ...p, context: "fresh", cwd: ctx.cwd }));
+    { posture, brief: { ...string, maxLength: 16000 }, thinking, background: { type: "boolean" }, model: string, personApprovedOverride: { type: "boolean", description: "Request a relaunch of an identical task; the person is asked to confirm it." } }, ["posture", "brief", "thinking", "background"],
+    async (p, ctx) => getService().delegate({ ...p, personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, p.posture, p.brief), context: "fresh", cwd: ctx.cwd }));
   register("delegate_wait", "Wait for an owned child; return its validated report, pending question with request id, or pending state.",
     { runId: string }, ["runId"], p => getService().wait(p.runId));
   register("delegate_reply", "Answer an owned child's pending question by exact run id and request id; never grants record-changing authority.",
     { runId: string, requestId: string, message: { ...string, maxLength: 4000 } }, ["runId", "requestId", "message"],
     p => getService().reply(p.runId, p.requestId, p.message));
   register("review_panel", "Run 2–4 fresh blind verifier or critic reviews in parallel, save reports, then ask judge to map agreement and disagreement. No verdict.",
-    { posture: { type: "string", enum: ["verifier", "critic"] }, brief: { ...string, maxLength: 16000 }, subjects: { type: "array", items: subject, minItems: 1, maxItems: 40 }, models: { type: "array", items: string, minItems: 2, maxItems: 4 } }, ["posture", "brief", "subjects", "models"],
-    (p, ctx) => getService().panel({ ...p, cwd: ctx.cwd }));
+    { posture: { type: "string", enum: ["verifier", "critic"] }, brief: { ...string, maxLength: 16000 }, subjects: { type: "array", items: subject, minItems: 1, maxItems: 40 }, models: { type: "array", items: string, minItems: 2, maxItems: 4 }, personApprovedOverride: { type: "boolean", description: "Request a repeat of this panel; the person is asked to confirm it." } }, ["posture", "brief", "subjects", "models"],
+    async (p, ctx) => getService().panel({ ...p, personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, p.posture, p.brief), cwd: ctx.cwd }));
   register("code_delegate", "Run gentle-pi as a separate timed pi process in a separate git code subject; return exit code, handoff path and changed paths.",
     { repo: string, researchDir: string, brief: { ...string, maxLength: 16000 }, timeoutMs: { type: "integer", minimum: 1, maximum: 600000 } }, ["repo", "researchDir", "brief"],
     p => codeDelegate(p));

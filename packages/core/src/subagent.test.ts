@@ -8,6 +8,151 @@ import {
 } from "./index.js";
 import * as contracts from "./subagent.js";
 
+// Deliberately small schema interpreter: only the keywords our report schemas emit.
+function conforms(schema: unknown, value: unknown): boolean {
+  const s = schema as contracts.ReportJsonSchema;
+  if (!s) return false;
+  if (s.enum && !s.enum.includes(value)) return false;
+  if (s.const !== undefined && value !== s.const) return false;
+  if (s.if && conforms(s.if, value) && !conforms(s.then, value)) return false;
+  if (s.type === "boolean" && typeof value !== "boolean") return false;
+  if (s.type === "string") {
+    if (typeof value !== "string") return false;
+    if (s.minLength && value.length < s.minLength) return false;
+    if (s.maxLength && value.length > s.maxLength) return false;
+    if (s.pattern && !new RegExp(s.pattern).test(value)) return false;
+  }
+  if (s.type === "array") {
+    if (!Array.isArray(value) || (s.maxItems !== undefined && value.length > s.maxItems))
+      return false;
+    if (!value.every((v) => conforms(s.items, v))) return false;
+  }
+  if (s.type === "object" || s.required || s.properties) {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+    const v = value as Record<string, unknown>;
+    if (s.required?.some((k: string) => !Object.hasOwn(v, k))) return false;
+    if (
+      s.additionalProperties === false &&
+      Object.keys(v).some((k) => !Object.hasOwn(s.properties ?? {}, k))
+    )
+      return false;
+    for (const [k, child] of Object.entries(s.properties ?? {}))
+      if (Object.hasOwn(v, k) && !conforms(child, v[k])) return false;
+  }
+  return true;
+}
+
+function structuralMutations(s: contracts.ReportJsonSchema, value: unknown): unknown[] {
+  const bad: unknown[] = [];
+  if (s.enum) bad.push("unknown-enum");
+  if (s.const !== undefined) bad.push(false);
+  if (s.type === "boolean") bad.push("true");
+  if (s.type === "string") {
+    bad.push("", " ");
+    if (s.maxLength) bad.push("x".repeat(s.maxLength + 1));
+    if (s.pattern === "^\\\\S+$") bad.push("not an id");
+  }
+  if (s.type === "array" && Array.isArray(value)) {
+    bad.push({});
+    if (s.maxItems !== undefined) bad.push(Array(s.maxItems + 1).fill(value[0] ?? "x"));
+    if (value.length && s.items)
+      for (const item of structuralMutations(s.items, value[0]))
+        bad.push([item, ...value.slice(1)]);
+  }
+  if (s.type === "object" && value && typeof value === "object" && !Array.isArray(value)) {
+    const v = value as Record<string, unknown>;
+    bad.push({ ...v, unknown: true });
+    for (const key of s.required ?? []) {
+      const copy = { ...v };
+      delete copy[key];
+      bad.push(copy);
+    }
+    for (const [key, child] of Object.entries(s.properties ?? {})) {
+      if (Object.hasOwn(v, key))
+        for (const changed of structuralMutations(child, v[key]))
+          bad.push({ ...v, [key]: changed });
+    }
+  }
+  return bad;
+}
+
+it("six posture schemas agree with validators on structural samples and bounds", () => {
+  const c = contracts as unknown as Record<string, unknown>;
+  const subject = { kind: "claim", id: "C-0001", revision: "sha256:a" };
+  const judgement = {
+    subject,
+    dimension: "semantic-support",
+    outcome: "pass",
+    reason: "source",
+    limitations: ["abstract only"],
+  };
+  const extras: Record<string, object> = {
+    Worker: {},
+    Scout: { findings: [{ ref: "a.ts:1", note: "n", symbol: "name" }] },
+    Writer: { usedClaimIds: ["C-0001"], introducedNoNewClaims: true, ungrounded: ["unavailable"] },
+    Verifier: {
+      judgements: [judgement],
+      separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" },
+    },
+    Critic: {
+      judgements: [{ ...judgement, dimension: "methodological-assessment" }],
+      separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" },
+    },
+    Judge: {
+      items: [
+        {
+          subject,
+          dimension: "semantic-support",
+          agreements: ["R1 and R2 agree"],
+          disagreements: [{ reviewer: "R3", position: "fail" }],
+          possibleCorrelatedError: ["shared evidence"],
+          limitations: ["abstract only"],
+        },
+      ],
+    },
+  };
+  for (const [posture, extra] of Object.entries(extras)) {
+    const schema = c[`${posture.toUpperCase()}_REPORT_SCHEMA`];
+    const validate = c[`validate${posture}Report`] as (v: unknown) => readonly unknown[];
+    assert.ok(schema, posture);
+    const valid = {
+      ...report(),
+      ...extra,
+      nextStep: "read files",
+      blockedReason: "not blocked",
+      thinkingRaised: [{ from: "low", to: "medium", reason: "closer check" }],
+    };
+    const samples: unknown[] = [
+      valid,
+      { ...valid, ok: false, blockedReason: "blocked" },
+      {},
+      { ...valid, unknown: true },
+      { ...valid, nextStep: "" },
+      { ...valid, nextStep: " " },
+      { ...valid, claimIds: ["not an id"] },
+      { ...valid, artifactIds: Array(101).fill("A") },
+    ];
+    samples.push(...structuralMutations(schema as contracts.ReportJsonSchema, valid));
+    for (const sample of samples)
+      assert.equal(
+        conforms(schema, sample),
+        validate(sample).length === 0,
+        `${posture}: ${JSON.stringify(sample)}`,
+      );
+  }
+  const nested = { ...report(), findings: [{ ref: "a:1", note: "n", extra: true }] };
+  assert.equal(
+    conforms(c.SCOUT_REPORT_SCHEMA, nested),
+    contracts.validateScoutReport(nested).length === 0,
+  );
+  // Validator-only semantics: UTF-8 serialized maxBytes, writer claim-id inclusion,
+  // and strictly increasing thinking levels (cross-field comparisons).
+  assert.ok(contracts.validateWorkerReport({ ...report(), nextStep: "é".repeat(8000) }).length);
+  assert.ok(
+    contracts.validateWriterReport({ ...report(), ...extras.Writer, usedClaimIds: [] }).length,
+  );
+});
+
 const paths = (problems: readonly { path: string }[]) => problems.map((p) => p.path);
 
 const report = () => ({

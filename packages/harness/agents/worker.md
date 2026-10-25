@@ -18,5 +18,9 @@ Read the research_id, full questions, input paths/content hashes, exact allowed 
 Use low thinking for narrow extraction, raise_thinking only for a closer check with a reason and within the configured ceiling. Report failures and unrun checks honestly. Hand substantive content over by files; return ids, not document content.
 
 Return exactly one WorkerReport JSON object under 8000 bytes:
-{"ok":true,"artifactIds":[],"claimIds":[],"derivationIds":[],"checksRun":[],"checksFailed":[],"nextStep":"optional bounded next action"}
+Required fields: `ok`, `artifactIds`, `claimIds`, `derivationIds`, `checksRun`, `checksFailed`. On failure, also `blockedReason`. Optional `nextStep` and `blockedReason` must be non-empty when present.
+
+```json
+{"ok":true,"artifactIds":[],"claimIds":[],"derivationIds":[],"checksRun":[],"checksFailed":[]}
+```
 On failure set ok false and blockedReason. Checks arrays name existing ledger check ids only. No global scientific verified field. The adapter collects thinkingRaised from the child audit, never from launch metadata or your own assertion.

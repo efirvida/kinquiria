@@ -23,6 +23,8 @@ You are a scout. You exist so the parent does not have to read what it does not 
 ## What you return
 Reply with one JSON object and nothing else. Keep it under 8000 bytes, about 2k tokens.
 
+Required fields: `ok`, `artifactIds`, `claimIds`, `derivationIds`, `checksRun`, `checksFailed`, `findings`. On failure, also `blockedReason`. Optional `nextStep` and `blockedReason` must be non-empty when present.
+
 ```json
 {
   "ok": true,
@@ -31,7 +33,7 @@ Reply with one JSON object and nothing else. Keep it under 8000 bytes, about 2k 
   "derivationIds": [],
   "checksRun": [],
   "checksFailed": [],
-  "findings": [{ "ref": "path:line", "symbol": "an exact identifier on that line", "note": "what is there, at most 300 characters" }],
+  "findings": [{ "ref": "README.md:1", "symbol": "Gentle Science", "note": "Project title" }],
   "nextStep": "optional, what the parent should do with this"
 }
 ```

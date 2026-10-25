@@ -8,6 +8,7 @@ import { nativeLoadoutBridge, PiSubagentsRuntime } from "../dist/delegation/pi-s
 import { DelegationService } from "../dist/delegation/service.js";
 import { raiseThinking } from "../dist/delegation/thinking.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
+import * as contracts from "@gentle-science/core";
 import delegation from "./delegation.js";
 import thinkingExtension from "./raise-thinking.js";
 
@@ -51,7 +52,7 @@ test("RPC correlation, fresh background launch, capped suffix, pending question 
   const spawn = calls.find(c => c.method === "spawn");
   assert.equal(spawn.params.context, "fresh"); assert.equal(spawn.params.async, true);
   assert.equal(spawn.params.model, "provider/model:medium");
-  assert.deepEqual(spawn.params.outputSchema, { type: "object" });
+  assert.deepEqual(spawn.params.outputSchema, contracts.WORKER_REPORT_SCHEMA);
   assert.deepEqual(await runtime.wait("run-1"), { status: "question", runId: "run-1", requestId: "q-1", question: "Blue or green?" });
   await runtime.reply("run-1", "q-1", "green");
   assert.ok(calls.some(c => c.args?.replyTo === "q-1" && c.args?.message === "green"));
@@ -87,7 +88,7 @@ test("service validates reports and collects only the audit file, not launch met
     const result = await service.wait("r");
     assert.deepEqual(result.report.thinkingRaised, [{ from: "low", to: "medium", reason: "closer reading" }]);
     runtime.wait = async () => ({ status: "completed", report: { ...base(), verified: true } });
-    await assert.rejects(service.wait("r"), /invalid.*report/);
+    assert.equal((await service.wait("r")).status, "failed");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -106,7 +107,8 @@ test("blind panel launches all reviewers before waiting, saves validated files, 
     assert.ok(JSON.stringify(result).length <= 6000);
     await assert.rejects(service.panel({ posture: "verifier", brief: "x", subjects: [], models: ["a"], cwd: root }), /2 to 4/);
     runtime.wait = async () => ({ status: "completed", report: { ...review(), judgements: [{ ...review().judgements[0], subject: { kind: "claim", id: "C-1", revision: "wrong" } }] } });
-    await assert.rejects(service.panel({ posture: "verifier", brief: "x", subjects: [{ kind: "claim", id: "C-1", revision: "sha256:a" }], models: ["a", "b"], cwd: root }), /revision/);
+    const failed = await service.panel({ posture: "verifier", brief: "x", subjects: [{ kind: "claim", id: "C-1", revision: "sha256:a" }], models: ["a", "b"], cwd: root });
+    assert.equal(failed.status, "failed"); assert.match(JSON.stringify(failed.failures), /revision/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -166,4 +168,16 @@ test("orchestrator has exact always-visible tools and prompt invariants", () => 
   const prompt = hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt;
   assert.ok(prompt.startsWith("base")); assert.ok(prompt.includes(ORCHESTRATOR_PROMPT));
   for (const s of ["scout", "worker", "writer", "verifier", "critic", "judge", "task kind", "conversation", "planning", "synthesis", "direct ledger queries", "no posture", "on demand", "final writing", "low", "medium", "high", "research_id", "question", "content_hash", "Never pass the author's rationale", "person"]) assert.ok(prompt.includes(s), s);
+});
+
+test("a relaunch override takes effect only when a person confirms it in the UI", async () => {
+  const { personOverride } = await import("../dist/delegation/override.js");
+  const asked = [];
+  const ui = answer => ({ hasUI: true, ui: { confirm: async (title, message) => { asked.push([title, message]); return answer; } } });
+  assert.equal(await personOverride(undefined, ui(true), "worker", "brief"), false);
+  assert.equal(asked.length, 0, "no dialog when no override is requested");
+  assert.equal(await personOverride(true, { hasUI: false }, "worker", "brief"), false, "the model alone cannot approve");
+  assert.equal(await personOverride(true, ui(false), "worker", "brief"), false);
+  assert.equal(await personOverride(true, ui(true), "worker", "brief"), true);
+  assert.match(asked.at(-1)[1], /worker/);
 });
