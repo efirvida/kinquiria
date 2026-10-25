@@ -514,6 +514,107 @@ export const TAXONOMY_CAPABILITIES: readonly CapabilityEntry[] = [
   },
 ];
 
+const curationBase = { ...writeBase, consumes: [] } as const;
+
+/** Manifests of the tools registered by `extensions/curation.js` (#156, #157). */
+export const CURATION_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "library_propose_equivalence",
+    manifest: {
+      ...curationBase,
+      capability: "lit.propose_equivalence",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "Queue a proposed keyword equivalence with its origin; binds nothing.",
+      limitations:
+        "A proposal is not an equivalence until a person accepts it. Already-bound labels are refused.",
+    },
+  },
+  {
+    tool: "library_equivalence_queue",
+    manifest: {
+      ...curationBase,
+      emitsDerivation: "none",
+      capability: "lit.equivalence_queue",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "List proposed keyword equivalences and their status.",
+      limitations: "Reads the queue only.",
+    },
+  },
+  {
+    tool: "library_decide_equivalence",
+    manifest: {
+      ...curationBase,
+      capability: "lit.decide_equivalence",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "A person accepts a queued equivalence (binding a concept) or rejects it.",
+      limitations: "A person must confirm. Decided once per proposal.",
+    },
+  },
+  {
+    tool: "library_unbind_concept",
+    manifest: {
+      ...curationBase,
+      capability: "lit.unbind_concept",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "A person undoes a concept binding, wholly or for some labels.",
+      limitations: "A person must confirm. The original binding stays in the history.",
+    },
+  },
+  {
+    tool: "library_decide_authors",
+    manifest: {
+      ...curationBase,
+      capability: "lit.decide_authors",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "A person records whether two author records are the same person.",
+      limitations:
+        "A person must confirm. The latest decision per pair is in force; a shared name alone is never evidence.",
+    },
+  },
+  {
+    tool: "library_add_orcid_aliases",
+    manifest: {
+      ...curationBase,
+      network: "required",
+      capability: "lit.orcid_aliases",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "Add an author's ORCID name variants as documented aliases.",
+      limitations:
+        "Only for an author whose record already holds that ORCID; the names are the person's own assertions.",
+    },
+  },
+  {
+    tool: "library_resolve_affiliation",
+    manifest: {
+      ...curationBase,
+      network: "required",
+      capability: "lit.resolve_affiliation",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "Record ROR candidates for a free-text affiliation as a proposal.",
+      limitations: "Changes no table. ROR's chosen flag is a hint, not a decision.",
+    },
+  },
+  {
+    tool: "library_decide_affiliation",
+    manifest: {
+      ...curationBase,
+      capability: "lit.decide_affiliation",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "A person maps a free-text affiliation to a ROR organisation, or to none.",
+      limitations:
+        "A person must confirm. Institution and country tables use the latest decision per affiliation text.",
+    },
+  },
+];
+
 /** Manifests of the tools registered by `extensions/write.js`. */
 export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
   {

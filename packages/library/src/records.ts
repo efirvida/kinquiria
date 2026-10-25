@@ -298,6 +298,8 @@ export interface SourceVersionRecord {
   readonly sourceId: string;
   readonly versionKind: VersionKind;
   readonly title?: string;
+  /** The abstract as the source declared it, when it did (#157). */
+  readonly abstract?: string;
   /** The date this version declares, as declared. Normalized later, never rewritten. */
   readonly issued?: string;
   /** Additive declared bibliography; provenance identifies the retained raw entry. */
@@ -806,6 +808,7 @@ export function validateSourceVersionRecord(value: unknown): readonly Validation
       problems.push({ path: "versionKind", message: "unknown version kind" });
     }
     if (record.title !== undefined) checkNonEmptyString(record.title, "title", problems);
+    if (record.abstract !== undefined) checkNonEmptyString(record.abstract, "abstract", problems);
     if (record.issued !== undefined) checkNonEmptyString(record.issued, "issued", problems);
     for (const field of ["entryType", "container", "volume", "pages", "publisher"]) {
       if (record[field] !== undefined) checkNonEmptyString(record[field], field, problems);
@@ -1362,6 +1365,223 @@ export function validateTaxonomyApprovalRecord(value: unknown): readonly Validat
     checkNonEmptyString(record.approvedBy, "approvedBy", problems);
     if (typeof record.ts !== "string" || Number.isNaN(Date.parse(record.ts)))
       problems.push({ path: "ts", message: "must be an ISO timestamp" });
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+// ---- Curation decisions (#156, #157). Each is a separate, append-only record; none edits another.
+
+function checkTs(value: unknown, problems: ValidationProblem[]): void {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value)))
+    problems.push({ path: "ts", message: "must be an ISO timestamp" });
+}
+
+/** A person undoes a concept binding, wholly or for some labels (#157). */
+export interface ConceptDecisionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly conceptId: string;
+  /** Labels removed from the concept; absent means the whole binding is undone. */
+  readonly labelIds?: readonly string[];
+  readonly approvedBy: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+export function validateConceptDecisionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.conceptId, "conceptId", problems);
+    if (record.labelIds !== undefined) checkRecordIdArray(record.labelIds, "labelIds", problems);
+    checkNonEmptyString(record.approvedBy, "approvedBy", problems);
+    checkTs(record.ts, problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+export interface EquivalenceOrigin {
+  readonly kind: "vocabulary" | "agent" | "candidate";
+  readonly vocabulary?: string;
+  readonly procedure?: string;
+}
+
+/** A proposed equivalence between labels, pending until a person decides (#157). */
+export interface EquivalenceProposalRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly preferredLabel: string;
+  readonly labelIds: readonly string[];
+  readonly origin: EquivalenceOrigin;
+  readonly proposedBy: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+export function validateEquivalenceProposalRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.preferredLabel, "preferredLabel", problems);
+    checkRecordIdArray(record.labelIds, "labelIds", problems);
+    if (Array.isArray(record.labelIds) && record.labelIds.length < 2)
+      problems.push({ path: "labelIds", message: "an equivalence needs at least two labels" });
+    const origin = record.origin;
+    if (
+      !isPlainObject(origin) ||
+      !["vocabulary", "agent", "candidate"].includes(String(origin.kind))
+    )
+      problems.push({ path: "origin.kind", message: "must be vocabulary, agent or candidate" });
+    else if (origin.kind === "vocabulary")
+      checkNonEmptyString(origin.vocabulary, "origin.vocabulary", problems);
+    checkNonEmptyString(record.proposedBy, "proposedBy", problems);
+    checkTs(record.ts, problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+export interface EquivalenceDecisionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly proposalId: string;
+  readonly decision: "accepted" | "rejected";
+  /** For `accepted`: the concept the binding produced. */
+  readonly conceptId?: string;
+  readonly approvedBy: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+export function validateEquivalenceDecisionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.proposalId, "proposalId", problems);
+    if (record.decision !== "accepted" && record.decision !== "rejected")
+      problems.push({ path: "decision", message: "must be accepted or rejected" });
+    if (record.decision === "accepted") checkInternalId(record.conceptId, "conceptId", problems);
+    checkNonEmptyString(record.approvedBy, "approvedBy", problems);
+    checkTs(record.ts, problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** A person's decision about two author records. The latest decision for a pair is in force (#156). */
+export interface AuthorDecisionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  /** The pair, sorted. */
+  readonly authorIds: readonly [string, string];
+  readonly decision: "same-person" | "different-people";
+  readonly approvedBy: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+export function validateAuthorDecisionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkRecordIdArray(record.authorIds, "authorIds", problems);
+    if (
+      !Array.isArray(record.authorIds) ||
+      record.authorIds.length !== 2 ||
+      record.authorIds[0] === record.authorIds[1]
+    )
+      problems.push({ path: "authorIds", message: "must be two different author ids" });
+    if (record.decision !== "same-person" && record.decision !== "different-people")
+      problems.push({ path: "decision", message: "must be same-person or different-people" });
+    checkNonEmptyString(record.approvedBy, "approvedBy", problems);
+    checkTs(record.ts, problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** A documented alias of an author, with where it came from (#156). */
+export interface AuthorAliasRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly authorId: string;
+  readonly value: string;
+  /** For example `orcid:0000-0002-1825-0097`. */
+  readonly origin: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+export function validateAuthorAliasRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.authorId, "authorId", problems);
+    checkNonEmptyString(record.value, "value", problems);
+    checkNonEmptyString(record.origin, "origin", problems);
+    checkTs(record.ts, problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+export interface AffiliationCandidate {
+  /** ROR id without the URL prefix. */
+  readonly ror: string;
+  readonly name: string;
+  readonly country?: string;
+  readonly score?: number;
+  /** The ROR API's own `chosen` flag; a hint, never a decision. */
+  readonly chosen?: boolean;
+}
+
+/** ROR candidates for a free-text affiliation, pending a person's decision (#156). */
+export interface AffiliationProposalRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly text: string;
+  readonly candidates: readonly AffiliationCandidate[];
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+const ROR_RE = /^0[a-z0-9]{6}[0-9]{2}$/;
+
+export function validateAffiliationProposalRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkNonEmptyString(record.text, "text", problems);
+    if (!Array.isArray(record.candidates))
+      problems.push({ path: "candidates", message: "must be an array" });
+    else
+      record.candidates.forEach((c, i) => {
+        if (!isPlainObject(c) || typeof c.ror !== "string" || !ROR_RE.test(c.ror))
+          problems.push({
+            path: `candidates[${i}].ror`,
+            message: "must be a ROR id without the URL prefix",
+          });
+        if (!isPlainObject(c) || !isNonEmptyString(c.name))
+          problems.push({ path: `candidates[${i}].name`, message: "must be a non-empty string" });
+      });
+    checkTs(record.ts, problems);
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+/** A person maps a free-text affiliation to one ROR organisation, or to none. */
+export interface AffiliationDecisionRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly proposalId: string;
+  readonly text: string;
+  readonly ror: string | null;
+  readonly name?: string;
+  readonly country?: string;
+  readonly approvedBy: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+export function validateAffiliationDecisionRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.proposalId, "proposalId", problems);
+    checkNonEmptyString(record.text, "text", problems);
+    if (record.ror !== null && (typeof record.ror !== "string" || !ROR_RE.test(record.ror)))
+      problems.push({ path: "ror", message: "must be a ROR id or null" });
+    checkNonEmptyString(record.approvedBy, "approvedBy", problems);
+    checkTs(record.ts, problems);
     checkProvenance(record.provenance, "provenance", problems);
   });
 }

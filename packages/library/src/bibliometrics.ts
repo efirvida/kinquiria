@@ -1,4 +1,5 @@
 import type { CatalogState } from "./catalog.js";
+import { affiliationDecisionsByText, affiliationKey } from "./curation.js";
 import { groupKeywordLabels } from "./keywords.js";
 import { normalizeYear } from "./normalize.js";
 
@@ -51,6 +52,7 @@ export function bibliometrics(
   const yearCounts = new Map<string, number>();
   const authorCounts = new Map<string, number>();
   const keywordCounts = new Map<string, number>();
+  const decisions = affiliationDecisionsByText(state);
   const institutionCounts = new Map<string, number>();
   const countryCounts = new Map<string, number>();
   const forms = new Map(
@@ -96,13 +98,18 @@ export function bibliometrics(
       people.add(item.authorId);
       peopleBySource.set(sourceId, people);
     }
-    const institutions = new Set(
-      (item.affiliations ?? []).map((affiliation) => affiliation.ror ?? affiliation.text),
-    );
+    // A person's ROR decision (#156) resolves a free-text affiliation the provider left unlinked.
+    const resolved = (item.affiliations ?? []).map((affiliation) => {
+      const decided =
+        affiliation.ror === undefined ? decisions.get(affiliationKey(affiliation.text)) : undefined;
+      return {
+        institution: affiliation.ror ?? decided?.ror ?? affiliation.text,
+        country: affiliation.country ?? decided?.country,
+      };
+    });
+    const institutions = new Set(resolved.map((r) => r.institution));
     const countries = new Set(
-      (item.affiliations ?? []).flatMap((affiliation) =>
-        affiliation.country === undefined ? [] : [affiliation.country],
-      ),
+      resolved.flatMap((r) => (r.country === undefined ? [] : [r.country])),
     );
     if (institutions.size > 0) institutionsCounted++;
     if (countries.size > 0) countriesCounted++;

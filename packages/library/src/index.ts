@@ -22,6 +22,7 @@ export * from "./bibliometrics.js";
 export * from "./bibtex.js";
 export * from "./catalog.js";
 export * from "./concepts.js";
+export * from "./curation.js";
 export * from "./descriptors.js";
 export * from "./fulltext.js";
 export * from "./identity-ops.js";

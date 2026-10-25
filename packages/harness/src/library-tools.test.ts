@@ -149,7 +149,7 @@ describe("queryLibrary", () => {
     assert.deepEqual(snapshot(), before);
   });
 
-  it("keyword_candidates uses each source title and resolved keyword labels, without abstracts", async () => {
+  it("keyword_candidates uses each source title, its stored abstract and resolved keyword labels (#157)", async () => {
     put("sources", "S-0001", {
       title: "Mesh refinement",
       workKind: "article",
@@ -157,9 +157,22 @@ describe("queryLibrary", () => {
       keywordLabels: ["K-0001"],
       collectionIds: [],
     });
+    put("versions", "V-0001", {
+      sourceId: "S-0001",
+      versionKind: "publication",
+      title: "Mesh refinement",
+      abstract: "Adaptive refinement driven by a posteriori error estimates.",
+      relations: [],
+      assetIds: [],
+    });
     const before = snapshot();
     const documents = [
-      { id: "S-0001", title: "Mesh refinement", keywords: ["Finite-Element Method"] },
+      {
+        id: "S-0001",
+        title: "Mesh refinement",
+        abstract: "Adaptive refinement driven by a posteriori error estimates.",
+        keywords: ["Finite-Element Method"],
+      },
       { id: "S-0002", title: "Paper 2", keywords: [] },
       { id: "S-0003", title: "Paper 3", keywords: [] },
     ];

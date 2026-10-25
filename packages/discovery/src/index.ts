@@ -42,3 +42,5 @@ export { crossref, openalex } from "./providers.js";
 export { arxiv, ieee, pubmed, scopus, semanticScholar, wos } from "./providers-more.js";
 export type { QueryField, QueryNode } from "./query.js";
 export { formatQuery, parseQuery, QUERY_FIELDS, walk } from "./query.js";
+export type { RorCandidate, RorLookup } from "./ror.js";
+export { resolveAffiliationRor } from "./ror.js";

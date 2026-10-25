@@ -61,13 +61,20 @@ import {
   VERSION_KIND,
   type VersionKind,
   validateAcquisitionRecord,
+  validateAffiliationDecisionRecord,
+  validateAffiliationProposalRecord,
   validateAssetRecord,
+  validateAuthorAliasRecord,
+  validateAuthorDecisionRecord,
   validateAuthorRecord,
   validateAuthorshipRecord,
   validateCitationEdgeRecord,
   validateCitationMentionRecord,
+  validateConceptDecisionRecord,
   validateConceptRecord,
   validateDescriptorRecord,
+  validateEquivalenceDecisionRecord,
+  validateEquivalenceProposalRecord,
   validateImportRecord,
   validateKeywordLabelRecord,
   validatePendingRecord,
@@ -231,7 +238,14 @@ export type RecordKind =
   | "concept"
   | "identity"
   | "taxonomy"
-  | "taxonomy-approval";
+  | "taxonomy-approval"
+  | "concept-decision"
+  | "equivalence-proposal"
+  | "equivalence-decision"
+  | "author-decision"
+  | "author-alias"
+  | "affiliation-proposal"
+  | "affiliation-decision";
 
 export interface PlannedRecord {
   readonly kind: RecordKind;
@@ -418,6 +432,20 @@ function validateRecord(planned: PlannedRecord): readonly { path: string; messag
       return validateTaxonomyRecord(planned.record);
     case "taxonomy-approval":
       return validateTaxonomyApprovalRecord(planned.record);
+    case "concept-decision":
+      return validateConceptDecisionRecord(planned.record);
+    case "equivalence-proposal":
+      return validateEquivalenceProposalRecord(planned.record);
+    case "equivalence-decision":
+      return validateEquivalenceDecisionRecord(planned.record);
+    case "author-decision":
+      return validateAuthorDecisionRecord(planned.record);
+    case "author-alias":
+      return validateAuthorAliasRecord(planned.record);
+    case "affiliation-proposal":
+      return validateAffiliationProposalRecord(planned.record);
+    case "affiliation-decision":
+      return validateAffiliationDecisionRecord(planned.record);
   }
 }
 
@@ -646,6 +674,7 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
       sourceId,
       versionKind: versionKindOf(entry.fields.entryType),
       ...(entry.fields.title === undefined ? {} : { title: entry.fields.title }),
+      ...(entry.fields.abstract?.trim() ? { abstract: entry.fields.abstract.trim() } : {}),
       ...(year === undefined ? {} : { issued: String(year) }),
       ...Object.fromEntries(
         (["entryType", "container", "volume", "pages", "publisher"] as const)

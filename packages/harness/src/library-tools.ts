@@ -68,14 +68,21 @@ export async function queryLibrary(
   switch (query) {
     case "keyword_candidates": {
       const labels = new Map(state.keywordLabels.map((label) => [label.id, label.label]));
-      const documents = state.sources.map((source) => ({
-        id: source.id,
-        title: source.title,
-        keywords: source.keywordLabels.flatMap((id) => {
-          const label = labels.get(id);
-          return label === undefined ? [] : [label];
-        }),
-      }));
+      // The first stored abstract among the source's versions, when any was declared (#157).
+      const abstractOf = (sourceId: string) =>
+        state.versions.find((v) => v.sourceId === sourceId && v.abstract !== undefined)?.abstract;
+      const documents = state.sources.map((source) => {
+        const abstract = abstractOf(source.id);
+        return {
+          id: source.id,
+          title: source.title,
+          ...(abstract === undefined ? {} : { abstract }),
+          keywords: source.keywordLabels.flatMap((id) => {
+            const label = labels.get(id);
+            return label === undefined ? [] : [label];
+          }),
+        };
+      });
       return {
         candidates: extractKeywordCandidates(
           documents,

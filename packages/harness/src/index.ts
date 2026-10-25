@@ -25,6 +25,16 @@ export {
 } from "./acquire-tools.js";
 export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
+export {
+  addAuthorOrcidAliases,
+  decideAffiliationTool,
+  decideAuthorPair,
+  decideKeywordEquivalence,
+  proposeKeywordEquivalence,
+  readEquivalenceQueue,
+  resolveAffiliation,
+  unbindKeywordConcept,
+} from "./curation-tools.js";
 export type {
   CredentialContext,
   DialogUi,
@@ -49,6 +59,7 @@ export type { LibraryQuery, LibraryQueryRequest } from "./library-tools.js";
 export { LIBRARY_QUERIES, LIBRARY_RESULT_LIMIT, queryLibrary } from "./library-tools.js";
 export type { CapabilityEntry } from "./manifests.js";
 export {
+  CURATION_CAPABILITIES,
   DISCOVERY_CAPABILITIES,
   EVIDENCE_CAPABILITIES,
   LEDGER_CAPABILITIES,

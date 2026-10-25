@@ -22,14 +22,21 @@ import type { LibraryState } from "./admission.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
   type AcquisitionRecord,
+  type AffiliationDecisionRecord,
+  type AffiliationProposalRecord,
   type AssetRecord,
+  type AuthorAliasRecord,
+  type AuthorDecisionRecord,
   type AuthorRecord,
   type AuthorshipRecord,
   type BibliographicIdScheme,
   type CitationEdgeRecord,
   type CitationMentionRecord,
+  type ConceptDecisionRecord,
   type ConceptRecord,
   type DescriptorRecord,
+  type EquivalenceDecisionRecord,
+  type EquivalenceProposalRecord,
   type ImportAlias,
   type ImportRecord,
   type KeywordLabelRecord,
@@ -37,13 +44,20 @@ import {
   type SourceRecord,
   type SourceVersionRecord,
   validateAcquisitionRecord,
+  validateAffiliationDecisionRecord,
+  validateAffiliationProposalRecord,
   validateAssetRecord,
+  validateAuthorAliasRecord,
+  validateAuthorDecisionRecord,
   validateAuthorRecord,
   validateAuthorshipRecord,
   validateCitationEdgeRecord,
   validateCitationMentionRecord,
+  validateConceptDecisionRecord,
   validateConceptRecord,
   validateDescriptorRecord,
+  validateEquivalenceDecisionRecord,
+  validateEquivalenceProposalRecord,
   validateImportRecord,
   validateKeywordLabelRecord,
   validatePendingRecord,
@@ -68,6 +82,15 @@ export interface CatalogState {
   readonly imports: readonly ImportRecord[];
   /** Reversible merge/split decisions. Append-only; never a rewrite of a source. */
   readonly identityEvents: readonly IdentityEvent[];
+  /** Undone concept bindings (#157); `concepts` above already reflects them. */
+  readonly conceptDecisions?: readonly ConceptDecisionRecord[];
+  readonly equivalenceProposals?: readonly EquivalenceProposalRecord[];
+  readonly equivalenceDecisions?: readonly EquivalenceDecisionRecord[];
+  /** People's decisions about author pairs (#156); the latest per pair is in force. */
+  readonly authorDecisions?: readonly AuthorDecisionRecord[];
+  readonly authorAliases?: readonly AuthorAliasRecord[];
+  readonly affiliationProposals?: readonly AffiliationProposalRecord[];
+  readonly affiliationDecisions?: readonly AffiliationDecisionRecord[];
 }
 
 /** One citation relation with the mentions that produced it. */
@@ -126,6 +149,13 @@ const DIRECTORIES = {
   mentions: "library/mentions",
   imports: "library/imports",
   identityEvents: "library/identity",
+  conceptDecisions: "library/concept-decisions",
+  equivalenceProposals: "library/equivalence-proposals",
+  equivalenceDecisions: "library/equivalence-decisions",
+  authorDecisions: "library/author-decisions",
+  authorAliases: "library/author-aliases",
+  affiliationProposals: "library/affiliation-proposals",
+  affiliationDecisions: "library/affiliation-decisions",
 } as const;
 
 function readRecords(
@@ -163,6 +193,35 @@ function sortById<T extends { readonly id: string }>(records: readonly T[]): T[]
   return [...records].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
 }
 
+/** Order by the numeric id suffix, which admission allocates monotonically. */
+function byNumericId<T extends { readonly id: string }>(records: readonly T[]): T[] {
+  const n = (id: string) => BigInt(/-(\d+)$/.exec(id)?.[1] ?? "0");
+  return [...records].sort((a, b) => (n(a.id) < n(b.id) ? -1 : n(a.id) > n(b.id) ? 1 : 0));
+}
+
+/**
+ * Concepts as currently in force: each decision removes some labels or the whole binding, in
+ * order. A concept left with fewer than two labels is no longer a concept. The binding records
+ * themselves are never changed.
+ */
+function effectiveConcepts(
+  concepts: readonly ConceptRecord[],
+  decisions: readonly ConceptDecisionRecord[],
+): ConceptRecord[] {
+  const out: ConceptRecord[] = [];
+  for (const concept of concepts) {
+    let labels = concept.equivalences;
+    for (const d of decisions) {
+      if (d.conceptId !== concept.id) continue;
+      labels =
+        d.labelIds === undefined ? [] : labels.filter((e) => !d.labelIds?.includes(e.labelId));
+    }
+    if (labels.length >= 2)
+      out.push(labels === concept.equivalences ? concept : { ...concept, equivalences: labels });
+  }
+  return out;
+}
+
 /** Read every committed library file. Invalid files are reported, not fatal. */
 export function loadCatalogState(root: string): Loaded {
   const problems: string[] = [];
@@ -175,6 +234,9 @@ export function loadCatalogState(root: string): Loaded {
     return result.records as T[];
   };
 
+  const conceptDecisions = byNumericId(
+    take<ConceptDecisionRecord>(DIRECTORIES.conceptDecisions, validateConceptDecisionRecord),
+  );
   const state: Loaded["state"] = {
     acquisitions: sortById(
       take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
@@ -184,7 +246,10 @@ export function loadCatalogState(root: string): Loaded {
     ),
     sources: sortById(take<SourceRecord>(DIRECTORIES.sources, validateSourceRecord)),
     assets: sortById(take<AssetRecord>(DIRECTORIES.assets, validateAssetRecord)),
-    concepts: sortById(take<ConceptRecord>(DIRECTORIES.concepts, validateConceptRecord)),
+    concepts: effectiveConcepts(
+      sortById(take<ConceptRecord>(DIRECTORIES.concepts, validateConceptRecord)),
+      conceptDecisions,
+    ),
     versions: sortById(
       take<SourceVersionRecord>(DIRECTORIES.versions, validateSourceVersionRecord),
     ),
@@ -209,6 +274,37 @@ export function loadCatalogState(root: string): Loaded {
         const b = BigInt(/-(\d+)$/.exec(right.id)?.[1] ?? "0");
         return a < b ? -1 : a > b ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
       },
+    ),
+    conceptDecisions,
+    equivalenceProposals: byNumericId(
+      take<EquivalenceProposalRecord>(
+        DIRECTORIES.equivalenceProposals,
+        validateEquivalenceProposalRecord,
+      ),
+    ),
+    equivalenceDecisions: byNumericId(
+      take<EquivalenceDecisionRecord>(
+        DIRECTORIES.equivalenceDecisions,
+        validateEquivalenceDecisionRecord,
+      ),
+    ),
+    authorDecisions: byNumericId(
+      take<AuthorDecisionRecord>(DIRECTORIES.authorDecisions, validateAuthorDecisionRecord),
+    ),
+    authorAliases: byNumericId(
+      take<AuthorAliasRecord>(DIRECTORIES.authorAliases, validateAuthorAliasRecord),
+    ),
+    affiliationProposals: byNumericId(
+      take<AffiliationProposalRecord>(
+        DIRECTORIES.affiliationProposals,
+        validateAffiliationProposalRecord,
+      ),
+    ),
+    affiliationDecisions: byNumericId(
+      take<AffiliationDecisionRecord>(
+        DIRECTORIES.affiliationDecisions,
+        validateAffiliationDecisionRecord,
+      ),
     ),
   };
   return { state, problems };
