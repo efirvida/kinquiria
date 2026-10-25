@@ -155,7 +155,10 @@ describe("retrieve", () => {
   });
 
   it('keeps the strict mode: match "all" requires every term in one block', () => {
-    assert.equal(retrieve(index, "adaptive refinement quantum", { match: "all" }).status, "no_evidence");
+    assert.equal(
+      retrieve(index, "adaptive refinement quantum", { match: "all" }).status,
+      "no_evidence",
+    );
     const strict = retrieve(index, "the adaptive refinement", { match: "all" });
     assert.equal(strict.hits[0]?.sourceId, "S-1");
     assert.equal(strict.hits[0]?.queryTerms, 2);
