@@ -2,7 +2,20 @@
 
 **Date:** 2026-10-25
 **Status:** Accepted design intent (acceptance spike passed 2026-10-25; one sample per case, see below)
-**Implementation (2026-10-25):** Partial: `scout` and `verifier` definitions in `packages/harness/agents/`, report validators in `packages/core/src/subagent.ts`. Not done: orchestrator system prompt, `worker`, `writer`, `critic`, `judge`, panels, the runtime adapter, the gentle-pi subprocess. The runtime properties were observed only in the throwaway spike ([`experiments/agent-runtime-spike/`](../../experiments/agent-runtime-spike/README.md), [task](../../odd/tasks/agent-runtime-spike.md)).
+**Implementation (2026-10-25):** Built and tested with fakes:
+
+- **Orchestrator:** its prompt, and the tools `delegate`, `delegate_wait`, `delegate_reply`, `review_panel`, `code_delegate` and `ledger_record_checks`, in `packages/harness/src/delegation/` and `extensions/delegation.js`.
+- **Postures:** the six agents in `packages/harness/agents/`, each with its exact report schema in `packages/core/src/subagent.ts`.
+- **Runtime:** the pi-subagents adapter; one repair on the same child run; no relaunch without a person's confirmation; a per-child token cap.
+- **Thinking:** child-side `raise_thinking`.
+- **Findings lifecycle:** `FileLedger.findings()` with the `ledger_findings` tool.
+
+Live evidence comes from one container run with NaN models ([`experiments/orchestrator-e2e/`](../../experiments/orchestrator-e2e/README.md)):
+
+- **Passed:** loading, gentle-pi as a subprocess, and refusing to record checks without a UI.
+- **Failed:** delegation, the panel and the thinking audit. Children's reports did not conform, and the run went over its budget.
+
+The conformance fix (`409402f`) has **not** been run live yet. The runtime properties were first observed in the spike ([`experiments/agent-runtime-spike/`](../../experiments/agent-runtime-spike/README.md), [task](../../odd/tasks/agent-runtime-spike.md)).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) D5, D8, P11, §7.4, §9; [ADR-0001](0001-scoped-versioned-checks.md)
 
