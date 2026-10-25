@@ -1,0 +1,236 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add reference"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /thesis \d+/ [expanded] [level=1]
+    - treeitem /Bonded joints \d+/ [level=2]
+    - treeitem /Fatigue models \d+/ [level=2]
+    - treeitem /Test standards \d+/ [level=2]
+    - treeitem /FE validation \d+/ [level=2]
+    - treeitem /Group shared \d+,\d+/ [level=1]
+    - treeitem /Inbox \d+/ [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link /Keywords \d+/:
+      - /url: keywords.html
+    - link /Review queue \d+/:
+      - /url: keyword-review.html
+    - link "Taxonomy v3":
+      - /url: taxonomy.html
+    - link "Discover":
+      - /url: discover.html
+    - link "Keyword map":
+      - /url: keyword-map.html
+  - text: Saved searches
+  - list "Saved searches":
+    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
+    - listitem: /scarf repair, review articles \d+/
+    - listitem: rainflow counting joints 9
+    - listitem: /adhesive ageing standards \d+/
+- main "Taxonomy":
+  - tablist "Open views":
+    - tab "Taxonomy · thesis Close Taxonomy · thesis" [selected]:
+      - text: ""
+      - img "Close Taxonomy · thesis"
+  - heading "Fatigue of bonded joints" [level=2]
+  - text: Taxonomy version
+  - combobox "Taxonomy version":
+    - option "v3 · current" [selected]
+    - option "v2"
+    - option "v1"
+  - link "Diff v2 → v3":
+    - /url: "#"
+  - text: /Approved by E\. Firvida · \d+-\d+-\d+/
+  - complementary "Reassessment":
+    - paragraph: /\d+ assignments were made under v2 and need reassessment\. They stay as they are until a person or a new run reviews them against v3\./
+    - button "Review them"
+  - region "Themes":
+    - heading "Themes 8" [level=3]
+    - button "New theme"
+    - tree "Themes of v3":
+      - treeitem "Fatigue models" [expanded] [level=1]
+      - treeitem "S–N and stress-life 2" [level=2]
+      - treeitem "Damage accumulation 3" [level=2]
+      - treeitem "Cohesive zone models new" [level=2]
+      - treeitem "Loading and spectra" [expanded] [level=1]
+      - treeitem "Variable-amplitude loading 5" [level=2] [selected]
+      - treeitem "Environment and ageing 2" [level=1]
+      - treeitem "Validation and test methods" [level=1]
+    - text: Reserved routes
+    - tree "Reserved routes":
+      - treeitem "none Reserved" [level=1]
+      - treeitem "other Reserved" [level=1]
+      - treeitem "unclear Reserved" [level=1]
+    - text: Reserved routes always exist and cannot be removed. 2 vocabulary imports (MSC2020, OpenAlex) wait for approval in the
+    - link "review queue":
+      - /url: keyword-review.html
+    - text: .
+  - region "Thematic view":
+    - heading "Thematic view" [level=3]
+    - group "Counting mode":
+      - button "All" [pressed]
+      - button "Confirmed only"
+    - paragraph: "Mode: all. Person-confirmed and model-proposed assignments are both shown, in separate columns."
+    - table "Sources by theme in v3":
+      - rowgroup:
+        - row "Theme Confirmed Proposed Unstable":
+          - columnheader "Theme"
+          - columnheader "Confirmed"
+          - columnheader "Proposed"
+          - columnheader "Unstable"
+      - rowgroup:
+        - row "Themes":
+          - cell "Themes"
+        - row "Fatigue models 4 3 1":
+          - cell "Fatigue models"
+          - cell "4"
+          - cell "3"
+          - cell "1"
+        - row /S–N and stress-life \d+ 7 2/:
+          - cell "S–N and stress-life"
+          - cell /\d+/
+          - cell "7"
+          - cell "2"
+        - row "Damage accumulation 9 6 3":
+          - cell "Damage accumulation"
+          - cell "9"
+          - cell "6"
+          - cell "3"
+        - row /Cohesive zone models \d+ 9 2/:
+          - cell "Cohesive zone models"
+          - cell /\d+/
+          - cell "9"
+          - cell "2"
+        - row "Loading and spectra 3 2 0":
+          - cell "Loading and spectra"
+          - cell "3"
+          - cell "2"
+          - cell "0"
+        - row /Variable-amplitude loading \d+ 8 3/ [selected]:
+          - cell "Variable-amplitude loading"
+          - cell /\d+/
+          - cell "8"
+          - cell "3"
+        - row "Environment and ageing 7 4 1":
+          - cell "Environment and ageing"
+          - cell "7"
+          - cell "4"
+          - cell "1"
+        - row "Validation and test methods 9 5 1":
+          - cell "Validation and test methods"
+          - cell "9"
+          - cell "5"
+          - cell "1"
+        - row "Reserved routes":
+          - cell "Reserved routes"
+        - row "none 2 3 0":
+          - cell "none"
+          - cell "2"
+          - cell "3"
+          - cell "0"
+        - row "other 5 4 0":
+          - cell "other"
+          - cell "5"
+          - cell "4"
+          - cell "0"
+        - row "unclear 2 2 0":
+          - cell "unclear"
+          - cell "2"
+          - cell "2"
+          - cell "0"
+        - row "Not in any route":
+          - cell "Not in any route"
+        - row /Not classified \d+ sources/:
+          - cell "Not classified"
+          - cell /\d+ sources/
+        - row /Not run \(not_run\) \d+ sources/:
+          - cell "Not run (not_run)"
+          - cell /\d+ sources/
+    - paragraph: /\d+ sources · \d+ confirmed in at least one theme · 9 under two themes/
+    - paragraph: /Also 9 confirmed to a reserved route · \d+ proposed, not yet confirmed · \d+ unstable · \d+ not classified · \d+ not run\./
+    - paragraph: "/A source can sit under more than one theme, so theme rows add up to more than the sources: \\d+ confirmed assignments for \\d+ sources\\./"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Theme" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Theme":
+    - heading "Variable-amplitude loading" [level=2]
+    - button "More actions"
+    - region "Definition":
+      - paragraph: Loading and spectra Variable-amplitude loading loading.variable-amplitude
+      - heading "Definition" [level=3]
+      - paragraph: "Fatigue under load histories whose amplitude, mean or order changes during the test or in service: block, spectrum and random loading, including the effect of load sequence on damage."
+    - region "Includes 4":
+      - heading "Includes 4" [level=3]
+      - list:
+        - listitem: Block, spectrum and random load sequences
+        - listitem: Cycle counting (rainflow and others) applied to joints
+        - listitem: Load-sequence and interaction effects
+        - listitem: Spectrum tests on adhesive joints and repairs
+      - heading "Excludes 3" [level=3]
+      - list:
+        - listitem:
+          - text: Constant-amplitude S–N testing with no spectrum, which belongs to
+          - emphasis: S–N and stress-life
+        - listitem:
+          - text: Thermal or environmental cycling alone, which belongs to
+          - emphasis: Environment and ageing
+        - listitem: Impact and one-off overload events
+    - region "Assignments in this theme":
+      - heading "Assignments in this theme" [level=3]
+      - paragraph: /\d+ confirmed · 8 proposed · 3 unstable/
+      - paragraph: 5 were made under v2 and need reassessment against the v3 definition.
+    - region "Version history 3":
+      - heading "Version history 3" [level=3]
+      - list:
+        - listitem:
+          - time: /v3 · \d+-\d+/
+          - text: Excludes thermal cycling alone · E. Firvida
+        - listitem:
+          - time: /v2 · \d+-\d+/
+          - text: Includes load-sequence effects · E. Firvida
+        - listitem:
+          - time: /v1 · \d+-\d+/
+          - text: Created, split from the loading parent · E. Firvida
+    - button "Edit (creates v4)"
+    - button "Ask the agent"
+- contentinfo "Status bar":
+  - button "Taxonomy v3 · 8 themes"
+  - button /\d+ need reassessment/
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button "Sandboxed"

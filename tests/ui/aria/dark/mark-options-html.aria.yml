@@ -1,0 +1,78 @@
+- heading "Mark options" [level=1]
+- paragraph: /Each option at \d+, \d+, \d+ and \d+ px, in the title-bar lockup, and on a dark bar\. Use the theme menu to check the dark theme\./
+- 'heading "0 Current: merge" [level=2]'
+- paragraph: Two sources feeding one claim. Reads as a generic share or git-merge icon.
+- img
+- img
+- img
+- img
+- img
+- text: gentle science
+- img
+- text: gentle science
+- heading "A Leaf" [level=2]
+- paragraph:
+  - text: A leaf for
+  - emphasis: gentle
+  - text: ; its vein is a traced line ending in a node, the evidence path.
+- img
+- img
+- img
+- img
+- img
+- text: gentle science
+- img
+- text: gentle science
+- heading "B Flask and sprout" [level=2]
+- paragraph: "The name, literally: a lab flask with a leaf growing out of it."
+- img
+- img
+- img
+- img
+- img
+- text: gentle science
+- img
+- text: gentle science
+- heading "C Monogram g" [level=2]
+- paragraph:
+  - text: A geometric lowercase
+  - emphasis: g
+  - text: ; its ear is a node. Typographic and quiet.
+- img
+- img
+- img
+- img
+- img
+- text: gentle science
+- img
+- text: gentle science
+- heading "D Spiral" [level=2]
+- paragraph: "A curve that keeps widening from one point: inquiry that grows from a question."
+- img
+- img
+- img
+- img
+- img
+- text: gentle science
+- img
+- text: gentle science
+- heading "E Lens on a page" [level=2]
+- paragraph: Close reading of a source, the core habit the ledger records.
+- img
+- img
+- img
+- img
+- img
+- text: gentle science
+- img
+- text: gentle science
+- heading "F Orbit" [level=2]
+- paragraph: "One steady orbit around a point: careful exploration, physical-science flavour."
+- img
+- img
+- img
+- img
+- img
+- text: gentle science
+- img
+- text: gentle science

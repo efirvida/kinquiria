@@ -1,0 +1,215 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Reference side panel":
+  - link "Back to Library":
+    - /url: library.html
+  - heading "Reference" [level=2]
+  - button "Reference options"
+  - heading "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading" [level=3]
+  - paragraph: /Okonkwo, Brandt, Silva · Composite Structures · \d+/
+  - text: /Full text · \d+ pages 3 claims Outline/
+  - tree /Outline of Okonkwo \d+/:
+    - treeitem "Abstract 1" [level=1]
+    - treeitem "1 Introduction 1" [level=1]
+    - treeitem "2 Model formulation 2" [level=1]
+    - treeitem "3 Fatigue tests 3" [expanded] [level=1]
+    - treeitem "3.1 Specimens and spectra 3" [level=2]
+    - treeitem "3.2 Life under spectrum loading 3" [level=2] [selected]
+    - treeitem "3.3 Stiffness evolution 4" [level=2]
+    - treeitem "4 Parameter identification 6" [level=1]
+    - treeitem "5 Discussion 9" [level=1]
+    - treeitem /6 Conclusions \d+/ [level=1]
+    - treeitem "Figures 8" [level=1]
+    - treeitem "Tables 3" [level=1]
+  - text: Notes on this source (4)
+  - list "Notes on this source":
+    - listitem:
+      - text: p. 3 · §3.2 · ¶2 Editing
+      - paragraph: /The \d+ % gain holds only for spectrum B\. Check it against C-\d+…/
+    - listitem:
+      - text: p. 3 · §3.1 · ¶2
+      - paragraph: highlight only
+    - listitem:
+      - text: p. 6 · §4 · ¶1
+      - paragraph: /Rainflow under-predicts every coupon by 2\.3\. Relevant to C-\d+\./
+    - listitem:
+      - text: p. 9 · §5 · ¶1 agent
+      - paragraph: /Summary of the three spectra, written from the discussion\. Linked to C-\d+\./
+- main "Reader":
+  - tablist "Open views":
+    - tab /Okonkwo \d+ Close Okonkwo \d+/ [selected]:
+      - text: ""
+      - img /Close Okonkwo \d+/
+    - tab "thesis"
+  - toolbar "Reader tools":
+    - button "Previous page"
+    - text: Page number
+    - textbox "Page number": "3"
+    - text: /of \d+/
+    - button "Next page"
+    - button "Zoom out"
+    - button /Zoom level, \d+ percent/: /\d+ %/
+    - button "Zoom in"
+    - button "Fit page"
+    - group "Annotation tool":
+      - button "Highlight" [pressed]
+      - button "Note"
+    - button "Extract table"
+    - button "Find in document"
+  - article /Page 3 of Okonkwo \d+/:
+    - text: Okonkwo et al. Composite Structures
+    - heading "3. Fatigue tests" [level=2]
+    - heading "3.1 Specimens and spectra" [level=3]
+    - paragraph: /Single-lap joints were bonded from glass-fibre\/epoxy adherends with a baseline adhesive and two toughened adhesives, T1 and T2, cured for \d+ h at \d+ °C\./
+    - paragraph:
+      - text: All coupons were
+      - mark: /conditioned for \d+ days at \d+ °C and \d+ % relative humidity/
+      - text: /before testing\. Spectrum B is a \d+-block sequence derived from measured blade root loads and was applied at 5 Hz with R = 0\.1 on the peak block\./
+    - heading "3.2 Life under spectrum loading" [level=3]
+    - paragraph:
+      - text: /Life to failure was defined as a \d+ % loss of secant stiffness\. Forty-eight coupons were tested, \d+ per adhesive, with no run-outs below \d+/
+      - superscript: "6"
+      - text: cycles.
+    - paragraph:
+      - text: Under spectrum B the
+      - mark: /mean life to failure of adhesive T1 was \d+ \d+ cycles, \d+ % above the baseline \(Table 2\)/
+      - text: . The difference was consistent across both coupon batches.
+    - text: ρ = N
+    - subscript: T1
+    - text: "N"
+    - subscript: "0"
+    - text: (1)
+    - paragraph: The ratio ρ in Eq. (1) uses arithmetic means, since the log-life scatter was small. Fig. 5 shows the stiffness traces that define failure.
+    - paragraph: /Agent suggests this as evidence Normalised by the baseline mean, the life ratio of T1 was \d+\.\d+ with a \d+ % confidence interval of \d+\.\d+ to \d+\.\d+\. Adhesive T2 reached \d+\.\d+\./
+    - figure "Table 2, a table region":
+      - button "Extract table"
+      - text: /Table 2\. Cycles to failure under spectrum B \(\d+ coupons each\)\./
+      - table:
+        - rowgroup:
+          - row "Adhesive Mean life Ratio":
+            - columnheader "Adhesive"
+            - columnheader "Mean life"
+            - columnheader "Ratio"
+        - rowgroup:
+          - row /Baseline \d+ \d+ \d+\.\d+/:
+            - cell "Baseline"
+            - cell /\d+ \d+/
+            - cell /\d+\.\d+/
+          - row /Toughened T1 \d+ \d+ \d+\.\d+/:
+            - cell "Toughened T1"
+            - cell /\d+ \d+/
+            - cell /\d+\.\d+/
+          - row /Toughened T2 \d+ \d+ \d+\.\d+/:
+            - cell "Toughened T2"
+            - cell /\d+ \d+/
+            - cell /\d+\.\d+/
+    - paragraph: /The scatter in life was largest for the baseline adhesive, whose coefficient of variation reached \d+\.\d+ against \d+\.\d+ for T1\./
+    - heading "3.3 Stiffness evolution" [level=3]
+    - paragraph: Secant stiffness fell in three stages for every adhesive. An initial drop of about 4 % within the first 2 % of life was followed by a long, nearly linear stage.
+    - text: ""
+  - dialog "Selected passage":
+    - heading "Selected passage" [level=3]
+    - code: page 3 · §3.2 · ¶2
+    - button "Close"
+    - group "What to do with this passage":
+      - button "Use as evidence for…"
+      - button "Add note" [pressed]
+    - group "Note, Markdown":
+      - text: /Markdown notes\/okonkwo-\d+\.md/
+      - paragraph: /> mean life to failure of adhesive T1 was \d+ \d+ cycles, \d+ % above the baseline \(Table 2\)/
+      - paragraph: /The \d+ % gain holds only for spectrum B\. Check it against \[\[C-\d+\]\] before citing it/
+    - paragraph:
+      - text: Saved to
+      - code: /notes\/okonkwo-\d+\.md/
+      - text: · available in maps, search and to the agent
+    - button "Cancel"
+    - button "Save"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Review"
+    - tab "Claim" [selected]
+  - tabpanel "Claim":
+    - 'button /Claim C-\d+\. Locator: pass\. Semantic support: inconclusive\. Execution: not run\. Method: not run\./'
+    - text: promoted
+    - button "Claim options"
+    - region "Statement and scope":
+      - paragraph: /Mean fatigue life of the adhesive joints exceeds the baseline by at least \d+ % under variable-amplitude loading\./
+      - paragraph: /Scope glass-fibre\/epoxy single-lap joints · toughened adhesives T1, T2 against baseline · spectrum B, R = 0\.1 · \d+ °C, \d+ % RH/
+    - region "Checks":
+      - heading "Checks" [level=3]
+      - text: four dimensions, none rolled up
+      - list:
+        - listitem:
+          - text: Locator pass
+          - paragraph:
+            - text: /locator-check 0\.4 · today \d+:\d+ · source rev/
+            - code: 7f3a9c21
+            - text: · claim r3
+        - listitem:
+          - text: Semantic support inconclusive
+          - paragraph:
+            - text: /Agent · independent review, 2 reviewers · yesterday \d+:\d+ · claim r3 · source rev/
+            - code: 7f3a9c21
+          - paragraph: "The reviewers split: one reviewer found the ratio supported, one could not tell whether spectrum B counts as variable-amplitude loading."
+        - listitem:
+          - text: Execution not run
+          - paragraph: Never attempted. No run reproduces the ratio from Table 2.
+        - listitem:
+          - text: Method not run
+          - paragraph: Never attempted. No assessment of sample size or the test design.
+    - region "Evidence":
+      - heading "Evidence" [level=3]
+      - text: 2 supports · 1 mentions
+      - list:
+        - listitem:
+          - text: /supports Whitfield \d+/
+          - 'img "Locator: pass"'
+          - code: page 7 · §5.1 · Table 4
+          - paragraph: /median life ratio of \d+\.\d+ for the toughened system under block loading/
+        - listitem:
+          - text: /supports Okonkwo \d+ this document/
+          - 'img "Locator: pass"'
+          - code: page 9 · §5 · ¶1
+          - paragraph: the toughened adhesives outlasted the baseline in all three spectra
+        - listitem:
+          - text: /mentions Haverkamp \d+/
+          - 'img "Locator: pass"'
+          - code: page 2 · §1 · ¶4
+          - paragraph: variable-amplitude tests on bonded joints remain rare
+- contentinfo "Status bar":
+  - button /Okonkwo \d+ · page 3 of \d+/
+  - button /text layer · \d+ pages/
+  - button "2 highlights · 1 suggestion · 1 table"
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button "Sandboxed"

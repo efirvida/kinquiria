@@ -1,0 +1,277 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add reference"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /thesis \d+/ [expanded] [level=1] [selected]
+    - treeitem /Bonded joints \d+/ [level=2]
+    - treeitem /Fatigue models \d+/ [level=2]
+    - treeitem /Test standards \d+/ [level=2]
+    - treeitem /FE validation \d+/ [level=2]
+    - treeitem /Group shared \d+,\d+/ [level=1]
+    - treeitem /Inbox \d+/ [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link /Keywords \d+/:
+      - /url: keywords.html
+    - link /Review queue \d+/:
+      - /url: keyword-review.html
+    - link "Taxonomy v3":
+      - /url: taxonomy.html
+    - link "Discover":
+      - /url: discover.html
+    - link "Keyword map":
+      - /url: keyword-map.html
+  - text: Saved searches
+  - list "Saved searches":
+    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
+    - listitem: /scarf repair, review articles \d+/
+    - listitem: rainflow counting joints 9
+    - listitem: /adhesive ageing standards \d+/
+- main "Library":
+  - tablist "Open views":
+    - tab "thesis Close thesis" [selected]:
+      - text: ""
+      - img "Close thesis"
+    - tab /cohesive zone fatigue, \d+\+/
+  - toolbar "Library filters":
+    - searchbox "Filter this library"
+    - 'button /Filter: \d+ to \d+, remove/': /\d+–\d+/
+    - button "Has PDF"
+    - 'button "Searchable: abstract only"'
+    - button "Has claims"
+    - text: /8 of \d+/
+    - 'button "Sort: year"'
+  - table "References in thesis":
+    - rowgroup:
+      - row "Title First author Year Venue Cited by PDF Searchable Claims":
+        - columnheader "Title"
+        - columnheader "First author"
+        - columnheader "Year"
+        - columnheader "Venue"
+        - columnheader "Cited by"
+        - columnheader "PDF"
+        - columnheader "Searchable"
+        - columnheader "Claims"
+    - rowgroup:
+      - 'row /Surrogate-assisted calibration of damage laws from full-field data Castellanos et al\. \d+ Comput\. Methods Appl\. M\. 5 PDF: No PDF Abstract only —/':
+        - cell "Surrogate-assisted calibration of damage laws from full-field data"
+        - cell "Castellanos et al."
+        - cell /\d+/
+        - cell "Comput. Methods Appl. M."
+        - cell "5"
+        - 'cell "PDF: No PDF"':
+          - 'img "PDF: No PDF"'
+        - cell "Abstract only"
+        - cell "—"
+      - 'row /Probabilistic fatigue life of scarf repairs with sparse coupon data Duarte et al\. \d+ Eng\. Fract\. Mech\. \d+ PDF: Attached Full text 1/':
+        - cell "Probabilistic fatigue life of scarf repairs with sparse coupon data"
+        - cell "Duarte et al."
+        - cell /\d+/
+        - cell "Eng. Fract. Mech."
+        - cell /\d+/
+        - 'cell "PDF: Attached"':
+          - 'img "PDF: Attached"'
+        - cell "Full text"
+        - cell "1"
+      - 'row /Digital image correlation of crack tip fields in single-lap joints Lindqvist et al\. \d+ Exp\. Mech\. \d+ PDF: Attached Full text 2/':
+        - cell "Digital image correlation of crack tip fields in single-lap joints"
+        - cell "Lindqvist et al."
+        - cell /\d+/
+        - cell "Exp. Mech."
+        - cell /\d+/
+        - 'cell "PDF: Attached"':
+          - 'img "PDF: Attached"'
+        - cell "Full text"
+        - cell "2"
+      - 'row /Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints Whitfield et al\. \d+ Int\. J\. Fatigue \d+ PDF: Attached Full text 4/':
+        - cell "Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints"
+        - cell "Whitfield et al."
+        - cell /\d+/
+        - cell "Int. J. Fatigue"
+        - cell /\d+/
+        - 'cell "PDF: Attached"':
+          - 'img "PDF: Attached"'
+        - cell "Full text"
+        - cell "4"
+      - 'row /Mesh sensitivity of cohesive elements in explicit FE fatigue simulation Nakamura et al\. \d+ Finite Elem\. Anal\. Des\. \d+ PDF: Needs PDF Abstract only —/':
+        - cell "Mesh sensitivity of cohesive elements in explicit FE fatigue simulation"
+        - cell "Nakamura et al."
+        - cell /\d+/
+        - cell "Finite Elem. Anal. Des."
+        - cell /\d+/
+        - 'cell "PDF: Needs PDF"':
+          - 'img "PDF: Needs PDF"'
+        - cell "Abstract only"
+        - cell "—"
+      - 'row /A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading Okonkwo et al\. \d+ Compos\. Struct\. \d+ PDF: Attached Full text 3/ [selected]':
+        - cell "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading"
+        - cell "Okonkwo et al."
+        - cell /\d+/
+        - cell "Compos. Struct."
+        - cell /\d+/
+        - 'cell "PDF: Attached"':
+          - 'img "PDF: Attached"'
+        - cell "Full text"
+        - cell "3"
+      - 'row /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests Haverkamp et al\. \d+ Fatigue Fract\. Eng\. M\. \d+ PDF: Attached Full text 2/':
+        - cell "Rainflow counting versus cycle-block approaches for variable-amplitude joint tests"
+        - cell "Haverkamp et al."
+        - cell /\d+/
+        - cell "Fatigue Fract. Eng. M."
+        - cell /\d+/
+        - 'cell "PDF: Attached"':
+          - 'img "PDF: Attached"'
+        - cell "Full text"
+        - cell "2"
+      - 'row /Environmental ageing and bond-line fatigue: a review of test standards Moreau et al\. \d+ J\. Adhes\. Sci\. Technol\. \d+ PDF: No PDF Abstract only —/':
+        - 'cell "Environmental ageing and bond-line fatigue: a review of test standards"'
+        - cell "Moreau et al."
+        - cell /\d+/
+        - cell "J. Adhes. Sci. Technol."
+        - cell /\d+/
+        - 'cell "PDF: No PDF"':
+          - 'img "PDF: No PDF"'
+        - cell "Abstract only"
+        - cell "—"
+  - region "Bibliometrics":
+    - article "Publications per year":
+      - heading "Publications per year" [level=3]
+      - paragraph: /n = \d+ records, \d+ without year · \d+ plotted/
+      - 'link "Expand chart: Publications per year"':
+        - /url: library-chart.html
+      - 'button "Export chart: Publications per year"'
+      - img /Bar chart of \d+ dated records, \d+ to \d+\. The peak is \d+ records in \d+\. The year of the selected reference, \d+, is highlighted\. \d+ is a partial year\./
+      - paragraph: "/\\d+ is a partial year\\. Highlighted: year of the selected reference \\(\\d+\\)\\./"
+    - article "Co-citation network":
+      - heading "Co-citation network" [level=3]
+      - paragraph: /\d+ of \d+ records linked · \d+ shown · min\. 2 shared citing papers/
+      - 'button "Expand chart: Co-citation network (Esc to return)"'
+      - 'button "Export chart: Co-citation network"'
+      - img /Co-citation network of \d+ references\. Nodes are references, sized by how often they are cited in the library and coloured by cluster\. Lines join references cited together; thicker lines mean more times co-cited\. The selected reference, Okonkwo \d+, is outlined and labelled\. Click a reference to select it\./
+      - text: "Joint fatigue Spectrum loading Ageing and standards Size: citations in library Width: times co-cited"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Reference" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Reference":
+    - region "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading":
+      - text: /Journal article Added \d+-\d+-\d+/
+      - button "Copy citation"
+      - heading "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading" [level=2]
+      - list "Authors":
+        - listitem:
+          - text: C. Okonkwo
+          - img "ORCID known"
+        - listitem:
+          - text: M. Selvaggi
+          - img "ORCID known"
+        - listitem: J. Reuter
+        - listitem:
+          - text: P. Raman
+          - img "ORCID known"
+        - listitem:
+          - text: H. Aalto
+          - img "ORCID known"
+      - term: Venue
+      - definition: Composite Structures
+      - term: Year
+      - definition: /\d+ · Vol\. \d+ · pp\. \d+–\d+/
+      - term: DOI
+      - definition:
+        - text: /\d+\.\d+\/j\.compstruct\.\d+\.\d+\.\d+/
+        - button "Copy DOI"
+      - term: Other IDs
+      - definition:
+        - text: OpenAlex W2912345678
+        - button "Copy OpenAlex id"
+        - text: · arXiv none
+      - term: Cited by
+      - definition:
+        - text: /\d+ · OpenAlex · \d+-\d+-\d+/
+        - button "Refresh citation counts"
+    - region "Abstract":
+      - heading "Abstract" [level=3]
+      - paragraph: /Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture\. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on \d+ single-lap coupons tested under three spectrum shapes\. Predicted residual stiffness agrees with measurement within 8 % up to \d+ % of the fatigue life, and the model reduces the scatter of life predictions compared with linear damage accumulation\. We discuss the limits of the calibration for thicker bond lines and for environmental conditioning\./
+      - button "Show more"
+      - list "Keywords":
+        - listitem: adhesive joints
+        - listitem: stiffness degradation
+        - listitem: spectrum loading
+        - listitem: glass fibre
+        - listitem: fatigue
+    - region "Full text":
+      - heading "Full text" [level=3]
+      - text: /PDF attached sha256 3f9a1c4e…7d21 2\.4 MB · \d+ pages/
+      - link "Open PDF":
+        - /url: reader.html
+      - text: Opens in the reader, in this window
+      - button "Open DOI in browser"
+      - button "Replace file…"
+    - region "Notes on this reference":
+      - heading "Notes on this reference" [level=3]
+      - text: "3"
+      - button "New note"
+      - list:
+        - listitem:
+          - img "Your note"
+          - text: p. 3 · §3.2 Stiffness loss is fitted per load block, not per cycle
+        - listitem:
+          - img "Your note"
+          - text: p. 7 · Fig. 5 Glass/epoxy coupons only, R = 0.1 throughout
+        - listitem:
+          - img "Written by the agent"
+          - text: p. 9 · §5 Does the block-loading assumption hold for our spectrum?
+      - paragraph: "Project notes: also shown in maps and search, and available to the agent."
+    - region "Used in":
+      - heading "Used in" [level=3]
+      - term: Claims · 2
+      - definition:
+        - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
+        - 'button /Claim C-\d+\. Locator: supported\. Semantic support: inconclusive\. Execution: not run\. Method: not run\./'
+      - term: Maps · 1
+      - definition:
+        - button "Fatigue models"
+      - term: Manuscripts · 1
+      - definition:
+        - button "main.tex"
+    - button "Ask the agent about this"
+- contentinfo "Status bar":
+  - button /thesis · \d+ records/
+  - button /\d+ without year/
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button "Sandboxed"

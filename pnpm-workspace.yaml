@@ -1,5 +1,6 @@
 packages:
   - packages/*
+  - tests/ui
 
 # pnpm 11 uses allowBuilds for the same policy as ignoredBuiltDependencies below.
 allowBuilds:

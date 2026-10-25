@@ -1,0 +1,329 @@
+- banner:
+  - text: gentle science Style guide
+  - 'button "Theme: Dark"'
+- main:
+  - heading "A calm instrument" [level=1]
+  - paragraph:
+    - text: Quiet surfaces, plenty of room for text, colour only where it carries meaning. Everything here is built from
+    - code: tokens.css
+    - text: ; toggle the theme at the top right to check both.
+  - region "Mark and name":
+    - heading "Mark and name" [level=2]
+    - paragraph:
+      - text: A geometric lowercase
+      - emphasis: g
+      - text: in the primary teal, whose ear is a node (provisional, option C of
+      - link "mark options":
+        - /url: mark-options.html
+      - text: ). The name is set as
+      - emphasis: gentle
+      - text: in regular weight and
+      - emphasis: science
+      - text: in semibold.
+    - img "Gentle Science mark"
+    - text: "/Lockup gentle science Sizes: \\d+, \\d+, \\d+, \\d+ px/"
+  - region "Colour":
+    - heading "Colour" [level=2]
+    - paragraph: "Colour is information: neutral surfaces everywhere, and each saturated colour has one job. State is never only colour; every state also has an icon, a shape or a label."
+    - heading "Surfaces and ink" [level=3]
+    - text: Aa Paper
+    - code: "--paper"
+    - text: App background Aa Surface
+    - code: "--surface"
+    - text: Panels, editors, cards Aa Sunken
+    - code: "--sunken"
+    - text: Inputs, code, PDF gutter Border
+    - code: "--border"
+    - text: Separators Border strong
+    - code: "--border-strong"
+    - text: Controls, chips Aa Ink
+    - code: "--ink"
+    - text: Body text Aa Muted ink
+    - code: "--ink-muted"
+    - text: Secondary text, metadata Aa Faint ink
+    - code: "--ink-faint"
+    - text: Line numbers; never on sunken
+    - heading "Primary and agent" [level=3]
+    - text: Primary Primary, teal
+    - code: "--primary"
+    - text: "The app’s own actions: buttons, focus, selection, the mark Hover Primary hover"
+    - code: "--primary-hover"
+    - text: Soft Primary soft
+    - code: "--primary-soft"
+    - text: Selected rows On primary
+    - code: "--on-primary"
+    - text: Agent Agent, indigo
+    - code: "--agent"
+    - text: Anything the agent wrote, proposed or is doing Hover Agent hover
+    - code: "--agent-hover"
+    - text: Soft Agent soft
+    - code: "--agent-soft"
+    - text: On agent
+    - code: "--on-agent"
+    - heading "Check states solid and soft background" [level=3]
+    - text: Aa Aa Supported
+    - code: "--supported"
+    - code: "--supported-soft"
+    - text: Check passed, support for a claim Aa Aa Refuted
+    - code: "--refuted"
+    - code: "--refuted-soft"
+    - text: Check failed, errors Aa Aa Inconclusive
+    - code: "--inconclusive"
+    - code: "--inconclusive-soft"
+    - text: Inconclusive checks, warnings Aa Aa Not run
+    - code: "--not-run"
+    - code: "--not-run-soft"
+    - text: Never attempted
+    - heading "Reviewer colours people only; none is indigo" [level=3]
+    - text: Author 1
+    - code: "--author-1"
+    - text: Author 2
+    - code: "--author-2"
+    - text: Author 3
+    - code: "--author-3"
+    - text: Author 4
+    - code: "--author-4"
+    - text: Author 5
+    - code: "--author-5"
+    - text: Author 6
+    - code: "--author-6"
+  - region "Type":
+    - heading "Type" [level=2]
+    - paragraph: "IBM Plex throughout: Sans for the interface, Serif for reading, Mono for source and code. Numbers in tables and charts use tabular figures."
+    - heading "Scale IBM Plex Sans" [level=3]
+    - code: "--text-xs"
+    - text: /\d+ px Tags, counts and the smallest metadata/
+    - code: "--text-sm"
+    - text: /\d+ px Metadata, timestamps, status bar and chart labels/
+    - code: "--text-md"
+    - text: "/\\d+ \\/ \\d+ px The interface: panels, menus, trees and tables/"
+    - code: "--text-lg"
+    - text: /\d+ px Panel and card headings/
+    - code: "--text-xl"
+    - text: /\d+ px Section headings/
+    - code: "--text-2xl"
+    - text: /\d+ px Page headings/
+    - code: "--text-3xl"
+    - text: /\d+ px Display headings/
+    - heading /Reading IBM Plex Serif, \d+ \/ \d+ px, at most \d+ characters per line/ [level=3]
+    - paragraph: Cumulative fatigue damage is commonly modelled as a linear sum over load blocks. The number of cycles at each stress range is divided by the life at that range, and failure is expected when the sum reaches one. Notes, abstracts and the manuscript get this generous measure and spacing.
+    - heading /Source and code IBM Plex Mono, \d+\.\d+ \/ \d+ px/ [level=3]
+    - text: "\\begin{equation}\\label{eq:miner} D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1, \\end{equation} % commands, braces, math and comments use quiet tints of ink"
+    - heading "Tabular figures" [level=3]
+    - text: /\d+,\d+ \d+ \d+ \d+,\d+/
+    - paragraph: Columns of numbers align on the digit, so counts and denominators can be compared at a glance.
+    - heading "Space, shape and elevation" [level=3]
+    - text: /Radius control 6 Radius card \d+ Radius full Shadow float Focus ring Focus Space 4 · 8 · \d+ · \d+ · \d+ · \d+/
+  - region "Components":
+    - heading "Components" [level=2]
+    - paragraph: Each component is shown in its states. Teal is only for the app’s own actions, selection and focus; indigo only for the agent.
+    - heading "Buttons" [level=3]
+    - text: Primary
+    - button "Accept"
+    - text: Hover
+    - button "Accept"
+    - text: Focus
+    - button "Accept"
+    - text: Disabled
+    - button "Accept" [disabled]
+    - text: With icon
+    - button "Confirm"
+    - text: Secondary
+    - button "Reject"
+    - text: Hover
+    - button "Reject"
+    - text: Focus
+    - button "Reject"
+    - text: Disabled
+    - button "Reject" [disabled]
+    - text: Small
+    - button "Resolve"
+    - text: Ghost
+    - button "Discuss"
+    - text: Hover
+    - button "Discuss"
+    - text: Focus
+    - button "Discuss"
+    - text: Disabled
+    - button "Discuss" [disabled]
+    - text: Icon buttons
+    - button "Build PDF"
+    - button "More actions"
+    - button "Send message"
+    - heading "Chips" [level=3]
+    - text: Neutral Selected filter Agent Supported Refuted Inconclusive Not run Full text Needs PDF
+    - heading "Inputs" [level=3]
+    - text: Default
+    - textbox "Default": Fatigue life
+    - text: Focus
+    - textbox "Focus": Fatigue life
+    - text: Invalid
+    - textbox "Invalid" [invalid]: /C-\d+/
+    - text: Disabled
+    - textbox "Disabled" [disabled]: gs-values.tex
+    - text: Search
+    - searchbox "Search"
+    - text: Select
+    - combobox "Select":
+      - option "Sonnet 5.5" [selected]
+      - option "Opus 5.5"
+    - text: Segmented
+    - group "Editing mode":
+      - button "Editing"
+      - button "Suggesting" [pressed]
+    - text: Text area
+    - textbox "Text area":
+      - /placeholder: Message the agent.
+    - heading "Tabs" [level=3]
+    - tablist "Tab examples":
+      - tab "main.tex Close" [selected]:
+        - text: ""
+        - img "Close"
+      - tab "results.tex Unsaved changes"
+      - tab "refs.bib"
+      - tab "Agent" [selected]
+      - tab "Review 5"
+    - heading "Tree rows" [level=3]
+    - list "Tree row states":
+      - listitem: sections
+      - listitem: methods.tex
+      - listitem: results.tex (hover)
+      - listitem: main.tex (selected)
+      - listitem: refs.bib generated
+    - heading "Table" [level=3]
+    - table "Table states":
+      - rowgroup:
+        - row "Title Year Cited by Claims":
+          - columnheader "Title"
+          - columnheader "Year"
+          - columnheader "Cited by"
+          - columnheader "Claims"
+      - rowgroup:
+        - row /A row at rest \d+ \d+ 4/:
+          - cell "A row at rest"
+          - cell /\d+/
+          - cell /\d+/
+          - cell "4"
+        - row /The selected row \d+ \d+ 3/ [selected]:
+          - cell "The selected row"
+          - cell /\d+/
+          - cell /\d+/
+          - cell "3"
+        - row /Numbers align on the digit \d+ \d+,\d+ —/:
+          - cell "Numbers align on the digit"
+          - cell /\d+/
+          - cell /\d+,\d+/
+          - cell "—"
+    - 'heading "Claim chip id and four dots: locator · semantic support · execution · method" [level=3]'
+    - 'button /Claim C-\d+: supported, supported, inconclusive, not run/'
+    - 'button /Claim C-\d+: supported on all four except method inconclusive/'
+    - 'button /Claim C-\d+: locator supported, semantic support refuted, execution and method not run/'
+    - 'button /Claim C-\d+: nothing checked yet/'
+    - 'button /Claim C-\d+: all four supported/'
+    - text: Supported · filled circle Refuted · diamond Inconclusive · half-filled ring Not run · empty ring
+    - heading "Proposal card" [level=3]
+    - article "Agent proposal":
+      - text: /Agent proposes insert sentence \d+ min ago main\.tex · abstract · line \d+ …longer than the baseline layup\. \+/
+      - insertion: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./
+      - text: Evidence
+      - button /Claim C-\d+/
+      - button "Accept"
+      - button "Reject"
+      - button "Discuss"
+    - article "Agent proposal for a library change":
+      - text: Agent proposes library change just now
+      - paragraph:
+        - text: "Merge two records that share a DOI:"
+        - strong: /Okonkwo \d+/
+        - text: (journal) and its preprint.
+      - button "Accept"
+      - button "Reject"
+      - button "Discuss"
+    - paragraph: The same card is used for manuscript edits, notes, map nodes and library changes.
+    - heading "Tracked changes in text" [level=3]
+    - paragraph:
+      - text: /Across \d+ coupons the mean life to failure rose to \d+ \d+ cycles,/
+      - deletion: markedly
+      - insertion: substantially
+      - text: longer than the baseline.
+      - insertion: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./
+      - text: The scatter
+      - deletion: narrowed a lot
+      - insertion: /narrowed by \d+ %/
+      - text: .
+    - text: Insertions are underlined and deletions struck through, in the author’s colour. Tomás Herrera Priya Nair Agent
+    - heading "Comment card" [level=3]
+    - article "Comment by Priya Nair":
+      - text: /Priya Nair 2 h ago · line \d+/
+      - blockquote: constant-amplitude tests
+      - paragraph: Can we cite the spectrum standard here? Reviewers will ask which one.
+      - paragraph: Tomás HerreraFair. I will look for the reference.
+      - button "Reply"
+      - button "Resolve"
+    - article "Comment by Tomás Herrera, anchor lost":
+      - text: Tomás Herrera Anchor lost 3 days ago Last anchored to
+      - blockquote: the baseline layup shows a wide scatter band
+      - paragraph: Show the scatter as a range, not just the mean.
+      - button "Re-anchor…"
+      - button "Resolve"
+    - heading "Run badge environment · lockfile digest (8 characters) · state" [level=3]
+    - text: base a1b2c3d4 succeeded fe-tools 7e90bb12 failed stats-r c40d5e66 running
+    - heading "Sandbox indicator" [level=3]
+    - text: Sandboxed Limited Off — agent execution disabled build ✓ 2.1 s 3 grammar kernel idle env base
+    - code: a1b2c3d4
+    - text: Sandboxed
+    - heading "In the editor value pill, grammar squiggle, claim chip, comment anchor" [level=3]
+    - text: /\d+ Across \d+ coupons the mean life to failure rose to C-\d+\/mean \d+ \d+ \\,cycles\./
+    - button /Claim C-\d+/
+    - text: /\d+ These results shows that the layup is robust\. % grammar finding/
+    - heading "Agent trace and confirmation" [level=3]
+    - text: /You \d+:\d+/
+    - paragraph: Find recent work on cohesive-zone models for fatigue of bonded joints.
+    - text: /Agent \d+:\d+/
+    - paragraph: /I will search OpenAlex from \d+ onwards/
+    - group:
+      - code: discovery_search
+      - text: /· OpenAlex · \d+ results 0\.9 s/
+    - group:
+      - code: library_retrieve
+      - text: · 9 hits · 3 sources 0.1 s
+    - paragraph: "/degraded: \\d+ of \\d+ sources are abstract-only/"
+    - group:
+      - code: library_retrieve
+      - text: · no evidence 0.1 s
+    - group: /Literature search · background · 0:\d+ running/
+    - group "Import 3 candidates into Library ‘thesis’?":
+      - heading "Import 3 candidates into Library ‘thesis’?" [level=4]
+      - paragraph: A person’s confirmation, so the buttons are teal, not indigo.
+      - button "Cancel"
+      - button "Confirm"
+    - heading "App state teal or neutral, never the check-state colours; always an icon and words" [level=3]
+    - text: /Ready Installing · \d+% Not created Error — key rejected overridden default Searchable Full text Abstract only Not indexed Installing/
+    - progressbar "Example"
+    - text: Switch
+    - switch "On" [checked]
+    - switch "Off"
+    - text: Always on
+    - switch "Always on" [checked] [disabled]
+    - heading "Agent-authored items in a neutral list indigo bar or dot, an “agent” tag, an indigo sparkle" [level=3]
+    - text: p. 3 · §3.2 · ¶2
+    - paragraph: "A person’s highlight: teal bar."
+    - text: p. 9 · §5 · ¶1 agent
+    - paragraph: "Written by the agent: indigo bar and tag."
+    - text: literature-scan-summary agent
+    - button "Ask the agent about this"
+    - heading "Links in notes wikilink chip while editing, teal link when rendered, dashed when the note does not exist" [level=3]
+    - text: /\[\[C-\d+\]\]/
+    - link "Rainflow counting vs cycle blocks":
+      - /url: "#"
+    - link "Test plan B3":
+      - /url: "#"
+    - blockquote: “Stiffness loss accelerated once the load ratio drifted between blocks.”
+    - code: /Okonkwo \d+ · p\. 3 · §3\.2 ¶2/
+    - link "Open in reader":
+      - /url: reader.html
+    - 'heading /Tooltip and callout tooltip: surface, --shadow-float, at most \d+ px, below its anchor/ [level=3]'
+    - text: C. Okonkwo
+    - tooltip "Chidi Okonkwo · Composites Group, Department of Mechanical Engineering"
+    - complementary:
+      - paragraph: A callout carries information, so it is neutral. Warnings use the inconclusive tokens instead.

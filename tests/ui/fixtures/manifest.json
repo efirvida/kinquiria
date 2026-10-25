@@ -1,0 +1,248 @@
+[
+  {
+    "url": "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js",
+    "file": "dc9747e864cee8f37fa23cc9312ddeed4371079bb9e75e15d526d2ba70241abb",
+    "sha256": "bf4a223524e40b77c304bec67e1222cf551f14880cf42c69dc046558e11c07b1",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/commands@6.11.1?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1,@lezer/common@1.5.4,@lezer/highlight@1.2.5",
+    "file": "3b5d4c9dd1c8fb155f240e5176f44299b48628e40be43a33c2f7d93fea5e01f9",
+    "sha256": "e94cfc0c76bd1666b610823faa6337879b901c07a7c6ddac9aa758209abbbc11",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/commands@6.11.1/X-ZEBjb2RlbWlycm9yL2xhbmd1YWdlQDYuMTMuMSxAY29kZW1pcnJvci9zdGF0ZUA2LjcuNixAY29kZW1pcnJvci92aWV3QDYuNDMuMTUsQGxlemVyL2NvbW1vbkAxLjUuNCxAbGV6ZXIvaGlnaGxpZ2h0QDEuMi41/es2022/commands.mjs",
+    "file": "1e682231a15c29ff1019dd57ca4415d45d54d4c5cd88ffed1ac907861902d992",
+    "sha256": "34c02e60c16d541f5c73f3a2dcb543270eb832f03a2fbf318d54fb5e0baf0eaf",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/language@6.13.1?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@lezer/common@1.5.4,@lezer/highlight@1.2.5",
+    "file": "0a1395f91f03e062f5d56e6ecfa9e2140659d6474b8aea4c67885c08e2d88c6f",
+    "sha256": "03be6022dbd63646dfc80815770f1013f65a6be6876c67b0d6cec28965c2392d",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/language@6.13.1/X-ZEBjb2RlbWlycm9yL3N0YXRlQDYuNy42LEBjb2RlbWlycm9yL3ZpZXdANi40My4xNSxAbGV6ZXIvY29tbW9uQDEuNS40LEBsZXplci9oaWdobGlnaHRAMS4yLjU/es2022/language.mjs",
+    "file": "90f9966a72e02154b35b23523263115d24028c05b10509a4832582d8f9b1ec5d",
+    "sha256": "6b9180f9961d75273f50065ab4dfb018690f41a90a84165fd53cb616c55a07e6",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/legacy-modes@6.5.5/es2022/mode/stex.mjs",
+    "file": "382ffa9363ced90e9b8b9aa5f99ed2603693cec8794cfa947b2861e93497bcc8",
+    "sha256": "a0dd2320ac9c9ba8347b2454ad763becb23a28bf47813b5804ff4fc1ff12e095",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/legacy-modes@6.5.5/mode/stex",
+    "file": "d5bfd3e17c8e695682f9d15072cbf08bab60405afd2c6e5550f23067d669ba9a",
+    "sha256": "28448979ae01a72803822e3cc8c47e2a919983962c34b12a2e8b451c0bbdc30b",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/lint@6.9.7?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15",
+    "file": "d9ee8b69de2c3fc644359cfc9f9dfc4f2d7d0ef9c1ce8907b1bbfbf12397a28d",
+    "sha256": "304f9cd1ff4306f78d732f4bf29ee58e6900a6e8495b61dd654c582967addf4d",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/lint@6.9.7/X-ZEBjb2RlbWlycm9yL3N0YXRlQDYuNy42LEBjb2RlbWlycm9yL3ZpZXdANi40My4xNQ/es2022/lint.mjs",
+    "file": "450773d7ffd8da79522b2940082b94d195e1f186f37ad7bd6f5f2620316e70cc",
+    "sha256": "c1c91f2a1fca8c5cd4317a14a47367c3ee686f30784d01817a29c01c03c4732e",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/state@6.7.6",
+    "file": "256b31e36aaad2785e66442c0eeceba8b2bb7853a9eebd8ffd678a826f9f022a",
+    "sha256": "599617deebce7ce5d9b3462cc25a751a1b831740a27f54841e468871ffe93429",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/state@6.7.6/es2022/state.mjs",
+    "file": "004198290930390c137906849fe907264ac7a41e19ff227bc709e16101745639",
+    "sha256": "93b97d1245de655e919599759e1d5ba7645f09c5a29482eca13b2793a84ee093",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/streamparser@%5E6.0.0?target=es2022",
+    "file": "c81c63db8ace2ceb153aac395a50403b4525b31851b5d1b8569bfc3cc8e108ee",
+    "sha256": "9590fac21a1174c3eee536b0a719489e03ea8776cffa43e35640f03e2522f5bd",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/streamparser@6.0.0/es2022/streamparser.mjs",
+    "file": "a0e81838f8520bbf30086ed98d3fb46da4f661fb8762b9277f9c9026e19d823d",
+    "sha256": "11954889032ec52e394bd700c0669802df4c6e5d8787d663eef0f27bbcf339f1",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/view@6.43.15?deps=@codemirror/state@6.7.6",
+    "file": "f55272849f49cd41d91a08d6160686dfe34a80e96de4436e37b5424d7d3b294e",
+    "sha256": "27e6483fb73b9d3184afc6f20cd78f2e6a509c7f432df3783ff9484a7502357b",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@codemirror/view@6.43.15/X-ZEBjb2RlbWlycm9yL3N0YXRlQDYuNy42/es2022/view.mjs",
+    "file": "ef05e01c143887713071a8e4d4a3f5bad918b85f9ff1bb235a73814a07a76317",
+    "sha256": "fd1b7c50669c3090cdba2e50446d4ab7bc849b9bbba08f7406935be435cdf3a0",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@lezer/common@1.5.4/es2022/common.mjs",
+    "file": "8539f81bc0cfb5f45b3364820b822041206a8ec1f22e29e878df1b5f277c1ab2",
+    "sha256": "a01d95b301774850fb4ed1d87f7fe01c6a8bebfe99bc729931d90406f6a18917",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@lezer/highlight@1.2.5?deps=@lezer/common@1.5.4",
+    "file": "116d6e8ece2f963309b98b573f8edb8abc0f28d69a54648954578ce2b1489d87",
+    "sha256": "eba8d665b152657e217f301ba5e2e5cfca750a8f6a211b013f93fa0cb4b515a4",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@lezer/highlight@1.2.5/X-ZEBsZXplci9jb21tb25AMS41LjQ/es2022/highlight.mjs",
+    "file": "2a31025760e778f98e93e83c83d3842d86fe84f4b5edbb1ad6dbb9b038a5c3bc",
+    "sha256": "8dc085579c33f87dffc3ebf63fecdf6702e9b22283b93d5331728a1eed1f9467",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@marijn/find-cluster-break@%5E1.0.0?target=es2022",
+    "file": "a396b603dec8c864c136c1fa5013348bdf6a1f117e93a11ff92b47302c2eccdd",
+    "sha256": "af2c59af1ab5a3d9fd11e5540270fd0bc2e260e5b9ddd480b11e8c454d5d9b6c",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/@marijn/find-cluster-break@1.0.4/es2022/find-cluster-break.mjs",
+    "file": "cc752e70759aba20472efb1ace563584869dd0184c75c92da84be9fac1d15fcc",
+    "sha256": "ee018b336697714f75221a980a3b9951f734f7b2748b0210099badaf4d011795",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/crelt@%5E1.0.5?target=es2022",
+    "file": "a4e7fbafea3aa874d8ac01fb0b85a4154c47ac4d7cbb669306ab6f8bc9b67d7b",
+    "sha256": "00525d853137edf4ed323bd5d99381c9b62daa6be51cd6626656182a50890fcf",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/crelt@%5E1.0.6?target=es2022",
+    "file": "af5816a2cc630dae9b004b036f2dd8bc81d0808d5e4ee31f493c456e692f0249",
+    "sha256": "00525d853137edf4ed323bd5d99381c9b62daa6be51cd6626656182a50890fcf",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/crelt@1.0.7/es2022/crelt.mjs",
+    "file": "73d4b94e801b8b425cca4fd6a1dbaf6ec660f239023f3f36aaa716e6505b9431",
+    "sha256": "4bd8ed290f875296a8c9320a0daecf97b4d1ae9a89c6e39d4eb05959767dd9a5",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/style-mod@%5E4.0.0?target=es2022",
+    "file": "bfb46521b0ba33114980ae50ecc61e1e12d6245bc2c32291893680e4c42f0ad3",
+    "sha256": "b56e17362b1d5c6518ff021879581d781a6e09890ee401be90ca5780f65f7c21",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/style-mod@%5E4.1.0?target=es2022",
+    "file": "9de886dc1145cb0aba6001ad573deb3d7eaf3f8bd565f23e9749b3e06d1bb672",
+    "sha256": "b56e17362b1d5c6518ff021879581d781a6e09890ee401be90ca5780f65f7c21",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/style-mod@4.1.4/es2022/style-mod.mjs",
+    "file": "abd5876b194c63eea13d559842fe3f0fe6f3a404d4229cc1c806b4b8507152e8",
+    "sha256": "8f603c4477c0ca6ce857c100ff36a614e1277542ae13cf432c726f63d35b9d17",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/w3c-keyname@%5E2.2.4?target=es2022",
+    "file": "9f67d862743064dde569c581b3e967d6bbbf00b244275505d67309237c53ca8b",
+    "sha256": "bd1083fa3e4ebae91f5a7ae7fd0c763aacc673ce5c95a35f6a8bada70aaecfc3",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://esm.sh/w3c-keyname@2.2.8/es2022/w3c-keyname.mjs",
+    "file": "89387f2a81053effa090f187cebfcc82f331b33b06e9ea3fe2995dd0f63b9f22",
+    "sha256": "99a47c27230eb51799d1b8dc53b17f50b46aae275423c9a19e5a1dbb0cce787a",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap",
+    "file": "ed63e9d67073b4db4ef86cb9ee1ba02b48bf8df098f9dfdd76ef95fee9082c89",
+    "sha256": "266129bfc43adbb252a60706522267c20f936f8382c85a2d2d277859cbe3fc46",
+    "type": "text/css; charset=utf-8"
+  },
+  {
+    "url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap",
+    "file": "941d13852eda230a31b2661491f80f0721987d67a0d47369f3b3d23b129d9431",
+    "sha256": "6c89ff384ddf792ac5e55e874578bbfb0f125e65d9d9db816225d5d3f65a3746",
+    "type": "text/css; charset=utf-8"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexmono/v20/-F63fjptAgt5VM-kVkqdyU8n5ig.ttf",
+    "file": "b0c618f6d8ea996806c20d04c7348f3f7c8501de55022e499078cca66d400d89",
+    "sha256": "a7fdc993f9f0387caedba4e42521136fa97e4c0837ae6239bf0413ccf8af00c2",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexmono/v20/-F6pfjptAgt5VM-kVkqdyU8n1ioq0g.ttf",
+    "file": "8fcb87e14e8cef855415fa26a8a862c4c6d90ef6aaa51639b85b2606137aeacd",
+    "sha256": "b8282cd74fb0321912a5f74aae7c0a50ef94af598fae65e6e8c4ad941d9a1fa9",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJ8lc.ttf",
+    "file": "1a6844598cfc2dfd164dc024f29aa3b3ed4f0fe1e50ed5e788a1932bcb64b6ef",
+    "sha256": "4fc14a73ca53ba9d32fd759ae1ca1a3133326035d0dd337862b3ee1633cc156e",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3vAO8lc.ttf",
+    "file": "feead6344d56160370c1d171e450e92d0cfae3f270e9ec0019811e3f6cae4011",
+    "sha256": "754dfc9d50cf7aabfb6b108d2c2f7d20a3f1f2cc6f6c01640c6728091272cec0",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXEKVElMYYaJe8bpLHnCwDKhdTEG46kmUZQCX598fQbM4jw8V78x9OWIhqbQ6g9.ttf",
+    "file": "b05231b0cba1925674b17a87fb8113c0c5054183fc8b30afbd1a8a21133d4d96",
+    "sha256": "20cce584e83aebf7f7188abf9e3b47c20d84d7cfdd3450b2f97063c187a85aae",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXGKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1swZSAXcomDVmadSD2FlzAA.ttf",
+    "file": "b9122df809d9d9205c4b0a16966e24f0b56b30e6999106006bf160f2b0c849e5",
+    "sha256": "6f7a8c4219e021ff7c9131bc5f1f7af97bcd1436a59578d444a8cb92e9791742",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXGKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1swZSAXcomDVmadSD6llzAA.ttf",
+    "file": "1a9cad03d35e9bb1bd76391e89761301ae10f54746183ed7781d43c40643558c",
+    "sha256": "6dbe082463cf749cfa057d45c3048c90f4df031496498e5b5bdfd0b6babb9d16",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXGKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1swZSAXcomDVmadSDNF5zAA.ttf",
+    "file": "8da5dfcdccfbe404eace2e760de464ab617a4c580b76159f16d61eb357af6756",
+    "sha256": "5311c66fd6d04ae45671236f7eae667b671c06c1dc7e88d52c206e5fadd0fb21",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexserif/v20/jizAREVNn1dOx-zrZ2X3pZvkTi3A_xIz.ttf",
+    "file": "757205fcdd59eb22e2ccf1429878390bdc0f3c3df721c76805089435d2ae9b7b",
+    "sha256": "78c5faaa994ab0510157dc69d1683d05af4918af1b310e2abe9743eafd8d5836",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexserif/v20/jizBREVNn1dOx-zrZ2X3pZvkTiUa2zI.ttf",
+    "file": "45ead44f93b9b3897f78234cc94fdcdae502584b14d54db60c9d30cf80e5f6f8",
+    "sha256": "16a72d312126a292dbf5e762cfb58ad0e00714f12af6f3e1a3ab5a0c37a4e93f",
+    "type": "font/ttf"
+  },
+  {
+    "url": "https://fonts.gstatic.com/s/ibmplexserif/v20/jizDREVNn1dOx-zrZ2X3pZvkThUY.ttf",
+    "file": "6cfd0c7d417df89fd31995a9b537616d8813c267a998d5b0b2b9db435aa78eba",
+    "sha256": "f465fe7b08b7668e2255d26bb85fdd56cfdd5fc86e1f8fd73f48254e3c287a49",
+    "type": "font/ttf"
+  }
+]

@@ -16,6 +16,7 @@
   "scripts": {
     "typecheck": "tsc --build --force",
     "test": "pnpm -r --if-present test",
+    "test:ui": "pnpm --filter @gentle-science/ui-tests test:ui",
     "lint": "biome ci .",
     "format": "biome format --write ."
   },

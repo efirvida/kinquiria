@@ -1,0 +1,182 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Maps and notes side panel":
+  - heading "Maps and notes" [level=2]
+  - button "New map or note"
+  - text: Maps 2
+  - tree "Maps":
+    - treeitem "bonded-joints-early-failure" [level=1] [selected]
+    - treeitem "test-programme-b3" [level=1]
+  - text: Notes 6
+  - tree "Notes":
+    - treeitem "Free note spectrum-loading-hypotheses 3" [level=1] [selected]:
+      - img "Free note"
+      - text: ""
+    - treeitem "Free note rainflow-counting-vs-blocks 2" [level=1]:
+      - img "Free note"
+      - text: ""
+    - treeitem "Free note interface-failure-modes" [level=1]:
+      - img "Free note"
+      - text: ""
+    - treeitem /On a source okonkwo-\d+-p3-load-ratio 1/ [level=1]:
+      - img "On a source"
+      - text: ""
+    - treeitem /On a claim c-\d+-execution-check 1/ [level=1]:
+      - img "On a claim"
+      - text: ""
+    - treeitem "On a notebook cell b2-residuals" [level=1]:
+      - img "On a notebook cell"
+      - text: ""
+  - text: Free Source Claim Cell
+- main "Maps and notes":
+  - 'region "Map: bonded-joints-early-failure.canvas"':
+    - tablist "Open maps":
+      - tab "bonded-joints-early-failure.canvas Close bonded-joints-early-failure.canvas" [selected]:
+        - text: ""
+        - img "Close bonded-joints-early-failure.canvas"
+      - group "Canvas tools":
+        - button "Select" [pressed]
+        - button "Add text note"
+        - button "Add reference from the library"
+        - button "Add claim from the ledger"
+        - button "Add group"
+        - button "Connect two nodes"
+      - button "Agent 1"
+    - application "Mind map, bonded-joints-early-failure. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions.":
+      - text: Hypotheses
+      - 'article "Text note: Block order matters"':
+        - text: Note
+        - heading "Block order matters" [level=3]
+        - paragraph: Low–high sequences degrade interface stiffness faster than high–low.
+      - 'article "Text note: Damage sums are non-conservative"':
+        - text: Note
+        - heading "Damage sums are non-conservative" [level=3]
+        - paragraph: Miner’s rule ignores load-sequence interaction in the bond line.
+      - 'article "Node proposed by the agent: Rainflow counting discards block order"':
+        - text: Agent proposes a node
+        - heading "Rainflow counting discards block order" [level=3]
+        - paragraph: "/Haverkamp \\d+, §4: cycle-block tests keep the sequence\\./"
+        - button "Accept"
+        - button "Reject"
+      - article "Central question":
+        - text: Question
+        - heading "Why do bonded joints fail early under spectrum loading?" [level=3]
+      - 'article "Text note: Early failures"':
+        - text: Note
+        - paragraph: Early failures cluster in batch B2, interface mode.
+      - 'article /Reference node: Okonkwo \d+/':
+        - text: ""
+        - heading /Okonkwo \d+/ [level=3]
+        - paragraph: /Compos\. Struct\. · cited by \d+/
+        - link "Open in Library":
+          - /url: library.html
+      - article /Claim node C-\d+/:
+        - text: ""
+        - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
+        - paragraph: /Mean life to failure over \d+ coupons, with the baseline layup for comparison\./
+      - 'article "Figure node: S–N plot"':
+        - text: ""
+        - img "Thumbnail of the S–N plot"
+        - paragraph: /Fig\. 3 · S–N, \d+ coupons/
+      - article "Note anchored to a passage in a PDF":
+        - text: Note on a passage
+        - blockquote: “Stiffness loss accelerated once the load ratio drifted between blocks.”
+        - code: /Okonkwo \d+ · p\. 3 · §3\.2 ¶2/
+        - link "Open in reader":
+          - /url: reader.html
+      - 'article "Text note: Is R constant?"':
+        - text: Note
+        - paragraph: Is R constant across the whole spectrum? Check the test log.
+      - text: supports questions evidence raises
+      - group "Zoom":
+        - button "Zoom out"
+        - text: /\d+%/
+        - button "Zoom in"
+        - button "Fit to content"
+      - group "Minimap":
+        - button "Hide minimap" [expanded]
+        - img "Minimap of the canvas"
+  - 'region "Note: spectrum-loading-hypotheses.md"':
+    - tablist "Open notes":
+      - tab "spectrum-loading-hypotheses.md Close spectrum-loading-hypotheses.md" [selected]:
+        - text: ""
+        - img "Close spectrum-loading-hypotheses.md"
+      - group "Note mode":
+        - button "Reading" [pressed]
+        - button "Editing"
+    - article:
+      - paragraph: Note · updated 2 days ago · fatigue spectrum-loading
+      - heading "Spectrum loading hypotheses" [level=1]
+      - paragraph:
+        - text: Okonkwo’s stiffness-degradation model fits constant-amplitude data well, but our joints fail earlier under block spectra than a linear damage sum predicts. Two explanations are worth testing before the next batch. The counting argument itself is in
+        - link "Rainflow counting vs cycle blocks":
+          - /url: "#"
+        - text: .
+      - heading "Working hypotheses" [level=2]
+      - list:
+        - listitem:
+          - strong: Block order.
+          - text: Low–high sequences degrade the interface faster than high–low ones.
+        - listitem:
+          - strong: Non-conservative sums.
+          - text: Miner’s rule underestimates damage once the load ratio drifts, as discussed in
+          - link "Test plan B3":
+            - /url: "#"
+          - text: .
+      - paragraph:
+        - text: /The \d+-coupon batch agrees with the first hypothesis \(/
+        - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
+        - text: ). The execution check has not passed yet, so I treat it as a lead and not as a result.
+      - heading "Open question" [level=2]
+      - paragraph: Is R constant across the whole spectrum? If not, the S–N curve at R = 0.1 is the wrong reference.
+    - button "Backlinks (3)" [expanded]
+    - list:
+      - listitem:
+        - link "bonded-joints-early-failure":
+          - /url: "#"
+        - text: map
+      - listitem:
+        - link /C-\d+ · Mean life to failure/:
+          - /url: "#"
+        - text: claim
+      - listitem:
+        - link /Literature scan · \d+ Oct/:
+          - /url: "#"
+        - text: agent conversation
+- contentinfo "Status bar":
+  - button "2 maps · 6 notes"
+  - button /\d+ links · 1 unresolved/
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button /JSON Canvas · \d+%/
+  - button "Markdown"
+  - button "Sandboxed"

@@ -1,0 +1,262 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add reference"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /thesis \d+/ [expanded] [level=1]
+    - treeitem /Bonded joints \d+/ [level=2]
+    - treeitem /Fatigue models \d+/ [level=2]
+    - treeitem /Test standards \d+/ [level=2]
+    - treeitem /FE validation \d+/ [level=2]
+    - treeitem /Group shared \d+,\d+/ [level=1]
+    - treeitem /Inbox \d+/ [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link /Keywords \d+/:
+      - /url: keywords.html
+    - link /Review queue \d+/:
+      - /url: keyword-review.html
+    - link "Taxonomy v3":
+      - /url: taxonomy.html
+    - link "Discover":
+      - /url: discover.html
+    - link "Keyword map":
+      - /url: keyword-map.html
+  - text: Saved searches
+  - list "Saved searches":
+    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
+    - listitem: /scarf repair, review articles \d+/
+    - listitem: rainflow counting joints 9
+    - listitem: /adhesive ageing standards \d+/
+- main "Keywords":
+  - tablist "Open views":
+    - tab "Keywords · thesis Close Keywords · thesis" [selected]:
+      - text: ""
+      - img "Close Keywords · thesis"
+  - toolbar "Keyword filters":
+    - searchbox "Filter keyword groups"
+    - button "Declared"
+    - button "Inferred"
+    - button "Unbound"
+    - button "Has pending proposal"
+    - text: /\d+ of \d+/
+    - 'button "Sort: sources"'
+  - group "Query expansion":
+    - text: Expansion
+    - group "Expansion":
+      - button "none"
+      - button "normal-form" [pressed]
+      - button "concepts"
+    - text: Queries declare their expansion. Nothing expands silently.
+  - table "Keyword groups in thesis":
+    - rowgroup:
+      - row "Normal form Labels as printed Sources Declared / inferred Bound concept Origin Status":
+        - columnheader "Normal form"
+        - columnheader "Labels as printed"
+        - columnheader "Sources"
+        - columnheader "Declared / inferred"
+        - columnheader "Bound concept"
+        - columnheader "Origin"
+        - columnheader "Status"
+    - rowgroup:
+      - row /cohesive zone model 3 cohesive zone model Cohesive Zone Model · \+1 \d+ \d+ declared 2 inferred cohesive zone model author Bound/ [selected]:
+        - cell "cohesive zone model"
+        - cell "3 cohesive zone model Cohesive Zone Model · +1"
+        - cell /\d+/
+        - cell /\d+ declared 2 inferred/
+        - cell "cohesive zone model":
+          - link "cohesive zone model":
+            - /url: "#"
+        - cell "author"
+        - cell "Bound"
+      - row "czm 1 CZM 9 9 declared cohesive zone model author Bound":
+        - cell "czm"
+        - cell "1 CZM"
+        - cell "9"
+        - cell "9 declared"
+        - cell "cohesive zone model":
+          - link "cohesive zone model":
+            - /url: "#"
+        - cell "author"
+        - cell "Bound"
+      - row "cohesive zone modelling 2 cohesive-zone modelling Cohesive zone modelling 6 5 declared 1 inferred cohesive zone model author Bound":
+        - cell "cohesive zone modelling"
+        - cell "2 cohesive-zone modelling Cohesive zone modelling"
+        - cell "6"
+        - cell "5 declared 1 inferred"
+        - cell "cohesive zone model":
+          - link "cohesive zone model":
+            - /url: "#"
+        - cell "author"
+        - cell "Bound"
+      - row /finite element method 3 finite element method Finite Element Method · \+1 \d+ \d+ declared 3 inferred finite element method author Bound/:
+        - cell "finite element method"
+        - cell "3 finite element method Finite Element Method · +1"
+        - cell /\d+/
+        - cell /\d+ declared 3 inferred/
+        - cell "finite element method":
+          - link "finite element method":
+            - /url: "#"
+        - cell "author"
+        - cell "Bound"
+      - row /fem 2 FEM fem \d+ \d+ declared finite element method author Bound/:
+        - cell "fem"
+        - cell "2 FEM fem"
+        - cell /\d+/
+        - cell /\d+ declared/
+        - cell "finite element method":
+          - link "finite element method":
+            - /url: "#"
+        - cell "author"
+        - cell "Bound"
+      - row /variable amplitude loading 2 variable amplitude loading Variable-amplitude loading \d+ \d+ declared 2 inferred variable amplitude loading author Bound/:
+        - cell "variable amplitude loading"
+        - cell "2 variable amplitude loading Variable-amplitude loading"
+        - cell /\d+/
+        - cell /\d+ declared 2 inferred/
+        - cell "variable amplitude loading":
+          - link "variable amplitude loading":
+            - /url: "#"
+        - cell "author"
+        - cell "Bound"
+      - row /spectrum loading 2 spectrum loading Spectrum loading \d+ 9 declared 2 inferred — author Pending/:
+        - cell "spectrum loading"
+        - cell "2 spectrum loading Spectrum loading"
+        - cell /\d+/
+        - cell "9 declared 2 inferred"
+        - cell "—"
+        - cell "author"
+        - cell "Pending"
+      - row /s-n curve 3 S–N curve S-N curve · \+1 \d+ \d+ declared S–N curve author Bound/:
+        - cell "s-n curve"
+        - cell "3 S–N curve S-N curve · +1"
+        - cell /\d+/
+        - cell /\d+ declared/
+        - cell "S–N curve":
+          - link "S–N curve":
+            - /url: "#"
+        - cell "author"
+        - cell "Bound"
+      - row "wohler curve 2 Wöhler curve Wohler curve 6 5 declared 1 inferred — author Pending":
+        - cell "wohler curve"
+        - cell "2 Wöhler curve Wohler curve"
+        - cell "6"
+        - cell "5 declared 1 inferred"
+        - cell "—"
+        - cell "author"
+        - cell "Pending"
+      - row "stiffness degradation 1 stiffness degradation 8 3 declared 5 inferred — TF-IDF Unbound":
+        - cell "stiffness degradation"
+        - cell "1 stiffness degradation"
+        - cell "8"
+        - cell "3 declared 5 inferred"
+        - cell "—"
+        - cell "TF-IDF"
+        - cell "Unbound"
+      - row "bond line thickness 2 bond line thickness Bond-line thickness 7 7 declared — OpenAlex Unbound":
+        - cell "bond line thickness"
+        - cell "2 bond line thickness Bond-line thickness"
+        - cell "7"
+        - cell "7 declared"
+        - cell "—"
+        - cell "OpenAlex"
+        - cell "Unbound"
+      - row "65m60 1 65M60 Finite element methods 4 4 declared — MSC2020 Pending":
+        - cell "65m60"
+        - cell "1 65M60 Finite element methods"
+        - cell "4"
+        - cell "4 declared"
+        - cell "—"
+        - cell "MSC2020"
+        - cell "Pending"
+      - row "damage accumulation 1 damage accumulation 4 4 inferred — agent Unbound":
+        - cell "damage accumulation"
+        - cell "1 damage accumulation"
+        - cell "4"
+        - cell "4 inferred"
+        - cell "—"
+        - cell "agent"
+        - cell "Unbound"
+  - text: /\d+ of \d+ keyword groups · \d+ labels as printed · \d+ sources, \d+ without keywords/
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Keyword" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Keyword":
+    - heading "cohesive zone model" [level=2]
+    - text: Bound
+    - button "More actions"
+    - region "Labels as printed 3":
+      - paragraph: /Normal form of 3 labels · \d+ sources · \d+ declared, 2 inferred/
+      - heading "Labels as printed 3" [level=3]
+      - list:
+        - listitem: /cohesive zone model \d+ sources author Whitfield \d+, Nakamura \d+, Okonkwo \d+ and \d+ more/
+        - listitem: /Cohesive Zone Model 5 sources author OpenAlex Duarte \d+, Castellanos \d+ and 3 more/
+        - listitem: /cohesive-zone model 4 sources author TF-IDF · 2 inferred Lindqvist \d+, Haverkamp \d+ and 2 more/
+    - region "Bound concept":
+      - heading "Bound concept" [level=3]
+      - link "cohesive zone model":
+        - /url: "#"
+      - paragraph: "/Approved by E\\. Firvida on \\d+-\\d+-\\d+\\. The concept also holds czm cohesive zone modelling : 3 groups, 5 labels, \\d+ sources\\./"
+      - button "Bind to concept…"
+      - button "Split binding…"
+      - paragraph: The earlier binding stays in history. Splitting adds a new entry; it never edits or deletes the old one.
+    - region "History 3":
+      - heading "History 3" [level=3]
+      - list:
+        - listitem:
+          - time: /\d+-\d+-\d+/
+          - text: Bound to
+          - link "cohesive zone model":
+            - /url: "#"
+          - text: · E. Firvida
+        - listitem:
+          - time: /\d+-\d+-\d+/
+          - text: /TF-IDF proposed the binding · pending \d+ days/
+        - listitem:
+          - time: /\d+-\d+-\d+/
+          - text: Group created from 3 labels on import
+    - button "Ask the agent for synonyms"
+    - text: Answers arrive as
+    - link "proposals in the queue":
+      - /url: keyword-review.html
+    - text: .
+- contentinfo "Status bar":
+  - button /\d+ groups · \d+ concepts/
+  - button /\d+ pending/
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button "Sandboxed"

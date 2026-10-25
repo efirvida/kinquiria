@@ -1,0 +1,171 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Environments side panel":
+  - heading "Environments" [level=2]
+  - button "New environment"
+  - button "Refresh environments"
+  - listbox "Environments":
+    - option /base Python \d+\.\d+ \+ R 4\.4 Ready 1\.9 GB/
+    - option /fatigue-fe Python \d+\.\d+ \+ FEniCSx Ready 3\.4 GB/ [selected]
+    - option "stats-r R 4.4 Ready 1.1 GB"
+    - option /julia-ode Julia \d+\.\d+ Not created/
+  - paragraph:
+    - text: 6.4 GB in the app data folder. Defined by
+    - code: pixi.toml
+    - text: in this project.
+- main "Environment fatigue-fe":
+  - tablist "Open views":
+    - tab "fatigue-fe" [selected]
+  - heading "fatigue-fe" [level=1]
+  - text: fatigue-fe 3f9c1a7e locked
+  - paragraph:
+    - text: /Python \d+\.\d+\.7 · FEniCSx 0\.9 Created Sep 3, \d+ Updated Oct \d+, \d+/
+    - link "Used by 4 runs":
+      - /url: "#runs"
+  - button "Check for updates"
+  - button "More actions"
+  - tablist "Environment details":
+    - tab /Packages \d+/ [selected]
+    - tab "Lockfile"
+    - tab "Runs 4"
+  - region "Packages":
+    - text: Search packages
+    - searchbox "Search packages"
+    - group "Channel":
+      - button "All" [pressed]
+      - button "conda-forge"
+      - button "pypi"
+    - text: /Showing \d+ of \d+/
+    - button "Add package…"
+    - table "Installed packages":
+      - rowgroup:
+        - row "Name Version Channel Size":
+          - columnheader "Name"
+          - columnheader "Version"
+          - columnheader "Channel"
+          - columnheader "Size"
+      - rowgroup:
+        - row /fenics-dolfinx 0\.9\.0 conda-forge \d+ MB/:
+          - cell "fenics-dolfinx"
+          - cell "0.9.0"
+          - cell "conda-forge"
+          - cell /\d+ MB/
+        - row /gmsh \d+\.\d+\.1 conda-forge \d+ MB/:
+          - cell "gmsh"
+          - cell /\d+\.\d+\.1/
+          - cell "conda-forge"
+          - cell /\d+ MB/
+        - row /h5py \d+\.\d+\.1 conda-forge 6\.1 MB/:
+          - cell "h5py"
+          - cell /\d+\.\d+\.1/
+          - cell "conda-forge"
+          - cell "6.1 MB"
+        - row /ipykernel \d+\.\d+\.5 conda-forge 0\.4 MB/:
+          - cell "ipykernel"
+          - cell /\d+\.\d+\.5/
+          - cell "conda-forge"
+          - cell "0.4 MB"
+        - row /matplotlib-base 3\.9\.2 conda-forge \d+ MB/:
+          - cell "matplotlib-base"
+          - cell "3.9.2"
+          - cell "conda-forge"
+          - cell /\d+ MB/
+        - row /mpich 4\.2\.3 conda-forge \d+ MB/:
+          - cell "mpich"
+          - cell "4.2.3"
+          - cell "conda-forge"
+          - cell /\d+ MB/
+        - row /numpy 2\.1\.3 conda-forge \d+ MB/:
+          - cell "numpy"
+          - cell "2.1.3"
+          - cell "conda-forge"
+          - cell /\d+ MB/
+        - row /petsc \d+\.\d+\.1 conda-forge \d+ MB/:
+          - cell "petsc"
+          - cell /\d+\.\d+\.1/
+          - cell "conda-forge"
+          - cell /\d+ MB/
+        - row /pyvista \d+\.\d+\.2 pypi 8\.9 MB/:
+          - cell "pyvista"
+          - cell /\d+\.\d+\.2/
+          - cell "pypi"
+          - cell "8.9 MB"
+        - row /scipy \d+\.\d+\.1 conda-forge \d+ MB/:
+          - cell "scipy"
+          - cell /\d+\.\d+\.1/
+          - cell "conda-forge"
+          - cell /\d+ MB/
+    - button /Show all \d+ packages/
+    - text: /\d+ from conda-forge, 6 from pypi/
+  - complementary "Needs your attention":
+    - heading "Needs your attention 2" [level=2]
+    - article "Agent proposal":
+      - text: Agent proposes add package 6 min ago
+      - paragraph:
+        - text: Add
+        - code: meshio 5.3
+        - text: to fatigue-fe — needed to read the
+        - code: .msh
+        - text: files in
+        - code: data/
+        - text: .
+      - text: pixi.toml · feature fe · dependencies fenics-dolfinx = ">=0.9" +
+      - insertion: meshio = "5.3.*"
+      - text: 1 package · 9.4 MB from conda-forge
+      - paragraph:
+        - text: Accepting re-solves the environment and writes a new
+        - code: pixi.lock
+        - text: . Runs that used the old digest keep it.
+      - button "Accept"
+      - button "Reject"
+      - button "Discuss"
+    - group "Create environment ‘julia-ode’?":
+      - heading "Create environment ‘julia-ode’?" [level=3]
+      - paragraph:
+        - text: Asked for by
+        - code: notebooks/ode-sweep.ipynb
+        - text: . Needs your confirmation before anything is downloaded.
+      - list:
+        - listitem: /julia \d+\.\d+\.2 · julia-forge \d+ MB/
+        - listitem: /ijulia, the Jupyter kernel · julia-forge \d+ MB/
+        - listitem: /\d+ libraries they depend on · conda-forge \d+ MB/
+      - term: Download
+      - definition: /\d+ MB/
+      - term: On disk
+      - definition: /about \d+ MB/
+      - paragraph: Installs into the app data folder with pixi. No administrator rights needed.
+      - button "Cancel"
+      - button "Create environment"
+- contentinfo "Status bar":
+  - button "env install idle"
+  - button "fatigue-fe 3f9c1a7e":
+    - text: ""
+    - code: 3f9c1a7e
+  - button "2 running"
+  - button "Sandboxed"

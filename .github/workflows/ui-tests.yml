@@ -1,0 +1,33 @@
+name: Static mockup UI checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mockups:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install pinned Chromium
+        run: pnpm --filter @gentle-science/ui-tests exec playwright install chromium
+      - name: Typecheck test setup
+        run: pnpm --filter @gentle-science/ui-tests typecheck
+      - name: Test setup and verify local fixtures
+        run: pnpm --filter @gentle-science/ui-tests test
+      - name: Check every mockup in both themes
+        run: pnpm test:ui

@@ -1,0 +1,75 @@
+# Check the static mockups offline
+
+Run `pnpm test:ui` from the repository root. It checks all 28 HTML mockups in
+light and dark themes, with real locally captured CodeMirror, ECharts and IBM
+Plex fonts. No mockup files are modified. Existing accessibility defects remain
+failures, not skips or accepted baselines; see [`## Observed`](../../odd/tasks/ui-tests.md#observed).
+
+## Quick path
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @gentle-science/ui-tests exec playwright install chromium
+pnpm --filter @gentle-science/ui-tests typecheck
+pnpm --filter @gentle-science/ui-tests test
+pnpm test:ui
+```
+
+Dependency/browser installation needs network. The tests themselves do not.
+On Linux without browser system libraries, use the CI container below (or ask
+your administrator to install Playwright's system requirements).
+Node 22.19+ is required; Node 24 is used in CI. This package has a separate
+`noEmit` TypeScript configuration and intentionally is not a root build reference.
+
+## What a run checks
+
+| Check | Enforcement |
+| --- | --- |
+| Every page, both themes | Automatically discover every `mockups/*.html`; use `?theme=light` / `?theme=dark` as `theme.js` specifies. |
+| Runtime errors | Fail console errors, uncaught errors, failed requests and HTTP errors. Require the real CodeMirror editor to mount. |
+| Accessibility | Run axe without disabling rules; reject every serious or critical violation. Attach full results to the JSON report. |
+| Accessible tree | Compare `aria/{light,dark}/*.aria.yml`; theme-specific, reviewable baselines, not screenshots. |
+| Colours and tokens | Inspect linked/imported CSS and inline styles; reject literal hex, functional and named colours outside custom-property definitions, including literal fallbacks. Check every `var()` reference against loaded definitions and script `setProperty()` declarations. Token-based `color-mix()` is allowed. |
+| Icons and links | Resolve runtime SVG `<use>` fragments against page ids. Check local HTML links and asset URLs over HTTP; check CSS `url()` assets too. Cross-page fragments can be JavaScript router states, so target files, not fragment ids, are checked. External navigation links are not followed. |
+| No outside requests | Before navigation, intercept context requests and abort any non-server origin. Reject WebSockets and disable service workers. A probe test proves an unexpected remote fetch is blocked. |
+| Fixture integrity | Verify every stored SHA-256 before the server listens. Rewrite URLs only in memory; keep upstream bytes on disk. |
+
+The dependency-free Node HTTP server binds an ephemeral port on **127.0.0.1** and
+serves only `docs/design/` (including tokens and the identity document linked by
+the index) plus the fixture manifest's exact assets. It rejects path traversal.
+Each worker closes its server at teardown. Viewport is 1440×900, reduced motion
+is requested, and renderer time and randomness are fixed. Each test gets a fresh
+browser context with no stored theme. Screenshots and traces are disabled.
+
+## Review and refresh
+
+```sh
+# Verify local hashes without network:
+pnpm --filter @gentle-science/ui-tests fixtures:check
+# Re-download exactly the recorded URLs, rejecting any digest mismatch:
+pnpm --filter @gentle-science/ui-tests fixtures:download
+# Intentionally refresh accessible trees after reviewing a design change:
+pnpm --filter @gentle-science/ui-tests exec playwright test --update-snapshots
+# Focus on one page in one theme:
+pnpm --filter @gentle-science/ui-tests exec playwright test --grep manuscript.html --project light
+```
+
+Refresh does **not** waive axe/static/runtime failures. Initial fixture capture
+(`node tests/ui/src/fixtures.ts --capture`) is an explicit authoring operation:
+it follows the CDN module graph and font CSS, writes a new manifest, and must be
+reviewed. Ranged transitive CDN URLs are frozen by their recorded bytes and digest;
+re-download rejects upstream resolution changes. See [fixture provenance](fixtures/README.md).
+
+Generated JSON reports and failure context are ignored under `tests/ui/test-results/`.
+No credentials, model calls or application backend are involved.
+
+## CI
+
+[`.github/workflows/ui-tests.yml`](../../.github/workflows/ui-tests.yml) installs
+locked workspace dependencies and Chromium, type-checks/tests the setup, then runs
+the suite in `mcr.microsoft.com/playwright:v1.61.1-noble` on Linux. That image version
+matches the exact `@playwright/test` version. The workflow is authored here; a hosted
+CI execution is separate evidence. No screenshot baselines are part of this unit.
+
+Direct additions are only `@playwright/test` **1.61.1** (Apache-2.0) and
+`@axe-core/playwright` **4.11.1** (MPL-2.0). No other package versions were changed.

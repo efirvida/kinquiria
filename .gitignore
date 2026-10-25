@@ -10,6 +10,7 @@ build/
 # Test and coverage output
 coverage/
 .nyc_output/
+tests/ui/test-results/
 
 # Generated agent assets (skill registry cache — regenerated on demand)
 .atl/

@@ -1,0 +1,177 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Notebooks side panel":
+  - heading "Notebooks" [level=2]
+  - button "New notebook"
+  - text: In this project 4
+  - tree "Notebooks":
+    - treeitem "fatigue-sn-fit fatigue-fe" [level=1] [selected]
+    - treeitem "coupon-cleaning" [level=1]
+    - treeitem "fractography base" [level=1]
+    - treeitem "mesh-convergence fatigue-fe" [level=1]
+  - region "Kernel":
+    - heading "Kernel" [level=3]
+    - text: Idle
+    - term: Environment
+    - definition: fatigue-fe
+    - term: Lockfile
+    - definition: e7f3a91c
+    - term: Python
+    - definition: /\d+\.\d+\.4/
+    - term: Sandbox
+    - definition: Sandboxed
+    - term: Started
+    - definition: /\d+:\d+ · 2 runs/
+    - button "Interrupt" [disabled]
+    - button "Restart"
+- main "Notebook fatigue-sn-fit":
+  - tablist "Open notebooks":
+    - tab "fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb" [selected]:
+      - text: ""
+      - img "Close fatigue-sn-fit.ipynb"
+    - tab "coupon-cleaning.ipynb"
+  - toolbar "Notebook actions":
+    - button "Run all"
+    - button "Interrupt kernel" [disabled]
+    - button "Restart kernel"
+    - button "Code"
+    - button "Markdown"
+    - button "Clear outputs"
+    - text: /2 of 3 code cells run fatigue-fe · Python \d+\.\d+ · idle/
+  - region "Markdown cell":
+    - text: ""
+    - heading "S–N fit, bonded single-lap coupons" [level=1]
+    - paragraph:
+      - text: Batches B1–B3, load ratio R = 0.1, room temperature. Tests that were aborted before any damage was recorded (
+      - code: cycles = 0
+      - text: ) are left out of the fit and kept in the file.
+  - region "Code cell, run 1":
+    - button "Run cell"
+    - text: "[1] 0.3 s"
+    - code: import pandas as pd import numpy as np coupons = pd.read_csv("data/coupons.csv") print(coupons.shape) coupons.head()
+    - text: /\(\d+, 7\)/
+    - table "First five rows of coupons":
+      - rowgroup:
+        - row "coupon_id batch stress_max_mpa r_ratio cycles failure_mode temp_c":
+          - columnheader
+          - columnheader "coupon_id"
+          - columnheader "batch"
+          - columnheader "stress_max_mpa"
+          - columnheader "r_ratio"
+          - columnheader "cycles"
+          - columnheader "failure_mode"
+          - columnheader "temp_c"
+      - rowgroup:
+        - row /0 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+          - rowheader "0"
+          - cell /BJ-B1-\d+/
+          - cell "B1"
+          - cell /\d+\.\d+/
+          - cell "0.1"
+          - cell /\d+/
+          - cell "cohesive"
+          - cell /\d+\.\d+/
+        - row /1 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+          - rowheader "1"
+          - cell /BJ-B1-\d+/
+          - cell "B1"
+          - cell /\d+\.\d+/
+          - cell "0.1"
+          - cell /\d+/
+          - cell "interface"
+          - cell /\d+\.\d+/
+        - row /2 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+          - rowheader "2"
+          - cell /BJ-B1-\d+/
+          - cell "B1"
+          - cell /\d+\.\d+/
+          - cell "0.1"
+          - cell /\d+/
+          - cell "interface"
+          - cell /\d+\.\d+/
+        - row /3 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ interface \d+\.\d+/:
+          - rowheader "3"
+          - cell /BJ-B1-\d+/
+          - cell "B1"
+          - cell /\d+\.\d+/
+          - cell "0.1"
+          - cell /\d+/
+          - cell "interface"
+          - cell /\d+\.\d+/
+        - row /4 BJ-B1-\d+ B1 \d+\.\d+ 0\.1 \d+ cohesive \d+\.\d+/:
+          - rowheader "4"
+          - cell /BJ-B1-\d+/
+          - cell "B1"
+          - cell /\d+\.\d+/
+          - cell "0.1"
+          - cell /\d+/
+          - cell "cohesive"
+          - cell /\d+\.\d+/
+  - region "Code cell, run 2, selected":
+    - button "Run cell"
+    - text: "[2] 1.2 s"
+    - toolbar "Cell actions":
+      - button "Run cell"
+      - button "Move cell up"
+      - button "Move cell down"
+      - button "Duplicate cell"
+      - button "Delete cell"
+    - code: "/valid = coupons\\[coupons\\[\"cycles\"\\] > 0\\] # drops the 2 aborted tests logN, logS = np\\.log10\\(valid\\[\"cycles\"\\]\\), np\\.log10\\(valid\\[\"stress_max_mpa\"\\]\\) b, logA = np\\.polyfit\\(logN, logS, 1\\) # Basquin: S = A \\* N\\*\\*b r2 = np\\.corrcoef\\(logN, logS\\)\\[0, 1\\] \\*\\* 2 print\\(f\"b = \\{b:\\.3f\\} A = \\{\\d+\\*\\*logA:\\.1f\\} MPa R² = \\{r2:\\.3f\\} n = \\{len\\(valid\\)\\}\"\\) n = np\\.logspace\\(3\\.2, 6\\.4\\) ax = valid\\.plot\\.scatter\\(\"cycles\", \"stress_max_mpa\", loglog=True\\) ax\\.plot\\(n, \\d+\\*\\*logA \\* n\\*\\*b, color=\"k\"\\)/"
+    - text: /b = -\d+\.\d+ A = \d+\.\d+ MPa R² = \d+\.\d+ n = \d+/
+    - figure "Legend":
+      - img /S–N curve of \d+ coupons, log–log Maximum stress against cycles to failure, both on logarithmic axes\. Points fall along a straight line that slopes down from about \d+ MPa at 5 \d+ cycles to about \d+ MPa at 1\.2 million cycles\. Batch B1 is drawn as circles, B2 as squares and B3 as triangles\. A shaded band marks the \d+ % interval of the fit\./: /\d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ Cycles to failure N Max\. stress \(MPa\)/
+      - text: /Batch B1 Batch B2 Batch B3 Basquin fit \d+ % interval/
+    - group "Kept as artifact":
+      - text: ""
+      - code: sn-curve.svg
+      - text: fatigue-fe e7f3a91c succeeded Used by claim
+      - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
+  - region "Code cell written by the agent, not run":
+    - button "Run cell"
+    - text: "[ ] not run Written by the agent Runs in fatigue-fe, sandboxed. Nothing is kept until you keep it."
+    - button "Run"
+    - button "Edit"
+    - button "Discard"
+    - code: "/# Bootstrap the \\d+ % interval of b: \\d+ resamples of the \\d+ valid coupons x, y = logN\\.to_numpy\\(\\), logS\\.to_numpy\\(\\) idx = np\\.random\\.default_rng\\(7\\)\\.integers\\(0, len\\(x\\), \\(\\d+, len\\(x\\)\\)\\) slopes = \\[np\\.polyfit\\(x\\[i\\], y\\[i\\], 1\\)\\[0\\] for i in idx\\] np\\.percentile\\(slopes, \\[2\\.5, \\d+\\.\\d+\\]\\)\\.round\\(3\\)/"
+  - button "Code"
+  - button "Markdown"
+- complementary "Dock, collapsed":
+  - button "Open the Agent panel, 1 cell waiting"
+  - button "Open the Review panel"
+  - button "Open the Claim panel"
+- contentinfo "Status bar":
+  - button "kernel idle"
+  - button "env fatigue-fe e7f3a91c":
+    - text: ""
+    - code: e7f3a91c
+  - button "1 agent cell not run"
+  - button "2 running"
+  - button "Cell 3 of 4"
+  - button /Python \d+\.\d+\.4/
+  - button "Sandboxed"

@@ -1,0 +1,284 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you" [expanded]'
+  - 'button "Theme: Light"'
+- dialog "Notifications":
+  - heading "Notifications" [level=2]
+  - link "Notification settings":
+    - /url: settings-notifications.html
+  - group "Filter notifications":
+    - button "All" [pressed]
+    - button "Agent"
+    - button "App"
+    - button "Failed"
+  - button "Mark all read"
+  - status: 3 need you. 2 tasks running.
+  - region "Needs you 3 stays until handled":
+    - heading "Needs you 3 stays until handled" [level=3]
+    - list:
+      - listitem:
+        - paragraph: Confirm import of 3 candidates into Library ‘thesis’
+        - text: 4 min
+        - paragraph: Agent · waiting for you
+        - button "Review"
+        - button "Later"
+      - listitem:
+        - paragraph: Agent proposes 2 manuscript edits in results.tex
+        - text: /\d+ min/
+        - paragraph: Agent · 2 proposals
+        - button "Open review"
+        - button "Later"
+      - listitem:
+        - paragraph: Enter a key for Scopus to continue the search
+        - text: /\d+ min/
+        - paragraph: App · search paused
+        - link "Open settings":
+          - /url: settings-sources.html
+        - button "Later"
+  - region "Running 2":
+    - heading "Running 2" [level=3]
+    - list:
+      - listitem:
+        - paragraph: Literature search
+        - text: /0:\d+/
+        - paragraph: Agent · running in the background
+        - progressbar "Literature search, length unknown"
+        - button "Cancel literature search"
+      - listitem:
+        - paragraph: /Installing environment fatigue-fe · \d+%/
+        - paragraph: /App · 1:\d+/
+        - progressbar "Installing environment fatigue-fe"
+        - button "Cancel installing environment fatigue-fe"
+  - region "Earlier today":
+    - heading "Earlier today" [level=3]
+    - list:
+      - listitem:
+        - paragraph: Environment install failed
+        - text: just now
+        - img "Unread"
+        - paragraph: App · fatigue-gpu · network blocked by sandbox
+        - button "Open log"
+      - listitem:
+        - paragraph: Build succeeded
+        - text: 1 min
+        - img "Unread"
+        - paragraph: App · main.pdf · 2.1 s
+        - button "Open PDF"
+      - listitem:
+        - paragraph: Delegated sweep finished
+        - text: /9:\d+/
+        - paragraph: /Agent · \d+ open comments summarised/
+        - button "Open report"
+      - listitem:
+        - paragraph: Acquisition finished
+        - text: /9:\d+/
+        - paragraph: /App · \d+ of \d+ PDFs downloaded · 3 not available/
+        - button "Open list"
+      - listitem:
+        - paragraph: Run failed
+        - text: /9:\d+/
+        - paragraph: App · fit_sn_curve · exit 1
+        - button "Open log"
+      - listitem:
+        - paragraph: Independent review finished
+        - text: /8:\d+/
+        - paragraph:
+          - text: Agent ·
+          - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
+          - text: · 2 reviews
+        - button "Open claim"
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Manuscripts side panel":
+  - heading "Manuscripts" [level=2]
+  - button "New file"
+  - text: Project files
+  - tree "Project files":
+    - treeitem "blade-fatigue-paper" [expanded] [level=1]
+    - treeitem "main.tex" [level=2] [selected]
+    - treeitem "sections" [expanded] [level=2]
+    - treeitem "methods.tex" [level=3]
+    - treeitem "results.tex 2 agent proposals waiting" [level=3]
+    - treeitem "discussion.tex" [level=3]
+    - treeitem "figures 6" [level=2]
+    - treeitem "refs.bib generated" [level=2]
+  - figure "Native notification preview":
+    - text: When the window is not focused
+    - paragraph: Gentle Science now
+    - paragraph: "Needs you: confirm import of 3 candidates"
+    - paragraph: Needs you and failures only, unless you asked for more. It does not take focus and runs nothing; clicking it opens the result.
+- main "Editor":
+  - tablist "Open files":
+    - tab "main.tex" [selected]
+    - tab "sections/results.tex 2 agent proposals waiting"
+    - tab "refs.bib"
+    - button "Build PDF"
+  - region "LaTeX source":
+    - text: main.tex
+    - textbox "main.tex source"
+  - region "PDF preview":
+    - text: main.pdf page 1 of 9
+    - article:
+      - heading "Fatigue life of bonded composite joints under variable-amplitude loading" [level=1]
+      - paragraph: M. Alvarez, J. Okafor, L. Brandt
+      - paragraph: Department of Structural Mechanics, Northfield Institute of Technology
+      - heading "Abstract" [level=2]
+      - paragraph: /Bonded glass-fibre joints see variable-amplitude loading in service, yet design rules rely on constant-amplitude tests\. Across \d+ coupons the mean life to failure rose to \d+ \d+ cycles, markedly longer than the baseline layup\./
+      - heading "1 Introduction" [level=2]
+      - paragraph: Cumulative fatigue damage is commonly modelled as a linear sum over load blocks.
+      - text: "1"
+  - region "Tasks":
+    - heading "Tasks" [level=2]
+    - text: 2 running · 1 needs you · 2 failed · 3 done today
+    - button "Clear finished"
+    - button "Hide tasks"
+    - table "Running and recent tasks":
+      - rowgroup:
+        - row "Task Owner State Elapsed Progress Actions":
+          - columnheader "Task"
+          - columnheader "Owner"
+          - columnheader "State"
+          - columnheader "Elapsed"
+          - columnheader "Progress"
+          - columnheader "Actions"
+      - rowgroup:
+        - row /Literature search Agent Running 0:\d+ Cancel literature search/:
+          - cell "Literature search"
+          - cell "Agent"
+          - cell "Running"
+          - cell /0:\d+/
+          - cell:
+            - progressbar "Literature search, length unknown"
+          - cell "Cancel literature search":
+            - button "Cancel literature search"
+        - row /Install environment fatigue-fe App Running 1:\d+ \d+ \d+% Cancel installing environment fatigue-fe/:
+          - cell "Install environment fatigue-fe"
+          - cell "App"
+          - cell "Running"
+          - cell /1:\d+/
+          - cell /\d+ \d+%/:
+            - progressbar "Install environment fatigue-fe"
+            - text: ""
+          - cell "Cancel installing environment fatigue-fe":
+            - button "Cancel installing environment fatigue-fe"
+        - row /Confirm import of 3 candidates Agent Needs you 4:\d+ Waiting Review/:
+          - cell "Confirm import of 3 candidates"
+          - cell "Agent"
+          - cell "Needs you"
+          - cell /4:\d+/
+          - cell "Waiting"
+          - cell "Review":
+            - button "Review"
+        - row /Install environment fatigue-gpu App Failed 0:\d+ Network blocked Retry View log/:
+          - cell "Install environment fatigue-gpu"
+          - cell "App"
+          - cell "Failed"
+          - cell /0:\d+/
+          - cell "Network blocked"
+          - cell "Retry View log":
+            - button "Retry"
+            - button "View log"
+        - row /Run fit_sn_curve App Failed 0:\d+ Exit 1 Retry Open log/:
+          - cell "Run fit_sn_curve"
+          - cell "App"
+          - cell "Failed"
+          - cell /0:\d+/
+          - cell "Exit 1"
+          - cell "Retry Open log":
+            - button "Retry"
+            - button "Open log"
+        - row "Build main.pdf App Done 2.1 s — Open PDF":
+          - cell "Build main.pdf"
+          - cell "App"
+          - cell "Done"
+          - cell "2.1 s"
+          - cell "—"
+          - cell "Open PDF":
+            - button "Open PDF"
+        - row /Delegated sweep Agent Done 6:\d+ \d+ comments Open report/:
+          - cell "Delegated sweep"
+          - cell "Agent"
+          - cell "Done"
+          - cell /6:\d+/
+          - cell /\d+ comments/
+          - cell "Open report":
+            - button "Open report"
+        - row /Acquisition batch App Done 3:\d+ \d+ of \d+ Open list/:
+          - cell "Acquisition batch"
+          - cell "App"
+          - cell "Done"
+          - cell /3:\d+/
+          - cell /\d+ of \d+/
+          - cell "Open list":
+            - button "Open list"
+  - status:
+    - paragraph: Build succeeded · main.pdf
+    - paragraph: App · 2.1 s · closes in 4 s
+    - button "Open"
+    - button "Dismiss toast"
+  - alert:
+    - paragraph: Environment install failed
+    - paragraph: fatigue-gpu · network blocked by sandbox · stays until dismissed
+    - button "View log"
+    - button "Allow host…"
+    - button "Dismiss toast"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent" [selected]
+    - tab "Review 2"
+    - tab "Claim"
+  - tabpanel "Agent":
+    - text: /You \d+:\d+/
+    - paragraph: Scan the literature on adhesive fatigue under spectrum loading and prepare candidates for the thesis library.
+    - text: /Agent \d+:\d+/
+    - group: /Literature search · background · 0:\d+ running/
+    - paragraph: /\d+ results screened, 3 meet the criteria\. I will import them once you confirm\. The literature search keeps running in the background\./
+    - text: Message the agent
+    - textbox "Message the agent":
+      - /placeholder: Message the agent. Type @ to mention a file, claim or reference.
+    - text: Model
+    - combobox "Model":
+      - option "Sonnet 5.5" [selected]
+      - option "Opus 5.5"
+      - option "Fable 5.1"
+      - option "Haiku 5.5"
+    - text: Thinking level
+    - combobox "Thinking level":
+      - 'option "Thinking: off"'
+      - 'option "Thinking: low"'
+      - 'option "Thinking: medium" [selected]'
+      - 'option "Thinking: high"'
+    - button "Send message"
+    - paragraph: Enter to send · Shift+Enter for a new line
+- contentinfo "Status bar":
+  - button "build ✓ 2.1 s"
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running" [expanded]
+  - button /Ln \d+, Col \d+/
+  - button "LaTeX"
+  - button "Sandboxed"

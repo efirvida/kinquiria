@@ -1,0 +1,158 @@
+- banner:
+  - text: gentle science Mockups
+  - 'button "Theme: Light"'
+- main:
+  - heading "Workbench mockups" [level=1]
+  - paragraph:
+    - text: Static pages that show the tokens and the layout applied. Every page links to the others through the activity bar. The rules behind them are in
+    - link "identity.md":
+      - /url: ../identity.md
+    - text: .
+  - complementary "Name and mark":
+    - paragraph:
+      - strong: The name and the mark are provisional.
+      - text: The owner has not decided either. These pages use “gentle science” and a placeholder mark, written in one place per page so that replacing them changes nothing else.
+  - region "Start":
+    - heading "Start" [level=2]
+    - paragraph: Before a project has any content.
+    - list:
+      - listitem:
+        - 'link "Welcome No project open: new or open a project, recent projects and the first-run checklist. welcome.html"':
+          - /url: welcome.html
+      - listitem:
+        - 'link "Start screen A new empty project: the agent composer, example questions by discipline and six workflows. start.html"':
+          - /url: start.html
+  - region "Agent":
+    - heading "Agent" [level=2]
+    - paragraph: The agent has its own activity, first in the activity bar.
+    - list:
+      - listitem:
+        - link "Agent The conversation fills the main area and the sessions are listed by kind. A code session, grounded read-only in the project’s knowledge, opens first. agent.html":
+          - /url: agent.html
+    - paragraph:
+      - text: The page opens on a code session.
+      - link "agent.html#research":
+        - /url: agent.html#research
+        - code: agent.html#research
+      - text: shows a research session, where the agent plans first and asks before it acts.
+  - region "Write":
+    - heading "Write" [level=2]
+    - paragraph: The manuscript and the agent’s proposals.
+    - list:
+      - listitem:
+        - link "Manuscript LaTeX source beside the synced PDF, tracked changes, comments and claim chips, with the dock open. manuscript.html":
+          - /url: manuscript.html
+      - listitem:
+        - 'link "Manuscript comment A comment being written on a passage: its kind, the @-mention list that includes the agent, and the review panel around it. manuscript-comment.html"':
+          - /url: manuscript-comment.html
+  - region "Read and cite":
+    - heading "Read and cite" [level=2]
+    - paragraph: References, charts and close reading.
+    - list:
+      - listitem:
+        - link "Library Reference table, the selected reference with identifiers, full text and notes, and two charts. library.html":
+          - /url: library.html
+      - listitem:
+        - 'link "Library chart One chart expanded: filters, the export menu and the denominator written in the caption. library-chart.html"':
+          - /url: library-chart.html
+      - listitem:
+        - 'link "Reader A PDF open for close reading: highlights, notes and linking a passage to a claim as evidence. reader.html"':
+          - /url: reader.html
+  - region "Vocabulary":
+    - heading "Vocabulary" [level=2]
+    - paragraph: Keywords, concepts and themes of a library.
+    - list:
+      - listitem:
+        - link "Keywords Keyword groups by normal form with every label as printed, declared and inferred kept apart, bound concepts and the expansion a query declares. keywords.html":
+          - /url: keywords.html
+      - listitem:
+        - link "Review queue Pending same-concept pairs, inferred keywords and vocabulary imports, each with its origin, stability and a person’s accept, reject or split. keyword-review.html":
+          - /url: keyword-review.html
+      - listitem:
+        - link "Taxonomy Versioned themes with the reserved none, other and unclear routes, and the thematic view with its denominators and a confirmed-only mode. taxonomy.html":
+          - /url: taxonomy.html
+      - listitem:
+        - link "Discover A search built from concepts as a typed query with its expansion declared, and each result’s relevance to the research question. discover.html":
+          - /url: discover.html
+      - listitem:
+        - 'link "Keyword map A map generated from the vocabulary: concepts linked by co-occurrence, with their sources, notes, claims and manuscript passages. keyword-map.html"':
+          - /url: keyword-map.html
+    - paragraph:
+      - text: "Discover has three modes: Ask the agent (the default), From sources ("
+      - link "discover.html#sources":
+        - /url: discover.html#sources
+        - code: discover.html#sources
+      - text: ) and Build the query (
+      - link "discover.html#build":
+        - /url: discover.html#build
+        - code: discover.html#build
+      - text: ).
+  - region "Think":
+    - heading "Think" [level=2]
+    - paragraph: Maps and notes.
+    - list:
+      - listitem:
+        - link "Maps and notes A canvas of nodes beside a markdown note, with agent-proposed nodes, anchored notes and backlinks. map.html":
+          - /url: map.html
+  - region "Analyze":
+    - heading "Analyze" [level=2]
+    - paragraph: Data, notebooks and environments.
+    - list:
+      - listitem:
+        - link "Notebook Cells written by a person and by the agent, kernel state, and outputs kept as artifacts tied to a run. notebook.html":
+          - /url: notebook.html
+      - listitem:
+        - link "Files The project tree and a data viewer with column summaries and the rows the agent flagged. files.html":
+          - /url: files.html
+      - listitem:
+        - link "Environments Packages and lockfile of one environment, an agent proposal and the permission to create another. environments.html":
+          - /url: environments.html
+  - region "Record":
+    - heading "Record" [level=2]
+    - paragraph: What the project has established.
+    - list:
+      - listitem:
+        - link "Ledger Claims with four check dimensions, never rolled into one, and review findings that are open, addressed or confirmed. ledger.html":
+          - /url: ledger.html
+  - region "Background work":
+    - heading "Background work" [level=2]
+    - paragraph: What long tasks tell a person, and where.
+    - list:
+      - listitem:
+        - link "Notifications and tasks The bell with its count of what needs you, the notification center, toasts by state, the OS notification when the window is unfocused and the Tasks drawer. notifications.html":
+          - /url: notifications.html
+  - region "Settings":
+    - heading "Settings" [level=2]
+    - paragraph: One page per section; the sections are in the side panel.
+    - list:
+      - listitem:
+        - link "Models Providers, which model each kind of work uses, the thinking ceiling, blind panels and usage. settings-models.html":
+          - /url: settings-models.html
+      - listitem:
+        - link "Data sources Literature connectors and their keys, full-text extraction and other connectors. settings-sources.html":
+          - /url: settings-sources.html
+      - listitem:
+        - link "Tools and packages Programs installed once for the whole app, package sources and disk use. settings-tools.html":
+          - /url: settings-tools.html
+      - listitem:
+        - link "Notifications Which events notify, in the app and in the operating system, quiet hours and which tasks count. settings-notifications.html":
+          - /url: settings-notifications.html
+      - listitem:
+        - link "Permissions and sandbox Sandbox status, the network allowlist, file access and the confirmations that are always on. settings.html":
+          - /url: settings.html
+      - listitem:
+        - link "Environments Also reached from the settings list; the same page as under Analyze. environments.html":
+          - /url: environments.html
+  - region "Design system":
+    - heading "Design system" [level=2]
+    - paragraph: The rules the pages are built from.
+    - list:
+      - listitem:
+        - link "Style guide Mark, colour, type, space and every shared component, in both themes. styleguide.html":
+          - /url: styleguide.html
+      - listitem:
+        - 'link "Context menus The rules for right-click menus and one card per surface: editor, file tree, library, reader, notes, map, claims, notebook, agent and tabs. context-menus.html"':
+          - /url: context-menus.html
+      - listitem:
+        - link "Mark options The candidate marks for the placeholder logo. The owner has not chosen yet. mark-options.html":
+          - /url: mark-options.html
