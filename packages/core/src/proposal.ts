@@ -1,0 +1,216 @@
+/**
+ * Agent writes are proposals — ADR-0013 decision 4, ADR-0014 decision 5.
+ *
+ * The agent never changes a file a person owns (a note, a manuscript, a map). It records a
+ * proposal: the target, the change, and the revision of every item it read, the target
+ * included. A person accepts or rejects it. Accepting applies the change only while every
+ * recorded revision still matches; otherwise the proposal is stale and says what changed, and
+ * it is never applied to content the agent did not see. Proposals and decisions are separate,
+ * append-only records: a decision never edits its proposal.
+ */
+
+import type { ValidationProblem } from "./events.js";
+
+/** `sha256:<64 hex>` of a file's bytes, or `absent` when the agent saw that it did not exist. */
+export type ProposalRevision = string;
+
+export interface ProposalRead {
+  readonly path: string;
+  readonly revision: ProposalRevision;
+}
+
+export type ProposalChange =
+  | {
+      readonly type: "replace";
+      /** Exact text to replace; with `prefix` and `suffix` it must occur exactly once. */
+      readonly quote: string;
+      readonly prefix: string;
+      readonly suffix: string;
+      readonly replacement: string;
+    }
+  | { readonly type: "create"; readonly content: string };
+
+export interface ProposalRecord {
+  readonly schemaVersion: 1;
+  readonly kind: "proposal";
+  readonly id: string;
+  readonly ts: string;
+  readonly author: { readonly id: string; readonly kind: "agent" | "person" };
+  /** Workspace-relative path of the file to change. */
+  readonly target: { readonly path: string };
+  readonly change: ProposalChange;
+  /** Every item read, with its revision; must include the target. */
+  readonly reads: readonly ProposalRead[];
+  readonly rationale?: string;
+}
+
+export interface ProposalDecisionRecord {
+  readonly schemaVersion: 1;
+  readonly kind: "proposal-decision";
+  readonly id: string;
+  readonly proposalId: string;
+  readonly ts: string;
+  /** `person` for accept and reject; `system` only records that a proposal went stale. */
+  readonly decidedBy: "person" | "system";
+  readonly decision: "accepted" | "rejected" | "stale";
+  readonly reason?: string;
+  /** For `stale`: each read whose revision no longer matches. */
+  readonly changed?: readonly {
+    readonly path: string;
+    readonly recorded: ProposalRevision;
+    readonly current: ProposalRevision;
+  }[];
+  /** For `accepted`: the target's revision after the change was written. */
+  readonly resultRevision?: ProposalRevision;
+  /** For `accepted`: true when the proposal's author was an agent. */
+  readonly agentWritten?: boolean;
+}
+
+export const PROPOSAL_LIMITS = Object.freeze({
+  maxReads: 200,
+  maxTextBytes: 256_000,
+  maxIdChars: 128,
+});
+
+const REVISION = /^(sha256:[0-9a-f]{64}|absent)$/;
+const ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** A workspace-relative path with no `..`, no absolute root and no backslashes. */
+export function isSafeRelativePath(path: unknown): path is string {
+  if (typeof path !== "string" || path.length === 0 || path.length > 1024) return false;
+  if (path.startsWith("/") || path.includes("\\") || /^[A-Za-z]:/.test(path)) return false;
+  return path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+}
+
+function text(
+  value: unknown,
+  path: string,
+  problems: ValidationProblem[],
+  allowEmpty = true,
+): void {
+  if (typeof value !== "string") problems.push({ path, message: "must be a string" });
+  else if (!allowEmpty && value.length === 0) problems.push({ path, message: "must not be empty" });
+  else if (Buffer.byteLength(value) > PROPOSAL_LIMITS.maxTextBytes)
+    problems.push({ path, message: `must be at most ${PROPOSAL_LIMITS.maxTextBytes} bytes` });
+}
+
+function id(value: unknown, path: string, problems: ValidationProblem[]): void {
+  if (typeof value !== "string" || !ID.test(value) || value.length > PROPOSAL_LIMITS.maxIdChars)
+    problems.push({ path, message: "must be a safe id" });
+}
+
+function timestamp(value: unknown, path: string, problems: ValidationProblem[]): void {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value)))
+    problems.push({ path, message: "must be an ISO timestamp" });
+}
+
+function header(value: Record<string, unknown>, kind: string, problems: ValidationProblem[]): void {
+  if (value.schemaVersion !== 1) problems.push({ path: "$.schemaVersion", message: "must be 1" });
+  if (value.kind !== kind) problems.push({ path: "$.kind", message: `must be ${kind}` });
+  id(value.id, "$.id", problems);
+  timestamp(value.ts, "$.ts", problems);
+}
+
+/** Collects every problem; never throws. */
+export function validateProposal(value: unknown): readonly ValidationProblem[] {
+  if (!isObject(value)) return [{ path: "$", message: "must be an object" }];
+  const problems: ValidationProblem[] = [];
+  header(value, "proposal", problems);
+
+  const author = value.author;
+  if (!isObject(author) || typeof author.id !== "string" || author.id === "")
+    problems.push({ path: "$.author.id", message: "must be a non-empty string" });
+  if (!isObject(author) || (author.kind !== "agent" && author.kind !== "person"))
+    problems.push({ path: "$.author.kind", message: "must be agent or person" });
+
+  const target = isObject(value.target) ? value.target.path : undefined;
+  if (!isSafeRelativePath(target))
+    problems.push({ path: "$.target.path", message: "must be a safe workspace-relative path" });
+
+  const change = value.change;
+  if (!isObject(change)) problems.push({ path: "$.change", message: "must be an object" });
+  else if (change.type === "replace") {
+    text(change.quote, "$.change.quote", problems, false);
+    text(change.prefix, "$.change.prefix", problems);
+    text(change.suffix, "$.change.suffix", problems);
+    text(change.replacement, "$.change.replacement", problems);
+  } else if (change.type === "create") text(change.content, "$.change.content", problems);
+  else problems.push({ path: "$.change.type", message: "must be replace or create" });
+
+  if (!Array.isArray(value.reads) || value.reads.length === 0)
+    problems.push({ path: "$.reads", message: "must list every item read, the target included" });
+  else if (value.reads.length > PROPOSAL_LIMITS.maxReads)
+    problems.push({
+      path: "$.reads",
+      message: `must have at most ${PROPOSAL_LIMITS.maxReads} items`,
+    });
+  else {
+    const seen = new Set<string>();
+    value.reads.forEach((read: unknown, i: number) => {
+      const r = isObject(read) ? read : {};
+      if (!isSafeRelativePath(r.path))
+        problems.push({
+          path: `$.reads[${i}].path`,
+          message: "must be a safe workspace-relative path",
+        });
+      else if (seen.has(r.path))
+        problems.push({ path: `$.reads[${i}].path`, message: "is listed twice" });
+      else seen.add(r.path);
+      if (typeof r.revision !== "string" || !REVISION.test(r.revision))
+        problems.push({
+          path: `$.reads[${i}].revision`,
+          message: "must be sha256:<64 hex> or absent",
+        });
+    });
+    if (typeof target === "string" && !seen.has(target))
+      problems.push({ path: "$.reads", message: "must include the target's revision" });
+  }
+
+  if (value.rationale !== undefined) text(value.rationale, "$.rationale", problems);
+  return problems;
+}
+
+/** Collects every problem; never throws. */
+export function validateProposalDecision(value: unknown): readonly ValidationProblem[] {
+  if (!isObject(value)) return [{ path: "$", message: "must be an object" }];
+  const problems: ValidationProblem[] = [];
+  header(value, "proposal-decision", problems);
+  id(value.proposalId, "$.proposalId", problems);
+  const decision = value.decision;
+  if (decision !== "accepted" && decision !== "rejected" && decision !== "stale")
+    problems.push({ path: "$.decision", message: "must be accepted, rejected or stale" });
+  const expected = decision === "stale" ? "system" : "person";
+  if (value.decidedBy !== expected)
+    problems.push({
+      path: "$.decidedBy",
+      message: `must be ${expected} for a ${String(decision)} decision`,
+    });
+  if (value.reason !== undefined) text(value.reason, "$.reason", problems);
+  if (decision === "accepted") {
+    if (typeof value.resultRevision !== "string" || !REVISION.test(value.resultRevision))
+      problems.push({ path: "$.resultRevision", message: "must record the revision written" });
+    if (typeof value.agentWritten !== "boolean")
+      problems.push({ path: "$.agentWritten", message: "must say whether an agent wrote it" });
+  }
+  if (decision === "stale") {
+    if (!Array.isArray(value.changed) || value.changed.length === 0)
+      problems.push({ path: "$.changed", message: "must list what changed" });
+    else
+      value.changed.forEach((entry: unknown, i: number) => {
+        const c = isObject(entry) ? entry : {};
+        if (!isSafeRelativePath(c.path))
+          problems.push({ path: `$.changed[${i}].path`, message: "must be a safe path" });
+        for (const key of ["recorded", "current"])
+          if (typeof c[key] !== "string" || !REVISION.test(c[key] as string))
+            problems.push({
+              path: `$.changed[${i}].${key}`,
+              message: "must be sha256:<64 hex> or absent",
+            });
+      });
+  }
+  return problems;
+}

@@ -421,6 +421,55 @@ const writeBase = {
   cost: { model: "none", wallSeconds: 2 },
 } as const;
 
+/** Manifests of the tools registered by `extensions/proposals.js` (ADR-0013 decision 4). */
+export const PROPOSAL_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "propose_change",
+    manifest: {
+      ...writeBase,
+      capability: "manuscript.propose_change",
+      namespace: "manuscript",
+      version: "0.0.0",
+      description:
+        "Record a proposed change to a workspace note or manuscript, bound to the revisions it read. Changes no file.",
+      consumes: [],
+      fallbackWhenUnavailable:
+        "Describe the change to the person instead; never edit the file directly.",
+      limitations:
+        "A text replacement anchored by a quote with context, or a new file. Maps and ledger entities are not proposal targets yet.",
+    },
+  },
+  {
+    tool: "proposal_list",
+    manifest: {
+      ...writeBase,
+      emitsDerivation: "none",
+      capability: "manuscript.proposals",
+      namespace: "manuscript",
+      version: "0.0.0",
+      description: "List proposals with their status and whether a pending one's inputs changed.",
+      consumes: [],
+      limitations:
+        "Reads the proposal records only; it does not judge whether a proposal is right.",
+    },
+  },
+  {
+    tool: "proposal_decide",
+    manifest: {
+      ...writeBase,
+      capability: "manuscript.decide_proposal",
+      namespace: "manuscript",
+      version: "0.0.0",
+      description:
+        "A person accepts or rejects a proposal; accept applies it only while every recorded revision still matches, otherwise it is recorded as stale.",
+      consumes: [],
+      fallbackWhenUnavailable: "Without an interactive person the proposal stays pending.",
+      limitations:
+        "A person must confirm. A stale proposal is never applied; ask the agent to propose again against the new revision.",
+    },
+  },
+];
+
 /** Manifests of the tools registered by `extensions/write.js`. */
 export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
   {

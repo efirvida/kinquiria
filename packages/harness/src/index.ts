@@ -53,6 +53,7 @@ export {
   EVIDENCE_CAPABILITIES,
   LEDGER_CAPABILITIES,
   LIBRARY_CAPABILITIES,
+  PROPOSAL_CAPABILITIES,
   RECORD_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
@@ -64,6 +65,8 @@ export type {
   PdfReferencesResult,
 } from "./pdf-references.js";
 export { extractPdfReferences } from "./pdf-references.js";
+export type { ProposalStatus, ProposalView } from "./proposals.js";
+export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
 export { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./record-tools.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
