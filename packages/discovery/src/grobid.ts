@@ -138,7 +138,8 @@ export function parseGrobidReferences(tei: string): DepositedReference[] {
 }
 
 export interface GrobidForm {
-  readonly fields: Record<string, string>;
+  /** A list value is sent as the same field repeated, as GROBID expects for `teiCoordinates`. */
+  readonly fields: Readonly<Record<string, string | readonly string[]>>;
   readonly file: { readonly name: string; readonly bytes: Uint8Array; readonly field: string };
 }
 
@@ -184,7 +185,8 @@ export async function grobidReferences(
       options.post ??
       (async (url: string, form: GrobidForm) => {
         const body = new FormData();
-        for (const [name, value] of Object.entries(form.fields)) body.set(name, value);
+        for (const [name, value] of Object.entries(form.fields))
+          for (const item of Array.isArray(value) ? value : [value]) body.append(name, item);
         body.set(
           form.file.field,
           new Blob([new Uint8Array(form.file.bytes)], { type: "application/pdf" }),
@@ -202,6 +204,75 @@ export async function grobidReferences(
     if (response.status === 503) return { status: "unavailable", detail: "HTTP 503" };
     if (response.status !== 200) return { status: "failed", detail: `HTTP ${response.status}` };
     return { status: "ok", references: parseGrobidReferences(response.body) };
+  } catch {
+    // Transport errors can echo request data; never expose their messages.
+    return { status: "unavailable", detail: "GROBID request unavailable" };
+  }
+}
+
+export type GrobidFulltextResult =
+  | { readonly status: "ok"; readonly tei: string; readonly consolidated: boolean }
+  | { readonly status: "unavailable" | "failed"; readonly detail: string };
+
+/**
+ * The full text as GROBID's TEI: sections, sentences, figures, tables and formulas with page
+ * coordinates (#30, #153). Local service only, like `grobidReferences`. Consolidation is off by
+ * default because it makes GROBID send the parsed header and references to Crossref; turn it on
+ * only on purpose.
+ */
+export async function grobidFulltext(
+  pdf: Uint8Array,
+  options: GrobidOptions & { readonly consolidate?: boolean } = {},
+): Promise<GrobidFulltextResult> {
+  let endpoint: URL;
+  try {
+    endpoint = new URL(options.baseUrl ?? "http://127.0.0.1:8070");
+    if (
+      !["127.0.0.1", "localhost", "[::1]"].includes(endpoint.hostname) ||
+      !["http:", "https:"].includes(endpoint.protocol) ||
+      endpoint.username ||
+      endpoint.password
+    )
+      return { status: "failed", detail: "GROBID requires a loopback HTTP URL" };
+    endpoint = new URL("/api/processFulltextDocument", endpoint);
+  } catch {
+    return { status: "failed", detail: "GROBID requires a loopback HTTP URL" };
+  }
+  if (pdf.byteLength > 50 * 1024 * 1024) return { status: "failed", detail: "PDF exceeds 50 MiB" };
+  if (![37, 80, 68, 70, 45].every((byte, index) => pdf[index] === byte))
+    return { status: "failed", detail: "Input is not a PDF" };
+  const consolidate = options.consolidate === true ? "1" : "0";
+  try {
+    const post =
+      options.post ??
+      (async (url: string, form: GrobidForm) => {
+        const body = new FormData();
+        for (const [name, value] of Object.entries(form.fields))
+          for (const item of Array.isArray(value) ? value : [value]) body.append(name, item);
+        body.set(
+          form.file.field,
+          new Blob([new Uint8Array(form.file.bytes)], { type: "application/pdf" }),
+          form.file.name,
+        );
+        const timeout = AbortSignal.timeout(options.timeoutMs ?? 300_000);
+        const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+        const response = await fetch(url, { method: "POST", body, signal, redirect: "error" });
+        return { status: response.status, body: await response.text() };
+      });
+    const response = await post(endpoint.toString(), {
+      fields: {
+        segmentSentences: "1",
+        teiCoordinates: ["head", "s", "figure", "formula"],
+        consolidateHeader: consolidate,
+        consolidateCitations: consolidate,
+      },
+      file: { name: "document.pdf", bytes: pdf, field: "input" },
+    });
+    if (response.status === 503) return { status: "unavailable", detail: "HTTP 503" };
+    if (response.status !== 200) return { status: "failed", detail: `HTTP ${response.status}` };
+    if (!/<TEI[\s>]/.test(response.body))
+      return { status: "failed", detail: "the answer is not TEI" };
+    return { status: "ok", tei: response.body, consolidated: consolidate === "1" };
   } catch {
     // Transport errors can echo request data; never expose their messages.
     return { status: "unavailable", detail: "GROBID request unavailable" };

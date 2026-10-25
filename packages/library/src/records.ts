@@ -88,6 +88,8 @@ export const ASSET_MEDIA_TYPE = {
   html: "text/html",
   jats: "application/xml",
   elsevierXml: "application/x-elsevier-fulltext+xml",
+  /** GROBID's TEI rendering of a PDF: structure with page coordinates (#30, #153). */
+  tei: "application/tei+xml",
   tex: "application/x-tex",
   text: "text/plain",
   csv: "text/csv",

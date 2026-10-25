@@ -24,6 +24,10 @@ export interface TextBlock {
   /** Range in the extracted text: `text.slice(start, end) === block.text`. */
   readonly start: number;
   readonly end: number;
+  /** 1-based PDF pages the block lies on, when the source gives coordinates (GROBID TEI). */
+  readonly pages?: readonly number[];
+  /** The source's own coordinates, `page,x,y,width,height;…` in PDF points, kept verbatim. */
+  readonly coords?: string;
 }
 
 type Extraction = { text: string; blocks: readonly TextBlock[] } | { reason: string };
@@ -52,6 +56,8 @@ interface PendingBlock {
   kind: BlockKind;
   section: string;
   text: string;
+  pages?: readonly number[];
+  coords?: string;
 }
 
 function collapse(raw: string): string {
@@ -421,11 +427,119 @@ const plainText: TextExtractor = {
   },
 };
 
+/** Pages named by a `coords` attribute (`page,x,y,w,h;…`), unique and in order. */
+function pagesOf(coords: readonly string[]): number[] {
+  const pages = new Set<number>();
+  for (const c of coords)
+    for (const segment of c.split(";")) {
+      const page = Number(segment.split(",")[0]);
+      if (Number.isInteger(page) && page > 0) pages.add(page);
+    }
+  return [...pages].sort((a, b) => a - b);
+}
+
+const attr = (attrs: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(attrs)?.[1];
+const coordsIn = (fragment: string) =>
+  [...fragment.matchAll(/\bcoords="([^"]*)"/g)].map((m) => m[1] as string);
+const teiText = (fragment: string) => collapse(decodeEntities(fragment.replace(/<[^>]+>/g, " ")));
+
+/**
+ * GROBID's TEI (processFulltextDocument): title, abstract, headed sections with paragraphs and
+ * formulas, and figures and tables, each with the PDF pages its coordinates name. The reference
+ * list is not body text. A table keeps its rows and columns as tab- and newline-separated text.
+ */
+export const grobidTeiText: TextExtractor = {
+  id: "grobid-tei@1",
+  extract(data) {
+    const tei = data.toString("utf8");
+    const body = /<body\b[^>]*>([\s\S]*?)<\/body>/.exec(tei)?.[1];
+    if (body === undefined) return { reason: "no body in the TEI" };
+    const pending: PendingBlock[] = [];
+    const withPages = (block: PendingBlock, coords: readonly string[]): PendingBlock => {
+      const pages = pagesOf(coords);
+      return pages.length > 0 ? { ...block, pages } : block;
+    };
+    const title = /<titleStmt>[\s\S]*?<title\b[^>]*>([\s\S]*?)<\/title>/.exec(tei)?.[1];
+    if (title && teiText(title)) pending.push({ kind: "title", section: "", text: teiText(title) });
+    const abstract = /<abstract\b[^>]*>([\s\S]*?)<\/abstract>/.exec(tei)?.[1];
+    if (abstract && teiText(abstract))
+      pending.push(
+        withPages({ kind: "abstract", section: "", text: teiText(abstract) }, coordsIn(abstract)),
+      );
+    for (const part of body.matchAll(
+      /<div\b[^>]*>([\s\S]*?)<\/div>|<figure\b([^>]*)>([\s\S]*?)<\/figure>/g,
+    )) {
+      if (part[1] !== undefined) {
+        let section = "";
+        for (const el of part[1].matchAll(
+          /<head\b([^>]*)>([\s\S]*?)<\/head>|<p\b[^>]*>([\s\S]*?)<\/p>|<formula\b([^>]*)>([\s\S]*?)<\/formula>/g,
+        )) {
+          if (el[2] !== undefined) {
+            const n = attr(el[1] ?? "", "n");
+            section = [n, teiText(el[2])].filter(Boolean).join(" ");
+            const c = attr(el[1] ?? "", "coords");
+            pending.push(
+              withPages(
+                { kind: "heading", section, text: section, ...(c ? { coords: c } : {}) },
+                c ? [c] : [],
+              ),
+            );
+          } else if (el[3] !== undefined) {
+            const text = teiText(el[3]);
+            if (text)
+              pending.push(withPages({ kind: "paragraph", section, text }, coordsIn(el[3])));
+          } else if (el[5] !== undefined) {
+            const text = teiText(el[5]);
+            const c = attr(el[4] ?? "", "coords");
+            if (text)
+              pending.push(
+                withPages(
+                  { kind: "formula", section, text, ...(c ? { coords: c } : {}) },
+                  c ? [c] : [],
+                ),
+              );
+          }
+        }
+      } else {
+        const attrs = part[2] ?? "";
+        const inner = part[3] ?? "";
+        const isTable = attr(attrs, "type") === "table";
+        const head = teiText(/<head\b[^>]*>([\s\S]*?)<\/head>/.exec(inner)?.[1] ?? "");
+        const desc = teiText(/<figDesc\b[^>]*>([\s\S]*?)<\/figDesc>/.exec(inner)?.[1] ?? "");
+        const rows = [...inner.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)].map((r) =>
+          [...(r[1] ?? "").matchAll(/<cell\b[^>]*>([\s\S]*?)<\/cell>/g)]
+            .map((c) => teiText(c[1] ?? ""))
+            .join("\t"),
+        );
+        const caption = [head, desc].filter(Boolean).join(" ");
+        const text = [caption, ...(isTable ? rows : [])].filter(Boolean).join("\n");
+        const c = attr(attrs, "coords");
+        if (text)
+          pending.push(
+            withPages(
+              {
+                kind: isTable ? "table" : "figure",
+                section: "",
+                text,
+                ...(c ? { coords: c } : {}),
+              },
+              c ? [c] : [],
+            ),
+          );
+      }
+    }
+    if (!pending.some((b) => b.kind !== "title" && b.kind !== "abstract"))
+      return { reason: "no body text in the TEI" };
+    return assemble(pending);
+  },
+};
+
 const extractors = new Map<string, TextExtractor>([
   [ASSET_MEDIA_TYPE.text, plainText],
   [ASSET_MEDIA_TYPE.html, htmlText],
   [ASSET_MEDIA_TYPE.jats, jatsText],
   [ASSET_MEDIA_TYPE.elsevierXml, elsevierText],
+  [ASSET_MEDIA_TYPE.tei, grobidTeiText],
 ]);
 
 /**

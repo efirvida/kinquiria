@@ -18,7 +18,7 @@ function host() {
 test("discovery tools start inactive, sequential, and say what they touch", () => {
   const { pi, tools } = host();
   discovery(pi);
-  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_plan_acquisition", "library_run_acquisition", "library_enrich_references", "library_extract_pdf_references", "library_accept_candidate", "orcid_lookup"]);
+  assert.deepEqual([...tools.keys()], ["discovery_credentials", "discovery_search", "discovery_acquire_fulltext", "library_plan_acquisition", "library_run_acquisition", "library_enrich_references", "library_extract_pdf_references", "library_extract_structure", "library_accept_candidate", "orcid_lookup"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -122,4 +122,16 @@ test("acquiring full text needs a budget and a source, writes to a library, and 
   assert.equal(tool.defaultActive, false);
   await tools.get("capability_describe").execute("call", { capability: "doc.fetch" });
   assert.ok(pi.getActiveTools().includes("discovery_acquire_fulltext"));
+});
+
+test("library_extract_structure is lazy, local-only and listed under doc", async () => {
+  const { pi, tools } = host();
+  discovery(pi);
+  capabilities(pi);
+  const tool = tools.get("library_extract_structure");
+  assert.equal(tool.defaultActive, false);
+  assert.match(tool.description, /never leaves the machine/);
+  assert.match(tool.description, /consolidat/i);
+  const found = await tools.get("capability_search").execute("c", { namespace: "doc" });
+  assert.ok(found.details.capabilities.some((c) => c.capability === "doc.structure_extract_pdf"));
 });

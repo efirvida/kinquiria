@@ -405,6 +405,20 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "library_extract_structure",
+    manifest: {
+      ...libraryRead,
+      capability: "doc.structure_extract_pdf",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Extract the structure of a source's newest stored PDF (sections, paragraphs, figures, tables, formulas, each with its PDF pages) through a local GROBID, and attach it as a version derived from the PDF.",
+      consumes: ["source", "asset"],
+      limitations:
+        "Needs a local GROBID service; the PDF never leaves the machine. Layout errors are GROBID's: a misread table or a merged figure caption stays as GROBID produced it. Pages come from GROBID's coordinates, not from re-checking the PDF. Consolidation, off by default, sends the parsed header and references to Crossref.",
+    },
+  },
+  {
     tool: "library_accept_candidate",
     manifest: {
       capability: "lit.accept",

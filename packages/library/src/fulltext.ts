@@ -20,6 +20,9 @@ export interface AcquiredFullText {
   readonly bytes?: number;
   readonly retrievedFrom?: string;
   readonly retrievedAt?: string;
+  /** When these bytes were produced from another asset (GROBID TEI from a PDF). */
+  readonly derivedFrom?: string;
+  readonly extractor?: string;
 }
 
 export interface AttachFullTextInput {
@@ -60,6 +63,8 @@ export async function attachFullText(input: AttachFullTextInput): Promise<Attach
     bytes: acquired.bytes ?? original.byteLength,
     ...(acquired.retrievedFrom === undefined ? {} : { retrievedFrom: acquired.retrievedFrom }),
     ...(acquired.retrievedAt === undefined ? {} : { retrievedAt: acquired.retrievedAt }),
+    ...(acquired.derivedFrom === undefined ? {} : { derivedFrom: acquired.derivedFrom }),
+    ...(acquired.extractor === undefined ? {} : { extractor: acquired.extractor }),
   };
   let moreAssets: NonNullable<Parameters<typeof attachVersion>[0]["moreAssets"]> = [];
   if (text.status === "extracted") {

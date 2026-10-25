@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, extractPdfReferences, lookupOrcid, planAcquisition, runAcquisition, searchProviders } from "../dist/index.js";
+import { CREDENTIAL_ACTIONS, DISCOVERY_PROVIDERS, SEARCH_RESULT_LIMIT, acceptCandidate, acquireForSource, credentialAction, enrichReferences, extractPdfReferences,
+  extractStructure, lookupOrcid, planAcquisition, runAcquisition, searchProviders } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -172,6 +173,30 @@ export default function discovery(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       return result(await extractPdfReferences(params));
+    },
+  });
+  pi.registerTool({
+    name: "library_extract_structure",
+    label: "Extract the structure of a stored PDF",
+    description: "Read the source's newest stored PDF with a local GROBID service and keep its structure: sections, paragraphs, figures, tables and formulas, each with the PDF pages it lies on, so evidence can point at a page. Stores GROBID's TEI as an asset derived from the PDF and attaches its text as a new version. The PDF never leaves the machine; grobidUrl accepts only loopback hosts. Consolidation is off by default because it makes GROBID send the parsed header and references to Crossref; set consolidate only on purpose. Returns counts, never content.",
+    executionMode: "sequential",
+    defaultActive: false,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    parameters: {
+      type: "object",
+      properties: {
+        workspace: { ...string, description: "Explicit authorized local workspace root" },
+        libraryRoot: { ...string, description: "Existing library inside the workspace" },
+        sourceId: { ...string, description: "Library source id, for example S-0001" },
+        grobidUrl: { ...string, description: "Local GROBID URL; defaults to http://127.0.0.1:8070" },
+        consolidate: { type: "boolean", description: "Let GROBID query Crossref to complete metadata (sends the parsed header and references off this machine)" },
+      },
+      required: ["workspace", "libraryRoot", "sourceId"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      return result(await extractStructure(params));
     },
   });
   pi.registerTool({
