@@ -9,7 +9,7 @@ import { DelegationService, tokenCap } from "../dist/delegation/service.js";
 import { PiSubagentsRuntime } from "../dist/delegation/pi-subagents.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 const base = { ok: true, artifactIds: [], claimIds: [], derivationIds: [], checksRun: [], checksFailed: [] };
-const req = { posture: "worker", brief: "bounded", thinking: "low", background: false, context: "fresh", cwd: "/tmp" };
+const req = { posture: "worker", brief: "bounded", model: "p/m", thinking: "low", background: false, context: "fresh", cwd: "/tmp" };
 const review = { ...base, judgements: [{ subject: { kind: "claim", id: "C", revision: "r" }, dimension: "semantic-support", outcome: "pass", reason: "source", limitations: [] }], separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" } };
 function scratch(t) { const root = mkdtempSync(join(tmpdir(), "gs-conformance-")); t.after(() => rmSync(root, { recursive: true, force: true })); return root; }
 test("every agent contains one complete valid JSON report example", () => {

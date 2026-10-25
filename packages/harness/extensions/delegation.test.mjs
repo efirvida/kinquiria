@@ -15,7 +15,7 @@ import thinkingExtension from "./raise-thinking.js";
 const base = () => ({ ok: true, artifactIds: [], claimIds: [], derivationIds: [], checksRun: [], checksFailed: [] });
 const review = () => ({ ...base(), judgements: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", outcome: "pass", reason: "quote", limitations: [] }], separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" } });
 const judge = () => ({ ...base(), items: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", agreements: ["R1 and R2: pass"], disagreements: [], possibleCorrelatedError: ["same evidence"], limitations: [] }] });
-const launch = { posture: "worker", brief: "bounded task", thinking: "low", background: true, context: "fresh", cwd: "/tmp" };
+const launch = { posture: "worker", brief: "bounded task", model: "p/m", thinking: "low", background: true, context: "fresh", cwd: "/tmp" };
 
 function bus() { const e = new EventEmitter(); return { emit: (n, p) => e.emit(n, p), on: (n, f) => { e.on(n, f); return () => e.off(n, f); }, count: () => e.eventNames().length }; }
 
@@ -141,12 +141,14 @@ test("thinking only raises within ceiling with a reason, and rejection writes no
 test("child thinking configuration survives native task wrapping, rejects ambiguity and preserves first-line input", async () => {
   const root = mkdtempSync(join(tmpdir(), "gs-config-test-"));
   try {
-    for (const wrapped of [false, true]) {
+    for (const wrapped of [false, true, "inline"]) {
       const hooks = {}; let tool; let level = "low";
       thinkingExtension({ on: (name, fn) => { hooks[name] = fn; }, registerTool: t => { tool = t; }, getThinkingLevel: () => level, setThinkingLevel: l => { level = l; } });
       const auditPath = join(root, `${wrapped}.jsonl`);
       const config = `GS_CHILD_CONFIG ${JSON.stringify({ ceiling: "medium", auditPath })}`;
-      hooks.before_agent_start({ prompt: wrapped ? `Runtime output instructions.\n\nTask:\n${config}\nRead paper.md` : `${config}\nRead paper.md` });
+      // "inline" is what pi-subagents 0.82.1 sent live: `Task: GS_CHILD_CONFIG {...}` on one line.
+      const prompts = { false: `${config}\nRead paper.md`, true: `Runtime output instructions.\n\nTask:\n${config}\nRead paper.md`, inline: `Runtime output instructions.\n\nTask: ${config}\nRead paper.md` };
+      hooks.before_agent_start({ prompt: prompts[wrapped] });
       const result = await tool.execute("t", { level: "medium", reason: "closer reading" });
       assert.equal(level, "medium");
       assert.deepEqual(result.details, { from: "low", to: "medium", reason: "closer reading" });
@@ -180,4 +182,37 @@ test("a relaunch override takes effect only when a person confirms it in the UI"
   assert.equal(await personOverride(true, ui(false), "worker", "brief"), false);
   assert.equal(await personOverride(true, ui(true), "worker", "brief"), true);
   assert.match(asked.at(-1)[1], /worker/);
+});
+
+test("the judge runs on an explicit model: the first panel model, never an unresolvable default", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-judge-model-test-"));
+  try {
+    const calls = []; let n = 0;
+    const runtime = { launch: async r => { calls.push(r); return { runId: String(++n) }; }, wait: async id => ({ status: "completed", report: id === "3" ? judge() : review() }), reply: async () => ({}), status: async () => ({}) };
+    await new DelegationService(runtime, { ceiling: "medium", artifactDir: root }).panel({ posture: "verifier", brief: "check", subjects: [review().judgements[0].subject], models: ["p/a", "p/b"], cwd: root });
+    assert.equal(calls[2].posture, "judge");
+    assert.equal(calls[2].model, "p/a");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a launch without a model fails clearly instead of sending an unknown model name", async () => {
+  const events = bus(); const spawned = [];
+  events.on("subagents:rpc:v1:request", p => { if (p.method === "spawn") spawned.push(p); events.emit(`subagents:rpc:v1:reply:${p.requestId}`, { version: 1, requestId: p.requestId, success: true, data: { details: { runId: "r" } } }); });
+  const runtime = new PiSubagentsRuntime(events, async () => ({}));
+  await assert.rejects(runtime.launch({ ...launch, model: undefined }), /no model/);
+  assert.equal(spawned.length, 0);
+});
+
+test("delegate defaults to the parent session's model, and the orchestrator prompt is only for the parent", async () => {
+  const tools = new Map(); const hooks = {};
+  delegation({ registerTool: t => tools.set(t.name, t), on: (name, fn) => { hooks[name] = fn; }, events: bus() });
+  const parent = hooks.before_agent_start({ systemPrompt: "base" });
+  assert.match(parent.systemPrompt, /Research orchestration/);
+  const previous = process.env.PI_SUBAGENT_CHILD;
+  process.env.PI_SUBAGENT_CHILD = "1";
+  try { assert.equal(hooks.before_agent_start({ systemPrompt: "base" }), undefined); }
+  finally { if (previous === undefined) delete process.env.PI_SUBAGENT_CHILD; else process.env.PI_SUBAGENT_CHILD = previous; }
+  const { parentModel } = await import("../dist/delegation/override.js");
+  assert.equal(parentModel({ model: { provider: "nan", id: "glm5.3-flash" } }), "nan/glm5.3-flash");
+  assert.equal(parentModel({}), undefined);
 });

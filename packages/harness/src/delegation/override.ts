@@ -20,3 +20,11 @@ export async function personOverride(
     `The ${posture} task below already ran in this session. Relaunching costs another run.\n\n${preview}`,
   );
 }
+
+/** The parent session's model as `provider/id`, the default when a delegation names none. */
+export function parentModel(ctx: {
+  readonly model?: { readonly provider?: string; readonly id?: string };
+}): string | undefined {
+  const { provider, id } = ctx.model ?? {};
+  return provider && id ? `${provider}/${id}` : undefined;
+}

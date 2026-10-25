@@ -5,11 +5,11 @@ export default function thinking(pi) {
   let config;
   pi.on("before_agent_start", event => {
     if (config) return;
-    // pi-subagents prepends output instructions to the task. The adapter-owned
-    // configuration remains a standalone line inside that envelope, not line 1.
-    const lines = event.prompt?.split("\n").filter(line => line.startsWith("GS_CHILD_CONFIG ")) ?? [];
-    if (lines.length !== 1) throw new Error("missing or ambiguous child thinking audit configuration");
-    const parsed = JSON.parse(lines[0].slice("GS_CHILD_CONFIG ".length));
+    // pi-subagents wraps the task: the configuration may start its own line or follow a
+    // label on it (0.82.1 sent `Task: GS_CHILD_CONFIG {...}`). It must appear exactly once.
+    const found = (event.prompt ?? "").split("\n").map(line => /^(?:[A-Za-z ]{1,40}:\s*)?GS_CHILD_CONFIG (\{.*\})\s*$/.exec(line)?.[1]).filter(Boolean);
+    if (found.length !== 1) throw new Error("missing or ambiguous child thinking audit configuration");
+    const parsed = JSON.parse(found[0]);
     if (!["low", "medium", "high"].includes(parsed.ceiling) || typeof parsed.auditPath !== "string" || !parsed.auditPath.startsWith("/")) throw new Error("invalid child thinking configuration");
     config = parsed;
   });

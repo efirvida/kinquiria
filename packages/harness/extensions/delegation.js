@@ -2,7 +2,7 @@ import { DelegationService, thinkingCeiling } from "../dist/delegation/service.j
 import { PiSubagentsRuntime, nativeLoadoutBridge } from "../dist/delegation/pi-subagents.js";
 import { codeDelegate } from "../dist/delegation/code.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
-import { personOverride } from "../dist/delegation/override.js";
+import { parentModel, personOverride } from "../dist/delegation/override.js";
 import { recordChecks } from "../dist/write-tools.js";
 
 const string = { type: "string", minLength: 1 };
@@ -22,7 +22,8 @@ export default function delegation(pi) {
   pi.on("session_start", reset);
   pi.on("session_shutdown", reset);
   pi.on("context", bridge.context);
-  pi.on("before_agent_start", event => ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}` }));
+  // Children of pi-subagents carry PI_SUBAGENT_CHILD=1; the orchestrator prompt is for the parent only.
+  pi.on("before_agent_start", event => process.env.PI_SUBAGENT_CHILD === "1" ? undefined : ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}` }));
   const register = (name, description, properties, required, execute) => pi.registerTool({
     name, label: name, description, executionMode: "sequential",
     prepareLoadout: bridge.prepareLoadout,
@@ -41,7 +42,7 @@ export default function delegation(pi) {
   });
   register("delegate", "Delegate one bounded task to a posture with fresh context; return its validated report or a background run id.",
     { posture, brief: { ...string, maxLength: 16000 }, thinking, background: { type: "boolean" }, model: string, personApprovedOverride: { type: "boolean", description: "Request a relaunch of an identical task; the person is asked to confirm it." } }, ["posture", "brief", "thinking", "background"],
-    async (p, ctx) => getService().delegate({ ...p, personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, p.posture, p.brief), context: "fresh", cwd: ctx.cwd }));
+    async (p, ctx) => getService().delegate({ ...p, model: p.model ?? parentModel(ctx), personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, p.posture, p.brief), context: "fresh", cwd: ctx.cwd }));
   register("delegate_wait", "Wait for an owned child; return its validated report, pending question with request id, or pending state.",
     { runId: string }, ["runId"], p => getService().wait(p.runId));
   register("delegate_reply", "Answer an owned child's pending question by exact run id and request id; never grants record-changing authority.",

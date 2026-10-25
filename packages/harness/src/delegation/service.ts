@@ -297,6 +297,7 @@ export class DelegationService {
       }
       const launched = await this.delegate({
         posture: "judge",
+        model: state.request.models[0] as string,
         brief: `Compare these blind reviewer reports by file, R1 through R${state.files.length} in order: ${JSON.stringify(state.files)}. Map every subject/dimension, agreements, attributed disagreements, possible correlated error and limitations. No verdict.`,
         thinking: "medium",
         context: "fresh",

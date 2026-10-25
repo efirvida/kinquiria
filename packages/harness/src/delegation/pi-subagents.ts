@@ -67,7 +67,12 @@ export class PiSubagentsRuntime implements SubagentRuntime {
   }
 
   async launch(request: LaunchRequest): Promise<{ runId: string }> {
+    // "inherit" is not a model pi-subagents knows: a launch must name one (the caller
+    // defaults to the parent session's model or, for a judge, the first panel model).
     await this.rpc("ping");
+    const model = request.model;
+    if (model === undefined || model === "")
+      throw new Error("delegation has no model: name one or run from a session with a model");
     // RPC is async-only. The service implements foreground requests by waiting.
     const config = request.auditPath
       ? `GS_CHILD_CONFIG ${JSON.stringify({ auditPath: request.auditPath, ceiling: request.ceiling ?? "medium" })}\n`
@@ -77,7 +82,7 @@ export class PiSubagentsRuntime implements SubagentRuntime {
       task: config + request.brief,
       context: "fresh",
       async: true,
-      model: `${(request.model ?? "inherit").replace(/:(off|minimal|low|medium|high|xhigh|max)$/, "")}:${request.thinking}`,
+      model: `${model.replace(/:(off|minimal|low|medium|high|xhigh|max)$/, "")}:${request.thinking}`,
       cwd: request.cwd,
       mission: false,
       // Native structured_output avoids prose/fences and needs no child write permission.
