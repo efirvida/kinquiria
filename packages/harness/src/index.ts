@@ -55,6 +55,7 @@ export {
   LIBRARY_CAPABILITIES,
   PROPOSAL_CAPABILITIES,
   RECORD_CAPABILITIES,
+  TAXONOMY_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
@@ -75,6 +76,11 @@ export type { RetrieveRequest } from "./retrieve-tool.js";
 export { retrieveFromLibrary } from "./retrieve-tool.js";
 export type { CheckedFinding, RefStatus } from "./scout-check.js";
 export { checkScoutFindings } from "./scout-check.js";
+export {
+  approveTaxonomyVersion,
+  proposeTaxonomyVersion,
+  readTaxonomies,
+} from "./taxonomy-tools.js";
 export type {
   ConfirmUi,
   ImportOutcome,

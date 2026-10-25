@@ -5,6 +5,7 @@ import {
   LIBRARY_CAPABILITIES,
   PROPOSAL_CAPABILITIES,
   RECORD_CAPABILITIES,
+  TAXONOMY_CAPABILITIES,
   WRITE_CAPABILITIES,
   capabilityExtension,
 } from "../dist/index.js";
@@ -18,4 +19,5 @@ export default capabilityExtension([
   ...WRITE_CAPABILITIES,
   ...RECORD_CAPABILITIES,
   ...PROPOSAL_CAPABILITIES,
+  ...TAXONOMY_CAPABILITIES,
 ]);

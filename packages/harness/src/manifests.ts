@@ -470,6 +470,50 @@ export const PROPOSAL_CAPABILITIES: readonly CapabilityEntry[] = [
   },
 ];
 
+const taxonomyBase = { ...writeBase, consumes: [] } as const;
+
+/** Manifests of the tools registered by `extensions/taxonomy.js` (#174). */
+export const TAXONOMY_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "library_taxonomy",
+    manifest: {
+      ...taxonomyBase,
+      emitsDerivation: "none",
+      capability: "lit.taxonomy",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "List theme taxonomy versions with their status, and the current approved version.",
+      limitations: "Reads taxonomy records only; it classifies nothing.",
+    },
+  },
+  {
+    tool: "library_propose_taxonomy",
+    manifest: {
+      ...taxonomyBase,
+      capability: "lit.propose_taxonomy",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose a new version of a theme taxonomy; the reserved routes none, other and unclear are always added. Pending until a person approves.",
+      limitations:
+        "A proposal changes nothing that counts until approved. Definitions are the proposer's; nothing checks that themes are well chosen.",
+    },
+  },
+  {
+    tool: "library_approve_taxonomy",
+    manifest: {
+      ...taxonomyBase,
+      capability: "lit.approve_taxonomy",
+      namespace: "lit",
+      version: "0.0.0",
+      description: "A person approves one taxonomy version, which becomes the current one.",
+      fallbackWhenUnavailable: "Without an interactive person the version stays pending.",
+      limitations: "A person must confirm. Earlier versions stay readable; nothing is deleted.",
+    },
+  },
+];
+
 /** Manifests of the tools registered by `extensions/write.js`. */
 export const WRITE_CAPABILITIES: readonly CapabilityEntry[] = [
   {

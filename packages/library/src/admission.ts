@@ -73,6 +73,8 @@ import {
   validatePendingRecord,
   validateSourceRecord,
   validateSourceVersionRecord,
+  validateTaxonomyApprovalRecord,
+  validateTaxonomyRecord,
   type WorkKind,
 } from "./records.js";
 import {
@@ -227,7 +229,9 @@ export type RecordKind =
   | "edge"
   | "asset"
   | "concept"
-  | "identity";
+  | "identity"
+  | "taxonomy"
+  | "taxonomy-approval";
 
 export interface PlannedRecord {
   readonly kind: RecordKind;
@@ -410,6 +414,10 @@ function validateRecord(planned: PlannedRecord): readonly { path: string; messag
       return validateConceptRecord(planned.record);
     case "identity":
       return validateIdentityEvent(planned.record);
+    case "taxonomy":
+      return validateTaxonomyRecord(planned.record);
+    case "taxonomy-approval":
+      return validateTaxonomyApprovalRecord(planned.record);
   }
 }
 

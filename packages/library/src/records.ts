@@ -1183,3 +1183,185 @@ export function validateImportRecord(value: unknown): readonly ValidationProblem
     }
   });
 }
+
+/** Abstention routes every taxonomy carries (#174, epic #162): never removable or redefinable. */
+export const RESERVED_THEMES = Object.freeze([
+  {
+    id: "none",
+    label: "None of the themes",
+    definition: "The work belongs to none of the defined themes.",
+  },
+  {
+    id: "other",
+    label: "Other",
+    definition: "The work belongs to a theme this taxonomy does not define.",
+  },
+  {
+    id: "unclear",
+    label: "Unclear",
+    definition: "The available information is not enough to choose a theme.",
+  },
+] as const);
+export const RESERVED_THEME_IDS: readonly string[] = RESERVED_THEMES.map((t) => t.id);
+export const TAXONOMY_MAX_DEPTH = 6;
+export const TAXONOMY_MAX_THEMES = 500;
+
+export interface TaxonomyTheme {
+  readonly id: string;
+  readonly label: string;
+  readonly definition: string;
+  readonly includes: readonly string[];
+  readonly excludes: readonly string[];
+  readonly parentId?: string;
+}
+
+export interface TaxonomyOrigin {
+  readonly kind: "person" | "agent" | "vocabulary";
+  /** For `vocabulary`: the controlled vocabulary, for example `openalex-topics` or `msc2020`. */
+  readonly vocabulary?: string;
+  readonly vocabularyVersion?: string;
+}
+
+/** One version of a taxonomy. A change is a new version; a version is never edited. */
+export interface TaxonomyRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  /** Stable name across versions, for example `fem-topics`. */
+  readonly taxonomyId: string;
+  readonly version: number;
+  readonly themes: readonly TaxonomyTheme[];
+  readonly origin: TaxonomyOrigin;
+  readonly proposedBy: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+/** A person's approval of one taxonomy version; separate so the version itself stays unchanged. */
+export interface TaxonomyApprovalRecord {
+  readonly recordVersion: typeof LIBRARY_RECORD_VERSION;
+  readonly id: string;
+  readonly taxonomyVersionId: string;
+  readonly approvedBy: string;
+  readonly ts: string;
+  readonly provenance: RecordProvenance;
+}
+
+const THEME_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const TAXONOMY_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+function checkStringList(value: unknown, path: string, problems: ValidationProblem[]): void {
+  if (!Array.isArray(value)) {
+    problems.push({ path, message: "must be an array of strings" });
+    return;
+  }
+  value.forEach((entry, index) => {
+    if (!isNonEmptyString(entry))
+      problems.push({ path: `${path}[${index}]`, message: "must be a non-empty string" });
+  });
+}
+
+/**
+ * Check a theme list: shapes, unique ids, known parents, no cycles, bounded depth, and the
+ * reserved routes present exactly as defined. Collects every problem.
+ */
+export function validateTaxonomyThemes(
+  value: unknown,
+  path = "themes",
+): readonly ValidationProblem[] {
+  const problems: ValidationProblem[] = [];
+  if (!Array.isArray(value)) return [{ path, message: "must be an array" }];
+  if (value.length > TAXONOMY_MAX_THEMES)
+    problems.push({ path, message: `must have at most ${TAXONOMY_MAX_THEMES} themes` });
+  const byId = new Map<string, Record<string, unknown>>();
+  value.forEach((theme, index) => {
+    const at = `${path}[${index}]`;
+    if (!isPlainObject(theme)) {
+      problems.push({ path: at, message: "must be an object" });
+      return;
+    }
+    if (typeof theme.id !== "string" || !THEME_ID_RE.test(theme.id))
+      problems.push({ path: `${at}.id`, message: "must be a lowercase theme id" });
+    else if (byId.has(theme.id))
+      problems.push({ path: `${at}.id`, message: `duplicate theme id ${theme.id}` });
+    else byId.set(theme.id, theme);
+    checkNonEmptyString(theme.label, `${at}.label`, problems);
+    checkNonEmptyString(theme.definition, `${at}.definition`, problems);
+    checkStringList(theme.includes, `${at}.includes`, problems);
+    checkStringList(theme.excludes, `${at}.excludes`, problems);
+    if (theme.parentId !== undefined && typeof theme.parentId !== "string")
+      problems.push({ path: `${at}.parentId`, message: "must be a theme id" });
+  });
+  for (const reserved of RESERVED_THEMES) {
+    const found = byId.get(reserved.id);
+    if (
+      found === undefined ||
+      found.label !== reserved.label ||
+      found.definition !== reserved.definition ||
+      found.parentId !== undefined
+    )
+      problems.push({
+        path,
+        message: `reserved route ${reserved.id} must be present exactly as defined`,
+      });
+  }
+  for (const [id, theme] of byId) {
+    const parent = theme.parentId;
+    if (typeof parent !== "string") continue;
+    if (RESERVED_THEME_IDS.includes(id))
+      problems.push({ path, message: `reserved route ${id} cannot have a parent` });
+    if (!byId.has(parent)) {
+      problems.push({ path, message: `theme ${id} has unknown parent ${parent}` });
+      continue;
+    }
+    let depth = 1;
+    let current: string | undefined = parent;
+    const seen = new Set([id]);
+    while (current !== undefined) {
+      if (seen.has(current)) {
+        problems.push({ path, message: `theme ${id} is in a parent cycle` });
+        break;
+      }
+      seen.add(current);
+      depth++;
+      const next: unknown = byId.get(current)?.parentId;
+      current = typeof next === "string" && byId.has(next) ? next : undefined;
+    }
+    if (depth > TAXONOMY_MAX_DEPTH)
+      problems.push({
+        path,
+        message: `theme ${id} exceeds the maximum depth ${TAXONOMY_MAX_DEPTH}`,
+      });
+  }
+  return problems;
+}
+
+export function validateTaxonomyRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    if (typeof record.taxonomyId !== "string" || !TAXONOMY_ID_RE.test(record.taxonomyId))
+      problems.push({ path: "taxonomyId", message: "must be a lowercase taxonomy id" });
+    if (!isNonNegativeInteger(record.version) || record.version < 1)
+      problems.push({ path: "version", message: "must be a positive integer" });
+    problems.push(...validateTaxonomyThemes(record.themes));
+    const origin = record.origin;
+    if (!isPlainObject(origin) || !["person", "agent", "vocabulary"].includes(String(origin.kind)))
+      problems.push({ path: "origin.kind", message: "must be person, agent or vocabulary" });
+    else if (origin.kind === "vocabulary")
+      checkNonEmptyString(origin.vocabulary, "origin.vocabulary", problems);
+    checkNonEmptyString(record.proposedBy, "proposedBy", problems);
+    if (typeof record.ts !== "string" || Number.isNaN(Date.parse(record.ts)))
+      problems.push({ path: "ts", message: "must be an ISO timestamp" });
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
+
+export function validateTaxonomyApprovalRecord(value: unknown): readonly ValidationProblem[] {
+  return checkShape(value, "", (record, problems) => {
+    checkInternalId(record.id, "id", problems);
+    checkInternalId(record.taxonomyVersionId, "taxonomyVersionId", problems);
+    checkNonEmptyString(record.approvedBy, "approvedBy", problems);
+    if (typeof record.ts !== "string" || Number.isNaN(Date.parse(record.ts)))
+      problems.push({ path: "ts", message: "must be an ISO timestamp" });
+    checkProvenance(record.provenance, "provenance", problems);
+  });
+}
