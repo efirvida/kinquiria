@@ -166,6 +166,27 @@ const libraryRead = {
 
 /** Manifests of library queries and additive folder import registered by `extensions/library.js`. */
 export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
+  ...(["list_libraries", "search_across", "create", "register", "rename"] as const).map((name) => ({
+    tool: `library_${name}`,
+    manifest: {
+      ...libraryRead,
+      capability: `lit.${name}`,
+      namespace: "lit",
+      version: "0.0.0",
+      description: {
+        list_libraries: "List known named libraries with roots, status and source counts.",
+        search_across:
+          "Search project resolution-path libraries with qualified references and visible missing/degraded coverage.",
+        create: "Create a named library with an immutable slug id and a display name.",
+        register: "Register a named library at its filesystem root without moving files.",
+        rename: "Rename a library display name after a person confirms; its id stays unchanged.",
+      }[name],
+      limitations:
+        name === "list_libraries" || name === "search_across"
+          ? "Read-only, workspace confined, no symlinks. Cross-library deduplication is a view, never a merge. Search rebuilds one lexical index per library; scores are corpus-local, not calibrated across libraries. Policies are declarative only, not access control. No UI."
+          : "WRITE, workspace confined, no symlinks, attributed to agent:harness. Creation and registration are additive and need no confirmation; rename needs an interactive person. Metadata operations do not alter source records, grant access or copy sources. No UI.",
+    },
+  })),
   {
     tool: "library_import_folder",
     manifest: {

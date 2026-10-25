@@ -1,0 +1,194 @@
+/** Named-library metadata and resolution. Existing unnamed libraries need no manifest. */
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { loadCatalogState } from "./catalog.js";
+
+export interface LibraryManifest {
+  readonly id: string;
+  readonly name: string;
+  readonly createdAt: string;
+}
+export interface RegistryEntry {
+  readonly id: string;
+  readonly root: string;
+}
+export interface LibraryPolicy {
+  readonly share?: "never" | "group" | "user" | "public";
+  readonly read_only?: boolean;
+}
+export interface LibraryLocation {
+  readonly id: string;
+  readonly root?: string;
+  readonly name?: string;
+  readonly status: "ok" | "missing" | "id_mismatch" | "unnamed";
+  readonly sourceCount?: number;
+  readonly policy?: LibraryPolicy;
+  readonly problems?: readonly string[];
+}
+function validId(id: unknown): asserts id is string {
+  if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(id))
+    throw new Error("invalid library id");
+}
+function validName(name: unknown): asserts name is string {
+  if (typeof name !== "string" || name.trim() === "") throw new Error("library name is required");
+}
+function json(path: string): unknown {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function save(path: string, value: unknown, exclusive = false): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { flag: exclusive ? "wx" : "w" });
+}
+export function readLibraryManifest(root: string): LibraryManifest | undefined {
+  const path = join(root, "library.json");
+  if (!existsSync(path)) return undefined;
+  const value = json(path);
+  if (!object(value)) throw new Error("invalid library manifest");
+  validId(value.id);
+  validName(value.name);
+  if (typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)))
+    throw new Error("invalid manifest createdAt");
+  return { id: value.id, name: value.name, createdAt: value.createdAt };
+}
+export function createLibrary(request: {
+  root: string;
+  id: string;
+  name: string;
+  ts: string;
+}): LibraryManifest {
+  validId(request.id);
+  validName(request.name);
+  if (!Number.isFinite(Date.parse(request.ts))) throw new Error("invalid manifest timestamp");
+  if (existsSync(join(request.root, "library.json")))
+    throw new Error("library manifest already exists; id is immutable");
+  const manifest = { id: request.id, name: request.name, createdAt: request.ts };
+  mkdirSync(join(request.root, "library"), { recursive: true });
+  save(join(request.root, "library.json"), manifest, true);
+  return manifest;
+}
+export function renameLibrary(request: { root: string; name: string }): LibraryManifest {
+  validName(request.name);
+  const previous = readLibraryManifest(request.root);
+  if (previous === undefined) throw new Error("library manifest is required");
+  const manifest = { ...previous, name: request.name };
+  save(join(request.root, "library.json"), manifest);
+  return manifest;
+}
+/** Read metadata only, so boundary adapters can validate every root before traversing catalogs. */
+export function readLibraryRegistry(registry: string): readonly RegistryEntry[] {
+  if (!existsSync(registry)) return [];
+  const value = json(registry);
+  if (!object(value) || !Array.isArray(value.libraries))
+    throw new Error("invalid library registry");
+  const seen = new Set<string>();
+  return value.libraries.map((entry: unknown) => {
+    if (!object(entry)) throw new Error("invalid library registry entry");
+    validId(entry.id);
+    if (typeof entry.root !== "string" || entry.root.trim() === "" || seen.has(entry.id))
+      throw new Error("invalid or duplicate library registry entry");
+    seen.add(entry.id);
+    return { id: entry.id, root: resolve(dirname(registry), entry.root) };
+  });
+}
+export function registerLibrary(request: { registry: string; root: string }): void {
+  const root = resolve(request.root);
+  const manifest = readLibraryManifest(root);
+  if (
+    manifest === undefined ||
+    !existsSync(join(root, "library")) ||
+    !statSync(join(root, "library")).isDirectory()
+  )
+    throw new Error("an existing named library is required");
+  const entries = readLibraryRegistry(request.registry);
+  const existing = entries.find((x) => x.id === manifest.id);
+  if (existing !== undefined) {
+    if (existing.root !== root)
+      throw new Error(`library id ${manifest.id} already registered at another root`);
+    return;
+  }
+  save(request.registry, { libraries: [...entries, { id: manifest.id, root }] });
+}
+export function unregisterLibrary(request: { registry: string; id: string }): void {
+  validId(request.id);
+  const entries = readLibraryRegistry(request.registry);
+  if (!entries.some((x) => x.id === request.id)) return;
+  save(request.registry, { libraries: entries.filter((x) => x.id !== request.id) });
+}
+export function inspectLibrary(entry: RegistryEntry): LibraryLocation {
+  if (
+    !existsSync(join(entry.root, "library")) ||
+    !statSync(join(entry.root, "library")).isDirectory()
+  )
+    return { ...entry, status: "missing" };
+  let manifest: LibraryManifest | undefined;
+  try {
+    manifest = readLibraryManifest(entry.root);
+  } catch (error) {
+    return { ...entry, status: "id_mismatch", problems: [String(error)] };
+  }
+  if (manifest === undefined) return { ...entry, status: "unnamed" };
+  if (manifest.id !== entry.id) return { ...entry, name: manifest.name, status: "id_mismatch" };
+  const catalog = loadCatalogState(entry.root);
+  return {
+    ...entry,
+    name: manifest.name,
+    status: "ok",
+    sourceCount: catalog.state.sources.length,
+    problems: catalog.problems,
+  };
+}
+export function listLibraries(registry: string): readonly LibraryLocation[] {
+  return readLibraryRegistry(registry).map(inspectLibrary);
+}
+export function resolveLibraryPath(request: {
+  projectDir: string;
+  registry: string;
+}): readonly LibraryLocation[] {
+  const path = join(request.projectDir, "libraries.json");
+  if (!existsSync(path)) return [];
+  const value = json(path);
+  if (!object(value) || !Array.isArray(value.resolution))
+    throw new Error("invalid library resolution path");
+  if (value.policies !== undefined && !object(value.policies))
+    throw new Error("invalid library policies");
+  const policies = (value.policies ?? {}) as Record<string, unknown>;
+  for (const [id, policy] of Object.entries(policies)) {
+    validId(id);
+    if (
+      !object(policy) ||
+      (policy.share !== undefined &&
+        !["never", "group", "user", "public"].includes(String(policy.share))) ||
+      (policy.read_only !== undefined && typeof policy.read_only !== "boolean")
+    )
+      throw new Error("invalid library policy");
+  }
+  const entries = new Map(readLibraryRegistry(request.registry).map((x) => [x.id, x]));
+  const seen = new Set<string>();
+  return value.resolution.map((id: unknown) => {
+    validId(id);
+    if (seen.has(id)) throw new Error("duplicate library in resolution path");
+    seen.add(id);
+    const entry = entries.get(id);
+    const library: LibraryLocation =
+      entry === undefined ? { id, status: "missing" } : inspectLibrary(entry);
+    return {
+      ...library,
+      ...(policies[id] === undefined ? {} : { policy: policies[id] as LibraryPolicy }),
+    };
+  });
+}
+export function qualifyRef(libraryId: string, sourceId: string): string {
+  validId(libraryId);
+  if (typeof sourceId !== "string" || sourceId === "") throw new Error("source id is required");
+  return `${libraryId}:${sourceId}`;
+}
+export function parseQualifiedRef(ref: string): { libraryId: string; sourceId: string } {
+  const separator = ref.indexOf(":");
+  if (separator < 1 || separator === ref.length - 1) throw new Error("invalid qualified reference");
+  const libraryId = ref.slice(0, separator);
+  validId(libraryId);
+  return { libraryId, sourceId: ref.slice(separator + 1) };
+}

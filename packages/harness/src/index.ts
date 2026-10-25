@@ -61,6 +61,7 @@ export type { LedgerQuery, LedgerQueryRequest } from "./ledger-tools.js";
 export { LEDGER_QUERIES, LEDGER_RESULT_LIMIT, queryLedger } from "./ledger-tools.js";
 export type { ReviewLens } from "./lenses.js";
 export { LENS_DIRECTORY, lensBrief, loadLenses } from "./lenses.js";
+export * from "./libraries-tool.js";
 export type { LibraryQuery, LibraryQueryRequest } from "./library-tools.js";
 export { LIBRARY_QUERIES, LIBRARY_RESULT_LIMIT, queryLibrary } from "./library-tools.js";
 export type { CapabilityEntry } from "./manifests.js";

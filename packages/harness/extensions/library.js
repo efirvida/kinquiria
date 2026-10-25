@@ -1,4 +1,4 @@
-import { importFolder, LIBRARY_RESULT_LIMIT, listCandidates, queryLibrary, retrieveFromLibrary } from "../dist/index.js";
+import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, retrieveFromLibrary, searchAcrossLibrariesTool } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 const location = {
@@ -26,6 +26,29 @@ function tool(name, label, description, query, extra = {}, required = []) {
 
 /** Library queries and additive folder admission; merging is never offered. */
 export default function library(pi) {
+  const workspace = { workspace: location.workspace };
+  const registry = { ...string, description: "Registry JSON file inside the workspace; no ambient home configuration" };
+  const management = [
+    ["list_libraries", "List known libraries", "READ: list registered libraries, names, roots, status and source counts; missing or mismatched libraries remain visible. Never writes.", { ...workspace, registry }, ["registry"], true, (p) => listLibrariesTool(p)],
+    ["search_across", "Search a resolution path", "READ: search stored full texts in project libraries.json resolution order. Hits carry libraryId and qualifiedRef; equal scores retain path precedence. Reports missing and degraded libraries. Never merges or writes; a hit is not support.", { ...workspace, registry, projectDir: { ...string, description: "Project directory containing libraries.json, inside workspace" }, query: string, limit: { type: "integer", minimum: 1, maximum: 100 }, match: { type: "string", enum: ["any", "all"] } }, ["registry", "projectDir", "query"], true, (p) => searchAcrossLibrariesTool(p)],
+    ["create", "Create a named library", "WRITE: create library/ and library.json with an immutable lowercase slug id and display name. Refuses an existing manifest. Additive, attributed to agent:harness; no confirmation. Does not register it automatically.", { ...location, id: { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, name: string }, ["libraryRoot", "id", "name"], false, (p) => createLibraryTool(p, {})],
+    ["register", "Register a named library", "WRITE: add an existing named library to a workspace registry. Ids are unique; a second root for the same id is refused. Additive, attributed to agent:harness; no confirmation. Never moves library files.", { ...location, registry }, ["libraryRoot", "registry"], false, (p) => registerLibraryTool(p)],
+    ["rename", "Rename a library", "WRITE: change only a library display name, never its immutable id. A person must confirm; refuses without an interactive session. Attributed to agent:harness.", { ...location, name: string }, ["libraryRoot", "name"], false, (p, ctx, signal) => renameLibraryTool(p, { ui: { hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) } })],
+  ];
+  for (const [name, label, description, properties, required, readOnly, run] of management) {
+    pi.registerTool({
+      name: `library_${name}`, label,
+      description: `${description} All paths must remain inside the explicit authorized workspace; symlinks are refused.`,
+      executionMode: "sequential", defaultActive: false,
+      annotations: { ...annotations, readOnlyHint: readOnly, idempotentHint: name !== "create" },
+      parameters: { type: "object", properties, required: ["workspace", ...required], additionalProperties: false },
+      async execute(_id, params, signal, _onUpdate, ctx) {
+        signal?.throwIfAborted();
+        const details = await run(params, ctx, signal);
+        return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      },
+    });
+  }
   pi.registerTool({
     name: "library_import_folder",
     label: "Import PDF folder",

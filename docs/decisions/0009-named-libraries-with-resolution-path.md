@@ -1,8 +1,8 @@
 # ADR-0009 — Scope libraries by name, with a resolution path declared per research
 
 **Date:** 2026-10-23 (records a decision taken earlier in ARCHITECTURE.md §22.3.1, revision 4; that date was not recorded)
-**Status:** Accepted (design intent; not implemented: the code has one library and no `library_id`)
-**Implementation (2026-10-24):** Not implemented: the code has one library per directory and no `library_id`.
+**Status:** Accepted (named-library backend implemented; UI and access control remain open)
+**Implementation:** Backend implemented for issue #191; see [Implementation](#implementation).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §22.2.2, §22.3, §22.3.1, §22.6 (OQ16), OQ10; [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0003](0003-incremental-validation-roadmap.md); issue #16
 
@@ -52,6 +52,30 @@ Rules that follow, stated so a change can be checked against them:
 
 This is not the per-project database that the predecessor's `ADR-009` rejected. A resolution path is not a single scope. Search stays global by default when the path declares only `global-public`, and becomes private when the researcher declares a private library. The research makes that choice, not the system.
 
+## Implementation
+
+Issue #191 supplies the demonstrated demand and **supersedes the single-library-until-demand default** above. This is a backend-only slice, not delivery of that issue's UI scope. No UI or mockups were built.
+
+- `packages/library/src/libraries.ts` implements create/read/rename for `<root>/library.json` (`id`, `name`, injected `createdAt`), an explicit-path JSON registry, ordered resolution, and qualified references. An unnamed library is still a directory with `library/` and no manifest; all existing `libraryRoot` APIs keep their behavior. Manifest ids are immutable lowercase slugs; display names can change. Registering another root with the same id fails; unregistering never deletes library files. Registry roots are stored absolute; relative roots in an existing registry resolve against that registry's directory. Missing roots, id mismatches and unnamed roots stay visible.
+- **Serialization deviation:** project resolution uses `<project>/libraries.json`, not the proposed `library.yaml`. YAML is present only transitively in the lockfile, not as a declared dependency of the library or harness. JSON avoids a new dependency and distinguishes project resolution from a library's own `library.json` manifest. No dependency was added. Example:
+
+  ```json
+  {
+    "resolution": ["research-private", "lab-shared"],
+    "policies": {
+      "research-private": { "share": "never" },
+      "lab-shared": { "share": "group", "read_only": true }
+    }
+  }
+  ```
+
+  Absent project configuration returns an empty path, not an implicit global fallback. Policies are validated declarative metadata, **not enforced permissions**; reading grants no write. Existing write tools still target one explicit `libraryRoot`.
+- `packages/harness/src/libraries-tool.ts` provides `searchAcrossLibraries` and `catalogAcrossLibraries`: the former reuses unchanged `retrieveFromLibrary`, rebuilding one derived lexical index per library, merging scores descending and retaining path order on ties. Scores are corpus-local BM25 values, not calibrated probabilities across corpora. Missing/degraded coverage is reported. The catalog returns qualified sources and provenance with view-only `{doi, members: [{libraryId, sourceId}]}` equivalence candidates. Neither operation writes or persists a merge.
+- Qualification is `<libraryId>:<sourceId>`, split at the first colon. The same DOI remains two records; existing ids, evidence locators and files are not rewritten or migrated.
+- Five lazy harness tools: READ `library_list_libraries` (`workspace`, `registry`) and `library_search_across` (`workspace`, `registry`, `projectDir`, `query`, optional `limit` 1–100 and `match` any/all); WRITE `library_create` (`workspace`, `libraryRoot`, `id`, `name`), `library_register` (`workspace`, `libraryRoot`, `registry`), `library_rename` (`workspace`, `libraryRoot`, `name`). All paths, including registry-supplied roots, are workspace-confined and symlinks refused. Creation/registration are additive without confirmation; rename uses the existing person-confirmation gate. Write results identify `agent:harness`; manifest/registry metadata has no new audit ledger.
+
+Copying sources, sharing/access control, a single index over the path, id/locator migration, and all UI remain open. Deterministic test observations and unobserved live integration are recorded in [the task](../../odd/tasks/named-libraries.md).
+
 ## Options considered
 
 ### Option A — One global library, with collections for grouping (predecessor `ADR-008`)
@@ -91,7 +115,7 @@ This is not the per-project database that the predecessor's `ADR-009` rejected. 
 - A federated query can return equivalent or conflicting candidates from different libraries. Someone has to look at them; the system will not pick one.
 - Qualified identities are longer, and every reference, export and index has to carry `library_id`. Adding it later to records that lack it is a migration.
 - Identity and access control across libraries (who may read or write which) is unresolved. If its cost, or the cost of resolving conflicts, exceeds the benefit, this default must be revisited (§22.3.1).
-- Nothing here is implemented or measured. `packages/library` has one library and no `library_id`; the design arguments are reasons, not benchmarks.
+- The backend slice is implemented as described above; cross-library utility and performance are not measured. The design arguments are reasons, not benchmarks.
 
 ### Neutral
 

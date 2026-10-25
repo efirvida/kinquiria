@@ -30,6 +30,7 @@ export * from "./identity-ops.js";
 export * from "./ingest.js";
 export * from "./keyword-candidates.js";
 export * from "./keywords.js";
+export * from "./libraries.js";
 export * from "./networks.js";
 export * from "./normalize.js";
 export * from "./records.js";
