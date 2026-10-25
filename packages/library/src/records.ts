@@ -224,6 +224,8 @@ export interface SourceRecord {
 /** Dated provider assertions, separate from bibliographic identity. */
 export interface DescriptorFields {
   readonly pdfUrl?: string;
+  /** Other open copies' PDF addresses, for example from OpenAlex `locations[]` (#155). */
+  readonly morePdfUrls?: readonly string[];
   readonly openAccess?: boolean;
   readonly retracted?: boolean;
   readonly citations?: number;
@@ -241,6 +243,7 @@ export interface DescriptorFields {
 
 export const DESCRIPTOR_FIELDS = [
   "pdfUrl",
+  "morePdfUrls",
   "openAccess",
   "retracted",
   "citations",
@@ -672,7 +675,14 @@ export function validateDescriptorRecord(value: unknown): readonly ValidationPro
           problems.push({ path, message: "must be a non-negative integer" });
         }
       } else if (
-        ["fieldsOfStudy", "subjects", "funders", "referenceDois", "citedByDois"].includes(field)
+        [
+          "fieldsOfStudy",
+          "subjects",
+          "funders",
+          "referenceDois",
+          "citedByDois",
+          "morePdfUrls",
+        ].includes(field)
       ) {
         const doi = field === "referenceDois" || field === "citedByDois";
         const limit = doi ? 1000 : 200;

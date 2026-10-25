@@ -198,3 +198,37 @@ describe("acquireForSource", () => {
     assert.equal(LibraryCatalog.open(library).versionsOf("S-0001").length, 2);
   });
 });
+
+describe("acquireForSource with an open-access Elsevier article (#155)", () => {
+  it("attaches the publisher XML and, when x-els-status is OK, its PDF to the same version", async () => {
+    const { readFileSync } = await import("node:fs");
+    const xml = readFileSync(
+      new URL("../../discovery/src/elsevier-real.fixture.xml", import.meta.url),
+    );
+    const pdfBytes = pdf(["Page one of the article"]);
+    const answer = async (url: string, init?: { headers?: Readonly<Record<string, string>> }) => {
+      if (url.startsWith("https://api.elsevier.com/content/article/doi/"))
+        return init?.headers?.Accept === "application/pdf"
+          ? { status: 200, headers: { "x-els-status": "OK" }, body: "", bytes: pdfBytes }
+          : { status: 200, headers: {}, body: xml.toString("utf8"), bytes: xml };
+      return { status: 404, headers: {}, body: "" };
+    };
+    const result = await acquireForSource(
+      { workspace: library, libraryRoot: ".", sourceId: "S-0001", requestBudget: 10 } as never,
+      {
+        env: { SCOPUS_API_KEY: "key-0123456789" },
+        http: { get: answer, getBytes: answer },
+        now: () => new Date(TS),
+      },
+    );
+    assert.equal(result.status, "attached", JSON.stringify(result));
+    const { state } = loadCatalogState(library);
+    const version = state.versions.find((v) => v.id === result.versionId);
+    const types = state.assets
+      .filter((a) => version?.assetIds.includes(a.id))
+      .map((a) => a.mediaType);
+    assert.ok(types.includes(ASSET_MEDIA_TYPE.elsevierXml), types.join(","));
+    assert.ok(types.includes(ASSET_MEDIA_TYPE.pdf), types.join(","));
+    assert.equal(JSON.stringify(result).includes("key-0123456789"), false);
+  });
+});

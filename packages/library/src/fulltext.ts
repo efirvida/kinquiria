@@ -27,6 +27,8 @@ export interface AttachFullTextInput {
   readonly sourceId: string;
   readonly versionKind: VersionKind;
   readonly acquired: AcquiredFullText;
+  /** Other forms of the same article kept beside `acquired` (the PDF next to publisher XML, #155). */
+  readonly companions?: readonly AcquiredFullText[];
   readonly title?: string;
   readonly issued?: string;
   readonly actor: { readonly id: string; readonly session?: string };
@@ -72,6 +74,20 @@ export async function attachFullText(input: AttachFullTextInput): Promise<Attach
       },
     ];
   }
+  // Companions are other originals of the same article, never derived from `acquired`.
+  for (const companion of input.companions ?? [])
+    moreAssets = [
+      ...moreAssets,
+      {
+        mediaType: companion.mediaType,
+        byteHash: companion.byteHash,
+        ...(companion.bytes === undefined ? {} : { bytes: companion.bytes }),
+        ...(companion.retrievedFrom === undefined
+          ? {}
+          : { retrievedFrom: companion.retrievedFrom }),
+        ...(companion.retrievedAt === undefined ? {} : { retrievedAt: companion.retrievedAt }),
+      },
+    ];
   const outcome = await attachVersion({
     root: input.root,
     sourceId: input.sourceId,

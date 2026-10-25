@@ -206,6 +206,7 @@ export async function acquireSourceCore(
       sourceId: request.sourceId,
       versionKind: request.versionKind ?? "publication",
       acquired: found.asset,
+      ...(found.companions ? { companions: found.companions } : {}),
       actor: { id: "harness:acquire" },
       ts: now().toISOString(),
     });

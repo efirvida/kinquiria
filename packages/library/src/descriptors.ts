@@ -41,7 +41,11 @@ export function describeSource(descriptors: readonly DescriptorRecord[], sourceI
   };
   const spoke = records.filter((d) => d.fields.openAccess !== undefined);
   const open = spoke.some((d) => d.fields.openAccess === true);
-  const urls = [...new Set(fields.flatMap((f) => (f.pdfUrl ? [f.pdfUrl] : [])))].sort(compare);
+  const addresses = (f: DescriptorFields) => [
+    ...(f.pdfUrl ? [f.pdfUrl] : []),
+    ...(f.morePdfUrls ?? []),
+  ];
+  const urls = [...new Set(fields.flatMap(addresses))].sort(compare);
   const conflictFields = ["language", "issn", "sourceType", "openAccess", "retracted"] as const;
   const conflicts = conflictFields.flatMap((field) => {
     const values = records.flatMap((d) => {
@@ -61,7 +65,7 @@ export function describeSource(descriptors: readonly DescriptorRecord[], sourceI
     foundIn: providers(records),
     pdfUrls: urls.map((url) => ({
       url,
-      providers: providers(records.filter((d) => d.fields.pdfUrl === url)),
+      providers: providers(records.filter((d) => addresses(d.fields).includes(url))),
     })),
     openAccess: {
       value: spoke.length === 0 ? ("unknown" as const) : open,
@@ -106,6 +110,11 @@ export function mergeDescriptorFields(records: readonly DescriptorRecord[]): Des
       case "pdfUrl":
         merged[field] = view.pdfUrls[0]?.url;
         break;
+      case "morePdfUrls": {
+        const rest = view.pdfUrls.slice(1).map((u) => u.url);
+        if (rest.length > 0) merged[field] = rest;
+        break;
+      }
       case "openAccess":
         merged[field] = view.openAccess.value;
         break;

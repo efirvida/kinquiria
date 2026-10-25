@@ -19,6 +19,7 @@ import { dirname } from "node:path";
 
 /** Every credential a connector may ask for. Anything else is refused, so a store cannot be used as a general vault. */
 export const CREDENTIAL_NAMES = [
+  "CORE_API_KEY",
   "IEEE_XPLORE_API_KEY",
   "NCBI_API_KEY",
   "OPENALEX_API_KEY",

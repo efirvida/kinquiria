@@ -222,3 +222,31 @@ describe("attachFullText", () => {
     }
   });
 });
+
+describe("attachFullText companions (#155)", () => {
+  it("keeps a companion form of the same article (the PDF beside the XML) as another asset of the same version", async () => {
+    const result = await attachFullText({
+      root,
+      sourceId: loadCatalogState(root).state.sources[0]?.id as string,
+      versionKind: "publication",
+      acquired: acquired(JATS, ASSET_MEDIA_TYPE.jats),
+      companions: [acquired(PDF, ASSET_MEDIA_TYPE.pdf)],
+      actor: ACTOR,
+      ts: TS,
+    });
+    assert.equal(result.accepted, true, JSON.stringify(result.problems));
+    const { state } = loadCatalogState(root);
+    const version = state.versions.find((v) => v.id === result.versionId);
+    const types = state.assets
+      .filter((a) => version?.assetIds.includes(a.id))
+      .map((a) => a.mediaType)
+      .sort();
+    assert.deepEqual(
+      types,
+      [ASSET_MEDIA_TYPE.jats, ASSET_MEDIA_TYPE.pdf, ASSET_MEDIA_TYPE.text].sort(),
+    );
+    const pdf = state.assets.find((a) => a.mediaType === ASSET_MEDIA_TYPE.pdf);
+    assert.equal(pdf?.derivedFrom, undefined, "a companion is another original, not derived");
+    assert.equal(pdf?.retrievedFrom, "https://oa.example.org/p");
+  });
+});

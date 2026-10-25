@@ -521,6 +521,17 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
           ? objectValue(record.open_access).is_oa
           : undefined,
       pdfUrl: asString(objectValue(record.best_oa_location).pdf_url),
+      morePdfUrls: (() => {
+        // Every open copy OpenAlex lists, beyond the best one, so acquisition can try them (#155).
+        const best = asString(objectValue(record.best_oa_location).pdf_url);
+        const extra = distinctStrings(
+          objectList(record.locations)
+            .filter((l) => l.is_oa === true)
+            .map((l) => (typeof l.pdf_url === "string" ? l.pdf_url.trim() : undefined))
+            .filter((u) => u !== best),
+        );
+        return extra && extra.length > 0 ? extra : undefined;
+      })(),
       retracted: typeof record.is_retracted === "boolean" ? record.is_retracted : undefined,
       citations: typeof record.cited_by_count === "number" ? record.cited_by_count : undefined,
       fieldsOfStudy: distinctStrings(

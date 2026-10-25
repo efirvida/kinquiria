@@ -251,3 +251,47 @@ test("real OpenAlex admission stores one dated descriptor for its first entry", 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("OpenAlex: every open location's PDF becomes a candidate address, the best first and none twice (#155)", () => {
+  assert.deepEqual(
+    fields("openalex", {
+      best_oa_location: { is_oa: true, pdf_url: "https://a.org/best.pdf" },
+      locations: [
+        { is_oa: true, pdf_url: "https://a.org/best.pdf" },
+        { is_oa: true, pdf_url: " https://repo.org/copy.pdf " },
+        { is_oa: false, pdf_url: "https://closed.org/x.pdf" },
+        { is_oa: true, pdf_url: null },
+        { is_oa: true, pdf_url: "https://other.org/y.pdf" },
+      ],
+    }),
+    {
+      pdfUrl: "https://a.org/best.pdf",
+      morePdfUrls: ["https://repo.org/copy.pdf", "https://other.org/y.pdf"],
+    },
+  );
+});
+
+test("describeSource offers the extra open-location addresses after the best one (#155)", async () => {
+  const { describeSource } = await import("./index.js");
+  const base = {
+    recordVersion: "library-record.v1",
+    sourceId: "S-0001",
+    provider: "openalex",
+    asOf: "2026-10-25",
+    provenance: { importId: "I-0001", origin: "openalex" },
+  };
+  const view = describeSource(
+    [
+      {
+        ...base,
+        id: "D-0001",
+        fields: { pdfUrl: "https://a.org/best.pdf", morePdfUrls: ["https://repo.org/copy.pdf"] },
+      },
+    ] as never,
+    "S-0001",
+  );
+  assert.deepEqual(view.pdfUrls.map((u: { url: string }) => u.url).sort(), [
+    "https://a.org/best.pdf",
+    "https://repo.org/copy.pdf",
+  ]);
+});

@@ -34,7 +34,8 @@ export type AttemptSource =
   | "europepmc"
   | "elsevier"
   | "springernature"
-  | "landing-page";
+  | "landing-page"
+  | "core";
 export type AttemptOutcome =
   | "stored"
   | "not_pdf"
@@ -43,6 +44,7 @@ export type AttemptOutcome =
   | "too_large"
   | "skipped"
   | "no_location"
+  | "not_open"
   | "error";
 
 export interface FullTextAttempt {
@@ -65,6 +67,11 @@ export interface AcquiredAsset {
 export interface FullTextResult {
   readonly status: "stored" | "not_found" | "budget_exhausted";
   readonly asset?: AcquiredAsset;
+  /**
+   * Other forms of the same article stored beside `asset`: for an open-access Elsevier article,
+   * the PDF (pages for locators) next to the XML (structure).
+   */
+  readonly companions?: readonly AcquiredAsset[];
   readonly attempts: readonly FullTextAttempt[];
 }
 
@@ -181,12 +188,14 @@ export async function acquireFullText(input: {
     url: string,
     bytes: Buffer,
     mediaType: AssetMediaType,
+    companions?: readonly AcquiredAsset[],
   ): FullTextResult => {
     const stored = storeAsset(input.libraryRoot, bytes);
     attempts.push({ source, url, outcome: "stored" });
     return {
       status: "stored",
       attempts,
+      ...(companions && companions.length > 0 ? { companions } : {}),
       asset: {
         byteHash: stored.byteHash,
         mediaType,
@@ -326,7 +335,55 @@ export async function acquireFullText(input: {
                 ? "invalid Elsevier full-text XML"
                 : "not open access, or no text returned",
           });
-        else return keep("elsevier", elsevierUrl, bytes, ASSET_MEDIA_TYPE.elsevierXml);
+        else {
+          // The PDF gives page locators; accept it only when Elsevier says it is the full
+          // article (a subscription article answers 200 with a one-page preview and a WARNING).
+          const pdfUrl = `${elsevierUrl.replace("?view=FULL", "")}?httpAccept=application/pdf`;
+          const pdfAnswer = await lookup("elsevier", pdfUrl, {
+            headers: { "X-ELS-APIKey": elsevierKey, Accept: "application/pdf" },
+            binary: true,
+          });
+          if (pdfAnswer.stop) return pdfAnswer.stop;
+          const companions: AcquiredAsset[] = [];
+          if (pdfAnswer.response) {
+            const status = headerOf(pdfAnswer.response, "x-els-status");
+            const pdfBytes = Buffer.from(pdfAnswer.response.bytes ?? new Uint8Array());
+            if (status !== "OK")
+              attempts.push({
+                source: "elsevier",
+                url: pdfUrl,
+                outcome: "not_open",
+                detail: `x-els-status is ${status === undefined ? "absent" : `"${status}"`}, not OK`,
+              });
+            else if (detectMediaType(pdfBytes) !== ASSET_MEDIA_TYPE.pdf)
+              attempts.push({
+                source: "elsevier",
+                url: pdfUrl,
+                outcome: "not_pdf",
+                detail: `the bytes are ${detectMediaType(pdfBytes)}`,
+              });
+            else if (pdfBytes.byteLength > MAX_ASSET_BYTES)
+              attempts.push({
+                source: "elsevier",
+                url: pdfUrl,
+                outcome: "too_large",
+                detail: `${pdfBytes.byteLength} bytes`,
+              });
+            else {
+              const stored = storeAsset(input.libraryRoot, pdfBytes);
+              attempts.push({ source: "elsevier", url: pdfUrl, outcome: "stored" });
+              companions.push({
+                byteHash: stored.byteHash,
+                mediaType: ASSET_MEDIA_TYPE.pdf,
+                bytes: stored.bytes,
+                retrievedFrom: pdfUrl,
+                retrievedAt: (input.now ?? (() => new Date()))().toISOString(),
+                created: stored.created,
+              });
+            }
+          }
+          return keep("elsevier", elsevierUrl, bytes, ASSET_MEDIA_TYPE.elsevierXml, companions);
+        }
       }
     }
 
@@ -394,8 +451,46 @@ export async function acquireFullText(input: {
         if (done) return done;
       }
     }
+
+    // CORE aggregates repository copies; it needs a free key and comes last (#155).
+    const coreKey = input.credentials?.CORE_API_KEY;
+    const coreSearch = `https://api.core.ac.uk/v3/search/works?q=${encodeURIComponent(`doi:"${doi}"`)}&limit=5`;
+    if (coreKey === undefined) {
+      attempts.push({
+        source: "core",
+        url: "https://api.core.ac.uk/",
+        outcome: "skipped",
+        detail: "no CORE key (CORE_API_KEY)",
+      });
+    } else {
+      const { response, stop } = await lookup("core", coreSearch, {
+        headers: { Authorization: `Bearer ${coreKey}`, Accept: "application/json" },
+      });
+      if (stop) return stop;
+      if (response) {
+        const results = parseJson(response.body).results;
+        const urls = (Array.isArray(results) ? results : [])
+          .map((r) =>
+            typeof r === "object" && r !== null
+              ? (r as Record<string, unknown>).downloadUrl
+              : undefined,
+          )
+          .filter((u): u is string => typeof u === "string" && u !== "");
+        if (urls.length === 0)
+          attempts.push({ source: "core", url: coreSearch, outcome: "no_location" });
+        for (const url of urls) {
+          const done = finish(await attempt({ source: "core", url, expect: "pdf" }));
+          if (done) return done;
+        }
+      }
+    }
   }
   return { status: "not_found", attempts };
+}
+
+function headerOf(response: HttpResponse, name: string): string | undefined {
+  const key = Object.keys(response.headers).find((k) => k.toLowerCase() === name);
+  return key === undefined ? undefined : response.headers[key];
 }
 
 function parseJson(body: string): Record<string, unknown> {
