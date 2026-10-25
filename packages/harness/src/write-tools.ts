@@ -10,9 +10,17 @@
  * Every write carries the actor `agent:harness`. Nothing here reads a key or the network.
  */
 
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DraftClaims, FileLedger } from "@gentle-science/ledger";
+import { type CheckRecord, validateCheck } from "@gentle-science/core";
+import {
+  CANONICALIZATION_VERSION,
+  DraftClaims,
+  FileLedger,
+  revisionHash,
+  sha256Hex,
+} from "@gentle-science/ledger";
 import {
   admitImport,
   bindConcept,
@@ -47,6 +55,79 @@ function openLedger(workspace: string, ledgerRoot: string): FileLedger {
 function needPerson(ui: ConfirmUi, what: string): void {
   if (!ui.hasUI)
     throw new Error(`${what} needs a person to confirm it; this session has no interactive user`);
+}
+
+/** Record independent, revision-bound checks atomically, after one batch-wide confirmation. */
+export async function recordChecks(
+  request: {
+    workspace: string;
+    ledgerRoot: string;
+    checks: readonly CheckRecord[];
+  },
+  context: WriteContext,
+): Promise<{ status: "recorded" | "declined" | "rejected"; problems: readonly string[] }> {
+  needPerson(context.ui, "recording checks");
+  if (!Array.isArray(request.checks) || request.checks.length < 1 || request.checks.length > 160)
+    throw new Error("checks batch must contain 1–160 records");
+  const ids = new Set<string>();
+  for (const check of request.checks) {
+    const problems = validateCheck(check);
+    if (problems.length) throw new Error(`invalid check: ${JSON.stringify(problems)}`);
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(check.id) || ids.has(check.id))
+      throw new Error("check id must be safe and unique in the batch");
+    ids.add(check.id);
+  }
+  const ledger = openLedger(request.workspace, request.ledgerRoot);
+  const summary = request.checks
+    .map(
+      (c) =>
+        `${c.id}: ${c.subject.kind}/${c.subject.id}@${c.subject.revision} ${c.dimension}: ${c.outcome}\n${c.reason}\nReviewer: ${c.performedBy.id} (${c.performedBy.exposure})`,
+    )
+    .join("\n\n");
+  if (!(await context.ui.confirm("Record these checks?", summary)))
+    return { status: "declined", problems: [] };
+  const records = request.checks.map((check) => {
+    const record = { ...check, kind: "check" };
+    return {
+      path: `checks/${check.id}.json`,
+      record,
+      bytes: `${JSON.stringify(record, null, 2)}\n`,
+    };
+  });
+  const transactionId = `checks-${randomUUID()}`;
+  const ts = (context.now ?? (() => new Date()))().toISOString();
+  const agent = { id: WRITE_ACTOR, ...(context.session ? { session: context.session } : {}) };
+  const result = await ledger.commitTransaction({
+    transaction: {
+      schemaVersion: 1,
+      transactionId,
+      phase: "commit",
+      ts,
+      author: agent,
+      canonicalization: CANONICALIZATION_VERSION,
+      baseRevisions: [],
+      eventId: transactionId,
+      changes: records.map((r) => ({
+        path: r.path,
+        operation: "create",
+        newByteHash: sha256Hex(r.bytes),
+        newCanonicalHash: revisionHash(r.record),
+      })),
+    },
+    event: {
+      schemaVersion: 1,
+      id: transactionId,
+      ts,
+      type: "derivation",
+      activity: { kind: "synthesis", instrument: "harness.record-checks", capabilityVersion: "1" },
+      used: request.checks.flatMap((c) => [c.subject, ...c.inputs]),
+      generated: request.checks.map((c) => ({ kind: "check", id: c.id })),
+      agent,
+      outcome: "success",
+    },
+    contents: Object.fromEntries(records.map((r) => [r.path, r.bytes])),
+  });
+  return { status: result.accepted ? "recorded" : "rejected", problems: result.problems };
 }
 
 export interface PromoteRequest {

@@ -1,6 +1,51 @@
 # @gentle-science/harness
 
-A bounded local PDF-to-draft service and Pi extension using the host's current model and credentials. Research records remain portable and decoupled from Pi sessions. The standalone service also accepts an injected model function.
+A research orchestrator for Pi, with bounded PDF-to-draft services, fresh-context delegation and blind review panels. Research records remain portable and decoupled from Pi sessions. The standalone extraction service also accepts an injected model function. Delegation integration is deterministically tested, **not yet run live**.
+
+## Delegation installation and configuration
+
+Build workspace packages before loading the harness. Install the pinned runtime as a **separate Pi package**, not as a vendored dependency:
+
+```sh
+pi install npm:pi-subagents@0.82.1
+```
+
+In Pi settings, filter that package's model-facing instructional resources, then load this package after it:
+
+```json
+{
+  "packages": [
+    { "source": "npm:pi-subagents@0.82.1", "skills": [], "prompts": [] },
+    "/absolute/path/to/packages/harness"
+  ],
+  "subagents": { "maxThinking": "medium" }
+}
+```
+
+The optional pinned peer declares compatibility without installing it into this repository. Do not fork, vendor or patch pi-subagents or gentle-pi. gentle-pi is **never** a dependency and is never loaded into the research process. The adapter alone speaks the native runtime protocol and hides its tools and notification instructions from the orchestrator model. Without a loaded peer, runtime delegation returns blocked with the install command.
+
+| Configuration | Default | Meaning |
+| --- | --- | --- |
+| `GS_MAX_THINKING` | `medium` | `low`, `medium` or `high`; launch thinking is capped, and child raises cannot exceed it. Invalid values refuse delegation. Keep the peer's `subagents.maxThinking` at the same ceiling. |
+| `GS_GENTLE_PI` | unset | Absolute installed gentle-pi extension/package path for `code_delegate`'s separate `pi -e` process; absence refuses code delegation. |
+| `code_delegate.timeoutMs` | 180000 | Per-call deadline, 1–600000 ms; timeout kills the spawned process group on POSIX. |
+
+Always-visible tools (not capability search):
+
+| Tool | Input and result |
+| --- | --- |
+| `delegate` | `posture` scout/worker/writer/verifier/critic, self-contained `brief`, `thinking` low/medium/high, boolean `background`, optional `model`; validated report or run id. Every launch is fresh. |
+| `delegate_wait` | `runId`; report, pending state or child's question and request id. For a paused panel, wait on its returned `panelId` after answering the child. |
+| `delegate_reply` | `runId`, `requestId`, `message`; answers only that pending owned child question. |
+| `review_panel` | verifier/critic `posture`, `brief`, `subjects` revision refs, 2–4 `models`; parallel blind reviews saved to files, then judge's comparison and paths, bounded to 6000 bytes on completion (roughly 1.5k tokens). Never pass author rationale or parent transcript. |
+| `code_delegate` | `repo`, `researchDir`, `brief`, optional `timeoutMs`; separate gentle-pi subprocess; exit code, timeout flag, handoff path and changed paths. Canonical git root must be separate from research, neither inside it nor containing it. Changed paths include pre-existing dirty/untracked files and are not authorship proof. A returned handoff path is a requested output, not proof that a failing child wrote it. |
+| `ledger_record_checks` | `workspace`, `ledgerRoot`, 1–160 `checks`; one person-confirmation dialog for the entire batch, then the existing atomic ledger transaction API. No UI/decline means no write. Reviews stay separate. |
+
+Children have least-privilege tool lists and do not delegate. Only worker/writer/verifier/critic load `raise_thinking`; the tool requires a reason and appends our audit, collected into report `thinkingRaised`. Runtime launch metadata and child assertions are not escalation evidence. These permissions are not an OS sandbox.
+
+`/draft` uses writer → blind fidelity panel → judge → person; `/audit-claim` reviews one revision → judge → confirmed checks; `/lit-review` delegates domain work. See [agents](docs/agents.md) and [prompts](docs/prompts.md).
+
+**Not observed live in this unit:** actual child launches, model-family separation, supervisor interaction, audit collection across detached processes, integrated writing flows, gentle subprocess/receipt lifecycle, or interactive confirmation. Tests use fakes and local ledger fixtures, without model calls or credentials. In-memory run ownership and panel continuations do not survive reload/resume; temporary report/audit files remain in private system-temp directories for handoff and need operator retention/cleanup. The earlier [runtime spike](../../experiments/agent-runtime-spike/README.md) is not acceptance of this integration.
 
 ## Status and sequence
 
@@ -87,7 +132,7 @@ All bibliographic entry paths must use [ADR-0005](../../docs/decisions/0005-cano
 
 ## Postures, not job titles
 
-Delegate for bounded context, useful reviewer separation or genuine parallelism—not because a role exists. Separation is a precaution, not proof of independent judgment.
+Delegate by task kind (ADR-0012), not estimated difficulty: posture tasks go to their posture. The orchestrator handles conversation, planning, synthesis, direct ledger queries and tasks no posture covers. Panels are on demand for important claims and final writing, not every answer. Separation is a precaution, not proof of independent judgment.
 
 | Posture | Intended charter |
 |---|---|
@@ -96,6 +141,7 @@ Delegate for bounded context, useful reviewer separation or genuine parallelism�
 | `verifier` | Scoped checks with recorded procedure, context/exposure and limitations |
 | `writer` | Synthesis without introducing unsupported new claims |
 | `critic` | Domain methodological assessment, distinct from locator checks and reproduction |
+| `judge` | Read-only comparison of panel files; maps agreement/disagreement, no verdict |
 
 ## Review and execution boundaries
 
@@ -105,4 +151,4 @@ Software review by gentle is evidence about software, not scientific validity. D
 
 Before execution, authorize file/network/secret/resource access and limits. Artifacts retain code actually executed, inputs/outputs, dependencies/environment, tolerances and review profile; proposed code is not an executed run. Preserve iteration alternatives and failures. Promote temporary work explicitly into durable records.
 
-See [ADR-0001](../../docs/decisions/0001-scoped-versioned-checks.md), [ADR-0002](../../docs/decisions/0002-recoverable-portable-ledger.md) and the [M0 protocol](../../odd/tasks/srh-m0-spike.md). The broad orchestration policies above remain design requirements; only the bounded service contract described here is implemented.
+See [ADR-0001](../../docs/decisions/0001-scoped-versioned-checks.md), [ADR-0002](../../docs/decisions/0002-recoverable-portable-ledger.md) and the [M0 protocol](../../odd/tasks/srh-m0-spike.md). The orchestration integration and its deterministic tests are described below; this is not live acceptance evidence.

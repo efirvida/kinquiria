@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { EventEmitter } from "node:events";
+import { nativeLoadoutBridge, PiSubagentsRuntime } from "../dist/delegation/pi-subagents.js";
+import { DelegationService } from "../dist/delegation/service.js";
+import { raiseThinking } from "../dist/delegation/thinking.js";
+import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
+import delegation from "./delegation.js";
+
+const base = () => ({ ok: true, artifactIds: [], claimIds: [], derivationIds: [], checksRun: [], checksFailed: [] });
+const review = () => ({ ...base(), judgements: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", outcome: "pass", reason: "quote", limitations: [] }], separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" } });
+const judge = () => ({ ...base(), items: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", agreements: ["R1 and R2: pass"], disagreements: [], possibleCorrelatedError: ["same evidence"], limitations: [] }] });
+const launch = { posture: "worker", brief: "bounded task", thinking: "low", background: true, context: "fresh", cwd: "/tmp" };
+
+function bus() { const e = new EventEmitter(); return { emit: (n, p) => e.emit(n, p), on: (n, f) => { e.on(n, f); return () => e.off(n, f); }, count: () => e.eventNames().length }; }
+
+test("adapter fails clearly without the pinned peer, without leaking its tools", async () => {
+  const events = bus();
+  const runtime = new PiSubagentsRuntime(events, async () => { throw Error("must not execute"); }, { rpcTimeoutMs: 5 });
+  await assert.rejects(runtime.launch(launch), /blocked.*pi install npm:pi-subagents@0.82.1/);
+  assert.equal(events.count(), 0);
+});
+
+test("all four native delegation tools name the install command when the peer is absent", async () => {
+  const tools = [];
+  delegation({ registerTool: t => tools.push(t), on: () => {}, events: bus() });
+  const params = [{ posture: "worker", brief: "x", thinking: "low", background: true }, { runId: "unknown" }, { runId: "unknown", requestId: "q", message: "x" }, { posture: "verifier", brief: "x", subjects: [review().judgements[0].subject], models: ["a", "b"] }];
+  const root = mkdtempSync(join(tmpdir(), "gs-missing-peer-test-"));
+  try {
+    const replies = await Promise.all(tools.slice(0, 4).map((tool, i) => tool.execute("t", params[i], undefined, undefined, { cwd: root })));
+    for (const reply of replies) { assert.equal(reply.details.status, "blocked"); assert.match(reply.details.reason, /pi install npm:pi-subagents@0.82.1/); }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("RPC correlation, fresh background launch, capped suffix, pending question and reply", async () => {
+  const events = bus(); const calls = [];
+  events.on("subagents:rpc:v1:request", p => {
+    calls.push(p);
+    events.emit(`subagents:rpc:v1:reply:${p.requestId}`, { version: 1, requestId: p.requestId, success: true, data: p.method === "ping" ? {} : { details: { runId: "run-1" } } });
+  });
+  const runtime = new PiSubagentsRuntime(events, async (name, args) => {
+    calls.push({ name, args });
+    if (args.action === "pending") return { content: [{ type: "text", text: '- q-1: worker [run-1#0] need_decision. Reply: native hint\n  Blue or green?' }], details: { pending: [{ id: "q-1", runId: "run-1", expectsReply: true }] } };
+    return { details: { status: "replied" } };
+  });
+  assert.deepEqual(await runtime.launch({ ...launch, model: "provider/model", thinking: "medium" }), { runId: "run-1" });
+  const spawn = calls.find(c => c.method === "spawn");
+  assert.equal(spawn.params.context, "fresh"); assert.equal(spawn.params.async, true);
+  assert.equal(spawn.params.model, "provider/model:medium");
+  assert.deepEqual(await runtime.wait("run-1"), { status: "question", runId: "run-1", requestId: "q-1", question: "Blue or green?" });
+  await runtime.reply("run-1", "q-1", "green");
+  assert.ok(calls.some(c => c.args?.replyTo === "q-1" && c.args?.message === "green"));
+});
+
+test("adapter reads the owned output only after correlated completion; loadout hides all native declarations", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-adapter-test-"));
+  try {
+    const events = bus(); const output = join(root, "report.json");
+    events.on("subagents:rpc:v1:request", p => events.emit(`subagents:rpc:v1:reply:${p.requestId}`, { version: 1, requestId: p.requestId, success: true, data: p.method === "spawn" ? { details: { asyncId: "owned" } } : {} }));
+    const bridge = nativeLoadoutBridge();
+    const hidden = bridge.prepareLoadout({ registered: [{ name: "subagent_supervisor", execute: async () => ({ details: { pending: [] } }) }, { name: "bg_wait", execute: async () => ({ details: { completions: [{ runId: "owned", success: true }] } }) }] });
+    for (const name of ["subagent", "bg_wait", "subagent_supervisor", "subagents_enable", "contact_supervisor"]) assert.ok(hidden.hiddenDeclarations.includes(name));
+    const runtime = new PiSubagentsRuntime(events, bridge.execute);
+    await runtime.launch({ ...launch, reportPath: output });
+    writeFileSync(output, JSON.stringify(base()));
+    assert.deepEqual(await runtime.wait("owned"), { status: "completed", report: base() });
+    const messages = bridge.context({ messages: [{ role: "custom", customType: "subagent-notify", content: "Use subagent and bg_wait", details: { runId: "owned" } }] }).messages;
+    assert.doesNotMatch(messages[0].content, /subagent|bg_wait/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("service validates reports and collects only the audit file, not launch metadata", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-delegation-test-"));
+  try {
+    let req;
+    const runtime = { launch: async r => { req = r; return { runId: "r" }; }, wait: async () => ({ status: "completed", report: base(), thinking: "low" }), reply: async () => ({}), status: async () => ({}) };
+    const service = new DelegationService(runtime, { ceiling: "medium", artifactDir: root });
+    await service.delegate({ ...launch, thinking: "high" });
+    assert.equal(req.thinking, "medium");
+    const fakePi = { getThinkingLevel: () => "low", setThinkingLevel: () => {} };
+    raiseThinking(fakePi, { level: "medium", reason: "closer reading" }, { ceiling: "medium", auditPath: req.auditPath });
+    const result = await service.wait("r");
+    assert.deepEqual(result.report.thinkingRaised, [{ from: "low", to: "medium", reason: "closer reading" }]);
+    runtime.wait = async () => ({ status: "completed", report: { ...base(), verified: true } });
+    await assert.rejects(service.wait("r"), /invalid.*report/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("blind panel launches all reviewers before waiting, saves validated files, then judges by file", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-panel-test-"));
+  try {
+    const calls = []; let n = 0;
+    const runtime = { launch: async r => { calls.push(r); return { runId: String(++n) }; }, wait: async id => { assert.ok(calls.length >= 2); return { status: "completed", report: id === "3" ? judge() : review() }; }, reply: async () => ({}), status: async () => ({}) };
+    const service = new DelegationService(runtime, { ceiling: "medium", artifactDir: root });
+    const result = await service.panel({ posture: "verifier", brief: "check evidence", subjects: [{ kind: "claim", id: "C-1", revision: "sha256:a" }], models: ["p/a", "p/b"], cwd: root });
+    assert.equal(calls.length, 3);
+    for (const r of calls.slice(0, 2)) { assert.equal(r.context, "fresh"); assert.doesNotMatch(r.brief, /author rationale|parent transcript/i); }
+    assert.equal(calls[2].posture, "judge");
+    assert.ok(calls[2].brief.includes(result.files[0]));
+    assert.equal(JSON.parse(readFileSync(result.files[0], "utf8")).separation.exposure, "blind");
+    assert.ok(JSON.stringify(result).length <= 6000);
+    await assert.rejects(service.panel({ posture: "verifier", brief: "x", subjects: [], models: ["a"], cwd: root }), /2 to 4/);
+    runtime.wait = async () => ({ status: "completed", report: { ...review(), judgements: [{ ...review().judgements[0], subject: { kind: "claim", id: "C-1", revision: "wrong" } }] } });
+    await assert.rejects(service.panel({ posture: "verifier", brief: "x", subjects: [{ kind: "claim", id: "C-1", revision: "sha256:a" }], models: ["a", "b"], cwd: root }), /revision/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a panel question resumes through delegate_wait without relaunching reviewers", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-panel-resume-test-"));
+  try {
+    let n = 0; let answered = false;
+    const runtime = { launch: async () => ({ runId: String(++n) }), wait: async id => id === "1" && !answered ? { status: "question", runId: id, requestId: "q", question: "Which scope?" } : { status: "completed", report: id === "3" ? judge() : review() }, reply: async () => { answered = true; }, status: async () => ({}) };
+    const service = new DelegationService(runtime, { ceiling: "medium", artifactDir: root });
+    const pending = await service.panel({ posture: "verifier", brief: "bounded", subjects: [review().judgements[0].subject], models: ["a", "b"], cwd: root });
+    assert.equal(pending.status, "question"); assert.ok(pending.panelId);
+    await service.reply(pending.runId, pending.requestId, "declared scope");
+    const complete = await service.wait(pending.panelId);
+    assert.equal(complete.status, "completed"); assert.equal(n, 3); assert.equal(complete.files.length, 3);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("thinking only raises within ceiling with a reason, and rejection writes nothing", () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-thinking-test-"));
+  try {
+    let current = "low"; const pi = { getThinkingLevel: () => current, setThinkingLevel: l => { current = l; } };
+    const config = { ceiling: "medium", auditPath: join(root, "audit.jsonl") };
+    for (const p of [{ level: "low", reason: "x" }, { level: "high", reason: "x" }, { level: "medium", reason: " " }]) assert.throws(() => raiseThinking(pi, p, config));
+    assert.equal(current, "low");
+    raiseThinking(pi, { level: "medium", reason: "method" }, config);
+    assert.equal(current, "medium"); assert.equal(readFileSync(config.auditPath, "utf8").trim().split("\n").length, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("orchestrator has exact always-visible tools and prompt invariants", () => {
+  const tools = []; const hooks = {};
+  delegation({ registerTool: t => tools.push(t), on: (n, f) => { hooks[n] = f; }, events: bus(), getActiveTools: () => [], setActiveTools: () => {} });
+  assert.deepEqual(tools.map(t => t.name), ["delegate", "delegate_wait", "delegate_reply", "review_panel", "code_delegate", "ledger_record_checks"]);
+  assert.ok(tools.every(t => t.defaultActive !== false));
+  const prompt = hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt;
+  assert.ok(prompt.startsWith("base")); assert.ok(prompt.includes(ORCHESTRATOR_PROMPT));
+  for (const s of ["scout", "worker", "writer", "verifier", "critic", "judge", "task kind", "conversation", "planning", "synthesis", "direct ledger queries", "no posture", "on demand", "final writing", "low", "medium", "high", "research_id", "question", "content_hash", "Never pass the author's rationale", "person"]) assert.ok(prompt.includes(s), s);
+});
