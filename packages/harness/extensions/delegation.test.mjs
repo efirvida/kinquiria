@@ -9,6 +9,7 @@ import { DelegationService } from "../dist/delegation/service.js";
 import { raiseThinking } from "../dist/delegation/thinking.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 import delegation from "./delegation.js";
+import thinkingExtension from "./raise-thinking.js";
 
 const base = () => ({ ok: true, artifactIds: [], claimIds: [], derivationIds: [], checksRun: [], checksFailed: [] });
 const review = () => ({ ...base(), judgements: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", outcome: "pass", reason: "quote", limitations: [] }], separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" } });
@@ -50,6 +51,7 @@ test("RPC correlation, fresh background launch, capped suffix, pending question 
   const spawn = calls.find(c => c.method === "spawn");
   assert.equal(spawn.params.context, "fresh"); assert.equal(spawn.params.async, true);
   assert.equal(spawn.params.model, "provider/model:medium");
+  assert.deepEqual(spawn.params.outputSchema, { type: "object" });
   assert.deepEqual(await runtime.wait("run-1"), { status: "question", runId: "run-1", requestId: "q-1", question: "Blue or green?" });
   await runtime.reply("run-1", "q-1", "green");
   assert.ok(calls.some(c => c.args?.replyTo === "q-1" && c.args?.message === "green"));
@@ -131,6 +133,28 @@ test("thinking only raises within ceiling with a reason, and rejection writes no
     assert.equal(current, "low");
     raiseThinking(pi, { level: "medium", reason: "method" }, config);
     assert.equal(current, "medium"); assert.equal(readFileSync(config.auditPath, "utf8").trim().split("\n").length, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("child thinking configuration survives native task wrapping, rejects ambiguity and preserves first-line input", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-config-test-"));
+  try {
+    for (const wrapped of [false, true]) {
+      const hooks = {}; let tool; let level = "low";
+      thinkingExtension({ on: (name, fn) => { hooks[name] = fn; }, registerTool: t => { tool = t; }, getThinkingLevel: () => level, setThinkingLevel: l => { level = l; } });
+      const auditPath = join(root, `${wrapped}.jsonl`);
+      const config = `GS_CHILD_CONFIG ${JSON.stringify({ ceiling: "medium", auditPath })}`;
+      hooks.before_agent_start({ prompt: wrapped ? `Runtime output instructions.\n\nTask:\n${config}\nRead paper.md` : `${config}\nRead paper.md` });
+      const result = await tool.execute("t", { level: "medium", reason: "closer reading" });
+      assert.equal(level, "medium");
+      assert.deepEqual(result.details, { from: "low", to: "medium", reason: "closer reading" });
+      assert.deepEqual(JSON.parse(readFileSync(auditPath, "utf8")), result.details);
+    }
+    const hooks = {}; let tool;
+    thinkingExtension({ on: (name, fn) => { hooks[name] = fn; }, registerTool: t => { tool = t; } });
+    const config = `GS_CHILD_CONFIG ${JSON.stringify({ ceiling: "medium", auditPath: join(root, "ambiguous.jsonl") })}`;
+    assert.throws(() => hooks.before_agent_start({ prompt: `${config}\n${config}` }), /configuration/);
+    await assert.rejects(tool.execute("t", { level: "medium", reason: "x" }), /not configured/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

@@ -30,6 +30,51 @@ test("code delegation rejects the research repo and ancestors before spawn; uses
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("code subprocess explicitly selects configurable model and capped thinking", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-code-model-test-"));
+  const saved = Object.fromEntries(["GS_CODE_MODEL", "GS_CODE_THINKING", "GS_MAX_THINKING"].map(k => [k, process.env[k]]));
+  try {
+    const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
+    const calls = [];
+    const deps = { git: async (cwd, args) => args.includes("--show-toplevel") ? cwd : args.includes("--is-inside-work-tree") ? "true" : "", run: async (_command, args) => { calls.push(args); return { exitCode: 0, timedOut: false }; } };
+    const request = { researchDir: research, repo, brief: "bounded", gentlePi: "/installed/gentle-pi" };
+    delete process.env.GS_CODE_MODEL; delete process.env.GS_CODE_THINKING; delete process.env.GS_MAX_THINKING;
+    await codeDelegate(request, deps);
+    assert.equal(calls[0][calls[0].indexOf("--model") + 1], "nan/glm5.3-flash");
+    assert.equal(calls[0][calls[0].indexOf("--thinking") + 1], "low");
+    process.env.GS_CODE_MODEL = "nan/qwen3.6"; process.env.GS_CODE_THINKING = "high"; process.env.GS_MAX_THINKING = "medium";
+    await codeDelegate(request, deps);
+    assert.equal(calls[1][calls[1].indexOf("--model") + 1], "nan/qwen3.6");
+    assert.equal(calls[1][calls[1].indexOf("--thinking") + 1], "medium");
+    process.env.GS_CODE_THINKING = "max";
+    await assert.rejects(codeDelegate(request, deps), /thinking/);
+    assert.equal(calls.length, 2);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("code delegation reports changed paths in a new repository without HEAD", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-code-unborn-test-"));
+  try {
+    const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
+    const deps = {
+      git: async (cwd, args) => {
+        if (args.includes("--show-toplevel")) return cwd;
+        if (args.includes("--is-inside-work-tree")) return "true";
+        if (args.includes("HEAD")) throw Error("unborn HEAD");
+        if (args.includes("--others")) return "sum.mjs\0handoff.md\0";
+        return "";
+      },
+      run: async () => ({ exitCode: 0, timedOut: false }),
+    };
+    const result = await codeDelegate({ researchDir: research, repo, brief: "bounded", gentlePi: "/installed/gentle-pi" }, deps);
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.changedPaths, ["handoff.md", "sum.mjs"]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("batch checks require one person confirmation, reject invalid batches without writes, retain separate checks", async () => {
   const root = mkdtempSync(join(tmpdir(), "gs-checks-test-"));
   try {

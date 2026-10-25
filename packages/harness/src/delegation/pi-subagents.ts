@@ -68,6 +68,9 @@ export class PiSubagentsRuntime implements SubagentRuntime {
       model: `${(request.model ?? "inherit").replace(/:(off|minimal|low|medium|high|xhigh|max)$/, "")}:${request.thinking}`,
       cwd: request.cwd,
       mission: false,
+      // Native structured_output avoids prose/fences and needs no child write permission.
+      // Posture-specific semantic validation still belongs to DelegationService.
+      outputSchema: { type: "object" },
       timeoutMs: 180000,
       ...(request.reportPath ? { output: request.reportPath, outputMode: "file-only" } : {}),
     });

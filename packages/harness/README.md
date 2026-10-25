@@ -1,6 +1,6 @@
 # @gentle-science/harness
 
-A research orchestrator for Pi, with bounded PDF-to-draft services, fresh-context delegation and blind review panels. Research records remain portable and decoupled from Pi sessions. The standalone extraction service also accepts an injected model function. Delegation integration is deterministically tested, **not yet run live**.
+A research orchestrator for Pi, with bounded PDF-to-draft services, fresh-context delegation and blind review panels. Research records remain portable and decoupled from Pi sessions. The standalone extraction service also accepts an injected model function. Delegation integration is deterministically tested and has [partial live E2E evidence](../../experiments/orchestrator-e2e/README.md), **not live acceptance**: loading and code-subject handoff passed; panel/judge and live thinking audit remain unverified.
 
 ## Delegation installation and configuration
 
@@ -28,6 +28,8 @@ The optional pinned peer declares compatibility without installing it into this 
 | --- | --- | --- |
 | `GS_MAX_THINKING` | `medium` | `low`, `medium` or `high`; launch thinking is capped, and child raises cannot exceed it. Invalid values refuse delegation. Keep the peer's `subagents.maxThinking` at the same ceiling. |
 | `GS_GENTLE_PI` | unset | Absolute installed gentle-pi extension/package path for `code_delegate`'s separate `pi -e` process; absence refuses code delegation. |
+| `GS_CODE_MODEL` | `nan/glm5.3-flash` | Explicit model for the separate code subprocess, without a thinking suffix. |
+| `GS_CODE_THINKING` | `low` | Explicit code subprocess thinking, capped by `GS_MAX_THINKING`; invalid levels refuse before spawn. |
 | `code_delegate.timeoutMs` | 180000 | Per-call deadline, 1–600000 ms; timeout kills the spawned process group on POSIX. |
 
 Always-visible tools (not capability search):
@@ -41,11 +43,13 @@ Always-visible tools (not capability search):
 | `code_delegate` | `repo`, `researchDir`, `brief`, optional `timeoutMs`; separate gentle-pi subprocess; exit code, timeout flag, handoff path and changed paths. Canonical git root must be separate from research, neither inside it nor containing it. Changed paths include pre-existing dirty/untracked files and are not authorship proof. A returned handoff path is a requested output, not proof that a failing child wrote it. |
 | `ledger_record_checks` | `workspace`, `ledgerRoot`, 1–160 `checks`; one person-confirmation dialog for the entire batch, then the existing atomic ledger transaction API. No UI/decline means no write. Reviews stay separate. |
 
+Child reports use the peer's native structured-output channel, followed by strict posture validation. The current generic object schema does not guarantee posture conformance; invalid reports remain failures, not silently repaired data. The child thinking configuration is a unique standalone `GS_CHILD_CONFIG` line inside the native task envelope, which may prepend output instructions.
+
 Children have least-privilege tool lists and do not delegate. Only worker/writer/verifier/critic load `raise_thinking`; the tool requires a reason and appends our audit, collected into report `thinkingRaised`. Runtime launch metadata and child assertions are not escalation evidence. These permissions are not an OS sandbox.
 
 `/draft` uses writer → blind fidelity panel → judge → person; `/audit-claim` reviews one revision → judge → confirmed checks; `/lit-review` delegates domain work. See [agents](docs/agents.md) and [prompts](docs/prompts.md).
 
-**Not observed live in this unit:** actual child launches, model-family separation, supervisor interaction, audit collection across detached processes, integrated writing flows, gentle subprocess/receipt lifecycle, or interactive confirmation. Tests use fakes and local ledger fixtures, without model calls or credentials. In-memory run ownership and panel continuations do not survive reload/resume; temporary report/audit files remain in private system-temp directories for handoff and need operator retention/cleanup. The earlier [runtime spike](../../experiments/agent-runtime-spike/README.md) is not acceptance of this integration.
+**Original deterministic implementation unit:** actual child launches, model-family separation, supervisor interaction, audit collection across detached processes, integrated writing flows, gentle subprocess/receipt lifecycle, and interactive confirmation were not observed then. The subsequent [E2E experiment](../../experiments/orchestrator-e2e/README.md) observed child launches and a successful code subprocess, but failed to complete the blind panel and live thinking audit; it also exceeded its token budget. It is not acceptance of the full integration. Tests use fakes and local ledger fixtures, without model calls or credentials. In-memory run ownership and panel continuations do not survive reload/resume; temporary report/audit files remain in private system-temp directories for handoff and need operator retention/cleanup. The earlier [runtime spike](../../experiments/agent-runtime-spike/README.md) is not acceptance of this integration.
 
 ## Status and sequence
 

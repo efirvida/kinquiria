@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
+import type { Thinking } from "./runtime.js";
+import { capThinking, thinkingCeiling } from "./service.js";
 
 const exec = promisify(execFile);
 interface ProcessOptions {
@@ -74,6 +76,13 @@ export async function codeDelegate(
   const gentlePi = request.gentlePi ?? process.env.GS_GENTLE_PI;
   if (!gentlePi?.trim() || !isAbsolute(gentlePi))
     throw new Error("GS_GENTLE_PI must name an absolute installed gentle-pi path");
+  const model = process.env.GS_CODE_MODEL ?? "nan/glm5.3-flash";
+  if (!model.trim() || model.includes(":"))
+    throw new Error("GS_CODE_MODEL must name a model without a thinking suffix");
+  const thinking = capThinking(
+    (process.env.GS_CODE_THINKING ?? "low") as Thinking,
+    thinkingCeiling(),
+  );
   const timeoutMs = request.timeoutMs ?? 180000;
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 600000)
     throw new Error("code timeout must be 1–600000 ms");
@@ -107,11 +116,23 @@ export async function codeDelegate(
     "--no-mcp",
     "-e",
     gentlePi,
+    "--model",
+    model,
+    "--thinking",
+    thinking,
     `${request.brief}\nWrite a file handoff at ${handoffPath}, including changed paths, tests, remaining risks and any review receipt path. Never stage, commit, push or publish.`,
   ];
   const result = await dependencies.run("pi", args, { cwd: repo, timeoutMs });
   // Includes pre-existing dirty/untracked paths; it is a workspace observation, not authorship proof.
-  const tracked = await dependencies.git(top, ["diff", "--name-only", "HEAD", "-z"]);
+  let hasHead = true;
+  try {
+    await dependencies.git(top, ["rev-parse", "--verify", "HEAD"]);
+  } catch {
+    hasHead = false;
+  }
+  const tracked = hasHead
+    ? await dependencies.git(top, ["diff", "--name-only", "HEAD", "-z"])
+    : `${await dependencies.git(top, ["diff", "--name-only", "--cached", "-z"])}\0${await dependencies.git(top, ["diff", "--name-only", "-z"])}`;
   const untracked = await dependencies.git(top, [
     "ls-files",
     "--others",
