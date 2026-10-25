@@ -121,6 +121,17 @@ export interface AdmissionResult {
   readonly transactionId?: string;
 }
 
+/** A historical failing check and its derived review lifecycle, not a truth verdict. */
+export interface FindingStatus {
+  readonly findingCheckId: string;
+  readonly dimension: CheckDimension;
+  readonly failingRevision: string;
+  readonly status: "open" | "addressed" | "confirmed";
+  readonly confirmingCheckId?: string;
+  readonly currentRevision?: string;
+  readonly limitations: readonly string[];
+}
+
 /** The durable index hint. A projection, never an authority. */
 export interface Watermark {
   readonly lastTransactionId?: string;
@@ -1615,6 +1626,117 @@ export class FileLedger {
       results.push(record);
     }
     return results;
+  }
+
+  /**
+   * Derive finding history from admitted transactions, without storing lifecycle
+   * state. Byte-hash ancestry establishes revision order; neither hash sorting
+   * nor timestamps do. A later failure is a new finding, not a retraction of an
+   * earlier confirmation (checks do not carry issue identity).
+   */
+  async findings(
+    subject: EntityRef,
+    dimension?: CheckDimension,
+  ): Promise<readonly FindingStatus[]> {
+    const history = this.reconciledHistory();
+    const revisions: {
+      hash: string;
+      base?: string;
+      path: string;
+      author: string;
+    }[] = [];
+    const current = new Map<string, string>();
+    const checks = new Map<string, CheckRecord>();
+    for (const { record } of history.accepted) {
+      for (const change of record.transaction.changes) {
+        if (change.operation === "delete") {
+          current.delete(change.path);
+          checks.delete(change.path);
+          continue;
+        }
+        const bytes = record.staged[change.path];
+        if (bytes === undefined) continue;
+        const content = JSON.parse(bytes) as Record<string, unknown>;
+        // Identity changes on a path cannot silently extend the subject chain.
+        if (content.kind !== subject.kind || content.id !== subject.id) {
+          current.delete(change.path);
+        } else if (change.newByteHash !== undefined) {
+          current.set(change.path, change.newByteHash);
+          revisions.push({
+            hash: change.newByteHash,
+            ...(change.baseByteHash !== undefined ? { base: change.baseByteHash } : {}),
+            path: change.path,
+            author: record.transaction.author.id,
+          });
+        }
+        checks.delete(change.path);
+        if (content.kind === "check" && validateCheck(content).length === 0) {
+          checks.set(change.path, content as unknown as CheckRecord);
+        }
+      }
+    }
+    // A repeated hash denotes multiple revision occurrences, which a check's
+    // hash-only reference cannot distinguish. Refuse to invent an occurrence.
+    const unique = (hash: string) => {
+      const matches = revisions.filter((revision) => revision.hash === hash);
+      return matches.length === 1 ? matches[0] : undefined;
+    };
+    const laterThan = (newer: string, older: string): boolean => {
+      const ancestor = unique(older);
+      let node = unique(newer);
+      if (ancestor === undefined || node === undefined || newer === older) return false;
+      const seen = new Set<string>();
+      while (node.base !== undefined && !seen.has(node.hash)) {
+        seen.add(node.hash);
+        const parent = unique(node.base);
+        if (parent === undefined || parent.path !== node.path) return false;
+        if (parent === ancestor) return true;
+        node = parent;
+      }
+      return false;
+    };
+    const currentRevision = current.size === 1 ? [...current.values()][0] : undefined;
+    const records = [...checks.values()].filter(
+      (check) =>
+        check.subject.kind === subject.kind &&
+        check.subject.id === subject.id &&
+        (dimension === undefined || check.dimension === dimension),
+    );
+    return records
+      .filter((check) => check.outcome === "fail")
+      .map((finding) => {
+        const failingRevision = finding.subject.revision;
+        const ordered =
+          currentRevision !== undefined &&
+          unique(failingRevision) !== undefined &&
+          (currentRevision === failingRevision || laterThan(currentRevision, failingRevision));
+        const confirming = ordered
+          ? records.find(
+              (check) =>
+                check.outcome === "pass" &&
+                check.dimension === finding.dimension &&
+                check.performedBy.id !== finding.performedBy.id &&
+                check.performedBy.id !== unique(check.subject.revision)?.author &&
+                laterThan(check.subject.revision, failingRevision),
+            )
+          : undefined;
+        return {
+          findingCheckId: finding.id,
+          dimension: finding.dimension,
+          failingRevision,
+          ...(currentRevision !== undefined ? { currentRevision } : {}),
+          status:
+            confirming !== undefined
+              ? "confirmed"
+              : ordered && currentRevision === failingRevision
+                ? "open"
+                : "addressed",
+          ...(confirming !== undefined ? { confirmingCheckId: confirming.id } : {}),
+          limitations: ordered
+            ? []
+            : ["Revision ordering could not be established from admitted history."],
+        };
+      });
   }
 
   /** Walk the derivation chain behind a claim from the indexed events. */
