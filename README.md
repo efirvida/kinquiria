@@ -22,9 +22,25 @@
 
 ## How it works with an agent
 
-The Pi package loads **26 capabilities as tools, but declares only two to the model** (`capability_search` and `capability_describe`); a tool appears when the model describes the capability it needs, so the model's context stays small. Two agent postures (`scout`, `verifier`), a literature-review skill and a `/lit-review` prompt are included. Anything that changes the scientific record (promoting a claim, retracting a source, joining keywords into a concept, accepting a candidate) asks a person first; the agent can ask, it cannot decide. Provider keys are typed by a person into a dialog or set in the environment, never passed through the model.
+You talk to one **orchestrator**, and it delegates every task that matches a posture to that posture. The postures are:
+
+- `scout`: read-only exploration;
+- `worker`: bounded extraction or computation;
+- `writer`: synthesis from the ledger, with no new claims;
+- `verifier`: evidence checks;
+- `critic`: method checks;
+- `judge`: compares a panel's reviews and gives no verdict.
+
+The orchestrator itself only converses, plans, synthesizes and queries the ledger ([ADR-0012](docs/decisions/0012-orchestrator-postures-and-subagent-runtime.md)).
+
+For a claim that matters, `review_panel` runs two to four blind reviewers, on different models where available. The `judge` then maps where they agree and disagree, and each review stays in the ledger as its own check. Code work goes to [gentle-pi](https://github.com/Gentleman-Programming/gentle-shell) as a separate Pi process in its own repository. A review finding stays `addressed` until a different reviewer passes a later revision (`ledger_findings`).
+
+The package loads **its capabilities as tools, but declares only two to the model** (`capability_search` and `capability_describe`), plus the delegation tools. A capability's tool appears when the model describes that capability, so the model's context stays small. Anything that changes the scientific record (promoting a claim, retracting a source, joining keywords into a concept, accepting a candidate, recording checks) asks a person first: the agent can ask, it cannot decide. Provider keys are typed by a person into a dialog or set in the environment, never passed through the model.
+
+Prompts: `/lit-review`, `/audit-claim` and `/draft`. Delegation needs [pi-subagents](https://github.com/nicobailon/pi-subagents), pinned:
 
 ```text
+pi install npm:pi-subagents@0.82.1
 pi -e ./packages/harness
 /lit-review "adaptive mesh refinement for elliptic problems" ./library
 ```
@@ -74,7 +90,14 @@ Temporary session work becomes a durable research record only through explicit p
 
 Experimental prototype, unreleased (all packages `0.0.0`; APIs may change). 1,100+ tests pass on Node 22 and 24. The flow above was run against real services (five free databases, Scopus, Crossref, ORCID, arXiv, Elsevier open access) and, with a real model, the lazy tools, the verifier, the scout, the skill and the refusal to write without a person; the records of those runs are in [`odd/tasks/`](odd/tasks) (`live-run.md`, `first-model-runs.md`).
 
-Not yet shown to work: IEEE Xplore, Web of Science and SpringerNature open access (implemented from documentation, no key to test with); a Pi subagent runtime loading the agents; a person answering the confirmation dialogs in Pi; a human reuse test of a record (#58) and human review of the writing (#60). Relevance is decided by a person: there is no source classifier yet. The design stance, the milestones M0–M6 and what each did and did not show are in [`docs/background.md`](docs/background.md); the detailed design is [ARCHITECTURE.md](ARCHITECTURE.md) and the decisions are in [`docs/decisions/`](docs/decisions/README.md).
+**The orchestrator** was run once with real models (NaN, in the dev container; [`experiments/orchestrator-e2e/`](experiments/orchestrator-e2e/README.md)):
+
+- **Passed:** Pi loading the package and its six agents, gentle-pi as a separate process, and refusing to record checks without a person.
+- **Failed:** delegation, the blind panel and the thinking audit. Children returned reports that did not conform, and the run went over its token budget.
+
+The fix (exact report schema per posture, one repair, no silent relaunch, a token cap) is tested with fakes only and has **not** been run live.
+
+Not yet shown to work: IEEE Xplore, Web of Science and SpringerNature open access (implemented from documentation, no key to test with); a person answering the confirmation dialogs in Pi; a human reuse test of a record (#58) and human review of the writing (#60). Relevance is decided by a person: there is no source classifier yet. The design stance, the milestones M0–M6 and what each did and did not show are in [`docs/background.md`](docs/background.md); the detailed design is [ARCHITECTURE.md](ARCHITECTURE.md) and the decisions are in [`docs/decisions/`](docs/decisions/README.md).
 
 ## Contributing
 
