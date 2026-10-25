@@ -3,6 +3,7 @@
 **Date:** 2026-10-24
 **Status:** Proposed (design intent only; nothing implemented or measured)
 **Implementation (2026-10-24):** Partial: lawful full-text acquisition (`packages/discovery/src/acquire.ts`), asset store and attach (`packages/library/src/assets.ts`, `fulltext.ts`), tool `discovery_acquire_fulltext`. Not done: enrichment of every entry against databases, recursive expansion over the network. Nothing run live.
+**Implementation (#190):** Folder import backend exists (`packages/library/src/folder-import.ts`, harness tool `library_import_folder`); UI not built. Recursively imports workspace-confined PDFs through CSL ingestion and conservative admission, skips known content hashes, attaches files with version kind `other` (a user-held file, not an asserted publication/preprint), and extracts text for the existing derived retrieval index. Header/filename fallback uses explicit `admitWithoutIdentifier`; possible duplicates still stay pending. Unidentified notes and relative paths are retained in the CSL import payload, and the PDF asset records its relative origin. Crossref lookups have a shared budget (0 is offline); offline results degrade to header/filename. Live GROBID, network identification and the owner's PDFs have not been measured.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.3, §10.7, §22.2; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md)
 

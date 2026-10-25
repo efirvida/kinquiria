@@ -1,4 +1,4 @@
-import { LIBRARY_RESULT_LIMIT, listCandidates, queryLibrary, retrieveFromLibrary } from "../dist/index.js";
+import { importFolder, LIBRARY_RESULT_LIMIT, listCandidates, queryLibrary, retrieveFromLibrary } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 const location = {
@@ -24,8 +24,31 @@ function tool(name, label, description, query, extra = {}, required = []) {
   };
 }
 
-/** Read-only views over a bibliographic library for the agent. Admission and merging are deliberately not offered. */
+/** Library queries and additive folder admission; merging is never offered. */
 export default function library(pi) {
+  pi.registerTool({
+    name: "library_import_folder",
+    label: "Import PDF folder",
+    description: "WRITE: recursively import local PDFs through normalize, resolve and admit, then attach PDFs and extract text. Additive and attributed to agent:harness; like library_import_run, needs no confirmation. Known content hashes are skipped; possible duplicates stay ambiguous, never silently merged. Unidentified files are admitted by filename with an explicit unidentified note retained in the import. Uses local GROBID when available and Poppler otherwise; requestBudget limits Crossref lookups (0 is offline). UI not implemented. Paths must remain inside the authorized workspace.",
+    executionMode: "sequential",
+    defaultActive: false,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    parameters: {
+      type: "object",
+      properties: {
+        ...location,
+        folder: { ...string, description: "Folder of PDFs inside workspace, recursively scanned without symlinks" },
+        requestBudget: { type: "integer", minimum: 0, maximum: 300, description: "Shared Crossref request budget; 0 disables DOI lookup" },
+      },
+      required: ["workspace", "libraryRoot", "folder", "requestBudget"],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      const details = await importFolder(params);
+      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+    },
+  });
   pi.registerTool(tool("library_reference_tree", "Reference tree", "Walk stored references or citations of a source outward.", "reference_tree", {
     id: { ...string, description: "Source id" },
     direction: { type: "string", enum: ["references", "citations"] },

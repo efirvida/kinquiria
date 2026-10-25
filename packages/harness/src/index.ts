@@ -55,6 +55,8 @@ export type { EnrichContext, EnrichRequest, EnrichResult } from "./enrich-tool.j
 export { enrichReferences } from "./enrich-tool.js";
 export type { PiLike, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
+export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
+export { importFolder } from "./folder-import-tool.js";
 export type { LedgerQuery, LedgerQueryRequest } from "./ledger-tools.js";
 export { LEDGER_QUERIES, LEDGER_RESULT_LIMIT, queryLedger } from "./ledger-tools.js";
 export type { ReviewLens } from "./lenses.js";

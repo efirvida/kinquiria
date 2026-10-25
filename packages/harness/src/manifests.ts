@@ -164,8 +164,26 @@ const libraryRead = {
   cost: { model: "none", wallSeconds: 1 },
 } as const;
 
-/** Manifests of the read-only tools registered by `extensions/library.js`. */
+/** Manifests of library queries and additive folder import registered by `extensions/library.js`. */
 export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "library_import_folder",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.import_folder",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Import a folder of PDFs through CSL ingestion, conservative admission and full-text attachment.",
+      produces: ["source", "asset"],
+      emitsDerivation: "required",
+      determinism: "stochastic",
+      network: "optional",
+      cost: { model: "none", wallSeconds: 300 },
+      limitations:
+        "WRITE, additive, attributed to agent:harness; same no-confirmation policy as library_import_run. Paths are workspace confined and symlinks refused. Shared Crossref budget 0 to 300; offline degrades to header or filename. Known hashes skipped, ambiguous identities pending, never silently merged. Filename fallback explicitly admits without an identifier and retains an unidentified note and relative path in the import. Local GROBID or Poppler extraction; scans need OCR. No UI, cancellation or resume controls. Live services and real PDFs unverified.",
+    },
+  },
   ...(["network", "network_export"] as const).map((name) => ({
     tool: `library_${name}`,
     manifest: {

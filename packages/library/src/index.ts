@@ -24,6 +24,7 @@ export * from "./catalog.js";
 export * from "./concepts.js";
 export * from "./curation.js";
 export * from "./descriptors.js";
+export * from "./folder-import.js";
 export * from "./fulltext.js";
 export * from "./identity-ops.js";
 export * from "./ingest.js";

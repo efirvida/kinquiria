@@ -1,0 +1,145 @@
+/** Additive folder admission: same no-confirmation policy as library_import_run. */
+import { lstatSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import {
+  budgeted,
+  fetchHttp,
+  grobidFulltext,
+  type HttpClient,
+  lookupCrossrefWork,
+  parseGrobidReferences,
+} from "@gentle-science/discovery";
+import {
+  extractTextAsync,
+  type FolderImportDeps,
+  importPdfFolder,
+  MAX_ASSET_BYTES,
+} from "@gentle-science/library";
+import { registerPdfExtractor } from "./acquire-tools.js";
+import { assertLedgerTree, pdfBytes, workspacePath } from "./pdf.js";
+import { WRITE_ACTOR } from "./write-tools.js";
+
+export interface ImportFolderRequest {
+  readonly workspace: string;
+  readonly libraryRoot: string;
+  readonly folder: string;
+  /** Zero disables Crossref (offline); at most 300 lookups for the whole folder. */
+  readonly requestBudget: number;
+}
+export interface ImportFolderContext {
+  readonly http?: HttpClient;
+  readonly post?: NonNullable<Parameters<typeof grobidFulltext>[1]>["post"];
+  readonly now?: () => Date;
+}
+
+/** Validate the entire input tree before admission; reject symlinks rather than follow them. */
+function folderFiles(workspace: string, folder: string): string[] {
+  const files: string[] = [];
+  let count = 0;
+  function walk(relative: string): void {
+    const path = workspacePath(workspace, join(folder, relative));
+    if (++count > 10_000) throw new Error("folder path count limit exceeded");
+    const stat = lstatSync(path);
+    if (stat.isDirectory()) {
+      for (const name of readdirSync(path)) walk(join(relative, name));
+    } else {
+      files.push(relative);
+    }
+  }
+  if (!lstatSync(folder).isDirectory()) throw new Error("folder must be a directory");
+  walk("");
+  return files;
+}
+
+export async function importFolder(
+  request: ImportFolderRequest,
+  context: ImportFolderContext = {},
+) {
+  if (
+    !Number.isInteger(request.requestBudget) ||
+    request.requestBudget < 0 ||
+    request.requestBudget > 300
+  ) {
+    throw new Error("requestBudget must be an integer from 0 to 300");
+  }
+  const root = workspacePath(request.workspace, request.libraryRoot);
+  const folder = workspacePath(request.workspace, request.folder);
+  assertLedgerTree(request.workspace, root);
+  const files = folderFiles(request.workspace, folder);
+  const http = budgeted(
+    context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+    Math.max(1, request.requestBudget),
+  );
+  const restore = registerPdfExtractor();
+  try {
+    const deps: FolderImportDeps = {
+      listFiles: async () => files,
+      readFile: async (path) => pdfBytes(request.workspace, path, MAX_ASSET_BYTES),
+      pdfText: async (bytes) => {
+        const answer = await grobidFulltext(bytes, {
+          ...(context.post ? { post: context.post } : {}),
+        });
+        if (answer.status === "ok") {
+          // Restrict the existing non-resolving TEI reader to the header, never reference DOIs.
+          const headerXml = answer.tei.match(/<teiHeader[\s>][\s\S]*?<\/teiHeader>/)?.[0];
+          const header = headerXml
+            ? parseGrobidReferences(`<TEI>${headerXml}</TEI>`)[0]
+            : undefined;
+          const text = await extractTextAsync("application/tei+xml", Buffer.from(answer.tei));
+          return {
+            firstPagesText:
+              text.status === "extracted"
+                ? text.blocks
+                    .filter((block) => block.pages?.some((page) => page <= 2))
+                    .map((block) => block.text)
+                    .join("\n")
+                : "",
+            ...(header
+              ? {
+                  header: {
+                    ...(header.title ? { title: header.title } : {}),
+                    ...(header.doi ? { doi: header.doi } : {}),
+                    ...(header.authors ? { authors: header.authors.split(" and ") } : {}),
+                    ...(header.year ? { year: header.year } : {}),
+                  },
+                }
+              : {}),
+          };
+        }
+        const text = await extractTextAsync("application/pdf", Buffer.from(bytes));
+        return {
+          firstPagesText:
+            text.status === "extracted"
+              ? text.blocks
+                  .filter((block) => /^page [12]$/.test(block.section))
+                  .map((block) => block.text)
+                  .join("\n")
+              : "",
+        };
+      },
+      resolveDoi: async (doi) => {
+        if (request.requestBudget === 0) return undefined;
+        const answer = await lookupCrossrefWork(doi, http);
+        if (answer.status !== "found") return undefined;
+        const work = answer.work;
+        // Crossref uses CSL names, but title and container-title are arrays on its wire API.
+        return {
+          ...work,
+          title: Array.isArray(work.title) ? work.title[0] : work.title,
+          "container-title": Array.isArray(work["container-title"])
+            ? work["container-title"][0]
+            : work["container-title"],
+        };
+      },
+    };
+    return await importPdfFolder({
+      root,
+      folder,
+      actor: { id: WRITE_ACTOR },
+      ts: (context.now ?? (() => new Date()))().toISOString(),
+      deps,
+    });
+  } finally {
+    restore();
+  }
+}
