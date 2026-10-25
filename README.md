@@ -18,7 +18,11 @@
 | **Search inside what you hold** | Passages are found in the stored texts with an exact address (page and character range). "No evidence" is a valid answer; it is never replaced by a guess. |
 | **Tie claims to evidence** | A claim links to a versioned source and an exact locator. Checks are scoped (locator validity, semantic support, reproduction, methodology), bound to a version, and never collapse into a single "verified". Retract a source and see what depends on it. |
 | **Write without losing the thread** | Manuscripts are built from the ledger and fail closed: a figure, table or number that cannot be traced stays visible and is reported. |
-| **Study the library** | Bibliometric tables by year, author, keyword, institution and country, each reporting how many records it could not count. |
+| **Read a PDF's structure** | With a local GROBID, a stored PDF becomes sections, paragraphs, figures, tables and formulas, each with the pages it lies on, so evidence can point at a page. The PDF never leaves the machine. |
+| **Organise by subject** | Versioned theme taxonomies that always offer `none`, `other` and `unclear`; a queue of proposed keyword equivalences; concept bindings that can be undone. A person approves each change. |
+| **Curate authors and institutions** | A person decides whether two author records are one person (reversibly), maps free-text affiliations to ROR, and adds ORCID name variants as documented aliases. |
+| **Study the library** | Bibliometric tables by year, author, keyword, institution and country, and networks (co-authorship, keyword co-occurrence, citation, co-citation, coupling) with full or fractional counting, exportable to VOSviewer. Each reports how many records it could not count. |
+| **Run analyses safely** | The agent can run a command as a recorded `Run` (code, inputs, outputs, environment digest), inside a sandbox with explicit file and network grants, each approved by a person. Without the sandbox, nothing runs. |
 
 ## How it works with an agent
 
@@ -67,8 +71,9 @@ Without an agent, the `research` command opens an existing record: `research che
 | [`library`](packages/library) | Bibliographic ingestion and identity, descriptors, text extraction, retrieval, reference trees, bibliometrics. |
 | [`discovery`](packages/discovery) | Query language, eight provider connectors, credentials, full-text acquisition. |
 | [`writing`](packages/writing) | Traceable manuscripts that fail closed. |
-| [`compute`](packages/compute) | Grant-bound runs against a simulated backend. |
-| [`harness`](packages/harness) | The Pi package: tools, agents, skill, prompt. |
+| [`compute`](packages/compute) | Grant-bound, recoverable Runs: a fail-closed local sandbox and a simulated remote backend. |
+| [`driver`](packages/driver) | Our adapter over the Pi SDK (typed events, forwarded dialogs) and a scripted driver for deterministic tests. |
+| [`harness`](packages/harness) | The Pi package: orchestrator, postures, tools, review lenses, prompts, skill. |
 | [`cli`](packages/cli) | `research check | handoff | build`. |
 
 ## The core idea: lineage, not a truth badge
@@ -88,7 +93,7 @@ Temporary session work becomes a durable research record only through explicit p
 
 ## Status and limits
 
-Experimental prototype, unreleased (all packages `0.0.0`; APIs may change). 1,100+ tests pass on Node 22 and 24. The flow above was run against real services (five free databases, Scopus, Crossref, ORCID, arXiv, Elsevier open access) and, with a real model, the lazy tools, the verifier, the scout, the skill and the refusal to write without a person; the records of those runs are in [`odd/tasks/`](odd/tasks) (`live-run.md`, `first-model-runs.md`).
+Experimental prototype, unreleased (all packages `0.0.0`; APIs may change). 1,300+ tests pass on Node 22 and 24. The flow above was run against real services (five free databases, Scopus, Crossref, ORCID, arXiv, Elsevier open access) and, with a real model, the lazy tools, the verifier, the scout, the skill and the refusal to write without a person; the records of those runs are in [`odd/tasks/`](odd/tasks) (`live-run.md`, `first-model-runs.md`).
 
 **The orchestrator** was run once with real models (NaN, in the dev container; [`experiments/orchestrator-e2e/`](experiments/orchestrator-e2e/README.md)):
 
@@ -100,7 +105,7 @@ A rerun after the conformance fix stayed within its budget (93k of 150k tokens, 
 - **Passed:** delegation to the scout on the first try; two blind verifiers with valid reports; recording their checks in the ledger and reading the findings back.
 - **Failed:** the judge and the thinking audit. After the fixes, a final run ([`experiments/orchestrator-e2e/final/`](experiments/orchestrator-e2e/final/README.md)) passed both: the judge completed a validated map of the panel, and a worker's raised thinking level was recorded.
 
-Not yet shown to work: IEEE Xplore, Web of Science and SpringerNature open access (implemented from documentation, no key to test with); a person answering the confirmation dialogs in Pi; a human reuse test of a record (#58) and human review of the writing (#60). Relevance is decided by a person: there is no source classifier yet. The design stance, the milestones M0–M6 and what each did and did not show are in [`docs/background.md`](docs/background.md); the detailed design is [ARCHITECTURE.md](ARCHITECTURE.md) and the decisions are in [`docs/decisions/`](docs/decisions/README.md).
+Not yet shown to work: IEEE Xplore, Web of Science and SpringerNature open access (implemented from documentation, no key to test with); CORE and Elsevier's PDF route, ROR and ORCID-alias lookups (tested with documented responses only); importing an export into VOSviewer; the Pi driver and the code session's grounding pack in a live session; a person answering the confirmation dialogs in Pi; a human reuse test of a record (#58) and human review of the writing (#60). Relevance is decided by a person: there is no source classifier yet. The design stance, the milestones M0–M6 and what each did and did not show are in [`docs/background.md`](docs/background.md); the detailed design is [ARCHITECTURE.md](ARCHITECTURE.md) and the decisions are in [`docs/decisions/`](docs/decisions/README.md).
 
 ## Contributing
 

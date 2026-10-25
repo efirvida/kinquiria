@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Proposed (architecture only; no spike run)
-**Implementation:** None. No package, prototype or measurement exists. Every property below is read from documentation or from the projects cited, not observed here.
+**Implementation (2026-10-25):** The pieces below the UI exist, tested without a UI and mostly with fakes; no Electron shell, React view or workbench server exists yet. Built: decision 2's `pi-driver` (`packages/driver`, #185, over a real SDK session with a loopback provider, no live model); decision 4's agent writes as revision-bound proposals (#184); decision 13's fail-closed sandbox with per-run grants (`compute.execute`, #187, real sandbox test on Linux); decision 17's code session with a read-only grounding pack (#186). Decisions 5–12 and 14–16 (editor, review sidecar, notes system, viewers, toolchains, settings, notifications, visualization) are not built.
 **Supersedes:** —
 **Related:** [visual identity and layout](../design/identity.md); [ARCHITECTURE.md](../../ARCHITECTURE.md) D7, D8, P11, §10.5, §15.3.1, §16; [ADR-0006](0006-structural-locators.md), [ADR-0011](0011-authors-institutions-and-keywords.md), [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md)
 

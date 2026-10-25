@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Proposed (architecture only; no spike run)
-**Implementation:** None. The bounded ledger queries this record builds on already exist (`packages/harness/extensions/ledger.js`: `ledger_lineage`, `ledger_impact`, `ledger_findings`, …, capped by `LEDGER_RESULT_LIMIT`), and so does `library_retrieve`. The context card, the workspace tools and the stale-proposal guard do not exist yet.
+**Implementation (2026-10-25):** Decisions 1, 3, 5 and 6 are built in `packages/harness` (#183, #184): `workspace_search`, `workspace_read` and `workspace_neighbors` over an index rebuilt from the files; the context card (ids and counts, about 300 tokens) added when the workbench writes `GS_UI_STATE`; proposals bound to the revisions read, stale when they change; read results carrying `{id, revision}` for the trace. Decision 2 (explicit mentions) needs the UI; decision 4 (delegated sweeps) uses the existing postures. The index covers notes, proposals, claims and references; the ADR-0013 notes system joins it when it exists.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) decisions 3, 4, 7, 8 and 14; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0001](0001-scoped-versioned-checks.md); ARCHITECTURE.md §3.1 ("Contexto como presupuesto", "Handoff por archivo", "Exposición dinámica de tools"), §14
 
