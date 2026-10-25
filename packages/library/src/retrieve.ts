@@ -38,6 +38,9 @@ export interface RetrievalHit {
   readonly section: string;
   readonly kind: string;
   readonly score: number;
+  /** How many of the query's content terms this block contains, out of `queryTerms`. A weak hit reads as weak. */
+  readonly matchedTerms: number;
+  readonly queryTerms: number;
   readonly signals: readonly string[];
   readonly degraded?: "abstract-only";
 }
@@ -105,10 +108,25 @@ export async function buildRetrievalIndex(inputs: readonly IndexInput[]): Promis
   return { database, missingText: missing };
 }
 
-/** Each alphanumeric run becomes one quoted term, so user punctuation is never FTS syntax. */
-function toMatch(query: string): string {
-  const terms = query.match(/[\p{L}\p{N}]+/gu) ?? [];
-  return terms.map((term) => `"${term}"`).join(" ");
+/** English and Spanish function words: they carry no topic, and ANDing or ORing them only adds noise. */
+const STOP_WORDS = new Set(
+  (
+    "a an the of to in on for and or is are was were be been by with from as at that this it its how do does did i can what which when where why who so not no only out into over than then them they their there these those have has had more most such we you your one two using used use between about without while " +
+    "el la los las un una unos unas de del al y o u en con por para que se su sus es son fue ser como lo le les me mi nos si ya muy mas pero sin sobre entre desde hasta cada otro otra este esta estos estas ese esa eso cual cuales quien donde cuando hay hace puede pueden"
+  ).split(" "),
+);
+
+/** The distinct content terms of a query, lower-cased, in order of first appearance. */
+function contentTerms(query: string): string[] {
+  const terms = (query.match(/[\p{L}\p{N}]+/gu) ?? []).map((term) => term.toLowerCase());
+  return [...new Set(terms)].filter(
+    (term) => !STOP_WORDS.has(term) && (term.length > 1 || /\p{N}/u.test(term)),
+  );
+}
+
+/** Each term becomes one quoted token, so user punctuation is never FTS syntax. */
+function toMatch(terms: readonly string[], match: "any" | "all"): string {
+  return terms.map((term) => `"${term}"`).join(match === "all" ? " " : " OR ");
 }
 
 /** Word-aligned window within one block; offsets remain relative to its stored text. */
@@ -128,16 +146,27 @@ function snippet(text: string, query: string): { text: string; start: number; en
   return { text: text.slice(start, end), start, end };
 }
 
+function matchedTerms(text: string, terms: readonly string[]): number {
+  const words = new Set((text.match(/[\p{L}\p{N}]+/gu) ?? []).map((word) => word.toLowerCase()));
+  return terms.filter((term) => words.has(term)).length;
+}
+
 export function retrieve(
   index: RetrievalIndex,
   query: string,
-  options: { readonly limit?: number; readonly sourceIds?: readonly string[] } = {},
+  options: {
+    readonly limit?: number;
+    readonly sourceIds?: readonly string[];
+    /** `any` (default): rank blocks that contain at least one content term. `all`: every term in one block. */
+    readonly match?: "any" | "all";
+  } = {},
 ): RetrievalResult {
   const degraded: DegradedNote[] =
     index.missingText.length === 0
       ? []
       : [{ reason: "no extracted text", sourceIds: index.missingText }];
-  const match = toMatch(query);
+  const terms = contentTerms(query);
+  const match = toMatch(terms, options.match ?? "any");
   if (match === "") return { status: "no_evidence", hits: [], degraded };
   const limit = Math.max(1, Math.min(options.limit ?? 10, 100));
   const rows = index.database
@@ -173,6 +202,8 @@ export function retrieve(
       section: row.section as string,
       kind: row.kind as string,
       score: -Number(row.rank),
+      matchedTerms: matchedTerms(row.text as string, terms),
+      queryTerms: terms.length,
       signals: ["bm25"],
       ...(Number(row.abstract_only) === 1 ? { degraded: "abstract-only" as const } : {}),
     });

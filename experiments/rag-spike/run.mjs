@@ -8,6 +8,7 @@ import { buildRetrievalIndex, retrieve } from "../../packages/library/dist/retri
 import { pipeline, env } from "@huggingface/transformers";
 import * as lancedb from "@lancedb/lancedb";
 
+const LEXICAL_ONLY = process.env.LEXICAL_ONLY === "1";
 const MODEL = process.env.MODEL ?? "Xenova/multilingual-e5-small";
 const TXT = "private/txt";
 const queries = JSON.parse(readFileSync("queries.json", "utf8"));
@@ -57,7 +58,7 @@ const inputs = [...bySource].map(([sourceId, list]) => ({
 }));
 const l0Index = await buildRetrievalIndex(inputs);
 const l0Build = performance.now() - t0;
-const l0 = (q) => retrieve(l0Index, q, { limit: 100 }).hits.map((h) => ({ source: h.sourceId, text: h.text }));
+const l0 = (q) => retrieve(l0Index, q, { limit: 100 }).hits.map((h) => ({ source: h.sourceId }));
 
 // ---- L1: BM25, OR of content terms ----------------------------------------
 const STOP = new Set("a an the of to in on for and or is are be by with from as at that this it its how do i can what which when where why does so not no only out into over than then them they their there these those have has had more most such we you your one two using used use between about without while".split(" "));
@@ -75,15 +76,21 @@ const l1 = (q, n = 100) => {
 };
 
 // ---- V: embeddings in LanceDB ---------------------------------------------
+let table;
+let rows = [{ vector: [] }];
+let vBuild = 0;
+let embed;
+let v = async () => [];
+if (!LEXICAL_ONLY) {
+rmSync("private/lance", { recursive: true, force: true });
 const extractor = await pipeline("feature-extraction", MODEL, { dtype: "q8" });
 const e5 = MODEL.includes("e5");
-const embed = async (texts, prefix) => {
+embed = async (texts, prefix) => {
   const out = await extractor(texts.map((t) => (e5 ? `${prefix}: ${t}` : t)), { pooling: "mean", normalize: true });
   return out.tolist();
 };
-rmSync("private/lance", { recursive: true, force: true });
 const t2 = performance.now();
-const rows = [];
+rows = [];
 for (let i = 0; i < chunks.length; i += 32) {
   const batch = chunks.slice(i, i + 32);
   const vecs = await embed(batch.map((c) => c.text.slice(0, 2000)), "passage");
@@ -91,14 +98,9 @@ for (let i = 0; i < chunks.length; i += 32) {
   if (i % 640 === 0) console.log(`embedded ${i}/${chunks.length}`);
 }
 const lance = await lancedb.connect("private/lance");
-const table = await lance.createTable("chunks", rows);
-const vBuild = performance.now() - t2;
-const sizeOf = (dir) => {
-  let n = 0;
-  for (const f of readdirSync(dir, { withFileTypes: true, recursive: true })) if (f.isFile()) n += statSync(join(f.parentPath, f.name)).size;
-  return n;
-};
-const v = async (q, n = 100) => {
+table = await lance.createTable("chunks", rows);
+vBuild = performance.now() - t2;
+v = async (q, n = 100) => {
   const [vec] = await embed([q], "query");
   const res = await table.search(vec).distanceType("cosine").limit(n).toArray();
   return res.map((r) => chunks[Number(r.id)]);
@@ -110,9 +112,17 @@ const rrf = (...lists) => {
   for (const list of lists) list.forEach((c, i) => score.set(c.id, (score.get(c.id) ?? 0) + 1 / (60 + i + 1)));
   return [...score].sort((a, b) => b[1] - a[1]).map(([id]) => chunks[id]);
 };
+}
+const sizeOf = (dir) => {
+  let n = 0;
+  for (const f of readdirSync(dir, { withFileTypes: true, recursive: true })) if (f.isFile()) n += statSync(join(f.parentPath, f.name)).size;
+  return n;
+};
 
 // ---- evaluation ---------------------------------------------------------------
-const arms = { L0: async (q) => l0(q).map((h) => ({ source: h.source })), L1: async (q) => l1(q), V: v, H: async (q) => rrf(l1(q), await v(q)) };
+const arms = LEXICAL_ONLY
+  ? { L0: async (q) => l0(q), L1: async (q) => l1(q) }
+  : { L0: async (q) => l0(q), L1: async (q) => l1(q), V: v, H: async (q) => rrf(l1(q), await v(q)) };
 const results = [];
 for (const q of queries) {
   const isGold = goldOf(q);
@@ -147,8 +157,8 @@ const cost = {
   l0BuildMs: Math.round(l0Build),
   l1BuildMs: Math.round(l1Build),
   vectorBuildMs: Math.round(vBuild),
-  lanceBytes: sizeOf("private/lance"),
+  lanceBytes: LEXICAL_ONLY ? 0 : sizeOf("private/lance"),
   dim: rows[0].vector.length,
 };
-writeFileSync("results.json", `${JSON.stringify({ summary, cost, results }, null, 1)}\n`);
+writeFileSync(LEXICAL_ONLY ? "results-lexical.json" : "results.json", `${JSON.stringify({ summary, cost, results }, null, 1)}\n`);
 console.log(JSON.stringify({ summary, cost }, null, 1));

@@ -29,3 +29,6 @@ L0 returned nothing for 25 of 29 queries.
 - Chunks come from `pdftotext`, not the library's GROBID blocks; two-column layout noise affects every arm equally but is not the production path.
 - 29 queries and one model. A difference of one or two queries is not evidence.
 - Three of the 52 PDFs are versions of the same study; either counted as gold where it matters.
+
+## After #192 (production `retrieve` changed to ranked any-term)
+`LEXICAL_ONLY=1 node run.mjs` (writes `results-lexical.json`): production `retrieve` now finds the right source in the top 5 for **23 of 29** queries (was 4) and returns nothing for none (was 25). The BM25-OR arm of the spike gets 24. Production keeps its own stop-word list and quoting, hence the one-query difference.

@@ -133,6 +133,34 @@ describe("retrieve", () => {
     });
   }
 
+  it("ranks by any content term: a question that shares only some words still finds the passage", () => {
+    const result = retrieve(index, "How is a mesh refined near singularities?");
+    assert.equal(result.status, "ok");
+    assert.equal(result.hits[0]?.sourceId, "S-1");
+    assert.match(result.hits[0]?.text ?? "", /Adaptive refinement/);
+  });
+
+  it("reports how many of the query's content terms a hit matched, so a weak hit reads as weak", () => {
+    const hit = retrieve(index, "adaptive refinement quantum").hits[0];
+    assert.equal(hit?.queryTerms, 3);
+    assert.equal(hit?.matchedTerms, 2);
+    const exact = retrieve(index, "finite element").hits[0];
+    assert.deepEqual([exact?.matchedTerms, exact?.queryTerms], [2, 2]);
+  });
+
+  it("drops English and Spanish stop words, and says no_evidence for a query made only of them", () => {
+    assert.equal(retrieve(index, "the of and a").status, "no_evidence");
+    assert.equal(retrieve(index, "de la que el").status, "no_evidence");
+    assert.equal(retrieve(index, "the spectral of the").hits[0]?.queryTerms, 1);
+  });
+
+  it('keeps the strict mode: match "all" requires every term in one block', () => {
+    assert.equal(retrieve(index, "adaptive refinement quantum", { match: "all" }).status, "no_evidence");
+    const strict = retrieve(index, "the adaptive refinement", { match: "all" });
+    assert.equal(strict.hits[0]?.sourceId, "S-1");
+    assert.equal(strict.hits[0]?.queryTerms, 2);
+  });
+
   it("respects the limit", () => {
     assert.equal(retrieve(index, "mesh", { limit: 1 }).hits.length, 1);
   });

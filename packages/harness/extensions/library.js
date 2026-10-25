@@ -57,7 +57,7 @@ export default function library(pi) {
     name: "library_retrieve",
     label: "Retrieve passages",
     description:
-      "Find passages in the full texts stored in a library (HTML, JATS or PDF text), by keyword match. Every hit names its source, the stored text asset and a character range into it, and is the verbatim block that matched. No match is no_evidence, never a guess; sources with no stored text are listed as degraded. A hit shows that text exists and where; it does not show the text supports anything. Read-only; rebuilds a lexical index on each call.",
+      "Find passages in the full texts stored in a library (HTML, JATS or PDF text), ranked by how well the words of the query match (stop words are ignored; a hit may contain only some of the words, and reports how many it matched out of how many). Every hit names its source, the stored text asset and a character range into it, and is the verbatim block that matched. No match is no_evidence, never a guess; sources with no stored text are listed as degraded. A hit shows that text exists and where; it does not show the text supports anything. Read-only; rebuilds a lexical index on each call.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     annotations,
@@ -68,6 +68,7 @@ export default function library(pi) {
         query: { ...string, description: "Words to find; punctuation is not search syntax" },
         sourceIds: { type: "array", items: string, uniqueItems: true, description: "Restrict to these sources" },
         limit: { type: "integer", minimum: 1, maximum: 100 },
+        match: { type: "string", enum: ["any", "all"], description: "any (default): rank blocks with at least one query word. all: every word in the same block." },
       },
       required: ["workspace", "libraryRoot", "query"],
       additionalProperties: false,

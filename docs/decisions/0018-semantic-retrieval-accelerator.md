@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Proposed (owner wants LanceDB; the gate in decision 1 is not yet met)
-**Implementation:** none. Lexical retrieval only (`packages/library/src/retrieve.ts`, ADR-0007). A first spike ran on 2026-10-25: `experiments/rag-spike/` (result below).
+**Implementation:** no embeddings. Lexical retrieval only (`packages/library/src/retrieve.ts`, ADR-0007), ranked by any content term since #192. A first spike ran on 2026-10-25: `experiments/rag-spike/` (result below).
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md) (contract, trigger, one derived index); [ADR-0013](0013-desktop-workbench.md) decision 17; [ADR-0002](0002-recoverable-portable-ledger.md)
 
@@ -26,7 +26,7 @@ Checked on 2026-10-25: `@lancedb/lancedb` 0.40.0 and `apache-arrow` are Apache-2
 
 29 queries over the owner's 52 PDFs (3,462 chunks); details and limits in `experiments/rag-spike/README.md`. Sources found in the top 5: production lexical 4, BM25 with OR of the terms 24, vectors 20, fusion 25.
 
-- The recorded failure is mostly the lexical retriever itself: it requires every query term in one block, so it returned nothing for 25 of 29 queries. That is fixed without embeddings.
+- The recorded failure is mostly the lexical retriever itself: it required every query term in one block, so it returned nothing for 25 of 29 queries. Fixed without embeddings in #192: production `retrieve` now ranks by any content term and finds 23 of 29 in the top 5.
 - On top of a fixed lexical search, vectors added one query in five of the misses and helped the four Spanish-to-English queries; they missed an exact-term query. Cost: 38 minutes of CPU to embed 3,462 chunks.
 - The gate of decision 1 is therefore **met only weakly**: for cross-language and some paraphrase queries, not for the general case. The queries are the agent's, unreviewed, and n is small.
 

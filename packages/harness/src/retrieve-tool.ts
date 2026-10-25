@@ -29,6 +29,7 @@ export interface RetrieveRequest {
   readonly query: string;
   readonly sourceIds?: readonly string[];
   readonly limit?: number;
+  readonly match?: "any" | "all";
 }
 
 export async function retrieveFromLibrary(request: RetrieveRequest): Promise<RetrievalResult> {
@@ -76,6 +77,7 @@ export async function retrieveFromLibrary(request: RetrieveRequest): Promise<Ret
     return retrieve(index, request.query, {
       ...(request.sourceIds === undefined ? {} : { sourceIds: request.sourceIds }),
       ...(request.limit === undefined ? {} : { limit: request.limit }),
+      ...(request.match === undefined ? {} : { match: request.match }),
     });
   } finally {
     restore();
