@@ -21,7 +21,15 @@ export const SUBAGENT_REPORT_LIMITS = Object.freeze({
   maxReasonChars: 500,
 });
 
+export type ReportThinking = "low" | "medium" | "high";
+export interface ThinkingRaised {
+  readonly from: ReportThinking;
+  readonly to: ReportThinking;
+  readonly reason: string;
+}
+
 export interface SubagentReport {
+  readonly thinkingRaised?: readonly ThinkingRaised[];
   readonly ok: boolean;
   readonly artifactIds: readonly string[];
   readonly claimIds: readonly string[];
@@ -62,7 +70,32 @@ export interface VerifierReport extends SubagentReport {
   readonly separation: ReviewSeparation;
 }
 
+export type WorkerReport = SubagentReport;
+export interface WriterReport extends SubagentReport {
+  readonly usedClaimIds: readonly string[];
+  readonly introducedNoNewClaims: true;
+  readonly ungrounded: readonly string[];
+}
+export interface CriticReport extends SubagentReport {
+  readonly judgements: readonly (VerifierJudgement & {
+    readonly dimension: "methodological-assessment";
+  })[];
+  readonly separation: ReviewSeparation;
+}
+export interface JudgeItem {
+  readonly subject: VerifierJudgement["subject"];
+  readonly dimension: VerifierJudgement["dimension"];
+  readonly agreements: readonly string[];
+  readonly disagreements: readonly { readonly reviewer: string; readonly position: string }[];
+  readonly possibleCorrelatedError: readonly string[];
+  readonly limitations: readonly string[];
+}
+export interface JudgeReport extends SubagentReport {
+  readonly items: readonly JudgeItem[];
+}
+
 const BASE_KEYS = [
+  "thinkingRaised",
   "ok",
   "artifactIds",
   "claimIds",
@@ -117,12 +150,35 @@ function base(
     if (value[key] !== undefined && !text(value[key]))
       problems.push({ path: `$.${key}`, message: "must be a non-empty string" });
   }
+  if (value.thinkingRaised !== undefined) {
+    const levels = ["low", "medium", "high"];
+    if (!Array.isArray(value.thinkingRaised) || value.thinkingRaised.length > 10) {
+      problems.push({ path: "$.thinkingRaised", message: "must be an array of at most 10 raises" });
+    } else {
+      value.thinkingRaised.forEach((raise, i) => {
+        if (
+          !isObject(raise) ||
+          !levels.includes(raise.from as string) ||
+          !levels.includes(raise.to as string) ||
+          levels.indexOf(raise.to as string) <= levels.indexOf(raise.from as string) ||
+          !text(raise.reason) ||
+          (raise.reason as string).length > 500 ||
+          Object.keys(raise).some((k) => !["from", "to", "reason"].includes(k))
+        ) {
+          problems.push({
+            path: `$.thinkingRaised[${i}]`,
+            message: "must raise low/medium/high with a bounded reason",
+          });
+        }
+      });
+    }
+  }
   const allowed = new Set([...BASE_KEYS, ...extraKeys]);
   for (const key of Object.keys(value)) {
     if (!allowed.has(key))
       problems.push({ path: `$.${key}`, message: "is not part of the report" });
   }
-  if (JSON.stringify(value).length > SUBAGENT_REPORT_LIMITS.maxBytes) {
+  if (new TextEncoder().encode(JSON.stringify(value)).length > SUBAGENT_REPORT_LIMITS.maxBytes) {
     problems.push({
       path: "$",
       message: `report exceeds ${SUBAGENT_REPORT_LIMITS.maxBytes} bytes: hand over files and ids, not content`,
@@ -137,6 +193,8 @@ export function validateSubagentReport(value: unknown): readonly ValidationProbl
   base(value, [], problems);
   return problems;
 }
+
+export const validateWorkerReport = validateSubagentReport;
 
 /** Validate a scout's report: the base report plus findings that point at `path:line`. */
 export function validateScoutReport(value: unknown): readonly ValidationProblem[] {
@@ -180,6 +238,98 @@ export function validateScoutReport(value: unknown): readonly ValidationProblem[
         message: `must be a note of at most ${SUBAGENT_REPORT_LIMITS.maxNoteChars} characters`,
       });
     }
+  });
+  return problems;
+}
+
+function notes(value: unknown, path: string, problems: ValidationProblem[]): void {
+  if (!Array.isArray(value) || value.length > 40 || !value.every((n) => text(n) && n.length <= 500))
+    problems.push({
+      path,
+      message: "must be at most 40 non-empty notes of at most 500 characters",
+    });
+}
+
+export function validateWriterReport(value: unknown): readonly ValidationProblem[] {
+  if (!isObject(value)) return [{ path: "$", message: "report must be an object" }];
+  const problems: ValidationProblem[] = [];
+  base(value, ["usedClaimIds", "introducedNoNewClaims", "ungrounded"], problems);
+  ids(value.usedClaimIds, "$.usedClaimIds", problems);
+  const usedClaimIds = value.usedClaimIds;
+  if (
+    Array.isArray(usedClaimIds) &&
+    Array.isArray(value.claimIds) &&
+    value.claimIds.some((id) => !usedClaimIds.includes(id))
+  )
+    problems.push({ path: "$.usedClaimIds", message: "must include every reported claim id" });
+  if (value.introducedNoNewClaims !== true)
+    problems.push({ path: "$.introducedNoNewClaims", message: "must declare true" });
+  notes(value.ungrounded, "$.ungrounded", problems);
+  return problems;
+}
+
+export function validateCriticReport(value: unknown): readonly ValidationProblem[] {
+  const problems = [...validateVerifierReport(value)];
+  if (isObject(value) && Array.isArray(value.judgements))
+    value.judgements.forEach((j, i) => {
+      if (isObject(j) && j.dimension !== "methodological-assessment")
+        problems.push({
+          path: `$.judgements[${i}].dimension`,
+          message: "critic judges methodological-assessment",
+        });
+    });
+  return problems;
+}
+
+export function validateJudgeReport(value: unknown): readonly ValidationProblem[] {
+  if (!isObject(value)) return [{ path: "$", message: "report must be an object" }];
+  const problems: ValidationProblem[] = [];
+  base(value, ["items"], problems);
+  if (!Array.isArray(value.items) || value.items.length > 40) {
+    problems.push({ path: "$.items", message: "must be an array of at most 40 items" });
+    return problems;
+  }
+  value.items.forEach((item, i) => {
+    const at = `$.items[${i}]`;
+    if (!isObject(item)) {
+      problems.push({ path: at, message: "must be an object" });
+      return;
+    }
+    const subject = item.subject;
+    if (!isObject(subject) || !text(subject.kind) || !text(subject.id) || !text(subject.revision))
+      problems.push({ path: `${at}.subject`, message: "must name kind, id and revision" });
+    if (!(ALL_CHECK_DIMENSIONS as readonly unknown[]).includes(item.dimension))
+      problems.push({ path: `${at}.dimension`, message: "unknown check dimension" });
+    for (const key of ["agreements", "possibleCorrelatedError", "limitations"])
+      notes(item[key], `${at}.${key}`, problems);
+    if (
+      !Array.isArray(item.disagreements) ||
+      item.disagreements.length > 40 ||
+      !item.disagreements.every(
+        (d) =>
+          isObject(d) &&
+          text(d.reviewer) &&
+          text(d.position) &&
+          (d.position as string).length <= 500 &&
+          Object.keys(d).every((k) => ["reviewer", "position"].includes(k)),
+      )
+    )
+      problems.push({
+        path: `${at}.disagreements`,
+        message: "must attribute bounded positions to reviewers",
+      });
+    for (const key of Object.keys(item))
+      if (
+        ![
+          "subject",
+          "dimension",
+          "agreements",
+          "disagreements",
+          "possibleCorrelatedError",
+          "limitations",
+        ].includes(key)
+      )
+        problems.push({ path: `${at}.${key}`, message: "is not part of the map; no verdict" });
   });
   return problems;
 }

@@ -5,8 +5,8 @@ export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
 export type { PdfLimits, PdfPage, PdfRequest, PdfText } from "./pdf.js";
 export { checkPdfLocator, PDF_LIMITS, readPdf } from "./pdf.js";
 
-/** Reserved postures and orchestrator integration are not implemented by this service. */
-export const HARNESS_STATUS = "integration-point-reserved" as const;
+/** Deterministic delegation integration exists; live harness acceptance remains owner-run. */
+export const HARNESS_STATUS = "delegation-implemented-live-unverified" as const;
 
 export type {
   AcquisitionPlan,
@@ -84,6 +84,7 @@ export {
   bindKeywordConcept,
   importRun,
   promoteDraft,
+  recordChecks,
   retractSource,
   WRITE_ACTOR,
 } from "./write-tools.js";

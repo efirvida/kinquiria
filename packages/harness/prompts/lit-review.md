@@ -4,4 +4,5 @@ argument-hint: "<question> [library-dir]"
 ---
 Use the `literature-review` skill for this research question: $1
 
-The library is ${2:-the directory I name next}. Begin with step 1 of the skill: restate the question, propose one boolean query and the providers and request budget you would use, and wait for my go-ahead before any search that reaches the network.
+The library is ${2:-the directory I name next}. As orchestrator, restate the question and plan; delegate domain work instead of doing it yourself. Use scout for read-only exploration and worker for bounded authorized extraction/computation. Each self-contained brief names research_id, full question text, input paths/content hashes, exact allowed surfaces, output contract, integrity policy and resource permissions; never send the parent transcript.
+Propose one boolean query, providers and request budget and wait for my go-ahead before any network search. Follow the literature-review skill, retaining pending conflicts and bounded evidence. Scientific-record changes still require the person. Important claims and final writing may use a blind review_panel then judge; never pass the author's rationale. Do not impose a panel on every answer.

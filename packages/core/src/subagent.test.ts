@@ -6,6 +6,7 @@ import {
   validateSubagentReport,
   validateVerifierReport,
 } from "./index.js";
+import * as contracts from "./subagent.js";
 
 const paths = (problems: readonly { path: string }[]) => problems.map((p) => p.path);
 
@@ -193,6 +194,77 @@ describe("validateVerifierReport", () => {
       ),
       [],
     );
+  });
+});
+
+describe("new posture contracts and thinking audit", () => {
+  const validators = contracts;
+  it("accepts bounded worker and writer reports, requiring grounded claims and no new claims", () => {
+    assert.deepEqual(validators.validateWorkerReport?.(report()), []);
+    const writer = {
+      ...report(),
+      usedClaimIds: ["C-0001"],
+      introducedNoNewClaims: true,
+      ungrounded: [],
+    };
+    assert.deepEqual(validators.validateWriterReport?.(writer), []);
+    assert.ok(
+      validators.validateWriterReport?.({ ...writer, introducedNoNewClaims: false }).length,
+    );
+    assert.ok(validators.validateWriterReport?.({ ...writer, usedClaimIds: [] }).length);
+  });
+  it("accepts a critic bound to method dimension/revision and a judge map without a verdict", () => {
+    const critic = {
+      ...report(),
+      judgements: [
+        {
+          subject: { kind: "claim", id: "C-0001", revision: "sha256:a" },
+          dimension: "methodological-assessment",
+          outcome: "inconclusive",
+          reason: "small sample",
+          limitations: [],
+        },
+      ],
+      separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" },
+    };
+    assert.deepEqual(validators.validateCriticReport?.(critic), []);
+    assert.ok(
+      validators.validateCriticReport?.({
+        ...critic,
+        judgements: [{ ...critic.judgements[0], dimension: "semantic-support" }],
+      }).length,
+    );
+    const judge = {
+      ...report(),
+      items: [
+        {
+          subject: critic.judgements[0]?.subject,
+          dimension: "methodological-assessment",
+          agreements: ["R1 and R2: inconclusive"],
+          disagreements: [{ reviewer: "R3", position: "fail" }],
+          possibleCorrelatedError: ["same dataset"],
+          limitations: [],
+        },
+      ],
+    };
+    assert.deepEqual(validators.validateJudgeReport?.(judge), []);
+    assert.ok(validators.validateJudgeReport?.({ ...judge, verdict: "pass" }).length);
+    assert.ok(
+      validators.validateJudgeReport?.({
+        ...judge,
+        items: [{ ...judge.items[0], verdict: "pass" }],
+      }).length,
+    );
+  });
+  it("validates optional thinking changes for every report; never accepts lowering or a blank reason", () => {
+    const audit = [{ from: "low", to: "medium", reason: "closer check" }];
+    assert.deepEqual(validateSubagentReport({ ...report(), thinkingRaised: audit }), []);
+    for (const thinkingRaised of [
+      [{ from: "high", to: "low", reason: "x" }],
+      [{ from: "low", to: "medium", reason: " " }],
+    ])
+      assert.ok(validateSubagentReport({ ...report(), thinkingRaised }).length);
+    assert.deepEqual(validateScoutReport({ ...report(), findings: [], thinkingRaised: audit }), []);
   });
 });
 

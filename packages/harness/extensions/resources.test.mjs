@@ -12,7 +12,7 @@ function frontmatter(text) {
   assert.ok(match, "file must start with frontmatter");
   const fields = {};
   for (const line of match[1].split("\n")) {
-    const m = /^([a-z-]+):\s*(.*)$/.exec(line);
+    const m = /^([a-zA-Z-]+):\s*(.*)$/.exec(line);
     if (m) fields[m[1]] = m[2].replace(/^"(.*)"$/, "$1");
   }
   return { fields, body: match[2] };
@@ -22,7 +22,7 @@ const AGENTS = readdirSync(join(root, "agents")).filter((n) => n.endsWith(".md")
 const WRITE_TOOLS = ["edit", "write", "bash", "powershell", "ledger_promote_draft", "ledger_retract_source", "library_import_run", "discovery_acquire_fulltext", "discovery_credentials", "evidence_extract_claims"];
 
 test("the package ships the scout and verifier agents, and no README the subagent loader could read as an agent", () => {
-  assert.deepEqual(AGENTS.sort(), ["scout.md", "verifier.md"]);
+  assert.deepEqual(AGENTS.sort(), ["critic.md", "judge.md", "scout.md", "verifier.md", "worker.md", "writer.md"]);
 });
 
 test("each agent has a name equal to its file, a routing description, and a declared tool list", () => {
@@ -35,7 +35,7 @@ test("each agent has a name equal to its file, a routing description, and a decl
 });
 
 test("scout and verifier cannot write: no edit, shell, ledger or library write tool is granted", () => {
-  for (const file of AGENTS) {
+  for (const file of ["scout.md", "verifier.md", "critic.md", "judge.md"]) {
     const tools = frontmatter(read("agents", file)).fields.tools.split(",").map((t) => t.trim());
     for (const tool of tools) assert.ok(!WRITE_TOOLS.includes(tool), `${file} grants ${tool}`);
   }
@@ -56,6 +56,34 @@ test("the verifier judges per dimension and revision, declares its separation, a
   assert.match(body, /do(es)? not write/i);
 });
 
+test("postures have isolated context, default thinking and explicit child-only extensions; none delegates", () => {
+  for (const file of AGENTS) {
+    const { fields, body } = frontmatter(read("agents", file));
+    assert.match(fields.thinking, /low|medium/);
+    assert.equal(fields.defaultContext, "fresh");
+    assert.equal(fields.inheritProjectContext, "false");
+    assert.ok(!fields.tools.split(",").map(t => t.trim()).includes("subagent"));
+    const raises = /worker|writer|verifier|critic/.test(fields.name);
+    assert.equal(fields.tools.includes("raise_thinking"), raises);
+    assert.ok(body.includes("blockedReason"));
+  }
+  const writer = frontmatter(read("agents", "writer.md"));
+  assert.ok(writer.fields.tools.includes("writing_build"));
+  for (const tool of ["write", "edit", "bash"]) assert.ok(!writer.fields.tools.split(",").map(t => t.trim()).includes(tool));
+  for (const word of ["usedClaimIds", "introducedNoNewClaims", "ungrounded"]) assert.ok(writer.body.includes(word));
+  const judge = frontmatter(read("agents", "judge.md"));
+  for (const word of ["agreements", "disagreements", "reviewer", "possibleCorrelatedError", "limitations", "no verdict"]) assert.ok(judge.body.includes(word));
+});
+
+test("writing and claim prompts use blind panels, judge, then the person", () => {
+  for (const file of ["draft.md", "audit-claim.md"]) {
+    const { body } = frontmatter(read("prompts", file));
+    for (const word of ["review_panel", "judge", "person", "revision", "rationale"]) assert.ok(body.includes(word));
+  }
+  assert.match(read("prompts", "lit-review.md"), /delegate/);
+  assert.match(read("prompts", "audit-claim.md"), /ledger_record_checks/);
+});
+
 test("the literature-review skill is a path, not a state: the ledger records no chain position", () => {
   const { fields, body } = frontmatter(read("skills/literature-review/SKILL.md"));
   assert.equal(fields.name, "literature-review");
@@ -68,7 +96,7 @@ test("the literature-review skill is a path, not a state: the ledger records no 
 
 test("the prompt template names its arguments and starts the skill", () => {
   const files = readdirSync(join(root, "prompts")).filter((n) => n.endsWith(".md"));
-  assert.deepEqual(files, ["lit-review.md"]);
+  assert.deepEqual(files.sort(), ["audit-claim.md", "draft.md", "lit-review.md"]);
   const { fields, body } = frontmatter(read("prompts", "lit-review.md"));
   assert.ok(fields.description);
   assert.match(fields["argument-hint"], /</);
