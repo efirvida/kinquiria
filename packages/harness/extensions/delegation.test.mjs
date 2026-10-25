@@ -164,7 +164,7 @@ test("child thinking configuration survives native task wrapping, rejects ambigu
 
 test("orchestrator has exact always-visible tools and prompt invariants", () => {
   const tools = []; const hooks = {};
-  delegation({ registerTool: t => tools.push(t), on: (n, f) => { hooks[n] = f; }, events: bus(), getActiveTools: () => [], setActiveTools: () => {} });
+  delegation({ registerTool: t => tools.push(t), on: (n, f) => { hooks[n] = f; }, events: bus(), getActiveTools: () => ["delegate"], setActiveTools: () => {} });
   assert.deepEqual(tools.map(t => t.name), ["delegate", "delegate_wait", "delegate_reply", "review_panel", "code_delegate", "ledger_record_checks"]);
   assert.ok(tools.every(t => t.defaultActive !== false));
   const prompt = hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt;
@@ -204,10 +204,14 @@ test("a launch without a model fails clearly instead of sending an unknown model
 });
 
 test("delegate defaults to the parent session's model, and the orchestrator prompt is only for the parent", async () => {
-  const tools = new Map(); const hooks = {};
-  delegation({ registerTool: t => tools.set(t.name, t), on: (name, fn) => { hooks[name] = fn; }, events: bus() });
+  const tools = new Map(); const hooks = {}; let active = ["delegate", "review_panel", "read"];
+  delegation({ registerTool: t => tools.set(t.name, t), on: (name, fn) => { hooks[name] = fn; }, events: bus(), getActiveTools: () => active });
   const parent = hooks.before_agent_start({ systemPrompt: "base" });
   assert.match(parent.systemPrompt, /Research orchestration/);
+  // Live (0.82.1) children run in-process without PI_SUBAGENT_CHILD; they are recognised by having no delegate tool.
+  active = ["read", "structured_output"];
+  assert.equal(hooks.before_agent_start({ systemPrompt: "base" }), undefined);
+  active = ["delegate"];
   const previous = process.env.PI_SUBAGENT_CHILD;
   process.env.PI_SUBAGENT_CHILD = "1";
   try { assert.equal(hooks.before_agent_start({ systemPrompt: "base" }), undefined); }

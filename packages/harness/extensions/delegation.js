@@ -22,8 +22,10 @@ export default function delegation(pi) {
   pi.on("session_start", reset);
   pi.on("session_shutdown", reset);
   pi.on("context", bridge.context);
-  // Children of pi-subagents carry PI_SUBAGENT_CHILD=1; the orchestrator prompt is for the parent only.
-  pi.on("before_agent_start", event => process.env.PI_SUBAGENT_CHILD === "1" ? undefined : ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}` }));
+  // The orchestrator prompt is for the parent only. Children have no delegate tool (their agents do not
+  // declare it); in pi-subagents 0.82.1 they run in-process, so PI_SUBAGENT_CHILD alone does not reach them.
+  const isChild = () => process.env.PI_SUBAGENT_CHILD === "1" || (typeof pi.getActiveTools === "function" && !pi.getActiveTools().includes("delegate"));
+  pi.on("before_agent_start", event => isChild() ? undefined : ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}` }));
   const register = (name, description, properties, required, execute) => pi.registerTool({
     name, label: name, description, executionMode: "sequential",
     prepareLoadout: bridge.prepareLoadout,
