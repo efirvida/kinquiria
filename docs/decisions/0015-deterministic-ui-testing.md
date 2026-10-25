@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Proposed (architecture only; no test written)
-**Implementation:** None. The workbench of ADR-0013 does not exist yet; only static mockups do.
+**Implementation (2026-10-25):** Decision 2's `ScriptedDriver` exists in `packages/driver` (#185): it replays a versioned JSON agent script and fails on any unexpected prompt or dialog answer, and the same contract suite runs against the real SDK driver. Decision 6 (Playwright over the static mockups, #188) is in progress in a local worktree and not merged. No app exists yet, so decisions 1, 3–5 are not built.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) decisions 1–4, 14–16; [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0008](0008-external-discovery-connector.md) (injectable HTTP); [visual identity](../design/identity.md)
 
