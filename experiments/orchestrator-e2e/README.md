@@ -1,5 +1,7 @@
 # Orchestrator E2E: partial live evidence, not acceptance
 
+> Historical first-run evidence. The bounded post-conformance rerun is documented in [`rerun/README.md`](rerun/README.md). The reused runner now accepts only E2/E3/E4; the original all-case command below is historical and must not be run under the rerun authorization.
+
 **E1 and E5 passed; E2, E3 and E4 failed their intended flows. E6's refusal passed; its panel-to-ledger continuation was not run.** No complete blind panel/judge was obtained. Stop here: the experiment exceeded the ~300k-token authorization. There were **376,079 observed event tokens**, or **at least 386,561** after recovering retained child usage; earlier missing child usage and both gentle-pi subprocesses make the true total higher. No further model calls were made after detecting this.
 
 ## Outcomes and evidence

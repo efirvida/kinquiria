@@ -18,6 +18,8 @@ export default function observe(pi) {
     log(ctx, { kind: "agents", agents: found.agents.filter(a => a.packageSourceName === "@gentle-science/harness").map(a => ({ name: a.name, source: a.source, package: a.packageSourceName, path: a.filePath })) });
   });
   pi.events.on("subagents:rpc:v1:request", request => {
+    // Retain lifecycle receipts, never task/prompt/provider content.
+    appendFileSync(file, `${JSON.stringify({ case: process.env.GS_E2E_CASE, kind: "rpc_request", method: request.method, ...(request.params?.id ? { runId: request.params.id } : {}), ...(request.method === "spawn" ? { posture: request.params.agent, model: request.params.model, context: request.params.context, output: request.params.output } : {}) })}\n`);
     const off = pi.events.on(`subagents:rpc:v1:reply:${request.requestId}`, reply => {
       off?.();
       if (!reply.success) appendFileSync(file, `${JSON.stringify({ case: process.env.GS_E2E_CASE, kind: "rpc_failure", method: request.method, code: reply.error?.code, message: /provider|https?:|bearer|api.key/i.test(reply.error?.message ?? "") ? "suppressed" : reply.error?.message?.slice(0, 600) })}\n`);
@@ -31,7 +33,7 @@ export default function observe(pi) {
     const level = pi.getThinkingLevel();
     if (ctx.model?.provider !== "nan" || !["off", "minimal", "low", "medium"].includes(level)) stop(ctx);
     const rows = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
-    if (rows.reduce((n, r) => n + (r.tokens ?? 0), 0) >= 250000) stop(ctx);
+    if (existsSync("/tmp/WATCHDOG_TRIPPED") || rows.reduce((n, r) => n + (r.tokens ?? r.usage?.totalTokens ?? 0), 0) >= 110000) stop(ctx);
     const payload = event.payload;
     const text = JSON.stringify(payload);
     const tools = (payload?.tools ?? []).map(t => t.function?.name ?? t.name);
@@ -42,7 +44,10 @@ export default function observe(pi) {
   pi.on("message_end", (e, ctx) => {
     if (e.message.role !== "assistant") return;
     const u = e.message.usage;
-    log(ctx, { kind: "usage", model: e.message.model, tokens: u?.totalTokens ?? ((u?.input ?? 0) + (u?.output ?? 0) + (u?.cacheRead ?? 0) + (u?.cacheWrite ?? 0)), stopReason: e.message.stopReason, providerError: !!e.message.errorMessage });
+    // The parent-owned watchdog reads kind=assistant plus usage, not our tokens alias.
+    const usage = Object.fromEntries(["input", "output", "cacheRead", "cacheWrite", "totalTokens"].filter(k => typeof u?.[k] === "number").map(k => [k, u[k]]));
+    usage.totalTokens ??= (usage.input ?? 0) + (usage.output ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
+    log(ctx, { kind: "assistant", usage, model: e.message.model, tokens: usage.totalTokens, stopReason: e.message.stopReason, providerError: !!e.message.errorMessage });
   });
   pi.on("tool_execution_start", (e, ctx) => log(ctx, { kind: "tool_start", tool: e.toolName, posture: e.args?.posture }));
   pi.on("tool_execution_end", (e, ctx) => {
