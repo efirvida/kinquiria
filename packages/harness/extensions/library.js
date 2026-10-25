@@ -39,6 +39,20 @@ export default function library(pi) {
   pi.registerTool(tool("library_bibliometrics", "Bibliometric tables", "Return bibliometric counts with denominators, not statistics about the field; only as complete as the records.", "bibliometrics", {
     top: { type: "integer", minimum: 1, maximum: 50 },
   }));
+  const networkOptions = {
+    kind: { type: "string", enum: ["coauthorship", "keyword-cooccurrence", "citation", "cocitation", "bibliographic-coupling"], description: "Default coauthorship" },
+    entity: { type: "string", enum: ["author", "organisation", "country", "document", "source"], description: "Coauthorship: author (default), organisation or country. Citation kinds: document (default), source (journal) or author. Not used for keywords." },
+    counting: { type: "string", enum: ["full", "fractional"], description: "Default full. Fractional pair: 1/(n-1); citation: 1/outdegree; aggregated endpoints split the share." },
+    expansion: { type: "string", enum: ["none", "normal-form", "concepts"], description: "Keywords only; default none. Concepts uses only bindings in force, retaining unbound labels." },
+    collectionId: { ...string, description: "Restrict to sources in this collection; default whole library" },
+    minOccurrences: { type: "number", minimum: 0, description: "Minimum source occurrences per item, default 0" },
+    minLinkStrength: { type: "number", minimum: 0, description: "Minimum link weight, default 0" },
+  };
+  pi.registerTool(tool("library_network", "Bibliometric network", "Build a weighted network with coverage denominators, missing fields and threshold drop counts. No layout or clustering.", "network", networkOptions));
+  pi.registerTool(tool("library_network_export", "Export bibliometric network", "Return VOSviewer JSON or map/network TSV strings with a companion description carrying counting, thresholds and denominator; never writes files.", "network_export", {
+    ...networkOptions,
+    format: { type: "string", enum: ["json", "text"], description: "Default json. Text returns map, network and description; keep all three together." },
+  }));
   pi.registerTool({
     name: "library_retrieve",
     label: "Retrieve passages",

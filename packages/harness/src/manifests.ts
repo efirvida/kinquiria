@@ -142,6 +142,21 @@ const libraryRead = {
 
 /** Manifests of the read-only tools registered by `extensions/library.js`. */
 export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
+  ...(["network", "network_export"] as const).map((name) => ({
+    tool: `library_${name}`,
+    manifest: {
+      ...libraryRead,
+      capability: `lit.${name}`,
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        name === "network"
+          ? "Build bibliometric networks with counting methods, thresholds and coverage denominators."
+          : "Export bibliometric networks as VOSviewer JSON or map/network text with a metadata description.",
+      limitations:
+        "Derived read-only records, no identity inference, network, layout or clustering. Missing stored references are not evidence of zero citations; provider completeness is unknown. Citation links are undirected. Text metadata is a companion description.",
+    },
+  })),
   {
     tool: "library_keyword_candidates",
     manifest: {

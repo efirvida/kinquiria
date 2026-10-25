@@ -216,6 +216,37 @@ describe("queryLibrary", () => {
     }
   }
 
+  it("builds and exports all network kinds without writes", async () => {
+    const before = snapshot();
+    for (const kind of [
+      "coauthorship",
+      "keyword-cooccurrence",
+      "citation",
+      "cocitation",
+      "bibliographic-coupling",
+    ]) {
+      const result = (await ask("network", {
+        kind,
+        counting: "fractional",
+        collectionId: "absent",
+      })) as { coverage: { denominator: number }; problems: string[] };
+      assert.equal(result.coverage.denominator, 0);
+      assert.deepEqual(result.problems, []);
+      for (const format of ["json", "text"]) {
+        const exported = (await ask("network_export", { kind, format })) as {
+          export: unknown;
+          problems: string[];
+        };
+        assert.ok(exported.export);
+        assert.deepEqual(exported.problems, []);
+      }
+    }
+    await assert.rejects(ask("network", { minOccurrences: -1 }), /finite non-negative/);
+    await assert.rejects(ask("network", { kind: "invented" }), /network kind/);
+    await assert.rejects(ask("network_export", { format: "csv" }), /export format/);
+    assert.deepEqual(snapshot(), before);
+  });
+
   it("requires a source id for the tree", async () => {
     await assert.rejects(ask("reference_tree"), /id is required/);
   });

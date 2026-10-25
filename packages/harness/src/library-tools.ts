@@ -1,10 +1,20 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type BibliometricNetwork,
   bibliometrics,
+  buildBibliographicCoupling,
+  buildCitation,
+  buildCoauthorship,
+  buildCocitation,
+  buildKeywordCooccurrence,
+  type CountingMethod,
+  exportVOSviewerJSON,
+  exportVOSviewerText,
   extractKeywordCandidates,
   groupKeywordLabels,
   loadCatalogState,
+  type NetworkKind,
   proposeAuthorMerges,
   referenceTree,
 } from "@gentle-science/library";
@@ -16,6 +26,8 @@ export const LIBRARY_QUERIES = [
   "author_proposals",
   "keyword_candidates",
   "bibliometrics",
+  "network",
+  "network_export",
 ] as const;
 export type LibraryQuery = (typeof LIBRARY_QUERIES)[number];
 
@@ -28,6 +40,14 @@ export interface LibraryQueryRequest {
   readonly maxDepth?: number;
   readonly maxCandidates?: number;
   readonly top?: number;
+  readonly kind?: NetworkKind;
+  readonly counting?: CountingMethod;
+  readonly entity?: "author" | "organisation" | "country" | "document" | "source";
+  readonly expansion?: "none" | "normal-form" | "concepts";
+  readonly collectionId?: string;
+  readonly minOccurrences?: number;
+  readonly minLinkStrength?: number;
+  readonly format?: "json" | "text";
 }
 
 /** Cap on list sizes returned to the model; the rest is counted, not sent. */
@@ -66,6 +86,64 @@ export async function queryLibrary(
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
   const { state, problems } = loadCatalogState(root);
   switch (query) {
+    case "network":
+    case "network_export": {
+      const kind = request.kind ?? "coauthorship";
+      const options = {
+        ...(request.counting === undefined ? {} : { counting: request.counting }),
+        ...(request.collectionId === undefined ? {} : { collectionId: request.collectionId }),
+        ...(request.minOccurrences === undefined ? {} : { minOccurrences: request.minOccurrences }),
+        ...(request.minLinkStrength === undefined
+          ? {}
+          : { minLinkStrength: request.minLinkStrength }),
+      };
+      const entity = request.entity;
+      let network: BibliometricNetwork;
+      switch (kind) {
+        case "coauthorship":
+          if (entity !== undefined && !["author", "organisation", "country"].includes(entity))
+            throw new Error("invalid coauthorship entity");
+          network = buildCoauthorship(state, {
+            ...options,
+            ...(entity === undefined
+              ? {}
+              : { entity: entity as "author" | "organisation" | "country" }),
+          });
+          break;
+        case "keyword-cooccurrence":
+          network = buildKeywordCooccurrence(state, {
+            ...options,
+            ...(request.expansion === undefined ? {} : { expansion: request.expansion }),
+          });
+          break;
+        case "citation":
+        case "cocitation":
+        case "bibliographic-coupling": {
+          if (entity !== undefined && !["document", "source", "author"].includes(entity))
+            throw new Error("invalid citation entity");
+          const builder =
+            kind === "citation"
+              ? buildCitation
+              : kind === "cocitation"
+                ? buildCocitation
+                : buildBibliographicCoupling;
+          network = builder(state, {
+            ...options,
+            ...(entity === undefined ? {} : { entity: entity as "document" | "source" | "author" }),
+          });
+          break;
+        }
+        default:
+          throw new Error("invalid network kind");
+      }
+      if (query === "network") return { ...network, problems };
+      const format = request.format ?? "json";
+      if (format !== "json" && format !== "text") throw new Error("invalid export format");
+      return {
+        export: format === "json" ? exportVOSviewerJSON(network) : exportVOSviewerText(network),
+        problems,
+      };
+    }
     case "keyword_candidates": {
       const labels = new Map(state.keywordLabels.map((label) => [label.id, label.label]));
       // The first stored abstract among the source's versions, when any was declared (#157).

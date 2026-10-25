@@ -18,7 +18,7 @@ function host() {
 test("library tools are read-only, sequential, explicit and start inactive", () => {
   const { pi, tools } = host();
   library(pi);
-  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_retrieve", "library_candidates"]);
+  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates"]);
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
@@ -43,6 +43,18 @@ for (const [capability, name, option, maximum] of [
   assert.match(tool.description, name === "library_keyword_candidates" ? /abstracts.*not stored/i : /counts.*denominators/i);
   await tools.get("capability_describe").execute("call", { capability });
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", name]);
+});
+
+for (const name of ["network", "network_export"]) test(`${name} is lazy and discoverable with counting and thresholds`, async () => {
+  const { pi, tools } = host();
+  library(pi);
+  capabilities(pi);
+  const tool = tools.get(`library_${name}`);
+  assert.ok(tool);
+  assert.deepEqual(tool.parameters.properties.counting.enum, ["full", "fractional"]);
+  assert.equal(tool.parameters.properties.minOccurrences.minimum, 0);
+  await tools.get("capability_describe").execute("call", { capability: `lit.${name}` });
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", `library_${name}`]);
 });
 
 test("they are listed under lit and activate only when described", async () => {
