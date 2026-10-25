@@ -10,7 +10,7 @@ A real ledger record on a paper other than the M6 one. Agent-authored, no indepe
 - Why: it is in the M0 round-2 set, single-column with a clean text layer (quotes survive extraction), and it states both clear results and explicit limits, so a reuser has something to discriminate. Same topic family as M6 but a different paper and authors.
 
 ## Rebuild
-```
+```text
 pnpm -C packages/ledger build   # only if dist is stale
 node experiments/m4/round-c/build_record.mjs _tmp_/papers/wes-4-369-2019.pdf experiments/m4/private/round-c-work
 ```

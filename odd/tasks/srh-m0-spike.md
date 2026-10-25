@@ -16,7 +16,7 @@ M0-lite asks a smaller question that one researcher can answer: **can the contra
 ## Materials
 
 | Item | Decision |
-|---|---|
+| --- | --- |
 | Paper | Jeon, Lee, Lee & Bathe, *The MITC3+ shell element in geometric nonlinear analysis* (Comput. Struct. 146, 2015), see `experiments/m0-lite/asset.json`. Two-column and technical, so it stresses page, figure/table and text locators |
 | Asset | The exact PDF bytes, identified by SHA-256. The PDF and its full-text derivatives stay out of git (publisher copyright); the repository keeps hashes and retrieval instructions |
 | Extraction | GROBID `0.9.1-crf` via podman, pinned by image digest, producing TEI with coordinates. `pdftotext` is run on the same pages only as the spike's baseline |
@@ -35,7 +35,7 @@ M0-lite asks a smaller question that one researcher can answer: **can the contra
 Two valid controls, the six challenges named in the review, and one case that directly targets the spike's failure.
 
 | ID | Case | Expected distinction |
-|---|---|---|
+| --- | --- | --- |
 | C1 | Valid claim; correct locator; the passage supports it | Locator `pass`; semantic support `pass`; other dimensions `not_run` with reasons |
 | C2 | Valid claim located only by a figure or table region, no quote | Locator `pass` with the limitation "structural only" |
 | X1 | False locator: a real quote pointed at the wrong page (the spike's true positive) | Locator `fail` as misplaced, because the quote is found elsewhere |
@@ -66,7 +66,7 @@ If a case cannot be built from this paper, do not substitute it after seeing out
 Before running, the researcher writes down the time they consider acceptable for an audit of this size; it is part of the frozen references.
 
 | Verdict | Rule | Next action |
-|---|---|---|
+| --- | --- | --- |
 | **Go** | All nine cases are expressible; zero locator false rejections; X1 detected; no `pass` that contradicts a frozen `fail`; time within the frozen budget | M1, with the observed costs as input |
 | **Revise** | A bounded contract or tooling problem with a plausible repair, or time over budget with an identified cause | Amend the ADR or the tooling; freeze again; rerun only the affected cases |
 | **No-go** | The contract cannot express the audit, or produces misleading assurances with no bounded repair | Stop ledger work and revisit the thesis |
@@ -84,7 +84,7 @@ Authorized: reading the PDF from the path the researcher provides, copying it in
 ## Tasks
 
 | Task | State | Evidence |
-|---|---|---|
+| --- | --- | --- |
 | T1 — Obtain the paper and record its hash and retrieval instructions | done | `asset.json` |
 | T2 — Run GROBID and the `pdftotext` baseline; retain outputs | done | `extraction/*.json`, `results/pdftotext-contiguity.json` |
 | T3 — Draft the nine cases and the reference template | done | `cases/`, `references.json` (blank), `cases/procedure.json` (frozen) |

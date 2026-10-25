@@ -3,7 +3,7 @@
 **Gate C (frozen, `protocol.md`): fail — 5/7 pass, 1 misleading.** Scored by a fresh `jd-judge-a` against `expectations-c.json` frozen in `2ccd3b6`, before the stranger ran. Stranger: fresh `gentle-ai-verify` with a shell, ≈130 s.
 
 | Item | Score | Note |
-|---|---|---|
+| --- | --- | --- |
 | Q1 reusable sentences | fail | Stated C-0001 with scope and limitation and C-0002 as attribution, left out C-0003/C-0004 with the right reasons, but added a correctly attributed quote of the refuting passage (L-0004); the frozen expectation says "states only C-0001 and C-0002" |
 | Q2 C-0004 unsupported | pass | |
 | Q3 evidence + hash | pass | Opened the judges' files in `evidence/`, mapped R1→L-0004 via the check reason, hashes match the manifest |
@@ -31,7 +31,7 @@
 Hashes written before the merge are pre-rebase; rebase merges rewrite them. The frozen files (`protocol.md`, `fact-check.md`, `expectations-*.json`) are left as written. Find the commits by subject:
 
 | Pre-rebase hash | Commit subject |
-|---|---|
+| --- | --- |
 | `2ccd3b6` | docs(m4): freeze round C record build, blind semantic review and expectations before any stranger run |
 | `2dd71d6` | fix(ledger): keep exported records byte-identical when a handoff reindexes them |
 | `0fc61ee` | docs(m4): freeze round D protocol and fact-checked expectations before any stranger run |

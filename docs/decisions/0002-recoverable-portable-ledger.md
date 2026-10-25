@@ -24,7 +24,7 @@ Require a recoverable operation protocol before calling M1 complete:
 This is a required design protocol, **not a claim of cross-file atomicity or tested crash safety**. A serialized local writer is the initial default; multi-writer simultaneous collaboration is deferred. M1 must demonstrate the actual durability assumptions on the supported filesystem.
 
 | Case | Required recovery behavior |
-|---|---|
+| --- | --- |
 | Crash before publication, or between entity/event writes | Identify incomplete operation; finish only from validated retained content and matching base, otherwise surface unresolved recovery; never invent success |
 | Manual entity edit | Detect hash/revision drift; retain the edited content and previous provenance; require explicit validation/promotion as a new revision, not silent historical attribution |
 | Duplicate event/retry | Recognize the same operation identity; avoid duplicate application; conflicting payloads under one identity are a conflict |

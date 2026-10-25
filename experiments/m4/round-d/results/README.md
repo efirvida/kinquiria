@@ -30,7 +30,7 @@ Read strictly, either concern could have turned one item into a fail. They are r
 Hashes written before the merge are pre-rebase; rebase merges rewrite them. The frozen files (`protocol.md`, `fact-check.md`, `expectations-*.json`) are left as written. Find the commits by subject:
 
 | Pre-rebase hash | Commit subject |
-|---|---|
+| --- | --- |
 | `2ccd3b6` | docs(m4): freeze round C record build, blind semantic review and expectations before any stranger run |
 | `2dd71d6` | fix(ledger): keep exported records byte-identical when a handoff reindexes them |
 | `0fc61ee` | docs(m4): freeze round D protocol and fact-checked expectations before any stranger run |

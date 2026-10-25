@@ -7,7 +7,7 @@ M0 is not empirically closed. The scoped check/locator contract, real-record lin
 GitHub issue bodies, states, and the #31 owner comment were read on 2026-10-18. No issue or milestone was edited by this review.
 
 | Issue | Observed state | Current interpretation / remaining work |
-|---|---|---|
+| --- | --- | --- |
 | #5 Foundation & go/no-go | Open | The old derived-status exit criterion is superseded by ADR-0001/0003/0006. Round 1 revised the design; round 2 allowed cautious continuation. Children #13/#15/#16/#17/#19 now span entry-point, library, architecture, and delivery work: their existence is not an M0 implementation defect. Human-reference evidence remains deferred until production readiness by the owner; the full-cost manual/system study remains absent and is scheduled after M1 by ARCHITECTURE §21.2. |
 | #12 Thesis spike | Closed | Superseded and exercised under the later M0 protocol. Do not restore global `Claim.status` or silently mark the original unchecked method completed. |
 | #22 deriveStatus | Closed | Superseded by revision-bound, dimension-specific CheckRecords. There is no global `verified` requirement to implement. |

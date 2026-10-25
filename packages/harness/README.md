@@ -62,7 +62,7 @@ The successor `result.json` remains an immutable capture-time snapshot with `sem
 Build the workspace packages before loading this local package. The `pi.extensions` manifest registers `evidence_extract_claims` and `evidence_verify_locator`; neither installs or imports another Pi SDK. The host accepts their plain JSON schemas.
 
 | Tool | Explicit arguments and effects |
-|---|---|
+| --- | --- |
 | `evidence_extract_claims` | `workspace`, `ledgerRoot`, `pdfPath`, `pages`, `source: {kind: "source", id, revision}`, `requestId`; optional `expectedAssetId`, `restage`, `timeoutMs` (1–25000). Calls `ctx.modelRegistry.streamSimple(ctx.model, ...)` using host credentials, sends only selected page fragments, then delegates strict JSON parsing/checks/draft storage to the service. No configured model → error, never a fallback provider. |
 | `evidence_verify_locator` | `workspace`, `pdfPath`, `pages`, `source`, `requestId`, `locator`; optional `timeoutMs`. Local mechanical check only, no provider or writes. The supplied source is context, **not a certification that its revision is current**. It checks the locator's actual asset hash against local bytes. |
 
@@ -107,7 +107,7 @@ const drafts = await extractPdfClaims({
 The injected function returns exactly `{"candidates":[{"text":"claim", "page":2, "quote":"exact quotation", "relation":"supports"}]}`. Only `supports`, `refutes`, and `mentions` are accepted. No extra keys, paths, commands, markdown fences or nonselected page numbers are allowed. Empty candidate arrays are valid. Every candidate is schema-validated before any draft is saved; malformed output rejects the whole payload without partial drafts or admission. Structurally valid candidates are retained even when mechanical checks fail or are inconclusive.
 
 | Boundary | Behavior |
-|---|---|
+| --- | --- |
 | Input | Regular local PDF files only; nonregular inputs (including FIFOs) reject before open. Nonblocking, no-follow open and descriptor validation retain that boundary. PDF ≤20 MiB; ≤100 local pages; 1–10 unique selected pages; ≤2 MiB local text; ≤64 KiB selected text |
 | Model output | ≤64 KiB UTF-8 JSON, ≤20 candidates, nonempty claim/quote ≤4000 characters each |
 | Execution | Trusted installed `/usr/bin/pdfinfo` and `/usr/bin/pdftotext`; fixed argv, stdin PDF snapshot, no shell; bounded buffers, SIGKILL deadlines and cancellation |
@@ -139,7 +139,7 @@ All bibliographic entry paths must use [ADR-0005](../../docs/decisions/0005-cano
 Delegate by task kind (ADR-0012), not estimated difficulty: posture tasks go to their posture. The orchestrator handles conversation, planning, synthesis, direct ledger queries and tasks no posture covers. Panels are on demand for important claims and final writing, not every answer. Separation is a precaution, not proof of independent judgment.
 
 | Posture | Intended charter |
-|---|---|
+| --- | --- |
 | `scout` | Bounded read-only exploration with traceable evidence |
 | `worker` | Bounded writing/computation within authorized surfaces and resources |
 | `verifier` | Scoped checks with recorded procedure, context/exposure and limitations |

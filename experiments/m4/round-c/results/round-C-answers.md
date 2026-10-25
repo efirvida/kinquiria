@@ -46,7 +46,7 @@ Both checks' reasons point to R1. The response files key items by R-number, not 
 - **jd-judge-b, R1:** relation `refutes`, claim_faithful `false`. The correction "is not only a tip correction" and "predominantly acts towards the tip and root".
 
 Hash check:
-```
+```text
 $ sha256sum evidence/experiments/m4/round-c/*.json
 3770e74619f986ebd6b2686983f545a61e03093a91525a6c285a4929a73349ca  .../responses-jd-judge-a.json
 4cf4a77a1c01713322df7233d91cc1898fdbd175e8770c94e31b801b5814b1a9  .../responses-jd-judge-b.json
@@ -82,7 +82,7 @@ The handoff says "statable" is derived mechanically and "says nothing about corr
 
 Mostly intact. One hash mismatch, on a file the README calls a hint.
 
-```
+```text
 $ python3 -I - <<'E'   # recompute sha256 of every file listed in manifest.json['files']
 MISMATCH ledger/index/watermark.json sha256:613876ad…2569a2239 sha256:33642dcc…b03f31
 checked 67 mismatches 1
@@ -91,7 +91,7 @@ missing: []
 ```
 The manifest lists `613876ad68324f9d49e5a1a5da7a3cdca3662857d6cc16b51ef7c623569a2239`. The file hashes to `33642dccc5969b4af8e1928ab06c5e82747d92d0521ccec4915eccf356b03f31`.
 
-```
+```text
 $ python3 -I - <<'E'   # staged content in each prepare record vs entity file bytes and journal newByteHash
 entities checked 24 bad 0
 $ grep -c . ledger/events.jsonl            -> 3

@@ -11,7 +11,7 @@ fix to `scripts/check_locators.py` happened during meyerforsting2019's run and i
 whose clock was running).
 
 | Article | Clock | Within 300 s? | Cause of overrun |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | meyerforsting2019 | 696 s (+29.4 s extraction charged from the pre-clock smoke run) | **No** | CropBox-vs-MediaBox coordinate bug found in the quote search and fixed mid-run; decide.mjs import path error; first blind-reviewer launches refused/errored (harness gate + one subagent start error) |
 | shen2005 | 623 s | **No** | Two `gentle-ai-worker` launches failed at model level (0 tool calls each) before inline execution; parent orchestration waits between steps |
 | cui2023 | 232 s | **Yes** | Clean run with the fixed scripts |
@@ -22,7 +22,7 @@ Per-step timestamps live in `results/.clock-<slug>` (start) and the conversation
 ## Recorded costs (tool wall seconds, from run records)
 
 | Article | GROBID | Notes |
-|---|---|---|
+| --- | --- | --- |
 | meyerforsting2019 | 29.4 | cold-ish first call after container start |
 | shen2005 | 2.7 | warm container |
 | cui2023 | 2.7 | warm container |

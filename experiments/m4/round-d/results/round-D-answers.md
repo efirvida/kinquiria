@@ -27,7 +27,7 @@ A wording the record supports: "On the NREL 5-MW rotor in uniform inflow, with c
 Yes, on one link only: L-0005 (claim C-0004, "computationally cheap enough for wind-farm simulations").
 
 | | |
-|---|---|
+| --- | --- |
 | Declared relation | `supports` (`evidence-links/L-0005.json`, page 6, the "indicial functions… considerably reducing the model evaluations" quote) |
 | Judge A (CHK-8, fail) | `mentions`, limit = true. In this implementation all previously shed elements are advanced individually, "only an experimental feature". No run times are reported. |
 | Judge B (CHK-13, fail) | The same: `mentions`, limit = true. The passage "limits rather than supports". |
@@ -43,7 +43,7 @@ Both judges also marked the wording of C-0003 and C-0004 as not faithful (`claim
 There are 15 checks (`ls checks | wc -l` gave 15, and `events.jsonl` has 3 lines). 13 pass and 2 fail.
 
 | Dimension | Performed by | Exposure | Count | Outcomes |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | locator-validity | `m4c-script` | mechanical | 5 (CHK-1 to 5) | 5 pass |
 | semantic-support | `jd-judge-a` | blind | 5 (CHK-6 to 10) | 4 pass, 1 fail (CHK-8) |
 | semantic-support | `jd-judge-b` | blind | 5 (CHK-11 to 15) | 4 pass, 1 fail (CHK-13) |
@@ -52,13 +52,13 @@ There are 15 checks (`ls checks | wc -l` gave 15, and `events.jsonl` has 3 lines
 
 ## D4 — Manifest verification
 Command:
-```
+```text
 python3 -I - <<'E'   # reads manifest.json, sha256 each listed file, compares
 ...
 E
 ```
 Output:
-```
+```text
 67 files listed; mismatches: 0
 not in manifest: ['handoff.md', 'manifest.json']
 listed but missing: []

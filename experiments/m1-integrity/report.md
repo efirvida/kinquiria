@@ -41,7 +41,7 @@ time: ledger 73/73, core 45/45, root typecheck/biome/diff-check exit 0.
 ## Recovery scenarios: §11.3 table vs. evidence
 
 | §11.3 scenario | Implemented behavior | Evidence (tests) | Commit |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Crash before `prepare` durable | Staging is diagnostic only, never admitted; reported as `unadmitted-staging` | `treats orphan staging without a prepare record as unadmitted diagnostics` | 169eacc |
 | Crash between `prepare` and replacements | `recoverInterrupted` completes from retained staging; staged bytes verified against the manifest | `completes a transaction interrupted after prepare` | 169eacc |
 | Crash mid multi-file replacement | Step-idempotent publish: already-published files are skipped, base-matching files are replaced, divergent live bytes are a preserved conflict | `completes a transaction interrupted after publish without duplicating files` | 169eacc |

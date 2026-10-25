@@ -32,7 +32,7 @@ Portable JSON/JSONL records with retained revisions/events are the proposed bibl
 ## Commitments, defaults and hypotheses
 
 | Kind | Current position | Reconsideration trigger |
-|---|---|---|
+| --- | --- | --- |
 | Design commitment | Preserve provenance, counterevidence, uncertainty and revision-bound checks; never promote reproduction to scientific truth | An explicit design revision, not convenience during implementation |
 | Reversible default | Pi first; readable files, append-only events, derived index; local execution first | Recovery or portability failures, or a demonstrated workflow need |
 | Hypothesis | The ledger improves auditing and later reassessment enough to justify its full lifecycle cost | M0b gave cautious continuation, not evidence of benefit; the equal-output manual/system comparison has not run |
@@ -45,7 +45,7 @@ Before any future execution, declare and authorize file, network, secret and res
 Claude Science is a relevant documented workbench, not a straw competitor. Its [overview](https://claude.com/docs/claude-science) and [announcement](https://www.anthropic.com/news/claude-science-ai-workbench) describe scientific work with tools and computation. Its [artifact documentation](https://claude.com/docs/claude-science/artifacts) and [Reviewer documentation](https://claude.com/docs/claude-science/the-reviewer) motivate inspectable outputs and review alongside iterative work. [Modal's integration account](https://modal.com/blog/modal-integration-brings-scalable-compute-to-claude-science) describes scalable compute integration.
 
 | Documented reference | Lesson adopted for this proposal | Boundary |
-|---|---|---|
+| --- | --- | --- |
 | Artifacts and workbench | Preserve provenance packages, executed versus proposed code, and alternative iteration branches | Packaging alone does not prove an analysis valid |
 | Reviewer | Make incremental reviews inspectable and attach their scope and exposure profile | Review is evidence, not an independent truth oracle |
 | Scientific tools and Modal integration | Reuse laboratory tools; authorize resource access and spending before execution | Remote compute is deferred until demand justifies it |
@@ -61,7 +61,7 @@ The design intends to reuse Pi for hosting, gentle tooling for bounded coding wo
 Each milestone has run once. "Observed" is what the recorded evidence shows; "Open" is what its exit criterion still lacks. Details and limits live in `odd/tasks/` and each `experiments/*/README.md` or report.
 
 | Milestone | Objective | Observed | Open |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **M0a** | Guarantee contract | Check dimensions, outcomes, revision binding and structural locators frozen in `packages/core`; references frozen before outputs | References are agent-authored expectations, not independent human ones |
 | **M0b** | Dogfood falsification | Round 1 (one paper): **revise**. Round 2 (three papers, 23/24 agreement with frozen expectations): **cautious continuation, budget fragile** (1/3 articles within 300 s) | No population claim; manual vs system comparison not run |
 | **M1** | Identity + durable integrity | `packages/ledger`: recoverable transactions, drift detection, conflict preservation, revision-bound checks, readable export; an exclusive writer lock refuses a second writer | One writer at a time, enforced only on one host's local filesystem |

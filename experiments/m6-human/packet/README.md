@@ -11,7 +11,7 @@ No special software is needed: a PDF reader, a text editor, and the two sheets.
 ## What you have
 
 | Path | What it is |
-|---|---|
+| --- | --- |
 | `case-1/blind-sheet.md` | The items for the first paper |
 | `case-1/responses.template.json` | Where you write your answers for case 1 |
 | `case-1/paper.pdf` | The first paper |

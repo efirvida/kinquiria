@@ -17,7 +17,7 @@ Use **one normalize → resolve → admit pipeline** for BibTeX, RIS, CSL-JSON, 
 ### Identity and admission
 
 | Concept | Contract |
-|---|---|
+| --- | --- |
 | Canonical Source | Stable internal ID, independent of external identifier or citation key |
 | External identifiers | Typed, normalized aliases with origin and validation status; exact matches require compatible metadata |
 | Citekeys | Import-scoped aliases only; not global keys or evidence of identity |
@@ -53,7 +53,7 @@ Persistent deduplication operates **within one authorized library**. Federation 
 Counts below concern canonical entities/relations in one library, not retained raw mentions, pending inputs or event records. Unless stated, examples are independent fixtures; counts are expected deltas, not observed results.
 
 | Input / starting state | Expected identity and count changes |
-|---|---|
+| --- | --- |
 | Same paper, compatible DOI metadata, keys `alice24` and `survey7`; fixture has one identified author | First admission: +1 Source, +1 author, +1 authorship. Second: +0 for each; both import-scoped keys and origins retained |
 | Same key `smith24`, two papers with distinct compatible identifiers and identified authors | +2 Sources, +2 authors, +2 authorships; key scoped to each import, never overwrites the first paper |
 | Replay the same BibTeX/RIS/CSL-JSON/API/extracted-reference payload after successful resolution | +0 Sources, authors, authorships and CitationEdges; exact operation retry adds no duplicate mention, while a genuinely new mention retains its origin |

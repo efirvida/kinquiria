@@ -10,7 +10,7 @@ frozen per-article time budget, with the agent doing the whole audit?
 ## Papers (selected from the user's store `_tmp_/papers/`)
 
 | Slug | Source file | sha256 (prefix) | Pages | Layout | Why |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | shen2005 | Wind Energy - 2005 - Shen - Tip loss corrections… | `dd7d7c8b…` | 19 | Wiley 2005, 566×737 pt, two-column | Older typesetting; different page size; handoff candidate |
 | meyerforsting2019 | wes-4-369-2019.pdf | `3ed20dd2…` | 15 | Copernicus WES, single-column | Very different layout family; handoff candidate |
 | cui2023 | 1-s2.0-S0045794922001936-main.pdf | `a0818ec9…` | 19 | Elsevier CompStruct 2023, two-column | Same journal family as round 1 but a different paper; handoff candidate |

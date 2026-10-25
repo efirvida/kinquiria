@@ -121,7 +121,7 @@ OpenScience (an OpenCode fork, Apache-2.0, reviewed 2026-10-25) adds one load-be
 Pi 1.4.0, pi-subagents 0.82.1, gentle-pi 4.3.0, in the dev container; models `nan/glm5.3-flash` and `nan/qwen3.6` at low or medium thinking; 189,318 reported tokens in total. All seven cases passed, each once:
 
 | Case | Observed | Limit, and what it changes here |
-|---|---|---|
+| --- | --- | --- |
 | Background `scout` | `bg_wait` returned and the parent received the child's answer | — |
 | Blind panel | Two fresh `verifier`s, GLM and Qwen, in parallel; both refuted the planted claim with the same quote; a parent-only marker was in the parent's context and absent from both children's | Checked at Pi's context-message level, not on the wire. Both families came from one provider (NaN) |
 | Child asks parent | `contact_supervisor` → correlated parent reply → child continued | Parent spent 83k tokens, mostly re-reading pi-subagents guides and recovering from malformed calls. **The adapter must expose a small, exact interface; the orchestrator must not learn pi-subagents' schema at run time** |

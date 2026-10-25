@@ -5,7 +5,7 @@ Repo `/home/efirvida/Desktop/dev/gentle-science`, `main` en `77384f0`, igual que
 ## Hecho (PRs #74 a #92, todos mezclados con rebase y CI verde)
 
 | PR | Qué | Issue |
-|---|---|---|
+| --- | --- | --- |
 | #74 | M5 cerrado como "no activado"; #35 con `status:deferred` | #35 |
 | #75 | `recoverInterrupted` registra un evento `conflict:<txId>`; se elimina el tipo `event-without-entity` | cierra #23 |
 | #76 | Lock exclusivo de escritor `ledger/writer.lock`; test de `append` inválido | cierra #20 |

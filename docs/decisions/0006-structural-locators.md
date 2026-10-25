@@ -21,7 +21,7 @@ Two forces follow. A false rejection is the expensive error, because it silently
 A **locator** is a structural address into an exact asset revision, plus an optional textual payload. The address uses the fragment syntax of the asset's media type. It is serialized with [W3C Web Annotation](https://www.w3.org/TR/annotation-model/) selectors rather than an invented format:
 
 | Selector | Role |
-|---|---|
+| --- | --- |
 | `FragmentSelector` conforming to RFC 3778 (`page=12&viewrect=x,y,w,h`) | Structural address in a PDF: page and region of the original bytes |
 | `FragmentSelector` conforming to RFC 6901 (`/output/w_tip`), RFC 7111 (`row=5`, `cell=4,1-6,2`) or RFC 5147 (`char=10,40`) | Structural address in a JSON run output, a CSV table or plain text |
 | `TextQuoteSelector` (`exact`, optional `prefix`/`suffix`) | Evidence payload; matched tolerantly |
@@ -30,7 +30,7 @@ A **locator** is a structural address into an exact asset revision, plus an opti
 **Locator validity** (ADR-0001) is decided asymmetrically:
 
 | Observation | Outcome |
-|---|---|
+| --- | --- |
 | Structural address does not resolve (missing page, region outside the page, asset hash mismatch) | `fail` |
 | Address resolves, and the quote matches inside the addressed region | `pass` |
 | Address resolves, the quote is not found inside the region, but it **is** found with confidence elsewhere in the same asset revision | `fail` (misplaced locator) |

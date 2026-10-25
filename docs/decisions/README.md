@@ -5,7 +5,7 @@ These records capture accepted **design intent**, alternatives and costs—not i
 ## Current records
 
 | Record | Status | Read for |
-|---|---|---|
+| --- | --- | --- |
 | [0001 — Scoped versioned checks](0001-scoped-versioned-checks.md) | Accepted design intent | Four check dimensions; no global scientific `verified`; reviewer limitations |
 | [0002 — Recoverable portable ledger](0002-recoverable-portable-ledger.md) | Accepted design intent | Readable files, events, derived index and explicit recovery/conflict cases |
 | [0003 — Incremental validation roadmap](0003-incremental-validation-roadmap.md) | Accepted planning intent (M0b amended) | M0a contract and M0b dogfood on one real paper before M1–M6 expansion |

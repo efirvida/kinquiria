@@ -2,7 +2,7 @@
 
 Record: `experiments/m4/private/record-D` (export of `round-c-work` with fix `2dd71d6`). Commands and outputs:
 
-```
+```text
 $ python3 -I (recompute sha256 of every manifest file; list files not in manifest)
 manifest 67 mismatch [] uncovered ['handoff.md', 'manifest.json']
 $ python3 -I (count checks by dimension/outcome/performer)

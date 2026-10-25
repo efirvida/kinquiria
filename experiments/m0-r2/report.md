@@ -21,7 +21,7 @@ two-column). Protocol: [`protocol.md`](protocol.md), frozen before any round-2 o
 ## Gate
 
 | Criterion | Result |
-|---|---|
+| --- | --- |
 | All cases expressible as Locator + Check | **Yes.** 12/12 PDF locators authored; no expressiveness gap appeared |
 | Zero locator false rejections | **Yes.** 0 of 9 valid locators rejected; all 3 constructed misplacements detected (`elsewhere` → `fail`) |
 | No `pass` contradicting a frozen `fail` | **Yes.** The only disagreement goes the other way (see finding 3) |

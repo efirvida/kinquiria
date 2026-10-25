@@ -19,7 +19,7 @@ recorded failure are unchanged (`unimernet-probe.md`).
 ## Result against the frozen criteria (`formula_compare_base.py`)
 
 | Item | Result |
-|---|---|
+| --- | --- |
 | Exact AST (4 equations) | pass |
 | Annotation target/text/brace position (overbrace *inviscid*, underbrace *smearing*) | pass |
 | Line assignment `[[0,1],[2,3]]` | pass |

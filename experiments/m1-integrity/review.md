@@ -23,7 +23,7 @@ Architecture and ADRs govern; issue states below are the parent-provided GitHub
 snapshot, not a fresh network query. No issue was edited.
 
 | M1 issue | Delivered / obsolete / missing against current authority |
-|---|---|
+| --- | --- |
 | #6, closed epic | Its binary rebuild + corruption-detection criterion is insufficient. §21.2 M1 (`ARCHITECTURE.md:1639`) and ADR-0003 Decision require identity/idempotence and durable integrity; §11.3 requires reconciled acceptance. Rebuilds and several corruption diagnostics exist, but findings F1–F4 prevent blanket acceptance. Linked #23/#24 are not in the supplied current M1 milestone list; their status is not inferred. |
 | #20, open append validation | Envelope validation, identical-event replay and conflicting-event rejection are delivered (`engine.test.ts`). F4 exposes event-only recovery/recognition gaps. Simultaneous writers are deferred by ADR-0002 Decision and ADR-0003; missing concurrency machinery is not automatically a new requirement. §11.3 step 1 does describe local exclusion: the current implementation assumes a serialized caller, not an implemented lock, and must not advertise concurrent safety. |
 | #21, open atomic writes/rebuild | Per-file atomic rename, prepare/commit, snapshots, revision retention and rebuild exist. Cross-file atomicity is explicitly not promised (§11.3 steps 2–3). Frontmatter as a universal authority is obsolete: §22.2.1 and ADR-0005 distinguish structured records and projections. SQLite remains an architectural reversible default, not delivered here: the historical report explicitly discloses an in-memory index plus watermark. Do not call that SQLite, or introduce a database migration as an integrity fix. Explicit cold-index-loss equivalence was absent from existing tests; control C1 now reproduces it successfully. F1/F2 remain actual reconstruction failures. |
@@ -61,7 +61,7 @@ recovery/index/query results. Filesystem reads additionally record retained
 bytes and revision evidence; edits deliberately simulate corruption.
 
 | Case | Actual public result | Contract failure / retained evidence |
-|---|---|---|
+| --- | --- | --- |
 | C1: cold index | Commit one claim; build; move `ledger/index` aside; reopen with a fresh `FileLedger`; rebuild returns `{entities:1,events:1,problems:[]}`. Entity and event arrays are exactly equivalent. | PASS. Revision remains retained. Moving the index rather than deleting it presents the same absent-index condition and preserves evidence. |
 | F1a: missing completion event | After one valid commit, retain original log separately and empty its active log. Fresh rebuild returns 1 entity, 0 events and a `missing-event` problem. `indexedEntity` still returns the claim; lineage has 0 nodes. | A1/A2: diagnosis exists but affected revision is still accepted in the public projection. Live bytes unchanged; original event and admitted revision retained. |
 | F1b: conflicting single event | Replace the completion line with the same ID and a different `note`, leaving the prepare event untouched. Rebuild returns `{entities:1,events:1,problems:[]}`; `check()` returns `{drift:[],conflicts:[]}`. Forged payload is indexed. | A2: a single log variant is not compared with the retained intent. Original event remains in prepare; entity/revision retained. This is not merely duplicate detection. |
@@ -164,7 +164,7 @@ base checks cannot simply be reapplied to an already-published recovery.
 Do not implement a second admission shape inline.
 
 | Unit | Proposed paths | Required public tests and authored-line forecast |
-|---|---|---|
+| --- | --- | --- |
 | U1: reconciled accepted projection (F1) | `packages/ledger/src/engine.ts`, `packages/ledger/src/reindex.test.ts`, `packages/ledger/README.md` | Missing/single-conflicting/duplicate completion payloads block affected acceptance while preserving history and unaffected entities; matching completion and identical replay preserved. 150–230 lines. |
 | U2: validated revision order (F2) | `packages/ledger/src/engine.ts`, `packages/ledger/src/reindex.test.ts`, `packages/ledger/src/recovery.test.ts`, `packages/ledger/README.md` | Share ordering between check/reindex using durable history and base/new dependencies, not mtimes or wall-clock timestamps. Tie/reverse, valid replacement and conflicting branches. 110–180 lines. |
 | U3: retained-content admission validation (F3) | `packages/ledger/src/engine.ts`, `packages/ledger/src/recovery.test.ts`, `packages/ledger/README.md` | Coordinated-copy mismatch rejection; no publication/event/counter changes on rejection, retained evidence intact; ordinary recovery/retry still succeeds. 100–160 lines. |

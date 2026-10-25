@@ -3,7 +3,7 @@
 Execution materials for the [M0-lite protocol](../../odd/tasks/srh-m0-spike.md). Nothing here is a ledger implementation; it is the minimum needed to run and retain the experiment.
 
 | Path | Content | In git |
-|---|---|---|
+| --- | --- | --- |
 | `scripts/` | Extraction and check scripts, exactly as executed | yes |
 | `asset.json` | Paper identity: citation, SHA-256 of the PDF bytes, size, retrieval instructions | yes |
 | `extraction/` | Run records: tool, image digest, command, exit code, output hashes | yes |

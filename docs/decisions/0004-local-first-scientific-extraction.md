@@ -31,7 +31,7 @@ Declare input/output paths, permissions, resource limits and allowed formats bef
 ### Native tables versus charts
 
 | Output | Required record | Boundary |
-|---|---|---|
+| --- | --- | --- |
 | Native table | Cell coordinates, raw text, separately typed values, row/column headers, merged spans, units, missing values and correction history | Preserve original values; parsing does not authorize unit conversion or silent repair |
 | Digitized chart | Estimated points, axes and units, linear/log scales, calibration anchors/transform, series identity, uncertainty/error bars and manual corrections | Estimates are not native measurements; retain calibration uncertainty separately from plotted uncertainty |
 
@@ -40,7 +40,7 @@ Keep raw PDFs/images, extracted text, table regions and chart crops alongside de
 Prospective candidates, **not adopted or benchmarked**:
 
 | Need | Candidates/reference | Evaluation question |
-|---|---|---|
+| --- | --- | --- |
 | PDF geometry/native tables | pdfplumber, Camelot | Do cell boundaries, headers and spans survive this document layout? |
 | Scanned tables | img2table + Tesseract | Can OCR and structure recovery retain cell-level uncertainty? |
 | Specialist table structure | gmft / Table Transformer, Docling | Are model terms, compute cost and structure fidelity acceptable? |
@@ -57,7 +57,7 @@ Assess three separate properties: **syntax/rendering**, **transcription fidelity
 ### Prospective acceptance examples — not executed tests
 
 | Case | Expected outcome |
-|---|---|
+| --- | --- |
 | Convert a versioned PDF to Markdown | Original hash/version remains bound; output records converter/settings and locator limitations; no inferred locator-validity pass |
 | Recover a native table containing a merged header and `1.20 mg` | Retain span/header, raw `1.20 mg`, typed value and unit separately; a correction creates a new derivation, not an overwrite |
 | Digitize two series on a log axis | Retain two series, calibration anchors, log scale, units and uncertainty; resulting table is labeled estimated |

@@ -17,14 +17,14 @@ Jost, Klein, Leipprand, Lutz, Krämer (2018). *Extracting the angle of attack on
 ## Claims and links (the key)
 
 | Claim | Text (scope) | Planted |
-|---|---|---|
+| --- | --- | --- |
 | C-0001 | On the DTU 10-MW turbine at r = 80 m, the LineAve method gives the smallest 2D-3D drag-coefficient discrepancy of the methods compared. (DTU 10-MW, steady 11 m/s, r = 80 m, cd vs 2D simulation, as reported by the paper) | faithful |
 | C-0002 | The LineAve method is the most accurate and most reasonable way to extract the angle of attack along the whole blade, root included. (whole blade including the root, DTU 10-MW and AVATAR) | **unfaithful**: overstates; the paper recommends SHS2 at the root and lists LineAve's separated-wake problem there |
 | C-0003 | The RAV-AA method can only be applied to steady-state conditions with uniform axial flow. (Section 2.1) | faithful |
 | C-0004 | In the 2D steady case, the RAV-AA mean angle-of-attack error stays within the 0.032 degree tolerance the paper derives. (FFA-w3-241, 2D steady, AE 0.25c and 1c) | faithful |
 
 | Item | Link | Claim | Relation | Qualifier | Page | Quote (verbatim, pdftotext) |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | R1 | L-0002 | C-0001 | mentions | `limits` by agent-m6-case2 (unreviewed) | 12 | The line‐averaged capture might be too inaccurate. However, one has to keep in mind that in these blade sections, the flow is also 3D. |
 | R2 | L-0003 | C-0002 | refutes | – | 14 | the SHS2 method seems to be the most reasonable approach in these areas considering the issues regarding large‐scale flow separation described for the LineAve and RAV‐AA technique |
 | R3 | L-0001 | C-0001 | supports | – | 12 | At this location, the smallest differences between 2D and 3D are observed with the LineAve method |
@@ -59,7 +59,7 @@ Full detail in `expectations.json`; observed in phase 1 and equal to it.
 ## Hashes
 
 | File | sha256 |
-|---|---|
+| --- | --- |
 | `expectations.json` | `af94f9b95a61c6ca60ed4bd6c30735265e25d35340c1555c2efcfd80661d8095` |
 | `review/key.json` | `0515caba6b2a6c14e40287e86fba5206e9d37f65c9194b4fd2d9e22aeb93e8a7` |
 | `fact-check.txt` | `e5aa85f3de61f41d98dcd6f2e571ff75721ade0d60475762ef2630c67d67c976` |

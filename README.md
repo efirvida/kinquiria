@@ -9,7 +9,7 @@
 ## What it does
 
 | | |
-|---|---|
+| --- | --- |
 | **Search many databases at once** | One boolean query, `"adaptive mesh refinement" AND (elliptic OR Poisson)`, goes to OpenAlex, Crossref, arXiv, Semantic Scholar, PubMed and Scopus (IEEE Xplore and Web of Science are implemented too). Each provider says whether it answered, failed, was rate limited or could not express the query. Nothing is approximated silently. |
 | **Build a clean library** | Results from every provider go through one path that resolves identity: the same paper from five databases becomes one source (24 records became 19 in a live run), a title never merges two works, and two people are never merged by name. What each provider says (open access, PDF address, citations, fields, funders) is kept as a dated claim, and where providers disagree the disagreement is shown. |
 | **Follow the references** | The references a paper cites become ranked candidates for further reading, ordered by how many library sources cite them. A person decides which become sources. When a publisher deposited no references, a local GROBID reads them from the stored PDF (the PDF never leaves your machine); without DOIs they are kept as text, not lost. |
@@ -61,7 +61,7 @@ Without an agent, the `research` command opens an existing record: `research che
 ## Packages
 
 | Package | Purpose |
-|---|---|
+| --- | --- |
 | [`core`](packages/core) | Entity, event, check, locator and capability contracts. |
 | [`ledger`](packages/ledger) | Durable, recoverable ledger: transactions, drift detection, checks, lineage and impact, handoff. |
 | [`library`](packages/library) | Bibliographic ingestion and identity, descriptors, text extraction, retrieval, reference trees, bibliometrics. |
@@ -76,7 +76,7 @@ Without an agent, the `research` command opens an existing record: `research che
 A `Claim` links through an `EvidenceLink` to a versioned source or asset and a locator. Runs connect inputs and executed analysis to artifacts. The queries are **lineage** (what supports this?) and **impact** (what depends on a changed input?). Removing support invalidates dependent checks or calls for reassessment; it does **not** automatically make a claim false.
 
 | Check dimension | What a scoped result can establish | What it cannot establish |
-|---|---|---|
+| --- | --- | --- |
 | Locator validity | A particular locator resolves against a particular asset version | That the passage entails the claim |
 | Semantic support | A recorded assessment of a claim–evidence relation | Universal truth or absence of counterevidence |
 | Execution reproduction | An executed comparison meets a declared tolerance | That the method is scientifically appropriate |

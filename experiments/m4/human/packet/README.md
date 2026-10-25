@@ -7,7 +7,7 @@ available. You want to know what you can reuse from it, and how safely.
 ## What you have
 
 | Path | What it is |
-|---|---|
+| --- | --- |
 | `record/` | The record as first sent |
 | `record-received/` | A second copy that arrived later from the same colleague |
 | `research` | A command for reading a record. You need Node.js 22.19 or newer |

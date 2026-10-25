@@ -7,7 +7,7 @@ Branch: `feat/harness-capability-registry` from `77384f0`.
 Checked in the dev container with Pi 1.4.0 (`--mode rpc`, no model configured, a probe extension calling `pi.getAllTools()` / `pi.getActiveTools()` on `session_start`):
 
 | #28 criterion | Observable without a model? |
-|---|---|
+| --- | --- |
 | Namespaces visible at startup; capabilities materialise on demand | **Yes**: the active tool set after startup and after a `capability_describe` call, through the registered tool and `pi.setActiveTools`. |
 | `capability_describe` returns the manifest and the parameter schema | **Yes**: the tool is a plain function over the registry; called directly in tests and through Pi's `ToolDefinition.execute`. |
 | Measured: system-prompt token cost is O(namespaces), not O(capabilities) | **Partly.** The declared tool payload (`JSON.stringify` of name, description, parameters of every active tool) is measurable in bytes, and its growth with N registered capabilities can be shown. **Tokens and the real system prompt are not**: they need a model/tokenizer. Recorded as not measured in tokens. |
@@ -27,7 +27,7 @@ Checked in the dev container with Pi 1.4.0 (`--mode rpc`, no model configured, a
 ## Log
 
 - **L1 — RED**, in the container, `cd packages/harness && pnpm test` with only the tests present:
-  ```
+  ```text
   src/exposure.test.ts(4,15): error TS2305: Module '"./index.js"' has no exported member 'CapabilityEntry'.
   src/registry.test.ts(4,10): error TS2305: Module '"./index.js"' has no exported member 'CapabilityRegistry'.
   [ELIFECYCLE] Test failed.

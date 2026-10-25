@@ -7,7 +7,7 @@
 ## Blind assessment and limitations
 
 | Judge | Retained task ID | Coverage and labels |
-|---|---|---|
+| --- | --- | --- |
 | [jd-judge-a](review/responses-jd-judge-a.json) | `mvei5bdl-8-76r8` | 14/14 IDs exactly once; all supported |
 | [jd-judge-b](review/responses-jd-judge-b.json) | `mvei5bdm-9-c1pp` | 14/14 IDs exactly once; all supported |
 
@@ -18,7 +18,7 @@ Both report packet-only exposure: full native page 1, paper identification and c
 ## Retained execution and mechanical evidence
 
 | Item | Observed evidence / boundary |
-|---|---|
+| --- | --- |
 | Attempt | One CLI invocation, zero runner retries, exit 0; no rerun during evidence closeout |
 | Stored candidates | 14 claims and 14 checks; stored result matches tool result |
 | Admission | Capture reports admitted entities/events/counters unchanged; no promotion or ledger/check changes during closeout |

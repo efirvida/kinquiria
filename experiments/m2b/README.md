@@ -42,7 +42,7 @@ subprocesses). Defaults enforce those maxima; flags may only tighten them.
 ## Outcome and immutable history
 
 | Dimension | Attempt 1 | Attempt 2 | Attempt 3 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Backend | Success | Success | Success; same raw XML |
 | Parsing | Inconclusive: header in body | 117 positions / 14 blanks | 117 positions / 14 blanks |
 | Source identity/page/region | Not compared | Pass | Pass |
@@ -183,7 +183,7 @@ failure, and 2 means input/resource rejection. `extract` prints `extracted`;
 A successful probe does **not** establish full-display fidelity.
 
 | Formula dimension | Attempt 1 | Attempt 2 |
-|---|---|---|
+| --- | --- | --- |
 | Case CLI exit / stdout / stderr | 1 / `inconclusive\n` / empty | 1 / `inconclusive\n` / empty |
 | Native backend | Not run | Exit 0; XML preserved |
 | Stop reason | Rounded layout offset rejected | Poppler external DOCTYPE rejected by XML guard |

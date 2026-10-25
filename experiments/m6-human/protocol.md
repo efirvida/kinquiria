@@ -53,7 +53,7 @@ A blind LLM rehearsal of the packet is optional and never counts: not for the #6
 ## Hashes
 
 | File | sha256 |
-|---|---|
+| --- | --- |
 | `private/packet/packet.sha256` (8 files incl. itself) | `6d34969f4aeba7c102f78584ccee34e4a8933e86556a183468c241df07ca378f` |
 | `build_packet.mjs` | `491c75c5307b461e40076509cbf39f7d987df8149e3a49c5d069680b0e01f5c7` |
 | `packet/README.md` (packet README source) | `91f891d73518b9c4f23443cc2763470c0cd41205671780bbc06b30c3546bc486` |

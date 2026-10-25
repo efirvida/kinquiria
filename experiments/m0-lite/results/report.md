@@ -12,7 +12,7 @@ Paper: Jeon, Lee, Lee & Bathe (2015), `sha256:8006f7eb…082a`. Protocol: [`odd/
 ## Gate
 
 | Criterion | Result |
-|---|---|
+| --- | --- |
 | All nine cases expressible | **No.** X3's link to a run output cannot be a `Locator`: the contract requires a PDF `FragmentSelector` (gap 1) |
 | Zero locator false rejections | **Yes.** v2: 0 of 9 valid locators. Frozen v1: 0 rejections; its one miss (E-005, similarity 0.59) was `inconclusive`, not `fail` |
 | X1 misplacement detected | **Yes.** Quote found with similarity 1.0 on page 12, locator says page 11 → `fail` |
@@ -26,14 +26,14 @@ A bounded contract problem with a plausible repair, so the verdict is **Revise**
 ### 1. ADR-0006 does what the verbatim gate could not
 
 | Gate | Valid quoted locators rejected | Misplaced locator (X1) |
-|---|---|---|
+| --- | --- | --- |
 | Naive verbatim gate (reverted spike's rule) | **5 of 8** (E-001, E-005, E-007, E-008, E-011) | rejected |
 | ADR-0006, procedure v2 | **0 of 8** | rejected as misplaced |
 
 The 62.5% false-rejection rate is close to the spike's 75%, **but the cause is not column order**. On this paper `pdftotext` default mode keeps column order for 72% of sentences (amendment 2). The verbatim gate broke on:
 
 | Locator | Where the verbatim match breaks | Cause |
-|---|---|---|
+| --- | --- | --- |
 | E-001 / E-007 | `compu- tational` | The copied quote keeps the line-end hyphen; `pdftotext` had already joined the word |
 | E-005 | `M max 2 p M 0` | Math font encoding |
 | E-008 | `a 4 and b 4` | Subscripts |
@@ -77,7 +77,7 @@ The corrections were applied as proposed and frozen before any round-2 output: s
 **Results** (`results/checks-r2.json`, `results/comparison-r2.json`; 7 CheckRecords, all valid under `validateCheck`):
 
 | Judgment | Expected (frozen) | Observed | Note |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | E-005 semantic support | fail | **fail** | The contradiction is no longer absorbed by `mentions` |
 | E-012 (`refutes`, new) semantic support | pass | **pass** | The reviewer independently proposed the refutes link (rule 3.3) |
 | E-006 locator validity | pass | **pass** | JSON Pointer `/output/w_tip` resolved by execution (→ 37.699112); structural only. Gap 1 is closed |

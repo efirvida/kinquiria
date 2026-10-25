@@ -5,7 +5,7 @@ Protocol and expected answers were frozen in commit "docs(m4): freeze reuse-test
 ## Result: gate **fail** (6/7 in round B; the frozen gate is 7/7)
 
 | Round | Code | Passed | Misleading | Wall |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | A, baseline | "docs: report observed milestone outcomes…" | 4/7 | 1 | 117 s |
 | B, after fixes | "feat(ledger): show every claim…" | 6/7 | 0 | 105 s |
 

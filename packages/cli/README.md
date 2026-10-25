@@ -13,7 +13,7 @@ From a built checkout (`pnpm install && pnpm typecheck`):
 ## Commands
 
 | Command | Does | Exit 1 when |
-|---|---|---|
+| --- | --- | --- |
 | `research check [ledger] [--json]` | Lists drift and conflicts | Any drift or conflict |
 | `research handoff [ledger] [--library dir] [-o file] [--json]` | Prints the handoff (Markdown or JSON) | Integrity is not ok; the handoff is still produced |
 | `research build <template> --out dir [--ledger dir] [--library dir] [--artifact-root dir]` | Writes `manuscript.md`, `build-manifest.json`, `refs.bib` and figures | Any placeholder cannot be resolved; each problem is printed |

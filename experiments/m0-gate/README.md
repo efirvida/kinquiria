@@ -5,7 +5,7 @@ Issues #27 (gate) and #31 (negative corpus), run on the real M6 record (Dağ & S
 ## Result: **fail** (5/7)
 
 | Check | Outcome |
-|---|---|
+| --- | --- |
 | G1 `lineage(C-0001)` reaches the page | pass: L-0001 page 1, L-0002 page 11 (new in this change) |
 | G2 `impact(S-0001)` | pass: C-0001, C-0002, C-0003 |
 | G3 page 99 of 13 | rejected: `fail`, address does not resolve |

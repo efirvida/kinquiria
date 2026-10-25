@@ -25,7 +25,7 @@ Branch: `feat/core-capability-validator` from `b4144ad`. Not committed; no push/
 ## Log
 
 - **L1 — RED**, `cd packages/core && pnpm test` with only the test file present:
-  ```
+  ```text
   src/capabilities.test.ts(17,8): error TS2307: Cannot find module './capabilities.js' or its corresponding type declarations.
   src/capabilities.test.ts(36,41): error TS7006: Parameter 'problem' implicitly has an 'any' type.
   src/capabilities.test.ts(391,49): error TS7006: Parameter 'problem' implicitly has an 'any' type.

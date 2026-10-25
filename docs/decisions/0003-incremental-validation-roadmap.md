@@ -14,7 +14,7 @@ A broad architecture can accumulate machinery before demonstrating usefulness. A
 Use the following incremental sequence for a researcher auditing claims in an existing paper and local analysis:
 
 | Milestone | Purpose |
-|---|---|
+| --- | --- |
 | M0a | Guarantee contract |
 | M0b | Dogfood falsification on one real paper |
 | M1 | Minimum identity/idempotence contracts + durable integrity |

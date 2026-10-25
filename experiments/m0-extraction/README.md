@@ -17,7 +17,7 @@ The runner invokes `process.execPath` plus the installed CLI path with the exact
 ## Frozen boundaries
 
 | Item | Decision |
-|---|---|
+| --- | --- |
 | Paper | Existing `_tmp_/papers/wes-4-369-2019.pdf`; no copy created |
 | Title | Native page-1 text: *A vortex-based tip/smearing correction for the actuator line*; PDF metadata title is empty |
 | Identity | `S-M0-LIVE`, actual PDF-byte SHA-256, exact admitted source-byte revision |

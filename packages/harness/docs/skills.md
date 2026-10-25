@@ -5,7 +5,7 @@ Method skills: instructions for *how to reason* over capabilities, adding no new
 Prospective candidates, not implemented or experimentally validated:
 
 | Skill | Arrives | Why not earlier |
-|---|---|---|
+| --- | --- | --- |
 | Systematic search protocol | M2 | Needs a real search to be reproducible against |
 | Bibliographic resolution | M2 | Needs real imports and pending conflicts; use the common resolver, not prompt-only canonical merges |
 | Native table and bounded formula extraction | M2 | Needs versioned assets, raw/typed cells or raw/normalized LaTeX, locators and fidelity review |

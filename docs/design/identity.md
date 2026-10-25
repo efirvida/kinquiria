@@ -26,7 +26,7 @@ The owner has not decided the product name or the mark, and both are deferred. T
 Light theme first, dark theme as an equal. Values are in `tokens.css`.
 
 | Role | Light | Dark | Used for, and only for |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Paper (app background) | `#F6F5F1` | `#141719` | The window behind panels |
 | Surface | `#FFFFFF` | `#1B1F22` | Panels, editors, cards |
 | Sunken | `#EEECE6` | `#101315` | Inputs, code blocks, the PDF gutter |
@@ -54,7 +54,7 @@ Grammar and spelling squiggles use `--inconclusive`, because they are warnings.
 **IBM Plex** for everything. It is one family with sans, serif and mono that were drawn together, it has an engineering character that suits the sciences, and it is licensed under the SIL Open Font License, so the app can ship it.
 
 | Use | Family | Size / line height |
-|---|---|---|
+| --- | --- | --- |
 | UI (panels, menus, trees) | IBM Plex Sans | 13 / 18 px, 12 px for metadata |
 | Headings in panels | IBM Plex Sans semibold | 14–20 px |
 | LaTeX source, code, notebook cells | IBM Plex Mono | 13.5 / 21 px |
@@ -117,7 +117,7 @@ Smaller rules that came out of building the pages. They keep the signature compo
 
 ## Workbench layout
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ ◆ gentle science   project ▾          ⌘K  Search everything      env ● lock │ title bar 38px
 ├──┬──────────────┬───────────────────────────────────────┬────────────────────┤
@@ -181,7 +181,7 @@ This is a desktop app, so every object answers a right-click (and the keyboard M
 **Menus by surface**
 
 | Surface | Primary and specific items |
-|---|---|
+| --- | --- |
 | LaTeX editor | See ADR-0013 decision 5. The items depend on what is under the cursor: selection, grammar finding, `\cite`, `\ref`/`\label`, `\gsval`, Insert |
 | File tree | Open, Open to the side, Reveal in file manager, Copy path; New file / folder; Rename, Duplicate; Add to notebook / Open in data viewer (data files); Ask the agent ▸ Summarise / Profile data; Delete… |
 | Library reference | Open details, Open PDF, Open DOI; Copy citation ▸ BibTeX / formatted / key; Add to collection ▸; New note on it; Find citing / cited; Claims using it; Ask the agent ▸ Summarise / Check relevance / Find related; Remove from library… |

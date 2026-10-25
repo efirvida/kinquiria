@@ -7,7 +7,7 @@ The expectations were frozen in `expectations.json` (commit "docs(m2-bib): freez
 ## Result: **fail** (2/6 pass, E2 only on a reduced scenario)
 
 | Criterion | Outcome | Key number |
-|---|---|---|
+| --- | --- | --- |
 | E1 every entry accounted | **fail** | The documented path (`ingest` → `admitImport`) rejects the **whole** 283-entry import: one entry (`2018451`) has no title. The reason names a file path, not the input key. |
 | E2 DOI-unique sources | pass (scenario B) | 237 sources, 199 distinct DOIs, 0 duplicates |
 | E3 no silent merge | **fail** (B) | `Loth2017` and `Loth20171` were merged on a shared proceedings ISBN with no recorded decision. The two generic-title pairs were correctly kept apart. |

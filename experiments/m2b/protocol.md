@@ -15,7 +15,7 @@ No same-version TeX/MathML/JATS supplied; no source fetched. This limits source
 comparison, not admission of the PDF. No previous experiment outputs were read.
 
 | Case | Visually inspected original | Frozen scope |
-|---|---|---|
+| --- | --- | --- |
 | Table 3 | PDF p10 / printed 378 | Two header levels, 13 columns, 9 body rows, 5 paired column groups; two resolution groups of 5 and 4 rows |
 | Equation (2) | PDF p2 / printed 370 | Entire two-line display: four equalities, inviscid overbrace, smearing underbrace, `with`, punctuation and label |
 
@@ -174,7 +174,7 @@ model weights or new safety framework. Native table geometry is preferred;
 these reference renders do not change that choice.
 
 | Budget, fixed before execution | Limit |
-|---|---|
+| --- | --- |
 | Input | This hash-checked PDF only, < 6 MiB; selected pages 2 and 10 only |
 | Each native subprocess | 1 CPU, 10 CPU seconds, 20 s wall, 512 MiB address space |
 | Each MathText subprocess | 1 CPU, 10 CPU seconds, 20 s wall, 1 GiB address space |

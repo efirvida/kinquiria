@@ -5,7 +5,7 @@ Pi 1.4.0, pi-subagents 0.82.1 and gentle-pi 4.3.0 ran in the dev container, on N
 The orchestrator ran the existing runner (`run.mjs`) directly, after the worker failed twice at startup with zero tokens spent. The authorized budget was about 136k reported tokens. A parent-owned watchdog was set to kill every `pi` process at 125k; it **never tripped**.
 
 | Case | Outcome | Reported tokens | Evidence (`results.jsonl`) |
-|---|---|---:|---|
+| --- | --- | ---: | --- |
 | E4 thinking audit | **PASS** | 24,546 | One launch, no repair. `thinkingRaised: [{from: low, to: medium, reason: "closer reading"}]` was collected from our audit file. |
 | E3 blind panel with judge | **PASS** | 58,511 | Three launches (two verifiers and the judge) with no repair. Both reviewer files exist. `review_panel` returned `status: completed` with a validated judge report that maps the agreements of R1 and R2. The parent marker was absent from all eight child requests. |
 | E6 recording | **PASS** | 0 | The verifiers' judgements were recorded as checks through the ledger API. `findings()` and `ledger_findings` report the same two `open` semantic-support findings. |

@@ -57,7 +57,7 @@
 ### 1.3 Las ocho decisiones que definen esta arquitectura
 
 | # | Decisión | Por qué |
-|---|---|---|
+| --- | --- | --- |
 | **D1** | El sustrato epistémico es un **grafo de provenance tipado** basado en W3C PROV-DM, no una carpeta de documentos | El relevamiento histórico de Feynman inspira el sidecar documental. Aquí se propone llegar al claim con locator y versiones, sin atribuir ausencia de esa función al resto del mercado ni confundir trazabilidad con validez científica. |
 | **D2** | **Persistencia en dos niveles**: sesión (efímera, Pi JSONL) y *research* (durable, meses). El puente es explícito: *nada es conocimiento hasta que está en el ledger* | gentle-shell persiste **proceso** (`odd/tasks/*.md`); Feynman persiste **narrativa** (`CHANGELOG.md`, artefactos). Faltaba persistir **episteme**: qué creemos, por qué, con cuánta fuerza. |
 | **D3** | **Resultados de checks acotados y ligados a versiones, nunca `verified` científico global.** Las dimensiones son locator validity, semantic support, execution reproduction y methodological assessment (§12) | Un registro permite auditar qué se comprobó y qué no; otro agente no garantiza independencia ni corrección. |
@@ -85,7 +85,7 @@ Esta arquitectura **no** optimiza para CFD, ni para HPC, ni para escribir papers
 ### 2.1 Lo que se estudió a nivel de código
 
 | Sistema | Naturaleza | Evidencia relevada |
-|---|---|---|
+| --- | --- | --- |
 | **Pi** (`@earendil-works/pi-coding-agent@1.0.0`, MIT) | Runtime de agente. Sesiones JSONL en árbol con branches, compaction, extensions TS in-process, skills, prompt templates, themes, packages npm/git, RPC/SDK, MCP | `docs/how-pi-works.md`, `docs/skills.md`, `docs/packages.md`, `docs/extensions.md`, `docs/session-format.md`, `docs/compaction.md` |
 | **gentle-pi / gentle-shell** (`package.json:"gentle-pi"` v4.0.0, MIT) | Harness de desarrollo sobre Pi: orquestador + subagentes + ODD/RDD + review nativo | `extensions/` (18 módulos), `lib/` (170+ módulos), `assets/orchestrator*.md`, `assets/chains/4r-review.chain.md`, `runtime/gentle-shell-launcher.mjs` |
 | **gentle-ai** (Go, MIT) | Autoridad de review, provisioning, contratos, CLI auditado | `contracts/review-provider-contract-mirror/provider-contract.lock.json`, `internal/`, `cmd/` |
@@ -94,7 +94,7 @@ Esta arquitectura **no** optimiza para CFD, ni para HPC, ni para escribir papers
 ### 2.2 Referencias externas estudiadas (con la pieza que aportan)
 
 | Referencia | Pieza arquitectónica que aporta | Descartable / limitación |
-|---|---|---|
+| --- | --- | --- |
 | **W3C PROV-DM / PROV-O** | Modelo Entity–Activity–Agent. Es *el* vocabulario de provenance ya estandarizado y especializable | Es un modelo de datos, no una arquitectura de agente. Hay que decidir qué se modela |
 | **RO-Crate / Workflow Run Crate / Provenance Run Crate** | Empaquetado de un research object como JSON-LD + files, con perfiles para *runs* de workflow, tool executions e intermediate outputs. Es el formato de **exportación** del ledger | Los perfiles son detallados y burocráticos; adoptar completo desde el día 1 es sobre-ingeniería |
 | **Nanopublications** (assertion / provenance / publication info) | Empaquetar **una aserción científica** como entidad citable e independiente, con su provenance | RDF-first; pesado como almacenamiento interno. Excelente como *formato de publicación* de claims |
@@ -119,7 +119,7 @@ Esta arquitectura **no** optimiza para CFD, ni para HPC, ni para escribir papers
 ### 3.1 Infraestructura general reutilizable (transplantable)
 
 | Capa | Mecanismo concreto | Evidencia | Coste de transplante |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Bootstrapping sobre Pi** | Launcher que construye la invocación a `pi` inyectando extensiones/packages vía `-e` | `runtime/gentle-shell-launcher.mjs` (`buildPiInvocation`) | Bajo — es exactamente lo que hace Feynman (`dist/pi/launch.js`) |
 | **Protocolo de subagentes** | RPC asíncrono host↔hijo con eventos tipados (`TOOL_START`, `AGENT_END`…), `TaskRecord`, `TaskThread` | `lib/agents-protocol.ts:36,113`, `lib/agents-runner.ts`, `lib/agents-session-transport.ts`, `lib/agents-transcript.ts` | Bajo — es infraestructura de agentes pura, sin semántica de software |
 | **Definición de agentes** | Markdown + frontmatter (`name`, `tools`, `thinking`, `async`, `defaultProgress`) | `assets/agents/gentle-ai-explorer.md`, Feynman `.feynman/agents/researcher.md:1-9` | Muy bajo — el formato ya es portable entre harness |
@@ -136,7 +136,7 @@ Esta arquitectura **no** optimiza para CFD, ni para HPC, ni para escribir papers
 ### 3.2 Metodología específica de software development (no transplantar directo)
 
 | Pieza | Qué es | Por qué no transplanta |
-|---|---|---|
+| --- | --- | --- |
 | **ODD (authorize/explore/classify/track/implement/close)** | Workflow de desarrollo con tareas durables | Su *forma* (track antes de la primera escritura, evidencia por tarea, cierre por commit) sí sirve. Su *contenido* (feature branches, commits, PR) no. En investigación el "cierre" de una tarea es *evidencia registrada*, no un commit |
 | **RDD / review authority / lineage** | Autoridad de revisión ligada a candados Git: lineage, revision, candidate, acknowledgement | Está acoplada a "el candidato es un commit o un PR slice". En investigación el candidato es un **claim o un artefacto**, y la autoridad debe resolver sobre el ledger, no sobre Git |
 | **`native-review-cli.ts` (162 KB), `review-*` (30+ módulos)** | Maquinaria de review de código | Enorme y específica. Reutilizable conceptualmente la separación de revisión, no el mecanismo ni una supuesta independencia |
@@ -186,7 +186,7 @@ Los estados y la palabra «verificación» de esta lista describen el vocabulari
 ### 4.3 Feynman-specific vs generalizable
 
 | Concepto | Implementación Feynman | Abstracción generalizable | Observación |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Contrato epistémico | `.feynman/SYSTEM.md` (42 líneas) | **Integrity policy** como artefacto versionado y por capa | Nosotros lo dividimos: política inmutable (core) + política por investigación |
 | Rol `verifier` | Prompt + `fetch_content` para verificar URLs | **Checks con provenance** | Hacer auditable el resultado y su alcance, sin prometer corrección estructural |
 | `.provenance.md` | Sidecar con contabilidad de fuentes | **Provenance sidecar como proyección del ledger** | Nuestro sidecar se *genera*, no se escribe a mano |
@@ -199,7 +199,7 @@ Los estados y la palabra «verificación» de esta lista describen el vocabulari
 ### 4.4 Límites observados en el relevamiento histórico de Feynman
 
 | Gap | Consecuencia | Nuestra respuesta |
-|---|---|---|
+| --- | --- | --- |
 | En el alcance inspeccionado se observó provenance documental, no un contrato claim↔evidencia | Motiva consultas explícitas de soporte, contradicción e impacto | Proponer ledger con `EvidenceLink`, locator y versiones (§8, §12), sin inferir ausencia en otras versiones/productos |
 | **Estado de verificación declarado en prosa** | El relevamiento encontró instrucciones por prompt, no una garantía científica | Checks registrados por dimensión/revisión y límites explícitos; ausencia de ejecución ⇒ `not_run` |
 | **Nada de computación/experimento como provenance** | `replication` y `autoresearch` existen, pero los `runs` no producen un registro de derivación con entorno | **`Run` como entidad de primera clase con environment digest obligatorio** (§15) |
@@ -255,7 +255,7 @@ Los estados y la palabra «verificación» de esta lista describen el vocabulari
 **Insumo público, no prueba empírica.** No se ejecutó Claude Science, no se midió superioridad de este diseño y no se infieren funciones ausentes del competidor. Las capacidades siguientes son las documentadas en las fuentes facilitadas para esta revisión:
 
 | Fuente | Capacidad documentada / límite | Lección para este diseño |
-|---|---|---|
+| --- | --- | --- |
 | [Claude Science](https://claude.com/docs/claude-science) y [anuncio](https://www.anthropic.com/news/claude-science-ai-workbench) | Workbench de investigación con herramientas y artefactos | Reutilizar herramientas y pipelines de laboratorio, no obligar a migrarlos a un workflow nuevo |
 | [The Reviewer](https://claude.com/docs/claude-science/the-reviewer) | Revisión de resultados; no re-ejecuta análisis ni valida la elección del método | Registrar el alcance de cada revisión. Leer resultados no equivale a execution reproduction ni a aprobación metodológica |
 | [Artifacts](https://claude.com/docs/claude-science/artifacts) | Paquete de artefacto y provenance; el execution log es autoridad sobre un script reconstruido | Conservar inputs, outputs, logs y entorno exactos; separar código propuesto, reconstruido y ejecutado (§13, §15) |
@@ -270,7 +270,7 @@ Los estados y la palabra «verificación» de esta lista describen el vocabulari
 Los principios se ordenan por poder de decisión: cuando dos alternativas empatan, gana el principio de número más bajo.
 
 | # | Principio | Consecuencia operativa |
-|---|---|---|
+| --- | --- | --- |
 | **P1** | **Pi es el runtime, nunca la ontología.** Ningún concepto científico puede existir solo dentro de un prompt | Todo concepto relevante tiene representación en archivos. Un prompt *sugiere*, el ledger *define* |
 | **P2** | **Historia append-only y revisiones legibles recuperables.** Sin autoridad oculta | SQLite es derivado; reconstruir exige snapshots y eventos consistentes, no solo releer archivos actuales (§11.3) |
 | **P3** | **Checks acotados, versionados y auditables.** Sin check ejecutado ⇒ `not_run` | Ningún evento ni identidad de reviewer produce un `verified` científico global (§12) |
@@ -289,7 +289,7 @@ Los principios se ordenan por poder de decisión: cuando dos alternativas empata
 
 ### 7.1 Vista de capas
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │  L4 · METHODOLOGY PACKETS            (opcional, declarativo, NO estados)     │
 │   skills/ · prompts/ · chains/*.chain.md · templates/ · journal-templates/    │
@@ -342,7 +342,7 @@ flowchart TD
 ### 7.3 Contrato de las capas (quién puede tocar qué)
 
 | Capa | Puede leer | Puede escribir | Puede delegar | Puede llamar red/compute |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | L4 Methodology | L3, L2 | nada (solo propone) | no | no |
 | L3 Capability | inputs declarados y autorizados | staging; promoción vía transacción del ledger | no | solo con grant efectivo, no basta manifest |
 | L2 Ledger | registros/snapshots autorizados | eventos + revisiones/archivos mediante protocolo §11.3 | no | no |
@@ -357,7 +357,7 @@ flowchart TD
 
 **La premisa de composición:** cuando la investigación incluye software, se puede aprovechar disciplina de tests, cambios acotados y review de gentle. **[hipótesis]** Esa reutilización reducirá trabajo propio; el relevamiento de contratos no prueba su utilidad ni la integración en este proyecto. Una investigación sin código no necesita este loop.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │  OUTER LOOP · Research epistemology        (el ledger · por research)   │
 │                                                                         │
@@ -381,14 +381,14 @@ flowchart TD
 
 Es decir: **gentle no reclama autoridad epistémica, solo produce evidencia de review.** El ledger sigue siendo la única autoridad sobre qué se cree. La relación es de *consumo*, no de competencia:
 
-```
+```text
 review_receipt  ──▶  evidencia de revisión de código sobre un candidato concreto
 ```
 
 **Regla propuesta: cada evidencia responde una pregunta distinta.**
 
 | Evidencia del `Run` | Alcance y límite |
-|---|---|
+| --- | --- |
 | Re-run / checksum / comparación de métricas con entorno capturado | Resultado de execution reproduction para esas versiones y tolerancias; puede reproducir un error |
 | Sin comparación ejecutada | execution reproduction = `not_run`, aunque exista `env_digest` |
 | Entorno o inputs incompletos | Conservar ejecución y limitación; un intento de reproducción no resoluble queda `inconclusive` |
@@ -403,7 +403,7 @@ Un test determinista prueba solo la propiedad codificada, bajo sus supuestos. Un
 #### 7.4.1 Frontera de integración (lo que hay que respetar)
 
 | Aspecto | Contrato verificado | Evidencia |
-|---|---|---|
+| --- | --- | --- |
 | **Modo headless** | `--contract <schema_id>` + `--agent <agent_id>` → JSON estructurado por stdout, sin TUI | `internal/cli/review_facade.go:22-33, 130-183` |
 | **Contrato de integración** | `ReviewIntegrationContractV2`; capabilities negociables vía `ReviewCapabilitiesV2` antes de invocar | `gentle-shell/lib/review-integration-v2.ts:1`, `internal/reviewerprovider/contract.go:253-305` |
 | **Identidad del candidato** | `{RepositoryID, BaseTree, CandidateTree, ChangedPathsModesDigest, PolicyHash}` — **árboles Git, no commits** | `internal/reviewtransaction/candidate_identity.go:24-36` |
@@ -425,7 +425,7 @@ Esa enumeración y esa política de disparo viven en **código**, no en assets. 
 **El reparto es entonces**
 
 | Nivel | Quién revisa | Qué lenses | Por qué ahí |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Código** (análisis, simulación, repro) | **gentle** | 4R (risk/resilience/readability/reliability) | Sus heurísticas de disparo son las correctas para código |
 | **Claims, evidencia, manuscrito** | **Nuestro `critic` + skills de método** | Lenses de dominio (rigor metodológico, validez estadística, integridad de citas) como assets Markdown + derivaciones del ledger | Es review epistémico, no de código. Es tuyo y debe evolucionar con tu dominio |
 
@@ -440,7 +440,7 @@ Evaluación de cada concepto propuesto por el usuario con el criterio: **¿tiene
 ### 8.1 Adoptados (core)
 
 | Entidad | Definición | Ciclo de vida | Por qué es necesaria |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Research** | La raíz durable. Identidad, alcance, políticas, capabilities activas, presupuesto | Abre → activo → archivado | Es la unidad persistente (§6). Sin ella no hay continuidad de meses |
 | **Question** | Una pregunta de investigación, refinable, sub-divisible, con estado (`open`/`answered`/`abandoned`) | Nace → refina → responde/abandona | Ancla el grafo. Una investigación es pregunta-céntrica, no artefacto-céntrica |
 | **Source** | Obra bibliográfica con ID interno estable (`S-…`), independiente de DOI/citekey; identificadores externos, versiones y Assets se resuelven por separado (§22.2.1) | Descubierta → resuelta → usada → (retractada/reemplazada) | Ancla de procedencia externa, no autoridad de verdad; cambios y retiros requieren reevaluación |
@@ -456,7 +456,7 @@ Evaluación de cada concepto propuesto por el usuario con el criterio: **¿tiene
 ### 8.2 Rechazados / fundidos (y por qué)
 
 | Concepto propuesto | Veredicto | Razón |
-|---|---|---|
+| --- | --- | --- |
 | **Paper** | **Fundir en `Source` (kind=paper) + `Asset` (el PDF parseado)** | Un paper *es* un tipo de fuente. Darle clase propia duplica el ciclo de vida de `Source` y de `Asset` sin agregar semántica. El "paper como documento estructurado" es un `Asset` con `parsed_schema` |
 | **Hypothesis** | **Fundir en `Claim` con `falsifiable_by: Run`** | Una hipótesis es un claim que declara cómo se lo refutaría. El campo extra es una línea; una clase extra es una jerarquía que hay que mantener |
 | **Observation** | **Fundir en `Claim` cuyo `EvidenceLink` apunta a un `Asset` de medición (o a un `Run`)** | Una observación es un claim con evidencia directa. La diferencia es el *origen* de la evidencia, no la naturaleza de la aserción |
@@ -476,7 +476,7 @@ Evaluación de cada concepto propuesto por el usuario con el criterio: **¿tiene
 
 ### 8.3 Relaciones (el vocabulario de bordes)
 
-```
+```text
 Question  ──addressed_by────────▶ Run | Source | Claim
 Source    ──has_asset───────────▶ Asset
 SourceVersion ──cites───────────▶ SourceVersion | Source  (CitationEdge + mentions)
@@ -500,7 +500,7 @@ Cada una de estas relaciones es una `Activity` (con su `agent`, `startedAtTime`,
 
 ### 9.1 El modelo elegido: 1 orquestador + 5 posturas
 
-```
+```text
                     ┌────────────────────────────┐
                     │      ORCHESTRATOR          │
                     │  (Pi parent session)       │
@@ -523,9 +523,9 @@ Cada una de estas relaciones es una `Activity` (con su `agent`, `startedAtTime`,
 #### Test de admisión para delegar (al menos una razón suficiente, no tres requisitos simultáneos)
 
 | # | Condición | Justificación |
-|---|---|---|
+| --- | --- | --- |
 | **A1** | **Presupuesto de contexto**: la tarea leería más de ~10k tokens que el padre no necesita | Regla de gentle (`assets/orchestrator.md`). Es la razón #1 de delegar |
-| **A2** | **Separación de revisión**: se necesita otro contexto y, si aporta, otra familia de modelo | Puede reducir autoconfirmación; registrar exposición a conclusiones del autor y posible error correlacionado (**P9/D3**)  |
+| **A2** | **Separación de revisión**: se necesita otro contexto y, si aporta, otra familia de modelo | Puede reducir autoconfirmación; registrar exposición a conclusiones del autor y posible error correlacionado (**P9/D3**) |
 | **A3** | **Paralelismo real**: dos o más ramas independientes que no comparten escritura | Regla base: escritura single-threaded, lectura paralelizable |
 
 **Anti-test:** *"¿Existe el rol en la literatura?"* → **no es admisible como razón.**
@@ -533,7 +533,7 @@ Cada una de estas relaciones es una `Activity` (con su `agent`, `startedAtTime`,
 Las cinco posturas actuales satisfacen A1/A2/A3 así:
 
 | Postura | A1 | A2 | A3 | Charter |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | `scout` | ✅ | — | ✅ | Exploración read-only, retorno acotado con `path:line` |
 | `worker` | — | — | — | Escritura acotada: código, extracción, cómputo. Una superficie de edición declarada |
 | `verifier` | ✅ | ✅✅ | ✅ | Adversarial, contexto separado, checks mecánicos cuando correspondan |
@@ -562,7 +562,7 @@ Las cinco posturas actuales satisfacen A1/A2/A3 así:
 
 **Handoff por archivo, no por contexto** (convergencia independiente de gentle y Feynman):
 
-```
+```text
 worker escribe:
   artifacts/<uuid>.md            ← el resultado
   derivations/<uuid>.json        ← el evento de derivación (máquina-legible)
@@ -585,7 +585,7 @@ El padre **nunca** ve el resultado completo en su contexto: ve la declaración d
 ### 9.6 Cómo se evita la duplicación de contexto
 
 | Mecanismo | Origen | Efecto |
-|---|---|---|
+| --- | --- | --- |
 | Regla de evidence-budget (≤3 lecturas, ~10k tokens) | gentle `assets/orchestrator.md` | El padre lee solo lo que necesita para decidir |
 | Retorno de scout ≤ ~2k tokens con `path:line` | gentle (regla de evidence-budget) | Evita el "scout que devuelve todo" |
 | Handoff por archivo | gentle + Feynman | Los intermedios no vuelven al contexto |
@@ -597,7 +597,7 @@ El padre **nunca** ve el resultado completo en su contexto: ve la declaración d
 ### 9.7 Comparación de alternativas de orquestación
 
 | Modelo | Cuándo gana | Cuándo pierde | Veredicto |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Single agent + tools** | Research pequeño, contexto suficiente, alta cohesión | Research largo: presión de contexto y menor separación de revisión | Es el fallback correcto, no el default |
 | **Orquestador + posturas (elegido)** | Research real, largo, con necesidad de verificación | Overhead de delegación en tareas triviales | ✅ Elegido. La delegación es **demand-driven** (A1/A2/A3), no estructural |
 | **Pipeline rígido (AI Scientist)** | Benchmark reproducible, dominio fijo | Investigación real: el camino no se sabe de antemano | ❌ Anti-patrón (evidencia de evaluación externa del propio sistema) |
@@ -611,7 +611,7 @@ El padre **nunca** ve el resultado completo en su contexto: ve la declaración d
 ### 10.1 Tres capas de capacidad
 
 | Capa | Nombre | Naturaleza | Test de admisión |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **L0-cap** | **Primitive** | Operación de librería/proceso externo, sin razonamiento LLM interno. Ej.: resolver DOI, parsear PDF, ejecutar cálculo o enviar job | ¿Declara inputs, outputs, variabilidad, permisos y checks? Una API mutable o scheduler no es determinista por no usar LLM |
 | **L1-cap** | **Method skill** | Instrucciones de *cómo razonar* sobre primitives para una clase de tarea. Sin código nuevo. Ej.: `systematic-review-method`, `dimensional-analysis`, `statistical-reporting`, `replication-protocol` | ¿Enseña un método sin agregar código? Si agrega código, es primitive |
 | **L2-cap** | **Chain** | Composición declarativa y **opcional** de L0+L1, con contratos de artefactos entre pasos. Ej.: `lit-review → evidence-extract → synthesis → adversarial-review` | ¿Es una *sugerencia de camino*? Si es un *estado*, está mal modelado |
@@ -648,7 +648,7 @@ limitations: "OpenAlex no cubre literatura no indexada; cobertura sesgada a STEM
 Campos que hacen trabajo real:
 
 | Campo | Qué habilita |
-|---|---|
+| --- | --- |
 | `produces` / `consumes` | **Type-checking de chains**: una chain solo compone capabilities cuyos tipos encajan. Da flexibilidad sin rigidez |
 | `emits_derivation` | El wrapper genera la derivación automáticamente. **La provenance no depende de que el agente se acuerde** |
 | `determinism` | Declara variabilidad y límites; no basta para convertir un resultado en prueba científica (**P6**) |
@@ -689,7 +689,7 @@ Campos que hacen trabajo real:
 
 **El problema:** con 60+ capabilities, cargar todas las tools destruye el contexto. La solución en dos pasos:
 
-```
+```text
 System prompt contiene SOLO:
   namespaces: lit doc evidence figure math data code compute hpc render prov
   + tool: capability_search(query | namespace)
@@ -708,7 +708,7 @@ Esto es la generalización de `extensions/quiet-tools.ts` + `lib/quiet-tools-con
 ### 10.5 MCP: frontera, no interfaz interna
 
 | Uso | Veredicto |
-|---|---|
+| --- | --- |
 | Capability interna del sistema | ❌ Pi extension (typed, provenance-aware, con manifest) |
 | Capability de tercero / no confiable (instrumento, servicio, dataset ajeno) | ✅ MCP, envuelto por un adapter que hashea inputs/outputs y emite la derivación |
 | Interfaz con otras instalaciones de Pi | ✅ SDK/RPC de Pi |
@@ -771,7 +771,7 @@ Aplicar los grants de §15 a archivos, subprocessos, red, CPU/GPU, memoria, tiem
 #### 10.7.2 Escalera de extracción y criterio de parada
 
 | Orden | Vía preferida | Condición de escalamiento observable |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Datos originales estructurados: suplementos CSV/XLSX, datos del autor o fuente versionada | Ausencia, versión incompatible, estructura incompleta o acceso denegado documentados |
 | 2 | Geometría/heurísticas locales sobre PDF o imagen | Celdas/series perdidas, layout ambiguo o error por encima del criterio predeclarado |
 | 3 | OCR local o ML especialista | Baja fidelidad, símbolos/series sin resolver, falta de backend o presupuesto agotado |
@@ -783,7 +783,7 @@ Registrar cada intento y razón del salto, errores observables, criterio de acep
 #### 10.7.3 Tablas y gráficos: productos distintos
 
 | Producto | Información que debe preservarse |
-|---|---|
+| --- | --- |
 | Tabla extraída | Celdas y valores crudos, filas/columnas, encabezados jerárquicos, unidades, celdas fusionadas/spans, notas, vacíos y página/bbox; valores tipados/normalizados separados, nunca sobrescribir el original |
 | Gráfico digitalizado | Imagen y recorte originales con hashes, página/bbox, puntos de calibración, ejes/unidades, escalas lineales/logarítmicas y transformaciones, series/leyendas, barras de error, valores estimados e incertidumbre por extracción |
 | Corrección | Antes/después, región/celda/serie afectada, autor y motivo; conservar versiones y propagar incertidumbre al análisis |
@@ -791,7 +791,7 @@ Registrar cada intento y razón del salto, errores observables, criterio de acep
 No convertir una tabla nativa en imagen por defecto. No llamar «dato original» a puntos reconstruidos de un gráfico; tampoco inferir precisión de más decimales. Un roundtrip gráfico puede detectar una transcripción discordante, no validar el método del paper.
 
 | Candidato documental | Uso a evaluar, no adopción |
-|---|---|
+| --- | --- |
 | [pdfplumber](https://github.com/jsvine/pdfplumber), [Camelot](https://camelot-py.readthedocs.io/) | Geometría/tablas de PDF nativo, según estructura y líneas |
 | [img2table](https://github.com/xavctn/img2table) + Tesseract | Tablas de imagen/escaneado con OCR local |
 | [gmft](https://github.com/conjuncts/gmft) / Table Transformer o Docling | Detección/estructura mediante modelos especialistas locales |
@@ -813,7 +813,7 @@ Separar **sintaxis/render**, **fidelidad de transcripción** frente al original 
 Todos pendientes, sin ejecución ni umbrales de precisión medidos. Predeclarar comparadores y tolerancias antes del caso:
 
 | Caso futuro | Observables exigidos | Evidencia |
-|---|---|---|
+| --- | --- | --- |
 | M2: tabla PDF nativa con encabezados y spans | Original/hash, celdas crudas y normalizadas, unidades/locators; fallos y correcciones visibles, sin visión por defecto | Pendiente |
 | M2: una fórmula acotada → LaTeX | Versión compatible o limitación, recorte/hash, raw/normalized y contexto; checks de render y fidelidad separados de validez | Pendiente |
 | M3: un gráfico calibrado → tabla → análisis local | Series, escalas, calibración, barras de error/incertidumbre; Run de extracción y análisis con coste y grants | Pendiente |
@@ -830,7 +830,7 @@ Todos pendientes, sin ejecución ni umbrales de precisión medidos. Predeclarar 
 No se elige entre sesión y proyecto: son tres cosas distintas que las referencias confunden.
 
 | | Session | Research | Ledger |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Naturaleza | Conversación | Contenedor | Conocimiento |
 | Duración | Horas | Meses | Meses, append-only |
 | Registro | Pi JSONL | Manifest | Registros legibles + revisiones + events.jsonl |
@@ -841,7 +841,7 @@ Feynman y gentle convergen en un error de escala: **su unidad durable es el dire
 
 ### 11.2 Layout en disco
 
-```
+```text
 <research-root>/                       # 1 investigación = 1 directorio
 ├── research.toml                      # identidad, alcance, politicas, presupuesto
 ├── capabilities.yaml                  # capabilities declaradas + activas
@@ -883,7 +883,7 @@ Feynman y gentle convergen en un error de escala: **su unidad durable es el dire
 **[compromiso]** Los registros científicos deben ser legibles y recuperables sin sesiones de Pi. **[default reversible]** Markdown para contenido argumentativo, JSON/JSONL para bibliografía estructurada (§22.2.1), snapshots inmutables + JSONL append-only + SQLite derivado. Las fichas bibliográficas Markdown y los exports BibTeX son proyecciones, no autoridades editables paralelas; YAML configura políticas/resolución. El doble write no se vuelve atómico por llamarlo «dos verdades»; el protocolo debe resolverlo antes de M1. Ni este protocolo ni su durabilidad están probados.
 
 | Artefacto | Autoridad propuesta | Regla |
-|---|---|---|
+| --- | --- | --- |
 | Archivos Markdown argumentativos y registros bibliográficos JSON/JSONL | Contenido actual según tipo, que puede contener una edición pendiente | Comparar con última revisión admitida antes de usar como evidencia; una edición bibliográfica vuelve al resolver común |
 | `ledger/revisions/` | Bytes exactos de revisiones admitidas, por hash | Inmutables; necesarios para reconstruir historia, no solo índice actual |
 | `ledger/events.jsonl` | Historia de transacciones y derivaciones | IDs estables, revisiones previas/nuevas, hashes, autor y versión de contrato; correcciones por eventos nuevos |
@@ -899,7 +899,7 @@ Feynman y gentle convergen en un error de escala: **su unidad durable es el dire
 #### Recuperación y conflictos que M1 debe probar
 
 | Escenario | Recuperación especificada |
-|---|---|
+| --- | --- |
 | Crash antes de `prepare` durable | Staging no admitido; conservar para diagnóstico o reintento explícito, sin inferir que ocurrió un Run |
 | Crash entre `prepare` y reemplazos, o a mitad de varios archivos | Comparar hashes con bases/nuevos snapshots; completar idempotentemente solo si no hay edición externa. Si divergen, aislar conflicto conservando ambas versiones |
 | Crash tras reemplazos y antes de `commit` | Archivos nuevos no son automáticamente admitidos. Usar prepare y snapshots para completar tras validar o registrar abort; no reescribir historia |
@@ -941,7 +941,7 @@ Ejemplo de payload de derivación, no del sobre transaccional completo (§11.3).
 ### 11.5 Escala
 
 | Escala | Estrategia |
-|---|---|
+| --- | --- |
 | < 1k entidades | Registros legibles + índice SQLite bibliográfico derivado para consultas estructuradas; grep solo como inspección auxiliar |
 | 1k–100k | SQLite con FTS5 + el JSONL. Vector index **opcional** |
 | > 100k | Sharding por Question / Topic; aún sin graph DB obligatorio |
@@ -954,7 +954,7 @@ Ejemplo de payload de derivación, no del sobre transaccional completo (§11.3).
 
 ### 12.1 Las dos cadenas que el sistema debe poder responder
 
-```
+```text
 Cadena A (bibliográfica)          Cadena B (computacional)
 Claim                             Claim
   ↓ supported_by                    ↓ supported_by
@@ -972,7 +972,7 @@ p.4 §3.2 Fig.2b                   Artifact (Figura) ──▶ Manuscript §4.2
 ### 12.2 Qué es CORE (no negociable, sin red, sin servicio externo)
 
 | Pieza core | Mecanismo |
-|---|---|
+| --- | --- |
 | **Identidad** | `content_hash` (sha256) para Assets; ID interno estable para Sources, separado de identificadores externos, versiones y citekeys (§22.2.1) |
 | **Admisión trazable** | El wrapper propone derivaciones; solo transacciones consistentes admiten revisiones. Archivos externos/manuales se importan con procedencia explícita |
 | **Locator obligatorio** | Un `EvidenceLink` sin `locator` es inválido por construcción. `locator` = `{asset, selectors[]}` con selectores W3C Web Annotation: `FragmentSelector` RFC 3778 (página/región, la dirección estructural), `TextQuoteSelector` (payload tolerante) y `TextPositionSelector` solo ligado a una representación de texto versionada ([ADR-0006](docs/decisions/0006-structural-locators.md)) |
@@ -987,7 +987,7 @@ p.4 §3.2 Fig.2b                   Artifact (Figura) ──▶ Manuscript §4.2
 **[compromiso]** No existe un `verified` científico global. Registrar cuatro dimensiones separadas, sin promedio ni escalera automática:
 
 | Dimensión | Pregunta | Qué no demuestra un `pass` |
-|---|---|---|
+| --- | --- | --- |
 | **locator validity** | ¿El pasaje/objeto citado existe y coincide en la versión exacta indicada? | Que implique el claim o que la fuente sea correcta |
 | **semantic support** | ¿Ese contenido apoya, refuta o solo menciona esta aserción, bajo este alcance? | Validez causal, calidad del estudio o ausencia de contraevidencia |
 | **execution reproduction** | ¿Una ejecución registrada reproduce el resultado bajo entorno, entradas y comparador declarados? | Que datos, código o método sean adecuados; pueden repetir el mismo error |
@@ -1044,7 +1044,7 @@ Un gate significa: el claim puede registrarse como propuesta, pero la publicaci�
 ### 13.1 Asset vs Artifact
 
 | | **Asset** | **Artifact** |
-|---|---|---|
+| --- | --- | --- |
 | Origen | Adquirido o creado como insumo | **Producido** por una Activity |
 | Ejemplos | PDF bajado, CSV crudo, imagen de figura, script | Figura generada, tabla, sección, reporte, dataset procesado |
 | Derivación entrante | opcional (`fetch`, `parse`) | **obligatoria** |
@@ -1053,7 +1053,7 @@ Un gate significa: el claim puede registrarse como propuesta, pero la publicaci�
 
 Esta distinción es lo que permite la cadena del enunciado:
 
-```
+```text
 Paper(Source) → Asset(pdf) → Asset(figura recortada)
   → Run(digitize) → Artifact(CSV)  → Run(analysis) → Artifact(resultado)
   → Run(plot) → Artifact(figura nueva) → Manuscript §4.2
@@ -1104,7 +1104,7 @@ Los outputs de herramientas nacen en staging temporal, bajo retención declarada
 ### 14.1 Tres memorias que no deben confundirse
 
 | Memoria | Naturaleza | Dónde vive | Duración | Qué la escribe |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | **Working** | Conversación, tool calls, razonamiento | Pi session JSONL (+ compaction, branches) | Horas | Pi |
 | **Epistemic** | Claims, evidencia, derivaciones, decisiones | El ledger (§11) | Meses | Capabilities vía wrapper |
 | **Procedural** | Qué métodos funcionaron, qué caminos fallaron | `decisions/` + `notes/` + skills mejoradas | Meses | Agente + humano |
@@ -1120,7 +1120,7 @@ Y una cuarta, **opcional y derivada**:
 **Explícito y separado del registro de ejecución.** El wrapper registra lo ocurrido; la política determina qué outputs se promueven de staging a durable (§13.4).
 
 | Qué | Cuándo se promueve | Cómo |
-|---|---|---|
+| --- | --- | --- |
 | Asset creado por una tool | Solo tras selección/promoción autorizada | Wrapper registra ejecución; transacción admite bytes y procedencia |
 | Claim extraído | Se puede conservar como propuesta, sin soporte certificado | Links/checks se registran por separado; locator no demuestra semantic support |
 | Claim de alto impacto | **Requiere promoción humana** | Gate de §12.5 |
@@ -1185,7 +1185,7 @@ El comparador declara dominio, unidades, baseline y versión, exactitud bit a bi
 #### 15.3.1 Grants antes de ejecutar (compromiso de diseño)
 
 | Ámbito | Concesión explícita y límite |
-|---|---|
+| --- | --- |
 | Archivos/procesos | Rutas de lectura/escritura, staging, ejecutables, cwd, mounts y subprocessos permitidos; sin acceso implícito al home ni a otros proyectos |
 | Red | Destinos, protocolos, egress, uploads y datos que pueden salir; red apagada salvo grant. Llamadas al proveedor del modelo también transfieren datos |
 | Secretos | Referencias a credenciales concretas por operación, inyección acotada, nunca bytes en prompts, eventos, logs o artefactos; revocación/caducidad |
@@ -1197,7 +1197,7 @@ Un manifest declara necesidades; el humano/política concede un grant versionado
 ### 15.4 Proveedores de ejecución
 
 | Provider | Cuándo | Notas de diseño |
-|---|---|---|
+| --- | --- | --- |
 | `local` | Primer backend de M3, tareas acotadas | No implica aislamiento; requiere grants efectivos y entorno capturado |
 | `container` | Alternativa por demanda, no segundo backend obligatorio de M3 | Imagen por digest; mounts, red y secretos deben acotarse igualmente |
 | `remote_ssh` | Máquina propia con más recursos | Captura de `host`, `uname`, `env_digest` remoto |
@@ -1210,7 +1210,7 @@ Un manifest declara necesidades; el humano/política concede un grant versionado
 
 La evidencia del landscape (RASER, ORNL xLOOP, AGI pipeline, onfield-assistant) dice que HPC necesita: **descomposición a jobs, envío, monitoreo, diagnóstico multi-capa, retry y provenance**. Eso es una interfaz, no una feature difusa:
 
-```
+```text
 hpc.plan(spec)        → job graph (DAG de jobs Slurm con dependencias)
 hpc.submit(jobgraph)  → run_ids[]
 hpc.monitor(run_ids)  → estado, cola, uso de recursos
@@ -1235,7 +1235,7 @@ Esto hereda lo mejor de gentle (evidencia de verificación, tamaño de cambio ac
 
 Un **code subject** es un repositorio Git (o un directorio que se bootstrapea a uno, `repository_bootstrap.go:15-46`) que contiene el software de una línea de trabajo: un pipeline de análisis, un código de simulación, un conjunto de scripts de digitalización. Se materializa como unidad revisable, y como todo lo demás en este sistema **es opcional**: una investigación bibliográfica tiene cero code subjects.
 
-```
+```text
 code/<subject>/                     ← repo Git independiente
 ├── .git/                           ← lineage de review propio (por RepositoryID)
 ├── src/  tests/  Makefile
@@ -1268,7 +1268,7 @@ code/<subject>/                     ← repo Git independiente
 
 ### 16.2 Pipeline
 
-```
+```text
 Ledger                        Manuscript
 ─────────────────────────────────────────────────────────────
 sources/        ──generate──▶ refs.bib           (nunca a mano)
@@ -1281,7 +1281,7 @@ manuscripts/x/  ──render────▶ PDF | DOCX | LaTeX | HTML
 ### 16.3 Mecanismo de no-duplicación
 
 | Problema | Solución |
-|---|---|
+| --- | --- |
 | Números copiados a mano | Placeholders resueltos en render: `{{value:claim:C-004#mean}}` → se sustituye desde el ledger. Si cambia la revisión, se propone una actualización explícita con diff y nuevos checks pertinentes |
 | Bibliografía desincronizada | `refs.bib` **se genera** desde `sources/`. Editarlo a mano es un error detectable (`bib.check`) |
 | Figuras pegadas | El manuscrito referencia el Artifact por id; el build copia desde `artifacts/` |
@@ -1293,7 +1293,7 @@ manuscripts/x/  ──render────▶ PDF | DOCX | LaTeX | HTML
 ### 16.4 Selección de herramientas y la trampa de licencias
 
 | Necesidad | Elección | Por qué |
-|---|---|---|
+| --- | --- | --- |
 | Conversión MD/LaTeX → PDF/DOCX/HTML | **Pandoc** (GPL-2.0+), invocado **como proceso externo** | GPL aplica al binario distribuido; invocarlo por CLI es agregación, no derivación. **No** enlazarlo ni bundlear `pandoc-wasm` en código propio sin revisar |
 | Procesamiento de citas | **citeproc nativo de Pandoc** (≥2.11) | Evita `citeproc-js` (CPAL/AGPL), cuyo estado de licencia es objeto de discusión abierta (ver §18) |
 | Estilos de cita | repositorio CSL (CC BY-SA 3.0) | Los `.csl` son datos; se distribuyen con atribución |
@@ -1330,7 +1330,7 @@ Esto además ya tiene precedente en gentle: `lib/model-routing-authority.ts` def
 ### 17.2 Tabla de routing (defaults)
 
 | Clase de tarea | Perfil | Rationale |
-|---|---|---|
+| --- | --- | --- |
 | Extracción estructurada (claims, tablas, metadatos) | Primero fuente estructurada y herramientas locales; modelo según ambigüedad y grant | Checks de estructura no prueban fidelidad ni validez; escalamiento acotado (§10.7) |
 | Limpieza de OCR / normalización | `cheap` | Igual |
 | Parseo de PDF | sin modelo | Determinista (**P6**) |
@@ -1345,7 +1345,7 @@ Esto además ya tiene precedente en gentle: `lib/model-routing-authority.ts` def
 
 ### 17.3 Cómo se resuelve (precedencia)
 
-```
+```text
 research.toml  >  capabilities.yaml  >  user settings (Pi)  >  defaults del sistema
 ```
 
@@ -1353,7 +1353,7 @@ Overridable por investigación, por capability y por postura. **El orquestador n
 
 ### 17.4 Separación del reviewer (no independencia demostrada)
 
-```
+```text
 verifier = resolve_profile(
     posture    = "verification",
     claim_risk = "high",
@@ -1396,7 +1396,7 @@ Tres modos de reutilización, distinguidos explícitamente:
 - **D** = usar como **dependencia externa** (binario/servicio/proceso).
 
 | Proyecto | Licencia | Reutilización posible | Condiciones | Observaciones |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | **Pi** (`@earendil-works/pi-coding-agent`, `-ai`, `-tui`, `peer-agent-core`) | **MIT** (v1.0.0, verificado en `node_modules`) | **R/A/D** | Ninguna relevante | Es el runtime. La base sólida |
 | **gentle-pi / gentle-shell** (v4.0.0) | **MIT** (verificado `LICENSE` + `package.json`) | **R/A** | Atribución. Ojo: `TRADEMARKS.md` — la marca "Gentle" / "el Gentleman" no viene con la licencia | Subagentes, protocolo RPC, presupuesto de contexto, chains declarativas, routing declarativo |
 | **gentle-ai** (Go) | **MIT** (verificado) | A (arquitectura de contratos versionados) · ⚠️ R limitado | La maquinaria de review está acoplada a Git/código | Reutilizar la idea de *contrato espejado con lock*; no el mecanismo |
@@ -1442,7 +1442,7 @@ Tres modos de reutilización, distinguidos explícitamente:
 ### 18.2 Qué recomiendo reutilizar y cómo
 
 | Qué | Modo | Prioridad |
-|---|---|---|
+| --- | --- | --- |
 | Pi como runtime (packages, extensions, skills, sessions, providers) | **D** | P0 |
 | Patrón de subagentes + frontmatter + handoff por archivo + RPC (gentle) | **A** | P0 |
 | Contrato epistémico de Feynman (`.feynman/SYSTEM.md`, `AGENTS.md`) | **A** (reescrito) | P0 |
@@ -1469,7 +1469,7 @@ Tres modos de reutilización, distinguidos explícitamente:
 #### Reutilización recomendada
 
 | Qué | Modo | Comentario |
-|---|---|---|
+| --- | --- | --- |
 | El binario `gentle-ai` como harness de review de code subjects | **D** | Advisory por diseño; no hay conflicto de autoridad |
 | El modo headless negociado (`--contract`) | **D** | Es la frontera de integración estable |
 | El contrato `ReviewIntegrationContractV2` + capabilities | **A/D** | Versionado y lockeable |
@@ -1533,7 +1533,7 @@ Seis escenarios conceptuales para buscar sesgos; no ejecutados. Si un caso exige
 Expectativas de diseño: ✅ = compatibilidad prevista; ⚠️ = condición parcial; ❌ = ese escenario requiere código. No son resultados observados. «Sin red» presupone inputs ya disponibles y autorizados; no acceso universal offline.
 
 | Requisito | C1 | C2 | C3 | C4 | C5 | C6 |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | Funciona sin código | ✅ | ✅ | ✅ | ⚠️ parcial | ❌ | ⚠️ |
 | Funciona sin red | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Unidad persistente = Research | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -1605,7 +1605,7 @@ El relevamiento original proponía analizar sus ADRs (ADR-008 *global shared lit
 No hay cierre empírico de decisiones. Los compromisos de integridad delimitan qué se pretende garantizar; los defaults permiten explorar sin volver irreversible el diseño; las hipótesis requieren evidencia. Esta tabla y §11.3/§12/§21 prevalecen sobre formulaciones históricas de cierre.
 
 | OQ | Resolución | Trigger para revisarla |
-|---|---|---|
+| --- | --- | --- |
 | **OQ1** Persistencia | **Default reversible:** archivos legibles, snapshots, protocolo prepare/commit, eventos append-only y SQLite derivado (§11.3). **Compromiso:** preservar historia y ambos lados de un conflicto | M1: crash, edición manual, missing/duplicate event, Git conflict; revisar si recuperación/coste fallan |
 | **OQ2** Granularidad | **Hipótesis:** relevancia argumentativa, con locators múltiples cuando corresponda (§24.2) | M0b: pérdida de alcance o coste excesivo de extracción/mantenimiento |
 | **OQ3** Autoría/promoción | **Default reversible:** propuestas conservadas, promoción durable y publicación explícitas; gates por riesgo | M0b/M4: carga humana o exposición indebida |
@@ -1653,7 +1653,7 @@ Cada milestone necesita criterios predeclarados y evidencia propia; este documen
 ### 21.5 Roadmap compartido (secuencia vigente)
 
 | Hito | Resultado buscado | Condición para continuar |
-|---|---|---|
+| --- | --- | --- |
 | **M0a — contrato de garantías** | Checks acotados por dimensión/versión, límites y permisos | Contrato comprensible sin `verified` científico global |
 | **M0b — falsación por dogfooding** | Nueve casos congelados sobre un paper real, referencia humana y registro de tiempo | Cero rechazos falsos de locator, X1 detectado, formato expresivo y tiempo dentro del presupuesto congelado |
 | **M1 — integridad durable e identidad** | Escritura recuperable, historial, contratos de identidad/idempotencia y export legible sin Pi | Recuperación/conflictos y preservación de versiones/evidencia, no solo hashes felices |
@@ -1674,7 +1674,7 @@ El orden reemplaza las antiguas prioridades P0/P1 de construcción simultánea. 
 Según el relevamiento histórico, no reinspeccionado en esta revisión, el proyecto predecesor `../sciwriter-ai` (121 commits, commit raíz `6145d85` del 2026-04-04, desmantelado por las slices `S0`–`S3` del 2026-09-22) **ya diseñó y en parte implementó** las piezas centrales de este documento, con más rigor del que este documento les puso:
 
 | Pieza del predecesor | Concepto equivalente en este documento |
-|---|---|
+| --- | --- |
 | Store de artefactos **content-addressed por SHA-256**, con writes atómicos (`tempfile` + `os.replace`) y `source_file_sha256` como **FK a un objeto real, no un string que alguien tipeó** | §11 Assets, **P7** (identidad + locator + derivación) |
 | Grafo tipado de derivaciones: columna `value_kind`, tabla `value_derivations`, `derivation_inputs`, y **gate de admisión que rechaza todo valor cuyo tipo no sea `measured`** | El **ledger** y **P3** (status derivado, nunca declarado) |
 | Library global desacoplada de `project_dir` (`ADR-008`) | La Library tier de este apartado |
@@ -1692,7 +1692,7 @@ Según el relevamiento histórico, no reinspeccionado en esta revisión, el proy
 
 La Library es un tier **por encima** del ledger de investigación: contiene registros reutilizables *fuera* de tu argumento (identidades bibliográficas, versiones de corpus, retrieval, bibliometría), mientras el ledger contiene lo que crees *dentro* de él (claims, evidencia, derivaciones). `EvidenceLink` es el puente: apunta hacia la library y **nunca** la modifica.
 
-```
+```text
 Tier 0 · LIBRARY              (compartible · cross-research · identificada)
   sources/        registros JSON/JSONL con Source IDs internos, versiones e IDs externos
   artifacts/      blobs content-addressed  sha256[0:2]/sha256/name
@@ -1714,7 +1714,7 @@ Tier 1 · RESEARCH LEDGER      (privado · por investigación)
 **[compromiso]** Registros portables JSON/JSONL más revisiones/eventos append-only son la autoridad bibliográfica; SQLite es una proyección indexada reconstruible con watermark (§11.3). YAML configura políticas, no duplica registros editables. Consultas de autores, referencias, citas entrantes/salientes y colecciones leen el índice, **sin reparsear papers ni prosa en cada consulta**. Fichas Markdown, BibTeX, RIS y CSL-JSON exportados son vistas. Decisión prevista: [ADR 0005](docs/decisions/0005-canonical-bibliographic-ingestion.md).
 
 | Concepto | Contrato normativo |
-|---|---|
+| --- | --- |
 | `Source` | ID interno estable de obra, independiente de DOI, título o citekey; identificadores externos son assertions con provenance, no la clave primaria |
 | `SourceVersion` / `Asset` | Preprint, publicación y corrección se distinguen; relaciones versionales explícitas, sin asumir equivalencia. El Asset conserva bytes/hash de la versión consultada |
 | `CitationMention` | Entrada/mención original, texto crudo, import/documento y locator/version; puede permanecer sin resolver |
@@ -1746,7 +1746,7 @@ Metadatos y cobertura de [Crossref](https://www.crossref.org/documentation/retri
 **Toda la evidencia está pendiente.** Son criterios para M1 (contratos) y M2 (ingesta/consultas reales), no tests ejecutados. Cada caso debe observar estado antes/después, conteos canónicos separados de imports/pending/menciones y provenance consultable por interfaz pública; no basta comprobar un mensaje favorable.
 
 | Caso | Resultado exigido y efecto observable | Evidencia |
-|---|---|---|
+| --- | --- | --- |
 | Dos `.bib`, una obra con citekeys distintos | Un Source y autorías no duplicadas; dos aliases import-scoped y raw/provenance conservados | Pendiente |
 | Reimport del mismo input/posición | Sin aumento de Sources/Authorships/edges/menciones; intento adicional separado si se registra | Pendiente |
 | Referencia extraída y entrada API/BibTeX de la misma obra | Mismo resolver/Source; un edge por relación tipada, menciones distintas conservadas con locators | Pendiente |
@@ -1781,7 +1781,7 @@ policies:
 ```
 
 | | Ventaja |
-|---|---|
+| --- | --- |
 | Independencia real | `research-private/` no se filtra aun si el corpus es compartido |
 | Compartición selectiva | `lab-shared/` es lo compartido, sin exponer lo privado |
 | Políticas por library | Retención, licencias de datos restringidos (**OQ10**) y read-only por conjunto |
@@ -1799,14 +1799,14 @@ policies:
 **Default reversible adoptado:** *named libraries con path de resolución y precedencia declarada por investigación.* Comenzar con una sola library; varias libraries y resolución federada solo ante demanda demostrada en M5. Revisar si las identidades/ACL y el coste de resolver conflictos superan el beneficio. Razones de diseño, no benchmarks:
 
 | Criterio | Por qué gana |
-|---|---|
+| --- | --- |
 | **General** | Expresa igual de bien un investigador solo (una library), un laboratorio (compartida), una colaboración multi-institución (federada) y un setup de reproducción (corpus público read-only). Una library global **no puede expresar "esto no se comparte"** |
 | **Escalable** | Reparte las escrituras entre archivos en vez de contender sobre uno: es la propia consecuencia negativa que `ADR-008` declaró. Una library corrupta o gigante no bloquea las demás, y una puede vivir en un mount de red con la privada local |
 | **Útil** | Es el único modelo que satisface el requisito real: **"compartible *o* independiente por proyecto"** |
 
 **El detalle que disuelve la objeción de `ADR-008`.** Su `Option F` se rechazó porque un fallback produciría *"two candidate sources of truth"*. Correcto — pero eso ocurre solo si la referencia **no lleva la librería en su identidad**. Nuestra identidad de referencia sí la lleva:
 
-```
+```text
 Reference = ( library_id , canonical_id , content_hash )
             library://lab-shared/S-004@v1#sha256:9f2c…
 ```
@@ -1818,7 +1818,7 @@ Con eso, dos registros con el mismo DOI en libraries distintas conservan identid
 ### 22.4 Lo que NO se hereda, y por qué
 
 | Se deja | Razón | Evidencia |
-|---|---|---|
+| --- | --- | --- |
 | Subsystem `phases/` (18 archivos) y el DAG `init → explore → plan → research → draft → cite → review → refine → verify → export` | Es el **anti-patrón que P5 prohíbe**. Un pipeline no-looping no puede re-planificar cuando la evidencia lo contradice | 217 archivos originales; el propio análisis lo lista primero entre lo descartable |
 | `orchestrator/` (12 archivos) + `crew/` (CrewAI, 6) | Pi provee orquestación, subagentes y delegación | `src/sciwriter/{orchestrator,crew}/` |
 | Memoria propia (SMS, **10 tablas** removidas en S3) | El ledger la reemplaza (§14). **Pero se retiene su lección**: el reemplazo de Engram se justificó por *"silent failure mode"* — memoria ausente ⇒ agentes sin estado **sin aviso** | `ADR-004` (44 KB) |
@@ -1867,7 +1867,7 @@ Esto no es una preferencia de empaquetado: es **la decisión arquitectónica de 
 
 ### 23.2 Topología de paquetes (posible destino, no alcance inicial)
 
-```
+```text
                         ┌─────────────────────────────┐
    TERCEROS (nunca se   │  Pi  ·  gentle-pi  ·  gentle-ai  ·  pi-subagents
    tocan, solo se       │  pi-docparser  ·  pi-web-access  ·  Pandoc  ·  Docling
@@ -1903,7 +1903,7 @@ Esto no es una preferencia de empaquetado: es **la decisión arquitectónica de 
 ### 23.3 Reglas de dependencia (no negociables)
 
 | # | Regla | Por qué |
-|---|---|---|
+| --- | --- | --- |
 | **R1** | **Acíclico y hacia adentro.** Todo apunta a `srh-core`; nada apunta hacia arriba | Hace que cada paquete sea reemplazable por separado |
 | **R2** | **`srh-core` no tiene lógica volátil.** Solo tipos, schemas y contratos | Es el único paquete del que todos dependen: si cambia seguido, todos cambian seguido |
 | **R3** | **Ninguna capability depende de otra capability.** `evidence.*` no importa `caps-lit` | Si dependieran, "independiente" sería una palabra, no una propiedad. Se comunican por los tipos de `srh-core` |
@@ -1916,7 +1916,7 @@ Esto no es una preferencia de empaquetado: es **la decisión arquitectónica de 
 Actualizabilidad independiente **sin contratos** significa ruptura mutua. Cuatro contratos, en orden de importancia:
 
 | Contrato | Quién lo posee | Evolución | Precedente que ya existe |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Ledger / event schema** | `srh-core` | **Aditivo solamente** (campos nuevos opcionales). Un cambio de mayor exige migración explícita | `ArtifactSubjectSchemaV1` → `V2` en `gentle-ai/internal/reviewtransaction/artifact_subject.go` |
 | **Capability contract** | `srh-core` (el manifiesto de §10.2) | Versionado por capability; `consumes`/`produces` tipados | `ReviewCapabilitiesV2` negociado antes de invocar |
 | **Third-party provider contract** | El tercero | **Pinneado y verificado con fixture** | `gentle-pi/contracts/review-provider-contract-mirror/provider-contract.lock.json` |
@@ -1928,7 +1928,7 @@ Actualizabilidad independiente **sin contratos** significa ruptura mutua. Cuatro
 
 Un módulo por dependencia de terceros, **en nuestro paquete**, con su propio test y su fixture de contrato:
 
-```
+```text
 packages/srh-adapter-gentle/src/
   index.ts              # la ÚNICA superficie que el resto del sistema importa
   capabilities.ts       # qué le pedimos y qué hacemos si no lo tiene
@@ -1951,7 +1951,7 @@ incompatible:      "idem + sugerencia de rango soportado; nunca se degrada a 'si
 
 ### 23.6 Cómo se ve en la práctica: actualizar `gentle-ai` sin tocar su código
 
-```
+```text
 1. `gentle-ai` publica v2 con un contrato nuevo.
 2. Nuestro pin de rango NO se mueve solo. La actualización es una decisión explícita.
 3. Se actualiza el pin → corre el test del adapter contra el fixture de contrato v2.
@@ -1967,7 +1967,7 @@ incompatible:      "idem + sugerencia de rango soportado; nunca se degrada a 'si
 ### 23.7 Los tres niveles de acoplamiento permitidos
 
 | Nivel | Cuándo | Coste |
-|---|---|---|
+| --- | --- | --- |
 | **Dependencia directa** (npm/git/binary) | El componente es estable y su contrato es claro | Bajo. Es el default |
 | **Adapter propio** | Hay una diferencia de vocabulario o de modelo de datos | Medio. Es el default para terceros |
 | **Frontera MCP** | El componente es ajeno, no confiable, o no exporta tipos | Alto pero aislado. Se usa cuando no hay alternativa |
@@ -1982,7 +1982,7 @@ incompatible:      "idem + sugerencia de rango soportado; nunca se degrada a 'si
 ### 24.1 Por qué estas tres van juntas
 
 | Pregunta | Tensión |
-|---|---|
+| --- | --- |
 | **OQ2** — ¿un `Claim` por oración, por párrafo, por hallazgo? | Oración ⇒ explosión combinatoria e insostenible. Hallazgo ⇒ se pierde el locator fino |
 | **OQ3** — ¿quién escribe el ledger: agente o humano? | Auto ⇒ contaminación. Firma obligatoria ⇒ abandono por fricción |
 | **OQ12** — ¿cuánta confianza en `evidence.extract_claims`? | Es el punto más frágil: extrae mal y contamina **aguas arriba** |
@@ -1999,7 +1999,7 @@ Las tres se acoplan: *¿qué merece un registro, qué coste impone y qué checks
 - Si combina aserciones evaluables por separado, se divide; romper un párrafo por sí solo no demuestra que sea compuesta.
 
 | Modelo | Claims en una review de 40 páginas | Locator | Mantenimiento |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Por oración | ~2.000 | Fino | Insostenible |
 | Por párrafo | ~250 | Medio | Alto, y agrupa cosas independientes |
 | Por hallazgo | ~30 | Grueso | Bajo, pero pierde trazabilidad fina |
@@ -2012,7 +2012,7 @@ Un claim puede necesitar múltiples locators para una sola aserción (definició
 El reparto correcto no es "quién escribe", sino **dónde está el costo del error**:
 
 | | Coste de un exceso | Coste de un defecto | Quién decide |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Dentro del ledger** | Puede ser alto: anclaje y propagación de error aunque luego se corrija | Evidencia perdida | Agente autorizado propone; controles de integridad y procedencia siempre aplican |
 | **Dentro de un `Artifact` publicado** | **Alto** (es un error de publicación) | Bajo | **Humano**, si `[gates]` lo declara |
 
@@ -2040,7 +2040,7 @@ El gate `measured` del predecesor es un antecedente histórico sobre procedencia
 
 ### 24.5 Las tres juntas
 
-```
+```text
 Relevancia argumentativa   ⇒   heurística a medir, sin cuota de claims
 Propuestas persistibles    ⇒   hipótesis, soporte y contraevidencia visibles
 Promoción/publicación      ⇒   permisos y política según uso
@@ -2051,7 +2051,7 @@ Revisión separada          ⇒   juicio atribuido, sin independencia presumida
 ### 24.6 Mapa del resto de OQ1–OQ12
 
 | OQ | Tema | Estado |
-|---|---|---|
+| --- | --- | --- |
 | **OQ1** | Reconciliación Markdown vs eventos | Protocolo propuesto §11.3; probar recuperación en M1, no solo detección |
 | **OQ4** | Vector index / graph DB | **Diferida por diseño (P2).** Aceleradores opcionales; nunca la verdad |
 | **OQ5** | Colaboración multi-investigador | Diferible. El diseño filesystem-first lo hace posible |
@@ -2071,7 +2071,7 @@ Revisión separada          ⇒   juicio atribuido, sin independencia presumida
 Las rutas/versiones de esta tabla son referencias del relevamiento histórico, no archivos reinspeccionados ni pruebas ejecutadas en esta corrección documental. Las búsquedas negativas describen solo aquel alcance: no demuestran ausencia de funciones en competidores o releases actuales. Las fuentes públicas de Claude Science están atribuidas con sus límites en §5.8 y son insumos de diseño, no resultados de tests.
 
 | Afirmación del relevamiento histórico | Referencia registrada |
-|---|---|
+| --- | --- |
 | Pi: sesiones JSONL en árbol, branches, compaction, extensions in-process, skills on-demand, packages | `pi-coding-agent/docs/how-pi-works.md`, `skills.md`, `packages.md`, `session-format.md` |
 | Pi host packages son MIT | `node_modules/@earendil-works/*/package.json` (v1.0.0) |
 | gentle-pi es MIT y su nombre de paquete es `gentle-pi` v4.0.0 | `gentle-shell/LICENSE`, `gentle-shell/package.json` |
@@ -2121,7 +2121,7 @@ Las rutas/versiones de esta tabla son referencias del relevamiento histórico, n
 | El conjunto de lenses de gentle es un const congelado de 4 lenses con disparo heurístico de código | `gentle-shell/lib/review-triggers.ts:22-45, 95-99` |
 | Feynman tiene grafo de citas en ambas direcciones (1 hop) y análisis de autor/venue | `feynman/app/extensions/research-tools/science-databases.ts:415-445`, `science-database-openalex.ts:266-288` |
 | En el alcance histórico de Feynman no se observó corpus persistente; se registraron anotaciones remotas | inspección del árbol instalado; `extensions/research-tools/alpha.ts:143-158` |
-| Búsqueda histórica de términos bibliométricos sin coincidencias; no prueba ausencia de capacidad | `grep -riE "cocitation|bibliographic coupling|coauthor|vosviewer|bibliometr"` → 0 coincidencias |
+| Búsqueda histórica de términos bibliométricos sin coincidencias; no prueba ausencia de capacidad | `grep -riE "cocitation | bibliographic coupling | coauthor | vosviewer | bibliometr"` → 0 coincidencias |
 | Feynman filtra explícitamente tablas y figuras al parsear JATS | `extensions/research-tools/science-database-pubmed-parsers.ts` (~línea 255) |
 | En los paths inspeccionados de Feynman se observó `openAccessPdf` como metadata, no descarga/indexación | `extensions/research-tools/science-databases.ts:22, 359` |
 
@@ -2130,7 +2130,7 @@ Las rutas/versiones de esta tabla son referencias del relevamiento histórico, n
 ## Apéndice B — Glosario mínimo
 
 | Término | Significado en este documento |
-|---|---|
+| --- | --- |
 | **Ledger** | El sustrato epistémico: entidades (Markdown) + derivaciones (JSONL) + índice derivado (SQLite) |
 | **Derivation / Activity** | Registro inmutable de que una entidad fue producida a partir de otras, por un agente, con un instrumento |
 | **EvidenceLink** | Relación tipada Claim↔(Source\|Asset) con locator obligatorio |

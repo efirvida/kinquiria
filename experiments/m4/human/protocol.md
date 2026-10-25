@@ -14,7 +14,7 @@ Built by `build_packet.mjs` from the round C ledger (`experiments/m4/private/rou
 The packet itself is gitignored (`experiments/m4/private/human-H/packet`) because the export contains the judges' responses. It is frozen by its file list hash:
 
 | Frozen file (private) | sha256 |
-|---|---|
+| --- | --- |
 | `packet.sha256` (207 files) | `00505e7aa5b58c45166bbd449178d25bedd83809158badcd4b119bf7a9781337` |
 | `expectations-h.json` | `d9f9be467635b19df1b25956ca11c04102ffb2a6cd3de540204d577d0c4f5846` |
 | `fact-check.txt` | `962424c63a4000f583d55f60e86c366c81c5835f37e5c71642adc80e5c59e673` |
@@ -79,7 +79,7 @@ The v1 table above stays as frozen. The human run uses v2.
 ### Hashes
 
 | Frozen file (private) | sha256 |
-|---|---|
+| --- | --- |
 | `packet-v2.sha256` (207 files) | `44b62cca1e8ac809cd4363244b2c9a7eaeb323f81d3296067b177c0c5f85f0f5` |
 | `expectations-h-v2.json` | `2de69730800bd035268f17b80302dabbf9e75636fcbe4e37efc29ab21871aa21` |
 | `fact-check-v2.txt` | `c10e1c167de376adb1772b6428b2651dc50992c6e51d5e7c5f594eb6ec9b0064` |

@@ -18,7 +18,7 @@ bibliography remain unchanged.
 ## Corrections and independent results
 
 | Rule | Final evidence |
-|---|---|
+| --- | --- |
 | Missing title does not discard valid siblings | Per-entry pending with citekey reason/raw; valid sibling commits |
 | Container ISBN is not chapter identity | Equal/missing incoming title abstains; compatible work-level identifiers still reuse |
 | Reused input remains inspectable | Append-only import raw/assertions and attempt provenance; accepted history unchanged |
@@ -56,7 +56,7 @@ candidate.** `review-evidence/corpus-before-blocker-correction.json` preserves
 that exact observation, not a final-candidate corpus benchmark.
 
 | Measure | First attempt | Second attempt |
-|---|---:|---:|
+| --- | ---: | ---: |
 | Accounted outcomes / aliases | 283 / 283 | 283 / 283 |
 | New Sources / versions | 233 / 233 | 0 / 0 |
 | New authors / authorships | 853 / 853 | 0 / 0 |
