@@ -98,7 +98,7 @@ Experimental prototype, unreleased (all packages `0.0.0`; APIs may change). 1,10
 A rerun after the conformance fix stayed within its budget (93k of 150k tokens, [`experiments/orchestrator-e2e/rerun/`](experiments/orchestrator-e2e/rerun/README.md)):
 
 - **Passed:** delegation to the scout on the first try; two blind verifiers with valid reports; recording their checks in the ledger and reading the findings back.
-- **Failed:** the judge and the thinking audit. Both are fixed with tests (`d2ff789`) but have not been run live.
+- **Failed:** the judge and the thinking audit. After the fixes, a final run ([`experiments/orchestrator-e2e/final/`](experiments/orchestrator-e2e/final/README.md)) passed both: the judge completed a validated map of the panel, and a worker's raised thinking level was recorded.
 
 Not yet shown to work: IEEE Xplore, Web of Science and SpringerNature open access (implemented from documentation, no key to test with); a person answering the confirmation dialogs in Pi; a human reuse test of a record (#58) and human review of the writing (#60). Relevance is decided by a person: there is no source classifier yet. The design stance, the milestones M0–M6 and what each did and did not show are in [`docs/background.md`](docs/background.md); the detailed design is [ARCHITECTURE.md](ARCHITECTURE.md) and the decisions are in [`docs/decisions/`](docs/decisions/README.md).
 

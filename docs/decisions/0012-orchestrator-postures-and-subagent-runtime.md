@@ -23,7 +23,13 @@ A rerun after the conformance fix (`409402f`) stayed within its budget (93k of 1
   - recording their checks and reading them back with `findings()`.
 - **Failed:** the `judge` was launched without a model, and the thinking audit could not find its configuration after a `Task:` label.
 
-Both are fixed in `d2ff789`, which has not run live. The runtime properties were first observed in the spike ([`experiments/agent-runtime-spike/`](../../experiments/agent-runtime-spike/README.md), [task](../../odd/tasks/agent-runtime-spike.md)).
+Both were fixed in `d2ff789`. A final run ([`experiments/orchestrator-e2e/final/`](../../experiments/orchestrator-e2e/final/README.md), 100k tokens, watchdog not tripped) **passed**:
+
+- the thinking audit (`thinkingRaised` collected from our audit file);
+- a full blind panel whose judge completed with a validated report;
+- recording the panel's checks and reading the findings back.
+
+Since `250cef2` the orchestrator prompt is added only where `delegate` is active. Whether children receive it has not been measured live: the observer's earlier marker always matched, a false positive that has been corrected. The runtime properties were first observed in the spike ([`experiments/agent-runtime-spike/`](../../experiments/agent-runtime-spike/README.md), [task](../../odd/tasks/agent-runtime-spike.md)).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) D5, D8, P11, §7.4, §9; [ADR-0001](0001-scoped-versioned-checks.md)
 
