@@ -299,6 +299,16 @@ it("bounds an uncooperative mocked model with a service deadline", async () => {
   assert.deepEqual(draftNames(), []);
   assert.deepEqual(snapshot(), before);
 });
+it("a deadline that expires during the PDF read reports the deadline, not a nested AbortError (#83)", async () => {
+  const before = snapshot();
+  for (let i = 0; i < 5; i++)
+    await assert.rejects(
+      api.extractPdfClaims({ ...options(async () => new Promise<string>(() => {})), timeoutMs: 1 }),
+      /extraction timeout/,
+    );
+  assert.deepEqual(draftNames(), []);
+  assert.deepEqual(snapshot(), before);
+});
 it("requires explicit restaging and replaces the prior check on restage", async () => {
   const before = snapshot();
   const [first] = await api.extractPdfClaims(options());

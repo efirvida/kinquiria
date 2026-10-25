@@ -19,7 +19,13 @@ function bounded(params, signal, ctx, operation) {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(new Error("extraction timeout")), timeoutMs);
   const combined = AbortSignal.any([deadline.signal, signal, ctx.signal].filter(Boolean));
-  return Promise.resolve().then(() => { combined.throwIfAborted(); return operation(combined, timeoutMs); }).finally(() => clearTimeout(timer));
+  // When this deadline fired and neither caller cancelled, report the deadline's error, not a
+  // nested AbortError from whatever was running at that moment (#83).
+  const callerCancelled = () => Boolean(signal?.aborted || ctx.signal?.aborted);
+  return Promise.resolve()
+    .then(() => { combined.throwIfAborted(); return operation(combined, timeoutMs); })
+    .catch((error) => { throw deadline.signal.aborted && !callerCancelled() ? deadline.signal.reason : error; })
+    .finally(() => clearTimeout(timer));
 }
 function result(details, usage) {
   return { content: [{ type: "text", text: JSON.stringify(details) }], details, ...(usage ? { usage } : {}) };

@@ -147,6 +147,11 @@ export async function extractPdfClaims(request: ExtractionRequest): Promise<read
     : deadline.signal;
   try {
     return await extractBounded(request, signal);
+  } catch (error) {
+    // A child process aborted by the deadline rejects with Node's own AbortError (#83). When the
+    // deadline fired and the caller did not cancel, the deadline's error is the one to report.
+    if (deadline.signal.aborted && !request.signal?.aborted) throw deadline.signal.reason;
+    throw error;
   } finally {
     clearTimeout(timer);
   }

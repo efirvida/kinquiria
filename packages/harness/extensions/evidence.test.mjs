@@ -101,6 +101,15 @@ test("MOCK tool and turn cancellation reach nested model and service, no writes"
     assert.deepEqual(snapshot(), before);
   }
 });
+test("a deadline that expires during the PDF read still reports a timeout, not a nested AbortError (#83)", async () => {
+  // 1 ms expires inside the PDF read, where pdftotext is spawned with the same signal and
+  // Node rejects with its own AbortError. The caller must always see the deadline's error.
+  args.timeoutMs = 1;
+  const before = snapshot();
+  for (let i = 0; i < 5; i++) await assert.rejects(extract(host(() => new Promise(() => {}))), /timeout/);
+  noDrafts();
+  assert.deepEqual(snapshot(), before);
+});
 test("MOCK bounded deadline reaches model and rejects uncooperative host without writes", async () => {
   args.timeoutMs = 1000;
   let nested;
