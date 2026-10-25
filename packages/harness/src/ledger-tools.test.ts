@@ -110,6 +110,11 @@ describe("queryLedger", () => {
     assert.ok(result.nodes.some((n) => n.entity.kind === "evidence-link" && n.entity.id === "L-1"));
   });
 
+  it("findings needs a subject id and lists none for a claim nobody has reviewed", async () => {
+    await assert.rejects(query("findings"), /id is required/);
+    assert.deepEqual(await query("findings", { id: "C-1" }), { findings: [], omitted: 0 });
+  });
+
   it("impact lists what depends on a source", async () => {
     const result = (await query("impact", { id: "S-1" })) as { affectedClaims: string[] };
     assert.deepEqual(result.affectedClaims, ["C-1"]);

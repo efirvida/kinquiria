@@ -16,7 +16,7 @@ function host() {
   return { pi, tools };
 }
 
-const NAMES = ["ledger_lineage", "ledger_impact", "ledger_stale", "ledger_drift"];
+const NAMES = ["ledger_lineage", "ledger_impact", "ledger_stale", "ledger_drift", "ledger_findings"];
 
 test("ledger tools are read-only, sequential, take explicit inputs and start inactive", () => {
   const { pi, tools } = host();
@@ -39,7 +39,7 @@ test("the capability registry lists them under evidence and prov, and describing
   capabilities(pi);
   const found = await tools.get("capability_search").execute("call", { namespace: "prov" });
   const ids = found.details.capabilities.map((c) => c.capability);
-  for (const expected of ["prov.drift", "prov.staleness"]) assert.ok(ids.includes(expected), expected);
+  for (const expected of ["prov.drift", "prov.staleness", "prov.findings"]) assert.ok(ids.includes(expected), expected);
   const { details } = await tools.get("capability_describe").execute("call", { capability: "evidence.lineage" });
   assert.equal(details.tool, "ledger_lineage");
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "ledger_lineage"]);

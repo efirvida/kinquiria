@@ -1,16 +1,21 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import type { CheckDimension, EntityKind } from "@gentle-science/core";
 import { FileLedger } from "@gentle-science/ledger";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
-export const LEDGER_QUERIES = ["lineage", "impact", "stale", "drift"] as const;
+export const LEDGER_QUERIES = ["lineage", "impact", "stale", "drift", "findings"] as const;
 export type LedgerQuery = (typeof LEDGER_QUERIES)[number];
 
 export interface LedgerQueryRequest {
   readonly workspace: string;
   readonly ledgerRoot: string;
-  /** Claim id for `lineage`, source id for `impact`; unused by `stale` and `drift`. */
+  /** Claim id for `lineage`, source id for `impact`, subject id for `findings`; unused by `stale` and `drift`. */
   readonly id?: string;
+  /** Subject kind for `findings`; a claim when omitted. */
+  readonly kind?: EntityKind;
+  /** Restricts `findings` to one check dimension. */
+  readonly dimension?: CheckDimension;
 }
 
 /** Cap on list sizes returned to the model; the rest is counted, not sent. */
@@ -51,5 +56,10 @@ export async function queryLedger(
       return ledger.stale();
     case "drift":
       return ledger.check();
+    case "findings": {
+      const subject = { kind: request.kind ?? "claim", id: requireId(request, "a subject id") };
+      const { items, omitted } = capped(await ledger.findings(subject, request.dimension));
+      return { findings: items, omitted };
+    }
   }
 }

@@ -103,6 +103,19 @@ export const LEDGER_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "ledger_findings",
+    manifest: {
+      ...ledgerRead,
+      capability: "prov.findings",
+      namespace: "prov",
+      version: "0.0.0",
+      description:
+        "List review findings (failing checks) on one subject as open, addressed or confirmed, derived from revision-bound checks.",
+      limitations:
+        "A lifecycle, not a verdict. Confirmed needs a later pass by a reviewer separate from the failing reviewer and the revision's author; unknown revision order never confirms.",
+    },
+  },
+  {
     tool: "ledger_drift",
     manifest: {
       ...ledgerRead,

@@ -30,4 +30,5 @@ export default function ledger(pi) {
   pi.registerTool(tool("ledger_impact", "Source impact", "List what needs reassessment if a source changes or is withdrawn.", "impact", { id: { ...string, description: "Source id" } }, ["id"]));
   pi.registerTool(tool("ledger_stale", "Stale dependents", "List dependents of retracted sources.", "stale"));
   pi.registerTool(tool("ledger_drift", "Ledger drift", "Report drift and conflicts between files and the recorded state.", "drift"));
+  pi.registerTool(tool("ledger_findings", "Review findings", `List the failing checks on one subject as open, addressed or confirmed (at most ${LEDGER_RESULT_LIMIT}). Confirmed needs a later pass by a separate reviewer; a fix asserted by its author stays addressed.`, "findings", { id: { ...string, description: "Subject id" }, kind: { ...string, description: "Subject kind; claim when omitted" }, dimension: { ...string, description: "Optional check dimension" } }, ["id"]));
 }
