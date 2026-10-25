@@ -1,8 +1,8 @@
 # ADR-0012 — One orchestrator, verification postures, blind panels, gentle-pi as a subprocess and pi-subagents behind an adapter
 
 **Date:** 2026-10-25
-**Status:** Proposed (design intent only; nothing implemented or measured)
-**Implementation (2026-10-25):** Partial: `scout` and `verifier` definitions in `packages/harness/agents/`, report validators in `packages/core/src/subagent.ts`. Not done: orchestrator system prompt, `worker`, `writer`, `critic`, `judge`, panels, the runtime adapter, the gentle-pi subprocess. No subagent has ever been loaded or run.
+**Status:** Accepted design intent (acceptance spike passed 2026-10-25; one sample per case, see below)
+**Implementation (2026-10-25):** Partial: `scout` and `verifier` definitions in `packages/harness/agents/`, report validators in `packages/core/src/subagent.ts`. Not done: orchestrator system prompt, `worker`, `writer`, `critic`, `judge`, panels, the runtime adapter, the gentle-pi subprocess. The runtime properties were observed only in the throwaway spike ([`experiments/agent-runtime-spike/`](../../experiments/agent-runtime-spike/README.md), [task](../../odd/tasks/agent-runtime-spike.md)).
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) D5, D8, P11, §7.4, §9; [ADR-0001](0001-scoped-versioned-checks.md)
 
@@ -88,6 +88,22 @@ OpenScience (an OpenCode fork, Apache-2.0, reviewed 2026-10-25) adds one load-be
 ### Neutral
 
 - Exit to C is a planned path, triggered by abandonment, a blocking incompatibility or a need pi-subagents cannot meet.
+
+## Acceptance spike (2026-10-25)
+
+Pi 1.4.0, pi-subagents 0.82.1, gentle-pi 4.3.0, in the dev container; models `nan/glm5.3-flash` and `nan/qwen3.6` at low or medium thinking; 189,318 reported tokens in total. All seven cases passed, each once:
+
+| Case | Observed | Limit, and what it changes here |
+|---|---|---|
+| Background `scout` | `bg_wait` returned and the parent received the child's answer | — |
+| Blind panel | Two fresh `verifier`s, GLM and Qwen, in parallel; both refuted the planted claim with the same quote; a parent-only marker was in the parent's context and absent from both children's | Checked at Pi's context-message level, not on the wire. Both families came from one provider (NaN) |
+| Child asks parent | `contact_supervisor` → correlated parent reply → child continued | Parent spent 83k tokens, mostly re-reading pi-subagents guides and recovering from malformed calls. **The adapter must expose a small, exact interface; the orchestrator must not learn pi-subagents' schema at run time** |
+| gentle-pi subprocess | A plain spawned `pi -e gentle-pi` wrote the code and a file handoff; the parent read both; no gentle-shell configuration needed | The `external-cli` runner was not tried; gentle-pi's review lifecycle was not exercised |
+| Thinking per launch | One `worker` ran at low and at medium, seen at Pi's request boundary | — |
+| Self-raised thinking | `raise_thinking` moved a child from low to medium on its next turns | pi-subagents' result metadata still reports the launch level. **Self-escalation must be recorded by our tool, not read from pi-subagents** |
+| Delegation cost | Same one-read question: direct 1,503 tokens / 38 s; delegated 9,980 / 41 s | About 6.6× tokens and the same wall time, one sample. The cost decision 1 accepts is real |
+
+A setup mistake in the spike (npm walking up to the container volume's root manifest) was found and reverted; it touched no host file.
 
 ## Compliance
 
