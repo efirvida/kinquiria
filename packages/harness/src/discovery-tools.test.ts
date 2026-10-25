@@ -75,6 +75,26 @@ describe("credentialAction", () => {
     assert.equal(JSON.parse(readFileSync(credentialsPath, "utf8")).IEEE_XPLORE_API_KEY, SECRET);
   });
 
+  it("tells the person plainly that Pi shows the typed value, and offers the environment instead (#158)", async () => {
+    let title = "";
+    await credentialAction(
+      { action: "set", name: "IEEE_XPLORE_API_KEY" },
+      {
+        ...base(),
+        ui: {
+          hasUI: true,
+          input: async (t: string) => {
+            title = t;
+            return SECRET;
+          },
+        },
+      },
+    );
+    assert.match(title, /will be visible/);
+    assert.match(title, /IEEE_XPLORE_API_KEY/);
+    assert.match(title, /environment/);
+  });
+
   it("refuses to set a credential without a person to ask, and says how else to provide it", async () => {
     await assert.rejects(
       credentialAction({ action: "set", name: "SCOPUS_API_KEY" }, { ...base(), ui: noUi }),

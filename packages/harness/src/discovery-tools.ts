@@ -84,8 +84,9 @@ export async function credentialAction(
       `setting a credential needs an interactive session so a person can type it; otherwise set the environment variable ${name}`,
     );
   }
+  // Pi 1.4.0's dialogs have no masked input (#158), so say so before the person types.
   const answer = await context.ui.input(
-    `${name}: type the value (it is not sent to the model; the terminal may show it)`,
+    `${name}: the value you type will be visible on screen (it is not sent to the model). To keep it off screen, cancel and set the environment variable ${name} instead.`,
     "paste the key",
   );
   if (answer === undefined || answer === "")
