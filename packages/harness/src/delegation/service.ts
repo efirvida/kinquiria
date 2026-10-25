@@ -13,6 +13,7 @@ import {
   validateWorkerReport,
   validateWriterReport,
 } from "@gentle-science/core";
+import { lensBrief, loadLenses } from "../lenses.js";
 import type { LaunchRequest, Posture, RunResult, SubagentRuntime, Thinking } from "./runtime.js";
 
 const validators = {
@@ -44,6 +45,8 @@ export function capThinking(level: Thinking, ceiling: Thinking): Thinking {
 interface PanelRequest {
   posture: "verifier" | "critic";
   brief: string;
+  /** Review lens ids (ADR-0016); their questions go into every reviewer's brief. */
+  lenses?: readonly string[];
   subjects: readonly RevisionRef[];
   models: readonly string[];
   cwd: string;
@@ -207,7 +210,10 @@ export class DelegationService {
       throw new Error("panel posture must be verifier or critic");
     if (!request.subjects.length || request.subjects.some((s) => !s.id || !s.kind || !s.revision))
       throw new Error("panel needs pinned subject revision refs");
-    const brief = `${request.brief}\nSubjects: ${JSON.stringify(request.subjects)}`;
+    const lensSection = request.lenses?.length
+      ? `\n\n${lensBrief(loadLenses().lenses, request.lenses)}`
+      : "";
+    const brief = `${request.brief}${lensSection}\nSubjects: ${JSON.stringify(request.subjects)}`;
     this.reserve(request.posture, brief, request.personApprovedOverride);
     const runs = await Promise.all(
       request.models.map((model, index) =>
