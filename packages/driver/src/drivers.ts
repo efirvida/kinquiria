@@ -10,6 +10,7 @@ import {
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
 import {
+  combinedAuthCompat,
   fileAuthCompat,
   headlessUiCompat,
   inMemoryAuthCompat,
@@ -176,7 +177,9 @@ export class SdkDriver extends SessionDriver {
     });
     const modelRuntime = await ModelRuntime.create({
       credentials: options.subscription
-        ? await fileAuthCompat(options.subscription.authPath)
+        ? Object.keys(options.credentials ?? {}).length > 0
+          ? await combinedAuthCompat(options.subscription.authPath, options.credentials ?? {})
+          : await fileAuthCompat(options.subscription.authPath)
         : await inMemoryAuthCompat(options.credentials),
       modelsPath: null,
       modelsStorePath: join(options.agentDir, "model-cache.json"),

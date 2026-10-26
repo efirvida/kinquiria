@@ -22,6 +22,23 @@ import { checkDiscoverWorkspace } from "./discover-tools.js";
 /** One independent call to a model: a system instruction and one user message, answered in text. */
 export type Complete = (system: string, user: string, signal: AbortSignal) => Promise<string>;
 
+/** Thrown by a `Complete` when the provider says to slow down (HTTP 429): the judges wait and go on. */
+export class RateLimited extends Error {
+  constructor() {
+    super("the model's provider is rate limiting requests");
+  }
+}
+/** Thrown when judges are not answering at all, so the screening stops with a reason instead of hanging. */
+export class JudgesUnavailable extends Error {}
+
+/** Longest one judge may take, and how long judges wait after a rate limit, doubling up to the cap. */
+const CALL_TIMEOUT_MS = 90_000;
+const BACKOFF_START_MS = 5_000;
+const BACKOFF_CAP_MS = 60_000;
+const RATE_RETRIES = 6;
+/** This many answers in a row that never came (timeouts) mean the model is not answering. */
+const SILENT_LIMIT = 4;
+
 export interface ScreenRequest {
   readonly workspace: string;
   readonly runId: string;
@@ -101,6 +118,27 @@ export function parseVerdict(text: string): { verdict: Verdict; reason: string }
   }
 }
 
+class TimedOut extends Error {}
+function withTimeout<T>(promise: Promise<T>, ms: number, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new TimedOut("a judge did not answer in time")), ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    });
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export async function screenRun(
   request: ScreenRequest,
   context: {
@@ -108,6 +146,9 @@ export async function screenRun(
     readonly model?: string;
     readonly now?: () => Date;
     readonly signal?: AbortSignal;
+    /** Test seam: waiting and the per-call timeout. */
+    readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+    readonly callTimeoutMs?: number;
   },
 ): Promise<ScreenResult> {
   checkDiscoverWorkspace(request.workspace);
@@ -144,6 +185,19 @@ export async function screenRun(
   const signal = context.signal ?? new AbortController().signal;
   const now = context.now ?? (() => new Date());
 
+  const timeoutMs = context.callTimeoutMs ?? CALL_TIMEOUT_MS;
+  const sleep =
+    context.sleep ??
+    ((ms: number, until: AbortSignal) =>
+      new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, ms);
+        until.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(until.reason);
+        });
+      }));
+  let gate: Promise<void> = Promise.resolve();
+  let silent = 0;
   let next = 0;
   const worker = async () => {
     for (;;) {
@@ -153,13 +207,31 @@ export async function screenRun(
       const work = readWork(request.workspace, key) as StoredWork;
       const { user, packet } = prompt(request.question, work);
       let verdict: ReturnType<typeof parseVerdict>;
-      // One retry: a judge that answers in prose gets asked once more, still alone.
-      for (let attempt = 0; attempt < 2 && verdict === undefined; attempt++) {
+      // One retry for an answer that is not a verdict; as many waits as a rate limit needs. Still alone.
+      let unreadable = 0;
+      let limited = 0;
+      while (verdict === undefined && unreadable < 2) {
+        await gate;
         try {
-          verdict = parseVerdict(await context.complete(SYSTEM, user, signal));
-        } catch {
-          // A failed call counts like an unreadable answer; only an abort stops the screening.
+          verdict = parseVerdict(
+            await withTimeout(context.complete(SYSTEM, user, signal), timeoutMs, signal),
+          );
+          silent = 0;
+          if (verdict === undefined) unreadable += 1;
+        } catch (error) {
           signal.throwIfAborted();
+          if (error instanceof RateLimited && limited < RATE_RETRIES) {
+            // Every judge pauses, not just this one: they share the provider's limit.
+            const wait = Math.min(BACKOFF_START_MS * 2 ** limited, BACKOFF_CAP_MS);
+            limited += 1;
+            gate = gate.then(() => sleep(wait, signal));
+            continue;
+          }
+          if (error instanceof TimedOut && ++silent >= SILENT_LIMIT)
+            throw new JudgesUnavailable(
+              "the screening model is not answering; no work was left half judged. Try again, or choose another model for literature search in Settings.",
+            );
+          unreadable += 1;
         }
       }
       if (verdict === undefined) {

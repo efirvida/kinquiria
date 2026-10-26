@@ -74,6 +74,28 @@ export function configuredAgent(options: {
         dirname(fileURLToPath(import.meta.resolve("@gentle-science/harness"))),
         "..",
       );
+      // The model chosen for literature work screens search results, one independent call per work. It is
+      // used only when this session can reach its provider: the same one, or one with a key we hold.
+      const screenRoute = options.routing
+        .get({ scope: "project" })
+        .rows.find((row) => row.kind === "literature_search");
+      const screenModel = screenRoute?.model.value ?? undefined;
+      const screenProvider = screenModel
+        ? options.providers.configured(screenModel.provider)
+        : undefined;
+      const screenKey = screenModel
+        ? options.credentials.get(`provider:${screenModel.provider}`)
+        : undefined;
+      const sameProvider = screenModel?.provider === model.provider;
+      const canReachScreen =
+        screenModel !== undefined &&
+        screenProvider !== undefined &&
+        (sameProvider || screenKey !== undefined);
+      const screening = canReachScreen
+        ? { provider: screenModel.provider, id: screenModel.id }
+        : undefined;
+      (globalThis as Record<symbol, unknown>)[Symbol.for("gentle-science.screening-model")] = () =>
+        screening;
       return SdkDriver.create({
         cwd: options.projectDir,
         agentDir: join(options.dataDir, "pi"),
@@ -82,9 +104,17 @@ export function configuredAgent(options: {
         subagentsPackage,
         extensions: [...options.plugins()],
         thinkingLevel: route.thinking.value,
+        // The account sign-in file serves the providers that use one; the host's API keys serve the others,
+        // the conversation's and the one chosen for literature work, and are never written to that file.
         ...(provider.authMethod === "subscription"
           ? { subscription: { authPath: options.subscriptionsPath } }
-          : { credentials: key === undefined ? {} : { [model.provider]: key } }),
+          : {}),
+        credentials: {
+          ...(key === undefined ? {} : { [model.provider]: key }),
+          ...(canReachScreen && !sameProvider && screenKey !== undefined
+            ? { [screenModel.provider]: screenKey }
+            : {}),
+        },
         ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
         ...(session ? { session } : {}),
         onDialog,

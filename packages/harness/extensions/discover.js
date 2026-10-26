@@ -4,7 +4,7 @@ import { fetchHttp } from "@gentle-science/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, checkDiscoverWorkspace, discoverSummary,
   expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
-  listRuns, readWork, relevanceCounts, runDiscover, screenRun,
+  listRuns, readWork, relevanceCounts, runDiscover, screenRun, RateLimited,
 } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
@@ -79,7 +79,11 @@ export function createDiscoverExtension(services = {}) {
       limit: { type: "integer", minimum: 0, maximum: 5000 }, concurrency: { type: "integer", minimum: 1, maximum: 8 }, redo: { type: "boolean" },
     }, ["runId", "question"], false, true, (params, signal, ctx) => {
       if (!ctx?.model || typeof ctx.modelRegistry?.streamSimple !== "function") throw new Error("a configured Pi model and host modelRegistry.streamSimple are required");
-      const model = ctx.model;
+      // The model the person chose for literature work, when the app names one and the session can reach it;
+      // otherwise the conversation's. Screening a hundred works on the conversation's own model is slower
+      // and can collide with the conversation's turn (a provider that serves one request at a time).
+      const chosen = globalThis[Symbol.for("gentle-science.screening-model")]?.();
+      const model = (chosen && (ctx.modelRegistry.find?.(chosen.provider, chosen.id) ?? ctx.modelRegistry.getModel?.(chosen.provider, chosen.id))) || ctx.model;
       const maxTokens = Math.min(400, model.maxTokens || 400);
       const complete = async (system, user, nested) => {
         let response;
@@ -88,9 +92,10 @@ export function createDiscoverExtension(services = {}) {
             systemPrompt: system,
             messages: [{ role: "user", content: [{ type: "text", text: user }], timestamp: Date.now() }],
           }, { signal: nested, maxTokens }).result();
-        } catch {
+        } catch (error) {
           nested.throwIfAborted();
-          // Provider errors can carry request URLs or headers; never echo them.
+          // A rate limit is something to wait out; anything else can carry request URLs or headers: never echo it.
+          if (/\b429\b|rate.?limit/i.test(String(error?.message ?? error))) throw new RateLimited();
           throw new Error("the screening model failed");
         }
         if (response.stopReason !== "stop" || response.content.some((c) => c.type !== "text")) throw new Error("the screening model gave an incomplete answer");

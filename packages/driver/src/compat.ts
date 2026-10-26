@@ -36,6 +36,32 @@ export async function fileAuthCompat(
   return module.AuthStorage.create(path);
 }
 
+/**
+ * The subscription file for the providers that sign in with an account, and the host's own API keys for
+ * the rest, in one store: the keys are answered from memory and never written to the file.
+ */
+export async function combinedAuthCompat(
+  path: string,
+  keys: Readonly<Record<string, string>>,
+): Promise<NonNullable<CreateModelRuntimeOptions["credentials"]>> {
+  type Store = NonNullable<CreateModelRuntimeOptions["credentials"]>;
+  const file = (await fileAuthCompat(path)) as Store &
+    Record<string, (...args: never[]) => unknown>;
+  const own = (provider: string) =>
+    Object.hasOwn(keys, provider) ? { type: "api_key", key: keys[provider] } : undefined;
+  return new Proxy(file, {
+    get(target, property, receiver) {
+      if (property === "read")
+        return (provider: string, ...rest: unknown[]) =>
+          own(provider) !== undefined
+            ? Promise.resolve(own(provider))
+            : (target.read as (...args: unknown[]) => unknown)(provider, ...rest);
+      const value = Reflect.get(target, property, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  }) as Store;
+}
+
 /** Pi 1.4 headless UI seam. No private SDK members are accessed.
  * Unknown terminal-only capabilities fail explicitly rather than pretending to render.
  */

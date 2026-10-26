@@ -3,7 +3,13 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { type Complete, parseVerdict, screenRun } from "./discover-screen.js";
+import {
+  type Complete,
+  JudgesUnavailable,
+  parseVerdict,
+  RateLimited,
+  screenRun,
+} from "./discover-screen.js";
 import { judge, readJudgment, recordRun } from "./discover-store.js";
 
 const TS = "2026-10-26T12:00:00.000Z";
@@ -207,4 +213,50 @@ test("an unknown run is refused", async () => {
     ),
     /unknown run/,
   );
+});
+
+test("a rate limit makes every judge wait and then go on, instead of failing works", async () => {
+  const dir = await workspace();
+  const run = seed(
+    dir,
+    Array.from({ length: 6 }, (_, i) => ({ title: `Work ${i}` })),
+  );
+  let limitedOnce = 0;
+  const waits: number[] = [];
+  const complete: Complete = async () => {
+    if (limitedOnce < 3) {
+      limitedOnce += 1;
+      throw new RateLimited();
+    }
+    return answer("relevant");
+  };
+  const result = await screenRun(
+    { workspace: dir, runId: run.id, question: "q", concurrency: 3 },
+    { complete, sleep: async (ms) => void waits.push(ms) },
+  );
+  assert.equal(result.judged, 6);
+  assert.equal(result.failed, 0);
+  assert.ok(waits.length >= 1, "it waited");
+  assert.ok(waits.every((ms) => ms >= 5_000 && ms <= 60_000));
+});
+
+test("a model that never answers stops the screening with a reason, not after a hundred timeouts", async () => {
+  const dir = await workspace();
+  const run = seed(
+    dir,
+    Array.from({ length: 30 }, (_, i) => ({ title: `Work ${i}` })),
+  );
+  let calls = 0;
+  const complete: Complete = () => {
+    calls += 1;
+    return new Promise<string>(() => undefined);
+  };
+  await assert.rejects(
+    screenRun(
+      { workspace: dir, runId: run.id, question: "q", concurrency: 2 },
+      { complete, callTimeoutMs: 10 },
+    ),
+    (error: unknown) => error instanceof JudgesUnavailable && /not answering/.test(error.message),
+  );
+  assert.ok(calls < 30, `stopped early after ${calls} calls`);
 });
