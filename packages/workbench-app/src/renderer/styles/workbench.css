@@ -184,6 +184,5 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 .unavailable-title { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-weight: 500; color: var(--ink); }
 .unavailable-reason { margin: 0; font-size: var(--text-sm); }
 
-/* Table text is not an editing surface: the arrow, and the pointer on a row that opens something */
+/* Table text is not an editing surface: every table shows the arrow, rows that open something included */
 table, th, td { cursor: default; }
-tr[data-ref] > td { cursor: pointer; }
