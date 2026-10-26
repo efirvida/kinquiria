@@ -4,10 +4,11 @@ import { basename, join } from "node:path";
 import type { HttpClient } from "@gentle-science/discovery";
 import { type AgentOptions, createAgentService } from "./agent.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createLibraryService } from "./library-service.js";
+import { createManuscriptService } from "./manuscript.js";
 import {
   type AppInfo,
   type Methods,
@@ -35,6 +36,8 @@ export interface WorkbenchServerOptions {
   credentialsPath?: string;
   /** Reaches the providers. Default refuses every request: this build has no network grant (ADR-0013 decision 20). */
   http?: HttpClient;
+  /** Workspace-relative proposals directory. Default `proposals`, the one the harness uses. */
+  proposalsRoot?: string;
   /** Reaches the model. Absent means the agent is unavailable (ADR-0013 decision 20). */
   agent?: AgentOptions;
 }
@@ -45,10 +48,10 @@ export interface WorkbenchServer {
   close(): Promise<void>;
 }
 
-const fail = (id: string, code: string, message: string): WorkbenchResponse => ({
+const fail = (id: string, code: string, message: string, data?: ErrorData): WorkbenchResponse => ({
   id,
   ok: false,
-  error: { code, message },
+  error: { code, message, ...(data === undefined ? {} : { data }) },
 });
 
 type Handler = (params: never) => unknown;
@@ -95,11 +98,21 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
   });
 
+  const manuscript = createManuscriptService({
+    projectDir: options.projectDir,
+    ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
+    now,
+    changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
+  });
+
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
-    changed: (paths) => emit({ event: "files.changed", data: { paths } }),
+    changed: (paths) => {
+      emit({ event: "files.changed", data: { paths } });
+      void manuscript.noteChanged(paths);
+    },
   });
 
   const agent = createAgentService({
@@ -139,6 +152,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "import.folder.cancel": (params) => imports.cancel(params),
     "files.tree": (params) => files.tree(params),
     "files.read": (params) => files.read(params),
+    "manuscript.list": () => manuscript.list(),
+    "manuscript.read": (params) => manuscript.read(params),
+    "manuscript.save": (params) => manuscript.save(params),
+    "manuscript.proposals": (params) => manuscript.proposals(params),
+    "manuscript.decide": (params) => manuscript.decide(params),
+    "manuscript.build": (params) => manuscript.build(params),
     "tasks.list": () => imports.list(),
     "agent.status": () => agent.status(),
     "agent.sessions": () => agent.sessions(),
@@ -164,7 +183,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         return { id, ok: true, result: await handler(params as never) };
       } catch (error) {
         if (error instanceof InvalidParams) return fail(id, "invalid_params", error.message);
-        if (error instanceof MethodError) return fail(id, error.code, error.message);
+        if (error instanceof MethodError) return fail(id, error.code, error.message, error.data);
         // Never echo the thrown message or stack: it can carry paths and secrets.
         return fail(id, "internal", "internal error");
       }

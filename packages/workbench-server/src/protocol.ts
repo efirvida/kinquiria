@@ -28,6 +28,8 @@ export interface WorkbenchRequest<M extends string = string, P = unknown> {
 export interface WorkbenchError {
   code: string;
   message: string;
+  /** Present only on the errors that document it: `conflict` carries the current `revision`. */
+  data?: { revision: string };
 }
 
 export type WorkbenchResponse<R = unknown> =
@@ -100,7 +102,9 @@ export function isResponse(value: unknown): value is WorkbenchResponse {
   return (
     isRecord(value.error) &&
     typeof value.error.code === "string" &&
-    typeof value.error.message === "string"
+    typeof value.error.message === "string" &&
+    (value.error.data === undefined ||
+      (isRecord(value.error.data) && typeof value.error.data.revision === "string"))
   );
 }
 

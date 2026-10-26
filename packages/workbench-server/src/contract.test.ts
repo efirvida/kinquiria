@@ -37,6 +37,10 @@ const readCalls: Calls = [
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
   ["files.read", { path: "libraries.json", maxBytes: 4096 }],
+  ["manuscript.list", {}],
+  ["manuscript.read", { path: "manuscript/main.tex" }],
+  ["manuscript.proposals", { path: "manuscript/main.tex" }],
+  ["manuscript.build", { path: "manuscript/main.tex" }],
   ["tasks.list", {}],
   ["discover.providers", {}],
 ];
@@ -84,6 +88,32 @@ test("every method's real response and every emitted event pass the protocol val
       providers: ["openalex", "scopus"],
       limit: 5,
     });
+    // A person's save, then both decisions on the fixture's proposals; each save and accept
+    // announces the file.
+    const doc = (await exercise("manuscript.read", { path: fixture.manuscript })) as {
+      text: string;
+      revision: string;
+    };
+    await exercise("manuscript.save", {
+      path: fixture.manuscript,
+      text: doc.text,
+      baseRevision: doc.revision,
+    });
+    await exercise("manuscript.decide", {
+      proposalId: fixture.staleProposalId,
+      decision: "reject",
+      reason: "outdated",
+      confirmed: true,
+    });
+    await exercise("manuscript.decide", {
+      proposalId: fixture.freshProposalId,
+      decision: "accept",
+      confirmed: true,
+    });
+    const listed = (await exercise("manuscript.proposals", {})) as {
+      proposals: { status: string }[];
+    };
+    assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
     // Writes, in an order that leaves the fixture usable.
     await copyFile(
       fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
@@ -120,7 +150,13 @@ test("every method's real response and every emitted event pass the protocol val
       "every method but the agent's is exercised",
     );
     const names = new Set(events.map((e) => e.event));
-    for (const name of ["app.pinged", "task.updated", "library.changed", "files.changed"])
+    for (const name of [
+      "app.pinged",
+      "task.updated",
+      "library.changed",
+      "files.changed",
+      "manuscript.changed",
+    ])
       assert.ok(names.has(name), `event ${name} emitted`);
     assert.deepEqual(
       Object.keys(EVENTS)

@@ -251,6 +251,38 @@ const foundWork = object(
 );
 const importFormat = oneOf(["bibtex", "ris", "csl-json"]);
 
+const revision = nonEmpty();
+const proposalStatus = oneOf(["pending", "accepted", "rejected", "stale"]);
+const proposalChange = tagged("type", {
+  replace: object({
+    type: lit("replace"),
+    quote: str(),
+    prefix: str(),
+    suffix: str(),
+    replacement: str(),
+  }),
+  create: object({ type: lit("create"), content: str() }),
+});
+const manuscriptProposal = object(
+  {
+    id: nonEmpty(),
+    path: nonEmpty(),
+    status: proposalStatus,
+    /** True when something the proposal read has changed since: always so for a stale one. */
+    inputsChanged: bool(),
+    ts: str(),
+    author: str(),
+    change: proposalChange,
+  },
+  {
+    rationale: str(),
+    /** The person's reason, when the decision carries one. */
+    reason: str(),
+    /** Files that changed since the proposal read them, when it went stale. */
+    changed: array(object({ path: nonEmpty(), recorded: str(), current: str() })),
+  },
+);
+
 const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
 const sessionSummary = object(
   {
@@ -440,6 +472,39 @@ export const METHODS = {
     params: object({ path: nonEmpty() }, { maxBytes: int() }),
     result: fileContent,
   },
+  "manuscript.list": {
+    params: empty,
+    result: object({
+      files: array(object({ path: nonEmpty(), bytes: int(), revision }, { title: str() })),
+    }),
+  },
+  "manuscript.read": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      text: str(),
+      revision,
+      outline: array(object({ level: int(), title: str(), line: int() })),
+    }),
+  },
+  "manuscript.save": {
+    params: object({ path: nonEmpty(), text: str(), baseRevision: nonEmpty() }),
+    result: object({ revision }),
+  },
+  "manuscript.proposals": {
+    params: object({}, { path: nonEmpty() }),
+    result: object({ proposals: array(manuscriptProposal) }),
+  },
+  "manuscript.decide": {
+    params: object(
+      { proposalId: nonEmpty(), decision: oneOf(["accept", "reject"]) },
+      { reason: str(), confirmed: bool() },
+    ),
+    result: object({ status: proposalStatus }),
+  },
+  "manuscript.build": {
+    params: object({ path: nonEmpty() }),
+    result: object({ status: lit("toolchain_unavailable"), reason: nonEmpty() }),
+  },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
@@ -467,6 +532,7 @@ export const EVENTS = {
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),
   "files.changed": object({ paths: array(nonEmpty()) }),
+  "manuscript.changed": object({ path: nonEmpty(), revision }),
   "agent.item": object({ ...sessionRef, item: agentItem }),
   "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),

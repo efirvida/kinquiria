@@ -7,10 +7,12 @@
  *   project/libs/thesis             12 sources; 1-4 hold a PDF with full text, 5-8 only an abstract
  *   project/libs/lab-shared         6 sources; S-0001 and S-0002 share a DOI with thesis, with a differing field
  *   project/papers                  6 PDFs and one text file for the folder import
+ *   project/manuscript/main.tex     a title, three sections and one \cite
+ *   project/proposals               two agent proposals against main.tex: one stale, one fresh
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { registerPdfExtractor } from "@gentle-science/harness";
+import { proposeChange, registerPdfExtractor } from "@gentle-science/harness";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -30,7 +32,33 @@ export interface FixtureProject {
   readonly papers: string;
   readonly thesisRoot: string;
   readonly labRoot: string;
+  /** Workspace-relative directory of the proposals, and of the manuscript they target. */
+  readonly proposalsRoot: string;
+  readonly manuscript: string;
+  /** Pending proposal made against the current `main.tex`. */
+  readonly freshProposalId: string;
+  /** Pending proposal made before a later edit to `main.tex`: accepting it goes stale. */
+  readonly staleProposalId: string;
 }
+
+export const MANUSCRIPT = "manuscript/main.tex";
+export const PROPOSALS_ROOT = "proposals";
+const MAIN_TEX = `\\documentclass{article}
+\\title{Fatigue life of bonded joints}
+\\author{A. Researcher}
+\\begin{document}
+\\maketitle
+
+\\section{Introduction}
+Joints fail by cumulative damage \\cite{adaptive}.
+
+\\section{Methods}
+We tested 48 coupons.
+
+\\section{Results}
+The mean life was long.
+\\end{document}
+`;
 
 /** A one-page PDF with real text, built the way pdf-text.test.ts builds its own. */
 export function fixturePdf(text: string): Buffer {
@@ -304,5 +332,51 @@ export async function createFixtureProject(
     writeFileSync(join(papers, path), content);
   }
 
-  return { dir, projectDir, registry, papers, thesisRoot, labRoot };
+  // The manuscript, an agent proposal, a person's edit that outdates it, then a second proposal.
+  const main = join(projectDir, MANUSCRIPT);
+  mkdirSync(join(main, ".."), { recursive: true });
+  writeFileSync(main, MAIN_TEX);
+  const where = { workspace: projectDir, proposalsRoot: PROPOSALS_ROOT, target: MANUSCRIPT };
+  const stale = await proposeChange(
+    {
+      ...where,
+      change: {
+        type: "replace",
+        quote: "was long",
+        prefix: "The mean life ",
+        suffix: ".",
+        replacement: "rose markedly",
+      },
+      rationale: "The result sentence says nothing measurable.",
+    },
+    { now: options.now },
+  );
+  writeFileSync(main, MAIN_TEX.replace("48 coupons", "50 coupons"));
+  const fresh = await proposeChange(
+    {
+      ...where,
+      change: {
+        type: "replace",
+        quote: "Joints fail",
+        prefix: "",
+        suffix: " by cumulative",
+        replacement: "Bonded joints fail",
+      },
+      rationale: "Say which joints.",
+    },
+    { now: options.now },
+  );
+
+  return {
+    dir,
+    projectDir,
+    registry,
+    papers,
+    thesisRoot,
+    labRoot,
+    proposalsRoot: PROPOSALS_ROOT,
+    manuscript: MANUSCRIPT,
+    freshProposalId: fresh.proposal.id,
+    staleProposalId: stale.proposal.id,
+  };
 }

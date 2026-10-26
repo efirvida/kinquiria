@@ -1,12 +1,23 @@
 /** The params did not fit the method's schema, or a value in them was out of range. */
 export class InvalidParams extends Error {}
 
-/** A refusal the person can act on. `code` is part of the protocol; `message` is shown. */
+/** What a client may act on besides the code: never parse `message` for it. */
+export interface ErrorData {
+  /** The file's current revision, for `conflict`. */
+  readonly revision: string;
+}
+
+/**
+ * A refusal the person can act on. `code` is part of the protocol; `message` is shown; `data` is
+ * the structured detail a client reads instead of the message.
+ */
 export class MethodError extends Error {
   readonly code: string;
-  constructor(code: string, message: string) {
+  readonly data: ErrorData | undefined;
+  constructor(code: string, message: string, data?: ErrorData) {
     super(message);
     this.code = code;
+    this.data = data;
   }
 }
 
