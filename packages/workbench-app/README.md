@@ -42,6 +42,18 @@ For a demo agent, point `WORKBENCH_AGENT_SCRIPT` at `packages/workbench-server/s
 
 Without a display, add `--ozone-platform=headless` on Linux.
 
+## Building a view: the mockup is the specification
+
+Every new view, and every new feature in a view, is built from its mockup in `docs/design/mockups/`. It must match the mockup in function and in look.
+
+- **Function:** the same regions, side-panel sections and items, toolbars and actions, dock tabs, filters, menus and empty, loading and error states.
+- **Look:** the same layout, components, copy and type.
+- **Not yet backed by the server:** an element is still shown, in an honest *not yet available* state, never left out.
+- **Different from the mockup:** a difference is allowed only when an ADR decision says so. A conflict between the mockup and an ADR is decided by the owner.
+- **Done:** a view is done only after a side-by-side comparison with its mockup, in light and dark.
+
+Some views built before this rule drifted from their mockups. They will be adjusted from the fidelity audit in `odd/tasks/workbench-fidelity.md`.
+
 ## Views
 
 Each view works with no model and no network. The routes are hash routes (`#/library`, `#/files`, and so on).
