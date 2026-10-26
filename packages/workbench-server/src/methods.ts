@@ -126,7 +126,77 @@ const task = object(
   },
 );
 
-const appInfo = object({ protocol: lit(PROTOCOL_VERSION), projectName: str(), serverPid: int() });
+/** `watch` is present only when the project cannot be watched; absent means it is. */
+const appInfo = object(
+  { protocol: lit(PROTOCOL_VERSION), projectName: str(), serverPid: int() },
+  { watch: lit("unavailable") },
+);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A union told apart by the string field `tag`, so a problem names the one branch that failed. */
+const tagged = <const M extends Record<string, Schema<unknown>>>(
+  tag: string,
+  branches: M,
+): Schema<Infer<M[keyof M]>> => ({
+  check: (value, path, problems) => {
+    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    const name = value[tag];
+    if (typeof name !== "string" || !Object.hasOwn(branches, name))
+      return void problems.push(
+        `${path}.${tag}: expected one of ${Object.keys(branches).join(", ")}`,
+      );
+    (branches[name] as Schema<unknown>).check(value, path, problems);
+  },
+});
+
+const pair: Schema<readonly [string, number]> = {
+  check: (value, path, problems) => {
+    if (!Array.isArray(value) || value.length !== 2)
+      return void problems.push(`${path}: expected a [value, count] pair`);
+    str().check(value[0], `${path}[0]`, problems);
+    int().check(value[1], `${path}[1]`, problems);
+  },
+};
+
+const columnSummary = tagged("type", {
+  number: object({
+    type: lit("number"),
+    count: int(),
+    missing: int(),
+    min: num(),
+    max: num(),
+    mean: num(),
+    median: num(),
+  }),
+  text: object({
+    type: lit("text"),
+    count: int(),
+    missing: int(),
+    distinct: int(),
+    top: array(pair),
+  }),
+});
+
+const fileEntry = object(
+  { path: nonEmpty(), name: nonEmpty(), kind: oneOf(["file", "dir"]) },
+  { size: int(), status: oneOf(["modified", "new"]) },
+);
+
+const fileContent = tagged("kind", {
+  text: object({ kind: lit("text"), text: str(), truncated: bool() }),
+  csv: object({
+    kind: lit("csv"),
+    columns: array(str()),
+    rows: array(array(str())),
+    totalRows: int(),
+    summary: array(columnSummary),
+  }),
+  image: object({ kind: lit("image"), mediaType: str(), dataUrl: str(), bytes: int() }),
+  pdf: object({ kind: lit("pdf"), bytes: int(), byteHash: nonEmpty() }),
+  binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
+});
 
 export const METHODS = {
   "app.info": { params: empty, result: appInfo },
@@ -219,6 +289,14 @@ export const METHODS = {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
+  "files.tree": {
+    params: object({}, { dir: str(), includeHidden: bool() }),
+    result: object({ entries: array(fileEntry), vcs: oneOf(["git", "none"]) }),
+  },
+  "files.read": {
+    params: object({ path: nonEmpty() }, { maxBytes: int() }),
+    result: fileContent,
+  },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
 } as const satisfies Record<string, { params: Schema<unknown>; result: Schema<unknown> }>;
 
@@ -226,6 +304,7 @@ export const EVENTS = {
   "app.pinged": object({ at: str() }),
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),
+  "files.changed": object({ paths: array(nonEmpty()) }),
 } as const satisfies Record<string, Schema<unknown>>;
 
 export type Methods = {

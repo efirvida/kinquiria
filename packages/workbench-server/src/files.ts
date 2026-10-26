@@ -1,0 +1,324 @@
+/**
+ * The Files view's server side: one level of the project tree with git markers, a typed read of
+ * one file, and a debounced change feed. Every path is confined to the project by the harness's
+ * `workspacePath` (lexical containment, no symlink anywhere on the path), never by code here.
+ */
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
+import { lstat, open, readdir, readFile } from "node:fs/promises";
+import { extname, join, relative, sep } from "node:path";
+import { promisify } from "node:util";
+import { workspacePath } from "@gentle-science/harness";
+import { parseCsv, summarizeColumns } from "./csv.js";
+import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { Methods } from "./methods.js";
+
+export const WATCH_DEBOUNCE_MS = 200;
+const DEFAULT_TEXT_BYTES = 512 * 1024;
+const MAX_TEXT_BYTES = 16 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Above this a table is shown as truncated text: parsing it whole would stall the server. */
+const MAX_CSV_BYTES = 16 * 1024 * 1024;
+const MAX_CSV_ROWS = 500;
+const GIT_TIMEOUT_MS = 10_000;
+
+const IMAGE_TYPES: Readonly<Record<string, string>> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+};
+const BINARY_TYPES: Readonly<Record<string, string>> = {
+  ".zip": "application/zip",
+  ".gz": "application/gzip",
+  ".tar": "application/x-tar",
+  ".parquet": "application/vnd.apache.parquet",
+  ".npy": "application/x-npy",
+  ".h5": "application/x-hdf5",
+};
+
+type TreeResult = Methods["files.tree"]["result"];
+type Entry = TreeResult["entries"][number];
+type ReadResult = Methods["files.read"]["result"];
+type Marker = NonNullable<Entry["status"]>;
+
+export type WatchState = "active" | "unavailable" | "off";
+
+export interface FilesServiceOptions {
+  readonly projectDir: string;
+  readonly changed: (paths: readonly string[]) => void;
+  /** Default true. `false` never starts a watcher, which is not the same as unavailable. */
+  readonly watch?: boolean;
+  readonly watchFn?: typeof fsWatch;
+}
+
+const posix = (path: string) => path.split(sep).join("/");
+const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
+const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
+
+/** A path that names nothing, or something under a file, is simply not found. */
+async function present<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+    throw error;
+  }
+}
+
+interface GitStatus {
+  readonly files: ReadonlyMap<string, Marker>;
+  readonly newDirs: readonly string[];
+  /** Every directory that contains a changed path. */
+  readonly ancestors: ReadonlySet<string>;
+}
+
+const run = promisify(execFile);
+
+async function git(cwd: string, args: readonly string[]): Promise<string | undefined> {
+  const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" };
+  for (const name of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[name];
+  try {
+    const { stdout } = await run("git", [...args], {
+      cwd,
+      env,
+      timeout: GIT_TIMEOUT_MS,
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    return stdout;
+  } catch {
+    // No git binary, not a work tree, too much output: all mean "no markers", none is an error.
+    return undefined;
+  }
+}
+
+/** `git status --porcelain=v1 -z` of the project, paths made relative to the project. */
+async function gitStatus(root: string): Promise<GitStatus | undefined> {
+  const where = await git(root, ["rev-parse", "--is-inside-work-tree", "--show-prefix"]);
+  if (where === undefined) return undefined;
+  const [inside, prefix = ""] = where.split("\n");
+  if (inside !== "true") return undefined;
+  const out = await git(root, [
+    "status",
+    "--porcelain=v1",
+    "-z",
+    "--no-renames",
+    "--untracked-files=normal",
+  ]);
+  if (out === undefined) return undefined;
+  const files = new Map<string, Marker>();
+  const newDirs: string[] = [];
+  const ancestors = new Set<string>();
+  for (const record of out.split("\0")) {
+    if (record.length < 4) continue;
+    const code = record.slice(0, 2);
+    let path = record.slice(3);
+    if (code === "!!" || !path.startsWith(prefix)) continue;
+    path = path.slice(prefix.length);
+    const marker: Marker = code === "??" || code[0] === "A" ? "new" : "modified";
+    if (path.endsWith("/")) {
+      path = path.slice(0, -1);
+      if (marker === "new") newDirs.push(path);
+    } else files.set(path, marker);
+    for (let cut = path.lastIndexOf("/"); cut > 0; cut = path.lastIndexOf("/", cut - 1))
+      ancestors.add(path.slice(0, cut));
+  }
+  return { files, newDirs, ancestors };
+}
+
+function markerOf(status: GitStatus, path: string, kind: Entry["kind"]): Marker | undefined {
+  if (status.newDirs.some((dir) => path === dir || path.startsWith(`${dir}/`))) return "new";
+  const own = status.files.get(path);
+  if (own !== undefined) return own;
+  if (kind === "dir" && status.ancestors.has(path)) return "modified";
+  return undefined;
+}
+
+export function createFilesService(options: FilesServiceOptions) {
+  const confine = (path: string): { root: string; target: string } => {
+    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
+    // Resolved per call: the harness check realpaths the root itself.
+    const root = realpathSync(options.projectDir);
+    return { root, target: workspacePath(options.projectDir, path) };
+  };
+
+  async function tree(params: Methods["files.tree"]["params"]): Promise<TreeResult> {
+    return domainAsync(() =>
+      present(async () => {
+        const { root, target } = confine(params.dir ?? ".");
+        if (!(await lstat(target)).isDirectory())
+          throw new MethodError("rejected", "not a directory");
+        const status = await gitStatus(root);
+        const entries: Entry[] = [];
+        for (const dirent of await readdir(target, { withFileTypes: true })) {
+          if (!params.includeHidden && hiddenName(dirent.name)) continue;
+          // Symlinks are not listed: nothing in the view can lead out of the project.
+          const kind = dirent.isDirectory() ? "dir" : dirent.isFile() ? "file" : undefined;
+          if (kind === undefined) continue;
+          const path = posix(relative(root, join(target, dirent.name)));
+          const marker = status && markerOf(status, path, kind);
+          const size = kind === "file" ? (await lstat(join(target, dirent.name))).size : undefined;
+          entries.push({
+            path,
+            name: dirent.name,
+            kind,
+            ...(size === undefined ? {} : { size }),
+            ...(marker ? { status: marker } : {}),
+          });
+        }
+        entries.sort(
+          (a, b) =>
+            Number(b.kind === "dir") - Number(a.kind === "dir") ||
+            (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+        );
+        return { entries, vcs: status ? "git" : "none" };
+      }),
+    );
+  }
+
+  async function readHead(target: string, limit: number): Promise<Buffer> {
+    const handle = await open(target, "r");
+    try {
+      const buffer = Buffer.alloc(limit);
+      const { bytesRead } = await handle.read(buffer, 0, limit, 0);
+      return buffer.subarray(0, bytesRead);
+    } finally {
+      await handle.close();
+    }
+  }
+
+  /** UTF-8 text, or `undefined` when the bytes are not. A cut inside a character is not an error. */
+  function decode(bytes: Buffer, cut: boolean): string | undefined {
+    if (bytes.includes(0)) return undefined;
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: cut });
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function hashFile(target: string): Promise<string> {
+    const hash = createHash("sha256");
+    const handle = await open(target, "r");
+    try {
+      for await (const chunk of handle.createReadStream()) hash.update(chunk as Buffer);
+    } finally {
+      await handle.close();
+    }
+    return `sha256:${hash.digest("hex")}`;
+  }
+
+  async function read(params: Methods["files.read"]["params"]): Promise<ReadResult> {
+    const limit = params.maxBytes ?? DEFAULT_TEXT_BYTES;
+    if (limit < 1 || limit > MAX_TEXT_BYTES)
+      throw new InvalidParams(`maxBytes must be between 1 and ${MAX_TEXT_BYTES}`);
+    return domainAsync(() =>
+      present(async () => {
+        const { target } = confine(params.path);
+        const stat = await lstat(target);
+        if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+        const bytes = stat.size;
+        const ext = extname(target).toLowerCase();
+        const binary = (mediaType?: string): ReadResult => ({
+          kind: "binary",
+          bytes,
+          ...(mediaType === undefined ? {} : { mediaType }),
+        });
+
+        const imageType = IMAGE_TYPES[ext];
+        if (imageType !== undefined) {
+          if (bytes > MAX_IMAGE_BYTES) return binary(imageType);
+          // Only ever a data URL for an <img>: an SVG's scripts do not run there.
+          const data = (await readFile(target)).toString("base64");
+          return {
+            kind: "image",
+            mediaType: imageType,
+            dataUrl: `data:${imageType};base64,${data}`,
+            bytes,
+          };
+        }
+        if (ext === ".pdf") return { kind: "pdf", bytes, byteHash: await hashFile(target) };
+
+        if ((ext === ".csv" || ext === ".tsv") && bytes <= MAX_CSV_BYTES) {
+          const text = decode(await readFile(target), false);
+          if (text === undefined) return binary();
+          const [columns = [], ...body] = parseCsv(text, ext === ".tsv" ? "\t" : ",");
+          const table = body.map((row) => columns.map((_, index) => row[index] ?? ""));
+          return {
+            kind: "csv",
+            columns,
+            rows: table.slice(0, MAX_CSV_ROWS),
+            totalRows: table.length,
+            summary: summarizeColumns(columns, table),
+          };
+        }
+
+        const truncated = bytes > limit;
+        const text = decode(await readHead(target, limit), truncated);
+        if (text === undefined) return binary(BINARY_TYPES[ext]);
+        return { kind: "text", text, truncated };
+      }),
+    );
+  }
+
+  // One recursive watcher on the project; a platform without one just has no events.
+  let state: WatchState = "off";
+  let watcher: FSWatcher | undefined;
+  let timer: NodeJS.Timeout | undefined;
+  const pending = new Set<string>();
+
+  const stop = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    pending.clear();
+    watcher?.close();
+    watcher = undefined;
+  };
+  const flush = () => {
+    timer = undefined;
+    const paths = [...pending].sort();
+    pending.clear();
+    if (paths.length > 0 && watcher !== undefined) options.changed(paths);
+  };
+
+  if (options.watch !== false) {
+    try {
+      const root = realpathSync(options.projectDir);
+      watcher = (options.watchFn ?? fsWatch)(
+        root,
+        { recursive: true, persistent: false },
+        (_event, filename) => {
+          if (filename === null || filename === undefined) return;
+          const path = posix(String(filename));
+          if (path.split("/").some(hiddenName)) return;
+          pending.add(path);
+          clearTimeout(timer);
+          timer = setTimeout(flush, WATCH_DEBOUNCE_MS);
+          timer.unref();
+        },
+      );
+      watcher.on("error", () => {
+        stop();
+        state = "unavailable";
+      });
+      state = "active";
+    } catch {
+      watcher = undefined;
+      state = "unavailable";
+    }
+  }
+
+  return {
+    tree,
+    read,
+    get watch(): WatchState {
+      return state;
+    },
+    async close(): Promise<void> {
+      stop();
+    },
+  };
+}

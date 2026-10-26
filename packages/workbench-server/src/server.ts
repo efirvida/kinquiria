@@ -1,5 +1,7 @@
+import type { watch } from "node:fs";
 import { basename, join } from "node:path";
 import { InvalidParams, MethodError } from "./errors.js";
+import { createFilesService } from "./files.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createLibraryService } from "./library-service.js";
 import {
@@ -19,6 +21,10 @@ export interface WorkbenchServerOptions {
   registry?: string;
   /** Used as one unnamed library when the project has no `libraries.json`. Default `<project>/library`. */
   defaultLibraryRoot?: string;
+  /** Watch the project dir for `files.changed`. Default true; `false` never starts a watcher. */
+  watch?: boolean;
+  /** Replaces `fs.watch`; tests use it to stand in for a platform without recursive watch. */
+  watchFn?: typeof watch;
 }
 
 export interface WorkbenchServer {
@@ -66,12 +72,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     target: library.importTarget,
   });
 
+  const files = createFilesService({
+    projectDir: options.projectDir,
+    ...(options.watch === undefined ? {} : { watch: options.watch }),
+    ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
+    changed: (paths) => emit({ event: "files.changed", data: { paths } }),
+  });
+
   type Table = { [M in keyof Methods]: (params: Methods[M]["params"]) => unknown };
   const table: Table = {
     "app.info": (): AppInfo => ({
       protocol: PROTOCOL_VERSION,
       projectName: basename(options.projectDir),
       serverPid: process.pid,
+      ...(files.watch === "unavailable" ? { watch: "unavailable" as const } : {}),
     }),
     "app.ping": () => {
       emit({ event: "app.pinged", data: { at: now().toISOString() } });
@@ -90,6 +104,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "import.folder.preview": (params) => imports.preview(params),
     "import.folder.start": (params) => imports.start(params),
     "import.folder.cancel": (params) => imports.cancel(params),
+    "files.tree": (params) => files.tree(params),
+    "files.read": (params) => files.read(params),
     "tasks.list": () => imports.list(),
   };
   const handlers: Record<string, Handler> = table as unknown as Record<string, Handler>;
@@ -121,6 +137,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     async close() {
       closed = true;
+      await files.close();
       await imports.close();
       listeners.clear();
     },
