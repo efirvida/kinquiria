@@ -175,6 +175,13 @@ What the comparable products do, as checked on 2026-10-25:
      A management view is reconsidered only when embeddings are added, which is ADR-0007's own trigger, because then there are models and reindexing to choose.
    - **Charts can be expanded to the whole main area and exported** as SVG, PNG, PDF or their data as CSV. The export includes the caption with the denominator and the source by default, so a figure never leaves the app without its *n*.
 10. **Notebooks use the Jupyter protocol.** `jupyter_server` runs in a managed environment, with ipykernel, IRkernel and IJulia as kernels, and notebooks are stored as `.ipynb`. A cell output the user keeps becomes an Artifact produced by a `Run` (D8), with the environment's lockfile as its `env_digest`.
+    - **Our own notebook view, with JupyterLab one click away.** Decided by the owner on 2026-10-26.
+      - **Our view is the everyday interface.** The Notebook view follows `notebook.html`, runs cells through `jupyter_server`, and carries the agent features: explain or fix a cell, agent edits arriving as proposals (decision 4), and outputs kept as Artifacts.
+      - **JupyterLab covers what our view does not.** *Open in JupyterLab* opens the same `.ipynb` in JupyterLab, served by the managed environment's `jupyter_server`. That covers rich outputs we do not render, ipywidgets and extensions.
+      - **One agent only.** JupyterLab gets no agent of its own (decision 17), and no Jupyter AI extension is installed.
+      - **The file on disk is the only truth.** An edit made in JupyterLab is seen as an outside change through the revision check, the same way as for any other editor.
+      - **Distribution.** JupyterLab is BSD-3-Clause. It is installed into a managed environment (decision 12) and never shipped in the installer.
+      - **Rejected:** embedding JupyterLab as *the* notebook view. Its look is not the mockup's, and putting AI inside it would add a second agent and duplicate proposals and Runs.
 11. **Viewers are plugins by media type.** The core ships text, PDF, image, CSV and Markdown viewers. Domain viewers are separate packages registered by a manifest: meshes and fields (VTK), molecules, FITS, HDF5 and NetCDF. PDFs open inside the app, never in an external viewer by default. In the reader, a highlight becomes an ADR-0006 locator. That locator can be saved as an anchored note (decision 8), offered as evidence for a claim, or both.
 
 ### Libraries and import
