@@ -3,6 +3,7 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import { go, type Route, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
+import { DiscoverContainer } from "../discover/DiscoverContainer";
 import { ImportContainer } from "./ImportContainer";
 import { LibraryContainer } from "./LibraryContainer";
 import { LibrarySwitcher } from "./LibrarySwitcher";
@@ -16,6 +17,10 @@ const TABS: readonly TabSpec<Route>[] = [
   { id: "manage", label: "Libraries", icon: "sliders" },
   { id: "same-work", label: "Same work", icon: "copy" },
   { id: "import", label: "Import", icon: "folder-open" },
+];
+
+const DISCOVER_TABS: readonly TabSpec<Route>[] = [
+  { id: "discover", label: "Discover", icon: "compass" },
 ];
 
 const DOCK_TABS: readonly TabSpec<"reference">[] = [
@@ -53,6 +58,7 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
     go("library");
   };
 
+  const discover = route === "discover";
   const failed = libraries.error !== undefined && libraries.data === undefined;
   let screen = null;
   if (libraries.data !== undefined) {
@@ -89,6 +95,9 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
           </div>
         );
         break;
+      case "discover":
+        screen = <DiscoverContainer path={path} />;
+        break;
     }
   }
 
@@ -104,9 +113,20 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
           }}
         />
       </aside>
-      <main className="main" aria-label="Library">
-        <Tabs prefix="main" label="Library views" tabs={TABS} selected={route} onSelect={go} />
-        <TabPanel prefix="main" id={route} className="tab-fill" focusable={route !== "library"}>
+      <main className="main" aria-label={discover ? "Discover" : "Library"}>
+        <Tabs
+          prefix="main"
+          label={discover ? "Open views" : "Library views"}
+          tabs={discover ? DISCOVER_TABS : TABS}
+          selected={route}
+          onSelect={go}
+        />
+        <TabPanel
+          prefix="main"
+          id={route}
+          className="tab-fill"
+          focusable={route !== "library" && !discover}
+        >
           {failed && (
             <p className="notice is-error" role="alert">
               <Icon name="alert" />
@@ -116,23 +136,25 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
           {screen}
         </TabPanel>
       </main>
-      <aside className="dock" aria-label="Dock">
-        <Tabs
-          prefix="dock"
-          label="Dock panels"
-          tabs={DOCK_TABS}
-          selected="reference"
-          onSelect={() => undefined}
-        />
-        <div
-          className="dock-body"
-          role="tabpanel"
-          id="panel-dock-reference"
-          aria-labelledby="tab-dock-reference"
-        >
-          <ReferenceDock qualifiedRef={opened} />
-        </div>
-      </aside>
+      {!discover && (
+        <aside className="dock" aria-label="Dock">
+          <Tabs
+            prefix="dock"
+            label="Dock panels"
+            tabs={DOCK_TABS}
+            selected="reference"
+            onSelect={() => undefined}
+          />
+          <div
+            className="dock-body"
+            role="tabpanel"
+            id="panel-dock-reference"
+            aria-labelledby="tab-dock-reference"
+          >
+            <ReferenceDock qualifiedRef={opened} />
+          </div>
+        </aside>
+      )}
     </>
   );
 }

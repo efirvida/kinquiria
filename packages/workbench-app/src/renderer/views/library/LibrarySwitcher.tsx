@@ -1,4 +1,4 @@
-import { HREF } from "../../route";
+import { HREF, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
 import { isReadOnly, type Location, nameOf } from "./types";
@@ -22,6 +22,7 @@ export function LibrarySwitcher({
   selected: string | null;
   onSelect(id: string | null): void;
 }) {
+  const route = useRoute();
   const readable = path.filter((location) => location.status === "ok");
   const total = readable.reduce((sum, location) => sum + (location.sourceCount ?? 0), 0);
   return (
@@ -102,6 +103,19 @@ export function LibrarySwitcher({
               Import a folder of PDFs…
             </a>
           </div>
+        </div>
+        <div className="panel-section">
+          <div className="section-label">Vocabulary</div>
+          <nav className="tree" aria-label="Vocabulary">
+            <a
+              className="tree-row"
+              href={HREF.discover}
+              aria-current={route === "discover" ? "page" : undefined}
+            >
+              <Icon name="compass" />
+              <span className="label">Discover</span>
+            </a>
+          </nav>
         </div>
       </section>
     </>

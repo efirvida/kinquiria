@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type Route = "library" | "manage" | "same-work" | "import" | "files" | "agent";
+export type Route = "library" | "manage" | "same-work" | "import" | "files" | "agent" | "discover";
 
 export const HREF: Record<Route, string> = {
   library: "#/library",
@@ -9,6 +9,7 @@ export const HREF: Record<Route, string> = {
   import: "#/library/import",
   files: "#/files",
   agent: "#/agent",
+  discover: "#/discover",
 };
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */

@@ -73,6 +73,20 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // Likewise for a file of references: the window asks, and receives a path or null.
+  ipcMain.handle("dialog.chooseFile", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile"],
+      defaultPath: projectDir,
+      filters: [
+        { name: "References", extensions: ["bib", "ris", "json"] },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, url) => {
     if (!isHome(url)) event.preventDefault();

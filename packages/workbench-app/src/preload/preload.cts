@@ -55,9 +55,9 @@ ipcRenderer.on("workbench:port", (event) => {
 
 const bridge: WorkbenchBridge = {
   request<M extends MethodName>(method: M, params: Methods[M]["params"]) {
-    // The one request that is not for the server: main shows the native folder dialog.
-    if ((method as string) === "dialog.chooseFolder") {
-      return ipcRenderer.invoke("dialog.chooseFolder") as Promise<Methods[M]["result"]>;
+    // The requests that are not for the server: main shows the native folder or file dialog.
+    if ((method as string) === "dialog.chooseFolder" || (method as string) === "dialog.chooseFile") {
+      return ipcRenderer.invoke(method) as Promise<Methods[M]["result"]>;
     }
     const id = `p${++counter}`;
     return new Promise<Methods[M]["result"]>((resolve, reject) => {

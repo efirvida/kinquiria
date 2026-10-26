@@ -31,7 +31,7 @@ function Workbench() {
           </span>
         </div>
       </header>
-      <div className={view === "agent" ? "workbench no-dock" : "workbench"}>
+      <div className={view === "agent" || route === "discover" ? "workbench no-dock" : "workbench"}>
         <nav className="activitybar" aria-label="Activities">
           <a
             className="act"

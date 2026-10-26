@@ -248,6 +248,31 @@ const PATHS = {
       <path d="M8 8l-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5l-3 14" />
     </>
   ),
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.8 8.2l-2 5.6-5.6 2 2-5.6z" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="15" r="3.5" />
+      <path d="M10.5 12.5L19 4M16 7l2.5 2.5M13.5 9.5l2 2" />
+    </>
+  ),
+  network: (
+    <>
+      <circle cx="12" cy="5" r="2" />
+      <circle cx="5" cy="19" r="2" />
+      <circle cx="19" cy="19" r="2" />
+      <path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

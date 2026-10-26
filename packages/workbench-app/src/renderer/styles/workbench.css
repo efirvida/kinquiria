@@ -134,3 +134,26 @@ fieldset.dialog { margin: 0; min-width: 0; }
 .msg-body p { white-space: pre-wrap; }
 .trace[open] > summary .twisty { transform: rotate(90deg); }
 .trace > summary .tool-ico { color: var(--agent); }
+
+/* Discover: the mockup's rules, plus what a live search and a real import need. */
+.tab-fill > .disc { flex: 1; }
+.disc { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.disc-panel, .disc > .res-bar { flex: none; }
+.disc > .table-scroll { flex: 1; min-height: 0; overflow: auto; }
+.ask { display: flex; flex-direction: column; gap: var(--s-2); }
+.ask .ask-go { margin-top: 0; }
+.dq .notice { margin: var(--s-2) 0 0; }
+fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
+.prov-set > .field-label { padding: 0; }
+.dq-line .grow { flex: 1; }
+.src .note { margin-top: var(--s-1); }
+.src .expand { padding-top: var(--s-2); }
+.col-found-id { width: 220px; }
+.pstat { list-style: none; margin: 0; padding: var(--s-2) var(--s-3); display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); }
+.pstat li { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-sm); }
+.pstat .pname { font-weight: 500; }
+.report .report-prov + .report-prov { margin-top: 0; }
+.report .report-prov li { overflow-wrap: anywhere; }
+.report .report-prov .mono { font-family: var(--font-mono); }
+.report .report-line { margin-top: var(--s-1); }
+.table-scroll > .report { margin: var(--s-3); }
