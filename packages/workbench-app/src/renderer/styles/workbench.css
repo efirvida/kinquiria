@@ -72,3 +72,32 @@ progress.bar::-moz-progress-bar { background: var(--primary); }
 .status-failed { color: var(--refuted); }
 fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .toolbar .field { width: 240px; }
+
+/* Files view: what the mockup's static page does not need. */
+.tab .tab-close { margin-left: var(--s-1); cursor: default; }
+
+/* The summary lives in the dock, so the table's header sticks to the top of its own scroll region. */
+.data-table th { top: 0; }
+.data-table tbody th[scope="row"] { position: static; }
+.grid-scroll > .grid-wrap { --sum-h: 0px; }
+
+.text-scroll { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
+.text-view {
+  margin: 0; padding: var(--s-3); font-family: var(--font-mono); font-size: var(--text-md);
+  white-space: pre; tab-size: 4;
+}
+.image-view { flex: 1; min-height: 0; margin: 0; padding: var(--s-4); overflow: auto; background: var(--surface); }
+.image-view img { display: block; max-width: 100%; height: auto; image-rendering: auto; }
+.file-facts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); }
+.facts { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1) var(--s-3); }
+.facts .fact { display: contents; }
+.facts dt { color: var(--ink-muted); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.main > .empty { padding: var(--s-6); }
+
+.colsum { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--s-4); }
+.colsum-name { margin: 0; font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.top-values { margin: var(--s-1) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+
+/* The folder menu opens where it was asked for, over everything else. */
+.menu.folder-menu { position: fixed; right: auto; }

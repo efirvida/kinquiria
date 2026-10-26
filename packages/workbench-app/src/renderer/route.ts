@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from "react";
 
-export type Route = "library" | "manage" | "same-work" | "import";
+export type Route = "library" | "manage" | "same-work" | "import" | "files";
 
 export const HREF: Record<Route, string> = {
   library: "#/library",
   manage: "#/library/manage",
   "same-work": "#/library/same-work",
   import: "#/library/import",
+  files: "#/files",
 };
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
@@ -24,4 +25,18 @@ export const useRoute = (): Route =>
 
 export const go = (route: Route): void => {
   window.location.hash = HREF[route];
+};
+
+/**
+ * The folder the Files view hands to the import screen. The route is a bare hash, so the folder
+ * travels here; the import screen reads it when it opens and then clears it.
+ */
+let importFolder: string | undefined;
+export const goImport = (folder: string): void => {
+  importFolder = folder;
+  go("import");
+};
+export const pendingImportFolder = (): string | undefined => importFolder;
+export const clearImportFolder = (): void => {
+  importFolder = undefined;
 };

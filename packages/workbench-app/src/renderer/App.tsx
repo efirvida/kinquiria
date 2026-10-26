@@ -2,8 +2,9 @@ import type { AppInfo, WorkbenchBridge } from "@gentle-science/workbench-server/
 import { useState } from "react";
 import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
 import { PRODUCT_NAME } from "./product";
-import { HREF } from "./route";
+import { HREF, useRoute } from "./route";
 import { Icon } from "./ui/Icon";
+import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 
 function connection(info: Request<AppInfo>): string {
@@ -14,6 +15,8 @@ function connection(info: Request<AppInfo>): string {
 
 function Workbench() {
   const info = useRequest("app.info", {});
+  const route = useRoute();
+  const files = route === "files";
   const [libraries, setLibraries] = useState<string>();
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
   return (
@@ -29,23 +32,36 @@ function Workbench() {
         <nav className="activitybar" aria-label="Activities">
           <a
             className="act"
+            href={HREF.files}
+            aria-label="Files"
+            title="Files"
+            aria-current={files ? "page" : undefined}
+          >
+            <Icon name="folder" size="lg" />
+          </a>
+          <a
+            className="act"
             href={HREF.library}
             aria-label="Library"
             title="Library"
-            aria-current="page"
+            aria-current={files ? undefined : "page"}
           >
             <Icon name="library" size="lg" />
           </a>
           <span className="spacer" />
         </nav>
-        <LibraryShell onStatus={setLibraries} />
+        {files ? (
+          <FilesShell projectName={info.data?.projectName} />
+        ) : (
+          <LibraryShell onStatus={setLibraries} />
+        )}
       </div>
       <footer className="statusbar">
         <div>
           <span role="status" className={`sb-item status status-${state}`}>
             {connection(info)}
           </span>
-          {libraries !== undefined && (
+          {!files && libraries !== undefined && (
             <>
               <span className="sb-sep" aria-hidden="true" />
               <span className="sb-item">{libraries}</span>

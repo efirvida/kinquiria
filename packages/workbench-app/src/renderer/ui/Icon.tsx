@@ -180,6 +180,35 @@ const PATHS = {
       <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </>
   ),
+  table: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M20.5 16l-4.5-4.5L7 19.5" />
+    </>
+  ),
+  "file-code": (
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2" />
+    </>
+  ),
+  "chevron-right": (
+    <>
+      <path d="M9 6l6 6-6 6" />
+    </>
+  ),
+  "bar-chart": (
+    <>
+      <path d="M6 20v-5M12 20V6M18 20v-9" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
