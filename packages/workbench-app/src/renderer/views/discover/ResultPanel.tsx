@@ -1,3 +1,4 @@
+import { type ReactNode, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import type { DiscoverHandle } from "./DiscoverContainer";
@@ -53,6 +54,135 @@ function JudgmentBlock({
     </div>
   );
 }
+
+const host = (url: string): string => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+const safeLink = (url: string | undefined): string | undefined =>
+  url !== undefined && /^https?:\/\//i.test(url) ? url : undefined;
+
+/** Everything the provider said about the work, with nothing left out that it said. */
+function Details({ work }: { work: Found }) {
+  const d = work.details ?? {};
+  const rows: [string, ReactNode][] = [];
+  const add = (label: string, value: ReactNode | undefined | false) => {
+    if (value !== undefined && value !== false && value !== "") rows.push([label, value]);
+  };
+  /** The value as text, with a link beside it whose name does not depend on the value. */
+  const opening = (text: string, url: string | undefined, label: string) => (
+    <>
+      {text}
+      {url !== undefined && (
+        <a
+          className="btn btn-ghost btn-icon btn-sm"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={label}
+          title={label}
+        >
+          <Icon name="external" />
+        </a>
+      )}
+    </>
+  );
+  add("DOI", work.doi && opening(work.doi, `https://doi.org/${work.doi}`, "Open DOI in browser"));
+  add(
+    "arXiv",
+    work.arxiv && opening(work.arxiv, `https://arxiv.org/abs/${work.arxiv}`, "Open on arXiv"),
+  );
+  add("Link", safeLink(d.url) && opening(host(d.url as string), d.url, "Open the provider’s page"));
+  add("Venue", work.venue);
+  add("Year", work.year);
+  add("Publisher", d.publisher);
+  add("Volume", d.volume);
+  add("Pages", d.pages);
+  add("ISSN", d.issn);
+  add("Type", [d.entryType, d.sourceType].filter(Boolean).join(" · "));
+  add("Language", d.language);
+  add("Cited by", d.citations === undefined ? undefined : String(d.citations));
+  add("Length", d.pageCount === undefined ? undefined : `${d.pageCount} pages`);
+  add("Retracted", d.retracted === true ? "Yes: this work was retracted" : undefined);
+  add("Keywords", d.keywords?.join(" · "));
+  add("Subjects", d.subjects?.join(" · "));
+  add("Fields", d.fieldsOfStudy?.join(" · "));
+  add("Funders", d.funders?.join(" · "));
+  add("Provider id", d.providerId);
+  return (
+    <section className="ref-sec" aria-labelledby="rs-det">
+      <h3 className="ref-label" id="rs-det">
+        Details
+      </h3>
+      <dl className="ref-dl is-wide" id="rs-dl">
+        {rows.map(([label, value]) => (
+          <div className="ref-dl-row" key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {d.authors !== undefined && (
+        <ul className="meta authors-detail" aria-label="Authors with their ORCID and affiliations">
+          {d.authors.map((author) => (
+            <li key={author.name}>
+              <b>{author.name}</b>
+              {author.orcid && safeLink(author.orcid) && (
+                <>
+                  {" · "}
+                  <a href={author.orcid} target="_blank" rel="noopener noreferrer">
+                    ORCID
+                  </a>
+                </>
+              )}
+              {author.affiliations && ` · ${author.affiliations.join("; ")}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Whether a copy of the full text is known to be open, and where it would come from. */
+function Access({ work }: { work: Found }) {
+  const urls = work.access.pdfUrls.filter((url) => safeLink(url) !== undefined);
+  return (
+    <section className="ref-sec" aria-labelledby="rs-ft">
+      <h3 className="ref-label" id="rs-ft">
+        Full text
+      </h3>
+      {work.access.open ? (
+        <>
+          <p className="meta">
+            <Icon name="check" /> An open copy is known
+            {work.library ? "" : ". Import the work to get it"}.
+          </p>
+          {urls.length > 0 && (
+            <ul className="meta" aria-label="Open copies">
+              {urls.map((url) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {host(url)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="meta">No open copy is known from the providers.</p>
+      )}
+      {work.library && (
+        <p className="meta">It is in your library: open its reference there to get the file.</p>
+      )}
+    </section>
+  );
+}
+
 export function ResultPanel({
   handle,
   canImport,
@@ -72,6 +202,7 @@ export function ResultPanel({
   const person = relevance?.by === "person";
   const inLibrary = !!work?.library;
   const found = work?.foundBy[0];
+  const [more, setMore] = useState(false);
   return (
     <>
       <div className="dock-head">
@@ -97,13 +228,27 @@ export function ResultPanel({
           <p className="meta" id="rs-meta">
             {[work?.authors?.join(", "), work?.venue, work?.year].filter(Boolean).join(" · ")}
           </p>
-          <p className={`abstract${work?.abstract ? " is-clamped" : ""}`} id="rs-abs">
+          <p className={`abstract${work?.abstract && !more ? " is-clamped" : ""}`} id="rs-abs">
             {work?.abstract ??
               (proposal?.packet === "titles_only"
                 ? "No abstract from the providers; the agent saw the title only."
                 : "No abstract from the providers.")}
           </p>
+          {work?.abstract && work.abstract.length > 320 && (
+            <button
+              className="btn btn-ghost btn-sm abstract-more"
+              type="button"
+              aria-expanded={more}
+              aria-controls="rs-abs"
+              onClick={() => setMore(!more)}
+            >
+              {more ? "Show less" : "Show more"}
+              <Icon name="chevron-down" size="sm" />
+            </button>
+          )}
         </section>
+        {work && <Details work={work} />}
+        {work && <Access work={work} />}
         <section className="ref-sec" aria-labelledby="rs-rel">
           <h3 className="ref-label" id="rs-rel">
             Relevance to the question
@@ -151,7 +296,12 @@ export function ResultPanel({
             {work?.reached
               ? `${work.reached.citedBy ? `Cited by ${work.reached.citedBy} of your seeds` : `Cites ${work.reached.cites} of your seeds`} · depth ${work.reached.depth}. Reaching it is not relevance.`
               : found
-                ? `Query ${found.query} of ${queries} · ${providerNames.get(found.provider) ?? found.provider}`
+                ? (work?.foundBy ?? [])
+                    .map(
+                      (item) =>
+                        `Query ${item.query} of ${queries} · ${providerNames.get(item.provider) ?? item.provider}`,
+                    )
+                    .join("; ")
                 : ""}
           </p>
         </section>

@@ -105,16 +105,35 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
     return target;
   }
-  function inLibrary(work: StoredWork): DiscoverWork["library"] {
-    const path = options.library.libraries().path;
-    for (const location of path) {
-      if (location.status !== "ok" && location.status !== "unnamed") continue;
+  /**
+   * The libraries of the path, read once for a whole answer: opening a catalogue per work would make a
+   * list of a hundred works take seconds.
+   */
+  function libraryIndex() {
+    const locations = options.library
+      .libraries()
+      .path.filter((location) => location.status === "ok" || location.status === "unnamed");
+    const catalogs = new Map<string, LibraryCatalog>();
+    const catalogOf = (id: string, root: string | undefined) => {
+      if (root === undefined) return undefined;
+      let catalog = catalogs.get(id);
+      if (catalog === undefined) {
+        catalog = LibraryCatalog.open(root);
+        catalogs.set(id, catalog);
+      }
+      return catalog;
+    };
+    return { locations, catalogOf };
+  }
+  type LibraryIndex = ReturnType<typeof libraryIndex>;
+  function inLibrary(work: StoredWork, index: LibraryIndex): DiscoverWork["library"] {
+    for (const location of index.locations) {
       const imported = [work.imported, ...(work.importedTo ?? [])].find(
         (item) => item?.libraryId === location.id,
       );
       if (imported) return { libraryId: location.id, sourceId: imported.sourceId };
-      if (location.root === undefined) continue;
-      const catalog = LibraryCatalog.open(location.root);
+      const catalog = index.catalogOf(location.id, location.root);
+      if (catalog === undefined) continue;
       for (const [scheme, value] of [
         ["doi", work.doi],
         ["arxiv", work.arxiv],
@@ -127,7 +146,57 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     const imported = work.imported ?? work.importedTo?.[0];
     return imported ? { libraryId: imported.libraryId, sourceId: imported.sourceId } : null;
   }
-  function workOf(key: string, expansion?: ExpansionRecord): DiscoverWork {
+  /** The provider's own description of the work, without the fields that already have a place. */
+  function detailsOf(work: StoredWork): NonNullable<DiscoverWork["details"]> {
+    const f = work.entry.fields;
+    const list = (value: readonly string[] | undefined) =>
+      value === undefined || value.length === 0 ? undefined : [...value];
+    const authors = (f.authors ?? []).map((name, index) => {
+      const extra = f.authorDetails?.[index];
+      const affiliations = extra?.affiliations?.map((a) => a.name).filter(Boolean) ?? [];
+      return {
+        name,
+        ...(extra?.orcid ? { orcid: extra.orcid } : {}),
+        ...(affiliations.length > 0 ? { affiliations } : {}),
+      };
+    });
+    const out: Record<string, unknown> = {
+      publisher: f.publisher,
+      volume: f.volume,
+      pages: f.pages,
+      issn: f.issn,
+      language: f.language,
+      entryType: f.entryType,
+      sourceType: f.sourceType,
+      url: f.url,
+      providerId: f.providerId,
+      keywords: list(f.keywords),
+      subjects: list(f.subjects),
+      fieldsOfStudy: list(f.fieldsOfStudy),
+      funders: list(f.funders),
+      citations: f.citations,
+      pageCount: f.pageCount,
+      retracted: f.retracted,
+      authors: authors.some((a) => a.orcid || a.affiliations) ? authors : undefined,
+    };
+    return Object.fromEntries(
+      Object.entries(out).filter(([, value]) => value !== undefined && value !== ""),
+    ) as NonNullable<DiscoverWork["details"]>;
+  }
+  function accessOf(work: StoredWork): DiscoverWork["access"] {
+    const f = work.entry.fields;
+    const urls = [
+      ...new Set(
+        [
+          f.pdfUrl,
+          ...(f.morePdfUrls ?? []),
+          work.arxiv === undefined ? undefined : `https://arxiv.org/pdf/${work.arxiv}`,
+        ].filter((url): url is string => typeof url === "string" && /^https?:\/\//.test(url)),
+      ),
+    ];
+    return { open: f.openAccess === true || urls.length > 0, pdfUrls: urls };
+  }
+  function workOf(key: string, index: LibraryIndex, expansion?: ExpansionRecord): DiscoverWork {
     const work = readWork(workspace, key);
     if (!work) throw new MethodError("not_found", "work not found");
     const record = readJudgment(workspace, key);
@@ -138,7 +207,9 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     return {
       key,
       foundBy: work.foundBy,
-      library: inLibrary(work),
+      library: inLibrary(work, index),
+      access: accessOf(work),
+      details: detailsOf(work),
       relevance: {
         by: "none",
         ...judgment,
@@ -213,10 +284,13 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       ...(detail === undefined ? {} : { detail }),
     };
   }
-  const expansionResult = (expansion: ExpansionRecord) => ({
-    expansion: expansionSummary(expansion),
-    candidates: expansion.candidates.map((candidate) => workOf(candidate.key, expansion)),
-  });
+  const expansionResult = (expansion: ExpansionRecord) => {
+    const index = libraryIndex();
+    return {
+      expansion: expansionSummary(expansion),
+      candidates: expansion.candidates.map((candidate) => workOf(candidate.key, index, expansion)),
+    };
+  };
 
   async function importSelected(keys: readonly string[], libraryId: string) {
     const target = writable(libraryId);
@@ -247,11 +321,12 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       return checked(() => {
         const run = recordRun(workspace, input);
         options.changed({ runId: run.id });
+        const index = libraryIndex();
         return {
           runId: run.id,
           hits: run.hits,
           unique: run.keys.length,
-          results: run.keys.map((key) => workOf(key)),
+          results: run.keys.map((key) => workOf(key, index)),
         };
       });
     },
@@ -263,7 +338,8 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     run: ({ runId }: Methods["discover.run"]["params"]) =>
       checked(() => {
         const run = runOf(runId);
-        return { run: runSummary(run), results: run.keys.map((key) => workOf(key)) };
+        const index = libraryIndex();
+        return { run: runSummary(run), results: run.keys.map((key) => workOf(key, index)) };
       }),
     judge: (params: Methods["discover.judge"]["params"]) =>
       checked(() => {

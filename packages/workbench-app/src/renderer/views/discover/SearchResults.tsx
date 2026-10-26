@@ -109,6 +109,10 @@ export function ResultSummary({
   );
 }
 
+/** The providers that returned a work, by name: where it was found. */
+export const providersOf = (work: Found, names: ReadonlyMap<string, string>): string =>
+  [...new Set(work.foundBy.map((found) => names.get(found.provider) ?? found.provider))].join(", ");
+
 export function Results({
   works,
   selected,
@@ -118,6 +122,7 @@ export function Results({
   busy,
   sources = false,
   destination,
+  providerNames,
 }: {
   works: readonly Found[];
   selected: string | undefined;
@@ -127,6 +132,7 @@ export function Results({
   busy: string | undefined;
   sources?: boolean;
   destination: string;
+  providerNames: ReadonlyMap<string, string>;
 }) {
   return (
     <div className="table-scroll">
@@ -179,7 +185,9 @@ export function Results({
                     {work.title ?? "Untitled"}
                   </span>
                   <span className="meta-line">
-                    {[work.year, work.venue].filter(Boolean).join(" · ")}
+                    {[work.year, work.venue, providersOf(work, providerNames)]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </td>
                 {sources && (

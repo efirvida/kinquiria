@@ -258,6 +258,7 @@ export function DiscoverContainer({
           busy={busy}
           sources={mode === "sources"}
           destination={sources.destination}
+          providerNames={new Map(build.providers.map((provider) => [provider.id, provider.name]))}
         />
         {mode === "build" && search && (
           <ProviderStatus outcomes={search.perProvider} providers={build.providers} />

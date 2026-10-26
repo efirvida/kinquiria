@@ -146,6 +146,23 @@
       - heading "Cohesive-zone calibration under spectrum loading in joints" [level=3]
       - paragraph: /A\. Brandt, L\. Okafor, M\. Ito · Int\. J\. Fatigue · \d+/
       - paragraph: /The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading\. We calibrate a bilinear traction–separation law on block-spectrum tests of \d+ single-lap joints and compare the predicted crack growth with a Paris-type baseline\. The calibrated model reproduces the delay after overloads but not the acceleration after low–high block transitions\./
+    - region "Details":
+      - heading "Details" [level=3]
+      - term: DOI
+      - definition: /\d+\.\d+\/j\.ijfatigue\.\d+\.\d+/
+      - term: Venue
+      - definition: Int. J. Fatigue
+      - term: Year
+      - definition: /\d+/
+      - term: Publisher
+      - definition: Elsevier
+      - term: Cited by
+      - definition: /\d+/
+      - term: Keywords
+      - definition: cohesive zone · spectrum loading · fatigue
+    - region "Full text":
+      - heading "Full text" [level=3]
+      - paragraph: An open copy is known. Import the work to get it.
     - region "Relevance to the question":
       - heading "Relevance to the question" [level=3]
       - text: Proposed by the agent
@@ -165,7 +182,7 @@
         - button "Unclear"
     - region "Found by":
       - heading "Found by" [level=3]
-      - paragraph: Query 2 of 3 · OpenAlex
+      - paragraph: Query 2 of 3 · OpenAlex; Query 1 of 3 · Crossref
     - button "Import"
     - button "Skip"
     - button "Re-assess with abstract"

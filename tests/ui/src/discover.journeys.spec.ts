@@ -104,4 +104,22 @@ test.describe("Discover journeys", () => {
     const saved = JSON.parse(readFileSync(join(app.fixture.projectDir, "libraries.json"), "utf8"));
     expect(saved.resolution).toEqual(["lab-shared"]);
   });
+
+  test("a result says where it was found, and its dock shows what the provider said and whether an open copy is known", async ({ page, app }) => {
+    seedDiscover(app);
+    await openApp(page, app, "#/discover");
+    const rows = page.getByRole("table", { name: "Search results", exact: true }).getByRole("row");
+    // The table names the provider beside the year and the venue.
+    await expect(rows.nth(1)).toContainText("2023 · Int. J. Fatigue · OpenAlex");
+    await rows.nth(1).click();
+    const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+    await expect(dock.getByText("Query 2 of 3 · OpenAlex")).toBeVisible();
+    const details = dock.getByRole("region", { name: "Details" });
+    await expect(details.getByText("DOI", { exact: true })).toBeVisible();
+    await expect(details.getByRole("link", { name: "Open DOI in browser" })).toHaveAttribute("href", /^https:\/\/doi\.org\/10\.5555\//);
+    await expect(details.getByRole("link", { name: "Open the provider’s page" })).toHaveAttribute("target", "_blank");
+    await expect(details.getByText("Provider id")).toBeVisible();
+    const fullText = dock.getByRole("region", { name: "Full text" });
+    await expect(fullText).toContainText("No open copy is known from the providers.");
+  });
 });

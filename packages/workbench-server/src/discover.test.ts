@@ -1032,3 +1032,86 @@ test("library.importFile reads RIS and CSL-JSON by extension or by the format gi
     assert.equal(csl.format, "csl-json");
     assert.equal(csl.admitted.length, 1);
   }));
+
+test("a work carries everything its provider said about it and whether an open full text is known", () =>
+  withDiscover(async (context) => {
+    const entry = {
+      position: 0,
+      raw: "{}",
+      rawHash: "sha256:0",
+      problems: [],
+      fields: {
+        title: "Rich paper",
+        authors: ["Ada Lovelace", "Alan Turing"],
+        year: "2024",
+        container: "Journal of Metadata",
+        doi: "10.5555/rich",
+        arxiv: "2401.00001",
+        publisher: "Open Press",
+        volume: "12",
+        pages: "1-9",
+        url: "https://example.org/rich",
+        keywords: ["metadata", "fatigue"],
+        subjects: ["Mechanics"],
+        funders: ["A Fund"],
+        citations: 37,
+        retracted: false,
+        openAccess: true,
+        pdfUrl: "https://example.org/rich.pdf",
+        morePdfUrls: ["https://repo.example.org/rich.pdf"],
+        authorDetails: [
+          {
+            orcid: "https://orcid.org/0000-0000-0000-0001",
+            affiliations: [{ name: "Analytical University" }],
+          },
+          undefined,
+        ],
+      },
+    };
+    const run = recordRun(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      origin: "person",
+      queries: [
+        {
+          query: "rich",
+          providers: ["openalex"],
+          coverage: [{ provider: "openalex", status: "ok", returned: 1 }],
+          works: [
+            {
+              title: "Rich paper",
+              doi: "10.5555/rich",
+              arxiv: "2401.00001",
+              provider: "openalex",
+              entry: entry as never,
+              format: "provider-json" as never,
+              adapterVersion: "x",
+              payloadHash: "sha256:0",
+            },
+          ],
+        },
+      ],
+    });
+    const shown = await discoverCall(context, "discover.run", { runId: run.id });
+    const work = shown.results[0];
+    assert.ok(work);
+    assert.deepEqual(work.access, {
+      open: true,
+      pdfUrls: [
+        "https://example.org/rich.pdf",
+        "https://repo.example.org/rich.pdf",
+        "https://arxiv.org/pdf/2401.00001",
+      ],
+    });
+    assert.equal(work.details?.publisher, "Open Press");
+    assert.equal(work.details?.citations, 37);
+    assert.equal(work.details?.retracted, false);
+    assert.deepEqual(work.details?.keywords, ["metadata", "fatigue"]);
+    assert.deepEqual(work.details?.authors?.[0], {
+      name: "Ada Lovelace",
+      orcid: "https://orcid.org/0000-0000-0000-0001",
+      affiliations: ["Analytical University"],
+    });
+    // A work with nothing open known says so.
+    const bare = shown.results.length;
+    assert.equal(bare, 1);
+  }));

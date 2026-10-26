@@ -313,6 +313,8 @@ export const discoverWork = object(
       },
     ),
     library: nullable(object({ libraryId, sourceId: nonEmpty() })),
+    /** Whether an open full text is known, and where: what the provider said, not a promise it downloads. */
+    access: object({ open: bool(), pdfUrls: array(str()) }),
   },
   {
     title: str(),
@@ -322,6 +324,29 @@ export const discoverWork = object(
     doi: str(),
     arxiv: str(),
     abstract: str(),
+    /** Everything else the provider said about the work, as it said it. */
+    details: object(
+      {},
+      {
+        publisher: str(),
+        volume: str(),
+        pages: str(),
+        issn: str(),
+        language: str(),
+        entryType: str(),
+        sourceType: str(),
+        url: str(),
+        providerId: str(),
+        keywords: array(str()),
+        subjects: array(str()),
+        fieldsOfStudy: array(str()),
+        funders: array(str()),
+        citations: int(),
+        pageCount: int(),
+        retracted: bool(),
+        authors: array(object({ name: nonEmpty() }, { orcid: str(), affiliations: array(str()) })),
+      },
+    ),
     reached: object({
       expansionId: nonEmpty(),
       citedBy: int(),
