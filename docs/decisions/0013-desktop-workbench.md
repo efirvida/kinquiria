@@ -232,6 +232,55 @@ What the comparable products do, as checked on 2026-10-25:
       What is already stored keeps working.
     - **Tests hold it.** The UI tests run with no driver, no network and no key. A test starts the app with the agent unavailable and checks that the Library view works.
 
+### Models and providers
+
+21. **The app owns model routing and provider connections. The code process receives its models from the app, and the UI names kinds of work, never agents.** Decided by the owner on 2026-10-25. The mockups are [`settings-models.html`](../design/mockups/settings-models.html) and [`settings-providers.html`](../design/mockups/settings-providers.html).
+    - **Connecting a provider.** Settings → Models has a **Providers** section with a *Connect a provider…* flow. There are four ways to connect:
+      - **API key:** typed into a masked field, or read from a named environment variable.
+      - **Sign in with a subscription account:** the provider's own login, where Pi supports it.
+      - **Local endpoint:** a base URL and no key, for example Ollama or LM Studio on `127.0.0.1`.
+      - **OpenAI-compatible endpoint:** a base URL with an optional key.
+    - **Each provider row shows:**
+      - its state as a status label, *Connected*, *Not connected*, *Checking…* or *Error*. An error states its reason, for example *401 key rejected* or *endpoint unreachable*;
+      - how it is authenticated, and the number of models;
+      - *Test connection* and *Refresh models*. These are a person's explicit network actions, never run in the background;
+      - *Edit*, and *Disconnect*.
+
+      The model list shows the context window when the provider reports it.
+    - **LLM credentials follow the same rule as data-source keys (decision 14).**
+      - **Entry:** a person types them, or they come from the environment. They are never a tool argument and never a project setting.
+      - **Storage and secrecy:** they are stored in an owner-only file in the app's data directory, and are never shown back. They never reach a record, a log or a model prompt.
+      - **How they reach Pi:** in memory, through the driver's `AuthStorage` compatibility seam. `AuthStorage` is not public API in Pi 1.4, so the seam is named and tested (decision 2). The user's own `~/.pi` credentials are not read.
+    - **One routing table, in the app.** The kinds of work are:
+      - conversation;
+      - literature search, extraction, writing, verification, method review and comparison of reviews;
+      - five kinds for code sessions, listed under **Code** and collapsed by default:
+        - *code exploration*;
+        - *writing and testing code*;
+        - *code verification*;
+        - *code review*;
+        - *independent code judgment*.
+
+      Each kind has a model and a thinking level, capped by the thinking ceiling. A project override is marked *overridden* on the value itself.
+    - **Internal mapping, never shown.** Each code kind maps to gentle-pi subagents:
+      - code exploration → `gentle-ai-explore`;
+      - writing and testing code → `gentle-ai-worker` and `jd-fix-agent`;
+      - code verification → `gentle-ai-verify`;
+      - code review → the four `review-*` lenses;
+      - independent code judgment → `jd-judge-a` and `jd-judge-b`.
+
+      Like the review panels, independent judgment warns when both judges share one model family.
+    - **How the code process receives it.** Before each code session the server writes a dedicated agent home under the app's data directory and starts gentle-pi with `GENTLE_PI_AGENT_HOME` pointing to it. That home holds a generated `subagents.json`, with the default model and effort plus one entry per subagent.
+      - **The file is derived.** It is regenerated at every launch and never read back.
+      - **One adapter owns the format.** A contract test pins the installed gentle-pi version. If gentle-pi's format is unknown or its version untested, the code session is refused with the reason, rather than run with models nobody chose.
+      - **The user's own setup is untouched.** The user's gentle-pi configuration in `~/.pi` is not used inside the app and is never modified.
+    - **No provider means the agent is unavailable** (decision 20). The Agent view and Settings say *Connect a provider to use the agent*, and nothing else is blocked.
+    - **Not yet verified:**
+      - subscription sign-in through the SDK, rather than the CLI's `/login`;
+      - that gentle-pi honours a generated `subagents.json` under `GENTLE_PI_AGENT_HOME` for every one of its eleven subagents.
+
+      Both belong to the acceptance spike.
+
 ### Agent modes
 
 17. **One agent in the UI, with two kinds of session: research and code.** A person talks to one agent, the orchestrator (ADR-0012 decision 1). It delegates underneath, and the UI never names an internal agent: no posture names (scout, worker, verifier, critic, judge, writer) and no gentle-pi. The trace shows the work being done ("searching the literature in the background", "independent review · 2 reviewers", "writing and testing code"), its state and its result. It does not show who inside the system does it. The activity bar's first entry is **Agent**. It opens the conversation full width, with the session list in the side panel, grouped by kind. The dock's Agent tab shows the current session from any other view.
@@ -309,7 +358,7 @@ What the comparable products do, as checked on 2026-10-25:
     - **User defaults** live in the app's data directory and apply to every project.
     - **Project overrides** live in the project as a readable file. Every overridden value is shown as such.
     - Settings cover four things:
-      - the model and default thinking per role (orchestrator, each ADR-0012 posture, and the gentle-pi code subprocess), with the thinking ceiling and panel sizes;
+      - the model and default thinking per kind of work, with the thinking ceiling and panel sizes. Decision 21 gives the routing table and how each kind maps internally to postures and to the code process's subagents;
       - data sources and their credentials;
       - system-wide tools (TeX, language servers, kernels, GROBID, viewer plugins) and package sources;
       - permissions and the sandbox.
