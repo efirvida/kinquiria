@@ -9,7 +9,7 @@ interface Exchange {
 }
 
 /** Every method the Library view is allowed to use: library, import, tasks and app only. */
-const ALLOWED = /^(app|library|import|tasks)\./;
+const ALLOWED = /^((app|library|import|tasks)\.|discover\.(saved\.list|runs|providers)$)/;
 
 test("every request the Library view makes honours the protocol, and none names an agent", async ({
   page,
@@ -36,7 +36,7 @@ test("every request the Library view makes honours the protocol, and none names 
   await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("thesis:S");
   await page.getByRole("searchbox", { name: "Filter this library" }).fill("mesh");
   await page
-    .getByRole("region", { name: "Libraries in this project" })
+    .getByRole("complementary", { name: "Library side panel" })
     .getByRole("button", { name: /Lab shared/ })
     .click();
 

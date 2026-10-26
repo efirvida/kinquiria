@@ -11,12 +11,14 @@ export function AskMode({
   providers,
   lastRun,
   onOpenDetails,
+  onSession,
   active,
   optionsHash,
 }: {
   providers: readonly Provider[];
   lastRun: Run | undefined;
   onOpenDetails: (() => void) | undefined;
+  onSession: ((id: string) => void) | undefined;
   active: boolean;
   optionsHash: boolean;
 }) {
@@ -65,13 +67,14 @@ export function AskMode({
     setBusy(true);
     setError(undefined);
     try {
-      await bridge.request("discover.ask", {
+      const result = await bridge.request("discover.ask", {
         question: question.trim(),
         yearFrom,
         yearTo,
         providers: keyed.map((p) => p.id),
         concepts,
       });
+      onSession?.(result.sessionId);
       onOpenDetails?.();
     } catch (failure) {
       const message = messageOf(failure);
@@ -146,8 +149,11 @@ export function AskMode({
               <p className="pop-budget">
                 <Icon name="clock" />
                 <span>
-                  About <b>3 queries</b> · <b>{keyed.length} providers</b> ·{" "}
-                  <b>~{Math.max(1, Math.ceil((3 * keyed.length) / 6))} min</b>
+                  About <b>3 queries</b> ·{" "}
+                  <b>
+                    {keyed.length} {keyed.length === 1 ? "provider" : "providers"}
+                  </b>{" "}
+                  · <b>~{Math.max(1, Math.ceil((3 * keyed.length) / 6))} min</b>
                 </span>
               </p>
             </div>
@@ -170,8 +176,11 @@ export function AskMode({
           <Icon name="check" className="ico-agent" />
           <span>
             <b>Last run</b> · {lastRun.queries.length} queries ·{" "}
-            {new Set(lastRun.queries.flatMap((q) => q.providers)).size} providers · {lastRun.found}{" "}
-            found · {lastRun.screened} screened · {relativeTime(lastRun.ts)}
+            {new Set(lastRun.queries.flatMap((q) => q.providers)).size}{" "}
+            {new Set(lastRun.queries.flatMap((q) => q.providers)).size === 1
+              ? "provider"
+              : "providers"}{" "}
+            · {lastRun.found} found · {lastRun.screened} screened · {relativeTime(lastRun.ts)}
           </span>
           <button
             className="btn btn-ghost btn-sm lnk"

@@ -187,6 +187,20 @@ test("parity detector mutations and data boundaries", async ({ page }) => {
   expect(applyAllowlist("library", [{ kind: "extra", item: "probe" }], [entry]).remaining).toEqual([]);
 });
 
+test("parity detector treats a count or version badge on an unavailable row as data", async ({ page }) => {
+  await page.setContent('<nav aria-label="Vocabulary"><a href="#">Keywords 318</a><a href="#">Taxonomy v3</a></nav>');
+  const mock = (await inventory(page, "Fixture")).items;
+  await page.setContent('<nav aria-label="Vocabulary"><a href="#" aria-disabled="true" title="Keywords: not yet available">Keywords</a><a href="#" aria-disabled="true" title="Taxonomy: not yet available">Taxonomy</a></nav>');
+  const unavailable: { item: string; reason: string }[] = [];
+  expect(compare(mock, (await inventory(page, "Fixture")).items, unavailable)).toEqual([]);
+  expect(unavailable).toHaveLength(2);
+  // An enabled row that lost its badge, or a renamed one, is still a difference.
+  await page.setContent('<nav aria-label="Vocabulary"><a href="#">Keywords</a><a href="#">Taxonomy</a></nav>');
+  expect(compare(mock, (await inventory(page, "Fixture")).items)).not.toEqual([]);
+  await page.setContent('<nav aria-label="Vocabulary"><a href="#" aria-disabled="true" title="Not yet available">Keyword map</a><a href="#" aria-disabled="true" title="Not yet available">Taxonomy</a></nav>');
+  expect(compare(mock, (await inventory(page, "Fixture")).items)).not.toEqual([]);
+});
+
 test("parity detector honest unavailable controls", async ({ page }) => {
   await page.setContent('<main aria-label="Settings"><button>Send a test notification</button></main>');
   const mock = (await inventory(page, "Fixture")).items;

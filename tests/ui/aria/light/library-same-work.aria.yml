@@ -22,25 +22,35 @@
   - link "Environments" [disabled]
   - link "Settings":
     - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
+- separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - region "Libraries in this project":
-    - text: ""
-    - list "Libraries":
-      - listitem:
-        - button /All libraries in the path \d+ 2 in path order, 2 readable/
-      - listitem:
-        - button /Thesis \d+ Ready/
-      - listitem:
-        - button "Lab shared 6 Ready Read-only"
-    - link "Manage libraries…":
-      - /url: "#/library/manage"
-    - link "Import a folder of PDFs…":
-      - /url: "#/library/import"
-    - text: Discover
-    - navigation "Discover":
-      - link "Search literature":
-        - /url: "#/discover"
+  - button "Add reference" [disabled]
+  - text: Libraries
+  - list "Libraries":
+    - listitem:
+      - button /All libraries in the path \d+ 2 in path order, 2 readable/
+    - listitem:
+      - button /Thesis \d+ Ready/
+    - listitem:
+      - button "Lab shared 6 Ready Read-only"
+  - link "Manage libraries…":
+    - /url: "#/library/manage"
+  - link "Import a folder of PDFs…":
+    - /url: "#/library/import"
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: "#/discover"
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link "Keywords" [disabled]
+    - link "Review queue" [disabled]
+    - link "Taxonomy" [disabled]
+    - link "Keyword map" [disabled]
+  - text: Saved searches
+  - list "Saved searches"
 - main "Library":
   - tablist "Library views":
     - tab "References"
@@ -154,6 +164,7 @@
   - tabpanel "Reference":
     - region "Selected reference":
       - paragraph: Select a reference and press Enter, or click it, to see it here.
+  - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
   - button "2 libraries in this path"

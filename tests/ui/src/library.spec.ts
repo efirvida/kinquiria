@@ -150,7 +150,7 @@ test("arrow keys move the selection and Enter opens the reference in the dock", 
 
 test("choosing a library in the switcher filters the table", async ({ page, app }) => {
   await openApp(page, app);
-  const switcher = page.getByRole("region", { name: "Libraries in this project" });
+  const switcher = page.getByRole("list", { name: "Libraries" });
   const grid = page.getByRole("grid", { name: /^References in/ });
   await expect(switcher.getByRole("button").first()).toContainText("All libraries in the path");
   await expect(switcher.getByRole("button")).toHaveCount(3);

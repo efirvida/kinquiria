@@ -144,6 +144,15 @@ export function useBuild() {
     canSearch: !!text && !syntax && selected.length > 0 && search.state !== "running",
     search,
     run,
+    runSaved: async (id: string) => {
+      setSearch({ state: "running" });
+      try {
+        const result = await bridge.request("discover.saved.run", { id });
+        setSearch({ state: "done", result });
+      } catch (failure) {
+        setSearch({ state: "failed", error: messageOf(failure) });
+      }
+    },
     error: error ?? syntax ?? providers.error ?? vocabulary.error,
     loaded,
     loadQuery,

@@ -4,7 +4,7 @@ import { DialogCard } from "./DialogCard";
 import { RunStateLabel } from "./SessionState";
 import type { Answer, Item, OpenDialog } from "./types";
 
-function TraceItem({ item }: { item: Item }) {
+export function TraceItem({ item }: { item: Item }) {
   switch (item.kind) {
     case "user_text":
       return (

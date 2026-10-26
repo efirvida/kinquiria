@@ -238,9 +238,73 @@ test.describe("Discover with a scripted agent", () => {
     expect(sessions.sessions).toHaveLength(1);
     seedDiscover(app);
     await app.call("agent.prompt", { sessionId: sessions.sessions[0]!.id, text: "Finish" });
-    await expect(page.locator(".lastrun")).toContainText("3 queries · 1 providers · 9 found · 8 screened");
+    await expect(page.locator(".lastrun")).toContainText("3 queries · 1 provider · 9 found · 8 screened");
     await expect(page.getByRole("table", { name: "Search results", exact: true }).getByRole("row")).toHaveCount(10);
   });
+});
+
+test("Discover dock judgments preserve proposals, import and skip, and show live status counts", async ({ page, app }) => {
+  seedDiscover(app);
+  await openApp(page, app, "#/discover");
+  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+  await expect(dock.getByRole("tab", { name: "Result", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(dock.getByText("Proposed by the agent", { exact: true })).toBeVisible();
+  await dock.getByRole("button", { name: "Unclear", exact: true }).click();
+  await expect(dock.locator(".rel-block.is-you")).toContainText("Unclear");
+  await expect(dock.getByText("Proposed by the agent", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Relevance:/ })).toContainText("by you");
+  await dock.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(dock.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+  await expect(dock.getByText("In library", { exact: true })).toBeVisible();
+  await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(2).click();
+  await dock.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(dock.locator(".rel-block.is-you")).toContainText("Not relevant");
+  await expect(page.getByRole("button", { name: /providers · .*need a key/ })).toBeVisible();
+});
+
+test("Discover Details, Edit in builder, Back to the plan, Discard and dock keyboard tabs", async ({ page, app }) => {
+  seedDiscover(app);
+  await openApp(page, app, "#/discover");
+  await page.getByRole("button", { name: "Details", exact: true }).click();
+  await expect(page.locator("#run-details")).toHaveAttribute("open", "");
+  await expect(page.getByRole("tab", { name: "Agent", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Edit in builder", exact: true }).nth(1).click();
+  await expect(page.locator(".loaded")).toContainText("query 2 of 3");
+  await expect(mode(page, "Build the query")).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Back to the plan", exact: true }).click();
+  await expect(mode(page, "Ask the agent")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#run-details")).toHaveAttribute("open", "");
+  await mode(page, "Build the query").click();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page.locator(".loaded")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Agent", exact: true }).focus();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tab", { name: "Claim", exact: true })).toBeFocused();
+  await expect(page.getByText("Claim: not yet available", { exact: true })).toBeVisible();
+});
+
+test("Discover library sections retain unavailable vocabulary and close returns to Library", async ({ page, app }) => {
+  await openApp(page, app, "#/discover");
+  const side = page.getByRole("complementary", { name: "Library side panel", exact: true });
+  await expect(side.getByRole("button", { name: "Add reference", exact: true })).toHaveAttribute("aria-disabled", "true");
+  for (const name of ["Keywords", "Review queue", "Taxonomy", "Keyword map"]) {
+    await expect(side.getByRole("link", { name, exact: true })).toHaveAttribute("aria-disabled", "true");
+    await expect(side.getByRole("link", { name, exact: true })).toHaveAttribute("title", /not yet available/);
+  }
+  await expect(side.getByRole("list", { name: "Saved searches", exact: true })).toBeAttached();
+  await page.getByLabel(/^Close Discover ·/).click();
+  await expect(page.getByRole("main", { name: "Library", exact: true })).toBeVisible();
+});
+
+test("Discover saved search row runs its stored query in Build mode", async ({ page }) => {
+  const app = await startLibraryApp({ discoverOnline: true });
+  try {
+    await app.call("discover.saved.save", { name: "Saved mesh", query: '"mesh"', providers: ["openalex"] });
+    await openApp(page, app, "#/discover");
+    await page.getByRole("complementary", { name: "Library side panel", exact: true }).getByRole("button", { name: /^Saved mesh/ }).click();
+    await expect(mode(page, "Build the query")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("table", { name: "Search results", exact: true })).toContainText("Online fixture paper");
+  } finally { await app.close(); }
 });
 
 test("Discover accessible snapshots and axe hold for the three modes", async ({ page, app }) => {
@@ -259,7 +323,7 @@ test.describe("Discover screenshot fixture", () => {
   const run = seedDiscover(app);
   copyFileSync(`${root}packages/workbench-server/src/fixtures/refs.bib`, join(app.fixture.projectDir, "refs.bib"));
   await app.call("discover.import", { keys: [run.keys[3]], libraryId: "thesis" });
-  mkdirSync("/tmp/gs-discover", { recursive: true });
+  mkdirSync("/tmp/gs-discover2", { recursive: true });
   const server = await startServer();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: info.project.name === "dark" ? "dark" : "light", reducedMotion: "reduce" });
   const blocked: string[] = [];
@@ -269,7 +333,7 @@ test.describe("Discover screenshot fixture", () => {
     await page.addInitScript((theme) => localStorage.setItem("gs-theme", theme), info.project.name);
     await openApp(page, app, "#/discover");
     await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("Which fatigue models are validated for bonded composite joints under variable-amplitude loading?");
-    for (const [state, mockHash, appHash] of [["ask", "", ""], ["options", "#options", "/options"], ["sources", "#sources", "/sources"], ["build", "#build", "/build"], ["build-2", "#build-2", "/build-2"], ["selected", "", ""]]) {
+    for (const [state, mockHash, appHash] of [["ask", "", ""], ["options", "#options", "/options"], ["sources", "#sources", "/sources"], ["build", "#build", "/build"], ["build-2", "#build-2", "/build-2"], ["selected", "", ""], ["details", "#details", "/ask"]]) {
       await mockup.goto(`${server.origin}/mockups/discover.html?theme=${info.project.name}&state=${state}${mockHash}`);
       await page.evaluate((hash) => { location.hash = `#/discover${hash}`; }, appHash);
       if (state === "ask" || state === "selected") await mode(page, "Ask the agent").click();
@@ -283,12 +347,16 @@ test.describe("Discover screenshot fixture", () => {
         });
         await expect(page.locator(".report-head")).toContainText("refs.bib");
       }
+      if (state === "details") {
+        await page.getByRole("button", { name: "Details", exact: true }).click();
+        await expect(page.locator("#run-details")).toHaveAttribute("open", "");
+      }
       if (state === "build-2") await expect(page.locator(".loaded")).toBeVisible();
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
       await mockup.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `/tmp/gs-discover/${info.project.name}-${state}-app.png` });
-      await mockup.screenshot({ path: `/tmp/gs-discover/${info.project.name}-${state}-mockup.png` });
+      await page.screenshot({ path: `/tmp/gs-discover2/${info.project.name}-${state}-app.png` });
+      await mockup.screenshot({ path: `/tmp/gs-discover2/${info.project.name}-${state}-mockup.png` });
     }
     expect(blocked).toEqual([]);
   } finally { await context.close(); await server.close(); }

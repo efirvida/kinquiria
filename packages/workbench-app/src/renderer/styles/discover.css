@@ -17,3 +17,15 @@
 .disc .res-bar .destination-choice { margin-left: auto; }
 .disc .drop[aria-disabled="true"] { cursor: default; }
 .disc .dc tbody tr { cursor: pointer; }
+/* Restore the mockup's 14px relevance icons after shared stylesheet collisions. */
+.disc .rel-main .i { width: 14px; height: 14px; }
+.disc .lnk { font-weight: 500; }
+.discover-dock #rs-meta { margin-top: 4px; }
+.discover-dock #rs-abs, .discover-dock .proposal-note, .discover-dock .rel-decide { margin-top: 8px; }
+.discover-dock .rel-decide .field-label { margin: 0; }
+.discover-dock .rel-block + .rel-block { margin-top: var(--s-2); }
+.discover-dock .stage-entry { display: contents; }
+.saved-search { width: 100%; border: 0; background: transparent; text-align: left; }
+.discover-dock .composer > .col { width: auto; padding: 0; }
+.discover-dock .agent-unavailable { padding: 0; }
+

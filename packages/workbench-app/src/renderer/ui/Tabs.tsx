@@ -7,10 +7,11 @@ export interface TabSpec<Id extends string> {
   icon: IconName;
   /** Under the label, in the larger "modes" look. */
   hint?: string;
+  closeLabel?: string;
 }
 
-export const tabId = (prefix: string, id: string) => `tab-${prefix}-${id}`;
-export const panelId = (prefix: string, id: string) => `panel-${prefix}-${id}`;
+export const tabId = (prefix: string, id: string) => `tab-${prefix ? `${prefix}-` : ""}${id}`;
+export const panelId = (prefix: string, id: string) => `panel-${prefix ? `${prefix}-` : ""}${id}`;
 
 /** A tablist with a roving tabindex: arrows, Home and End move between tabs and select them. */
 export function Tabs<Id extends string>({
@@ -20,12 +21,14 @@ export function Tabs<Id extends string>({
   selected,
   onSelect,
   look = "tabs",
+  onClose,
 }: {
   prefix: string;
   label: string;
   tabs: readonly TabSpec<Id>[];
   selected: Id;
   onSelect(id: Id): void;
+  onClose?(id: Id): void;
   /** `modes` is the Discover mockup's mode switch: the same tablist, drawn larger. */
   look?: "tabs" | "modes";
 }) {
@@ -65,6 +68,7 @@ export function Tabs<Id extends string>({
         <button
           key={tab.id}
           className={look === "modes" ? "mode" : "tab"}
+          data-kind={tab.id === "agent" ? "agent" : undefined}
           data-mode={look === "modes" ? tab.id : undefined}
           role="tab"
           type="button"
@@ -82,6 +86,20 @@ export function Tabs<Id extends string>({
             </span>
           ) : (
             tab.label
+          )}
+          {tab.closeLabel && (
+            // The mockup draws the close icon as an image inside the view tab, named by its label.
+            <span
+              className="tab-close"
+              role="img"
+              aria-label={tab.closeLabel}
+              onClick={(event) => {
+                event.stopPropagation();
+                onClose?.(tab.id);
+              }}
+            >
+              <Icon name="x" size="sm" />
+            </span>
           )}
         </button>
       ))}

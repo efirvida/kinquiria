@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { go, type Route, takePendingReference, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
+import type { StatusItem } from "../../ui/StatusBar";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
-import { DiscoverContainer } from "../discover/DiscoverContainer";
+import { Unavailable } from "../../ui/Unavailable";
+import { AgentPanel } from "../discover/AgentPanel";
+import { DiscoverContainer, type DiscoverHandle } from "../discover/DiscoverContainer";
+import { ResultPanel } from "../discover/ResultPanel";
 import { DiscoverSelectionProvider } from "../discover/selection";
 import type { Found } from "../discover/types";
 import { ImportContainer } from "./ImportContainer";
@@ -21,8 +25,12 @@ const TABS: readonly TabSpec<Route>[] = [
   { id: "import", label: "Import", icon: "folder-open" },
 ];
 
-const DISCOVER_TABS: readonly TabSpec<Route>[] = [
-  { id: "discover", label: "Discover", icon: "compass" },
+type DiscoverTab = "agent" | "result" | "review" | "claim";
+const DISCOVER_DOCK: readonly TabSpec<DiscoverTab>[] = [
+  { id: "agent", label: "Agent", icon: "sparkle" },
+  { id: "result", label: "Result", icon: "file-text" },
+  { id: "review", label: "Review", icon: "comment" },
+  { id: "claim", label: "Claim", icon: "target" },
 ];
 
 const DOCK_TABS: readonly TabSpec<"reference">[] = [
@@ -30,7 +38,7 @@ const DOCK_TABS: readonly TabSpec<"reference">[] = [
 ];
 
 /** The Library activity: side panel, tabs, dock. It owns what the screens share. */
-export function LibraryShell({ onStatus }: { onStatus(text: string | undefined): void }) {
+export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void }) {
   const route = useRoute();
   const libraries = useRequest("library.libraries", {});
   useEvent("library.changed", libraries.reload);
@@ -41,6 +49,29 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
   const [opened, setOpened] = useState<string | undefined>(asked);
   const [discoverSelected, setDiscoverSelected] = useState<string>();
   const [discoverWorks, setDiscoverWorks] = useState<readonly Found[]>([]);
+  const discoverRef = useRef<DiscoverHandle>(null);
+  const [dockTab, setDockTab] = useState<DiscoverTab>("result");
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [sessionId, setSessionId] = useState<string>();
+  const runs = useRequest("discover.runs", {});
+  const providers = useRequest("discover.providers", {});
+  useEvent("discover.changed", runs.reload);
+  useEvent("agent.state", runs.reload);
+  const newest = runs.data?.runs.slice().sort((a, b) => b.ts.localeCompare(a.ts))[0];
+  const run = useRequest("discover.run", newest ? { runId: newest.id } : null);
+  useEvent("discover.changed", run.reload);
+  useEvent("agent.state", run.reload);
+  const openDetails = () => {
+    setDockTab("agent");
+    setDetailsOpen(true);
+  };
+  const selectDiscover = (key: string) => {
+    setDiscoverSelected(key);
+    setDockTab("result");
+  };
+  const providerNames = new Map(
+    providers.data?.providers.map((provider) => [provider.id, provider.name]),
+  );
 
   const path = libraries.data?.path ?? [];
   const problems = path.filter((location) => location.status !== "ok");
@@ -53,7 +84,35 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
             (location) => `${nameOf(location)} is ${location.status.replace("_", " ")}`,
           ),
         ].join(" · ");
-  useEffect(() => onStatus(summary), [onStatus, summary]);
+  const statusKey = JSON.stringify(
+    route === "discover"
+      ? [
+          {
+            icon: "compass",
+            text: `${providers.data?.providers.filter((p) => p.keyState !== "missing").length ?? 0} providers · ${providers.data?.providers.filter((p) => p.keyState === "missing").length ?? 0} need a key`,
+            title: `${
+              providers.data?.providers
+                .filter((p) => p.keyState !== "missing")
+                .map((p) => p.name)
+                .join(", ") ?? ""
+            } are active. ${
+              providers.data?.providers
+                .filter((p) => p.keyState === "missing")
+                .map((p) => p.name)
+                .join(", ") ?? ""
+            } need a key.`,
+          },
+          {
+            icon: "target",
+            text: `Relevance: ${runs.data?.counts.byPerson ?? 0} by you · ${runs.data?.counts.byAgent ?? 0} agent`,
+            title: "Relevant results by who judged them",
+          },
+        ]
+      : summary
+        ? [{ icon: "library", text: summary, title: summary }]
+        : [],
+  );
+  useEffect(() => onStatus(JSON.parse(statusKey)), [onStatus, statusKey]);
 
   const open = (ref: string) => {
     setSelected(ref);
@@ -106,8 +165,11 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
           <DiscoverContainer
             path={path}
             selected={discoverSelected}
-            onSelect={setDiscoverSelected}
+            ref={discoverRef}
+            onSelect={selectDiscover}
             onWorksChange={setDiscoverWorks}
+            onOpenDetails={openDetails}
+            onSession={setSessionId}
           />
         );
         break;
@@ -122,6 +184,13 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
         <LibrarySwitcher
           path={path}
           selected={libraryId}
+          onSaved={(id) => {
+            go("discover");
+            // The Discover container is mounted after navigation from another Library route.
+            requestAnimationFrame(() => {
+              void discoverRef.current?.runSaved(id);
+            });
+          }}
           onSelect={(id) => {
             setLibraryId(id);
             go("library");
@@ -132,9 +201,21 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
         <Tabs
           prefix="main"
           label={discover ? "Open views" : "Library views"}
-          tabs={discover ? DISCOVER_TABS : TABS}
+          tabs={
+            discover
+              ? [
+                  {
+                    id: "discover",
+                    label: `Discover · ${nameOf(path.find((location) => location.id === libraryId) ?? path.find((location) => location.status === "ok") ?? { id: "", name: "" })}`,
+                    icon: "compass",
+                    closeLabel: `Close Discover · ${path.find((location) => location.id === libraryId)?.name ?? path.find((location) => location.status === "ok")?.name ?? ""}`,
+                  },
+                ]
+              : TABS
+          }
           selected={route}
           onSelect={go}
+          onClose={() => go("library")}
         />
         <TabPanel
           prefix="main"
@@ -151,6 +232,55 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
           {screen}
         </TabPanel>
       </main>
+      {discover && (
+        <aside className="dock discover-dock" aria-label="Dock">
+          <Tabs<DiscoverTab>
+            prefix=""
+            label="Dock panels"
+            tabs={DISCOVER_DOCK}
+            selected={dockTab}
+            onSelect={setDockTab}
+          />
+          {DISCOVER_DOCK.map((tab) => (
+            <div
+              className="dock-body"
+              role="tabpanel"
+              id={`panel-${tab.id}`}
+              aria-labelledby={`tab-${tab.id}`}
+              hidden={dockTab !== tab.id}
+              key={tab.id}
+            >
+              {tab.id === "result" && (
+                <ResultPanel
+                  handle={discoverRef.current}
+                  queries={newest?.queries.length ?? 0}
+                  providerNames={providerNames}
+                />
+              )}
+              {tab.id === "agent" && (
+                <AgentPanel
+                  data={run.data}
+                  detailsOpen={detailsOpen}
+                  onDetails={setDetailsOpen}
+                  onLoad={(id, n) => {
+                    void discoverRef.current?.loadQuery(id, n);
+                  }}
+                  sessionId={sessionId}
+                  providerNames={providerNames}
+                />
+              )}
+              {tab.id === "review" && (
+                <Unavailable title="Review">
+                  Comments and threads have no review sidecar server method.
+                </Unavailable>
+              )}
+              {tab.id === "claim" && (
+                <Unavailable title="Claim">Claim bindings have no server method.</Unavailable>
+              )}
+            </div>
+          ))}
+        </aside>
+      )}
       {!discover && (
         <aside className="dock" aria-label="Dock">
           <Tabs

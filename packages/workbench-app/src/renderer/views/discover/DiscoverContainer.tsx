@@ -21,6 +21,9 @@ const MODES: readonly TabSpec<Mode>[] = [
 ];
 export interface DiscoverHandle {
   loadQuery(runId: string, n: number): Promise<boolean>;
+  runSaved(id: string): Promise<void>;
+  judge(key: string, verdict: "relevant" | "not_relevant" | "unclear"): Promise<void>;
+  importWork(key: string): Promise<void>;
 }
 const subscribeHash = (listener: () => void) => {
   window.addEventListener("hashchange", listener);
@@ -34,6 +37,7 @@ export function DiscoverContainer({
   onSelect,
   onWorksChange,
   onOpenDetails,
+  onSession,
   ref,
 }: {
   path: readonly Location[];
@@ -41,6 +45,7 @@ export function DiscoverContainer({
   onSelect(key: string): void;
   onWorksChange(works: readonly Found[]): void;
   onOpenDetails?(): void;
+  onSession?(id: string): void;
   ref?: Ref<DiscoverHandle>;
 }) {
   const bridge = useBridge();
@@ -82,7 +87,28 @@ export function DiscoverContainer({
     setMode("build");
     return loaded;
   };
-  useImperativeHandle(ref, () => ({ loadQuery }));
+  useImperativeHandle(ref, () => ({
+    loadQuery,
+    runSaved: async (id) => {
+      await build.runSaved(id);
+      setMode("build");
+    },
+    judge: async (key, verdict) => {
+      setError(undefined);
+      try {
+        await bridge.request("discover.judge", { keys: [key], verdict });
+        detail.reload();
+        sources.reloadExpansion();
+        runs.reload();
+      } catch (failure) {
+        setError(messageOf(failure));
+      }
+    },
+    importWork: async (key) => {
+      const work = works.find((candidate) => candidate.key === key);
+      if (work) await action(work, false);
+    },
+  }));
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash);
   const [loadHash, setLoadHash] = useState("");
   // biome-ignore lint/correctness/useExhaustiveDependencies: hash loading must not repeat when builder edits recreate loadQuery
@@ -146,6 +172,7 @@ export function DiscoverContainer({
         >
           {tab.id === "ask" && (
             <AskMode
+              onSession={onSession}
               active={mode === "ask"}
               providers={build.providers}
               lastRun={lastAgent}

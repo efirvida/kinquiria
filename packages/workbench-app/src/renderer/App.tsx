@@ -50,7 +50,7 @@ function Workbench() {
             : route === "notebook"
               ? "notebook"
               : "library";
-  const [libraries, setLibraries] = useState<string>();
+  const [libraries, setLibraries] = useState<StatusItem[]>([]);
   const [sessions, setSessions] = useState<string>();
   const [kernel, setKernel] = useState<string>();
   const [mapStatus, setMapStatus] = useState<StatusItem[]>([]);
@@ -60,20 +60,8 @@ function Workbench() {
   const running = tasks.data?.tasks.filter((task) => task.state === "running").length ?? 0;
   const panels = usePanels();
   usePanelShortcuts();
-  const noDock =
-    view === "settings" ||
-    view === "agent" ||
-    view === "notebook" ||
-    view === "map" ||
-    route === "discover";
-  const extra =
-    view === "library"
-      ? libraries
-      : view === "agent"
-        ? sessions
-        : view === "notebook"
-          ? kernel
-          : undefined;
+  const noDock = view === "settings" || view === "agent" || view === "notebook" || view === "map";
+  const extra = view === "agent" ? sessions : view === "notebook" ? kernel : undefined;
   return (
     <div className="app">
       <TitleBar projectName={info.data?.projectName} />
@@ -129,11 +117,13 @@ function Workbench() {
         environmentFirst={view === "settings"}
         connection={{ state, text: connection(info) }}
         items={
-          view === "map"
-            ? mapStatus
-            : extra === undefined
-              ? []
-              : [{ icon: view === "notebook" ? "cpu" : "library", text: extra, title: extra }]
+          view === "library"
+            ? libraries
+            : view === "map"
+              ? mapStatus
+              : extra === undefined
+                ? []
+                : [{ icon: view === "notebook" ? "cpu" : "library", text: extra, title: extra }]
         }
       />
     </div>

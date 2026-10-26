@@ -26,7 +26,13 @@ export function normalize(text: string, projectName: string): string {
       text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "gu"), name === projectName || name === "Blade fatigue study" ? "<project>" : "<product>");
     }
   }
-  return text.replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+  // A library's name is data, like the project's: the mockups call theirs "thesis".
+  return text.replace(/(?<![\p{L}\p{N}])thesis(?![\p{L}\p{N}])/giu, "<library>").replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+}
+
+/** A trailing count or version badge (`318`, `v3`) is live data, not the structural identity of a row. */
+export function withoutBadge(name: string): string {
+  return name.replace(/ v?#$/, "");
 }
 
 /** Chromium computes accessible names (including labels, hidden references and native semantics).
@@ -139,6 +145,7 @@ export function compare(mock: Item[], app: Item[], unavailable: HonestUnavailabl
   }
   const withoutDisabled = (item: Item): string => describe({
     ...item,
+    name: withoutBadge(item.name),
     states: Object.fromEntries(Object.entries(item.states).filter(([key]) => key !== "disabled").sort(([a], [b]) => a.localeCompare(b))),
   });
   for (const item of unmatched) {

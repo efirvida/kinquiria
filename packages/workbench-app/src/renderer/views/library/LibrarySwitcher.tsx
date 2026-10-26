@@ -1,6 +1,8 @@
+import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
+import { unavailable } from "../../ui/Unavailable";
 import { isReadOnly, type Location, nameOf } from "./types";
 
 const STATE: Record<
@@ -17,21 +19,32 @@ export function LibrarySwitcher({
   path,
   selected,
   onSelect,
+  onSaved,
 }: {
   path: readonly Location[];
   selected: string | null;
   onSelect(id: string | null): void;
+  onSaved?(id: string): void;
 }) {
   const route = useRoute();
+  const saved = useRequest("discover.saved.list", {});
+  useEvent("discover.changed", saved.reload);
   const readable = path.filter((location) => location.status === "ok");
   const total = readable.reduce((sum, location) => sum + (location.sourceCount ?? 0), 0);
   return (
     <>
       <div className="panel-head">
         <h2 className="panel-title">Library</h2>
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label="Add reference"
+          {...unavailable("Adding one reference has no server method")}
+        >
+          <Icon name="plus" />
+        </button>
       </div>
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
-      <section className="panel-body" aria-label="Libraries in this project" tabIndex={0}>
+      <div className="panel-body">
         <div className="panel-section">
           <div className="section-label" id="libs-label">
             Libraries
@@ -117,7 +130,59 @@ export function LibrarySwitcher({
             </a>
           </nav>
         </div>
-      </section>
+        <div className="panel-section">
+          <div className="section-label">Vocabulary</div>
+          <nav className="tree" aria-label="Vocabulary">
+            {(
+              [
+                { name: "Keywords", icon: "tag" },
+                { name: "Review queue", icon: "inbox" },
+                { name: "Taxonomy", icon: "list-tree" },
+                { name: "Keyword map", icon: "scatter" },
+              ] as const
+            ).map((item) => (
+              <a
+                key={item.name}
+                className="tree-row"
+                role="link"
+                {...unavailable(`${item.name} view`)}
+              >
+                <Icon name={item.icon} />
+                <span className="label">{item.name}</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div className="panel-section">
+          <div className="section-label">Saved searches</div>
+          <ul className="tree" aria-label="Saved searches">
+            {saved.data?.saved.map((item) => (
+              <li key={item.id}>
+                <button
+                  className="tree-row saved-search"
+                  type="button"
+                  onClick={() => onSaved?.(item.id)}
+                >
+                  <Icon name="bookmark" />
+                  <span className="label">{item.name}</span>
+                  <span className="trail">
+                    {item.newCount ? (
+                      <span
+                        className="chip chip-selected"
+                        title={`${item.newCount} new results since the last visit`}
+                      >
+                        {item.newCount} new
+                      </span>
+                    ) : (
+                      <span className="badge-count">{item.count ?? 0}</span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </>
   );
 }

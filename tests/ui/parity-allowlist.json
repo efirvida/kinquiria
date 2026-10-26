@@ -236,5 +236,47 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-26",
     "reason": "The provider list and each provider's connect methods come from the model library's catalog (ADR-0013 decision 26); the select opens on the first row, which does not offer a subscription login, so the radio is disabled where the mockup's Anthropic default enables it."
+  },
+  {
+    "screen": "discover",
+    "kind": "missing",
+    "item": "tree \"Libraries and collections\" in complementary \"Library side panel\" {} icons=[]",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel lists the project's resolution path as a switcher, not a tree of libraries and collections. The owner's library-manager mockup draws the switcher; this page still draws the tree."
+  },
+  {
+    "screen": "discover",
+    "kind": "extra",
+    "item": "list \"Libraries\" in complementary \"Library side panel\" {} icons=[]",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the resolution-path switcher replaces the libraries tree."
+  },
+  {
+    "screen": "discover",
+    "kind": "extra",
+    "item": "link \"Manage libraries…\" in complementary \"Library side panel\" {} icons=[\"i-sliders\"]",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the switcher carries Manage libraries… (library-manager.html)."
+  },
+  {
+    "screen": "discover",
+    "kind": "extra",
+    "item": "link \"Import a folder of PDFs…\" in complementary \"Library side panel\" {} icons=[\"i-folder-open\"]",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-19",
+    "reason": "Decision 19: the folder import is opened from the side panel (folder-import.html)."
+  },
+  {
+    "screen": "discover",
+    "kind": "extra",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies the resizable dock."
+  },
+  {
+    "screen": "discover",
+    "kind": "extra",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps a hide button in its tab strip."
   }
 ]

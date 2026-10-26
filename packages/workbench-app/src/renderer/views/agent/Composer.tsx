@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { unavailable } from "../../ui/Unavailable";
 
 /**
  * The message box. Enter sends and Shift+Enter makes a new line. When it is disabled, the reason
@@ -12,8 +13,10 @@ export function Composer({
   working,
   onSend,
   onStop,
+  dock = false,
 }: {
   disabled: boolean;
+  dock?: boolean;
   reasonId?: string;
   hint?: string;
   /** The agent is busy: sending waits, and Stop is offered. */
@@ -43,7 +46,7 @@ export function Composer({
   };
 
   return (
-    <div className="s-composer">
+    <div className={dock ? "composer" : "s-composer"}>
       <div className="col">
         <div className="composer-box">
           <label className="sr-only" htmlFor={id}>
@@ -53,6 +56,11 @@ export function Composer({
             className="textarea"
             id={id}
             rows={2}
+            placeholder={
+              dock
+                ? "Message the agent. Type @ to mention a keyword, concept or reference."
+                : undefined
+            }
             value={text}
             disabled={disabled}
             aria-describedby={disabled ? (hint !== undefined ? hintId : reasonId) : undefined}
@@ -60,21 +68,39 @@ export function Composer({
             onKeyDown={onKeyDown}
           />
           <div className="composer-bar">
-            <span className="grow" />
-            {working && (
+            {dock ? (
+              <>
+                <label className="sr-only" htmlFor={`${id}-model`}>
+                  Model
+                </label>
+                <select
+                  className="select"
+                  id={`${id}-model`}
+                  {...unavailable("Session model selection has no server method")}
+                  disabled
+                >
+                  <option>Model unavailable</option>
+                </select>
+              </>
+            ) : (
+              <span className="grow" />
+            )}
+            {working && !dock && (
               <button className="btn btn-sm" type="button" onClick={onStop}>
                 <Icon name="square" />
                 Stop
               </button>
             )}
             <button
-              className="btn btn-sm btn-primary"
+              className={dock ? "btn btn-sm btn-primary btn-icon send" : "btn btn-sm btn-primary"}
               type="button"
+              aria-label={dock ? "Send message" : undefined}
+              title={dock ? "Send (Enter)" : undefined}
               disabled={!canSend}
               onClick={() => void send()}
             >
               <Icon name="arrow-up" />
-              Send
+              {!dock && "Send"}
             </button>
           </div>
         </div>
@@ -83,7 +109,11 @@ export function Composer({
             {hint}
           </p>
         ) : (
-          <p className="composer-hint">Enter sends. Shift+Enter makes a new line.</p>
+          <p className="composer-hint">
+            {dock
+              ? "Enter to send · Shift+Enter for a new line"
+              : "Enter sends. Shift+Enter makes a new line."}
+          </p>
         )}
       </div>
     </div>
