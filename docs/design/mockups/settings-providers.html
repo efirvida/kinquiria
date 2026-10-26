@@ -282,6 +282,47 @@
             </section>
 
           </form>
+
+          <section class="set-section" aria-labelledby="plugins-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="plugins-title">Provider plugins</h2><p class="meta">A plugin is a model-library package that adds providers to the list above. They are listed for every project on this machine.</p></div></div>
+            <div class="card step">
+              <div class="never"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><p><strong>A plugin is code. Adding one runs it on this machine, and it sees the keys you give its providers. Add only plugins you trust.</strong></p></div>
+              <ul class="rows" aria-label="Provider plugins">
+                <li>
+                  <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
+                  <div class="grow"><p class="row-title mono">/home/ana/pi-plugins/acme/index.js</p><p class="meta">Adds Acme AI</p></div>
+                  <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Loaded</span>
+                  <button class="btn btn-ghost btn-sm" type="button" aria-label="Remove plugin /home/ana/pi-plugins/acme/index.js">Remove</button>
+                </li>
+                <li>
+                  <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
+                  <div class="grow"><p class="row-title mono">/home/ana/pi-plugins/old/index.js</p><p class="meta">The plugin could not be loaded.</p></div>
+                  <span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error</span>
+                  <button class="btn btn-ghost btn-sm" type="button" aria-label="Remove plugin /home/ana/pi-plugins/old/index.js">Remove</button>
+                </li>
+              </ul>
+              <p class="field-label" id="detected-title">Found on this machine</p>
+              <ul class="rows" aria-labelledby="detected-title">
+                <li>
+                  <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
+                  <div class="grow"><p class="row-title">Claude Code</p><p class="meta">Claude Code is installed. This plugin lets the agent use Claude models through it. Check that Anthropic's terms allow this for your use.</p></div>
+                  <button class="btn btn-sm" type="button" aria-label="Add the Claude Code plugin"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+                </li>
+              </ul>
+              <p class="meta mock-note">Mockup: a plugin is offered here only when the program it needs and its package are both found. With none found, the list says "Nothing found on this machine."</p>
+              <p class="meta mock-note">Mockup: a loaded and a failed plugin are both shown. With none added, the list says "No plugins added."</p>
+              <div class="fields">
+                <div>
+                  <label class="field-label" for="plugin-path">Plugin path</label>
+                  <input class="input mono-input" id="plugin-path" type="text" autocomplete="off" placeholder="/full/path/to/plugin" aria-describedby="plugin-note">
+                </div>
+              </div>
+              <p class="meta" id="plugin-note">A local folder or file, given by its full path. Adding it loads it once to read the providers it offers; it is rejected if it fails or offers none.</p>
+              <div class="card-actions first">
+                <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add plugin</button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </main>
