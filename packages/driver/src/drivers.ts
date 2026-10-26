@@ -8,7 +8,7 @@ import {
   SessionManager,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
-import { headlessUiCompat, inMemoryAuthCompat, normalizePiEventCompat } from "./compat.js";
+import { fileAuthCompat, headlessUiCompat, inMemoryAuthCompat, normalizePiEventCompat } from "./compat.js";
 import type {
   AgentScript,
   DialogAnswer,
@@ -164,7 +164,9 @@ export class SdkDriver extends SessionDriver {
       retry: { enabled: false },
     });
     const modelRuntime = await ModelRuntime.create({
-      credentials: await inMemoryAuthCompat(options.credentials),
+      credentials: options.subscription
+        ? await fileAuthCompat(options.subscription.authPath)
+        : await inMemoryAuthCompat(options.credentials),
       modelsPath: null,
       modelsStorePath: join(options.agentDir, "model-cache.json"),
       allowModelNetwork: false,
@@ -226,7 +228,10 @@ export class SdkDriver extends SessionDriver {
     });
     driver.session = session;
     try {
-      const model = modelRuntime.getModel(options.model.provider, options.model.id);
+      const model = modelRuntime.getModel(
+        options.model.provider,
+        options.model.id,
+      );
       if (!model) throw new Error("Requested Pi model is not registered");
       await session.setModel(model);
       driver.unsubscribe = session.subscribe((event) => {

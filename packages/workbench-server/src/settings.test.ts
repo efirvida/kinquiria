@@ -347,3 +347,107 @@ test("driver creation reads current user credentials and effective routing, neve
     assert.equal((await call("agent.status")).available, false);
   });
 });
+
+test("providers: sign-in with a subscription account returns the page to open and connects once it finishes", () => {
+  let finish: () => void = () => {};
+  let signedOut = false;
+  return fixture(
+    async ({ call }) => {
+      const started = await call("providers.signIn", { id: "openai" });
+      assert.equal(started.status, "ok");
+      assert.equal(started.authUrl, "https://auth.openai.com/oauth/authorize?x=1");
+      assert.equal(started.provider.status, "Checking");
+      finish();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const row = (await call("providers.list")).providers.find(
+        (p: { id: string }) => p.id === "openai",
+      );
+      assert.equal(row.status, "Connected");
+      assert.equal(row.authMethod, "subscription");
+      const refreshed = await call("providers.refreshModels", { id: "openai" });
+      assert.equal(refreshed.status, "ok");
+      assert.equal(refreshed.provider.models[0].id, "gpt-test");
+      assert.equal((await call("providers.signIn", { id: "google" })).status, "not_available");
+      await call("providers.disconnect", { id: "openai" });
+      assert.equal(signedOut, true);
+    },
+    {
+      providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
+      catalog: [
+        {
+          id: "openai",
+          name: "OpenAI",
+          apiKey: true,
+          signIn: { subscription: true, label: "Sign in with ChatGPT" },
+          baseUrl: undefined,
+          models: [{ id: "gpt-test", name: "GPT test", contextWindow: 1000 }],
+        },
+        { id: "google", name: "Google", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] },
+      ],
+      subscriptions: {
+        signIn: (_p, _path, onUrl, _signal, _plugins) =>
+          new Promise<void>((resolve) => {
+            onUrl("https://auth.openai.com/oauth/authorize?x=1");
+            finish = resolve;
+          }),
+        signedIn: async () => true,
+        signOut: async () => {
+          signedOut = true;
+        },
+      },
+    },
+  );
+});
+
+test("plugins: a plugin's providers join the list, only by an explicit absolute local path", () =>
+  fixture(
+    async ({ root, call, raw }) => {
+      const path = join(root, "acme.js");
+      writeFileSync(path, "export default () => {};");
+      assert.equal((await raw("plugins.add", { path: "npm:acme" })).ok, false);
+      assert.equal((await raw("plugins.add", { path: "relative/acme.js" })).ok, false);
+      assert.equal((await raw("plugins.add", { path: join(root, "missing.js") })).ok, false);
+      const added = await call("plugins.add", { path });
+      assert.deepEqual(added.plugins, [{ path, providers: ["Acme AI"] }]);
+      const acme = (await call("providers.list")).providers.find(
+        (p: { id: string }) => p.id === "acme",
+      );
+      assert.deepEqual(acme.methods, ["api_key"]);
+      await call("providers.connect", {
+        id: "acme",
+        authMethod: "api_key",
+        credential: { kind: "value", value: SECRET },
+      });
+      assert.deepEqual((await call("plugins.remove", { path })).plugins, []);
+      assert.equal(
+        (await call("providers.list")).providers.some((p: { id: string }) => p.id === "acme"),
+        false,
+      );
+    },
+    {
+      pluginLoader: async () => ({
+        entries: [
+          {
+            id: "acme",
+            name: "Acme AI",
+            apiKey: true,
+            signIn: undefined,
+            baseUrl: undefined,
+            models: [],
+          },
+        ],
+        errors: [],
+      }),
+    },
+  ));
+
+test("plugins: a plugin is offered only when its program and package are on this machine", () =>
+  fixture(
+    async ({ root, call }) => {
+      const none = await call("plugins.detect");
+      assert.deepEqual(none.detected, [
+        { id: "claude-code", name: "Claude Code", state: "missing_program" },
+      ]);
+    },
+    { env: { PATH: "" } },
+  ));

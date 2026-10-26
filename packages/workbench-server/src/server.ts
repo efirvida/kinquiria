@@ -21,7 +21,12 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
-import { createProvidersService, type ProviderNetwork } from "./providers.js";
+import type { CatalogEntry } from "@gentle-science/driver/catalog";
+import { defaultCatalog } from "./provider-catalog.js";
+import { ENDPOINT_PROVIDERS } from "./methods.js";
+import { detectPlugins } from "./plugins-detect.js";
+import { createPluginsService, driverPluginLoader, type PluginLoader } from "./plugins.js";
+import { createProvidersService, type ProviderNetwork, type SubscriptionPort } from "./providers.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
 
@@ -34,6 +39,12 @@ export interface WorkbenchServerOptions {
   dataDir?: string;
   /** Explicitly granted provider actions; absent means offline without a request. */
   providerNetwork?: ProviderNetwork;
+  /** The providers the model library (Pi) offers. Default: Pi's own built-in list. */
+  catalog?: readonly CatalogEntry[];
+  /** Loads plugin packages. Default: the driver's Pi loader. */
+  pluginLoader?: PluginLoader;
+  /** Sign-in with a subscription account. Default: the driver's Pi sign-in, used only on an explicit press. */
+  subscriptions?: SubscriptionPort;
   /** Used as one unnamed library when the project has no `libraries.json`. Default `<project>/library`. */
   defaultLibraryRoot?: string;
   /** Watch the project dir for `files.changed`. Default true; `false` never starts a watcher. */
@@ -109,12 +120,28 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     options.credentialsPath ??
     env.GENTLE_SCIENCE_CREDENTIALS ??
     join(dataDir, "secrets", "credentials.json");
-  const credentials = createCredentialsStore(credentialsPath, env);
+  const baseCatalog = options.catalog ?? defaultCatalog;
+  const plugins = createPluginsService({
+    path: join(dataDir, "plugins.json"),
+    load: options.pluginLoader ?? driverPluginLoader(join(dataDir, "agent-runtime"), options.projectDir),
+  });
+  const catalog = (): readonly CatalogEntry[] => [
+    ...baseCatalog,
+    ...plugins.entries().filter((e) => !baseCatalog.some((b) => b.id === e.id)),
+  ];
+  const credentials = createCredentialsStore(credentialsPath, env, () => [
+    ...catalog().map((c) => c.id),
+    ...ENDPOINT_PROVIDERS,
+  ]);
   const settings = createSettingsStore({ dataDir, projectDir: options.projectDir });
   const routing = createRoutingService(settings);
   const providers = createProvidersService({
     path: join(dataDir, "providers.json"),
     credentials,
+    catalog,
+    plugins: plugins.paths,
+    subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
+    ...(options.subscriptions ? { subscriptions: options.subscriptions } : {}),
     ...(options.providerNetwork ? { network: options.providerNetwork } : {}),
   });
   const discover = createDiscoverService({
@@ -169,7 +196,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const agent = createAgentService({
     agent:
       options.agent ??
-      configuredAgent({ providers, routing, credentials, projectDir: options.projectDir, dataDir }),
+      configuredAgent({ providers, routing, credentials, subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"), plugins: plugins.paths, projectDir: options.projectDir, dataDir }),
     now,
     emit,
   });
@@ -184,6 +211,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "providers.connect": (params) => providers.connect(params),
     "providers.edit": (params) => providers.edit(params),
     "providers.disconnect": (params) => providers.disconnect(params),
+    "plugins.list": () => plugins.list(),
+    "plugins.detect": () => ({ detected: detectPlugins({ env }) }),
+    "plugins.add": (params) => plugins.add(params),
+    "plugins.remove": (params) => plugins.remove(params),
+    "providers.signIn": (params) => providers.signIn(params),
     "providers.test": (params) => providers.test(params),
     "providers.refreshModels": (params) => providers.refreshModels(params),
     "sources.credentials.list": () => credentials.list(),

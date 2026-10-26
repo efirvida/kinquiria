@@ -5,7 +5,7 @@ import {
   validateCredentialValue,
 } from "@gentle-science/discovery";
 import { InvalidParams, MethodError } from "./errors.js";
-import { type Methods, MODEL_PROVIDERS } from "./methods.js";
+import type { Methods } from "./methods.js";
 import { configurationPath } from "./settings-store.js";
 
 type Input = Methods["sources.credentials.set"]["params"]["credential"];
@@ -13,8 +13,9 @@ type Status = Methods["providers.list"]["result"]["providers"][number]["credenti
 export function createCredentialsStore(
   path: string,
   env: Readonly<Record<string, string | undefined>>,
+  providerIds: () => readonly string[],
 ) {
-  const additionalNames = MODEL_PROVIDERS.map((id) => `provider:${id}`);
+  const additionalNames = () => providerIds().map((id) => `provider:${id}`);
   const store = fileCredentials(path, { env, additionalNames });
   const protect = <T>(fn: () => T): T => {
     configurationPath(path);
@@ -76,7 +77,7 @@ export function createCredentialsStore(
     },
     /** Values go only to signing/auth seams. Used to redact untrusted provider responses. */
     secrets: () =>
-      [...CREDENTIAL_NAMES, ...additionalNames].flatMap((name) => {
+      [...CREDENTIAL_NAMES, ...additionalNames()].flatMap((name) => {
         const value = get(name);
         return value === undefined ? [] : [value];
       }),

@@ -26,6 +26,9 @@
 .settings-main .row-title .tag { margin-left: var(--s-1); vertical-align: 1px; }
 .settings-main .rows .meta { margin-top: 1px; }
 .settings-main .tile { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--radius-control); background: var(--sunken); color: var(--ink-muted); font-size: var(--text-sm); font-weight: 600; }
+.settings-main .rows .st { min-width: 118px; }
+.settings-main .card-actions.first { margin-top: 0; }
+.settings-main .step > .card-actions:last-child { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--border); }
 .settings-main .rows.prov { margin-top: var(--s-3); }
 .settings-main .rows.prov li { flex-wrap: wrap; row-gap: var(--s-2); }
 .settings-main .rows.prov .grow { flex: 1 1 220px; min-width: 0; }

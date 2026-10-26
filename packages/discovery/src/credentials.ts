@@ -130,16 +130,21 @@ export function fileCredentials(
   options: {
     readonly env?: Readonly<Record<string, string | undefined>>;
     /** Host-owned additional credential identifiers. The default remains connector-only. */
-    readonly additionalNames?: readonly string[];
+    readonly additionalNames?: readonly string[] | (() => readonly string[]);
   } = {},
 ): WritableCredentialStore {
-  const names = [...CREDENTIAL_NAMES, ...(options.additionalNames ?? [])];
+  const extra = options.additionalNames;
+  // Evaluated on every use: providers added by plugins appear after the store is created.
+  const allNames = (): readonly string[] => [
+    ...CREDENTIAL_NAMES,
+    ...(typeof extra === "function" ? extra() : (extra ?? [])),
+  ];
   const checkName = (name: string) => {
-    if (!names.includes(name)) throw new Error("unknown credential name");
+    if (!allNames().includes(name)) throw new Error("unknown credential name");
   };
   const read = () =>
     Object.fromEntries(
-      Object.entries(readFileValues(path)).filter(([name]) => names.includes(name)),
+      Object.entries(readFileValues(path)).filter(([name]) => allNames().includes(name)),
     );
   const write = (values: Record<string, StoredCredential>) => {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
@@ -154,7 +159,7 @@ export function fileCredentials(
   };
   return {
     get(name) {
-      if (!names.includes(name)) return undefined;
+      if (!allNames().includes(name)) return undefined;
       const stored = read()[name];
       const value =
         typeof stored === "string"
@@ -164,7 +169,7 @@ export function fileCredentials(
             : undefined;
       return isUsable(value) ? value : undefined;
     },
-    names: () => names.filter((name) => name in read()),
+    names: () => allNames().filter((name) => name in read()),
     reference(name) {
       const stored = read()[name];
       return stored === undefined

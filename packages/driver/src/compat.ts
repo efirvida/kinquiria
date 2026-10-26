@@ -24,6 +24,18 @@ export async function inMemoryAuthCompat(
   );
 }
 
+/** The app's own owner-only subscription file (never a host Pi auth.json): pi refreshes and rotates OAuth
+ * tokens inside it under its lock.
+ */
+export async function fileAuthCompat(
+  path: string,
+): Promise<NonNullable<CreateModelRuntimeOptions["credentials"]>> {
+  const module = await import(
+    new URL("./core/auth-storage.js", import.meta.resolve("@earendil-works/pi-coding-agent")).href
+  );
+  return module.AuthStorage.create(path);
+}
+
 /** Pi 1.4 headless UI seam. No private SDK members are accessed.
  * Unknown terminal-only capabilities fail explicitly rather than pretending to render.
  */

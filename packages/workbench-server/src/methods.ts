@@ -394,15 +394,8 @@ export const WORK_KINDS = [
   "code_review",
   "independent_code_review",
 ] as const;
-export const MODEL_PROVIDERS = [
-  "anthropic",
-  "openai",
-  "google",
-  "openrouter",
-  "ollama",
-  "lmstudio",
-  "compatible",
-] as const;
+/** Endpoints the person runs or names; every other provider comes from the model library (Pi) catalog. */
+export const ENDPOINT_PROVIDERS = ["ollama", "lmstudio", "compatible"] as const;
 export const SOURCE_CREDENTIALS = [
   "CORE_API_KEY",
   "IEEE_XPLORE_API_KEY",
@@ -439,7 +432,7 @@ export const SETTING_KEYS = [
 const scope = oneOf(["user", "project"]);
 const scoped = object({}, { scope });
 const thinking = oneOf(THINKING_LEVELS);
-const model = object({ provider: oneOf(MODEL_PROVIDERS), id: nonEmpty(), family: nonEmpty() });
+const model = object({ provider: nonEmpty(), id: nonEmpty(), family: nonEmpty() });
 const marked = <T>(value: Schema<T>) => object({ value, overridden: bool() });
 const quietHours = object({ enabled: bool(), start: str(), end: str(), days: array(int()) });
 const settingValue: Schema<string | number | boolean | Infer<typeof quietHours>> = {
@@ -495,10 +488,11 @@ export const providerModelSchema = object(
 );
 const providerRow = object(
   {
-    id: oneOf(MODEL_PROVIDERS),
+    id: nonEmpty(),
     name: str(),
     status: oneOf(["Connected", "Not connected", "Checking", "Error"]),
     authMethod,
+    methods: array(authMethod),
     modelCount: int(),
     models: array(providerModelSchema),
     credential: credentialStatus,
@@ -506,7 +500,7 @@ const providerRow = object(
   { baseUrl: str(), reason: str() },
 );
 const providerWrite = object(
-  { id: oneOf(MODEL_PROVIDERS), authMethod },
+  { id: nonEmpty(), authMethod },
   { baseUrl: nonEmpty(), credential: credentialInput },
 );
 const providerResult = object(
@@ -514,8 +508,33 @@ const providerResult = object(
   { reason: str() },
 );
 const notAvailable = object({ status: lit("not_available"), reason: nonEmpty() });
+const subscriptionAvailability = object(
+  { status: oneOf(["available", "not_available"]) },
+  { reason: nonEmpty() },
+);
+
+const pluginRow = object({ path: nonEmpty(), providers: array(str()) }, { error: str() });
+const pluginsResult = object({ plugins: array(pluginRow) });
+
+const detectedPlugin = object(
+  {
+    id: nonEmpty(),
+    name: nonEmpty(),
+    state: oneOf(["ready", "missing_program", "missing_package"]),
+  },
+  { path: nonEmpty() },
+);
 
 export const METHODS = {
+  /** Plugins this machine could use, found without running anything (the program is on PATH, the package is installed). */
+  "plugins.detect": {
+    params: empty,
+    result: object({ detected: array(detectedPlugin) }),
+  },
+  /** Plugin packages (Pi extensions) the person added, global to the user. Adding one runs its code. */
+  "plugins.list": { params: empty, result: pluginsResult },
+  "plugins.add": { params: object({ path: nonEmpty() }), result: pluginsResult },
+  "plugins.remove": { params: object({ path: nonEmpty() }), result: pluginsResult },
   "settings.get": { params: scoped, result: settingsResult },
   "settings.set": {
     params: object({ scope, key: oneOf(SETTING_KEYS) }, { value: settingValue, reset: bool() }),
@@ -532,20 +551,32 @@ export const METHODS = {
   "providers.list": {
     params: empty,
     result: object(
-      { providers: array(providerRow), subscription: notAvailable, agentAvailable: bool() },
+      {
+        providers: array(providerRow),
+        subscription: subscriptionAvailability,
+        agentAvailable: bool(),
+      },
       { reason: str() },
     ),
   },
   "providers.connect": { params: providerWrite, result: providerResult },
   "providers.edit": { params: providerWrite, result: providerResult },
   "providers.disconnect": {
-    params: object({ id: oneOf(MODEL_PROVIDERS) }),
+    params: object({ id: nonEmpty() }),
     result: providerResult,
   },
+  /** Starts the provider's own browser login; the person opens `authUrl`, then `providers.list` reports the outcome. */
+  "providers.signIn": {
+    params: object({ id: nonEmpty() }),
+    result: object(
+      { status: oneOf(["ok", "offline", "error", "not_available"]), provider: providerRow },
+      { reason: str(), authUrl: nonEmpty() },
+    ),
+  },
   /** Explicit network actions only. Offline returns before invoking the transport. */
-  "providers.test": { params: object({ id: oneOf(MODEL_PROVIDERS) }), result: providerResult },
+  "providers.test": { params: object({ id: nonEmpty() }), result: providerResult },
   "providers.refreshModels": {
-    params: object({ id: oneOf(MODEL_PROVIDERS) }),
+    params: object({ id: nonEmpty() }),
     result: providerResult,
   },
   "sources.credentials.list": { params: empty, result: sourceCredentialsResult },

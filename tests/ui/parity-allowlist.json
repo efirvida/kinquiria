@@ -222,5 +222,19 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "Settings providers",
+    "item": "radio \"Sign in with a subscription account The provider's own login, where it supports one.\" in main \"Settings\" > region \"#. How to connect\" {\"checked\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-26",
+    "reason": "The provider list and each provider's connect methods come from the model library's catalog (ADR-0013 decision 26); the select opens on the first row, which does not offer a subscription login, so the radio is disabled where the mockup's Anthropic default enables it."
+  },
+  {
+    "screen": "Settings providers",
+    "item": "radio \"Sign in with a subscription account The provider's own login, where it supports one.\" in main \"Settings\" > region \"#. How to connect\" {\"disabled\":true,\"checked\":\"false\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-26",
+    "reason": "The provider list and each provider's connect methods come from the model library's catalog (ADR-0013 decision 26); the select opens on the first row, which does not offer a subscription login, so the radio is disabled where the mockup's Anthropic default enables it."
   }
 ]

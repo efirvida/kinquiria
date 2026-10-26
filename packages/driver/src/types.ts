@@ -34,6 +34,8 @@ export interface SdkDriverOptions {
   model: { provider: string; id: string };
   /** Host credentials only: passed through the in-memory auth seam, never a host auth file. */
   credentials?: Readonly<Record<string, string>>;
+  /** Sign-in with a subscription account: Pi reads and rotates the OAuth tokens in this app-owned file. */
+  subscription?: { authPath: string };
   thinkingLevel?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
   /** An explicitly configured OpenAI-compatible model; no catalog lookup or network discovery. */
   endpoint?: { baseUrl: string; contextWindow?: number };

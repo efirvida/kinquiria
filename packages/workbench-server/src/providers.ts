@@ -1,13 +1,15 @@
+import { dirname } from "node:path";
 import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError } from "./errors.js";
-import { type Methods, MODEL_PROVIDERS, providerModelSchema } from "./methods.js";
+import type { CatalogEntry } from "@gentle-science/driver/catalog";
+import { ENDPOINT_PROVIDERS, type Methods, providerModelSchema } from "./methods.js";
 import { validate } from "./schema.js";
 import { safeEndpoint } from "./settings.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
 type Row = Methods["providers.list"]["result"]["providers"][number];
 export type ProviderModel = Row["models"][number];
-type Id = Row["id"];
+type Id = string;
 type Config = { id: Id; authMethod: Row["authMethod"]; baseUrl?: string };
 type Saved = Config & { connected: boolean; models: readonly ProviderModel[] };
 /** The host explicitly supplies a granted network transport. Never probed at startup or in list. */
@@ -15,7 +17,42 @@ export interface ProviderNetwork {
   online(): boolean;
   test(config: Config, credential: string | undefined): Promise<void>;
   models(config: Config, credential: string | undefined): Promise<readonly ProviderModel[]>;
+  /** Whether this endpoint has a live model list. Others show the library's own catalog. */
+  lists?(config: Config): boolean;
 }
+/** Sign-in with a subscription account. Real implementation: the driver's Pi OAuth, tokens in an owner-only file. */
+export interface SubscriptionPort {
+  signIn(
+    provider: string,
+    authPath: string,
+    onUrl: (url: string) => void,
+    signal: AbortSignal,
+    plugins: readonly string[],
+  ): Promise<void>;
+  signedIn(provider: string, authPath: string, plugins: readonly string[]): Promise<boolean>;
+  signOut(provider: string, authPath: string, plugins: readonly string[]): Promise<void>;
+}
+const spec = (authPath: string, paths: readonly string[]) => ({
+  paths,
+  agentDir: dirname(authPath),
+  cwd: dirname(authPath),
+});
+export const driverSubscriptions: SubscriptionPort = {
+  async signIn(provider, authPath, onUrl, signal, plugins) {
+    const { subscriptionSignIn } = await import("@gentle-science/driver");
+    await subscriptionSignIn({ authPath, provider, onUrl, signal, plugins: spec(authPath, plugins) });
+  },
+  async signedIn(provider, authPath, plugins) {
+    const { subscriptionSignedIn } = await import("@gentle-science/driver");
+    return subscriptionSignedIn(authPath, provider, spec(authPath, plugins));
+  },
+  async signOut(provider, authPath, plugins) {
+    const { subscriptionSignOut } = await import("@gentle-science/driver");
+    await subscriptionSignOut(authPath, provider, spec(authPath, plugins));
+  },
+};
+
+const LISTING_PROVIDERS = ["anthropic", "openai", "google", "openrouter", "ollama"];
 /** Only app entry points opt into this transport; constructing/listing never sends a request. */
 export function fetchProviderNetwork(fetcher: typeof fetch = fetch): ProviderNetwork {
   const request = async (
@@ -91,12 +128,7 @@ export function fetchProviderNetwork(fetcher: typeof fetch = fetch): ProviderNet
             : typeof m.name === "string"
               ? m.name
               : id;
-      const family =
-        /claude|gpt|gemini|qwen|llama|mistral|deepseek|o[134](?=\b|-)/i
-          .exec(id)?.[0]
-          ?.toLowerCase() ??
-        id.split(/[/:.-]/)[0] ??
-        id;
+      const family = modelFamily(id);
       const contextWindow = m.context_length ?? m.inputTokenLimit ?? m.context_window;
       if (!models.some((existing) => existing.id === id))
         models.push({
@@ -114,6 +146,7 @@ export function fetchProviderNetwork(fetcher: typeof fetch = fetch): ProviderNet
   };
   return {
     online: () => true,
+    lists: (config) => Boolean(config.baseUrl) || LISTING_PROVIDERS.includes(config.id),
     test: async (config, credential) => {
       await request(config, credential);
     },
@@ -129,24 +162,20 @@ class ProviderRequestError extends Error {
   }
 }
 
-const NAMES = [
-  "Anthropic",
-  "OpenAI",
-  "Google",
-  "OpenRouter",
-  "Ollama",
-  "LM Studio",
-  "OpenAI-compatible endpoint",
-];
-const SUBSCRIPTION =
-  "Subscription sign-in is not yet verified in this app; use an API key instead.";
-const defaults = (id: Id): Saved => ({
+/** Endpoints the person runs or names are app-owned; they have no Pi catalog entry. */
+const ENDPOINTS: Record<string, { name: string; method: "local" | "compatible" }> = {
+  ollama: { name: "Ollama (local)", method: "local" },
+  lmstudio: { name: "LM Studio (local)", method: "local" },
+  compatible: { name: "Other OpenAI-compatible endpoint", method: "compatible" },
+};
+const modelFamily = (id: string) =>
+  /claude|gpt|gemini|qwen|llama|mistral|deepseek|o[134](?=\b|-)/i.exec(id)?.[0]?.toLowerCase() ??
+  id.split(/[/:.-]/)[0] ??
+  id;
+const SUBSCRIPTION = "This provider has no subscription sign-in.";
+const defaults = (id: Id, method: Config["authMethod"]): Saved => ({
   id,
-  authMethod: ["ollama", "lmstudio"].includes(id)
-    ? "local"
-    : id === "compatible"
-      ? "compatible"
-      : "api_key",
+  authMethod: method,
   connected: false,
   models: [],
 });
@@ -155,7 +184,24 @@ export function createProvidersService(options: {
   path: string;
   credentials: CredentialsStore;
   network?: ProviderNetwork;
+  /** What the model library (Pi) offers; the app never names a provider itself. */
+  catalog: () => readonly CatalogEntry[];
+  /** Plugin package paths whose providers sign-in must know. */
+  plugins: () => readonly string[];
+  subscriptionsPath: string;
+  subscriptions?: SubscriptionPort;
 }) {
+  const subscriptions = options.subscriptions ?? driverSubscriptions;
+  const pending = new Map<Id, AbortController>();
+  const entry = (id: Id) => options.catalog().find((c) => c.id === id);
+  const ids = (): Id[] => [...options.catalog().map((c) => c.id), ...ENDPOINT_PROVIDERS];
+  const methodsOf = (id: Id): Config["authMethod"][] => {
+    const endpoint = ENDPOINTS[id];
+    if (endpoint) return [endpoint.method];
+    const found = entry(id);
+    if (!found) throw new InvalidParams("Unknown provider.");
+    return [...(found.apiKey ? (["api_key"] as const) : []), ...(found.signIn ? (["subscription"] as const) : [])];
+  };
   const transient = new Map<Id, { status: Row["status"]; reason?: string }>();
   const generations = new Map<Id, number>();
   const bump = (id: Id) => {
@@ -168,8 +214,9 @@ export function createProvidersService(options: {
     if (!data || typeof data !== "object" || Array.isArray(data))
       throw new MethodError("rejected", "Invalid provider configuration.");
     for (const [id, entry] of Object.entries(data)) {
+      // A provider whose plugin was removed stays in the file, inert, until the plugin returns.
+      if (!ids().includes(id)) continue;
       if (
-        !MODEL_PROVIDERS.includes(id as Id) ||
         !entry ||
         typeof entry !== "object" ||
         Object.keys(entry).some(
@@ -194,12 +241,7 @@ export function createProvidersService(options: {
   };
   const key = (id: Id) => `provider:${id}`;
   const check = (config: Config): void => {
-    const supported =
-      config.id === "ollama" || config.id === "lmstudio"
-        ? ["local"]
-        : config.id === "compatible"
-          ? ["compatible"]
-          : ["api_key", ...(["openai", "anthropic"].includes(config.id) ? ["subscription"] : [])];
+    const supported = methodsOf(config.id);
     if (!supported.includes(config.authMethod))
       throw new InvalidParams("This authentication method is not supported by this provider.");
     if (["local", "compatible"].includes(config.authMethod) && !config.baseUrl)
@@ -215,13 +257,14 @@ export function createProvidersService(options: {
     }
   };
   const row = (id: Id): Row => {
-    const saved = read()[id] ?? defaults(id);
+    const saved = read()[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key");
     const credential = options.credentials.status(key(id));
     const missing = saved.authMethod === "api_key" && !credential.set;
     const state = transient.get(id);
     return {
       id,
-      name: NAMES[MODEL_PROVIDERS.indexOf(id)] ?? id,
+      name: ENDPOINTS[id]?.name ?? entry(id)?.name ?? id,
+      methods: methodsOf(id),
       authMethod: saved.authMethod,
       status: state?.status ?? (saved.connected && !missing ? "Connected" : "Not connected"),
       models: saved.models,
@@ -247,7 +290,13 @@ export function createProvidersService(options: {
   const write = (params: Methods["providers.connect"]["params"]) => {
     check(params);
     if (params.authMethod === "subscription")
-      return result(params.id, "not_available", SUBSCRIPTION);
+      return result(
+        params.id,
+        "not_available",
+        methodsOf(params.id).includes("subscription")
+          ? 'Use "Sign in" to connect with a subscription account.'
+          : SUBSCRIPTION,
+      );
     if (params.authMethod === "local" && params.credential)
       throw new InvalidParams("Local endpoints have no credential.");
     const data = read();
@@ -283,8 +332,15 @@ export function createProvidersService(options: {
     try {
       const credential = options.credentials.get(key(id));
       if (config.authMethod === "api_key" && !credential) throw new Error("missing");
+      if (config.authMethod === "subscription") {
+        if (!(await subscriptions.signedIn(id, options.subscriptionsPath, options.plugins())))
+          throw new ProviderRequestError(false, "Not signed in; sign in again.");
+      }
       if (refresh) {
-        const models = await options.network.models(config, credential);
+        const models =
+          config.authMethod === "subscription" || !(options.network.lists?.(config) ?? true)
+            ? (entry(id)?.models ?? []).map((m) => ({ ...m, family: modelFamily(m.id) }))
+            : await options.network.models(config, credential);
         if (stale()) return changed();
         if (models.some((m) => validate(providerModelSchema, m).length)) throw new Error("invalid");
         const serialized = JSON.stringify(models);
@@ -296,7 +352,8 @@ export function createProvidersService(options: {
         const data = read();
         data[id] = { ...config, models };
         writeConfiguration(options.path, data);
-      } else await options.network.test(config, credential);
+      } else if (config.authMethod !== "subscription" && (options.network.lists?.(config) ?? true))
+        await options.network.test(config, credential);
       if (stale()) return changed();
       transient.set(id, { status: "Connected" });
       return result(id, "ok");
@@ -317,25 +374,82 @@ export function createProvidersService(options: {
   };
   return {
     list: (): Methods["providers.list"]["result"] => {
-      const providers = MODEL_PROVIDERS.map(row);
+      const providers = ids().map(row);
       const agentAvailable = providers.some((provider) => provider.status === "Connected");
       return {
         providers,
         agentAvailable,
         ...(agentAvailable ? {} : { reason: "Connect a provider to use the agent" }),
-        subscription: { status: "not_available", reason: SUBSCRIPTION },
+        subscription: { status: "available" as const },
       };
     },
     connect: write,
     edit: write,
-    disconnect({ id }: Methods["providers.disconnect"]["params"]) {
+    async disconnect({ id }: Methods["providers.disconnect"]["params"]) {
       const data = read();
+      pending.get(id)?.abort();
+      if (data[id]?.authMethod === "subscription")
+        await subscriptions.signOut(id, options.subscriptionsPath, options.plugins()).catch(() => undefined);
       options.credentials.clear(key(id));
-      data[id] = { ...(data[id] ?? defaults(id)), connected: false, models: [] };
+      data[id] = { ...(data[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key")), connected: false, models: [] };
       writeConfiguration(options.path, data);
       bump(id);
       transient.delete(id);
       return result(id, "ok");
+    },
+    async signIn({ id }: Methods["providers.signIn"]["params"]) {
+      if (!methodsOf(id).includes("subscription"))
+        return { ...result(id, "not_available", SUBSCRIPTION) };
+      if (!options.network?.online())
+        return result(id, "offline", "offline: no network connection or grant; nothing was sent.");
+      pending.get(id)?.abort();
+      const controller = new AbortController();
+      pending.set(id, controller);
+      const generation = bump(id);
+      transient.set(id, { status: "Checking", reason: "Waiting for you to sign in in the browser." });
+      const url = new Promise<string>((resolve, reject) => {
+        const timer = setTimeout(
+          () => reject(new Error("The sign-in page did not start.")),
+          15_000,
+        );
+        const flow = subscriptions.signIn(
+          id,
+          options.subscriptionsPath,
+          (address) => {
+            clearTimeout(timer);
+            resolve(address);
+          },
+          AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60_000)]),
+          options.plugins(),
+        );
+        flow
+          .then(() => {
+            if (controller.signal.aborted || generations.get(id) !== generation) return;
+            const data = read();
+            data[id] = { id, authMethod: "subscription", connected: true, models: [] };
+            writeConfiguration(options.path, data);
+            transient.delete(id);
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            if (controller.signal.aborted || generations.get(id) !== generation) return;
+            transient.set(id, {
+              status: "Error",
+              reason: "Sign-in did not finish. Check that port 1455 is free and try again.",
+            });
+            reject(new Error("failed"));
+          })
+          .finally(() => {
+            if (pending.get(id) === controller) pending.delete(id);
+          });
+      });
+      try {
+        const authUrl = await url;
+        return { ...result(id, "ok"), authUrl };
+      } catch {
+        transient.set(id, { status: "Error", reason: "Sign-in could not start; try again." });
+        return result(id, "error", "Sign-in could not start; try again.");
+      }
     },
     test: ({ id }: Methods["providers.test"]["params"]) => action(id, false),
     refreshModels: ({ id }: Methods["providers.refreshModels"]["params"]) => action(id, true),

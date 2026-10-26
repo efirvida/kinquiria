@@ -4,9 +4,10 @@ import { useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
+import { ProviderPlugins } from "./ProviderPlugins";
 import { CredentialFields, credentialFrom, type Provider, Section } from "./shared";
 
-type Id = Provider["id"];
+type Id = string;
 type Auth = Provider["authMethod"];
 const authLabels: Record<Auth, string> = {
   api_key: "API key",
@@ -14,30 +15,16 @@ const authLabels: Record<Auth, string> = {
   local: "Local endpoint",
   compatible: "OpenAI-compatible endpoint",
 };
-const providerIds: Id[] = [
-  "anthropic",
-  "openai",
-  "google",
-  "openrouter",
-  "ollama",
-  "lmstudio",
-  "compatible",
-];
-const names = [
-  "Anthropic",
-  "OpenAI",
-  "Google",
-  "OpenRouter",
-  "Ollama (local)",
-  "LM Studio (local)",
-  "Other OpenAI-compatible endpoint",
-];
-const methods = (id: Id): Auth[] =>
-  id === "ollama" || id === "lmstudio"
-    ? ["local"]
-    : id === "compatible"
-      ? ["compatible"]
-      : ["api_key", ...(["anthropic", "openai"].includes(id) ? ["subscription" as const] : [])];
+const note = (name: string, methods: readonly Auth[]) =>
+  methods.includes("local")
+    ? `${name} runs on this machine and needs only its address.`
+    : methods.includes("compatible")
+      ? "Any server that speaks the OpenAI API, with an optional key."
+      : methods.includes("subscription")
+        ? methods.includes("api_key")
+          ? `${name} can be reached with an API key or by signing in with a subscription account.`
+          : `${name} is reached by signing in with a subscription account.`
+        : `${name} is reached with an API key.`;
 
 export function ProviderRows({
   providers,
@@ -181,8 +168,12 @@ export function ProviderRows({
 export function Providers({ onChanged }: { onChanged(): void }) {
   const bridge = useBridge();
   const list = useRequest("providers.list", {});
-  const [id, setId] = useState<Id>("anthropic");
-  const [auth, setAuth] = useState<Auth>("api_key");
+  const rows = list.data?.providers ?? [];
+  const [picked, setPicked] = useState<Id>();
+  const row = rows.find((p) => p.id === picked) ?? rows[0];
+  const id = row?.id ?? "";
+  const [chosen, setAuth] = useState<Auth>("api_key");
+  const auth = row?.methods.includes(chosen) ? chosen : (row?.methods[0] ?? chosen);
   const [url, setUrl] = useState("");
   const [editing, setEditing] = useState(false);
   const [version, setVersion] = useState(0);
@@ -194,18 +185,52 @@ export function Providers({ onChanged }: { onChanged(): void }) {
     onChanged();
   };
   const select = (next: Id) => {
-    setId(next);
-    setAuth(methods(next)[0] as Auth);
+    const target = rows.find((p) => p.id === next);
+    setPicked(next);
+    setAuth(target?.methods[0] ?? "api_key");
     setEditing(false);
     setNotice(undefined);
-    setUrl(
-      next === "ollama"
-        ? "http://127.0.0.1:11434"
-        : next === "lmstudio"
-          ? "http://127.0.0.1:1234/v1"
-          : "",
-    );
+    setUrl(target?.baseUrl ?? "");
     setVersion((v) => v + 1);
+  };
+  const signIn = async () => {
+    setBusy(true);
+    setNotice(undefined);
+    setFailed(false);
+    try {
+      const response = await bridge.request("providers.signIn", { id });
+      if (response.status !== "ok" || !response.authUrl) {
+        setFailed(true);
+        setNotice(response.reason ?? "Sign-in could not start; try again.");
+        return;
+      }
+      window.open(response.authUrl, "_blank", "noopener,noreferrer");
+      setNotice("Waiting for you to sign in in the browser.");
+      for (let waited = 0; waited < 600; waited += 2) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        const row = (await bridge.request("providers.list", {})).providers.find(
+          (p) => p.id === id,
+        );
+        if (row?.status === "Connected") {
+          setEditing(true);
+          setNotice("Signed in. Refresh models runs only when you press it.");
+          return;
+        }
+        if (row?.status === "Error") {
+          setFailed(true);
+          setNotice(row.reason ?? "Sign-in did not finish.");
+          return;
+        }
+      }
+      setFailed(true);
+      setNotice("Sign-in did not finish in time; try again.");
+    } catch {
+      setFailed(true);
+      setNotice("Sign-in could not start; try again.");
+    } finally {
+      setBusy(false);
+      changed();
+    }
   };
   const save = async (form: HTMLFormElement) => {
     const data = new FormData(form);
@@ -278,25 +303,15 @@ export function Providers({ onChanged }: { onChanged(): void }) {
               className="select"
               id="settings-provider"
               value={id}
-              onChange={(e) => select(e.target.value as Id)}
+              onChange={(e) => select(e.target.value)}
             >
-              {providerIds.map((p, i) => (
-                <option value={p} key={p}>
-                  {names[i]}
+              {rows.map((p) => (
+                <option value={p.id} key={p.id}>
+                  {p.name}
                 </option>
               ))}
             </select>
-            <p className="meta">
-              {id === "anthropic" || id === "openai"
-                ? `${id === "anthropic" ? "Anthropic" : "OpenAI"} can be reached with an API key or by signing in with a subscription account.`
-                : id === "google"
-                  ? "Google is reached with an API key."
-                  : id === "openrouter"
-                    ? "OpenRouter is reached with an API key."
-                    : id === "ollama" || id === "lmstudio"
-                      ? `${id === "ollama" ? "Ollama" : "LM Studio"} runs on this machine and needs only its address.`
-                      : "Any server that speaks the OpenAI API, with an optional key."}
-            </p>
+            <p className="meta">{row ? note(row.name, row.methods) : ""}</p>
           </div>
         </Section>
         <Section title="2. How to connect">
@@ -308,7 +323,7 @@ export function Providers({ onChanged }: { onChanged(): void }) {
                     type="radio"
                     name="method"
                     checked={auth === method}
-                    disabled={!methods(id).includes(method)}
+                    disabled={!row?.methods.includes(method)}
                     onChange={() => {
                       setAuth(method);
                       setVersion((v) => v + 1);
@@ -339,10 +354,11 @@ export function Providers({ onChanged }: { onChanged(): void }) {
                   <button
                     className="btn"
                     type="button"
-                    {...unavailable("Subscription sign-in has not been verified in this app")}
+                    disabled={busy}
+                    onClick={() => void signIn()}
                   >
                     <Icon name="external" />
-                    Sign in with {id === "anthropic" ? "Anthropic" : "OpenAI"}…
+                    Sign in with {row?.name}…
                   </button>
                   <span className="chip chip-inconclusive">
                     <Icon name="alert" />
@@ -439,6 +455,7 @@ export function Providers({ onChanged }: { onChanged(): void }) {
           </div>
         </Section>
       </form>
+      <ProviderPlugins onChanged={changed} />
     </>
   );
 }

@@ -103,6 +103,11 @@ test("every method's real response and every emitted event pass the protocol val
     });
     await exercise("providers.test", { id: "ollama" });
     await exercise("providers.refreshModels", { id: "ollama" });
+    await exercise("providers.signIn", { id: "anthropic" });
+    await exercise("plugins.add", { path: fixture.projectDir });
+    await exercise("plugins.list", {});
+    await exercise("plugins.detect", {});
+    await exercise("plugins.remove", { path: fixture.projectDir });
     await exercise("providers.disconnect", { id: "ollama" });
     await exercise("sources.credentials.list", {});
     await exercise("sources.credentials.set", {

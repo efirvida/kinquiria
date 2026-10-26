@@ -44,6 +44,12 @@ export async function withHarness(
     env: {},
     credentialsPath: join(dir, "user-secrets", "credentials.json"),
     now: () => NOW,
+    pluginLoader: async () => ({
+      entries: [
+        { id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] },
+      ],
+      errors: [],
+    }),
     ...(options.defaultLibraryRoot === undefined
       ? {}
       : { defaultLibraryRoot: options.defaultLibraryRoot }),

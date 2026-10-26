@@ -8,6 +8,7 @@ import {
   Menu,
   MessageChannelMain,
   session,
+  shell,
   utilityProcess,
 } from "electron";
 
@@ -95,7 +96,11 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
-  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  // The only window the page may open is the provider's own sign-in page, in the system browser.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/auth\.openai\.com\//.test(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
   window.webContents.on("will-navigate", (event, url) => {
     if (!isHome(url)) event.preventDefault();
   });

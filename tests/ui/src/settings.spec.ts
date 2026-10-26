@@ -17,6 +17,18 @@ for (const [route, heading] of pages) {
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible({ timeout: 5000 });
     await expect(page.getByRole("complementary", { name: "Dock" })).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
+    if (route === "providers") {
+      // ADR-0013 decision 26: the select lists every provider of the catalog and opens on the first; the
+      // snapshot is the mockup's seven options, in its order, with Anthropic selected.
+      await page.locator("#settings-provider").selectOption("anthropic");
+      await page.locator("#settings-provider").evaluate((select: HTMLSelectElement) => {
+        const kept = ["anthropic", "openai", "google", "openrouter", "ollama", "lmstudio", "compatible"];
+        const options = [...select.options];
+        for (const option of options) option.remove();
+        for (const value of kept) select.append(options.find((option) => option.value === value) as HTMLOptionElement);
+        select.value = "anthropic";
+      });
+    }
     await expect(page.locator("body")).toMatchAriaSnapshot({ name: `settings-${route}.aria.yml` });
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
@@ -47,6 +59,7 @@ test("Providers save a write-only key, offline actions say so, and disconnect", 
     if (r.url().endsWith("/rpc")) pending.push(r.text().then((text) => { responses.push(text); }));
   });
   await openApp(page, app, "#/settings/providers");
+  await page.locator("#settings-provider").selectOption("anthropic");
   await page.getByRole("textbox", { name: "API key", exact: true }).fill(secret, { timeout: 5000 });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "API key", exact: true })).toHaveValue("");
@@ -63,6 +76,43 @@ test("Providers save a write-only key, offline actions say so, and disconnect", 
   expect(await page.locator("body").ariaSnapshot()).not.toContain(secret);
   await row.getByRole("button", { name: "Disconnect for Anthropic", exact: true }).click();
   await expect(row).toHaveCount(0);
+});
+
+test("Provider plugins: a plugin is added by its full path, adds its providers, and is removed", async ({ page, app }) => {
+  const plugin = app.fixture.projectDir;
+  await openApp(page, app, "#/settings/providers");
+  const section = page.getByRole("region", { name: "Provider plugins" });
+  await expect(section.getByText("No plugins added.")).toBeVisible({ timeout: 5000 });
+  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(0);
+  await section.getByRole("textbox", { name: "Plugin path" }).fill("relative/plugin");
+  await section.getByRole("button", { name: "Add plugin", exact: true }).click();
+  await expect(section.getByRole("alert")).toContainText("could not be added");
+  await section.getByRole("textbox", { name: "Plugin path" }).fill(plugin);
+  await section.getByRole("button", { name: "Add plugin", exact: true }).click();
+  const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
+  await expect(row).toContainText(plugin);
+  await expect(row).toContainText("Adds Acme AI");
+  await expect(row).toContainText("Loaded");
+  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(1);
+  await section.getByRole("button", { name: `Remove plugin ${plugin}`, exact: true }).click();
+  await expect(section.getByText("No plugins added.")).toBeVisible();
+  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(0);
+});
+
+test("Provider plugins: a plugin found on this machine is offered and added by its own Add", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/providers");
+  const section = page.getByRole("region", { name: "Provider plugins" });
+  const found = section.getByRole("list", { name: "Found on this machine" });
+  await expect(found.getByRole("listitem")).toContainText("Claude Code", { timeout: 5000 });
+  await expect(found).toContainText("Check that Anthropic's terms allow this for your use.");
+  await expect(section.getByText("No plugins added.")).toBeVisible();
+  await found.getByRole("button", { name: "Add the Claude Code plugin", exact: true }).click();
+  const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
+  await expect(row).toContainText("pi-claude-bridge");
+  await expect(row).toContainText("Loaded");
+  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(1);
+  await section.getByRole("button", { name: /^Remove plugin / }).click();
+  await expect(section.getByText("No plugins added.")).toBeVisible();
 });
 
 test("Source credentials are global, an environment variable stores only its name, and a key can be removed", async ({ page, app }) => {

@@ -36,6 +36,8 @@ export function configuredAgent(options: {
   providers: ReturnType<typeof createProvidersService>;
   routing: ReturnType<typeof createRoutingService>;
   credentials: CredentialsStore;
+  subscriptionsPath: string;
+  plugins: () => readonly string[];
   projectDir: string;
   dataDir: string;
 }): AgentOptions {
@@ -59,8 +61,11 @@ export function configuredAgent(options: {
         cwd: options.projectDir,
         agentDir: join(options.dataDir, "agent-runtime"),
         model,
+        extensions: [...options.plugins()],
         thinkingLevel: route.thinking.value,
-        credentials: key === undefined ? {} : { [model.provider]: key },
+        ...(provider.authMethod === "subscription"
+          ? { subscription: { authPath: options.subscriptionsPath } }
+          : { credentials: key === undefined ? {} : { [model.provider]: key } }),
         ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
         onDialog,
       });

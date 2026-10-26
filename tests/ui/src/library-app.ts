@@ -1,7 +1,7 @@
 import { copyFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fetchProviderNetwork } from "../../../packages/workbench-server/src/providers.ts";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -136,13 +136,29 @@ export async function startLibraryApp(
   if (fake) await new Promise<void>((resolve) => fake.listen(0, "127.0.0.1", resolve));
   const address = fake?.address();
   const fakeOrigin = address && typeof address !== "string" ? `http://127.0.0.1:${address.port}` : undefined;
+  // The settings-providers mockup draws one loaded and one failed plugin; the loader below fails any path ending "broken".
+  if (options.settingsParity) {
+    await writeFile(join(dir, "user-data", "plugins.json"), JSON.stringify({ paths: ["/home/ana/pi-plugins/acme/index.js", "/home/ana/pi-plugins/old/index.js"] }));
+  }
+  // plugins.detect looks for a program on PATH and a package where Pi installs packages: give it a "claude" program
+  // and the bridge package inside the temporary directory, so the Claude Code row is ready and nothing real is read.
+  const bridge = join(dir, "agent", "npm", "node_modules", "@vanillagreen", "pi-claude-bridge");
+  await mkdir(bridge, { recursive: true });
+  await writeFile(join(bridge, "package.json"), JSON.stringify({ name: "@vanillagreen/pi-claude-bridge" }));
+  await mkdir(join(dir, "bin"), { recursive: true });
+  await writeFile(join(dir, "bin", "claude"), "#!/bin/sh\n");
+  await chmod(join(dir, "bin", "claude"), 0o755);
   const network = fetchProviderNetwork();
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
-    env: {},
+    env: { PATH: join(dir, "bin"), PI_CODING_AGENT_DIR: join(dir, "agent") },
     credentialsPath,
+    // A plugin loader that runs no code: any path adds the provider "Acme AI", a path ending in "broken" fails to load.
+    pluginLoader: async (paths) => paths.some((p) => p.endsWith("broken") || p.endsWith("old/index.js"))
+      ? { entries: [], errors: [{ path: paths[0]!, message: "The plugin could not be loaded." }] }
+      : { entries: [{ id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] }], errors: [] },
     ...(fakeOrigin ? { providerNetwork: {
       online: () => true,
       test: (config, key) => network.test({ ...config, id: "compatible", baseUrl: `${fakeOrigin}${config.id === "ollama" ? "/unreachable" : ""}` }, key),
