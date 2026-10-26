@@ -5,6 +5,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  Menu,
   MessageChannelMain,
   session,
   utilityProcess,
@@ -50,6 +51,10 @@ async function start(): Promise<void> {
     { serviceName: "workbench-server" },
   );
   app.on("will-quit", () => server.kill());
+
+  // The window has no native menu bar; the app draws its own chrome. macOS keeps its menu, which
+  // is where copy and paste live there.
+  if (process.platform !== "darwin") Menu.setApplicationMenu(null);
 
   const window = new BrowserWindow({
     width: 1280,
