@@ -441,6 +441,12 @@ const PATHS = {
       <path d="M15 4.5v15" />
     </>
   ),
+  "panel-left": (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <path d="M9 4.5v15" />
+    </>
+  ),
   hash: (
     <>
       <path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16" />

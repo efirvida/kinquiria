@@ -187,5 +187,201 @@
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
     "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "agent",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "discover",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "discover",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Hide dock\" in banner \"\" {\"pressed\":\"true\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "folder import",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "folder import",
+    "item": "button \"Hide dock\" in banner \"\" {\"pressed\":\"true\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "library",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "library",
+    "item": "button \"Hide dock\" in banner \"\" {\"pressed\":\"true\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "library manager",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "library manager",
+    "item": "button \"Hide dock\" in banner \"\" {\"pressed\":\"true\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "manuscript",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "manuscript",
+    "item": "button \"Hide dock\" in banner \"\" {\"pressed\":\"true\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "map",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "map",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings models",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings models",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings providers",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings providers",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "button \"Hide side panel\" in banner \"\" {\"pressed\":\"true\"} icons=[\"drawing:rect:height=15;rx=2;width=17;x=3.5;y=4.5|path:d=M9 4.5v15\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "button \"Hide dock\" in banner \"\" {\"disabled\":true,\"pressed\":\"false\"} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: visible buttons to hide and show the side panel and the dock."
   }
 ]

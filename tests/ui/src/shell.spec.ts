@@ -127,3 +127,18 @@ test("a drag resizes a panel, Enter and Ctrl+B hide and show it, and the choice 
   await page.keyboard.press("Control+j");
   await expect(page.locator(".dock")).toBeVisible();
 });
+
+test("two title-bar buttons hide and show the side panel and the dock, and the dock one is disabled where there is none", async ({ page, context, origin }) => {
+  await open(page, origin, context);
+  await page.getByRole("button", { name: "Hide side panel" }).click();
+  await expect(page.locator(".sidepanel")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Show side panel" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Hide dock" }).click();
+  await expect(page.locator(".dock")).toBeHidden();
+  await page.getByRole("button", { name: "Show side panel" }).click();
+  await page.getByRole("button", { name: "Show dock" }).click();
+  await expect(page.locator(".sidepanel")).toBeVisible();
+  await expect(page.locator(".dock")).toBeVisible();
+  await page.evaluate(() => { location.hash = "#/agent"; });
+  await expect(page.getByRole("button", { name: "Hide dock" })).toHaveAttribute("aria-disabled", "true");
+});

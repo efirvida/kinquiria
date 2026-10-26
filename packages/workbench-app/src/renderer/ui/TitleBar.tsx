@@ -2,6 +2,7 @@
 import { PRODUCT_NAME } from "../product";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
+import { togglePanel, usePanels } from "./panels";
 import { ThemeMenu } from "./ThemeMenu";
 import { unavailable } from "./Unavailable";
 
@@ -10,7 +11,14 @@ import { unavailable } from "./Unavailable";
  * the command palette, notifications) is drawn as the mockup draws it and disabled with its
  * reason, never left out. The two links keep their link role, with no address to follow.
  */
-export function TitleBar({ projectName }: { projectName?: string | undefined }) {
+export function TitleBar({
+  projectName,
+  hasDock,
+}: {
+  projectName?: string | undefined;
+  hasDock: boolean;
+}) {
+  const panels = usePanels();
   return (
     <header className="titlebar">
       <div className="titlebar-start">
@@ -53,6 +61,31 @@ export function TitleBar({ projectName }: { projectName?: string | undefined }) 
           title="Notifications: not yet available"
         >
           <Icon name="bell" />
+        </button>
+        <button
+          className="btn btn-ghost btn-icon"
+          type="button"
+          aria-pressed={!panels.side.hidden}
+          aria-label={panels.side.hidden ? "Show side panel" : "Hide side panel"}
+          title={`${panels.side.hidden ? "Show" : "Hide"} the side panel (Ctrl+B)`}
+          onClick={() => togglePanel("side")}
+        >
+          <Icon name="panel-left" />
+        </button>
+        <button
+          className="btn btn-ghost btn-icon"
+          type="button"
+          aria-pressed={hasDock && !panels.dock.hidden}
+          aria-label={panels.dock.hidden ? "Show dock" : "Hide dock"}
+          title={
+            hasDock
+              ? `${panels.dock.hidden ? "Show" : "Hide"} the dock (Ctrl+J)`
+              : "This view has no dock: not yet available"
+          }
+          {...(hasDock ? {} : { "aria-disabled": true })}
+          onClick={() => hasDock && togglePanel("dock")}
+        >
+          <Icon name="panel-right" />
         </button>
         <ThemeMenu />
       </div>

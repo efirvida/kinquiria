@@ -75,7 +75,7 @@ function Workbench() {
           : undefined;
   return (
     <div className="app">
-      <TitleBar projectName={info.data?.projectName} />
+      <TitleBar projectName={info.data?.projectName} hasDock={!noDock} />
       <div
         className={`workbench${noDock ? " no-dock" : ""}${panels.side.hidden ? " side-hidden" : ""}${panels.dock.hidden ? " dock-hidden" : ""}`}
       >
