@@ -159,5 +159,33 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
     "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
+  },
+  {
+    "screen": "Settings models",
+    "item": "button \"Test connection for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
+    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
+  },
+  {
+    "screen": "Settings models",
+    "item": "button \"Refresh models for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
+    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
+  },
+  {
+    "screen": "Settings models",
+    "item": "button \"Edit for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
+    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
+  },
+  {
+    "screen": "Settings models",
+    "item": "button \"Disconnect for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
+    "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
   }
 ]

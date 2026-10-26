@@ -62,7 +62,7 @@ test("Providers save a write-only key, offline actions say so, and disconnect", 
   expect(await page.locator("body").innerHTML()).not.toContain(secret);
   expect(await page.locator("body").ariaSnapshot()).not.toContain(secret);
   await row.getByRole("button", { name: "Disconnect for Anthropic", exact: true }).click();
-  await expect(row).toContainText("Not connected");
+  await expect(row).toHaveCount(0);
 });
 
 test("Source credentials are global, an environment variable stores only its name, and a key can be removed", async ({ page, app }) => {

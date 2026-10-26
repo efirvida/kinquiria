@@ -78,11 +78,8 @@ export function ProviderRows({
     <>
       <ul className="rows card prov" aria-label="Providers">
         {providers
-          .filter(
-            (p) =>
-              ["anthropic", "openrouter", "ollama", "compatible"].includes(p.id) ||
-              p.status !== "Not connected",
-          )
+          // Only providers the person connected; the way to add one is "Connect a provider…".
+          .filter((p) => p.status !== "Not connected")
           .map((p) => {
             const displayName = p.id === "ollama" ? "Local endpoint · Ollama" : p.name;
             const state = checking === p.id ? "Checking…" : p.status;
