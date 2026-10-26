@@ -20,7 +20,7 @@ import { guardNetwork } from "./network.ts";
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
 
-export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook)(\/[\w-]+)*$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook|settings)(\/[\w-]+)*$/;
 
 /** A 1×1 transparent PNG, for an image output. */
 export const TINY_PNG =
