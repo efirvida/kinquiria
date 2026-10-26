@@ -33,6 +33,8 @@ export function AskMode({
   const [yearFrom, setYearFrom] = useState(2015);
   const [yearTo, setYearTo] = useState(new Date().getFullYear());
   const [concepts, setConcepts] = useState(true);
+  // Empty screens every work; a number caps how many the independent judges read.
+  const [screenLimit, setScreenLimit] = useState("");
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set(["arxiv"]));
   const [error, setError] = useState<string>();
   const [refused, setRefused] = useState<string>();
@@ -73,6 +75,7 @@ export function AskMode({
         yearTo,
         providers: keyed.map((p) => p.id),
         concepts,
+        ...(Number(screenLimit) > 0 ? { screenLimit: Number(screenLimit) } : {}),
       });
       onSession?.(result.sessionId);
       onOpenDetails?.();
@@ -133,6 +136,20 @@ export function AskMode({
                   onFrom={setYearFrom}
                   onTo={setYearTo}
                 />
+              </div>
+              <div className="pop-row">
+                <label className="field-label" htmlFor="a-screen">
+                  Screen up to
+                </label>
+                <input
+                  className="input num"
+                  id="a-screen"
+                  inputMode="numeric"
+                  placeholder="all"
+                  value={screenLimit}
+                  onChange={(e) => setScreenLimit(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                />
+                <span className="muted">works</span>
               </div>
               <div className="pop-row is-col">
                 <span className="field-label">Providers</span>

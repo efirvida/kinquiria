@@ -26,8 +26,8 @@ test("Ask prompt declares workspace, options, lazy capabilities and the person-o
     "discover_status",
     "discover_import",
     "discover_expand",
-    "25",
-    "titles_only",
+    "discover_screen",
+    "independent and blind",
     "Never import",
     "person's action",
     "proposals",
@@ -38,4 +38,18 @@ test("Ask prompt declares workspace, options, lazy capabilities and the person-o
     "Crossref",
   ])
     assert.ok(prompt.includes(text), text);
+});
+
+test("screening has no limit unless the person sets one", () => {
+  const free = buildAskPrompt("/p", { question: "q" });
+  assert.match(free, /screen EVERY work of the run/);
+  assert.ok(!/limit \d/.test(free));
+  assert.ok(!free.includes("at most 40"));
+  const zero = buildAskPrompt("/p", { question: "q", screenLimit: 0 });
+  assert.match(zero, /screen EVERY work/);
+  const capped = buildAskPrompt("/p", { question: "q", screenLimit: 75 });
+  assert.match(capped, /limit 75/);
+  assert.match(capped, /at most 75 works/);
+  // Nobody reads abstracts by hand any more: one reader would see many works.
+  assert.match(capped, /do NOT read abstracts yourself/i);
 });

@@ -316,7 +316,7 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
 
 /** Agent literature-search flow, registered by `extensions/discover.js` (ADR-0013 decision 9). */
 export const DISCOVER_CAPABILITIES: readonly CapabilityEntry[] = (
-  ["run", "get", "judge", "import", "expand", "status"] as const
+  ["run", "get", "judge", "screen", "import", "expand", "status"] as const
 ).map((name) => ({
   tool: `discover_${name}`,
   manifest: {
@@ -329,15 +329,21 @@ export const DISCOVER_CAPABILITIES: readonly CapabilityEntry[] = (
       get: "Read a bounded screening packet with abstracts and separate person judgments and agent proposals.",
       judge:
         "Propose relevance judgments with a reason and declared screening packet; never judge as a person.",
+      screen:
+        "Judge each work of a run with its own independent, blind model call, and record the verdicts as agent proposals.",
       import:
         "Ask a person to import selected stored discovery works through ordinary library admission.",
       expand:
         "Expand DOI-bearing library seeds through OpenAlex references and citations under a shared budget.",
       status: "Read recent discovery runs and effective relevance counts by person or agent.",
     }[name],
-    determinism: name === "run" || name === "expand" ? "stochastic" : "deterministic",
-    network: name === "run" || name === "expand" ? "required" : "none",
-    cost: { model: "none", wallSeconds: name === "expand" ? 600 : name === "run" ? 150 : 5 },
+    determinism:
+      name === "run" || name === "expand" || name === "screen" ? "stochastic" : "deterministic",
+    network: name === "run" || name === "expand" || name === "screen" ? "required" : "none",
+    cost: {
+      model: name === "screen" ? "cheap" : "none",
+      wallSeconds: name === "expand" ? 600 : name === "screen" ? 900 : name === "run" ? 150 : 5,
+    },
     limitations: [
       "Workspace confined. Judgments are proposals; reaching a candidate is not relevance. Empty results are not evidence of absence. Nothing is imported without a person.",
       {
@@ -345,6 +351,8 @@ export const DISCOVER_CAPABILITIES: readonly CapabilityEntry[] = (
         get: "At most 25 works per packet; abstracts truncated at 1500 characters, no raw entries.",
         judge:
           "At most 50 agent proposals, each with a required reason of at most 300 characters. Person judgments take precedence and are never overwritten.",
+        screen:
+          "One model call per work, each alone: the judge sees the question and that one work, never another work or a verdict. The packet is recorded from what was really sent. No limit unless one is given; concurrency 1–8. Person judgments are never replaced; a verdict is a proposal.",
         import:
           "At most 50 selected keys. Interactive confirmation lists titles; effective not_relevant is skipped unless explicitly overridden. Additive admission leaves ambiguous identities pending.",
         expand:

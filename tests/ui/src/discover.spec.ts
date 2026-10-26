@@ -230,6 +230,12 @@ test.describe("Discover with a scripted agent", () => {
     await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("Which models?");
     await page.getByRole("button", { name: "Options", exact: true }).click();
     await page.getByRole("combobox", { name: "From", exact: true }).selectOption("2020");
+    // Screening has no limit unless one is typed; the field takes digits only.
+    const screen = page.getByRole("textbox", { name: "Screen up to", exact: true });
+    await expect(screen).toHaveValue("");
+    await expect(screen).toHaveAttribute("placeholder", "all");
+    await screen.fill("7a5");
+    await expect(screen).toHaveValue("75");
     // A provider without a key is not used by the agent's search, so Options does not list it.
     const offered = page.getByRole("group", { name: "Providers", exact: true });
     await expect(offered.getByRole("checkbox")).toHaveCount(5);
@@ -237,7 +243,7 @@ test.describe("Discover with a scripted agent", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
     await expect.poll(() => asked.length).toBe(1);
-    expect(asked[0]).toMatchObject({ question: "Which models?", yearFrom: 2020, concepts: true, providers: ["openalex", "crossref", "semanticscholar", "pubmed"] });
+    expect(asked[0]).toMatchObject({ question: "Which models?", yearFrom: 2020, screenLimit: 75, concepts: true, providers: ["openalex", "crossref", "semanticscholar", "pubmed"] });
     const sessions = await app.call("agent.sessions", {}) as { sessions: { id: string }[] };
     expect(sessions.sessions).toHaveLength(1);
     seedDiscover(app);

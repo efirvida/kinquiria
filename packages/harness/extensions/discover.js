@@ -4,7 +4,7 @@ import { fetchHttp } from "@gentle-science/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, checkDiscoverWorkspace, discoverSummary,
   expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
-  listRuns, readWork, relevanceCounts, runDiscover,
+  listRuns, readWork, relevanceCounts, runDiscover, screenRun,
 } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
@@ -23,7 +23,7 @@ function result(details) {
  * tool list when the session opens, so a tool that `capability_describe` switches on later is never callable there.
  * Import and expansion stay lazy: they are asked for, never part of an ordinary search.
  */
-const ALWAYS_ON = new Set(["discover_run", "discover_get", "discover_judge", "discover_status"]);
+const ALWAYS_ON = new Set(["discover_run", "discover_get", "discover_judge", "discover_screen", "discover_status"]);
 
 /** Injectable transport/environment for offline hosts and tests; the default uses ordinary provider settings. */
 export function createDiscoverExtension(services = {}) {
@@ -74,6 +74,30 @@ export function createDiscoverExtension(services = {}) {
     }, ["judgments"], false, false, (params, _signal, ctx) => judgeDiscover(params, {
       ...(services.now ? { now: services.now } : {}), ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
     }));
+    register("discover_screen", "Screen a run with independent judges", "Judge every work of a run, each by its own independent and blind model call: the judge sees only the research question and that one work (title, venue, year, abstract when there is one), never another work and never any verdict, so judges cannot influence each other. Records agent proposals with the packet actually sent (titles_only without an abstract). A person's judgment is never replaced; works an agent already judged are skipped unless redo is true. limit caps how many works are judged in this call (omit it to judge all); concurrency 1–8 judges at once. Use this instead of reading abstracts yourself and proposing with discover_judge. Returns counts, not the judgments.", {
+      runId: string, question: { ...string, maxLength: 2000 },
+      limit: { type: "integer", minimum: 0, maximum: 5000 }, concurrency: { type: "integer", minimum: 1, maximum: 8 }, redo: { type: "boolean" },
+    }, ["runId", "question"], false, true, (params, signal, ctx) => {
+      if (!ctx?.model || typeof ctx.modelRegistry?.streamSimple !== "function") throw new Error("a configured Pi model and host modelRegistry.streamSimple are required");
+      const model = ctx.model;
+      const maxTokens = Math.min(400, model.maxTokens || 400);
+      const complete = async (system, user, nested) => {
+        let response;
+        try {
+          response = await ctx.modelRegistry.streamSimple(model, {
+            systemPrompt: system,
+            messages: [{ role: "user", content: [{ type: "text", text: user }], timestamp: Date.now() }],
+          }, { signal: nested, maxTokens }).result();
+        } catch {
+          nested.throwIfAborted();
+          // Provider errors can carry request URLs or headers; never echo them.
+          throw new Error("the screening model failed");
+        }
+        if (response.stopReason !== "stop" || response.content.some((c) => c.type !== "text")) throw new Error("the screening model gave an incomplete answer");
+        return response.content.map((c) => c.text).join("");
+      };
+      return screenRun(params, { complete, model: model.id, signal, ...(services.now ? { now: services.now } : {}) });
+    });
     register("discover_import", "Ask to import selected works", "Ask a person to confirm the selected titles before ordinary library admission. Refuses without interactive UI. Skips effective not_relevant judgments unless the key is explicitly in includeNotRelevant. Pending identities stay unimported; attribution is agent:harness.", {
       libraryRoot: string, keys, includeNotRelevant: { ...keys, minItems: 0 },
     }, ["libraryRoot", "keys"], false, false, (params, signal, ctx) => importDiscover(params, {

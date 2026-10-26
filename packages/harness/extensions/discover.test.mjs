@@ -272,7 +272,7 @@ const execute = (tools, name, args, ctx = {}) => tools.get(name).execute("test",
 test("discover search tools are on from the start, import and expansion are lazy, all explicit, manifested, shipped, and individually exposed", async t => {
   const workspace = scratch(t);
   const registered = await tools(workspace, { get: async () => ok([]) });
-  assert.equal(registered.size, 6);
+  assert.equal(registered.size, 7);
   const { default: capabilities } = await import("./capabilities.js");
   let active = []; const all = [...registered.values()];
   const pi = { registerTool: tool => all.push(tool), getAllTools: () => all, getActiveTools: () => active, setActiveTools: names => { active = names; } };
@@ -280,13 +280,13 @@ test("discover search tools are on from the start, import and expansion are lazy
   const manifest = JSON.parse((await import("node:fs")).readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.ok(manifest.pi.extensions.includes("./extensions/discover.js"));
   for (const tool of registered.values()) {
-    assert.equal(tool.defaultActive, ["discover_run", "discover_get", "discover_judge", "discover_status"].includes(tool.name));
+    assert.equal(tool.defaultActive, ["discover_run", "discover_get", "discover_judge", "discover_screen", "discover_status"].includes(tool.name));
     assert.equal(tool.executionMode, "sequential");
     assert.ok(tool.parameters.required.includes("workspace"));
     const entry = h.DISCOVER_CAPABILITIES.find(e => e.tool === tool.name);
     assert.ok(entry);
     assert.equal(entry.manifest.kind, "primitive");
-    assert.equal(entry.manifest.network, ["discover_run", "discover_expand"].includes(tool.name) ? "required" : "none");
+    assert.equal(entry.manifest.network, ["discover_run", "discover_expand", "discover_screen"].includes(tool.name) ? "required" : "none");
     const described = await all.find(x => x.name === "capability_describe").execute("test", { capability: entry.manifest.capability });
     assert.ok(described.details);
     assert.ok(active.includes(tool.name));
@@ -412,4 +412,28 @@ test("invalid tool inputs reject atomically and screening abstracts are truncate
   const got = await execute(registered, "discover_get", { workspace, keys: [key] });
   assert.equal(got.works[0].abstract.length, 1500);
   assert.equal(h.listRuns(workspace).length, 1);
+});
+
+test("discover_screen judges each work with its own call through the host model and never writes a person's judgment", async t => {
+  const workspace = scratch(t);
+  const run = record(workspace, [work(1), work(2), work(3)]);
+  h.judge(workspace, run.keys[0], { by: "person", verdict: "not_relevant", reason: "mine", ts });
+  const registered = await tools(workspace, { get: async () => ok([]) });
+  const prompts = [];
+  const ctx = {
+    model: { id: "test-model", provider: "p", maxTokens: 1000 },
+    modelRegistry: { streamSimple: (_model, request) => ({ result: async () => {
+      prompts.push(request.messages[0].content[0].text);
+      return { stopReason: "stop", content: [{ type: "text", text: JSON.stringify({ verdict: "relevant", reason: "on topic" }) }] };
+    } }) },
+  };
+  const out = await execute(registered, "discover_screen", { workspace, runId: run.id, question: "Which models?" }, ctx);
+  assert.equal(out.judged, 2);
+  assert.equal(out.skipped, 1);
+  assert.equal(prompts.length, 2);
+  for (const text of prompts) assert.equal(["Paper 1", "Paper 2", "Paper 3"].filter(title => text.includes(title)).length, 1);
+  assert.equal(h.readJudgment(workspace, run.keys[0]).agent, undefined);
+  assert.equal(h.readJudgment(workspace, run.keys[1]).agent.model, "test-model");
+  // Without a model there is nothing to judge with.
+  await assert.rejects(execute(registered, "discover_screen", { workspace, runId: run.id, question: "q" }, {}), /configured Pi model/);
 });

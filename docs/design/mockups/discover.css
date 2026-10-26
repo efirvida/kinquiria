@@ -165,3 +165,4 @@
 .rel-block.is-you .rel-block-head { color: var(--primary); }
 .rel-block.is-you .rel-verdict .i { color: var(--primary); }
 .rel-block.is-none { border-left-color: var(--border-strong); }
+.pop-row .input.num { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }

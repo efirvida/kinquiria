@@ -333,6 +333,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.concepts": (params) => discover.concepts(params),
     "discover.ask": async (params) => {
       validateYears(params);
+      if (params.screenLimit !== undefined && (params.screenLimit < 0 || params.screenLimit > 5000))
+        throw new InvalidParams("screenLimit must be from 0 to 5000");
       const status = agent.status();
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");

@@ -926,7 +926,13 @@ export const METHODS = {
   "discover.ask": {
     params: object(
       { question: nonEmpty() },
-      { ...years, providers: array(providerId), concepts: bool() },
+      {
+        ...years,
+        providers: array(providerId),
+        concepts: bool(),
+        /** Most works to screen; 0 or absent screens every work of the run. */
+        screenLimit: int(),
+      },
     ),
     result: object({ sessionId: nonEmpty() }),
   },
