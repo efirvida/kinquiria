@@ -30,6 +30,10 @@ const flag = process.argv.indexOf("--project");
 const projectDir = flag >= 0 ? process.argv[flag + 1] : undefined;
 if (!projectDir) throw new Error("utility-entry needs --project <dir>");
 
+// Plugins that drive another program (the Claude bridge) work in the process's own directory, not the session's:
+// make that directory the project, so the agent sees this project and nothing around where the app was started.
+process.chdir(resolve(projectDir));
+
 const optionOf = (name: string): string | undefined => {
   const at = process.argv.indexOf(`--${name}`);
   return at >= 0 ? process.argv[at + 1] : undefined;

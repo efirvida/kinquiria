@@ -14,6 +14,8 @@ const option = (name: string): string | undefined => {
 };
 
 const projectDir = resolve(option("project") ?? process.cwd());
+// See utility-entry.ts: plugins that drive another program work in the process's own directory.
+process.chdir(projectDir);
 const staticDir = option("static");
 const token = randomBytes(24).toString("base64url");
 
