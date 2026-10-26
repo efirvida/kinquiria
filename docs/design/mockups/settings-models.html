@@ -199,82 +199,78 @@
               </div>
               <a class="btn btn-sm" href="settings-providers.html" data-when="connected"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Connect a provider…</a>
             </div>
-            <ul class="rows card prov" aria-label="Providers" data-when="connected">
-              <li>
-                <span class="tile" aria-hidden="true">A</span>
-                <div class="grow"><p class="row-title">Anthropic</p><p class="meta">Signed in with an account · 4 models</p></div>
-                <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Connected</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Anthropic">Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Anthropic">Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Anthropic">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Anthropic">Disconnect</button>
-              </li>
-              <li>
-                <span class="tile" aria-hidden="true">OR</span>
-                <div class="grow"><p class="row-title">OpenRouter</p><p class="meta">API key · stored in an owner-only file · 38 models</p></div>
-                <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Connected</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenRouter">Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenRouter">Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenRouter">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenRouter">Disconnect</button>
-              </li>
-              <li>
-                <span class="tile" aria-hidden="true">O</span>
-                <div class="grow"><p class="row-title">Local endpoint · Ollama</p><p class="meta"><span class="mono">http://127.0.0.1:11434</span> · no key · 3 models last seen</p></div>
-                <span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error · endpoint unreachable</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Local endpoint · Ollama">Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Local endpoint · Ollama">Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Local endpoint · Ollama">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Local endpoint · Ollama">Disconnect</button>
-              </li>
-              <li>
-                <span class="tile" aria-hidden="true">C</span>
-                <div class="grow"><p class="row-title">OpenAI-compatible endpoint</p><p class="meta">Any server that speaks the OpenAI API, with an optional key · 0 models</p></div>
-                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenAI-compatible endpoint" disabled>Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenAI-compatible endpoint" disabled>Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenAI-compatible endpoint">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenAI-compatible endpoint" disabled>Disconnect</button>
-              </li>
-            </ul>
-            <ul class="rows card prov" aria-label="Providers" data-when="none" hidden>
-              <li>
-                <span class="tile" aria-hidden="true">A</span>
-                <div class="grow"><p class="row-title">Anthropic</p><p class="meta">Not signed in · 0 models</p></div>
-                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Anthropic" disabled>Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Anthropic" disabled>Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Anthropic">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Anthropic" disabled>Disconnect</button>
-              </li>
-              <li>
-                <span class="tile" aria-hidden="true">OR</span>
-                <div class="grow"><p class="row-title">OpenRouter</p><p class="meta">No API key · 0 models</p></div>
-                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenRouter" disabled>Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenRouter" disabled>Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenRouter">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenRouter" disabled>Disconnect</button>
-              </li>
-              <li>
-                <span class="tile" aria-hidden="true">O</span>
-                <div class="grow"><p class="row-title">Local endpoint · Ollama</p><p class="meta"><span class="mono">http://127.0.0.1:11434</span> · no endpoint saved · 0 models</p></div>
-                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Local endpoint · Ollama" disabled>Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Local endpoint · Ollama" disabled>Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Local endpoint · Ollama">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Local endpoint · Ollama" disabled>Disconnect</button>
-              </li>
-              <li>
-                <span class="tile" aria-hidden="true">C</span>
-                <div class="grow"><p class="row-title">OpenAI-compatible endpoint</p><p class="meta">Any server that speaks the OpenAI API, with an optional key · 0 models</p></div>
-                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenAI-compatible endpoint" disabled>Test connection</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenAI-compatible endpoint" disabled>Refresh models</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenAI-compatible endpoint">Edit</button>
-                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenAI-compatible endpoint" disabled>Disconnect</button>
-              </li>
-            </ul>
+            <div class="card prov-card" data-when="connected">
+              <table class="table prov-table" aria-label="Providers">
+                <colgroup><col><col><col><col><col></colgroup>
+                <thead><tr><th scope="col">Provider</th><th scope="col">Connects with</th><th scope="col">Models</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">A</span><span class="row-title">Anthropic</span></span></td>
+                  <td><span class="cell-title">Account sign-in</span></td>
+                  <td>4 models</td>
+                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Connected</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Anthropic">Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Anthropic">Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Anthropic">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Anthropic">Disconnect</button></div></td>
+                </tr>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">OR</span><span class="row-title">OpenRouter</span></span></td>
+                  <td><span class="cell-title">API key</span><p class="meta">Stored in an owner-only file</p></td>
+                  <td>38 models</td>
+                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Connected</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenRouter">Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenRouter">Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenRouter">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenRouter">Disconnect</button></div></td>
+                </tr>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">O</span><span class="row-title">Local endpoint · Ollama</span></span></td>
+                  <td><span class="cell-title">Local endpoint</span><p class="meta"><span class="mono">http://127.0.0.1:11434</span> · no key</p></td>
+                  <td>3 models last seen</td>
+                  <td><span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error · endpoint unreachable</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Local endpoint · Ollama">Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Local endpoint · Ollama">Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Local endpoint · Ollama">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Local endpoint · Ollama">Disconnect</button></div></td>
+                </tr>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">C</span><span class="row-title">OpenAI-compatible endpoint</span></span></td>
+                  <td><span class="cell-title">OpenAI-compatible</span><p class="meta">Any server that speaks the OpenAI API, with an optional key</p></td>
+                  <td>0 models</td>
+                  <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenAI-compatible endpoint" disabled>Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenAI-compatible endpoint" disabled>Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenAI-compatible endpoint">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenAI-compatible endpoint" disabled>Disconnect</button></div></td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card prov-card" data-when="none" hidden>
+              <table class="table prov-table" aria-label="Providers">
+                <colgroup><col><col><col><col><col></colgroup>
+                <thead><tr><th scope="col">Provider</th><th scope="col">Connects with</th><th scope="col">Models</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">A</span><span class="row-title">Anthropic</span></span></td>
+                  <td><span class="cell-title">Account sign-in</span><p class="meta">Not signed in</p></td>
+                  <td>0 models</td>
+                  <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Anthropic" disabled>Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Anthropic" disabled>Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Anthropic">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Anthropic" disabled>Disconnect</button></div></td>
+                </tr>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">OR</span><span class="row-title">OpenRouter</span></span></td>
+                  <td><span class="cell-title">API key</span><p class="meta">No API key</p></td>
+                  <td>0 models</td>
+                  <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenRouter" disabled>Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenRouter" disabled>Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenRouter">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenRouter" disabled>Disconnect</button></div></td>
+                </tr>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">O</span><span class="row-title">Local endpoint · Ollama</span></span></td>
+                  <td><span class="cell-title">Local endpoint</span><p class="meta"><span class="mono">http://127.0.0.1:11434</span> · no endpoint saved</p></td>
+                  <td>0 models</td>
+                  <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Local endpoint · Ollama" disabled>Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Local endpoint · Ollama" disabled>Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Local endpoint · Ollama">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Local endpoint · Ollama" disabled>Disconnect</button></div></td>
+                </tr>
+                <tr>
+                  <td><span class="prov-name"><span class="tile" aria-hidden="true">C</span><span class="row-title">OpenAI-compatible endpoint</span></span></td>
+                  <td><span class="cell-title">OpenAI-compatible</span><p class="meta">Any server that speaks the OpenAI API, with an optional key</p></td>
+                  <td>0 models</td>
+                  <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span></td>
+                  <td><div class="prov-actions"><button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenAI-compatible endpoint" disabled>Test connection</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenAI-compatible endpoint" disabled>Refresh models</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenAI-compatible endpoint">Edit</button><button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenAI-compatible endpoint" disabled>Disconnect</button></div></td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <!-- Agents -->

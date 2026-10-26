@@ -67,39 +67,61 @@
     - paragraph: Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Models are read once when a provider is connected; testing a connection and refreshing models again run only when you press them.
     - link "Connect a provider…":
       - /url: settings-providers.html
-    - list "Providers":
-      - listitem:
-        - paragraph: Anthropic
-        - paragraph: Signed in with an account · 4 models
-        - text: Connected
-        - button "Test connection for Anthropic"
-        - button "Refresh models for Anthropic"
-        - button "Edit for Anthropic"
-        - button "Disconnect for Anthropic"
-      - listitem:
-        - paragraph: OpenRouter
-        - paragraph: /API key · stored in an owner-only file · \d+ models/
-        - text: Connected
-        - button "Test connection for OpenRouter"
-        - button "Refresh models for OpenRouter"
-        - button "Edit for OpenRouter"
-        - button "Disconnect for OpenRouter"
-      - listitem:
-        - paragraph: Local endpoint · Ollama
-        - paragraph: /http:\/\/\d+\.\d+\.0\.1:\d+ · no key · 3 models last seen/
-        - text: Error · endpoint unreachable
-        - button "Test connection for Local endpoint · Ollama"
-        - button "Refresh models for Local endpoint · Ollama"
-        - button "Edit for Local endpoint · Ollama"
-        - button "Disconnect for Local endpoint · Ollama"
-      - listitem:
-        - paragraph: OpenAI-compatible endpoint
-        - paragraph: Any server that speaks the OpenAI API, with an optional key · 0 models
-        - text: Not connected
-        - button "Test connection for OpenAI-compatible endpoint" [disabled]
-        - button "Refresh models for OpenAI-compatible endpoint" [disabled]
-        - button "Edit for OpenAI-compatible endpoint"
-        - button "Disconnect for OpenAI-compatible endpoint" [disabled]
+    - table "Providers":
+      - rowgroup:
+        - row "Provider Connects with Models Status Actions":
+          - columnheader "Provider"
+          - columnheader "Connects with"
+          - columnheader "Models"
+          - columnheader "Status"
+          - columnheader "Actions"
+      - rowgroup:
+        - row "Anthropic Account sign-in 4 models Connected Test connection for Anthropic Refresh models for Anthropic Edit for Anthropic Disconnect for Anthropic":
+          - cell "Anthropic"
+          - cell "Account sign-in"
+          - cell "4 models"
+          - cell "Connected"
+          - cell "Test connection for Anthropic Refresh models for Anthropic Edit for Anthropic Disconnect for Anthropic":
+            - button "Test connection for Anthropic"
+            - button "Refresh models for Anthropic"
+            - button "Edit for Anthropic"
+            - button "Disconnect for Anthropic"
+        - row /OpenRouter API key Stored in an owner-only file \d+ models Connected Test connection for OpenRouter Refresh models for OpenRouter Edit for OpenRouter Disconnect for OpenRouter/:
+          - cell "OpenRouter"
+          - cell "API key Stored in an owner-only file":
+            - text: ""
+            - paragraph: Stored in an owner-only file
+          - cell /\d+ models/
+          - cell "Connected"
+          - cell "Test connection for OpenRouter Refresh models for OpenRouter Edit for OpenRouter Disconnect for OpenRouter":
+            - button "Test connection for OpenRouter"
+            - button "Refresh models for OpenRouter"
+            - button "Edit for OpenRouter"
+            - button "Disconnect for OpenRouter"
+        - row /Local endpoint · Ollama Local endpoint http:\/\/\d+\.\d+\.0\.1:\d+ · no key 3 models last seen Error · endpoint unreachable Test connection for Local endpoint · Ollama Refresh models for Local endpoint · Ollama Edit for Local endpoint · Ollama Disconnect for Local endpoint · Ollama/:
+          - cell "Local endpoint · Ollama"
+          - cell /Local endpoint http:\/\/\d+\.\d+\.0\.1:\d+ · no key/:
+            - text: ""
+            - paragraph: /http:\/\/\d+\.\d+\.0\.1:\d+ · no key/
+          - cell "3 models last seen"
+          - cell "Error · endpoint unreachable"
+          - cell "Test connection for Local endpoint · Ollama Refresh models for Local endpoint · Ollama Edit for Local endpoint · Ollama Disconnect for Local endpoint · Ollama":
+            - button "Test connection for Local endpoint · Ollama"
+            - button "Refresh models for Local endpoint · Ollama"
+            - button "Edit for Local endpoint · Ollama"
+            - button "Disconnect for Local endpoint · Ollama"
+        - row "OpenAI-compatible endpoint OpenAI-compatible Any server that speaks the OpenAI API, with an optional key 0 models Not connected Test connection for OpenAI-compatible endpoint Refresh models for OpenAI-compatible endpoint Edit for OpenAI-compatible endpoint Disconnect for OpenAI-compatible endpoint":
+          - cell "OpenAI-compatible endpoint"
+          - cell "OpenAI-compatible Any server that speaks the OpenAI API, with an optional key":
+            - text: ""
+            - paragraph: Any server that speaks the OpenAI API, with an optional key
+          - cell "0 models"
+          - cell "Not connected"
+          - cell "Test connection for OpenAI-compatible endpoint Refresh models for OpenAI-compatible endpoint Edit for OpenAI-compatible endpoint Disconnect for OpenAI-compatible endpoint":
+            - button "Test connection for OpenAI-compatible endpoint" [disabled]
+            - button "Refresh models for OpenAI-compatible endpoint" [disabled]
+            - button "Edit for OpenAI-compatible endpoint"
+            - button "Disconnect for OpenAI-compatible endpoint" [disabled]
   - region "Tasks":
     - heading "Tasks" [level=2]
     - paragraph: The agent hands each kind of work to the model you choose here. “May raise” says whether a task can raise its own thinking for one run, with a reason that is recorded.

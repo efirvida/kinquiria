@@ -63,7 +63,15 @@
   - region "Providers":
     - heading "Providers" [level=2]
     - paragraph: Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Models are read once when a provider is connected; testing a connection and refreshing models again run only when you press them.
-    - list "Providers"
+    - table "Providers":
+      - rowgroup:
+        - row "Provider Connects with Models Status Actions":
+          - columnheader "Provider"
+          - columnheader "Connects with"
+          - columnheader "Models"
+          - columnheader "Status"
+          - columnheader "Actions"
+      - rowgroup
   - region "Tasks":
     - heading "Tasks" [level=2]
     - paragraph: The agent hands each kind of work to the model you choose here. “May raise” says whether a task can raise its own thinking for one run, with a reason that is recorded.

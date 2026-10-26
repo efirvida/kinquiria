@@ -117,3 +117,15 @@
 .settings-main .plug > .rows { margin-top: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); }
 .settings-main .plug-form { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
 .settings-main .plug-form .grow .input { width: 100%; }
+
+/* Models: the providers table. Five equal columns; text wraps inside its column and the actions sit in a 2 by 2 grid. */
+.settings-main .prov-table { table-layout: fixed; width: 100%; }
+.settings-main .prov-table th, .settings-main .prov-table td { width: 20%; vertical-align: middle; white-space: normal; overflow: visible; text-overflow: clip; }
+.settings-main .prov-table td { padding-top: var(--s-3); padding-bottom: var(--s-3); }
+.settings-main .prov-name { display: flex; align-items: center; gap: var(--s-2); }
+.settings-main .prov-name .tile { flex: none; }
+.settings-main .prov-name .row-title { font-weight: 600; overflow-wrap: anywhere; }
+.settings-main .prov-table .meta { margin-top: 1px; overflow-wrap: anywhere; }
+.settings-main .prov-table .st { min-width: 0; white-space: normal; }
+.settings-main .prov-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-1); justify-items: start; }
+.settings-main .prov-card { padding: 0; overflow: hidden; }

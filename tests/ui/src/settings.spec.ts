@@ -66,7 +66,7 @@ test("Providers save a write-only key, offline actions say so, and disconnect", 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "API key", exact: true })).toHaveValue("");
   await hash(page, "#/settings/models");
-  const row = page.getByRole("list", { name: "Providers" }).getByRole("listitem").filter({ hasText: "Anthropic" });
+  const row = page.getByRole("table", { name: "Providers" }).getByRole("row").filter({ hasText: "Anthropic" });
   await expect(row).toContainText("Connected");
   await row.getByRole("button", { name: "Test connection for Anthropic", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: /offline/ })).toBeVisible();

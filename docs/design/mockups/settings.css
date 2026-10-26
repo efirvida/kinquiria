@@ -175,3 +175,15 @@ a.tree-row[aria-current="page"] .i { color: var(--primary); }
 .group-toggle .meta { margin-left: var(--s-2); font-weight: 400; }
 .table td .val-tag { display: block; margin-top: 4px; }
 .table td .val-tag .tag { margin-left: 0; }
+
+/* Models: the providers table. Five equal columns; text wraps inside its column and the actions sit in a 2 by 2 grid. */
+.prov-table { table-layout: fixed; width: 100%; }
+.prov-table th, .prov-table td { width: 20%; vertical-align: middle; white-space: normal; overflow: visible; text-overflow: clip; }
+.prov-table td { padding-top: var(--s-3); padding-bottom: var(--s-3); }
+.prov-name { display: flex; align-items: center; gap: var(--s-2); }
+.prov-name .tile { flex: none; }
+.prov-name .row-title { font-weight: 600; overflow-wrap: anywhere; }
+.prov-table .meta { margin-top: 1px; overflow-wrap: anywhere; }
+.prov-table .st { min-width: 0; white-space: normal; }
+.prov-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-1); justify-items: start; }
+.prov-card { padding: 0; overflow: hidden; }

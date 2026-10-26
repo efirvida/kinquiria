@@ -15,6 +15,12 @@ const authLabels: Record<Auth, string> = {
   local: "Local endpoint",
   compatible: "OpenAI-compatible endpoint",
 };
+const connects: Record<Auth, string> = {
+  api_key: "API key",
+  subscription: "Account sign-in",
+  local: "Local endpoint",
+  compatible: "OpenAI-compatible",
+};
 const note = (name: string, methods: readonly Auth[]) =>
   methods.includes("local")
     ? `${name} runs on this machine and needs only its address.`
@@ -63,99 +69,129 @@ export function ProviderRows({
   };
   return (
     <>
-      <ul className="rows card prov" aria-label="Providers">
-        {providers
-          // Only providers the person connected; the way to add one is "Connect a provider…".
-          .filter((p) => p.status !== "Not connected")
-          .map((p) => {
-            const displayName = p.id === "ollama" ? "Local endpoint · Ollama" : p.name;
-            const state = checking === p.id ? "Checking…" : p.status;
-            return (
-              <li key={p.id}>
-                <span className="tile" aria-hidden="true">
-                  {p.name.charAt(0)}
-                </span>
-                <div className="grow">
-                  <p className="row-title">{displayName}</p>
-                  <p className="meta">
-                    {authLabels[p.authMethod]} ·{" "}
-                    {p.credential.source === "environment"
-                      ? `environment: ${p.credential.environment}`
-                      : p.credential.set
-                        ? "stored in an owner-only file"
-                        : "no key"}{" "}
-                    · {p.modelCount} models
-                  </p>
-                  {p.baseUrl && <p className="meta mono">{p.baseUrl}</p>}
-                </div>
-                <span
-                  className={`st ${state === "Connected" ? "is-on" : state === "Error" ? "is-error" : "is-off"}`}
-                >
-                  <Icon
-                    name={
-                      state === "Connected"
-                        ? "check-circle"
-                        : state === "Error"
-                          ? "alert"
-                          : state === "Checking…"
-                            ? "loader"
-                            : "circle-dashed"
-                    }
-                  />
-                  {state}
-                  {p.reason ? ` · ${p.reason}` : ""}
-                </span>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  aria-label={`Test connection for ${displayName}`}
-                  title={
-                    p.status === "Not connected"
-                      ? "Not available: connect this provider first"
-                      : undefined
-                  }
-                  disabled={p.status === "Not connected" || checking !== undefined}
-                  onClick={() => void action("providers.test", p.id)}
-                >
-                  Test connection
-                </button>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  aria-label={`Refresh models for ${displayName}`}
-                  title={
-                    p.status === "Not connected"
-                      ? "Not available: connect this provider first"
-                      : undefined
-                  }
-                  disabled={p.status === "Not connected" || checking !== undefined}
-                  onClick={() => void action("providers.refreshModels", p.id)}
-                >
-                  Refresh models
-                </button>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  aria-label={`Edit for ${displayName}`}
-                  onClick={() =>
-                    onEdit ? onEdit(p) : window.location.assign(HREF["settings-providers"])
-                  }
-                >
-                  Edit
-                </button>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  aria-label={`Disconnect for ${displayName}`}
-                  disabled={p.status === "Not connected" || checking !== undefined}
-                  onClick={() => void action("providers.disconnect", p.id)}
-                >
-                  Disconnect
-                </button>
-              </li>
-            );
-          })}
-      </ul>
+      <div className="card prov-card">
+        <table className="table prov-table" aria-label="Providers">
+          <colgroup>
+            <col />
+            <col />
+            <col />
+            <col />
+            <col />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Provider</th>
+              <th scope="col">Connects with</th>
+              <th scope="col">Models</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {providers
+              // Only providers the person connected; the way to add one is "Connect a provider…".
+              .filter((p) => p.status !== "Not connected")
+              .map((p) => {
+                const displayName = p.id === "ollama" ? "Local endpoint · Ollama" : p.name;
+                const state = checking === p.id ? "Checking…" : p.status;
+                const credential =
+                  p.credential.source === "environment"
+                    ? `Environment: ${p.credential.environment}`
+                    : p.credential.set
+                      ? "Stored in an owner-only file"
+                      : p.authMethod === "api_key"
+                        ? "No API key"
+                        : p.authMethod === "local" || p.authMethod === "compatible"
+                          ? "no key"
+                          : undefined;
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <span className="prov-name">
+                        <span className="tile" aria-hidden="true">
+                          {p.name.charAt(0)}
+                        </span>
+                        <span className="row-title">{displayName}</span>
+                      </span>
+                    </td>
+                    <td>
+                      <span className="cell-title">{connects[p.authMethod]}</span>
+                      {p.baseUrl ? (
+                        <p className="meta">
+                          <span className="mono">{p.baseUrl}</span>
+                          {credential ? ` · ${credential}` : ""}
+                        </p>
+                      ) : (
+                        credential && <p className="meta">{credential}</p>
+                      )}
+                    </td>
+                    <td>{p.modelCount} models</td>
+                    <td>
+                      <span
+                        className={`st ${state === "Connected" ? "is-on" : state === "Error" ? "is-error" : "is-off"}`}
+                      >
+                        <Icon
+                          name={
+                            state === "Connected"
+                              ? "check-circle"
+                              : state === "Error"
+                                ? "alert"
+                                : state === "Checking…"
+                                  ? "loader"
+                                  : "circle-dashed"
+                          }
+                        />
+                        {state}
+                        {p.reason ? ` · ${p.reason}` : ""}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="prov-actions">
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          type="button"
+                          aria-label={`Test connection for ${displayName}`}
+                          disabled={checking !== undefined}
+                          onClick={() => void action("providers.test", p.id)}
+                        >
+                          Test connection
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          type="button"
+                          aria-label={`Refresh models for ${displayName}`}
+                          disabled={checking !== undefined}
+                          onClick={() => void action("providers.refreshModels", p.id)}
+                        >
+                          Refresh models
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          type="button"
+                          aria-label={`Edit for ${displayName}`}
+                          onClick={() =>
+                            onEdit ? onEdit(p) : window.location.assign(HREF["settings-providers"])
+                          }
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          type="button"
+                          aria-label={`Disconnect for ${displayName}`}
+                          disabled={checking !== undefined}
+                          onClick={() => void action("providers.disconnect", p.id)}
+                        >
+                          Disconnect
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+      </div>
       {result && (
         <p role="status" className="notice">
           {result}
