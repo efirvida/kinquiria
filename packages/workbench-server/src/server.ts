@@ -10,6 +10,7 @@ import { createImportTasks } from "./import-tasks.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
+import { createNotebookService, type Kernel } from "./notebook.js";
 import {
   type AppInfo,
   type Methods,
@@ -41,6 +42,8 @@ export interface WorkbenchServerOptions {
   proposalsRoot?: string;
   /** Reaches the model. Absent means the agent is unavailable (ADR-0013 decision 20). */
   agent?: AgentOptions;
+  /** Runs notebook cells. Absent in this build: a run then answers `kernel_unavailable` (ADR-0013 decisions 10, 12). */
+  kernel?: Kernel;
 }
 
 export interface WorkbenchServer {
@@ -119,6 +122,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path, revision) => emit({ event: "map.changed", data: { path, revision } }),
   });
 
+  const notebook = createNotebookService({
+    projectDir: options.projectDir,
+    ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
+    changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
+    output: (runId, cellId, output) =>
+      emit({ event: "notebook.output", data: { runId, cellId, output } }),
+    done: (runId, status) => emit({ event: "notebook.run.done", data: { runId, status } }),
+  });
+
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -127,6 +139,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       emit({ event: "files.changed", data: { paths } });
       void manuscript.noteChanged(paths);
       void map.noteChanged(paths);
+      void notebook.noteChanged(paths);
     },
   });
 
@@ -177,6 +190,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "map.read": (params) => map.read(params),
     "map.save": (params) => map.save(params),
     "map.create": (params) => map.create(params),
+    "notebook.list": () => notebook.list(),
+    "notebook.read": (params) => notebook.read(params),
+    "notebook.save": (params) => notebook.save(params),
+    "notebook.run": (params) => notebook.run(params),
+    "notebook.cancel": (params) => notebook.cancel(params),
     "tasks.list": () => imports.list(),
     "agent.status": () => agent.status(),
     "agent.sessions": () => agent.sessions(),
@@ -215,6 +233,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     async close() {
       closed = true;
+      notebook.close();
       await files.close();
       await imports.close();
       await agent.close();

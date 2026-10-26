@@ -23,6 +23,9 @@ import { errorOf, NOW, withHarness } from "./test-support.js";
 process.env.GENTLE_SCIENCE_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
 
 const isAgent = (name: string) => name.startsWith("agent.");
+// What only a kernel can produce: the first test has none, the notebook test below has one.
+const needsKernel = (name: string) =>
+  ["notebook.cancel", "notebook.output", "notebook.run.done"].includes(name);
 
 type Calls = readonly (readonly [MethodName, unknown])[];
 
@@ -43,6 +46,9 @@ const readCalls: Calls = [
   ["manuscript.build", { path: "manuscript/main.tex" }],
   ["map.list", {}],
   ["map.read", { path: "maps/fatigue.canvas" }],
+  ["notebook.list", {}],
+  ["notebook.read", { path: "analysis/coupons.ipynb" }],
+  ["notebook.run", { path: "analysis/coupons.ipynb", cellId: "load" }],
   ["tasks.list", {}],
   ["discover.providers", {}],
 ];
@@ -127,6 +133,16 @@ test("every method's real response and every emitted event pass the protocol val
       baseRevision: map.revision,
     });
     await exercise("map.create", { path: "maps/blank.canvas" });
+    // A person's edit of a notebook announces the file.
+    const notebook = (await exercise("notebook.read", { path: fixture.notebook })) as {
+      notebook: object;
+      revision: string;
+    };
+    await exercise("notebook.save", {
+      path: fixture.notebook,
+      notebook: { ...notebook.notebook, "x-app": { zoom: 1 } },
+      baseRevision: notebook.revision,
+    });
     // Writes, in an order that leaves the fixture usable.
     await copyFile(
       fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
@@ -158,9 +174,9 @@ test("every method's real response and every emitted event pass the protocol val
     assert.deepEqual(
       [...seen].sort(),
       Object.keys(METHODS)
-        .filter((name) => !isAgent(name))
+        .filter((name) => !isAgent(name) && !needsKernel(name))
         .sort(),
-      "every method but the agent's is exercised",
+      "every method but the agent's and the kernel's is exercised",
     );
     const names = new Set(events.map((e) => e.event));
     for (const name of [
@@ -170,11 +186,12 @@ test("every method's real response and every emitted event pass the protocol val
       "files.changed",
       "manuscript.changed",
       "map.changed",
+      "notebook.changed",
     ])
       assert.ok(names.has(name), `event ${name} emitted`);
     assert.deepEqual(
       Object.keys(EVENTS)
-        .filter((name) => !isAgent(name))
+        .filter((name) => !isAgent(name) && !needsKernel(name))
         .sort(),
       [...names].sort(),
     );
@@ -248,6 +265,82 @@ test("every agent method's real response and every agent event pass the protocol
       [...new Set(events.map((event) => event.event))].sort(),
       Object.keys(EVENTS).filter(isAgent).sort(),
       "every agent event is emitted",
+    );
+    for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("every notebook method's real response and every notebook event pass the protocol validators", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-notebook-contract-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    now: () => NOW,
+    watch: false,
+    kernel: {
+      language: "python",
+      async *run(_source, signal) {
+        yield { output_type: "stream", name: "stdout", text: "start\n" };
+        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+      },
+    },
+  });
+  const events: { event: string; data: unknown }[] = [];
+  server.subscribe((event) => events.push(event));
+  const seen = new Set<string>();
+  let counter = 0;
+  const exercise = async (method: MethodName, params: unknown) => {
+    seen.add(method);
+    assert.deepEqual(validateParams(method, params), [], method);
+    const response = await server.handle({ id: `n${++counter}`, method, params });
+    assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
+    const result = response.ok ? response.result : undefined;
+    assert.deepEqual(validateResult(method, result), [], method);
+    return result as Record<string, unknown>;
+  };
+  try {
+    const read = await exercise("notebook.read", { path: fixture.notebook });
+    assert.deepEqual(read.kernel, { available: true, language: "python" });
+    await exercise("notebook.list", {});
+    const { runId } = (await exercise("notebook.run", {
+      path: fixture.notebook,
+      cellId: "load",
+    })) as { runId: string };
+    for (
+      let attempt = 0;
+      attempt < 200 && !events.some((e) => e.event === "notebook.output");
+      attempt++
+    )
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    await exercise("notebook.cancel", { runId });
+    for (
+      let attempt = 0;
+      attempt < 200 && !events.some((e) => e.event === "notebook.run.done");
+      attempt++
+    )
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    await exercise("notebook.save", {
+      path: fixture.notebook,
+      notebook: read.notebook,
+      baseRevision: read.revision,
+    });
+    assert.deepEqual(
+      [...seen].sort(),
+      Object.keys(METHODS)
+        .filter((name) => name.startsWith("notebook."))
+        .sort(),
+      "every notebook method is exercised",
+    );
+    assert.deepEqual(
+      [...new Set(events.map((event) => event.event))].sort(),
+      Object.keys(EVENTS)
+        .filter((name) => name.startsWith("notebook."))
+        .sort(),
+      "every notebook event is emitted",
     );
     for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
   } finally {

@@ -1,0 +1,497 @@
+import assert from "node:assert/strict";
+import childProcess from "node:child_process";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { mock, test } from "node:test";
+import { createFixtureProject } from "./fixture.js";
+import { type NbOutput, type Notebook, serializeNotebook } from "./ipynb.js";
+import type { Kernel } from "./notebook.js";
+import {
+  type MethodName,
+  type Methods,
+  validateEvent,
+  validateParams,
+  validateResult,
+} from "./protocol.js";
+import { createWorkbenchServer } from "./server.js";
+import type { Harness } from "./test-support.js";
+import { errorOf, NOW, withHarness } from "./test-support.js";
+
+const NB = "analysis/coupons.ipynb";
+const NO_KERNEL = "no managed environment or Jupyter server in this build";
+const revisionOf = (text: string | Buffer) =>
+  `sha256:${createHash("sha256").update(text).digest("hex")}`;
+const abs = (h: { fixture: { projectDir: string } }, path: string) =>
+  join(h.fixture.projectDir, path);
+const read = (h: { fixture: { projectDir: string } }, path = NB) =>
+  readFileSync(abs(h, path), "utf8");
+type Event = { event: string; data: Record<string, unknown> };
+const eventsOf = (h: Harness | { events: Event[] }, name: string) =>
+  (h.events as Event[]).filter((e) => e.event === name);
+
+const stdout = (text: string): NbOutput => ({ output_type: "stream", name: "stdout", text });
+const failure: NbOutput = {
+  output_type: "error",
+  ename: "ValueError",
+  evalue: "boom",
+  traceback: ["Traceback", "ValueError: boom"],
+};
+
+/** A kernel that yields `outputs` and records every source it was given. */
+function fakeKernel(outputs: readonly NbOutput[]): Kernel & { sources: string[] } {
+  const sources: string[] = [];
+  return {
+    language: "python",
+    sources,
+    async *run(source) {
+      sources.push(source);
+      for (const output of outputs) {
+        await new Promise((resolve) => setImmediate(resolve));
+        yield output;
+      }
+    },
+  };
+}
+
+/** A harness whose server has `kernel`, since `withHarness` makes one without. */
+async function withKernel(
+  kernel: Kernel,
+  run: (h: {
+    fixture: { projectDir: string };
+    events: Event[];
+    call<M extends MethodName>(m: M, p: Methods[M]["params"]): Promise<Methods[M]["result"]>;
+    raw: Harness["raw"];
+    until(predicate: () => boolean): Promise<void>;
+  }) => Promise<void>,
+): Promise<void> {
+  const dir = await mkdtemp(join(tmpdir(), "wb-notebook-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    now: () => NOW,
+    watch: false,
+    kernel,
+  });
+  const events: Event[] = [];
+  server.subscribe((event) => events.push(event as Event));
+  let counter = 0;
+  const raw = (method: string, params: unknown) =>
+    server.handle({ id: `k${++counter}`, method, params });
+  const call = async <M extends MethodName>(method: M, params: Methods[M]["params"]) => {
+    assert.deepEqual(validateParams(method, params), [], `params of ${method}`);
+    const response = await raw(method, params);
+    assert.equal(response.ok, true, JSON.stringify(response));
+    if (!response.ok) throw new Error("unreachable");
+    assert.deepEqual(validateResult(method, response.result), [], `result of ${method}`);
+    return response.result as Methods[M]["result"];
+  };
+  const until = async (predicate: () => boolean) => {
+    for (let attempt = 0; attempt < 200 && !predicate(); attempt++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.ok(predicate(), "condition not reached");
+  };
+  try {
+    await run({ fixture, events, call, raw, until });
+    for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test("list returns each .ipynb with its cell count, language and sha256 revision", () =>
+  withHarness(async (h) => {
+    await mkdir(abs(h, ".ipynb_checkpoints"), { recursive: true });
+    await writeFile(abs(h, ".ipynb_checkpoints/coupons-checkpoint.ipynb"), "{}");
+    await writeFile(abs(h, "notes.txt"), "not a notebook");
+    assert.deepEqual(await h.call("notebook.list", {}), [
+      { path: NB, cells: 3, language: "python", revision: revisionOf(read(h)) },
+    ]);
+  }));
+
+test("list shows a notebook that is not valid, with the first problem, and does not drop it", () =>
+  withHarness(async (h) => {
+    await writeFile(abs(h, "bad.ipynb"), '{"nbformat":3,"metadata":{},"cells":[]}');
+    await writeFile(abs(h, "worse.ipynb"), "{ nope");
+    const rows = await h.call("notebook.list", {});
+    assert.match(rows.find((r) => r.path === "bad.ipynb")?.problem ?? "", /nbformat/);
+    assert.equal(rows.find((r) => r.path === "bad.ipynb")?.cells, 0);
+    assert.match(rows.find((r) => r.path === "worse.ipynb")?.problem ?? "", /not valid JSON/);
+    assert.equal(rows.find((r) => r.path === NB)?.problem, undefined);
+  }));
+
+test("read returns the notebook as stored, its revision and that there is no kernel", () =>
+  withHarness(async (h) => {
+    const result = await h.call("notebook.read", { path: NB });
+    assert.deepEqual(result.notebook, JSON.parse(read(h)));
+    assert.equal(result.revision, revisionOf(read(h)));
+    assert.deepEqual(result.kernel, { available: false, reason: NO_KERNEL });
+  }));
+
+test("read says which kernel is available when one is injected", () =>
+  withKernel(fakeKernel([]), async (h) => {
+    const result = await h.call("notebook.read", { path: NB });
+    assert.deepEqual(result.kernel, { available: true, language: "python" });
+  }));
+
+test("read refuses what is not a notebook, is missing, outside the project or invalid", () =>
+  withHarness(async (h) => {
+    await writeFile(abs(h, "bad.ipynb"), "{}");
+    await writeFile(abs(h, "notes.txt"), "x");
+    const code = async (path: string) => errorOf(await h.raw("notebook.read", { path })).code;
+    assert.equal(await code("notes.txt"), "rejected");
+    assert.equal(await code("missing.ipynb"), "not_found");
+    assert.equal(await code("../escape.ipynb"), "rejected");
+    assert.equal(await code("bad.ipynb"), "rejected");
+    assert.equal(await code("analysis"), "rejected");
+  }));
+
+test("save writes the notebook with unknown keys intact, announces it and leaves no temporary file", () =>
+  withHarness(async (h) => {
+    const before = await h.call("notebook.read", { path: NB });
+    const edited = {
+      ...before.notebook,
+      "x-mine": { keep: true },
+      cells: [...before.notebook.cells, { cell_type: "raw", id: "n1", metadata: {}, source: "k" }],
+    } as Notebook;
+    const { revision } = await h.call("notebook.save", {
+      path: NB,
+      notebook: edited,
+      baseRevision: before.revision,
+    });
+    assert.equal(revision, revisionOf(read(h)));
+    assert.deepEqual(JSON.parse(read(h)), edited);
+    assert.deepEqual(readdirSync(abs(h, "analysis")), ["coupons.ipynb"]);
+    assert.deepEqual(eventsOf(h, "notebook.changed"), [
+      { event: "notebook.changed", data: { path: NB, revision } },
+    ]);
+    assert.equal((await h.call("notebook.read", { path: NB })).revision, revision);
+  }));
+
+test("save refuses a stale revision with conflict and data.revision, and writes nothing", () =>
+  withHarness(async (h) => {
+    const before = await h.call("notebook.read", { path: NB });
+    const outside = serializeNotebook({ ...before.notebook, "x-outside": 1 });
+    await writeFile(abs(h, NB), outside);
+    const response = await h.raw("notebook.save", {
+      path: NB,
+      notebook: before.notebook,
+      baseRevision: before.revision,
+    });
+    assert.equal(errorOf(response).code, "conflict");
+    assert.deepEqual(!response.ok && response.error.data, { revision: revisionOf(outside) });
+    assert.equal(read(h), outside);
+    assert.deepEqual(eventsOf(h, "notebook.changed"), []);
+  }));
+
+test("save refuses an invalid notebook as invalid_params naming the problem, and writes nothing", () =>
+  withHarness(async (h) => {
+    const before = await h.call("notebook.read", { path: NB });
+    const original = read(h);
+    const bad = { ...before.notebook, cells: [{ cell_type: "code", source: "x" }] };
+    const response = await h.raw("notebook.save", {
+      path: NB,
+      notebook: bad,
+      baseRevision: before.revision,
+    });
+    assert.equal(errorOf(response).code, "invalid_params");
+    assert.match(errorOf(response).message, /params\.notebook: cells\[0\]\.outputs: required/);
+    assert.equal(read(h), original);
+    // The check comes before the revision: a stale revision does not hide the invalid notebook.
+    const stale = await h.raw("notebook.save", {
+      path: NB,
+      notebook: bad,
+      baseRevision: "sha256:0",
+    });
+    assert.equal(errorOf(stale).code, "invalid_params");
+    assert.equal(
+      errorOf(
+        await h.raw("notebook.save", {
+          path: "notes.txt",
+          notebook: before.notebook,
+          baseRevision: "x",
+        }),
+      ).code,
+      "rejected",
+    );
+  }));
+
+test("save does not create a notebook and does not follow the path out of the project", () =>
+  withHarness(async (h) => {
+    const before = await h.call("notebook.read", { path: NB });
+    for (const path of ["analysis/new.ipynb", "../out.ipynb"]) {
+      const response = await h.raw("notebook.save", {
+        path,
+        notebook: before.notebook,
+        baseRevision: before.revision,
+      });
+      assert.ok(["not_found", "rejected"].includes(errorOf(response).code), path);
+    }
+    assert.deepEqual(readdirSync(abs(h, "analysis")), ["coupons.ipynb"]);
+  }));
+
+test("run with no kernel answers kernel_unavailable and spawns nothing", () =>
+  withHarness(async (h) => {
+    const spawned = Object.keys(childProcess).filter(
+      (name) =>
+        /^(spawn|exec|fork)/.test(name) && typeof (childProcess as never)[name] === "function",
+    );
+    assert.ok(spawned.length >= 6, "the spawning functions were found");
+    const spies = spawned.map((name) =>
+      mock.method(childProcess as unknown as Record<string, () => never>, name, () => {
+        throw new Error(`child_process.${name} called`);
+      }),
+    );
+    try {
+      const before = read(h);
+      assert.deepEqual(await h.call("notebook.run", { path: NB, cellId: "load" }), {
+        status: "kernel_unavailable",
+        reason: NO_KERNEL,
+      });
+      assert.equal(read(h), before);
+      assert.deepEqual(
+        spies.filter((spy) => spy.mock.callCount() > 0).length,
+        0,
+        "nothing was spawned",
+      );
+    } finally {
+      for (const spy of spies) spy.mock.restore();
+    }
+    assert.deepEqual(eventsOf(h, "notebook.output"), []);
+    assert.deepEqual(eventsOf(h, "notebook.run.done"), []);
+    // The module cannot spawn: it never imports child_process.
+    for (const file of ["notebook.ts", "ipynb.ts"]) {
+      const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+      assert.doesNotMatch(source, /child_process|node:worker_threads|spawn\(/, file);
+    }
+  }));
+
+test("run with a kernel streams the outputs in order, then done, and the file is not written", () =>
+  withKernel(
+    fakeKernel([
+      stdout("one\n"),
+      stdout("two\n"),
+      {
+        output_type: "execute_result",
+        execution_count: 3,
+        data: { "text/plain": "3" },
+        metadata: {},
+      },
+    ]),
+    async (h) => {
+      const before = read(h);
+      const { runId } = (await h.call("notebook.run", { path: NB, cellId: "load" })) as {
+        runId: string;
+      };
+      assert.ok(runId.length > 0);
+      await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+      const run = h.events.filter(
+        (e) => e.event.startsWith("notebook.run") || e.event === "notebook.output",
+      );
+      assert.deepEqual(
+        run.map((e) => e.event),
+        ["notebook.output", "notebook.output", "notebook.output", "notebook.run.done"],
+      );
+      assert.deepEqual(
+        run.slice(0, 3).map((e) => [e.data.runId, e.data.cellId]),
+        [
+          [runId, "load"],
+          [runId, "load"],
+          [runId, "load"],
+        ],
+      );
+      assert.deepEqual(
+        run.slice(0, 2).map((e) => (e.data.output as NbOutput & { text: string }).text),
+        ["one\n", "two\n"],
+      );
+      assert.deepEqual(run[3]?.data, { runId, status: "ok" });
+      assert.equal(read(h), before, "the file on disk is unchanged until notebook.save");
+      assert.deepEqual(eventsOf(h, "notebook.changed"), []);
+      // The view keeps the outputs by saving them.
+      const doc = await h.call("notebook.read", { path: NB });
+      const kept = {
+        ...doc.notebook,
+        cells: doc.notebook.cells.map((cell) =>
+          cell.id === "load"
+            ? { ...cell, outputs: run.slice(0, 3).map((e) => e.data.output) }
+            : cell,
+        ),
+      } as Notebook;
+      await h.call("notebook.save", { path: NB, notebook: kept, baseRevision: doc.revision });
+      assert.notEqual(read(h), before);
+      assert.equal(eventsOf(h, "notebook.changed").length, 1);
+    },
+  ));
+
+test("run hands the kernel the cell's source, joined when it is an array", () => {
+  const kernel = fakeKernel([]);
+  return withKernel(kernel, async (h) => {
+    await h.call("notebook.run", { path: NB, cellId: "load" });
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    const doc = await h.call("notebook.read", { path: NB });
+    const cell = doc.notebook.cells.find((c) => c.id === "load");
+    assert.deepEqual(kernel.sources, [
+      Array.isArray(cell?.source) ? cell.source.join("") : cell?.source,
+    ]);
+  });
+});
+
+test("an error output comes through and the run ends with status error", () =>
+  withKernel(fakeKernel([stdout("start\n"), failure]), async (h) => {
+    const { runId } = (await h.call("notebook.run", { path: NB, cellId: "fit" })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    const outputs = eventsOf(h, "notebook.output").map((e) => e.data.output);
+    assert.deepEqual(outputs, [stdout("start\n"), failure]);
+    assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "error" });
+  }));
+
+test("cancel stops a run that is waiting on the kernel and ends it as cancelled", () => {
+  const kernel: Kernel = {
+    language: "python",
+    async *run(_source, signal) {
+      yield stdout("started\n");
+      await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+      yield stdout("never shown\n");
+    },
+  };
+  return withKernel(kernel, async (h) => {
+    const { runId } = (await h.call("notebook.run", { path: NB, cellId: "load" })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.output").length === 1);
+    await h.call("notebook.cancel", { runId });
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "cancelled" });
+    assert.equal(eventsOf(h, "notebook.output").length, 1);
+    // A finished run is gone: cancelling it again is not_found.
+    assert.equal(errorOf(await h.raw("notebook.cancel", { runId })).code, "not_found");
+  });
+});
+
+test("cancel ends a run whose kernel ignores the signal", () => {
+  const kernel: Kernel = {
+    language: "python",
+    async *run() {
+      yield stdout("a\n");
+      await new Promise(() => undefined);
+    },
+  };
+  return withKernel(kernel, async (h) => {
+    const { runId } = (await h.call("notebook.run", { path: NB, cellId: "load" })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.output").length === 1);
+    await h.call("notebook.cancel", { runId });
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    assert.equal(eventsOf(h, "notebook.run.done")[0]?.data.status, "cancelled");
+  });
+});
+
+test("a kernel that fails ends the run as error without echoing its message", () => {
+  const kernel: Kernel = {
+    language: "python",
+    // biome-ignore lint/correctness/useYield: it fails before it yields anything
+    async *run() {
+      throw new Error("secret /home/someone/path");
+    },
+  };
+  return withKernel(kernel, async (h) => {
+    const { runId } = (await h.call("notebook.run", { path: NB, cellId: "load" })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "error" });
+    assert.doesNotMatch(JSON.stringify(h.events), /secret/);
+  });
+});
+
+test("an output that is not valid nbformat is not sent and ends the run as error", () =>
+  withKernel(
+    fakeKernel([stdout("fine\n"), { output_type: "html" } as never, stdout("late\n")]),
+    async (h) => {
+      await h.call("notebook.run", { path: NB, cellId: "load" });
+      await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+      assert.deepEqual(
+        eventsOf(h, "notebook.output").map((e) => e.data.output),
+        [stdout("fine\n")],
+      );
+      assert.equal(eventsOf(h, "notebook.run.done")[0]?.data.status, "error");
+    },
+  ));
+
+test("run refuses a missing cell, a cell that is not code, and an unknown path or run", () =>
+  withKernel(fakeKernel([]), async (h) => {
+    const code = async (method: string, params: unknown) =>
+      errorOf(await h.raw(method, params)).code;
+    assert.equal(await code("notebook.run", { path: NB, cellId: "nope" }), "not_found");
+    assert.equal(await code("notebook.run", { path: NB, cellId: "intro" }), "rejected");
+    assert.equal(
+      await code("notebook.run", { path: "missing.ipynb", cellId: "load" }),
+      "not_found",
+    );
+    assert.equal(await code("notebook.cancel", { runId: "nope" }), "not_found");
+    assert.deepEqual(eventsOf(h, "notebook.run.done"), []);
+  }));
+
+test("the fixture's notebook has a markdown cell, a stored table result and a stored error", () =>
+  withHarness(async (h) => {
+    const { notebook } = await h.call("notebook.read", { path: NB });
+    assert.deepEqual(
+      notebook.cells.map((c) => c.cell_type),
+      ["markdown", "code", "code"],
+    );
+    const outputs = notebook.cells.flatMap((c) => (c.cell_type === "code" ? c.outputs : []));
+    assert.deepEqual(
+      outputs.map((o) => o.output_type),
+      ["execute_result", "error"],
+    );
+    assert.match(read(h), /data\/coupons\.csv/);
+    const csv = readFileSync(abs(h, "data/coupons.csv"), "utf8");
+    assert.match(csv, /^coupon,/);
+  }));
+
+test("an outside edit of a .ipynb file sends notebook.changed once, a save is not repeated", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-notebook-watch-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    now: () => NOW,
+  });
+  const events: { path: string; revision: string }[] = [];
+  server.subscribe((event) => {
+    if (event.event === "notebook.changed") events.push(event.data as (typeof events)[number]);
+  });
+  const wait = async (until: () => boolean) => {
+    for (let attempt = 0; attempt < 100 && !until(); attempt++)
+      await new Promise((resolve) => setTimeout(resolve, 50));
+  };
+  try {
+    const stored = JSON.parse(readFileSync(join(fixture.projectDir, NB), "utf8"));
+    const outside = serializeNotebook({ ...stored, "x-outside": 1 });
+    await writeFile(join(fixture.projectDir, NB), outside);
+    await wait(() => events.length > 0);
+    assert.deepEqual(events, [{ path: NB, revision: revisionOf(outside) }]);
+    const mine = serializeNotebook({ ...stored, "x-mine": 1 });
+    const response = await server.handle({
+      id: "s1",
+      method: "notebook.save",
+      params: { path: NB, notebook: JSON.parse(mine), baseRevision: revisionOf(outside) },
+    });
+    assert.ok(response.ok);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.deepEqual(
+      events.map((e) => e.revision),
+      [revisionOf(outside), revisionOf(mine)],
+    );
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

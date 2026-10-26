@@ -4,6 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
+import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
 import { type Canvas, validateCanvas } from "./json-canvas.js";
 import {
   anything,
@@ -208,6 +209,34 @@ const canvas: Schema<Canvas> = {
   check: (value, path, problems) => {
     const [first] = validateCanvas(value);
     if (first !== undefined) problems.push(`${path}: ${first}`);
+  },
+};
+/**
+ * An nbformat 4 notebook. Only the first problem is reported, so it is also the message of an
+ * `invalid_params`. Unknown keys are allowed at every level: the file outlives the app.
+ */
+const notebook: Schema<Notebook> = {
+  check: (value, path, problems) => {
+    const [first] = validateNotebook(value);
+    if (first !== undefined) problems.push(`${path}: ${first}`);
+  },
+};
+/** One cell output, as nbformat stores it. */
+const notebookOutput: Schema<NbOutput> = {
+  check: (value, path, problems) => {
+    const [first] = validateOutput(value, path);
+    if (first !== undefined) problems.push(first);
+  },
+};
+const started = object({ runId: nonEmpty() });
+const unavailable = object({ status: lit("kernel_unavailable"), reason: nonEmpty() });
+/** A run that started, or the reason none can: told apart by `runId`. */
+const runStart: Schema<
+  { readonly runId: string } | { readonly status: "kernel_unavailable"; readonly reason: string }
+> = {
+  check: (value, path, problems) => {
+    const branch = isRecord(value) && value.runId !== undefined ? started : unavailable;
+    branch.check(value, path, problems);
   },
 };
 const mapEmbed = tagged("kind", {
@@ -550,6 +579,32 @@ export const METHODS = {
     result: object({ revision }),
   },
   "map.create": { params: object({ path: nonEmpty() }), result: object({ revision }) },
+  "notebook.list": {
+    params: empty,
+    result: array(
+      object(
+        { path: nonEmpty(), cells: int(), revision },
+        { language: nonEmpty(), problem: str() },
+      ),
+    ),
+  },
+  "notebook.read": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      notebook,
+      revision,
+      kernel: object({ available: bool() }, { language: nonEmpty(), reason: nonEmpty() }),
+    }),
+  },
+  "notebook.save": {
+    params: object({ path: nonEmpty(), notebook, baseRevision: nonEmpty() }),
+    result: object({ revision }),
+  },
+  "notebook.run": {
+    params: object({ path: nonEmpty(), cellId: nonEmpty() }),
+    result: runStart,
+  },
+  "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
@@ -579,6 +634,12 @@ export const EVENTS = {
   "files.changed": object({ paths: array(nonEmpty()) }),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   "map.changed": object({ path: nonEmpty(), revision }),
+  "notebook.changed": object({ path: nonEmpty(), revision }),
+  "notebook.output": object({ runId: nonEmpty(), cellId: nonEmpty(), output: notebookOutput }),
+  "notebook.run.done": object({
+    runId: nonEmpty(),
+    status: oneOf(["ok", "error", "cancelled"]),
+  }),
   "agent.item": object({ ...sessionRef, item: agentItem }),
   "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),

@@ -11,6 +11,8 @@
  *   project/proposals               two agent proposals against main.tex: one stale, one fresh
  *   project/maps/fatigue.canvas     a JSON Canvas: text with wikilinks, two file nodes (one missing), a group, three edges
  *   project/notes/reading-okonkwo.md  the note one file node embeds: front matter with an anchor, and a heading
+ *   project/data/coupons.csv        eight coupons: id, stress, cycles
+ *   project/analysis/coupons.ipynb  a Python notebook: a Markdown cell, a code cell with a stored table result, a code cell with a stored error
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,6 +28,7 @@ import {
   storeAsset,
   writeLibraryPath,
 } from "@gentle-science/library";
+import { serializeNotebook } from "./ipynb.js";
 import { serializeCanvas } from "./json-canvas.js";
 
 export interface FixtureProject {
@@ -44,11 +47,84 @@ export interface FixtureProject {
   readonly staleProposalId: string;
   /** Workspace-relative JSON Canvas the Map view opens. */
   readonly map: string;
+  /** Workspace-relative notebook the Notebook view opens. */
+  readonly notebook: string;
 }
 
 export const MANUSCRIPT = "manuscript/main.tex";
 export const PROPOSALS_ROOT = "proposals";
 export const MAP = "maps/fatigue.canvas";
+export const NOTEBOOK = "analysis/coupons.ipynb";
+const COUPONS_CSV = "data/coupons.csv";
+const COUPONS = `coupon,stress_max_mpa,cycles
+C01,420,18500
+C02,420,21200
+C03,380,64300
+C04,380,59800
+C05,340,212000
+C06,340,198000
+C07,300,1000000
+C08,300,0
+`;
+const TABLE = `  coupon  stress_max_mpa   cycles
+0    C01             420    18500
+1    C02             420    21200
+2    C03             380    64300
+3    C04             380    59800
+4    C05             340   212000
+5    C06             340   198000
+6    C07             300  1000000
+7    C08             300        0`;
+const lines = (text: string) =>
+  text.split("\n").map((line, i, all) => (i < all.length - 1 ? `${line}\n` : line));
+const NOTEBOOK_JSON = {
+  cells: [
+    {
+      cell_type: "markdown",
+      id: "intro",
+      metadata: {},
+      source: lines("# Coupon fatigue\n\nLoad the eight coupons and fit the S-N line."),
+    },
+    {
+      cell_type: "code",
+      id: "load",
+      metadata: {},
+      execution_count: 1,
+      source: lines('import pandas as pd\ncoupons = pd.read_csv("../data/coupons.csv")\ncoupons'),
+      outputs: [
+        {
+          output_type: "execute_result",
+          execution_count: 1,
+          metadata: {},
+          data: { "text/plain": lines(TABLE) },
+        },
+      ],
+    },
+    {
+      cell_type: "code",
+      id: "fit",
+      metadata: {},
+      execution_count: 2,
+      source: lines(
+        'import numpy as np\nnp.polyfit(np.log10(coupons["cycles"]), np.log10(coupons["stress_max_mpa"]), 1)',
+      ),
+      outputs: [
+        {
+          output_type: "error",
+          ename: "ValueError",
+          evalue: "cycles must be positive",
+          traceback: ["Traceback (most recent call last):", "ValueError: cycles must be positive"],
+        },
+      ],
+    },
+  ],
+  metadata: {
+    kernelspec: { display_name: "Python 3", language: "python", name: "python3" },
+    language_info: { name: "python" },
+  },
+  nbformat: 4,
+  nbformat_minor: 5,
+};
 const READING_NOTE = "notes/reading-okonkwo.md";
 const READING_NOTE_MD = `---
 tags: [reading]
@@ -426,6 +502,12 @@ export async function createFixtureProject(
   writeFileSync(join(projectDir, READING_NOTE), READING_NOTE_MD);
   writeFileSync(join(projectDir, MAP), serializeCanvas(MAP_CANVAS));
 
+  // A notebook with a stored result and a stored error, and the data it reads.
+  mkdirSync(join(projectDir, "data"), { recursive: true });
+  mkdirSync(join(projectDir, "analysis"), { recursive: true });
+  writeFileSync(join(projectDir, COUPONS_CSV), COUPONS);
+  writeFileSync(join(projectDir, NOTEBOOK), serializeNotebook(NOTEBOOK_JSON));
+
   return {
     dir,
     projectDir,
@@ -438,5 +520,6 @@ export async function createFixtureProject(
     freshProposalId: fresh.proposal.id,
     staleProposalId: stale.proposal.id,
     map: MAP,
+    notebook: NOTEBOOK,
   };
 }
