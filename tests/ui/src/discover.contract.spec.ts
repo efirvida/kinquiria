@@ -6,7 +6,7 @@ import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";
 
 interface Exchange { method: string; params: unknown; response: unknown }
-const ALLOWED = /^(app\.info|tasks\.list|agent\.status|discover\.(parse|providers|concepts|runs|run|search|expansions|expansion|expand|saved\.list)|library\.(libraries|sources|source|importFile))$/;
+const ALLOWED = /^(app\.info|tasks\.list|agent\.status|routing\.get|discover\.(parse|providers|concepts|runs|run|search|expansions|expansion|expand|saved\.list)|library\.(libraries|sources|source|importFile))$/;
 
 test("Discover public protocol walk imports a dropped file, searches and expands offline", async ({ page, app }) => {
   copyFileSync(`${root}packages/workbench-server/src/fixtures/refs.bib`, join(app.fixture.projectDir, "refs.bib"));
