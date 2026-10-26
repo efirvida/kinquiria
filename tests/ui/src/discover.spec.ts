@@ -247,6 +247,37 @@ test.describe("Discover with a scripted agent", () => {
   });
 });
 
+const manySteps = Array.from({ length: 40 }, (_, i) => [
+  { action: "event", event: { type: "tool_start", id: `t${i}`, name: "discover_get", input: { n: i } } },
+  { action: "event", event: { type: "tool_end", id: `t${i}`, name: "discover_get", result: { content: [{ type: "text", text: `page ${i}` }] }, isError: false } },
+]).flat();
+test.describe("Discover agent panel follows a long conversation", () => {
+  test.use({
+    agent: {
+      version: 1,
+      steps: [
+        { action: "prompt", text: "*" },
+        { action: "event", event: { type: "turn_start" } },
+        ...manySteps,
+        { action: "event", event: { type: "text", text: "Last line of the conversation." } },
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    } as never,
+  });
+  test("the dock keeps the end of a long conversation in view", async ({ page, app }) => {
+    await openApp(page, app, "#/discover");
+    await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("Which models?");
+    await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
+    const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+    await dock.getByRole("tab", { name: "Agent", exact: true }).click();
+    await expect(dock.getByText("Last line of the conversation.")).toBeVisible();
+    const scroller = dock.locator(".dock-scroll").first();
+    const atEnd = () => scroller.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight < 8);
+    expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    expect(await atEnd()).toBe(true);
+  });
+});
+
 test("Discover dock judgments preserve proposals, import and skip, and show live status counts", async ({ page, app }) => {
   seedDiscover(app);
   await openApp(page, app, "#/discover");

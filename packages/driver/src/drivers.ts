@@ -305,7 +305,9 @@ export class ScriptedDriver extends SessionDriver {
   private async input(action: "prompt" | "steer", text: string): Promise<void> {
     this.assertOpen();
     const step = this.script.steps[this.cursor];
-    if (!step || step.action !== action || step.text !== text) this.mismatch(action);
+    // A script step with the text "*" accepts any prompt, for tests whose prompt is computed by the caller.
+    if (!step || step.action !== action || (step.text !== "*" && step.text !== text))
+      this.mismatch(action);
     if (this.running) this.mismatch("idle script");
     this.cursor++;
     this.running = true;

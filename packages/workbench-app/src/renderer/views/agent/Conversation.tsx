@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Icon } from "../../ui/Icon";
 import { DialogCard } from "./DialogCard";
 import { RunStateLabel } from "./SessionState";
 import type { Answer, Item, OpenDialog } from "./types";
+import { useFollowEnd } from "./useFollowEnd";
 
 export function TraceItem({ item }: { item: Item }) {
   switch (item.kind) {
@@ -78,23 +79,7 @@ export function Conversation({
   onAnswer(dialogId: string, answer: Answer): void;
 }) {
   const log = useRef<HTMLDivElement>(null);
-  const following = useRef(true);
-
-  // Follow the end of the conversation unless the person scrolled up to read.
-  useEffect(() => {
-    const element = log.current;
-    if (!element) return;
-    const onScroll = () => {
-      following.current = element.scrollHeight - element.scrollTop - element.clientHeight < 48;
-    };
-    element.addEventListener("scroll", onScroll);
-    return () => element.removeEventListener("scroll", onScroll);
-  }, []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when the trace or the dialogs change
-  useEffect(() => {
-    const element = log.current;
-    if (element && following.current) element.scrollTop = element.scrollHeight;
-  }, [items, dialogs]);
+  useFollowEnd(log, [items, dialogs]);
 
   return (
     <div

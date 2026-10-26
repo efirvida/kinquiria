@@ -1,5 +1,5 @@
 import type { Methods } from "@gentle-science/workbench-server/protocol";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -10,6 +10,7 @@ import { DialogCard } from "../agent/DialogCard";
 import { isBusy } from "../agent/types";
 import { Unavailable } from "../agent/Unavailable";
 import { useConversation } from "../agent/useConversation";
+import { useFollowEnd } from "../agent/useFollowEnd";
 import { Notice } from "./controls";
 
 type Run = Methods["discover.run"]["result"];
@@ -69,6 +70,8 @@ function SessionTranscript({ sessionId, children }: { sessionId: string; childre
   useEvent("agent.state", sessions.reload);
   const session = sessions.data?.sessions.find((item) => item.id === sessionId);
   const [error, setError] = useState<string>();
+  const scroller = useRef<HTMLDivElement>(null);
+  useFollowEnd(scroller, [conversation.items, conversation.dialogs]);
   const attempt = async (request: () => Promise<unknown>) => {
     try {
       await request();
@@ -81,7 +84,7 @@ function SessionTranscript({ sessionId, children }: { sessionId: string; childre
   };
   return (
     <>
-      <div className="dock-scroll">
+      <div className="dock-scroll" ref={scroller}>
         {children}
         {conversation.items.map((item) => (
           <TraceItem key={item.id} item={item} />
