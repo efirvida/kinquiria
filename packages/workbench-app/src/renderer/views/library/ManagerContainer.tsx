@@ -124,6 +124,7 @@ export function ManagerContainer({ libraries, reload }: { libraries: Libraries; 
           const location = libraries.registered.find((entry) => entry.id === id);
           if (location) edit((list) => [...list, toRow(location)]);
         }}
+        onRemove={(id) => edit((list) => list.filter((row) => row.id !== id))}
         onSave={save}
       />
       {dialog?.kind === "rename" && (

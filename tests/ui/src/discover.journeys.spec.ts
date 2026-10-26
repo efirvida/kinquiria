@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 import { openApp, seedDiscover, test } from "./library-app.ts";
 
@@ -81,5 +82,26 @@ test.describe("Discover journeys", () => {
     release();
     await expect(page.getByRole("button", { name: "Run search" })).toBeVisible();
     await expect(page.locator(".res-bar").first()).not.toContainText("Searching…");
+  });
+
+  test("a library can be taken out of the project's path, and a leftover name is not shown as a library", async ({ page, app }) => {
+    const { writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    // The project's list still names a library nobody registered.
+    writeFileSync(join(app.fixture.projectDir, "libraries.json"), JSON.stringify({ resolution: ["thesis", "ghost", "lab-shared"] }));
+    await openApp(page, app, "#/library/manage");
+    const path = page.getByRole("list", { name: "This project reads, in order" });
+    await expect(path.getByRole("listitem")).toHaveCount(2);
+    await expect(path).not.toContainText("ghost");
+    // Take one out: it leaves the draft, saving writes the project's list without it.
+    await page.getByRole("button", { name: "Remove thesis from this project" }).click();
+    await expect(path.getByRole("listitem")).toHaveCount(1);
+    await page.getByRole("button", { name: "Save path" }).click();
+    await expect(page.getByRole("complementary", { name: "Library side panel" })).not.toContainText("thesis ");
+    // It is still registered, so it can be added back.
+    await page.getByRole("button", { name: "Add a library to the path" }).click();
+    await expect(page.getByRole("button", { name: "Add Thesis to the path" })).toBeVisible();
+    const saved = JSON.parse(readFileSync(join(app.fixture.projectDir, "libraries.json"), "utf8"));
+    expect(saved.resolution).toEqual(["lab-shared"]);
   });
 });

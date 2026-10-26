@@ -153,10 +153,13 @@ export function createLibraryService(options: LibraryServiceOptions) {
 
   function pathState(): { path: readonly LibraryLocation[]; defaultUnnamed: boolean } {
     if (existsSync(join(workspace, "libraries.json"))) {
+      // A name in the project's list that no registered library answers to is a leftover, not a
+      // library: it is not shown, and the next save of the path drops it.
+      const known = new Set(readLibraryRegistry(options.registry).map((entry) => entry.id));
       return {
-        path: resolveLibraryPath({ projectDir: workspace, registry: options.registry }).map(
-          confined,
-        ),
+        path: resolveLibraryPath({ projectDir: workspace, registry: options.registry })
+          .filter((location) => known.has(location.id))
+          .map(confined),
         defaultUnnamed: false,
       };
     }

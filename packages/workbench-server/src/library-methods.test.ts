@@ -30,6 +30,24 @@ test("library.libraries lists the path with its policy, the registry and no defa
     );
   }));
 
+test("a name in the project's list that no registered library answers to is not shown as a library", () =>
+  withHarness(async ({ call, fixture }) => {
+    const { writeFileSync } = await import("node:fs");
+    writeFileSync(
+      join(fixture.projectDir, "libraries.json"),
+      JSON.stringify({ resolution: ["thesis", "ghost", "lab-shared"] }),
+    );
+    const listed = await call("library.libraries", {});
+    assert.deepEqual(
+      listed.path.map((x) => x.id),
+      ["thesis", "lab-shared"],
+    );
+    // Saving the path writes only what is shown, so the leftover is gone from the file too.
+    await call("library.path.save", { resolution: listed.path.map((x) => x.id) });
+    const saved = JSON.parse(readFileSync(join(fixture.projectDir, "libraries.json"), "utf8"));
+    assert.deepEqual(saved.resolution, ["thesis", "lab-shared"]);
+  }));
+
 test("library.libraries rejects params", () =>
   withHarness(async ({ raw }) => {
     assert.equal(errorOf(await raw("library.libraries", { x: 1 })).code, "invalid_params");

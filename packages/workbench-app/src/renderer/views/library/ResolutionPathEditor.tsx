@@ -19,6 +19,7 @@ export function ResolutionPathEditor({
   onReadOnly,
   onShare,
   onAdd,
+  onRemove,
   onSave,
 }: {
   rows: readonly PathRow[];
@@ -29,6 +30,7 @@ export function ResolutionPathEditor({
   onReadOnly(id: string, readOnly: boolean): void;
   onShare(id: string, share: Share): void;
   onAdd(id: string): void;
+  onRemove(id: string): void;
   onSave(): void;
 }) {
   const [adding, setAdding] = useState(false);
@@ -105,6 +107,15 @@ export function ResolutionPathEditor({
                 onClick={() => onMove(index, 1)}
               >
                 <Icon name="chevron-down" />
+              </button>
+              <button
+                className="btn btn-ghost btn-icon btn-sm"
+                type="button"
+                aria-label={`Remove ${row.name} from this project`}
+                title="Remove from this project"
+                onClick={() => onRemove(row.id)}
+              >
+                <Icon name="x" />
               </button>
             </span>
           </li>
