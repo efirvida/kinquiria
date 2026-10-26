@@ -1,0 +1,30 @@
+/* Connect a provider. Loaded after settings.css. */
+
+.back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: var(--s-2); font-size: var(--text-sm); color: var(--primary); text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.back-link .i { width: 14px; height: 14px; transform: rotate(180deg); }
+
+.step .field-label:first-child { margin-top: 0; }
+.step > .select { width: 320px; }
+.step > .meta { margin-top: var(--s-2); }
+
+.methods { margin-top: 0; }
+.choice:has(input:disabled) { cursor: not-allowed; }
+.choice:has(input:disabled) > span { opacity: 0.6; }
+
+.method { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.method .choices { margin-top: 0; }
+.method > .meta { margin-top: var(--s-2); }
+.method .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin-top: var(--s-3); }
+.method .fields .field-label { margin-top: 0; }
+.method .input { width: 100%; }
+.method .never { margin-top: var(--s-3); }
+.method .card-actions { margin-top: var(--s-3); }
+.mono-input { font-family: var(--font-mono); }
+
+.card-actions.first { margin-top: 0; }
+.mock-note { margin-top: var(--s-2); }
+.results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-3); }
+.result { padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
+.result .meta { margin-top: 2px; }
+.step > .card-actions:last-child { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--border); }

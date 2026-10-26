@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Connect a provider — Settings</title>
+<script src="theme.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="settings-providers.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
+    <symbol id="mark" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
+      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
+      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+
+    <!-- Added for welcome, settings and environments -->
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.1 8-7.5 9.5-4.4-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.4-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6H17a3.5 3.5 0 0 0 3.5-3.5C20.5 7 16.7 3.5 12 3.5z"/><circle cx="7.8" cy="11.5" r="1"/><circle cx="10.5" cy="7.8" r="1"/><circle cx="15" cy="8" r="1"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 4v4.5H8M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" style="opacity:.3"/><path d="M12 3a9 9 0 0 1 9 9"/></symbol>
+    <symbol id="i-circle-dashed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3.4"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select">
+        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="workbench no-dock">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+    <aside class="sidepanel" aria-label="Settings sections">
+      <div class="panel-head">
+        <h2 class="panel-title">Settings</h2>
+      </div>
+      <div class="panel-tools">
+        <div class="field">
+          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+          <label class="sr-only" for="settings-search">Search settings</label>
+          <input class="input" id="settings-search" type="search" placeholder="Search settings">
+        </div>
+      </div>
+      <div class="panel-body">
+        <nav class="tree" aria-label="Settings sections">
+          <a class="tree-row" href="settings-models.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg><span class="label">Models</span><span class="trail"><span class="tag">2 connected</span></span></a>
+          <a class="tree-row" href="settings-sources.html"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg><span class="label">Data sources</span><span class="trail"><span class="tag">2 keys set</span></span></a>
+          <a class="tree-row" href="settings-tools.html"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg><span class="label">Tools and packages</span><span class="trail"><span class="tag">1 installing</span></span></a>
+          <a class="tree-row" href="environments.html"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="label">Environments</span></a>
+          <a class="tree-row" href="settings.html"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="label">Permissions and sandbox</span></a>
+          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">Editor and LaTeX</span></a>
+          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span class="label">Appearance</span></a>
+          <a class="tree-row" href="settings-notifications.html"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="label">Notifications</span></a>
+          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="label">About</span></a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="main" aria-label="Settings">
+      <div class="tabbar" role="tablist" aria-label="Open views">
+        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Settings<span class="tab-close" aria-hidden="true"><svg class="i i-sm"><use href="#i-x"/></svg></span></button>
+      </div>
+
+      <div class="set-scroll">
+        <div class="set-col">
+
+          <header class="set-head">
+            <a class="back-link" href="settings-models.html"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>Back to Models</a>
+            <h1>Connect a provider</h1>
+            <p class="muted">Pick where models come from and how you sign in. Nothing is saved until you press Save, and a connection is only tested when you press Test connection.</p>
+            <p class="lock-note"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Credentials are never project settings, and the agent cannot change them.</p>
+          </header>
+
+          <form class="connect" id="connect" novalidate onsubmit="return false">
+
+            <section class="set-section" aria-labelledby="pick-title">
+              <div class="sec-head"><div class="grow"><h2 class="sec-title" id="pick-title">1. Provider</h2></div></div>
+              <div class="card step">
+                <label class="field-label" for="provider">Provider</label>
+                <select class="select" id="provider">
+                  <option value="anthropic" selected>Anthropic</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="google">Google</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="ollama">Ollama (local)</option>
+                  <option value="lmstudio">LM Studio (local)</option>
+                  <option value="compatible">Other OpenAI-compatible endpoint</option>
+                </select>
+                <p class="meta" id="provider-note">Anthropic can be reached with an API key or by signing in with a subscription account.</p>
+              </div>
+            </section>
+
+            <section class="set-section" aria-labelledby="method-title">
+              <div class="sec-head"><div class="grow"><h2 class="sec-title" id="method-title">2. How to connect</h2></div></div>
+              <div class="card step">
+                <div class="choices methods" role="radiogroup" aria-label="How to connect">
+                  <label class="choice"><input type="radio" name="method" value="key" checked><span><span class="row-title">API key</span><span class="meta">Type a key, or name an environment variable that holds it.</span></span></label>
+                  <label class="choice"><input type="radio" name="method" value="subscription"><span><span class="row-title">Sign in with a subscription account</span><span class="meta">The provider's own login, where it supports one.</span></span></label>
+                  <label class="choice"><input type="radio" name="method" value="local" disabled><span><span class="row-title">Local endpoint</span><span class="meta">A base URL and no key, for Ollama or LM Studio on this machine.</span></span></label>
+                  <label class="choice"><input type="radio" name="method" value="compatible" disabled><span><span class="row-title">OpenAI-compatible endpoint</span><span class="meta">A base URL and an optional key.</span></span></label>
+                </div>
+
+                <div class="method" id="panel-key">
+                  <div class="choices" role="radiogroup" aria-label="Where the key comes from">
+                    <label class="choice"><input type="radio" name="key-source" value="typed" checked><span><span class="row-title">Type the key</span><span class="meta">Stored in an owner-only file on this computer.</span></span></label>
+                    <label class="choice"><input type="radio" name="key-source" value="env"><span><span class="row-title">Read it from an environment variable</span><span class="meta">Nothing is stored by the app. Use this when a secrets manager sets it.</span></span></label>
+                  </div>
+                  <div class="fields">
+                    <div>
+                      <label class="field-label" for="api-key">API key</label>
+                      <input class="input mono-input" id="api-key" type="password" autocomplete="off" placeholder="Paste the key" aria-describedby="key-never">
+                    </div>
+                    <div>
+                      <label class="field-label" for="env-name">Environment variable name</label>
+                      <input class="input mono-input" id="env-name" type="text" autocomplete="off" placeholder="ANTHROPIC_API_KEY" disabled>
+                    </div>
+                  </div>
+                  <div class="never" id="key-never"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><p><strong>Stored in an owner-only file, never shown again, never sent to a model or written to a log.</strong> The agent can see that a key exists, never its value.</p></div>
+                </div>
+
+                <div class="method" id="panel-subscription" hidden>
+                  <p class="meta">Opens the provider's login in your browser. You sign in there; the app never sees your password.</p>
+                  <div class="card-actions">
+                    <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Sign in with Anthropic…</button>
+                    <span class="chip chip-inconclusive"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Not yet verified in this app</span>
+                  </div>
+                  <p class="meta">Sign-in through the app, rather than through the provider's command-line tool, has not been confirmed yet. If it does not work, use an API key.</p>
+                </div>
+
+                <div class="method" id="panel-local" hidden>
+                  <div class="fields">
+                    <div>
+                      <label class="field-label" for="local-url">Base URL</label>
+                      <input class="input mono-input" id="local-url" type="url" autocomplete="off" value="http://127.0.0.1:11434" aria-describedby="local-note">
+                    </div>
+                  </div>
+                  <p class="meta" id="local-note">No key. Ollama listens on port 11434 and LM Studio on 1234. Nothing leaves this machine.</p>
+                </div>
+
+                <div class="method" id="panel-compatible" hidden>
+                  <div class="fields">
+                    <div>
+                      <label class="field-label" for="compat-url">Base URL</label>
+                      <input class="input mono-input" id="compat-url" type="url" autocomplete="off" placeholder="https://llm.example.org/v1">
+                    </div>
+                    <div>
+                      <label class="field-label" for="compat-key">API key (optional)</label>
+                      <input class="input mono-input" id="compat-key" type="password" autocomplete="off" placeholder="Leave empty if the server needs none" aria-describedby="compat-never">
+                    </div>
+                  </div>
+                  <div class="never" id="compat-never"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><p><strong>Stored in an owner-only file, never shown again, never sent to a model or written to a log.</strong></p></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="set-section" aria-labelledby="test-title">
+              <div class="sec-head"><div class="grow"><h2 class="sec-title" id="test-title">3. Test and save</h2><p class="meta">Testing sends one request to the provider, only when you press the button.</p></div></div>
+              <div class="card step">
+                <div class="card-actions first">
+                  <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Test connection</button>
+                </div>
+                <p class="meta mock-note">Mockup: both possible results are shown. The app shows one.</p>
+                <div class="results">
+                  <div class="result" role="status">
+                    <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Connected · 12 models found</span>
+                    <p class="meta">Context windows are shown for the models that report one.</p>
+                  </div>
+                  <div class="result" role="status">
+                    <span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error · 401 · key rejected</span>
+                    <p class="meta">The provider refused the key. Check it and test again; nothing has been saved.</p>
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-primary" type="submit"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Save</button>
+                  <a class="btn btn-ghost" href="settings-models.html">Cancel</a>
+                </div>
+              </div>
+            </section>
+
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" title="Environment base, lockfile digest a1b2c3d4"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>env base <code>a1b2c3d4</code></button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>no kernel running</button>
+    </div>
+    <div>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* Mockup only: the provider decides which methods apply; the method decides which fields show.
+   #local and #compatible open the page on those methods. */
+(function () {
+  var supports = {
+    anthropic: ['key', 'subscription'], openai: ['key', 'subscription'], google: ['key'], openrouter: ['key'],
+    ollama: ['local'], lmstudio: ['local'], compatible: ['compatible']
+  };
+  var notes = {
+    anthropic: 'Anthropic can be reached with an API key or by signing in with a subscription account.',
+    openai: 'OpenAI can be reached with an API key or by signing in with a subscription account.',
+    google: 'Google is reached with an API key.',
+    openrouter: 'OpenRouter is reached with an API key.',
+    ollama: 'Ollama runs on this machine and needs only its address.',
+    lmstudio: 'LM Studio runs on this machine and needs only its address.',
+    compatible: 'Any server that speaks the OpenAI API, with an optional key.'
+  };
+  var urls = { ollama: 'http://127.0.0.1:11434', lmstudio: 'http://127.0.0.1:1234/v1' };
+  var provider = document.getElementById('provider');
+  var methods = Array.prototype.slice.call(document.querySelectorAll('input[name="method"]'));
+  function show() {
+    var chosen = methods.filter(function (m) { return m.checked; })[0].value;
+    methods.forEach(function (m) { document.getElementById('panel-' + m.value).hidden = m.value !== chosen; });
+  }
+  function apply() {
+    var ok = supports[provider.value];
+    methods.forEach(function (m) { m.disabled = ok.indexOf(m.value) < 0; });
+    var current = methods.filter(function (m) { return m.checked; })[0];
+    if (current.disabled) methods.filter(function (m) { return m.value === ok[0]; })[0].checked = true;
+    document.getElementById('provider-note').textContent = notes[provider.value];
+    if (urls[provider.value]) document.getElementById('local-url').value = urls[provider.value];
+    show();
+  }
+  provider.addEventListener('change', apply);
+  methods.forEach(function (m) { m.addEventListener('change', show); });
+  var sources = document.querySelectorAll('input[name="key-source"]');
+  Array.prototype.forEach.call(sources, function (r) {
+    r.addEventListener('change', function () {
+      var env = document.querySelector('input[name="key-source"]:checked').value === 'env';
+      document.getElementById('api-key').disabled = env;
+      document.getElementById('env-name').disabled = !env;
+    });
+  });
+  if (location.hash === '#local') provider.value = 'ollama';
+  if (location.hash === '#compatible') provider.value = 'compatible';
+  apply();
+})();
+</script>
+</body>
+</html>

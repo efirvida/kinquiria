@@ -1,0 +1,117 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - text: Search settings
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Models 2 connected":
+      - /url: settings-models.html
+    - link "Data sources 2 keys set":
+      - /url: settings-sources.html
+    - link "Tools and packages 1 installing":
+      - /url: settings-tools.html
+    - link "Environments":
+      - /url: environments.html
+    - link "Permissions and sandbox":
+      - /url: settings.html
+    - link "Editor and LaTeX":
+      - /url: "#"
+    - link "Appearance":
+      - /url: "#"
+    - link "Notifications":
+      - /url: settings-notifications.html
+    - link "About":
+      - /url: "#"
+- main "Settings":
+  - tablist "Open views":
+    - tab "Settings" [selected]
+  - link "Back to Models":
+    - /url: settings-models.html
+  - heading "Connect a provider" [level=1]
+  - paragraph: Pick where models come from and how you sign in. Nothing is saved until you press Save, and a connection is only tested when you press Test connection.
+  - paragraph: Credentials are never project settings, and the agent cannot change them.
+  - region "1. Provider":
+    - heading "1. Provider" [level=2]
+    - text: ""
+    - combobox "Provider":
+      - option "Anthropic" [selected]
+      - option "OpenAI"
+      - option "Google"
+      - option "OpenRouter"
+      - option "Ollama (local)"
+      - option "LM Studio (local)"
+      - option "Other OpenAI-compatible endpoint"
+    - paragraph: Anthropic can be reached with an API key or by signing in with a subscription account.
+  - region "2. How to connect":
+    - heading "2. How to connect" [level=2]
+    - radiogroup "How to connect":
+      - radio "API key Type a key, or name an environment variable that holds it." [checked]
+      - text: API key Type a key, or name an environment variable that holds it.
+      - radio "Sign in with a subscription account The provider's own login, where it supports one."
+      - text: Sign in with a subscription account The provider's own login, where it supports one.
+      - radio "Local endpoint A base URL and no key, for Ollama or LM Studio on this machine." [disabled]
+      - text: Local endpoint A base URL and no key, for Ollama or LM Studio on this machine.
+      - radio "OpenAI-compatible endpoint A base URL and an optional key." [disabled]
+      - text: OpenAI-compatible endpoint A base URL and an optional key.
+    - radiogroup "Where the key comes from":
+      - radio "Type the key Stored in an owner-only file on this computer." [checked]
+      - text: Type the key Stored in an owner-only file on this computer.
+      - radio "Read it from an environment variable Nothing is stored by the app. Use this when a secrets manager sets it."
+      - text: Read it from an environment variable Nothing is stored by the app. Use this when a secrets manager sets it.
+    - text: API key
+    - textbox "API key":
+      - /placeholder: Paste the key
+    - text: Environment variable name
+    - textbox "Environment variable name" [disabled]:
+      - /placeholder: ANTHROPIC_API_KEY
+    - paragraph:
+      - strong: Stored in an owner-only file, never shown again, never sent to a model or written to a log.
+      - text: The agent can see that a key exists, never its value.
+  - region "3. Test and save":
+    - heading "3. Test and save" [level=2]
+    - paragraph: Testing sends one request to the provider, only when you press the button.
+    - button "Test connection"
+    - paragraph: "Mockup: both possible results are shown. The app shows one."
+    - status:
+      - text: /Connected · \d+ models found/
+      - paragraph: Context windows are shown for the models that report one.
+    - status:
+      - text: /Error · \d+ · key rejected/
+      - paragraph: The provider refused the key. Check it and test again; nothing has been saved.
+    - button "Save"
+    - link "Cancel":
+      - /url: settings-models.html
+- contentinfo "Status bar":
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "no kernel running"
+  - button "2 running"
+  - button "Sandboxed"

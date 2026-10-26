@@ -53,6 +53,12 @@
         - link "Library Reference table, the selected reference with identifiers, full text and notes, and two charts. library.html":
           - /url: library.html
       - listitem:
+        - 'link "Library manager Several named libraries: the switcher, the registered libraries, the path this project reads in order, and the same work compared across libraries without merging. library-manager.html"':
+          - /url: library-manager.html
+      - listitem:
+        - 'link "Folder import A folder of PDFs becomes a library: setup, progress that can be cancelled and resumed, and a review with one row per file and its outcome. folder-import.html"':
+          - /url: folder-import.html
+      - listitem:
         - 'link "Library chart One chart expanded: filters, the export menu and the denominator written in the caption. library-chart.html"':
           - /url: library-chart.html
       - listitem:
@@ -126,8 +132,11 @@
     - paragraph: One page per section; the sections are in the side panel.
     - list:
       - listitem:
-        - link "Models Providers, which model each kind of work uses, the thinking ceiling, blind panels and usage. settings-models.html":
+        - 'link "Models Provider connections and their state, which model each kind of work uses (code kinds in their own group), the thinking ceiling, blind panels and usage. Opens on the no-provider state with #no-provider. settings-models.html"':
           - /url: settings-models.html
+      - listitem:
+        - link "Connect a provider Pick a provider, then connect with an API key, a subscription sign-in, a local endpoint or an OpenAI-compatible endpoint; test, then save. settings-providers.html":
+          - /url: settings-providers.html
       - listitem:
         - link "Data sources Literature connectors and their keys, full-text extraction and other connectors. settings-sources.html":
           - /url: settings-sources.html
