@@ -21,9 +21,9 @@ test.describe("Discover journeys", () => {
     await page.getByRole("button", { name: "New library…" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Fatigue literature");
-    // The id and the folder follow the name.
-    await expect(dialog.getByRole("textbox", { name: "Id", exact: true })).toHaveValue("fatigue-literature");
-    await expect(dialog.getByRole("textbox", { name: "Folder, inside the project" })).toHaveValue("libs/fatigue-literature");
+    // Only the name is asked: the id and the folder are not the person's to invent.
+    await expect(dialog.getByRole("textbox")).toHaveCount(1);
+    await expect(dialog).toContainText("shared libraries folder, so any project can read it");
     // Joining this project's path is the default, so no further step is needed.
     await expect(dialog.getByRole("checkbox", { name: "Read it in this project" })).toBeChecked();
     await dialog.getByRole("button", { name: "Create library" }).click();
@@ -43,6 +43,9 @@ test.describe("Discover journeys", () => {
     // The Library lists it, with the title of the result.
     await page.getByRole("list", { name: "Libraries" }).getByRole("button", { name: /Fatigue literature/ }).click();
     await expect(page.getByRole("grid", { name: /^References in/ })).toContainText("Cohesive-zone calibration under spectrum loading in joints");
+    // The library lives in the shared home, outside the project, and its id was made from its name.
+    await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+    await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("fatigue-literature:S-0001");
   });
 
   test("a library made without reading it stays out of the path until it is added", async ({ page, app }) => {

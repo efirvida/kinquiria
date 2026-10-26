@@ -62,40 +62,22 @@ export function RenameDialog({
   );
 }
 
-/** A library id from its name: lower case letters, digits and hyphens. */
-const slugOf = (name: string): string =>
-  name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
 export function NewLibraryDialog({
   error,
   onCreate,
   onCancel,
 }: {
   error: string | undefined;
-  onCreate(values: { id: string; name: string; root: string; read: boolean }): void;
+  onCreate(values: { name: string; read: boolean }): void;
   onCancel(): void;
 }) {
   const [name, setName] = useState("");
-  const [id, setId] = useState("");
-  const [root, setRoot] = useState("");
-  // The id and the folder follow the name until the person types their own.
-  const [own, setOwn] = useState({ id: false, root: false });
   // A library made here is usually made to be read here, so it joins this project's path unless unticked.
   const [read, setRead] = useState(true);
-  const changeName = (value: string) => {
-    setName(value);
-    const slug = slugOf(value);
-    if (!own.id) setId(slug);
-    if (!own.root) setRoot(slug === "" ? "" : `libs/${own.id ? id : slug}`);
-  };
-  const ready = name.trim() !== "" && id.trim() !== "" && root.trim() !== "";
+  const ready = name.trim() !== "";
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (ready) onCreate({ id: id.trim(), name: name.trim(), root: root.trim(), read });
+    if (ready) onCreate({ name: name.trim(), read });
   };
   return (
     <Modal title="New library" onCancel={onCancel}>
@@ -109,38 +91,11 @@ export function NewLibraryDialog({
             id="new-name"
             data-autofocus
             value={name}
-            onChange={(e) => changeName(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
           />
-        </div>
-        <div className="dialog-field">
-          <label className="field-label" htmlFor="new-id">
-            Id
-          </label>
-          <input
-            className="input"
-            id="new-id"
-            value={id}
-            onChange={(e) => {
-              setId(e.target.value);
-              setOwn((was) => ({ ...was, id: true }));
-              if (!own.root)
-                setRoot(e.target.value.trim() === "" ? "" : `libs/${e.target.value.trim()}`);
-            }}
-          />
-        </div>
-        <div className="dialog-field">
-          <label className="field-label" htmlFor="new-root">
-            Folder, inside the project
-          </label>
-          <input
-            className="input"
-            id="new-root"
-            value={root}
-            onChange={(e) => {
-              setRoot(e.target.value);
-              setOwn((was) => ({ ...was, root: true }));
-            }}
-          />
+          <p className="meta">
+            It is kept in the shared libraries folder, so any project can read it.
+          </p>
         </div>
         <div className="dialog-field">
           <label>

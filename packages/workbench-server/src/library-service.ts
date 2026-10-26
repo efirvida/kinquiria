@@ -4,11 +4,12 @@
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
 import { existsSync, lstatSync, readFileSync } from "node:fs";
-import { extname, join, resolve } from "node:path";
+import { delimiter, extname, join, resolve } from "node:path";
 import {
   type AcrossHit,
   catalogAcrossLibraries,
   createLibraryTool,
+  LIBRARY_ROOTS_ENV,
   renameLibraryTool,
   retrieveFromLibrary,
   searchAcrossLibraries,
@@ -61,6 +62,8 @@ export interface LibraryServiceOptions {
   readonly projectDir: string;
   readonly registry: string;
   readonly defaultLibraryRoot: string;
+  /** Where a library made here lives: one folder for every project, so a library can be reused. */
+  readonly libraryHome: string;
   readonly now: () => Date;
   readonly changed: (libraryId: string) => void;
 }
@@ -78,8 +81,43 @@ const normal = (value: string | number | undefined) =>
     .trim()
     .toLowerCase();
 
+/** A library id from its name: lower case letters, digits and hyphens, never empty. */
+const slugOf = (name: string): string =>
+  name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "library";
+
 export function createLibraryService(options: LibraryServiceOptions) {
   const workspace = options.projectDir;
+
+  /**
+   * The library folders outside the project that the harness may open: the home of new libraries and
+   * every registered one. The harness reads this list from the environment on each call, in the app's
+   * process, so the agent's tools and the app's own methods see the same libraries.
+   */
+  const shareRoots = () => {
+    const roots = new Set<string>([resolve(options.libraryHome)]);
+    for (const entry of readLibraryRegistry(options.registry))
+      if (entry.root) roots.add(resolve(entry.root));
+    process.env[LIBRARY_ROOTS_ENV] = [...roots].join(delimiter);
+  };
+  shareRoots();
+
+  /** An id nobody in the registry, the path or the folder of new libraries already has. */
+  const freshId = (name: string): string => {
+    const taken = new Set([
+      ...readLibraryRegistry(options.registry).map((entry) => entry.id),
+      ...pathState().path.map((location) => location.id),
+    ]);
+    const base = slugOf(name);
+    for (let n = 1; ; n++) {
+      const id = n === 1 ? base : `${base}-${n}`;
+      if (!taken.has(id) && !existsSync(join(options.libraryHome, id))) return id;
+    }
+  };
 
   /** The harness's own confinement check, applied to a registry-supplied root before it is read. */
   function confined(location: LibraryLocation): LibraryLocation {
@@ -380,26 +418,30 @@ export function createLibraryService(options: LibraryServiceOptions) {
 
     create: (params: Methods["library.create"]["params"]) =>
       domain(() => {
+        // The person gives a name; the id and the folder are ours: the id is made from the name and is
+        // unique among the libraries this person has, the folder is under the shared home of libraries.
+        const id = params.id ?? freshId(params.name);
+        const root = params.root ?? join(options.libraryHome, id);
         const created = createLibraryTool(
-          { workspace, libraryRoot: params.root, id: params.id, name: params.name },
+          { workspace, libraryRoot: root, id, name: params.name },
           { now: options.now },
         );
         options.changed(created.manifest.id);
         return {
           id: created.manifest.id,
           name: created.manifest.name,
-          root: resolve(workspace, params.root),
+          root: resolve(workspace, root),
         };
       }),
 
     register: (params: Methods["library.register"]["params"]) =>
       domain(() => {
+        // A person chose this folder, in this project or anywhere else: it only has to be a library.
         const root = resolve(workspace, params.root);
-        if (confined({ id: DEFAULT_LIBRARY_ID, root, status: "missing" }).root === undefined)
-          throw new Error("the library root is not inside the project");
         const manifest = readLibraryManifest(root);
         if (manifest === undefined) throw new Error("an existing named library is required");
         registerLibrary({ registry: options.registry, root });
+        shareRoots();
         options.changed(manifest.id);
         return { id: manifest.id, name: manifest.name };
       }),
@@ -408,6 +450,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       domain(() => {
         const present = readLibraryRegistry(options.registry).some((x) => x.id === params.id);
         unregisterLibrary({ registry: options.registry, id: params.id });
+        shareRoots();
         if (present) options.changed(params.id);
         return { id: params.id };
       }),

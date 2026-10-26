@@ -195,7 +195,7 @@ What the comparable products do, as checked on 2026-10-25:
       A first entry, **All libraries in the path**, shows the cross-library read view. Choosing an entry filters the table. Libraries get no colour of their own, because colour is reserved for meaning (identity rule 1).
     - **Which library a source comes from.** The table has a **Library** column: a neutral chip with the library's name, and its id in the tooltip. The reference detail shows the qualified reference (`thesis:S-0012`) with a copy button. The same DOI in two libraries is two rows, as ADR-0009 requires.
     - **Manager.** *Manage libraries…* opens a **Libraries** tab in the main area. A table of the registered libraries shows name, id, location on disk, sources, state, and its position in this project's path (or *not in this path*). The actions are:
-      - *New library…*: name, id and folder;
+      - *New library…*: a name only. The id is made from the name and is unique among the person's libraries, and the folder is under the shared home of libraries (`<app data>/libraries`), so any project can read it (owner decision, 2026-10-26). The dialog offers *Read it in this project*, ticked, which also adds it to this project's path;
       - *Add an existing folder…*;
       - *Rename…*, which opens a person's confirmation, because it changes existing metadata (`renameLibraryTool`);
       - *Show in file manager*;

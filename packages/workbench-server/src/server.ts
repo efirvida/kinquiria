@@ -104,10 +104,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
 
   const changed = (libraryId: string) => emit({ event: "library.changed", data: { libraryId } });
+  const env = options.env ?? process.env;
+  const dataDir =
+    options.dataDir ??
+    (options.registry
+      ? dirname(options.registry)
+      : (env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science")));
   const library = createLibraryService({
     projectDir: options.projectDir,
     registry: options.registry ?? join(options.projectDir, ".workbench", "libraries.json"),
     defaultLibraryRoot: options.defaultLibraryRoot ?? join(options.projectDir, "library"),
+    libraryHome: join(dataDir, "libraries"),
     now,
     changed,
   });
@@ -119,12 +126,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     target: library.importTarget,
   });
 
-  const env = options.env ?? process.env;
-  const dataDir =
-    options.dataDir ??
-    (options.registry
-      ? dirname(options.registry)
-      : (env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science")));
   const credentialsPath =
     options.credentialsPath ??
     env.GENTLE_SCIENCE_CREDENTIALS ??

@@ -272,9 +272,21 @@ test("library.create, register and unregister work on files inside the project a
       errorOf(await raw("library.create", { id: "Bad Id", name: "Bad", root: "libs/bad" })).code,
       "rejected",
     );
-    assert.equal(
-      errorOf(await raw("library.create", { id: "x", name: "X" })).code,
-      "invalid_params",
+    assert.equal(errorOf(await raw("library.create", { id: "x" })).code, "invalid_params");
+    // Only a name is needed: the id is made from it, unique, and the folder is in the shared home of libraries.
+    const first = await call("library.create", { name: "Tesis de maestría" });
+    assert.equal(first.id, "tesis-de-maestria");
+    assert.equal(first.root, join(fixture.projectDir, "..", "user-data", "libraries", first.id));
+    assert.ok(existsSync(join(first.root, "library.json")));
+    const second = await call("library.create", { name: "Tesis de maestría" });
+    assert.equal(second.id, "tesis-de-maestria-2");
+    assert.notEqual(second.root, first.root);
+    // The folder is outside the project yet usable: it is registered, listed and openable.
+    await call("library.register", { root: first.root });
+    assert.ok(
+      (await call("library.libraries", {})).registered.some(
+        (x) => x.id === first.id && x.status === "ok",
+      ),
     );
     assert.equal(errorOf(await raw("library.unregister", { id: 5 })).code, "invalid_params");
     assert.equal(existsSync(join(fixture.projectDir, "..", "outside")), false);

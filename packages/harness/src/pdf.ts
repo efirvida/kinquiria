@@ -12,7 +12,7 @@ import {
   readSync,
   realpathSync,
 } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   decideLocatorValidity,
   type Locator,
@@ -69,11 +69,16 @@ function inside(root: string, path: string): boolean {
   const rel = relative(root, path);
   return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
-/** Validate lexical containment and every existing component before any file read/write. */
-export function workspacePath(workspace: string, path: string): string {
-  const root = realpathSync(workspace);
-  const target = resolve(root, path);
-  if (!inside(root, target)) throw new Error("path must remain inside caller workspace");
+/**
+ * Library folders the person registered, outside any project (a library is reused by several
+ * projects, ADR-0009). The app lists them here, separated like PATH; a path inside one of them is
+ * as usable as one inside the workspace. Read on every call, so a library added later is seen at once.
+ */
+export const LIBRARY_ROOTS_ENV = "GENTLE_SCIENCE_LIBRARY_ROOTS";
+function trustedRoots(): string[] {
+  return (process.env[LIBRARY_ROOTS_ENV] ?? "").split(delimiter).filter((root) => root !== "");
+}
+function walked(root: string, target: string): string {
   let current = root;
   for (const part of relative(root, target).split(sep).filter(Boolean)) {
     current = join(current, part);
@@ -91,6 +96,18 @@ export function workspacePath(workspace: string, path: string): string {
     if (!inside(root, realpathSync(current))) throw new Error("path escapes caller workspace");
   }
   return target;
+}
+/** Validate lexical containment and every existing component before any file read/write. */
+export function workspacePath(workspace: string, path: string): string {
+  const root = realpathSync(workspace);
+  const target = resolve(root, path);
+  if (inside(root, target)) return walked(root, target);
+  for (const trusted of trustedRoots()) {
+    // The folder of the first library may not exist yet.
+    const home = existsSync(trusted) ? realpathSync(trusted) : resolve(trusted);
+    if (inside(home, target)) return walked(home, target);
+  }
+  throw new Error("path must remain inside caller workspace");
 }
 /** Ledger traversal itself follows paths: reject symlinks before constructing FileLedger. */
 export function assertLedgerTree(workspace: string, root: string): void {

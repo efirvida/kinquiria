@@ -746,7 +746,8 @@ export const METHODS = {
     result: object({ path: array(location) }),
   },
   "library.create": {
-    params: object({ id: nonEmpty(), name: nonEmpty(), root: nonEmpty() }),
+    // Only the name is the person's: the id and the folder are made by the server unless given.
+    params: object({ name: nonEmpty() }, { id: nonEmpty(), root: nonEmpty() }),
     result: object({ id: nonEmpty(), name: str(), root: nonEmpty() }),
   },
   "library.register": {

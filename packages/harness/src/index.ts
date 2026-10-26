@@ -5,7 +5,13 @@ export { executeCompute } from "./compute-tools.js";
 export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
 export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
 export type { PdfLimits, PdfPage, PdfRequest, PdfText } from "./pdf.js";
-export { checkPdfLocator, PDF_LIMITS, readPdf, workspacePath } from "./pdf.js";
+export {
+  checkPdfLocator,
+  LIBRARY_ROOTS_ENV,
+  PDF_LIMITS,
+  readPdf,
+  workspacePath,
+} from "./pdf.js";
 
 /** Deterministic delegation integration exists; live harness acceptance remains owner-run. */
 export const HARNESS_STATUS = "delegation-implemented-live-unverified" as const;
