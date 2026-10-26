@@ -1,0 +1,220 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add to the library"
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+,\d+ 3 in path order, 2 readable/
+      - listitem:
+        - button /thesis \d+ Ready/
+      - listitem:
+        - button /lab-shared \d+,\d+ Ready Read-only/
+      - listitem:
+        - button "personal — Missing"
+    - button "Manage libraries…"
+- main "Libraries":
+  - tablist "Library views":
+    - tab "Libraries" [selected]
+    - tab "Same work 3"
+  - tabpanel "Libraries":
+    - region "Registered libraries":
+      - heading "Registered libraries" [level=1]
+      - button "New library…"
+      - button "Add an existing folder…"
+      - table "Registered libraries":
+        - rowgroup:
+          - row "Name Id Location on disk Sources State In this path Actions":
+            - columnheader "Name"
+            - columnheader "Id"
+            - columnheader "Location on disk"
+            - columnheader "Sources"
+            - columnheader "State"
+            - columnheader "In this path"
+            - columnheader "Actions"
+        - rowgroup:
+          - row /thesis thesis ~\/research\/thesis-library \d+ Ready 1 · first Rename thesis… Show thesis in the file manager Remove thesis from the list/:
+            - cell "thesis"
+            - cell "thesis"
+            - cell "~/research/thesis-library"
+            - cell /\d+/
+            - cell "Ready"
+            - cell "1 · first"
+            - cell "Rename thesis… Show thesis in the file manager Remove thesis from the list":
+              - button "Rename thesis…"
+              - button "Show thesis in the file manager"
+              - button "Remove thesis from the list"
+          - row /lab-shared lab-shared \/mnt\/lab\/shared-library \d+,\d+ Ready 2 · read-only Rename lab-shared… Show lab-shared in the file manager Remove lab-shared from the list/:
+            - cell "lab-shared"
+            - cell "lab-shared"
+            - cell "/mnt/lab/shared-library"
+            - cell /\d+,\d+/
+            - cell "Ready"
+            - cell "2 · read-only"
+            - cell "Rename lab-shared… Show lab-shared in the file manager Remove lab-shared from the list":
+              - button "Rename lab-shared…"
+              - button "Show lab-shared in the file manager"
+              - button "Remove lab-shared from the list"
+          - row "personal personal-notes ~/notes/personal-library — Missing 3 Rename personal… Show personal in the file manager Remove personal from the list":
+            - cell "personal"
+            - cell "personal-notes"
+            - cell "~/notes/personal-library"
+            - cell "—"
+            - cell "Missing"
+            - cell "3"
+            - cell "Rename personal… Show personal in the file manager Remove personal from the list":
+              - button "Rename personal…"
+              - button "Show personal in the file manager"
+              - button "Remove personal from the list"
+          - row /archive-\d+ archive-\d+ ~\/archive\/\d+-library \d+ Ready not in this path Rename archive-\d+… Show archive-\d+ in the file manager Remove archive-\d+ from the list/:
+            - cell /archive-\d+/
+            - cell /archive-\d+/
+            - cell /~\/archive\/\d+-library/
+            - cell /\d+/
+            - cell "Ready"
+            - cell "not in this path"
+            - cell /Rename archive-\d+… Show archive-\d+ in the file manager Remove archive-\d+ from the list/:
+              - button /Rename archive-\d+…/
+              - button /Show archive-\d+ in the file manager/
+              - button /Remove archive-\d+ from the list/
+      - paragraph: "Rename… asks you to confirm, because it changes existing metadata. Remove from the list deletes no file. This table shows this project only: the registry does not record which other projects use a library."
+    - region "This project reads, in order":
+      - heading "This project reads, in order" [level=2]
+      - text: Sharing is recorded, not enforced
+      - list "This project reads, in order":
+        - listitem:
+          - text: /thesis \d+ sources · read and write Read-only/
+          - switch "Read-only thesis"
+          - text: Off Share
+          - combobox "Share":
+            - option "never" [selected]
+            - option "group"
+            - option "user"
+            - option "public"
+          - button "Move thesis up" [disabled]
+          - button "Move thesis down"
+        - listitem:
+          - text: /lab-shared \d+,\d+ sources · read only Read-only/
+          - switch "Read-only lab-shared" [checked]
+          - text: On Share
+          - combobox "Share":
+            - option "never"
+            - option "group" [selected]
+            - option "user"
+            - option "public"
+          - button "Move lab-shared up"
+          - button "Move lab-shared down"
+        - listitem:
+          - text: personal folder missing · cannot be read Read-only
+          - switch "Read-only personal"
+          - text: Off Share
+          - combobox "Share":
+            - option "never" [selected]
+            - option "group"
+            - option "user"
+            - option "public"
+          - button "Move personal up"
+          - button "Move personal down" [disabled]
+      - button "Add a library to the path" [expanded]
+      - paragraph: "/Not in this path: archive-\\d+ · \\d+ sources/"
+      - button /Add archive-\d+ to the path/
+      - paragraph: When the same work is in two libraries, the higher one is listed first; nothing is merged.
+      - paragraph:
+        - text: Saving writes this project’s
+        - code: libraries.json
+        - text: . It is your edit, so it asks for no confirmation.
+      - button "Save path"
+    - region "References in all libraries in the path":
+      - heading "References in all libraries in the path" [level=2]
+      - text: /4 of \d+,\d+ shown/
+      - table "References from all libraries in the path":
+        - rowgroup:
+          - row "Title Library Year Searchable":
+            - columnheader "Title"
+            - columnheader "Library"
+            - columnheader "Year"
+            - columnheader "Searchable"
+        - rowgroup:
+          - row /A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading thesis \d+ Full text/:
+            - cell "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading"
+            - cell "thesis"
+            - cell /\d+/
+            - cell "Full text"
+          - row /A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading lab-shared \d+ Abstract only/:
+            - cell "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading"
+            - cell "lab-shared"
+            - cell /\d+/
+            - cell "Abstract only"
+          - row /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests thesis \d+ Full text/:
+            - cell "Rainflow counting versus cycle-block approaches for variable-amplitude joint tests"
+            - cell "thesis"
+            - cell /\d+/
+            - cell "Full text"
+          - row /Impact damage tolerance of sandwich panels with bonded stiffeners lab-shared \d+ Full text/:
+            - cell "Impact damage tolerance of sandwich panels with bonded stiffeners"
+            - cell "lab-shared"
+            - cell /\d+/
+            - cell "Full text"
+      - paragraph: The Library column says which library a source comes from; its id is in the tooltip. The same DOI in two libraries is two rows.
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Reference" [selected]
+  - tabpanel "Reference":
+    - region "Selected reference":
+      - region "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading":
+        - text: /Journal article Added \d+-\d+-\d+/
+        - heading "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading" [level=2]
+        - term: Reference
+        - definition:
+          - text: /thesis:S-\d+/
+          - button /Copy the qualified reference thesis:S-\d+/
+        - term: Library
+        - definition: thesis first in this path
+        - term: DOI
+        - definition: /\d+\.\d+\/j\.compstruct\.\d+\.\d+\.\d+/
+      - region "Same work in other libraries":
+        - heading "Same work in other libraries" [level=3]
+        - term: Reference
+        - definition:
+          - text: /lab-shared:S-\d+/
+          - button /Copy the qualified reference lab-shared:S-\d+/
+        - term: Library
+        - definition: lab-shared Read-only
+        - paragraph: Two records, not one. Compare them in the Same work tab.
+      - region "Full text":
+        - heading "Full text" [level=3]
+        - text: /PDF attached 2\.4 MB · \d+ pages/
+- contentinfo "Status bar":
+  - button "3 libraries in this path"
+  - button "personal is missing"
+  - button "2 running"
+  - button "Sandboxed"

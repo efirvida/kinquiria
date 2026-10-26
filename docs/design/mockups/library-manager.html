@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Libraries — Library</title>
+<script src="theme.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="library-manager.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
+    <symbol id="mark" viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
+      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
+      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
+      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.2-7a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 13h4.5l1 2.5h5l1-2.5H20"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="15" cy="6" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="9" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="15" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="9" cy="18" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="15" cy="18" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-not-equal" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M16 5L8 19"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select">
+        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
+        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+    <aside class="sidepanel" aria-label="Library side panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Library</h2>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add to the library" title="Add to the library"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="panel-body" role="region" aria-label="Libraries in this project" tabindex="0">
+        <div class="panel-section">
+          <div class="section-label" id="libs-label">Libraries</div>
+          <ul class="lib-list" aria-labelledby="libs-label">
+            <li><button class="lib-row" type="button" aria-current="true">
+              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="lib-name">All libraries in the path</span><span class="lib-count" title="1,246 sources in the 2 readable libraries">1,246</span></span>
+              <span class="lib-sub">3 in path order, 2 readable</span>
+            </button></li>
+            <li><button class="lib-row" type="button">
+              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-name">thesis</span><span class="lib-count">214</span></span>
+              <span class="lib-sub"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></span>
+            </button></li>
+            <li><button class="lib-row" type="button">
+              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-name">lab-shared</span><span class="lib-count">1,032</span></span>
+              <span class="lib-sub"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span><span class="lock" title="This project reads it and never writes to it"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Read-only</span></span>
+            </button></li>
+            <li><button class="lib-row" type="button">
+              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-name">personal</span><span class="lib-count" title="The folder is missing, so the sources cannot be counted">—</span></span>
+              <span class="lib-sub"><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></span>
+            </button></li>
+          </ul>
+          <div class="panel-actions"><button class="btn btn-sm" type="button" id="manage-libraries"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Manage libraries…</button></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" aria-label="Libraries">
+      <div class="tabbar" role="tablist" aria-label="Library views">
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-libraries" aria-controls="panel-libraries"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</button>
+        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-same" aria-controls="panel-same"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" title="3 groups share an identifier">3</span></button>
+      </div>
+
+      <div class="mgr" role="tabpanel" id="panel-libraries" aria-labelledby="tab-libraries" tabindex="0">
+
+        <section class="mgr-sec" aria-labelledby="reg-title">
+          <div class="mgr-head">
+            <h1 id="reg-title">Registered libraries</h1>
+            <button class="btn btn-primary btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New library…</button>
+            <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Add an existing folder…</button>
+          </div>
+          <div class="tbl">
+            <table class="table" aria-label="Registered libraries">
+              <colgroup><col style="width:104px"><col style="width:104px"><col><col style="width:62px"><col style="width:84px"><col style="width:132px"><col style="width:84px"></colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Id</th>
+                  <th scope="col">Location on disk</th>
+                  <th scope="col" class="r">Sources</th>
+                  <th scope="col">State</th>
+                  <th scope="col">In this path</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell-title">thesis</td><td class="cell-mono">thesis</td><td class="cell-mono" title="~/research/thesis-library">~/research/thesis-library</td><td class="r">214</td>
+                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></td>
+                  <td><span class="pos-cell">1 · first</span></td>
+                  <td><span class="cell-actions">
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename thesis…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show thesis in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove thesis from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+                  </span></td>
+                </tr>
+                <tr>
+                  <td class="cell-title">lab-shared</td><td class="cell-mono">lab-shared</td><td class="cell-mono" title="/mnt/lab/shared-library">/mnt/lab/shared-library</td><td class="r">1,032</td>
+                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></td>
+                  <td><span class="pos-cell">2 · <svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>read-only</span></td>
+                  <td><span class="cell-actions">
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename lab-shared…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show lab-shared in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove lab-shared from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+                  </span></td>
+                </tr>
+                <tr>
+                  <td class="cell-title">personal</td><td class="cell-mono">personal-notes</td><td class="cell-mono" title="~/notes/personal-library">~/notes/personal-library</td><td class="r"><span title="The folder is missing, so the sources cannot be counted">—</span></td>
+                  <td><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></td>
+                  <td><span class="pos-cell">3</span></td>
+                  <td><span class="cell-actions">
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename personal…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show personal in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove personal from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+                  </span></td>
+                </tr>
+                <tr>
+                  <td class="cell-title">archive-2019</td><td class="cell-mono">archive-2019</td><td class="cell-mono" title="~/archive/2019-library">~/archive/2019-library</td><td class="r">87</td>
+                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></td>
+                  <td><span class="muted">not in this path</span></td>
+                  <td><span class="cell-actions">
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename archive-2019…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Show archive-2019 in the file manager" title="Show in file manager"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove archive-2019 from the list" title="Remove from the list"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+                  </span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span><b>Rename…</b> asks you to confirm, because it changes existing metadata. <b>Remove from the list</b> deletes no file. This table shows this project only: the registry does not record which other projects use a library.</span></p>
+        </section>
+
+        <section class="mgr-sec path-pane" aria-labelledby="path-title">
+          <div class="mgr-head">
+            <h2 id="path-title">This project reads, in order</h2>
+            <span class="chip" title="Access control is not built yet"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Sharing is recorded, not enforced</span>
+          </div>
+          <ol class="path-list" aria-labelledby="path-title">
+            <li class="path-row">
+              <span class="grip" aria-hidden="true" title="Drag to reorder"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></span>
+              <span class="pos" aria-hidden="true">1</span>
+              <span class="path-name"><b id="path-thesis">thesis</b><span class="meta">214 sources · read and write</span></span>
+              <span class="ro"><span id="ro-thesis-l">Read-only</span><button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="ro-thesis-l path-thesis"></button><span class="lock"><svg class="i" aria-hidden="true"><use href="#i-lock-open"/></svg>Off</span></span>
+              <span class="share"><label for="share-thesis">Share</label><select class="select" id="share-thesis"><option selected>never</option><option>group</option><option>user</option><option>public</option></select></span>
+              <span class="moves"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move thesis up" title="Move up" disabled><svg class="i" aria-hidden="true"><use href="#i-chevron-up"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move thesis down" title="Move down"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></span>
+            </li>
+            <li class="path-row">
+              <span class="grip" aria-hidden="true" title="Drag to reorder"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></span>
+              <span class="pos" aria-hidden="true">2</span>
+              <span class="path-name"><b id="path-lab">lab-shared</b><span class="meta">1,032 sources · read only</span></span>
+              <span class="ro"><span id="ro-lab-l">Read-only</span><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="ro-lab-l path-lab"></button><span class="lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>On</span></span>
+              <span class="share"><label for="share-lab">Share</label><select class="select" id="share-lab"><option>never</option><option selected>group</option><option>user</option><option>public</option></select></span>
+              <span class="moves"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move lab-shared up" title="Move up"><svg class="i" aria-hidden="true"><use href="#i-chevron-up"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move lab-shared down" title="Move down"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></span>
+            </li>
+            <li class="path-row">
+              <span class="grip" aria-hidden="true" title="Drag to reorder"><svg class="i" aria-hidden="true"><use href="#i-grip"/></svg></span>
+              <span class="pos" aria-hidden="true">3</span>
+              <span class="path-name"><b id="path-personal">personal</b><span class="meta">folder missing · cannot be read</span></span>
+              <span class="ro"><span id="ro-personal-l">Read-only</span><button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="ro-personal-l path-personal"></button><span class="lock"><svg class="i" aria-hidden="true"><use href="#i-lock-open"/></svg>Off</span></span>
+              <span class="share"><label for="share-personal">Share</label><select class="select" id="share-personal"><option selected>never</option><option>group</option><option>user</option><option>public</option></select></span>
+              <span class="moves"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move personal up" title="Move up"><svg class="i" aria-hidden="true"><use href="#i-chevron-up"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Move personal down" title="Move down" disabled><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></span>
+            </li>
+          </ol>
+          <div class="add-path">
+            <button class="btn btn-sm" type="button" aria-expanded="true" aria-controls="add-list"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a library to the path</button>
+            <p class="meta" id="add-list">Not in this path: <b>archive-2019</b> · 87 sources</p>
+            <button class="btn btn-sm" type="button" aria-label="Add archive-2019 to the path">Add</button>
+          </div>
+          <p class="precedence">When the same work is in two libraries, the higher one is listed first; nothing is merged.</p>
+          <div class="path-foot">
+            <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Saving writes this project’s <code>libraries.json</code>. It is your edit, so it asks for no confirmation.</span></p>
+            <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Save path</button>
+          </div>
+        </section>
+
+        <section class="mgr-sec" aria-labelledby="refs-title">
+          <div class="mgr-head">
+            <h2 id="refs-title">References in all libraries in the path</h2>
+            <span class="meta tnum" style="margin-left:auto">4 of 1,246 shown</span>
+          </div>
+          <div class="tbl">
+            <table class="table" aria-label="References from all libraries in the path">
+              <colgroup><col><col style="width:128px"><col style="width:56px"><col style="width:112px"></colgroup>
+              <thead>
+                <tr><th scope="col">Title</th><th scope="col">Library</th><th scope="col" class="r">Year</th><th scope="col">Searchable</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</td>
+                  <td><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span></td>
+                  <td class="r">2019</td>
+                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+                </tr>
+                <tr>
+                  <td class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</td>
+                  <td><span class="chip lib-chip" title="lab-shared · id lab-shared"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>lab-shared</span></td>
+                  <td class="r">2019</td>
+                  <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
+                </tr>
+                <tr>
+                  <td class="cell-title" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</td>
+                  <td><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span></td>
+                  <td class="r">2018</td>
+                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+                </tr>
+                <tr>
+                  <td class="cell-title" title="Impact damage tolerance of sandwich panels with bonded stiffeners">Impact damage tolerance of sandwich panels with bonded stiffeners</td>
+                  <td><span class="chip lib-chip" title="lab-shared · id lab-shared"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>lab-shared</span></td>
+                  <td class="r">2020</td>
+                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>The Library column says which library a source comes from; its id is in the tooltip. The same DOI in two libraries is two rows.</span></p>
+        </section>
+      </div>
+
+      <div class="mgr" role="tabpanel" id="panel-same" aria-labelledby="tab-same" tabindex="0" hidden>
+        <section class="mgr-sec" aria-labelledby="same-title">
+          <div class="mgr-head">
+            <h1 id="same-title">Same work in several libraries</h1>
+            <span class="meta tnum" style="margin-left:auto">Group 1 of 3</span>
+          </div>
+          <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Groups are found by a shared identifier, here the DOI <code>10.1016/j.compstruct.2019.04.071</code>. Each library keeps its own record. Nothing is merged, and there is no merge action.</span></p>
+          <div class="tbl">
+            <table class="table cmp" aria-label="Two records of the same work, side by side">
+              <colgroup><col style="width:84px"><col><col><col style="width:84px"></colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Field</th>
+                  <th scope="col"><span class="cmp-lib"><span class="chip lib-chip"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span><code class="id">thesis:S-0012</code></span></th>
+                  <th scope="col"><span class="cmp-lib"><span class="chip lib-chip"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>lab-shared</span><code class="id">lab-shared:S-0431</code></span></th>
+                  <th scope="col">Compare</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Title</th>
+                  <td class="is-diff-cell">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</td>
+                  <td class="is-diff-cell">A stiffness degradation model for glass fibre adhesive joints under spectrum loading</td>
+                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Authors</th>
+                  <td>Okonkwo, Selvaggi, Reuter, Raman, Aalto</td>
+                  <td>Okonkwo, Selvaggi, Reuter, Raman, Aalto</td>
+                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Venue</th>
+                  <td class="is-diff-cell">Composite Structures</td>
+                  <td class="is-diff-cell">Compos. Struct.</td>
+                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Year</th>
+                  <td>2019</td><td>2019</td>
+                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Pages</th>
+                  <td class="is-diff-cell">14–27</td>
+                  <td class="is-diff-cell"><span class="muted">not recorded</span></td>
+                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Full text</th>
+                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
+                  <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
+                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Actions</th>
+                  <td><div class="cmp-actions">
+                    <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open thesis:S-0012</button>
+                    <div class="na"><button class="btn btn-sm" type="button" disabled>Copy into another library…</button><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Not yet available</span></div>
+                  </div></td>
+                  <td><div class="cmp-actions">
+                    <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open lab-shared:S-0431</button>
+                    <div class="na"><button class="btn btn-sm" type="button" disabled>Copy into another library…</button><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Not yet available</span></div>
+                  </div></td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>A copy would create a new source in the target library, with provenance <i>copied from thesis:S-0012</i>. It is never a link and never a merge. The library operation it needs is not built yet.</span></p>
+        </section>
+      </div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Reference</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
+        <div class="dock-scroll ref-scroll" role="region" aria-label="Selected reference" tabindex="0">
+
+          <section class="ref-sec" aria-labelledby="ref-title">
+            <div class="ref-kind">
+              <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
+              <span class="meta">Added 2025-03-14</span>
+            </div>
+            <h2 class="ref-title" id="ref-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</h2>
+            <dl class="ref-dl is-wide">
+              <dt>Reference</dt><dd><span class="id">thesis:S-0012</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy the qualified reference thesis:S-0012" title="Copy the qualified reference"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
+              <dt>Library</dt><dd><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span><span class="meta">first in this path</span></dd>
+              <dt>DOI</dt><dd><span class="id">10.1016/j.compstruct.2019.04.071</span></dd>
+            </dl>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="also-label">
+            <h3 class="ref-label" id="also-label">Same work in other libraries</h3>
+            <dl class="ref-dl is-wide">
+              <dt>Reference</dt><dd><span class="id">lab-shared:S-0431</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy the qualified reference lab-shared:S-0431" title="Copy the qualified reference"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
+              <dt>Library</dt><dd><span class="chip lib-chip" title="lab-shared · id lab-shared"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>lab-shared</span><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Read-only</span></dd>
+            </dl>
+            <p class="note-caption">Two records, not one. Compare them in the Same work tab.</p>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="ft-label">
+            <div class="ref-block">
+              <div class="ref-block-head">
+                <h3 class="name" id="ft-label">Full text</h3>
+                <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>PDF attached</span>
+              </div>
+              <div class="ref-block-meta"><span>2.4 MB · 14 pages</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+        <div class="dock-head">
+          <h2>Literature scan</h2>
+          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Working</span>
+        </div>
+        <div class="dock-scroll" role="region" aria-label="Agent session" tabindex="0">
+          <div class="msg msg-user">
+            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+            <div class="msg-body"><p>Which of these papers are also in lab-shared?</p></div>
+          </div>
+          <div class="msg msg-agent">
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
+            <div class="msg-body"><p>3 groups share an identifier across thesis and lab-shared. I list them as separate records, because nothing is merged. The first is <code>thesis:S-0012</code> and <code>lab-shared:S-0431</code>.</p></div>
+          </div>
+        </div>
+        <div class="composer">
+          <div class="composer-box">
+            <label class="sr-only" for="prompt">Message the agent</label>
+            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
+            <div class="composer-bar">
+              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" title="Libraries in this project's path"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>3 libraries in this path</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="The folder of the library personal is missing"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>personal is missing</button>
+    </div>
+    <div>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* Mockup only: switch the main and dock tabs. The page opens on the Same work tab with #same-work. */
+(function () {
+  function wire(tabs) {
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () { select(tabs, tab); });
+    });
+  }
+  function select(tabs, tab) {
+    tabs.forEach(function (other) {
+      var on = other === tab;
+      other.setAttribute('aria-selected', on ? 'true' : 'false');
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  var main = Array.prototype.slice.call(document.querySelectorAll('.main [role="tab"][aria-controls]'));
+  var dock = Array.prototype.slice.call(document.querySelectorAll('.dock [role="tab"][aria-controls]'));
+  wire(main);
+  wire(dock);
+  document.getElementById('manage-libraries').addEventListener('click', function () { select(main, main[0]); });
+  if (location.hash === '#same-work') select(main, main[1]);
+})();
+</script>
+</body>
+</html>
