@@ -3,19 +3,20 @@
  * hand-written validators for what crosses a process boundary. The renderer
  * imports types from here and nothing else.
  */
-export const PROTOCOL_VERSION = 1;
+import { EVENTS, METHODS, type Methods } from "./methods.js";
+import { validate } from "./schema.js";
 
-export interface AppInfo {
-  protocol: typeof PROTOCOL_VERSION;
-  projectName: string;
-  serverPid: number;
-}
+export {
+  type AppInfo,
+  type EventName,
+  type Events,
+  FOLDER_IMPORT_STATUSES,
+  type Methods,
+  PROTOCOL_VERSION,
+  TASK_STATES,
+  type Task,
+} from "./methods.js";
 
-/** Method name -> its params and result. Add a method here and nowhere else first. */
-export interface Methods {
-  "app.info": { params: Record<string, never>; result: AppInfo };
-  "app.ping": { params: Record<string, never>; result: { pong: true } };
-}
 export type MethodName = keyof Methods;
 
 export interface WorkbenchRequest<M extends string = string, P = unknown> {
@@ -36,6 +37,30 @@ export type WorkbenchResponse<R = unknown> =
 export interface WorkbenchEvent {
   event: string;
   data: unknown;
+}
+
+const own = <T extends object>(table: T, key: string): key is Extract<keyof T, string> =>
+  Object.hasOwn(table, key);
+
+/** Problems with a request's params for `method`, empty when valid. Unknown fields are problems. */
+export function validateParams(method: string, params: unknown): string[] {
+  return own(METHODS, method)
+    ? validate(METHODS[method].params, params, "params")
+    : [`unknown method: ${method}`];
+}
+
+/** Problems with a response `result` for `method`, empty when it honours the contract. */
+export function validateResult(method: string, result: unknown): string[] {
+  return own(METHODS, method)
+    ? validate(METHODS[method].result, result, "result")
+    : [`unknown method: ${method}`];
+}
+
+/** Problems with an emitted event: its name must be declared and its data must fit. */
+export function validateEvent(event: WorkbenchEvent): string[] {
+  return own(EVENTS, event.event)
+    ? validate(EVENTS[event.event], event.data, "data")
+    : [`unknown event: ${event.event}`];
 }
 
 /** What `window.workbench` and the HTTP client both implement. */

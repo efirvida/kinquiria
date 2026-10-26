@@ -25,7 +25,18 @@ const flag = process.argv.indexOf("--project");
 const projectDir = flag >= 0 ? process.argv[flag + 1] : undefined;
 if (!projectDir) throw new Error("utility-entry needs --project <dir>");
 
-const server = createWorkbenchServer({ projectDir });
+const optionOf = (name: string): string | undefined => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at >= 0 ? process.argv[at + 1] : undefined;
+};
+const registry = optionOf("registry");
+const defaultLibraryRoot = optionOf("default-library-root");
+
+const server = createWorkbenchServer({
+  projectDir,
+  ...(registry ? { registry } : {}),
+  ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
+});
 
 parentPort.once("message", (event) => {
   const port = event.ports[0];

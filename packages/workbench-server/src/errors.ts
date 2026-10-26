@@ -1,0 +1,46 @@
+/** The params did not fit the method's schema, or a value in them was out of range. */
+export class InvalidParams extends Error {}
+
+/** A refusal the person can act on. `code` is part of the protocol; `message` is shown. */
+export class MethodError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/**
+ * Library and harness errors are plain `Error`s with fixed texts. System errors (they carry a
+ * `code`), parse errors and anything else can echo paths or file contents, so they never leave.
+ */
+export function safeMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  if ("code" in error || error instanceof SyntaxError || error instanceof TypeError)
+    return fallback;
+  return error.message.length > 0 && error.message.length <= 200 ? error.message : fallback;
+}
+
+/** Run a domain operation: its own refusals become `rejected`, a missing path `not_found`. */
+export function domain<T>(operation: () => T): T {
+  try {
+    return operation();
+  } catch (error) {
+    if (error instanceof MethodError || error instanceof InvalidParams) throw error;
+    if (error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT")
+      throw new MethodError("not_found", "not found");
+    const message = safeMessage(error, "");
+    if (message !== "") throw new MethodError("rejected", message);
+    throw error;
+  }
+}
+
+export async function domainAsync<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    return domain(() => {
+      throw error;
+    });
+  }
+}

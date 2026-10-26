@@ -13,7 +13,11 @@ const projectDir = resolve(option("project") ?? process.cwd());
 const staticDir = option("static");
 const token = randomBytes(24).toString("base64url");
 
-const server = createWorkbenchServer({ projectDir });
+const registry = option("registry");
+const server = createWorkbenchServer({
+  projectDir,
+  ...(registry ? { registry: resolve(registry) } : {}),
+});
 const http = await serveHttp(
   server,
   staticDir ? { staticDir: resolve(staticDir), token } : { token },

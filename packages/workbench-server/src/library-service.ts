@@ -1,0 +1,500 @@
+/**
+ * The Library view's read and write methods. Everything here calls `packages/library` and
+ * `packages/harness`; the only logic of its own is presentation (rows, details, what differs).
+ * The project directory is the harness workspace, so a library root outside it is not usable.
+ */
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import {
+  type AcrossHit,
+  catalogAcrossLibraries,
+  createLibraryTool,
+  renameLibraryTool,
+  retrieveFromLibrary,
+  searchAcrossLibraries,
+} from "@gentle-science/harness";
+import {
+  ASSET_MEDIA_TYPE,
+  type AssetRecord,
+  inspectLibrary,
+  LibraryCatalog,
+  type LibraryLocation,
+  parseQualifiedRef,
+  qualifyRef,
+  readLibraryManifest,
+  readLibraryRegistry,
+  registerLibrary,
+  resolveLibraryPath,
+  type SourceRecord,
+  unregisterLibrary,
+  writeLibraryPath,
+} from "@gentle-science/library";
+import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { Methods } from "./methods.js";
+
+export const DEFAULT_LIBRARY_ID = "default";
+const DEFAULT_LIBRARY_NAME = "Library";
+const MAX_PAGE = 500;
+
+type Searchable = Methods["library.sources"]["result"]["rows"][number]["searchable"];
+type Row = Methods["library.sources"]["result"]["rows"][number];
+type Detail = Methods["library.source"]["result"];
+
+export interface LibraryServiceOptions {
+  readonly projectDir: string;
+  readonly registry: string;
+  readonly defaultLibraryRoot: string;
+  readonly now: () => Date;
+  readonly changed: (libraryId: string) => void;
+}
+
+interface Opened {
+  readonly location: LibraryLocation;
+  readonly catalog: LibraryCatalog;
+}
+
+const usable = (location: LibraryLocation): location is LibraryLocation & { root: string } =>
+  location.root !== undefined && (location.status === "ok" || location.status === "unnamed");
+
+const normal = (value: string | number | undefined) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
+
+export function createLibraryService(options: LibraryServiceOptions) {
+  const workspace = options.projectDir;
+
+  /** The harness's own confinement check, applied to a registry-supplied root before it is read. */
+  function confined(location: LibraryLocation): LibraryLocation {
+    if (location.root === undefined) return location;
+    try {
+      catalogAcrossLibraries({
+        workspace,
+        libraries: [{ id: location.id, root: location.root, status: "missing" }],
+      });
+      return location;
+    } catch {
+      return {
+        id: location.id,
+        ...(location.name === undefined ? {} : { name: location.name }),
+        status: "missing",
+        problems: ["the library root is not inside the project"],
+      };
+    }
+  }
+
+  function defaultLocation(): LibraryLocation {
+    const root = resolve(workspace, options.defaultLibraryRoot);
+    const inspected = inspectLibrary({ id: DEFAULT_LIBRARY_ID, root });
+    if (inspected.status === "unnamed") {
+      return {
+        ...inspected,
+        name: DEFAULT_LIBRARY_NAME,
+        sourceCount: LibraryCatalog.open(root).state.sources.length,
+      };
+    }
+    return inspected;
+  }
+
+  function pathState(): { path: readonly LibraryLocation[]; defaultUnnamed: boolean } {
+    if (existsSync(join(workspace, "libraries.json"))) {
+      return {
+        path: resolveLibraryPath({ projectDir: workspace, registry: options.registry }).map(
+          confined,
+        ),
+        defaultUnnamed: false,
+      };
+    }
+    return { path: [confined(defaultLocation())], defaultUnnamed: true };
+  }
+
+  const registered = (): readonly LibraryLocation[] =>
+    readLibraryRegistry(options.registry).map((entry) => confined(inspectLibrary(entry)));
+
+  function find(libraryId: string): LibraryLocation {
+    const found =
+      pathState().path.find((x) => x.id === libraryId) ??
+      registered().find((x) => x.id === libraryId);
+    if (found === undefined) throw new MethodError("not_found", `unknown library: ${libraryId}`);
+    return found;
+  }
+
+  const open = (location: LibraryLocation): Opened | undefined =>
+    usable(location) ? { location, catalog: LibraryCatalog.open(location.root) } : undefined;
+
+  const openPath = (): Opened[] =>
+    pathState().path.flatMap((location) => {
+      const opened = open(location);
+      return opened === undefined ? [] : [opened];
+    });
+
+  /** Everything the Library view shows about one source, derived from the catalogue. */
+  function describe({ location, catalog }: Opened, source: SourceRecord) {
+    const state = catalog.state;
+    const provenance = catalog.provenance(source.id);
+    const versions = catalog.versionsOf(source.id);
+    const versionIds = new Set(versions.map((v) => v.id));
+    const authorVersion = versions.find((v) =>
+      provenance?.authorships.some((a) => a.versionId === v.id),
+    );
+    const authors = (provenance?.authorships ?? [])
+      .filter((a) => a.versionId === authorVersion?.id)
+      .map((a) => a.displayName);
+    const issued = versions.find((v) => v.issued !== undefined)?.issued;
+    const year = issued === undefined ? undefined : /^\d{4}/.exec(issued)?.[0];
+    const assets = state.assets.filter((asset) => versionIds.has(asset.sourceVersionId));
+    const isOriginal = (asset: AssetRecord) =>
+      asset.derivedFrom === undefined && asset.mediaType !== ASSET_MEDIA_TYPE.text;
+    const hasText = assets.some(
+      (asset) =>
+        asset.mediaType === ASSET_MEDIA_TYPE.text &&
+        asset.derivedFrom !== undefined &&
+        assets.some((original) => original.byteHash === asset.derivedFrom),
+    );
+    const abstract = versions.find((v) => v.abstract !== undefined)?.abstract;
+    const searchable: Searchable = hasText
+      ? "full_text"
+      : abstract !== undefined
+        ? "abstract_only"
+        : "not_indexed";
+    const original = [...assets].reverse().find(isOriginal);
+    const imported = state.imports.find((record) => record.id === original?.provenance.importId);
+    const importedFrom = state.imports.find(
+      (record) => record.id === source.provenance.importId,
+    )?.inputName;
+    return {
+      location,
+      source,
+      provenance,
+      authors,
+      venue: versions.find((v) => v.container !== undefined)?.container,
+      year: year === undefined ? undefined : Number(year),
+      abstract,
+      searchable,
+      hasPdf: assets.some((asset) => asset.mediaType === ASSET_MEDIA_TYPE.pdf),
+      importedFrom,
+      original,
+      importedAt: original?.retrievedAt ?? imported?.admittedAt,
+      keywords: source.keywordLabels.flatMap((id) => {
+        const label = state.keywordLabels.find((x) => x.id === id)?.label;
+        return label === undefined ? [] : [label];
+      }),
+    };
+  }
+
+  type Described = ReturnType<typeof describe>;
+  const name = (d: Described) => d.location.name ?? d.location.id;
+  const brief = (d: Described) => ({
+    qualifiedRef: qualifyRef(d.location.id, d.source.id),
+    libraryId: d.location.id,
+    libraryName: name(d),
+    sourceId: d.source.id,
+    title: d.source.title,
+    ...(d.authors[0] === undefined ? {} : { firstAuthor: d.authors[0] }),
+    ...(d.year === undefined ? {} : { year: d.year }),
+    ...(d.venue === undefined ? {} : { venue: d.venue }),
+  });
+
+  const sourceRows = (opened: readonly Opened[], filter: string): { row: Row; d: Described }[] =>
+    opened.flatMap((library) =>
+      library.catalog.state.sources.flatMap((source) => {
+        const d = describe(library, source);
+        const haystack = [source.id, source.title, d.venue, d.year, ...d.authors].map(normal);
+        if (filter !== "" && !haystack.some((text) => text.includes(filter))) return [];
+        const row: Row = {
+          ...brief(d),
+          pdf: d.hasPdf ? "attached" : "none",
+          searchable: d.searchable,
+          ...(d.importedFrom === undefined ? {} : { importedFrom: d.importedFrom }),
+        };
+        return [{ row, d }];
+      }),
+    );
+
+  function target(libraryId: string): { location: LibraryLocation & { root: string } } {
+    const location = find(libraryId);
+    if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+    return { location };
+  }
+
+  const toLocation = (
+    location: LibraryLocation,
+  ): Methods["library.libraries"]["result"]["path"][number] => ({
+    id: location.id,
+    status: location.status,
+    ...(location.root === undefined ? {} : { root: location.root }),
+    ...(location.name === undefined ? {} : { name: location.name }),
+    ...(location.sourceCount === undefined ? {} : { sourceCount: location.sourceCount }),
+    ...(location.policy === undefined ? {} : { policy: location.policy }),
+    ...(location.problems === undefined ? {} : { problems: [...location.problems] }),
+  });
+
+  function differs(records: readonly Described[]): string[] {
+    const fields: [string, (d: Described) => string][] = [
+      ["title", (d) => normal(d.source.title)],
+      ["authors", (d) => d.authors.map(normal).join("|")],
+      ["year", (d) => normal(d.year)],
+      ["venue", (d) => normal(d.venue)],
+    ];
+    return fields
+      .filter(([, value]) => new Set(records.map(value)).size > 1)
+      .map(([field]) => field);
+  }
+
+  return {
+    libraries: (): Methods["library.libraries"]["result"] => {
+      const { path, defaultUnnamed } = pathState();
+      return {
+        path: path.map(toLocation),
+        registered: registered().map(toLocation),
+        defaultUnnamed,
+      };
+    },
+
+    sources(params: Methods["library.sources"]["params"]): Methods["library.sources"]["result"] {
+      const offset = params.offset ?? 0;
+      const limit = params.limit ?? 100;
+      if (offset < 0) throw new InvalidParams("params.offset: must not be negative");
+      if (limit < 1 || limit > MAX_PAGE)
+        throw new InvalidParams(`params.limit: must be 1 to ${MAX_PAGE}`);
+      const libraries =
+        params.libraryId === undefined
+          ? openPath()
+          : [open(find(params.libraryId))].flatMap((x) => (x === undefined ? [] : [x]));
+      const rows = sourceRows(libraries, normal(params.filter));
+      return { total: rows.length, rows: rows.slice(offset, offset + limit).map((x) => x.row) };
+    },
+
+    source(params: Methods["library.source"]["params"]): Detail {
+      let ref: ReturnType<typeof parseQualifiedRef>;
+      try {
+        ref = parseQualifiedRef(params.qualifiedRef);
+      } catch {
+        throw new InvalidParams("params.qualifiedRef: expected <library>:<source>");
+      }
+      const opened = open(find(ref.libraryId));
+      const source = opened?.catalog.source(ref.sourceId);
+      if (opened === undefined || source === undefined)
+        throw new MethodError("not_found", `unknown source: ${params.qualifiedRef}`);
+      const d = describe(opened, source);
+      const { original } = d;
+      return {
+        qualifiedRef: params.qualifiedRef,
+        libraryId: opened.location.id,
+        libraryName: name(d),
+        sourceId: source.id,
+        metadata: {
+          title: source.title,
+          authors: d.authors,
+          identifiers: source.externalIds.map(({ scheme, value, origin }) => ({
+            scheme,
+            value,
+            origin,
+          })),
+          keywords: d.keywords,
+          ...(d.venue === undefined ? {} : { venue: d.venue }),
+          ...(d.year === undefined ? {} : { year: d.year }),
+          ...(d.abstract === undefined ? {} : { abstract: d.abstract }),
+        },
+        fullText:
+          original === undefined
+            ? null
+            : {
+                byteHash: original.byteHash,
+                bytes: original.bytes ?? 0,
+                ...(original.retrievedFrom === undefined
+                  ? {}
+                  : { retrievedFrom: original.retrievedFrom }),
+                importId: original.provenance.importId,
+                ...(d.importedAt === undefined ? {} : { importedAt: d.importedAt }),
+              },
+        searchable: d.searchable,
+        provenance: d.provenance
+          ? {
+              sourceId: d.provenance.sourceId,
+              assertions: d.provenance.assertions.map((x) => ({ ...x })),
+              versions: d.provenance.versions.map((v) => ({
+                id: v.id,
+                versionKind: v.versionKind,
+                ...(v.issued === undefined ? {} : { issued: v.issued }),
+                assetIds: [...v.assetIds],
+              })),
+              authorships: d.provenance.authorships.map((x) => ({ ...x })),
+              importIds: [...d.provenance.importIds],
+              edgeIds: [...d.provenance.edgeIds],
+            }
+          : {
+              sourceId: source.id,
+              assertions: [],
+              versions: [],
+              authorships: [],
+              importIds: [],
+              edgeIds: [],
+            },
+      };
+    },
+
+    sameWork(): Methods["library.sameWork"]["result"] {
+      const opened = openPath();
+      const named = opened.filter((x) => x.location.status === "ok").map((x) => x.location);
+      const view = catalogAcrossLibraries({ workspace, libraries: named });
+      const groups = view.equivalent.flatMap(({ doi, members }) => {
+        const records = members.flatMap((member) => {
+          const library = opened.find((x) => x.location.id === member.libraryId);
+          const source = library?.catalog.source(member.sourceId);
+          return library === undefined || source === undefined ? [] : [describe(library, source)];
+        });
+        return [{ doi, records: records.map(brief), differs: differs(records) }];
+      });
+      return { groups };
+    },
+
+    savePath: (params: Methods["library.path.save"]["params"]) =>
+      domain(() => ({
+        path: writeLibraryPath({
+          projectDir: workspace,
+          registry: options.registry,
+          resolution: params.resolution,
+          ...(params.policies === undefined ? {} : { policies: params.policies }),
+        })
+          .map(confined)
+          .map(toLocation),
+      })),
+
+    create: (params: Methods["library.create"]["params"]) =>
+      domain(() => {
+        const created = createLibraryTool(
+          { workspace, libraryRoot: params.root, id: params.id, name: params.name },
+          { now: options.now },
+        );
+        options.changed(created.manifest.id);
+        return {
+          id: created.manifest.id,
+          name: created.manifest.name,
+          root: resolve(workspace, params.root),
+        };
+      }),
+
+    register: (params: Methods["library.register"]["params"]) =>
+      domain(() => {
+        const root = resolve(workspace, params.root);
+        if (confined({ id: DEFAULT_LIBRARY_ID, root, status: "missing" }).root === undefined)
+          throw new Error("the library root is not inside the project");
+        const manifest = readLibraryManifest(root);
+        if (manifest === undefined) throw new Error("an existing named library is required");
+        registerLibrary({ registry: options.registry, root });
+        options.changed(manifest.id);
+        return { id: manifest.id, name: manifest.name };
+      }),
+
+    unregister: (params: Methods["library.unregister"]["params"]) =>
+      domain(() => {
+        const present = readLibraryRegistry(options.registry).some((x) => x.id === params.id);
+        unregisterLibrary({ registry: options.registry, id: params.id });
+        if (present) options.changed(params.id);
+        return { id: params.id };
+      }),
+
+    rename: (params: Methods["library.rename"]["params"]) =>
+      domainAsync(async () => {
+        if (params.confirmed !== true)
+          throw new MethodError("confirmation_required", "renaming a library needs confirmation");
+        const { location } = target(params.id);
+        // The person already confirmed in the UI; the harness gate is told so, once.
+        const renamed = await renameLibraryTool(
+          { workspace, libraryRoot: location.root, name: params.name },
+          { ui: { hasUI: true, confirm: async () => true }, now: options.now },
+        );
+        if (renamed.status !== "renamed") throw new Error("the rename was not applied");
+        options.changed(params.id);
+        return { id: params.id, name: renamed.manifest.name };
+      }),
+
+    async retrieve(
+      params: Methods["library.retrieve"]["params"],
+    ): Promise<Methods["library.retrieve"]["result"]> {
+      if (params.limit !== undefined && (params.limit < 1 || params.limit > 100))
+        throw new InvalidParams("params.limit: must be 1 to 100");
+      const { path, defaultUnnamed } = pathState();
+      const extra = {
+        ...(params.limit === undefined ? {} : { limit: params.limit }),
+        ...(params.match === undefined ? {} : { match: params.match }),
+      };
+      const toHit = (hit: AcrossHit) => ({
+        sourceId: hit.sourceId,
+        libraryId: hit.libraryId,
+        qualifiedRef: hit.qualifiedRef,
+        textAssetId: hit.textAssetId,
+        extractor: hit.extractor,
+        locator: hit.locator,
+        text: hit.text,
+        block: { start: hit.block.start, end: hit.block.end },
+        section: hit.section,
+        kind: hit.kind,
+        score: hit.score,
+        matchedTerms: hit.matchedTerms,
+        queryTerms: hit.queryTerms,
+        signals: [...hit.signals],
+        ...(hit.degraded === undefined ? {} : { degraded: hit.degraded }),
+      });
+      return domainAsync(async () => {
+        if (defaultUnnamed) {
+          const only = path[0];
+          if (only === undefined || !usable(only))
+            return { status: "no_evidence" as const, hits: [], libraries: [] };
+          const result = await retrieveFromLibrary({
+            workspace,
+            libraryRoot: only.root,
+            query: params.query,
+            ...extra,
+          });
+          return {
+            status: result.status,
+            hits: result.hits.map((hit) =>
+              toHit({
+                ...hit,
+                libraryId: only.id,
+                qualifiedRef: qualifyRef(only.id, hit.sourceId),
+              }),
+            ),
+            libraries: [
+              {
+                id: only.id,
+                status: result.degraded.length ? ("degraded" as const) : ("ok" as const),
+                degraded: result.degraded.map((x) => ({
+                  reason: x.reason,
+                  sourceIds: [...x.sourceIds],
+                })),
+                problems: [],
+              },
+            ],
+          };
+        }
+        const result = await searchAcrossLibraries({
+          workspace,
+          libraries: path,
+          query: params.query,
+          ...extra,
+        });
+        return {
+          status: result.status,
+          hits: result.hits.map(toHit),
+          libraries: result.libraries.map((x) => ({
+            id: x.id,
+            status: x.status,
+            degraded: x.degraded.map((d) => ({ reason: d.reason, sourceIds: [...d.sourceIds] })),
+            problems: [...x.problems],
+          })),
+        };
+      });
+    },
+
+    /** The library a folder import targets, and whether it may be written. */
+    importTarget(libraryId: string): { root: string; readOnly: boolean } {
+      const location = find(libraryId);
+      if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+      return { root: location.root, readOnly: location.policy?.read_only === true };
+    },
+  };
+}
+export type LibraryService = ReturnType<typeof createLibraryService>;

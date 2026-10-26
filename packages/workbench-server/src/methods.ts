@@ -1,0 +1,240 @@
+/**
+ * Every method and event of the workbench protocol, declared once. The TypeScript types in
+ * `protocol.ts` are inferred from these schemas, and the server validates params, the contract
+ * test validates results and events, with the same declarations.
+ */
+import {
+  anything,
+  array,
+  bool,
+  type Infer,
+  int,
+  lit,
+  nonEmpty,
+  nullable,
+  num,
+  object,
+  oneOf,
+  record,
+  type Schema,
+  str,
+} from "./schema.js";
+
+export const PROTOCOL_VERSION = 1;
+
+const empty = object({});
+const libraryId = nonEmpty();
+
+const policy = object(
+  {},
+  { share: oneOf(["never", "group", "user", "public"]), read_only: bool() },
+);
+const location = object(
+  { id: nonEmpty(), status: oneOf(["ok", "missing", "id_mismatch", "unnamed"]) },
+  { root: str(), name: str(), sourceCount: int(), policy, problems: array(str()) },
+);
+const searchable = oneOf(["full_text", "abstract_only", "not_indexed"]);
+const sourceRow = object(
+  {
+    qualifiedRef: nonEmpty(),
+    libraryId,
+    libraryName: str(),
+    sourceId: nonEmpty(),
+    title: str(),
+    pdf: oneOf(["attached", "none"]),
+    searchable,
+  },
+  { firstAuthor: str(), year: int(), venue: str(), importedFrom: str() },
+);
+const assertion = object({ scheme: str(), value: str(), origin: str() });
+const provenance = object({
+  sourceId: nonEmpty(),
+  assertions: array(assertion),
+  versions: array(
+    object({ id: nonEmpty(), versionKind: str(), assetIds: array(str()) }, { issued: str() }),
+  ),
+  authorships: array(
+    object({ versionId: str(), authorId: str(), displayName: str(), position: int() }),
+  ),
+  importIds: array(str()),
+  edgeIds: array(str()),
+});
+const fullText = object(
+  { byteHash: nonEmpty(), bytes: int() },
+  { retrievedFrom: str(), importId: str(), importedAt: str() },
+);
+const sameWorkRecord = object(
+  { qualifiedRef: nonEmpty(), libraryId, libraryName: str(), sourceId: nonEmpty(), title: str() },
+  { firstAuthor: str(), year: int(), venue: str() },
+);
+const hit = object(
+  {
+    sourceId: nonEmpty(),
+    libraryId,
+    qualifiedRef: nonEmpty(),
+    textAssetId: str(),
+    extractor: str(),
+    locator: anything(),
+    text: str(),
+    block: object({ start: int(), end: int() }),
+    section: str(),
+    kind: str(),
+    score: num(),
+    matchedTerms: int(),
+    queryTerms: int(),
+    signals: array(str()),
+  },
+  { degraded: lit("abstract-only") },
+);
+
+export const FOLDER_IMPORT_STATUSES = [
+  "identified",
+  "identified_from_header",
+  "ambiguous",
+  "unidentified",
+  "failed",
+  "skipped_known",
+] as const;
+const importStatus = oneOf(FOLDER_IMPORT_STATUSES);
+const counts = object({
+  identified: int(),
+  identified_from_header: int(),
+  ambiguous: int(),
+  unidentified: int(),
+  failed: int(),
+  skipped_known: int(),
+});
+export const TASK_STATES = ["queued", "running", "done", "failed", "cancelled"] as const;
+const task = object(
+  {
+    id: nonEmpty(),
+    kind: lit("folder_import"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+  },
+  {
+    progress: object({ done: int(), total: int(), nonPdf: int(), counts }),
+    result: object({
+      counts,
+      nonPdf: int(),
+      cancelled: bool(),
+      files: array(
+        object({ path: str(), status: importStatus, reason: str() }, { sourceId: str() }),
+      ),
+    }),
+    error: str(),
+  },
+);
+
+const appInfo = object({ protocol: lit(PROTOCOL_VERSION), projectName: str(), serverPid: int() });
+
+export const METHODS = {
+  "app.info": { params: empty, result: appInfo },
+  "app.ping": { params: empty, result: object({ pong: lit(true) }) },
+  "library.libraries": {
+    params: empty,
+    result: object({
+      path: array(location),
+      registered: array(location),
+      defaultUnnamed: bool(),
+    }),
+  },
+  "library.sources": {
+    params: object({}, { libraryId, filter: str(), offset: int(), limit: int() }),
+    result: object({ total: int(), rows: array(sourceRow) }),
+  },
+  "library.source": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      qualifiedRef: nonEmpty(),
+      libraryId,
+      libraryName: str(),
+      sourceId: nonEmpty(),
+      metadata: object(
+        {
+          title: str(),
+          authors: array(str()),
+          identifiers: array(assertion),
+          keywords: array(str()),
+        },
+        { venue: str(), year: int(), abstract: str() },
+      ),
+      fullText: nullable(fullText),
+      searchable,
+      provenance,
+    }),
+  },
+  "library.sameWork": {
+    params: empty,
+    result: object({
+      groups: array(
+        object({ doi: nonEmpty(), records: array(sameWorkRecord), differs: array(str()) }),
+      ),
+    }),
+  },
+  "library.path.save": {
+    params: object({ resolution: array(nonEmpty()) }, { policies: record(policy) }),
+    result: object({ path: array(location) }),
+  },
+  "library.create": {
+    params: object({ id: nonEmpty(), name: nonEmpty(), root: nonEmpty() }),
+    result: object({ id: nonEmpty(), name: str(), root: nonEmpty() }),
+  },
+  "library.register": {
+    params: object({ root: nonEmpty() }),
+    result: object({ id: nonEmpty(), name: str() }),
+  },
+  "library.unregister": {
+    params: object({ id: nonEmpty() }),
+    result: object({ id: nonEmpty() }),
+  },
+  "library.rename": {
+    params: object({ id: nonEmpty(), name: nonEmpty() }, { confirmed: bool() }),
+    result: object({ id: nonEmpty(), name: str() }),
+  },
+  "library.retrieve": {
+    params: object({ query: nonEmpty() }, { match: oneOf(["any", "all"]), limit: int() }),
+    result: object({
+      status: oneOf(["ok", "no_evidence"]),
+      hits: array(hit),
+      libraries: array(
+        object({
+          id: nonEmpty(),
+          status: oneOf(["ok", "missing", "id_mismatch", "unnamed", "degraded"]),
+          degraded: array(object({ reason: str(), sourceIds: array(str()) })),
+          problems: array(str()),
+        }),
+      ),
+    }),
+  },
+  "import.folder.preview": {
+    params: object({ folder: nonEmpty(), libraryId }),
+    result: object({ pdfs: int(), nonPdf: int(), alreadyKnown: int() }),
+  },
+  "import.folder.start": {
+    params: object({ folder: nonEmpty(), libraryId, lookupOnline: bool() }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "import.folder.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
+} as const satisfies Record<string, { params: Schema<unknown>; result: Schema<unknown> }>;
+
+export const EVENTS = {
+  "app.pinged": object({ at: str() }),
+  "task.updated": object({ task }),
+  "library.changed": object({ libraryId }),
+} as const satisfies Record<string, Schema<unknown>>;
+
+export type Methods = {
+  [M in keyof typeof METHODS]: {
+    params: Infer<(typeof METHODS)[M]["params"]>;
+    result: Infer<(typeof METHODS)[M]["result"]>;
+  };
+};
+export type EventName = keyof typeof EVENTS;
+export type Events = { [E in EventName]: Infer<(typeof EVENTS)[E]> };
+export type AppInfo = Methods["app.info"]["result"];
+export type Task = Events["task.updated"]["task"];

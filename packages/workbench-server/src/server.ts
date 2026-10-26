@@ -1,8 +1,13 @@
-import { basename } from "node:path";
+import { basename, join } from "node:path";
+import { InvalidParams, MethodError } from "./errors.js";
+import { createImportTasks } from "./import-tasks.js";
+import { createLibraryService } from "./library-service.js";
 import {
   type AppInfo,
+  type Methods,
   PROTOCOL_VERSION,
   parseRequest,
+  validateParams,
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
@@ -10,6 +15,10 @@ import {
 export interface WorkbenchServerOptions {
   projectDir: string;
   now?: () => Date;
+  /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
+  registry?: string;
+  /** Used as one unnamed library when the project has no `libraries.json`. Default `<project>/library`. */
+  defaultLibraryRoot?: string;
 }
 
 export interface WorkbenchServer {
@@ -18,20 +27,13 @@ export interface WorkbenchServer {
   close(): Promise<void>;
 }
 
-class InvalidParams extends Error {}
-
 const fail = (id: string, code: string, message: string): WorkbenchResponse => ({
   id,
   ok: false,
   error: { code, message },
 });
 
-const requireEmpty = (params: unknown): void => {
-  if (typeof params !== "object" || params === null || Array.isArray(params)) {
-    throw new InvalidParams("params must be an object");
-  }
-  if (Object.keys(params).length > 0) throw new InvalidParams("params must be empty");
-};
+type Handler = (params: never) => unknown;
 
 export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
   const now = options.now ?? (() => new Date());
@@ -48,21 +50,49 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }
   };
 
-  const handlers: Record<string, (params: unknown) => unknown> = {
-    "app.info": (params): AppInfo => {
-      requireEmpty(params);
-      return {
-        protocol: PROTOCOL_VERSION,
-        projectName: basename(options.projectDir),
-        serverPid: process.pid,
-      };
-    },
-    "app.ping": (params) => {
-      requireEmpty(params);
+  const changed = (libraryId: string) => emit({ event: "library.changed", data: { libraryId } });
+  const library = createLibraryService({
+    projectDir: options.projectDir,
+    registry: options.registry ?? join(options.projectDir, ".workbench", "libraries.json"),
+    defaultLibraryRoot: options.defaultLibraryRoot ?? join(options.projectDir, "library"),
+    now,
+    changed,
+  });
+  const imports = createImportTasks({
+    projectDir: options.projectDir,
+    now,
+    changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+    target: library.importTarget,
+  });
+
+  type Table = { [M in keyof Methods]: (params: Methods[M]["params"]) => unknown };
+  const table: Table = {
+    "app.info": (): AppInfo => ({
+      protocol: PROTOCOL_VERSION,
+      projectName: basename(options.projectDir),
+      serverPid: process.pid,
+    }),
+    "app.ping": () => {
       emit({ event: "app.pinged", data: { at: now().toISOString() } });
       return { pong: true };
     },
+    "library.libraries": () => library.libraries(),
+    "library.sources": (params) => library.sources(params),
+    "library.source": (params) => library.source(params),
+    "library.sameWork": () => library.sameWork(),
+    "library.path.save": (params) => library.savePath(params),
+    "library.create": (params) => library.create(params),
+    "library.register": (params) => library.register(params),
+    "library.unregister": (params) => library.unregister(params),
+    "library.rename": (params) => library.rename(params),
+    "library.retrieve": (params) => library.retrieve(params),
+    "import.folder.preview": (params) => imports.preview(params),
+    "import.folder.start": (params) => imports.start(params),
+    "import.folder.cancel": (params) => imports.cancel(params),
+    "tasks.list": () => imports.list(),
   };
+  const handlers: Record<string, Handler> = table as unknown as Record<string, Handler>;
 
   return {
     async handle(raw) {
@@ -73,9 +103,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const handler = Object.hasOwn(handlers, method) ? handlers[method] : undefined;
       if (!handler) return fail(id, "unknown_method", `unknown method: ${method}`);
       try {
-        return { id, ok: true, result: await handler(params) };
+        const problems = validateParams(method, params);
+        if (problems.length > 0) throw new InvalidParams(problems.join("; "));
+        return { id, ok: true, result: await handler(params as never) };
       } catch (error) {
         if (error instanceof InvalidParams) return fail(id, "invalid_params", error.message);
+        if (error instanceof MethodError) return fail(id, error.code, error.message);
         // Never echo the thrown message or stack: it can carry paths and secrets.
         return fail(id, "internal", "internal error");
       }
@@ -88,6 +121,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     async close() {
       closed = true;
+      await imports.close();
       listeners.clear();
     },
   };

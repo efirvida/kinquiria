@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createFixtureProject, type FixtureProject } from "./fixture.js";
+import {
+  type MethodName,
+  type Methods,
+  validateEvent,
+  validateParams,
+  validateResult,
+  type WorkbenchEvent,
+  type WorkbenchResponse,
+} from "./protocol.js";
+import { createWorkbenchServer, type WorkbenchServer } from "./server.js";
+
+export const NOW = new Date("2026-10-25T12:00:00.000Z");
+
+export interface Harness {
+  readonly fixture: FixtureProject;
+  readonly server: WorkbenchServer;
+  readonly events: WorkbenchEvent[];
+  /** Call a method; assert the response and every event so far honour the contract. */
+  call<M extends MethodName>(
+    method: M,
+    params: Methods[M]["params"],
+  ): Promise<Methods[M]["result"]>;
+  raw(method: string, params: unknown): Promise<WorkbenchResponse>;
+  /** Resolve when the folder-import task `id` reaches a final state. */
+  finished(id: string): Promise<Methods["tasks.list"]["result"]["tasks"][number]>;
+}
+
+let counter = 0;
+
+export async function withHarness(
+  run: (harness: Harness) => Promise<void>,
+  options: { defaultLibraryRoot?: string } = {},
+): Promise<void> {
+  const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    now: () => NOW,
+    ...(options.defaultLibraryRoot === undefined
+      ? {}
+      : { defaultLibraryRoot: options.defaultLibraryRoot }),
+  });
+  const events: WorkbenchEvent[] = [];
+  server.subscribe((event) => events.push(event));
+  const raw = (method: string, params: unknown) =>
+    server.handle({ id: `r${++counter}`, method, params });
+  const call = async <M extends MethodName>(method: M, params: Methods[M]["params"]) => {
+    assert.deepEqual(validateParams(method, params), [], `params of ${method}`);
+    const response = await raw(method, params);
+    assert.equal(response.ok, true, JSON.stringify(response));
+    if (!response.ok) throw new Error("unreachable");
+    assert.deepEqual(validateResult(method, response.result), [], `result of ${method}`);
+    return response.result as Methods[M]["result"];
+  };
+  const finished = async (id: string) => {
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const { tasks } = await call("tasks.list", {});
+      const found = tasks.find((task) => task.id === id);
+      if (found && !["queued", "running"].includes(found.state)) return found;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`task ${id} did not finish`);
+  };
+  try {
+    await run({ fixture, server, events, call, raw, finished });
+    for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+export const errorOf = (response: WorkbenchResponse) => {
+  assert.equal(response.ok, false, JSON.stringify(response));
+  return response.ok ? { code: "", message: "" } : response.error;
+};
