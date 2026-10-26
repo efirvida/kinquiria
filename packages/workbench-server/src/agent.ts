@@ -17,6 +17,7 @@ import type {
   DriverEvent,
   PiDriver,
 } from "@gentle-science/driver";
+import { loadSessions, saveSession } from "./agent-store.js";
 import type { CredentialsStore } from "./credentials.js";
 import { MethodError, safeMessage } from "./errors.js";
 import type { AgentItem, AgentSession, Methods } from "./methods.js";
@@ -174,6 +175,26 @@ function cleanRequest(request: DialogRequest): DialogRequest {
 
 type State = AgentSession["state"];
 
+/** The most the agent is re-told of a restored conversation. */
+const RESTORED_CONTEXT_CHARS = 6000;
+
+/** The visible conversation, newest last, cut to the most recent part that fits. */
+function conversationSoFar(items: readonly AgentItem[]): string {
+  const lines: string[] = [];
+  for (const item of items) {
+    if (item.kind === "user_text") lines.push(`Person: ${item.text}`);
+    else if (item.kind === "agent_text") lines.push(`Agent: ${item.text}`);
+  }
+  if (lines.length === 0) return "";
+  let kept = "";
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const next = `${lines[i]}\n${kept}`;
+    if (next.length > RESTORED_CONTEXT_CHARS) break;
+    kept = next;
+  }
+  return `This conversation was closed and reopened; you have no other memory of it. What was said so far (most recent part):\n${kept.trimEnd()}`;
+}
+
 interface Pending {
   request: DialogRequest;
   resolve(answer: DialogAnswer): void;
@@ -197,6 +218,8 @@ interface Session {
   workers: Map<string, string | undefined>;
   counter: number;
   failure: string | undefined;
+  /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
+  restored?: boolean;
 }
 
 export interface AgentService {
@@ -214,10 +237,65 @@ export function createAgentService(options: {
   agent: AgentOptions | undefined;
   now: () => Date;
   emit: (event: WorkbenchEvent) => void;
+  /** Where conversations are kept between runs; without it they live only as long as the server. */
+  sessionsDir?: string;
 }): AgentService {
   const sessions = new Map<string, Session>();
   let created = 0;
   let closed = false;
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  const store = (session: Session): void => {
+    const directory = options.sessionsDir;
+    if (directory === undefined) return;
+    timers.delete(session.id);
+    try {
+      saveSession(directory, {
+        id: session.id,
+        kind: session.kind,
+        title: session.title,
+        createdAt: session.createdAt,
+        state:
+          session.state === "needs_you" || session.state === "working" ? "idle" : session.state,
+        ...(session.message === undefined ? {} : { message: session.message }),
+        counter: session.counter,
+        items: session.items,
+      });
+    } catch {
+      // Keeping history is best effort: a full disk must not stop the conversation.
+    }
+  };
+  /** Writes soon, once for a burst of streamed items. */
+  const keep = (session: Session): void => {
+    if (options.sessionsDir === undefined || timers.has(session.id)) return;
+    timers.set(
+      session.id,
+      setTimeout(() => store(session), 400),
+    );
+  };
+
+  // Conversations of earlier runs come back as history: no driver until the person writes again.
+  for (const saved of options.sessionsDir === undefined ? [] : loadSessions(options.sessionsDir)) {
+    created = Math.max(created, Number(saved.id.slice(1)));
+    sessions.set(saved.id, {
+      id: saved.id,
+      kind: saved.kind,
+      title: saved.title,
+      createdAt: saved.createdAt,
+      state: "idle",
+      message: saved.message,
+      driver: undefined,
+      unsubscribe: undefined,
+      items: [...saved.items],
+      dialogs: new Map(),
+      text: undefined,
+      rawText: "",
+      workers: new Map(),
+      counter: saved.counter,
+      failure: undefined,
+      restored: true,
+    });
+  }
 
   const available = (): AgentOptions => {
     if (!options.agent || options.agent.available?.() === false)
@@ -235,6 +313,7 @@ export function createAgentService(options: {
     if (session.state === state && session.message === message) return;
     session.state = state;
     session.message = message;
+    keep(session);
     options.emit({
       event: "agent.state",
       data: { sessionId: session.id, state, ...(message === undefined ? {} : { message }) },
@@ -246,6 +325,7 @@ export function createAgentService(options: {
     const at = session.items.findIndex((existing) => existing.id === item.id);
     if (at >= 0) session.items[at] = item;
     else session.items.push(item);
+    keep(session);
     options.emit({ event: "agent.item", data: { sessionId: session.id, item: { ...item } } });
   };
   const itemOf = (session: Session, id: string): AgentItem | undefined =>
@@ -410,25 +490,47 @@ export function createAgentService(options: {
     prompt({ sessionId, text }) {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
-      const driver = session.driver;
-      if (!driver) throw new MethodError("agent_unavailable", "The agent could not be started.");
       if (session.state === "working" || session.state === "needs_you")
         throw new MethodError("rejected", "The agent is already working.");
+      const restored = session.driver === undefined && session.restored === true;
+      if (!session.driver && !restored)
+        throw new MethodError("agent_unavailable", "The agent could not be started.");
       if (session.items.length === 0) session.title = shorten(text.trim(), 60);
+      const earlier = restored ? conversationSoFar(session.items) : "";
       session.failure = undefined;
       session.text = undefined;
       put(session, { kind: "user_text", id: `u${++session.counter}`, text });
       setState(session, "working");
-      driver.prompt(text).then(
-        () => {
-          if (session.failure === undefined) setState(session, "idle");
-        },
-        (error: unknown) => {
-          const message = clean(safeMessage(error, "The agent stopped unexpectedly."));
-          session.failure = message;
-          setState(session, "error", message);
-        },
-      );
+      const run = (driver: PiDriver, sent: string) =>
+        driver.prompt(sent).then(
+          () => {
+            if (session.failure === undefined) setState(session, "idle");
+          },
+          (error: unknown) => {
+            const message = clean(safeMessage(error, "The agent stopped unexpectedly."));
+            session.failure = message;
+            setState(session, "error", message);
+          },
+        );
+      if (session.driver) {
+        void run(session.driver, text);
+        return {};
+      }
+      // A conversation read back from disk: a new agent run takes it over, told what was said so far.
+      const failed = (error: unknown) => {
+        const message = clean(safeMessage(error, "The agent could not be started."));
+        session.failure = message;
+        setState(session, "error", message);
+      };
+      void Promise.resolve(available().createDriver(onDialog(session))).then((driver) => {
+        session.driver = driver;
+        session.restored = false;
+        session.unsubscribe = driver.subscribe((event) => onEvent(session, event));
+        return run(
+          driver,
+          earlier === "" ? text : `${earlier}\n\nThe person's new message:\n${text}`,
+        );
+      }, failed);
       return {};
     },
     async abort({ sessionId }) {
@@ -466,6 +568,12 @@ export function createAgentService(options: {
     },
     async close() {
       closed = true;
+      for (const [id, timer] of timers) {
+        clearTimeout(timer);
+        const session = sessions.get(id);
+        if (session) store(session);
+      }
+      timers.clear();
       for (const session of sessions.values()) {
         session.unsubscribe?.();
         for (const pending of session.dialogs.values()) pending.resolve(undefined);

@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import type { AgentScript } from "@gentle-science/driver";
+import { scriptAgent } from "./agent.js";
+import { createFixtureProject } from "./fixture.js";
+import type { Methods } from "./methods.js";
+import { createWorkbenchServer } from "./server.js";
+
+const NOW = new Date("2026-10-26T12:00:00.000Z");
+const script: AgentScript = {
+  version: 1,
+  steps: [
+    { action: "prompt", text: "*" },
+    { action: "event", event: { type: "turn_start" } },
+    { action: "event", event: { type: "text", text: "Here is the answer." } },
+    { action: "event", event: { type: "turn_end" } },
+  ],
+};
+
+async function open(projectDir: string, registry: string) {
+  const prompts: string[] = [];
+  const agent = scriptAgent(script);
+  const server = createWorkbenchServer({
+    projectDir,
+    registry,
+    now: () => NOW,
+    watch: false,
+    keepSessions: true,
+    agent: {
+      ...agent,
+      createDriver: async (onDialog) => {
+        const driver = await agent.createDriver(onDialog);
+        const original = driver.prompt.bind(driver);
+        driver.prompt = (text: string) => {
+          prompts.push(text);
+          return original(text);
+        };
+        return driver;
+      },
+    },
+  });
+  let n = 0;
+  const call = async <M extends keyof Methods>(method: M, params: Methods[M]["params"]) => {
+    const response = await server.handle({ id: `p${++n}`, method, params });
+    assert.equal(response.ok, true, JSON.stringify(response));
+    return (response as { result: Methods[M]["result"] }).result;
+  };
+  const idle = async (sessionId: string) => {
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const found = (await call("agent.sessions", {})).sessions.find((s) => s.id === sessionId);
+      if (found?.state === "idle" || found?.state === "error") return found;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error("session did not settle");
+  };
+  return { server, call, idle, prompts };
+}
+
+test("conversations survive closing the server and can be continued", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-keep-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+
+  const first = await open(fixture.projectDir, fixture.registry);
+  const { sessionId } = await first.call("agent.session.create", { kind: "research" });
+  await first.call("agent.prompt", { sessionId, text: "What is a cohesive zone?" });
+  await first.idle(sessionId);
+  const before = await first.call("agent.transcript", { sessionId });
+  assert.equal(before.items.length, 2);
+  await first.server.close();
+
+  const second = await open(fixture.projectDir, fixture.registry);
+  const listed = (await second.call("agent.sessions", {})).sessions;
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0]?.id, sessionId);
+  assert.equal(listed[0]?.title, "What is a cohesive zone?");
+  assert.equal(listed[0]?.state, "idle");
+  assert.deepEqual((await second.call("agent.transcript", { sessionId })).items, before.items);
+
+  // Writing again starts a new agent run that is told what was said, and the new message is appended.
+  await second.call("agent.prompt", { sessionId, text: "And a bilinear law?" });
+  await second.idle(sessionId);
+  assert.equal(second.prompts.length, 1);
+  assert.match(second.prompts[0] ?? "", /you have no other memory of it/);
+  assert.match(second.prompts[0] ?? "", /Person: What is a cohesive zone\?/);
+  assert.match(second.prompts[0] ?? "", /Agent: Here is the answer\./);
+  assert.match(second.prompts[0] ?? "", /And a bilinear law\?$/);
+  const after = await second.call("agent.transcript", { sessionId });
+  assert.equal(after.items.filter((item) => item.kind === "user_text").length, 2);
+
+  // A new session after a restart does not reuse an id.
+  const another = await second.call("agent.session.create", { kind: "research" });
+  assert.notEqual(another.sessionId, sessionId);
+  await second.server.close();
+});
+
+test("a damaged conversation file is skipped, not fatal", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-keep-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const sessions = join(fixture.projectDir, ".workbench", "sessions");
+  mkdirSync(sessions, { recursive: true });
+  writeFileSync(join(sessions, "s1.json"), "{ not json");
+  const rig = await open(fixture.projectDir, fixture.registry);
+  assert.deepEqual((await rig.call("agent.sessions", {})).sessions, []);
+  await rig.server.close();
+});

@@ -25,6 +25,7 @@ const server = createWorkbenchServer({
   projectDir,
   // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
   http: liveDiscoveryHttp(),
+  keepSessions: true,
   providerNetwork: fetchProviderNetwork(),
   ...(registry ? { registry: resolve(registry) } : {}),
   ...(agentScript

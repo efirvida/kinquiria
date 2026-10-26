@@ -43,6 +43,8 @@ export interface WorkbenchServerOptions {
   registry?: string;
   /** User-level app data directory. Default: directory containing --registry. */
   dataDir?: string;
+  /** Keep agent conversations under `<project>/.workbench/sessions` so they survive a restart. The app sets it. */
+  keepSessions?: boolean;
   /** Explicitly granted provider actions; absent means offline without a request. */
   providerNetwork?: ProviderNetwork;
   /** The providers the model library (Pi) offers. Default: Pi's own built-in list. */
@@ -209,6 +211,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const agent = createAgentService({
+    ...(options.keepSessions
+      ? { sessionsDir: join(options.projectDir, ".workbench", "sessions") }
+      : {}),
     agent:
       options.agent ??
       configuredAgent({
