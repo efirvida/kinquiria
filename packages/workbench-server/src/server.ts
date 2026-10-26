@@ -313,10 +313,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const status = agent.status();
       if (!status.available)
         throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
-      const created = await agent.create({ kind: "research" });
+      const created = await agent.create({ kind: "literature" });
       agent.prompt({
         sessionId: created.sessionId,
         text: buildAskPrompt(resolve(options.projectDir), params),
+        // The conversation shows the question, not our instructions to the agent.
+        shown: params.question,
       });
       return created;
     },

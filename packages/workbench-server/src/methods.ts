@@ -439,7 +439,7 @@ const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
 const sessionSummary = object(
   {
     id: nonEmpty(),
-    kind: oneOf(["research", "code"]),
+    kind: oneOf(["research", "code", "literature"]),
     title: str(),
     state: sessionState,
     createdAt: str(),

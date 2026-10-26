@@ -1,8 +1,8 @@
 import { Icon } from "../../ui/Icon";
 import { SessionState } from "./SessionState";
-import { KIND_WORDS, type Kind, type Session } from "./types";
+import { KIND_WORDS, type Kind, kindIcon, type Session } from "./types";
 
-const KINDS: readonly Kind[] = ["research", "code"];
+const KINDS: readonly Kind[] = ["research", "literature", "code"];
 
 /** The sessions, grouped by kind. The kind is a group and an icon, never a colour. */
 export function SessionList({
@@ -19,8 +19,9 @@ export function SessionList({
       {KINDS.map((kind) => {
         const group = sessions.filter((session) => session.kind === kind);
         if (group.length === 0) return null;
-        const label = `${KIND_WORDS[kind].group} sessions`;
-        const icon = kind === "research" ? "flask" : "code";
+        const label =
+          kind === "literature" ? KIND_WORDS[kind].group : `${KIND_WORDS[kind].group} sessions`;
+        const icon = kindIcon(kind);
         return (
           <div className="panel-section" key={kind}>
             <div className="section-label">

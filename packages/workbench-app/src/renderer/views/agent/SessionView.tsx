@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { go } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { SessionState } from "./SessionState";
-import { type Answer, isBusy, KIND_WORDS, type Session } from "./types";
+import { type Answer, isBusy, KIND_WORDS, kindIcon, type Session } from "./types";
 import { useConversation } from "./useConversation";
 
 /** One session: its header, the trace with any open dialog, and the composer. */
@@ -40,16 +41,47 @@ export function SessionView({ session }: { session: Session }) {
             <div className="s-title-wrap">
               <h1 className="s-title">{session.title}</h1>
               <span className="kind-badge">
-                <Icon name={session.kind === "research" ? "flask" : "code"} />
+                <Icon name={kindIcon(session.kind)} />
                 {KIND_WORDS[session.kind].one}
               </span>
             </div>
+            {session.kind === "literature" && (
+              <button
+                className="btn btn-ghost btn-icon btn-sm"
+                type="button"
+                aria-label="Open in Discover"
+                title="Open in Discover"
+                onClick={() => go("discover")}
+              >
+                <Icon name="external" />
+              </button>
+            )}
           </div>
           <div className="s-row s-meta">
+            {session.kind === "literature" && (
+              <>
+                <span className="item">
+                  <Icon name="compass" />
+                  Started from Discover
+                </span>
+                <span className="dotsep" aria-hidden="true" />
+              </>
+            )}
             <SessionState state={session.state} />
           </div>
         </div>
       </header>
+      {session.kind === "literature" && (
+        <div className="s-mode">
+          <div className="col">
+            <Icon name="info" />
+            <p>
+              This search was started from Discover. Its results and relevance proposals are listed
+              there; nothing is imported until you choose.
+            </p>
+          </div>
+        </div>
+      )}
       <Conversation
         items={conversation.items}
         dialogs={conversation.dialogs}

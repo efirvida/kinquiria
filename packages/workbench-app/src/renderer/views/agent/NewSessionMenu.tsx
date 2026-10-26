@@ -1,11 +1,11 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
-import { KIND_WORDS, type Kind } from "./types";
+import { KIND_WORDS, kindIcon, type StartableKind } from "./types";
 
-const KINDS: readonly Kind[] = ["research", "code"];
+const KINDS: readonly StartableKind[] = ["research", "code"];
 
 /** *New session* asks for the kind: a button that opens a small menu. */
-export function NewSessionMenu({ onCreate }: { onCreate(kind: Kind): void }) {
+export function NewSessionMenu({ onCreate }: { onCreate(kind: StartableKind): void }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -83,7 +83,7 @@ export function NewSessionMenu({ onCreate }: { onCreate(kind: Kind): void }) {
                 onCreate(kind);
               }}
             >
-              <Icon name={kind === "research" ? "flask" : "code"} />
+              <Icon name={kindIcon(kind)} />
               {KIND_WORDS[kind].one}
             </button>
           ))}

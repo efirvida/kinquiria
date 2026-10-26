@@ -225,8 +225,10 @@ interface Session {
 export interface AgentService {
   status(): Methods["agent.status"]["result"];
   sessions(): Methods["agent.sessions"]["result"];
-  create(params: Methods["agent.session.create"]["params"]): Promise<{ sessionId: string }>;
-  prompt(params: Methods["agent.prompt"]["params"]): Record<string, never>;
+  /** `literature` is created only by Discover; the public method offers research and code. */
+  create(params: { kind: AgentSession["kind"] }): Promise<{ sessionId: string }>;
+  /** `shown` is what the conversation displays when the text sent to the agent carries instructions of ours. */
+  prompt(params: Methods["agent.prompt"]["params"] & { shown?: string }): Record<string, never>;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
   answer(params: Methods["agent.dialog.answer"]["params"]): Record<string, never>;
   transcript(params: Methods["agent.transcript"]["params"]): Methods["agent.transcript"]["result"];
@@ -451,7 +453,12 @@ export function createAgentService(options: {
       const session: Session = {
         id: `s${++created}`,
         kind,
-        title: kind === "research" ? "New research session" : "New code session",
+        title:
+          kind === "research"
+            ? "New research session"
+            : kind === "literature"
+              ? "New literature search"
+              : "New code session",
         createdAt: options.now().toISOString(),
         state: "idle",
         message: undefined,
@@ -487,7 +494,7 @@ export function createAgentService(options: {
       sessions.set(session.id, session);
       return { sessionId: session.id };
     },
-    prompt({ sessionId, text }) {
+    prompt({ sessionId, text, shown }) {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
       if (session.state === "working" || session.state === "needs_you")
@@ -495,11 +502,12 @@ export function createAgentService(options: {
       const restored = session.driver === undefined && session.restored === true;
       if (!session.driver && !restored)
         throw new MethodError("agent_unavailable", "The agent could not be started.");
-      if (session.items.length === 0) session.title = shorten(text.trim(), 60);
+      const visible = shown ?? text;
+      if (session.items.length === 0) session.title = shorten(visible.trim(), 60);
       const earlier = restored ? conversationSoFar(session.items) : "";
       session.failure = undefined;
       session.text = undefined;
-      put(session, { kind: "user_text", id: `u${++session.counter}`, text });
+      put(session, { kind: "user_text", id: `u${++session.counter}`, text: visible });
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) =>
         driver.prompt(sent).then(

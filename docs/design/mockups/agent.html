@@ -61,6 +61,8 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 8l-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5l-3 14"/></symbol>
     <symbol id="i-git-branch" viewBox="0 0 24 24"><path d="M6 3.5v12"/><circle cx="18" cy="6.5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M18 9a8.5 8.5 0 0 1-8.5 8.5"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2 5.6-5.6 2 2-5.6z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
     <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6M8 15h8"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></symbol>
   </defs>
@@ -141,6 +143,18 @@
               <span class="sess-title">Method critique of C-011</span>
               <span class="sess-when">Tue</span>
               <span class="sess-sub"><span>method review ready</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-label"><svg class="i i-sm" aria-hidden="true"><use href="#i-compass"/></svg>Literature searches<span class="count">1</span></div>
+          <div class="sess-list" role="listbox" aria-label="Literature searches">
+            <button class="sess" type="button" role="option" aria-selected="false" data-view="literature">
+              <svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>
+              <span class="sess-title">Which fatigue models are validated for bonded joints?</span>
+              <span class="sess-when">10:31</span>
+              <span class="sess-sub"><span>3 queries · 64 found · 31 screened</span></span>
             </button>
           </div>
         </div>
@@ -423,12 +437,69 @@
           </div>
         </div>
       </section>
+
+      <!-- ================= Literature search ================= -->
+      <section class="session" id="session-literature" aria-label="Literature search" hidden>
+        <header class="s-head">
+          <div class="col">
+            <div class="s-row">
+              <div class="s-title-wrap">
+                <h1 class="s-title">Which fatigue models are validated for bonded joints?</h1>
+                <span class="kind-badge"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>Literature search</span>
+              </div>
+              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open in Discover" title="Open in Discover"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button>
+            </div>
+            <div class="s-meta s-row">
+              <span class="item"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>Started from Discover</span>
+              <span class="dotsep" aria-hidden="true"></span>
+              <span class="item"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Started 10:31</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="s-mode">
+          <div class="col"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p>This search was started from Discover. Its results and relevance proposals are listed there; nothing is imported until you choose.</p></div>
+        </div>
+
+        <div class="convo" id="convo-literature" tabindex="0" aria-label="Conversation">
+          <div class="col">
+            <div class="msg msg-user">
+              <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:31</span></div>
+              <div class="msg-body"><p>Which fatigue models are validated for bonded composite joints under variable-amplitude loading?</p></div>
+            </div>
+            <div class="msg msg-agent">
+              <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:31</span></div>
+              <div class="stack-6">
+                <details class="trace is-subagent">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-bot"/></svg><span class="trunc">Literature search · <span class="tnum">3 queries</span></span><span class="end tnum">1:52</span></summary>
+                  <div class="detail">Planned 3 typed queries, searched OpenAlex, Crossref and Semantic Scholar (Scopus skipped: no key), then screened relevance.</div>
+                </details>
+              </div>
+              <div class="msg-body"><p>Found 64 unique results and proposed a judgment for 31 of them: 9 relevant, 14 not relevant, 8 unclear. These are proposals, not decisions, and nothing was imported.</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="s-composer">
+          <div class="col">
+            <div class="composer-box">
+              <label class="sr-only" for="prompt-literature">Message the agent</label>
+              <textarea class="textarea" id="prompt-literature" rows="2" placeholder="Message the agent"></textarea>
+              <div class="composer-bar">
+                <span class="composer-for"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg>Agent · Sonnet 5.5 · medium</span>
+                <span class="grow"></span>
+                <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="Agent sessions"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>5 sessions · 1 running</button>
+      <button class="sb-item" type="button" title="Agent sessions"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>6 sessions · 1 running</button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
       <span class="sb-sep" aria-hidden="true"></span>
@@ -449,25 +520,27 @@
   var research = document.getElementById('session-research');
   var rows = document.querySelectorAll('.sess[data-view]');
 
+  var literature = document.getElementById('session-literature');
+  var titles = { code: 'Code session', research: 'Research session', literature: 'Literature search' };
   function show(view) {
-    var isResearch = view === 'research';
-    code.hidden = isResearch;
-    research.hidden = !isResearch;
-    document.title = (isResearch ? 'Research session' : 'Code session') + ' — Agent — Gentle Science';
+    code.hidden = view !== 'code';
+    research.hidden = view !== 'research';
+    literature.hidden = view !== 'literature';
+    document.title = titles[view] + ' — Agent — Gentle Science';
     document.querySelectorAll('.sess').forEach(function (row) {
       row.setAttribute('aria-selected', row.getAttribute('data-view') === view ? 'true' : 'false');
     });
   }
   function fromHash() {
     var hash = location.hash;
-    show(/research/.test(hash) ? 'research' : 'code');
+    show(/literature/.test(hash) ? 'literature' : /research/.test(hash) ? 'research' : 'code');
     if (/grounding/.test(hash)) toggle(document.querySelector('#session-code .pop-chip'), true);
     if (/end/.test(hash)) document.querySelectorAll('.convo').forEach(function (c) { c.scrollTop = c.scrollHeight; });
   }
   rows.forEach(function (row) {
     row.addEventListener('click', function () {
       var view = row.getAttribute('data-view');
-      history.replaceState(null, '', view === 'research' ? '#research' : location.pathname + location.search);
+      history.replaceState(null, '', view === 'code' ? location.pathname + location.search : '#' + view);
       show(view);
     });
   });

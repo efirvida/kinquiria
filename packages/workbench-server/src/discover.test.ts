@@ -494,12 +494,18 @@ test("discover ask uses the Agent session and sends its prompt; unavailable name
         concepts: true,
       });
       assert.match(asked.sessionId, /^s/);
+      // A search is its own kind of session, so it is not mixed with the person's conversations.
+      const listed = (await context.call("agent.sessions", {})).sessions;
+      assert.equal(listed.find((item) => item.id === asked.sessionId)?.kind, "literature");
       const transcript = await context.call("agent.transcript", asked);
       const text = transcript.items.find((item) => item.kind === "user_text");
       assert.ok(text?.kind === "user_text");
-      assert.ok(text.text.includes(context.fixture.projectDir));
-      assert.ok(text.text.includes("Which fatigue models?"));
-      assert.ok(text.text.includes("discover_judge"));
+      // The conversation shows the question; our instructions to the agent are not part of what the person reads.
+      assert.equal(text.text, "Which fatigue models?");
+      assert.equal(
+        listed.find((item) => item.id === asked.sessionId)?.title,
+        "Which fatigue models?",
+      );
     },
     { agent: scriptAgent({ version: 1, steps: [] }) },
   ));

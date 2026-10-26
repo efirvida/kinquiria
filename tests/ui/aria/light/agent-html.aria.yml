@@ -35,6 +35,9 @@
     - option "Fatigue limit, GFRP laminate now Running 1 confirmation waits"
     - option /Reproduce Fig\. 5 of Okonkwo \d+ 1 h independent review · 2 of 3 checks run/
     - option /Method critique of C-\d+ Tue method review ready/
+  - text: Literature searches 1
+  - listbox "Literature searches":
+    - option /Which fatigue models are validated for bonded joints\? \d+:\d+ 3 queries · \d+ found · \d+ screened/
   - text: Code 2
   - listbox "Code sessions":
     - option "Basquin S–N fit 5 min code/sn-fit feat/basquin-fit" [selected]
@@ -137,7 +140,7 @@
       - code: "@notes"
       - text: or a claim to point it at project knowledge.
 - contentinfo "Status bar":
-  - button "5 sessions · 1 running"
+  - button "6 sessions · 1 running"
   - button "kernel idle"
   - button "env base a1b2c3d4":
     - text: ""

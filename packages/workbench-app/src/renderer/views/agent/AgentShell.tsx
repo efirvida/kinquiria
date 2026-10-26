@@ -5,7 +5,7 @@ import { Composer } from "./Composer";
 import { NewSessionMenu } from "./NewSessionMenu";
 import { SessionList } from "./SessionList";
 import { SessionView } from "./SessionView";
-import { isBusy, type Kind } from "./types";
+import { isBusy, type StartableKind } from "./types";
 import { Unavailable } from "./Unavailable";
 
 const CHOSEN = "workbench.agent.session";
@@ -36,7 +36,7 @@ export function AgentShell({ onStatus }: { onStatus(text: string | undefined): v
     sessionStorage.setItem(CHOSEN, id);
     setChosen(id);
   };
-  const create = async (kind: Kind) => {
+  const create = async (kind: StartableKind) => {
     try {
       const { sessionId } = await bridge.request("agent.session.create", { kind });
       setProblem(undefined);
