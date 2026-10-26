@@ -16,6 +16,7 @@ import { CREDENTIAL_NAMES } from "@gentle-science/discovery";
 import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@gentle-science/driver";
 import { METHODS } from "./methods.js";
 import { validateResult } from "./protocol.js";
+import { fakePackages } from "./test-support.js";
 import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
 
 const SECRET = "test-secret-never-expose-0123456789";
@@ -399,7 +400,7 @@ test("providers: sign-in with a subscription account returns the page to open an
   );
 });
 
-test("plugins: a plugin's providers join the list, only by an explicit absolute local path", () =>
+test("plugins: only the app's own packages count; a plugin's providers join the list and leave with it", () =>
   fixture(
     async ({ root, call, raw }) => {
       const path = join(root, "acme.js");
@@ -407,8 +408,9 @@ test("plugins: a plugin's providers join the list, only by an explicit absolute 
       assert.equal((await raw("plugins.add", { path: "npm:acme" })).ok, false);
       assert.equal((await raw("plugins.add", { path: "relative/acme.js" })).ok, false);
       assert.equal((await raw("plugins.add", { path: join(root, "missing.js") })).ok, false);
+      assert.equal((await raw("plugins.install", { name: "../escape" })).ok, false);
       const added = await call("plugins.add", { path });
-      assert.deepEqual(added.plugins, [{ path, providers: ["Acme AI"] }]);
+      assert.deepEqual(added.plugins, [{ id: path, name: "acme", providers: ["Acme AI"] }]);
       const acme = (await call("providers.list")).providers.find(
         (p: { id: string }) => p.id === "acme",
       );
@@ -418,36 +420,65 @@ test("plugins: a plugin's providers join the list, only by an explicit absolute 
         authMethod: "api_key",
         credential: { kind: "value", value: SECRET },
       });
-      assert.deepEqual((await call("plugins.remove", { path })).plugins, []);
+      const found = await call("plugins.search", { query: "acme" });
+      assert.deepEqual(found.results, [
+        { name: "pi-acme-provider", version: "1.0.0", description: "Acme AI", installed: false },
+      ]);
+      const installed = await call("plugins.install", { name: "pi-acme-provider" });
+      assert.deepEqual(
+        installed.plugins.map((p: { name: string }) => p.name),
+        ["acme", "pi-acme-provider"],
+      );
+      assert.equal(
+        (await call("plugins.search", { query: "acme" })).results[0].installed,
+        true,
+      );
+      await call("plugins.remove", { id: "npm:pi-acme-provider" });
+      assert.deepEqual((await call("plugins.remove", { id: path })).plugins, []);
       assert.equal(
         (await call("providers.list")).providers.some((p: { id: string }) => p.id === "acme"),
         false,
       );
     },
     {
-      pluginLoader: async () => ({
-        entries: [
-          {
-            id: "acme",
-            name: "Acme AI",
-            apiKey: true,
-            signIn: undefined,
-            baseUrl: undefined,
-            models: [],
-          },
-        ],
-        errors: [],
-      }),
+      providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
+      packages: fakePackages(),
     },
   ));
 
-test("plugins: a plugin is offered only when its program and package are on this machine", () =>
+test("plugins: a plugin is offered only when the program it drives is on this machine, and not twice", () =>
   fixture(
-    async ({ root, call }) => {
-      const none = await call("plugins.detect");
-      assert.deepEqual(none.detected, [
-        { id: "claude-code", name: "Claude Code", state: "missing_program" },
-      ]);
+    async ({ call }) => {
+      assert.deepEqual((await call("plugins.detect")).detected, []);
     },
     { env: { PATH: "" } },
   ));
+
+test("plugins: searching and installing refuse offline and never touch a package", () =>
+  fixture(async ({ raw }) => {
+    assert.equal((await raw("plugins.search", { query: "x" })).ok, false);
+    assert.equal((await raw("plugins.install", { name: "pi-x" })).ok, false);
+  }));
+
+test("the app's own settings, credentials and plugins live in a hidden home folder, not beside any project", async () => {
+  const root = await mkdtemp(join(tmpdir(), "wb-home-"));
+  const home = join(root, ".gentle-science");
+  const server = createWorkbenchServer({
+    projectDir: join(root, "anywhere", "project"),
+    env: { GENTLE_SCIENCE_HOME: home },
+    watch: false,
+  });
+  try {
+    const response = await server.handle({
+      id: "home",
+      method: "providers.connect",
+      params: { id: "ollama", authMethod: "local", baseUrl: "http://127.0.0.1:11434" },
+    });
+    assert.ok(response.ok);
+    assert.ok(existsSync(join(home, "providers.json")));
+    assert.equal(existsSync(join(root, "anywhere", "project", "providers.json")), false);
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

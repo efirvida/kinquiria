@@ -1,6 +1,7 @@
 import { copyFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fetchProviderNetwork } from "../../../packages/workbench-server/src/providers.ts";
+import type { PackagePort } from "../../../packages/workbench-server/src/plugins.ts";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -117,7 +118,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { agent?: AgentScript; kernel?: Kernel; settingsParity?: boolean } = {},
+  options: { agent?: AgentScript; kernel?: Kernel; settingsParity?: boolean; pluginsOnline?: boolean } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -136,15 +137,37 @@ export async function startLibraryApp(
   if (fake) await new Promise<void>((resolve) => fake.listen(0, "127.0.0.1", resolve));
   const address = fake?.address();
   const fakeOrigin = address && typeof address !== "string" ? `http://127.0.0.1:${address.port}` : undefined;
-  // The settings-providers mockup draws one loaded and one failed plugin; the loader below fails any path ending "broken".
+  // The app's own plugin packages, in memory: nothing is downloaded and no plugin code runs. The settings-providers
+  // mockup draws one loaded and one failed plugin, so the parity fixture starts with those two installed.
+  // The failed row is also the package the mockup's search shows as "Installed": its source is that package's name,
+  // and its folder names itself "old-provider" for the row's title.
+  const oldFolder = join(dir, "plugins", "old-provider");
+  const installed: { source: string; installedPath: string | undefined }[] = [];
   if (options.settingsParity) {
-    await writeFile(join(dir, "user-data", "plugins.json"), JSON.stringify({ paths: ["/home/ana/pi-plugins/acme/index.js", "/home/ana/pi-plugins/old/index.js"] }));
+    await mkdir(oldFolder, { recursive: true });
+    await writeFile(join(oldFolder, "package.json"), JSON.stringify({ name: "old-provider" }));
+    installed.push(
+      { source: "npm:acme-provider", installedPath: "/plugins/acme-provider" },
+      { source: "pi-example-gateway@0.4.2", installedPath: oldFolder },
+    );
   }
-  // plugins.detect looks for a program on PATH and a package where Pi installs packages: give it a "claude" program
-  // and the bridge package inside the temporary directory, so the Claude Code row is ready and nothing real is read.
-  const bridge = join(dir, "agent", "npm", "node_modules", "@vanillagreen", "pi-claude-bridge");
-  await mkdir(bridge, { recursive: true });
-  await writeFile(join(bridge, "package.json"), JSON.stringify({ name: "@vanillagreen/pi-claude-bridge" }));
+  const registry = [
+    { name: "pi-acme-provider", version: "1.0.0", description: "Acme AI provider for Pi" },
+    { name: "pi-example-gateway", version: "0.4.2", description: "A gateway provider for Pi" },
+  ];
+  const acme = { id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] };
+  const packages: PackagePort = {
+    any: () => installed.length > 0,
+    list: async () => [...installed],
+    addLocal: async (path) => { installed.push({ source: path, installedPath: path }); },
+    install: async (source) => { installed.push({ source, installedPath: `/plugins/${source.replace(/^npm:/, "")}` }); },
+    remove: async (source) => { installed.splice(0, installed.length, ...installed.filter((p) => p.source !== source)); },
+    search: async (query) => registry.filter((r) => r.name.includes(query.toLowerCase()) || r.description.toLowerCase().includes(query.toLowerCase())),
+    load: async (paths) => paths.some((p) => p.includes("old-provider"))
+      ? { entries: [], errors: [{ path: paths[0]!, message: "The plugin could not be loaded." }] }
+      : { entries: [acme], errors: [] },
+  };
+  // plugins.detect looks for the "claude" program on PATH: give it one in the temporary directory.
   await mkdir(join(dir, "bin"), { recursive: true });
   await writeFile(join(dir, "bin", "claude"), "#!/bin/sh\n");
   await chmod(join(dir, "bin", "claude"), 0o755);
@@ -153,17 +176,14 @@ export async function startLibraryApp(
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
-    env: { PATH: join(dir, "bin"), PI_CODING_AGENT_DIR: join(dir, "agent") },
+    env: { PATH: join(dir, "bin") },
     credentialsPath,
-    // A plugin loader that runs no code: any path adds the provider "Acme AI", a path ending in "broken" fails to load.
-    pluginLoader: async (paths) => paths.some((p) => p.endsWith("broken") || p.endsWith("old/index.js"))
-      ? { entries: [], errors: [{ path: paths[0]!, message: "The plugin could not be loaded." }] }
-      : { entries: [{ id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] }], errors: [] },
+    packages,
     ...(fakeOrigin ? { providerNetwork: {
       online: () => true,
       test: (config, key) => network.test({ ...config, id: "compatible", baseUrl: `${fakeOrigin}${config.id === "ollama" ? "/unreachable" : ""}` }, key),
       models: (config, key) => network.models({ ...config, id: "compatible", baseUrl: fakeOrigin }, key),
-    } } : {}),
+    } } : options.pluginsOnline ? { providerNetwork: { ...network, online: () => true } } : {}),
     ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
     ...(options.kernel ? { kernel: options.kernel } : {}),
   });
@@ -228,6 +248,7 @@ export const test = base.extend<{
   app: async ({ agent, kernel }, use, info) => {
     const app = await startLibraryApp({
       settingsParity: info.title.startsWith("parity Settings"),
+      pluginsOnline: info.title.startsWith("Provider plugins"),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
     });

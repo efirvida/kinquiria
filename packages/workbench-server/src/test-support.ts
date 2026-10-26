@@ -12,7 +12,31 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
+import type { PackagePort } from "./plugins.js";
 import { createWorkbenchServer, type WorkbenchServer } from "./server.js";
+
+/** An in-memory plugin environment: nothing is installed, downloaded or run. Every package adds the "Acme AI" provider. */
+export function fakePackages(): PackagePort {
+  const installed: { source: string; installedPath: string }[] = [];
+  return {
+    any: () => installed.length > 0,
+    list: async () => installed.map((p) => ({ ...p })),
+    addLocal: async (path) => void installed.push({ source: path, installedPath: path }),
+    install: async (source) =>
+      void installed.push({ source, installedPath: `/fake/${source.replace(/^npm:/, "")}` }),
+    remove: async (source) => {
+      const at = installed.findIndex((p) => p.source === source);
+      if (at >= 0) installed.splice(at, 1);
+    },
+    search: async () => [{ name: "pi-acme-provider", version: "1.0.0", description: "Acme AI" }],
+    load: async () => ({
+      entries: [
+        { id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] },
+      ],
+      errors: [],
+    }),
+  };
+}
 
 export const NOW = new Date("2026-10-25T12:00:00.000Z");
 
@@ -44,12 +68,14 @@ export async function withHarness(
     env: {},
     credentialsPath: join(dir, "user-secrets", "credentials.json"),
     now: () => NOW,
-    pluginLoader: async () => ({
-      entries: [
-        { id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] },
-      ],
-      errors: [],
-    }),
+    packages: fakePackages(),
+    providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
+    // No real browser sign-in server is ever started by a test.
+    subscriptions: {
+      signIn: async (_provider, _path, onUrl) => onUrl("https://auth.example/login"),
+      signedIn: async () => true,
+      signOut: async () => {},
+    },
     ...(options.defaultLibraryRoot === undefined
       ? {}
       : { defaultLibraryRoot: options.defaultLibraryRoot }),

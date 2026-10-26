@@ -112,6 +112,12 @@ for (const pair of screens) {
       } else if (pair.screen.startsWith("Settings")) {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         // The mockup shows the Scopus key box open: that is a state, reached by pressing "Set key…".
+        // The mockup shows the results of a search: a state, reached by searching.
+        if (pair.screen === "Settings providers") {
+          await page.getByRole("searchbox", { name: "Search the plugin registry" }).fill("pi-");
+          await page.getByRole("button", { name: "Search", exact: true }).click();
+          await expect(page.getByRole("list", { name: "Find plugins" })).toBeVisible();
+        }
         if (pair.screen === "Settings sources")
           await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();
       } else if (pair.screen === "library manager") {

@@ -1,37 +1,54 @@
 import type { Methods } from "@gentle-science/workbench-server/protocol";
 import { useState } from "react";
-import { useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 
 type Plugin = Methods["plugins.list"]["result"]["plugins"][number];
+type Found = Methods["plugins.search"]["result"]["results"];
 
 export function ProviderPlugins({ onChanged }: { onChanged(): void }) {
   const bridge = useBridge();
   const list = useRequest("plugins.list", {});
-  const found = useRequest("plugins.detect", {});
+  const detected = useRequest("plugins.detect", {});
   const [path, setPath] = useState("");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Found>();
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [notice, setNotice] = useState<string>();
-  const run = async (method: "plugins.add" | "plugins.remove", target: string) => {
+  const [searchNotice, setSearchNotice] = useState<string>();
+  const search = async (text: string, quiet = false) => {
+    setSearching(true);
+    if (!quiet) setSearchNotice(undefined);
+    try {
+      setResults((await bridge.request("plugins.search", { query: text })).results);
+    } catch (e) {
+      if (!quiet) setSearchNotice(messageOf(e));
+    } finally {
+      setSearching(false);
+    }
+  };
+  const run = async (
+    method: "plugins.install" | "plugins.add" | "plugins.remove",
+    params: { name: string } | { path: string } | { id: string },
+  ) => {
     setBusy(true);
     setNotice(undefined);
     try {
-      await bridge.request(method, { path: target });
+      await bridge.request(method, params as never);
       if (method === "plugins.add") setPath("");
       list.reload();
+      detected.reload();
+      if (results) void search(query, true);
       onChanged();
-    } catch {
-      setNotice(
-        method === "plugins.add"
-          ? "This plugin could not be added. Give its full local path; it must load and offer at least one provider."
-          : "The plugin could not be removed; try again.",
-      );
+    } catch (e) {
+      setNotice(messageOf(e));
     } finally {
       setBusy(false);
     }
   };
-  const ready = (found.data?.detected ?? []).filter((d) => d.state === "ready" && d.path);
   const plugins: readonly Plugin[] = list.data?.plugins ?? [];
+  const offered = detected.data?.detected ?? [];
   return (
     <section className="set-section" aria-labelledby="plugins-title">
       <div className="sec-head">
@@ -58,12 +75,12 @@ export function ProviderPlugins({ onChanged }: { onChanged(): void }) {
         {plugins.length ? (
           <ul className="rows" aria-label="Provider plugins">
             {plugins.map((p) => (
-              <li key={p.path}>
+              <li key={p.id}>
                 <span className="tile" aria-hidden="true">
                   <Icon name="box" />
                 </span>
                 <div className="grow">
-                  <p className="row-title mono">{p.path}</p>
+                  <p className="row-title">{p.name}</p>
                   <p className="meta">
                     {p.error ? "The plugin could not be loaded." : `Adds ${p.providers.join(", ")}`}
                   </p>
@@ -75,9 +92,9 @@ export function ProviderPlugins({ onChanged }: { onChanged(): void }) {
                 <button
                   className="btn btn-ghost btn-sm"
                   type="button"
-                  aria-label={`Remove plugin ${p.path}`}
+                  aria-label={`Remove plugin ${p.name}`}
                   disabled={busy}
-                  onClick={() => void run("plugins.remove", p.path)}
+                  onClick={() => void run("plugins.remove", { id: p.id })}
                 >
                   Remove
                 </button>
@@ -90,9 +107,9 @@ export function ProviderPlugins({ onChanged }: { onChanged(): void }) {
         <p className="field-label" id="detected-title">
           Found on this machine
         </p>
-        {ready.length ? (
+        {offered.length ? (
           <ul className="rows" aria-labelledby="detected-title">
-            {ready.map((d) => (
+            {offered.map((d) => (
               <li key={d.id}>
                 <span className="tile" aria-hidden="true">
                   <Icon name="box" />
@@ -101,19 +118,19 @@ export function ProviderPlugins({ onChanged }: { onChanged(): void }) {
                   <p className="row-title">{d.name}</p>
                   <p className="meta">
                     {d.id === "claude-code"
-                      ? "Claude Code is installed. This plugin lets the agent use Claude models through it. Check that Anthropic's terms allow this for your use."
-                      : `${d.name} is installed.`}
+                      ? "Claude Code is installed on this machine. This plugin lets the agent use Claude models through it. Check that Anthropic's terms allow this for your use."
+                      : `${d.name} is installed on this machine.`}
                   </p>
                 </div>
                 <button
                   className="btn btn-sm"
                   type="button"
-                  aria-label={`Add the ${d.name} plugin`}
+                  aria-label={`Install the ${d.name} plugin`}
                   disabled={busy}
-                  onClick={() => void run("plugins.add", d.path as string)}
+                  onClick={() => void run("plugins.install", { name: d.package })}
                 >
                   <Icon name="plus" />
-                  Add
+                  Install
                 </button>
               </li>
             ))}
@@ -121,10 +138,88 @@ export function ProviderPlugins({ onChanged }: { onChanged(): void }) {
         ) : (
           <p className="meta">Nothing found on this machine.</p>
         )}
+        <p className="field-label" id="find-title">
+          Find plugins
+        </p>
+        <div className="fields">
+          <div>
+            <label className="field-label" htmlFor="plugin-query">
+              Search the plugin registry
+            </label>
+            <input
+              className="input"
+              id="plugin-query"
+              type="search"
+              autoComplete="off"
+              placeholder="a service or company"
+              aria-describedby="plugin-query-note"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+        </div>
+        <p className="meta" id="plugin-query-note">
+          Searching sends one request to the npm registry for Pi packages, only when you press the
+          button. Installing downloads the package into this app's own folder and never runs its
+          install scripts.
+        </p>
+        <div className="card-actions first">
+          <button
+            className="btn"
+            type="button"
+            disabled={searching}
+            onClick={() => void search(query.trim())}
+          >
+            <Icon name="search" />
+            Search
+          </button>
+        </div>
+        {searchNotice && (
+          <p className="notice is-error" role="alert">
+            {searchNotice}
+          </p>
+        )}
+        {results &&
+          (results.length ? (
+            <ul className="rows" aria-labelledby="find-title">
+              {results.map((r) => (
+                <li key={r.name}>
+                  <span className="tile" aria-hidden="true">
+                    <Icon name="box" />
+                  </span>
+                  <div className="grow">
+                    <p className="row-title">{r.name}</p>
+                    <p className="meta">
+                      {r.version} · {r.description}
+                    </p>
+                  </div>
+                  {r.installed ? (
+                    <span className="st is-on">
+                      <Icon name="check-circle" />
+                      Installed
+                    </span>
+                  ) : (
+                    <button
+                      className="btn btn-sm"
+                      type="button"
+                      aria-label={`Install ${r.name}`}
+                      disabled={busy}
+                      onClick={() => void run("plugins.install", { name: r.name })}
+                    >
+                      <Icon name="plus" />
+                      Install
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="meta">No plugins found.</p>
+          ))}
         <div className="fields">
           <div>
             <label className="field-label" htmlFor="plugin-path">
-              Plugin path
+              Or add one from a folder on this machine
             </label>
             <input
               className="input mono-input"
@@ -147,7 +242,7 @@ export function ProviderPlugins({ onChanged }: { onChanged(): void }) {
             className="btn"
             type="button"
             disabled={busy}
-            onClick={() => void run("plugins.add", path.trim())}
+            onClick={() => void run("plugins.add", { path: path.trim() })}
           >
             <Icon name="plus" />
             Add plugin

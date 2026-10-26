@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -19,9 +20,12 @@ const projectDir = resolve(
     process.cwd(),
 );
 const testMode = process.env.WORKBENCH_TEST === "1";
-// Tests point at a registry of their own; otherwise it lives in the user's data folder.
+// Tests point at a registry of their own; otherwise it lives in the app's own hidden folder, ~/.gentle-science.
 const registryPath = (): string =>
-  resolve(process.env.WORKBENCH_REGISTRY ?? join(app.getPath("userData"), "libraries.json"));
+  resolve(
+    process.env.WORKBENCH_REGISTRY ??
+      join(process.env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science"), "libraries.json"),
+  );
 
 const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
 // The mark of the mockups (provisional, like the product name); packaging will derive the platform icons from it.

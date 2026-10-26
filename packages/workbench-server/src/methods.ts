@@ -513,28 +513,34 @@ const subscriptionAvailability = object(
   { reason: nonEmpty() },
 );
 
-const pluginRow = object({ path: nonEmpty(), providers: array(str()) }, { error: str() });
-const pluginsResult = object({ plugins: array(pluginRow) });
-
-const detectedPlugin = object(
-  {
-    id: nonEmpty(),
-    name: nonEmpty(),
-    state: oneOf(["ready", "missing_program", "missing_package"]),
-  },
-  { path: nonEmpty() },
+const pluginRow = object(
+  { id: nonEmpty(), name: nonEmpty(), providers: array(str()) },
+  { error: str() },
 );
+const pluginsResult = object({ plugins: array(pluginRow) });
+const detectedPlugin = object({ id: nonEmpty(), name: nonEmpty(), package: nonEmpty() });
+const registryPackage = object({
+  name: nonEmpty(),
+  version: nonEmpty(),
+  description: str(),
+  installed: bool(),
+});
 
 export const METHODS = {
-  /** Plugins this machine could use, found without running anything (the program is on PATH, the package is installed). */
-  "plugins.detect": {
-    params: empty,
-    result: object({ detected: array(detectedPlugin) }),
-  },
-  /** Plugin packages (Pi extensions) the person added, global to the user. Adding one runs its code. */
+  /** Plugins this machine could use: found without running anything (the program they drive is on PATH). */
+  "plugins.detect": { params: empty, result: object({ detected: array(detectedPlugin) }) },
+  /** The app's own plugins (Pi packages kept in its own environment), global to the user. Loading one runs its code. */
   "plugins.list": { params: empty, result: pluginsResult },
+  /** One explicit request to the plugin registry (npm packages tagged for Pi). */
+  "plugins.search": {
+    params: object({ query: str() }),
+    result: object({ results: array(registryPackage) }),
+  },
+  /** Downloads a package into the app's own environment (install scripts never run), loads it, and keeps it only if it adds a provider. */
+  "plugins.install": { params: object({ name: nonEmpty() }), result: pluginsResult },
+  /** A local folder or file the person names by its full path. */
   "plugins.add": { params: object({ path: nonEmpty() }), result: pluginsResult },
-  "plugins.remove": { params: object({ path: nonEmpty() }), result: pluginsResult },
+  "plugins.remove": { params: object({ id: nonEmpty() }), result: pluginsResult },
   "settings.get": { params: scoped, result: settingsResult },
   "settings.set": {
     params: object({ scope, key: oneOf(SETTING_KEYS) }, { value: settingValue, reset: bool() }),

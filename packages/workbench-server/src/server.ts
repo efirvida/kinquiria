@@ -24,8 +24,8 @@ import {
 import type { CatalogEntry } from "@gentle-science/driver/catalog";
 import { defaultCatalog } from "./provider-catalog.js";
 import { ENDPOINT_PROVIDERS } from "./methods.js";
-import { detectPlugins } from "./plugins-detect.js";
-import { createPluginsService, driverPluginLoader, type PluginLoader } from "./plugins.js";
+import { driverPackagePort } from "./package-port.js";
+import { createPluginsService, type PackagePort } from "./plugins.js";
 import { createProvidersService, type ProviderNetwork, type SubscriptionPort } from "./providers.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
@@ -41,8 +41,8 @@ export interface WorkbenchServerOptions {
   providerNetwork?: ProviderNetwork;
   /** The providers the model library (Pi) offers. Default: Pi's own built-in list. */
   catalog?: readonly CatalogEntry[];
-  /** Loads plugin packages. Default: the driver's Pi loader. */
-  pluginLoader?: PluginLoader;
+  /** The app's own plugin packages. Default: the driver's Pi package manager over `<data>/pi`. */
+  packages?: PackagePort;
   /** Sign-in with a subscription account. Default: the driver's Pi sign-in, used only on an explicit press. */
   subscriptions?: SubscriptionPort;
   /** Used as one unnamed library when the project has no `libraries.json`. Default `<project>/library`. */
@@ -115,15 +115,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     options.dataDir ??
     (options.registry
       ? dirname(options.registry)
-      : join(env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "gentle-science"));
+      : (env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science")));
   const credentialsPath =
     options.credentialsPath ??
     env.GENTLE_SCIENCE_CREDENTIALS ??
     join(dataDir, "secrets", "credentials.json");
   const baseCatalog = options.catalog ?? defaultCatalog;
   const plugins = createPluginsService({
-    path: join(dataDir, "plugins.json"),
-    load: options.pluginLoader ?? driverPluginLoader(join(dataDir, "agent-runtime"), options.projectDir),
+    port: options.packages ?? driverPackagePort(dataDir),
+    env,
+    online: () => options.providerNetwork?.online() ?? false,
   });
   const catalog = (): readonly CatalogEntry[] => [
     ...baseCatalog,
@@ -212,7 +213,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "providers.edit": (params) => providers.edit(params),
     "providers.disconnect": (params) => providers.disconnect(params),
     "plugins.list": () => plugins.list(),
-    "plugins.detect": () => ({ detected: detectPlugins({ env }) }),
+    "plugins.detect": () => plugins.detect(),
+    "plugins.search": (params) => plugins.search(params),
+    "plugins.install": (params) => plugins.install(params),
     "plugins.add": (params) => plugins.add(params),
     "plugins.remove": (params) => plugins.remove(params),
     "providers.signIn": (params) => providers.signIn(params),

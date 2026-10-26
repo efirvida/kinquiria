@@ -59,7 +59,7 @@ export function configuredAgent(options: {
       const { SdkDriver } = await import("@gentle-science/driver");
       return SdkDriver.create({
         cwd: options.projectDir,
-        agentDir: join(options.dataDir, "agent-runtime"),
+        agentDir: join(options.dataDir, "pi"),
         model,
         extensions: [...options.plugins()],
         thinkingLevel: route.thinking.value,

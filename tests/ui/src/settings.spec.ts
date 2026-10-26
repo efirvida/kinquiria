@@ -1,4 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { openApp, test, watch } from "./library-app.ts";
 
@@ -78,41 +80,94 @@ test("Providers save a write-only key, offline actions say so, and disconnect", 
   await expect(row).toHaveCount(0);
 });
 
-test("Provider plugins: a plugin is added by its full path, adds its providers, and is removed", async ({ page, app }) => {
-  const plugin = app.fixture.projectDir;
+const pluginsSection = (page: import("@playwright/test").Page) => page.getByRole("region", { name: "Provider plugins" });
+const acmeOptions = (page: import("@playwright/test").Page) => page.locator("#settings-provider option", { hasText: "Acme AI" });
+
+test("Provider plugins: a plugin is added from a folder, adds its providers, and is removed", async ({ page, app }) => {
+  const plugin = join(app.fixture.projectDir, "my-plugin");
+  mkdirSync(plugin, { recursive: true });
+  writeFileSync(join(plugin, "package.json"), JSON.stringify({ name: "my-plugin" }));
   await openApp(page, app, "#/settings/providers");
-  const section = page.getByRole("region", { name: "Provider plugins" });
+  const section = pluginsSection(page);
   await expect(section.getByText("No plugins added.")).toBeVisible({ timeout: 5000 });
-  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(0);
-  await section.getByRole("textbox", { name: "Plugin path" }).fill("relative/plugin");
+  await expect(acmeOptions(page)).toHaveCount(0);
+  const path = section.getByRole("textbox", { name: "Or add one from a folder on this machine" });
+  await path.fill("relative/plugin");
   await section.getByRole("button", { name: "Add plugin", exact: true }).click();
-  await expect(section.getByRole("alert")).toContainText("could not be added");
-  await section.getByRole("textbox", { name: "Plugin path" }).fill(plugin);
+  await expect(section.getByRole("alert")).toContainText("full path");
+  await path.fill(plugin);
   await section.getByRole("button", { name: "Add plugin", exact: true }).click();
   const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
-  await expect(row).toContainText(plugin);
+  await expect(row).toContainText("my-plugin");
   await expect(row).toContainText("Adds Acme AI");
   await expect(row).toContainText("Loaded");
-  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(1);
-  await section.getByRole("button", { name: `Remove plugin ${plugin}`, exact: true }).click();
+  // The row names the plugin and never shows where it is.
+  expect(await page.locator("body").innerHTML()).not.toContain(plugin);
+  await expect(acmeOptions(page)).toHaveCount(1);
+  await section.getByRole("button", { name: "Remove plugin my-plugin", exact: true }).click();
   await expect(section.getByText("No plugins added.")).toBeVisible();
-  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(0);
+  await expect(acmeOptions(page)).toHaveCount(0);
 });
 
-test("Provider plugins: a plugin found on this machine is offered and added by its own Add", async ({ page, app }) => {
+test("Provider plugins: a search shows results, install adds a Loaded plugin and its provider, remove undoes it", async ({ page, app }) => {
   await openApp(page, app, "#/settings/providers");
-  const section = page.getByRole("region", { name: "Provider plugins" });
+  const section = pluginsSection(page);
+  await expect(section.getByText("No plugins added.")).toBeVisible({ timeout: 5000 });
+  // Before a search there is no result list and nothing was sent.
+  await expect(section.getByRole("list", { name: "Find plugins" })).toHaveCount(0);
+  await expect(section.getByText("No plugins found.")).toHaveCount(0);
+  await section.getByRole("searchbox", { name: "Search the plugin registry" }).fill("nothing-matches-this");
+  await section.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(section.getByText("No plugins found.")).toBeVisible();
+  await section.getByRole("searchbox", { name: "Search the plugin registry" }).fill("acme");
+  await section.getByRole("button", { name: "Search", exact: true }).click();
+  const results = section.getByRole("list", { name: "Find plugins" });
+  await expect(results.getByRole("listitem")).toHaveCount(1);
+  await expect(results).toContainText("pi-acme-provider");
+  await expect(results).toContainText("1.0.0 · Acme AI provider for Pi");
+  await results.getByRole("button", { name: "Install pi-acme-provider", exact: true }).click();
+  const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
+  await expect(row).toContainText("pi-acme-provider");
+  await expect(row).toContainText("Loaded");
+  await expect(row).toContainText("Adds Acme AI");
+  // The search is read again: the result is now marked installed and offers no button.
+  await expect(results).toContainText("Installed");
+  await expect(results.getByRole("button")).toHaveCount(0);
+  await expect(acmeOptions(page)).toHaveCount(1);
+  await section.getByRole("button", { name: "Remove plugin pi-acme-provider", exact: true }).click();
+  await expect(section.getByText("No plugins added.")).toBeVisible();
+  await expect(acmeOptions(page)).toHaveCount(0);
+  await expect(results.getByRole("button", { name: "Install pi-acme-provider", exact: true })).toBeVisible();
+});
+
+test("Provider plugins: the Claude Code plugin found on this machine is installed from its own Install", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/providers");
+  const section = pluginsSection(page);
   const found = section.getByRole("list", { name: "Found on this machine" });
   await expect(found.getByRole("listitem")).toContainText("Claude Code", { timeout: 5000 });
   await expect(found).toContainText("Check that Anthropic's terms allow this for your use.");
   await expect(section.getByText("No plugins added.")).toBeVisible();
-  await found.getByRole("button", { name: "Add the Claude Code plugin", exact: true }).click();
+  await found.getByRole("button", { name: "Install the Claude Code plugin", exact: true }).click();
   const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
-  await expect(row).toContainText("pi-claude-bridge");
+  await expect(row).toContainText("@vanillagreen/pi-claude-bridge");
   await expect(row).toContainText("Loaded");
-  await expect(page.locator("#settings-provider option", { hasText: "Acme AI" })).toHaveCount(1);
+  // Once installed it is no longer offered.
+  await expect(found).toHaveCount(0);
+  await expect(section.getByText("Nothing found on this machine.")).toBeVisible();
+  await expect(acmeOptions(page)).toHaveCount(1);
   await section.getByRole("button", { name: /^Remove plugin / }).click();
   await expect(section.getByText("No plugins added.")).toBeVisible();
+  await expect(found.getByRole("listitem")).toContainText("Claude Code");
+});
+
+test("Searching the plugin registry is refused offline, and says so", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/providers");
+  const section = pluginsSection(page);
+  await expect(section.getByText("No plugins added.")).toBeVisible({ timeout: 5000 });
+  await section.getByRole("searchbox", { name: "Search the plugin registry" }).fill("acme");
+  await section.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(section.getByRole("alert")).toContainText("offline");
+  await expect(section.getByRole("list", { name: "Find plugins" })).toHaveCount(0);
 });
 
 test("Source credentials are global, an environment variable stores only its name, and a key can be removed", async ({ page, app }) => {

@@ -1,101 +1,175 @@
-import { existsSync, realpathSync, statSync } from "node:fs";
-import { isAbsolute } from "node:path";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import type { CatalogEntry } from "@gentle-science/driver/catalog";
-import { InvalidParams } from "./errors.js";
+import { InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
-import { readConfiguration, writeConfiguration } from "./settings-store.js";
+import { detectPlugins } from "./plugins-detect.js";
 
 type Row = Methods["plugins.list"]["result"]["plugins"][number];
+type Loaded = { entries: CatalogEntry[]; errors: { path: string; message: string }[] };
 
-/** Loads the plugin packages at `paths` and reports the providers they register. Runs the plugins' code. */
-export interface PluginLoader {
-  (paths: readonly string[]): Promise<{
-    entries: CatalogEntry[];
-    errors: { path: string; message: string }[];
-  }>;
+/** The app's own Pi packages: installed, added and loaded only inside the app's environment. */
+export interface PackagePort {
+  /** Whether anything is installed, without loading Pi. */
+  any(): boolean;
+  list(): Promise<{ source: string; installedPath: string | undefined }[]>;
+  addLocal(path: string): Promise<void>;
+  install(source: string): Promise<void>;
+  remove(source: string): Promise<void>;
+  search(query: string): Promise<{ name: string; version: string; description: string }[]>;
+  /** Loads these installed packages and reports the providers they register. Runs the packages' code. */
+  load(paths: readonly string[]): Promise<Loaded>;
 }
 
-/** Plugin packages the person chose (a global user list, never a project setting). Only these are ever loaded. */
+const NPM_NAME = /^(@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/;
+const npmName = (source: string) => source.replace(/^npm:/, "").replace(/(?<=.)@[^@/]*$/, "");
+
+/** A person-readable name: the package's own name, else the file's. Never the path. */
+export function pluginName(source: string, installedPath: string | undefined): string {
+  if (source.startsWith("npm:")) return npmName(source);
+  let dir = installedPath ?? source;
+  try {
+    if (!statSync(dir).isDirectory()) dir = dirname(dir);
+  } catch {
+    return "Plugin";
+  }
+  for (let depth = 0; depth < 6; depth++) {
+    try {
+      const name = (JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { name?: unknown })
+        .name;
+      if (typeof name === "string" && name) return name;
+    } catch {
+      /* no package.json here */
+    }
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return basename(installedPath ?? source).replace(/\.[a-z]+$/i, "");
+}
+
+/** Plugins of the app, global to the user. Only these are ever loaded. */
 export function createPluginsService(options: {
-  path: string;
-  load: PluginLoader;
+  port: PackagePort;
+  /** Environment for detection (PATH). */
+  env: Readonly<Record<string, string | undefined>>;
+  /** Searching and installing reach the npm registry; only on an explicit press and only when allowed. */
+  online?: () => boolean;
   /** Called after the set of plugin providers changed. */
   changed?: () => void;
 }) {
-  const stored = (): string[] => {
-    const data = readConfiguration(options.path) as { paths?: unknown };
-    return Array.isArray(data.paths) && data.paths.every((p) => typeof p === "string")
-      ? (data.paths as string[])
-      : [];
-  };
   let rows: Row[] = [];
   let entries: CatalogEntry[] = [];
-  const loadOne = async (path: string): Promise<{ row: Row; entries: CatalogEntry[] }> => {
+  let paths: string[] = [];
+  const loadOne = async (source: string, installedPath: string | undefined) => {
+    const name = pluginName(source, installedPath);
+    if (!installedPath) return { row: { id: source, name, providers: [], error: "Not installed." }, entries: [] };
     try {
-      const loaded = await options.load([path]);
+      const loaded = await options.port.load([installedPath]);
       const error = loaded.errors[0]?.message;
       return {
         row: {
-          path,
+          id: source,
+          name,
           providers: loaded.entries.map((e) => e.name),
           ...(error ? { error } : {}),
         },
         entries: loaded.entries,
+        path: installedPath,
       };
     } catch {
       return {
-        row: { path, providers: [], error: "The plugin could not be loaded." },
+        row: { id: source, name, providers: [], error: "The plugin could not be loaded." },
         entries: [],
       };
     }
   };
   const refresh = async () => {
     const results = [];
-    for (const path of stored()) results.push(await loadOne(path));
+    for (const p of await options.port.list()) results.push(await loadOne(p.source, p.installedPath));
     rows = results.map((r) => r.row);
     entries = results.flatMap((r) => r.entries);
+    paths = results.flatMap((r) => ("path" in r && r.path && !r.row.error ? [r.path] : []));
     options.changed?.();
   };
-  const ready = stored().length ? refresh() : Promise.resolve();
+  const ready = options.port.any() ? refresh() : Promise.resolve();
   const list = (): Methods["plugins.list"]["result"] => ({ plugins: rows });
+  const installedNames = async () => (await options.port.list()).map((p) => npmName(p.source));
+  const requireOnline = () => {
+    if (!options.online?.())
+      throw new MethodError(
+        "rejected",
+        "offline: no network connection or grant; nothing was sent.",
+      );
+  };
+  /** A plugin is kept only if it loads and adds a provider; otherwise it is taken out again. */
+  const keepIfUseful = async (source: string) => {
+    await refresh();
+    const row = rows.find((r) => r.id === source);
+    if (!row || row.error || !row.providers.length) {
+      await options.port.remove(source).catch(() => undefined);
+      await refresh();
+      throw new InvalidParams(
+        row?.error ?? "This plugin does not add any model provider.",
+      );
+    }
+  };
   return {
     ready,
-    paths: (): string[] => stored(),
+    /** Installed packages that loaded, as paths for Pi to load alongside a session. For the server only. */
+    paths: (): string[] => paths,
     entries: (): readonly CatalogEntry[] => entries,
     list,
-    async add(params: Methods["plugins.add"]["params"]) {
-      if (!isAbsolute(params.path) || /^[a-z][a-z0-9+.-]*:/i.test(params.path))
-        throw new InvalidParams("A plugin is a local folder or file, given by its full path.");
-      if (!existsSync(params.path))
-        throw new InvalidParams("That path does not exist.");
-      // Package managers install through symbolic links; the person chose this path, so keep where it really is.
-      const path = realpathSync(params.path);
-      if (!(statSync(path).isDirectory() || statSync(path).isFile()))
-        throw new InvalidParams("That path is not a file or a folder.");
-      const paths = stored();
-      if (!paths.includes(path)) {
-        const probe = await loadOne(path);
-        if (probe.row.error) throw new InvalidParams(probe.row.error);
-        if (!probe.entries.length)
-          throw new InvalidParams("This plugin does not add any model provider.");
-        writeConfiguration(options.path, { paths: [...paths, path] });
-        await refresh();
+    detect: async (): Promise<Methods["plugins.detect"]["result"]> => ({
+      detected: detectPlugins(options.env, await installedNames()),
+    }),
+    async search({ query }: Methods["plugins.search"]["params"]): Promise<Methods["plugins.search"]["result"]> {
+      requireOnline();
+      let found: Awaited<ReturnType<PackagePort["search"]>>;
+      try {
+        found = await options.port.search(query);
+      } catch {
+        throw new MethodError("rejected", "The plugin registry did not answer; try again.");
+      }
+      const have = await installedNames();
+      return {
+        results: found.map((r) => ({ ...r, installed: have.includes(r.name) })),
+      };
+    },
+    async install({ name }: Methods["plugins.install"]["params"]) {
+      if (!NPM_NAME.test(name)) throw new InvalidParams("That is not a package name.");
+      requireOnline();
+      const source = `npm:${name}`;
+      if (!(await installedNames()).includes(name)) {
+        try {
+          await options.port.install(source);
+        } catch {
+          throw new MethodError("rejected", "The plugin could not be installed.");
+        }
+        await keepIfUseful(source);
       }
       return list();
     },
-    async remove({ path }: Methods["plugins.remove"]["params"]) {
-      writeConfiguration(options.path, { paths: stored().filter((p) => p !== path) });
+    async add({ path }: Methods["plugins.add"]["params"]) {
+      if (!isAbsolute(path) || /^[a-z][a-z0-9+.-]*:/i.test(path))
+        throw new InvalidParams("A plugin is a local folder or file, given by its full path.");
+      if (!existsSync(path)) throw new InvalidParams("That path does not exist.");
+      // Package managers install through symbolic links; the person chose this path, so keep where it really is.
+      const real = realpathSync(path);
+      if (!(statSync(real).isDirectory() || statSync(real).isFile()))
+        throw new InvalidParams("That path is not a file or a folder.");
+      if (!(await options.port.list()).some((p) => p.installedPath === real)) {
+        await options.port.addLocal(real);
+        const added = (await options.port.list()).find((p) => p.installedPath === real);
+        await keepIfUseful(added?.source ?? real);
+      }
+      return list();
+    },
+    async remove({ id }: Methods["plugins.remove"]["params"]) {
+      await options.port.remove(id);
       await refresh();
       return list();
     },
   };
 }
 export type PluginsService = ReturnType<typeof createPluginsService>;
-
-/** Default loader: the driver's Pi plugin loader. Imported only when a plugin is present or being added. */
-export const driverPluginLoader =
-  (agentDir: string, cwd: string): PluginLoader =>
-  async (paths) => {
-    const { loadPluginCatalog } = await import("@gentle-science/driver");
-    return loadPluginCatalog({ paths, agentDir, cwd });
-  };
