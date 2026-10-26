@@ -7,7 +7,8 @@
  * text that leaves this file may name the harness, a posture or a worker.
  */
 
-import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import type {
   AgentScript,
   DialogAnswer,
@@ -57,10 +58,13 @@ export function configuredAgent(options: {
       if (!provider) throw new Error("Connect the routed provider first.");
       const key = options.credentials.get(`provider:${model.provider}`);
       const { SdkDriver } = await import("@gentle-science/driver");
+      // The research tools, skills and orchestrator prompt are a Pi package of ours, loaded like any plugin.
+      const harnessPackage = join(dirname(fileURLToPath(import.meta.resolve("@gentle-science/harness"))), "..");
       return SdkDriver.create({
         cwd: options.projectDir,
         agentDir: join(options.dataDir, "pi"),
         model,
+        harnessPackage,
         extensions: [...options.plugins()],
         thinkingLevel: route.thinking.value,
         ...(provider.authMethod === "subscription"

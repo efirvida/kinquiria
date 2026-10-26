@@ -223,7 +223,12 @@ export class SdkDriver extends SessionDriver {
       resourceLoader,
       sessionManager: SessionManager.inMemory(options.cwd),
       settingsManager,
-      tools: options.tools ?? [],
+      // Without an explicit list, nothing of Pi's own (read, bash, edit, write) is on; only our harness package's tools are.
+      ...(options.tools
+        ? { tools: options.tools }
+        : options.harnessPackage
+          ? { noTools: "builtin" as const }
+          : { tools: [] }),
       ...(options.thinkingLevel ? { thinkingLevel: options.thinkingLevel } : {}),
     });
     driver.session = session;
