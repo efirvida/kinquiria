@@ -1,23 +1,7 @@
 import { useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { copyText } from "../../ui/clipboard";
 import { ReferenceDetail } from "./ReferenceDetail";
-
-/** Copy through the clipboard API, or a selection copy where the window may not use it. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    document.body.append(area);
-    area.select();
-    const done = document.execCommand("copy");
-    area.remove();
-    return done;
-  }
-}
 
 /** The dock's Reference tab: the opened reference, read from `library.source`. */
 export function ReferenceDock({ qualifiedRef }: { qualifiedRef: string | undefined }) {

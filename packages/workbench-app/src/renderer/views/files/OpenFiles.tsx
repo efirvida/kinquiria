@@ -1,0 +1,92 @@
+import { type KeyboardEvent, useRef } from "react";
+import { Icon } from "../../ui/Icon";
+import { panelId, tabId } from "../../ui/Tabs";
+import { iconOf } from "./FileTree";
+import { baseName } from "./types";
+
+export const PREFIX = "files";
+export const viewerPanelId = (path: string) => panelId(PREFIX, path);
+
+/**
+ * The tabs of the open files: a roving tabindex, arrows, Home and End to move, Delete to close.
+ * Each tab shows a close mark for the pointer.
+ */
+export function OpenFiles({
+  paths,
+  active,
+  onSelect,
+  onClose,
+}: {
+  paths: readonly string[];
+  active: string | undefined;
+  onSelect(path: string): void;
+  onClose(path: string): void;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
+    const focused = paths.findIndex((path) => tabId(PREFIX, path) === document.activeElement?.id);
+    if (focused < 0) return;
+    if (event.key === "Delete") {
+      event.preventDefault();
+      onClose(paths[focused] as string);
+      return;
+    }
+    const next =
+      event.key === "ArrowRight"
+        ? (focused + 1) % paths.length
+        : event.key === "ArrowLeft"
+          ? (focused - 1 + paths.length) % paths.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? paths.length - 1
+              : -1;
+    const target = paths[next];
+    if (target === undefined) return;
+    event.preventDefault();
+    onSelect(target);
+    document.getElementById(tabId(PREFIX, target))?.focus();
+  };
+
+  return (
+    // The keys are handled on the tablist, where they bubble up from the focused tab.
+    <div className="tabbar" role="tablist" aria-label="Open files" ref={list} onKeyDown={onKeyDown}>
+      {paths.map((path) => {
+        const name = baseName(path);
+        return (
+          <button
+            className="tab"
+            role="tab"
+            type="button"
+            key={path}
+            id={tabId(PREFIX, path)}
+            title={path}
+            aria-label={name}
+            aria-selected={path === active}
+            aria-controls={viewerPanelId(path)}
+            tabIndex={path === active ? 0 : -1}
+            onClick={() => onSelect(path)}
+          >
+            <Icon name={iconOf({ kind: "file", name })} />
+            {name}
+            {/* For the pointer only: a button cannot live inside a tab. The keyboard closes with Delete or
+                Ctrl+W, and the viewer's heading has a real Close button. */}
+            <span
+              className="tab-close"
+              aria-hidden="true"
+              title={`Close ${name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onClose(path);
+              }}
+            >
+              <Icon name="x" size="sm" />
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

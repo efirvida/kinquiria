@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { clearImportFolder, pendingImportFolder } from "../../route";
 import { FolderImport, ImportProgress } from "./FolderImport";
 import { ImportReview } from "./ImportReview";
 import type { Outcome } from "./outcomes";
@@ -47,7 +48,8 @@ export function ImportContainer({
 }) {
   const bridge = useBridge();
   const destinations = path.filter(isWritable);
-  const [folder, setFolder] = useState("");
+  const [folder, setFolder] = useState(() => pendingImportFolder() ?? "");
+  useEffect(clearImportFolder, []);
   const [chosen, setChosen] = useState("");
   const [lookupOnline, setLookupOnline] = useState(false);
   const [startError, setStartError] = useState<string>();
