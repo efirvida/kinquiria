@@ -1,7 +1,7 @@
 // biome-ignore-all lint/a11y: the mockup draws these controls with ARIA roles on generic elements, and the parity gate pins that markup
 import type { Methods } from "@gentle-science/workbench-server/protocol";
 import { useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailable } from "../../ui/Unavailable";
@@ -30,6 +30,8 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
   const { scope, busy: settingsBusy, set } = useSettings();
   const request = useRequest("routing.get", { scope });
   const providers = useRequest("providers.list", {});
+  // Plugins finish loading after the window opens; their providers arrive as an event.
+  useEvent("providers.changed", () => providers.reload());
   const [code, setCode] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();

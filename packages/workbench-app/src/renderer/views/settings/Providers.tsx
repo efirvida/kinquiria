@@ -1,6 +1,6 @@
 import type { Methods } from "@gentle-science/workbench-server/protocol";
 import { useState } from "react";
-import { useBridge, useRequest } from "../../bridge/bridge";
+import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -168,6 +168,8 @@ export function ProviderRows({
 export function Providers({ onChanged }: { onChanged(): void }) {
   const bridge = useBridge();
   const list = useRequest("providers.list", {});
+  // Plugins finish loading after the window opens; their providers arrive as an event.
+  useEvent("providers.changed", () => list.reload());
   const rows = list.data?.providers ?? [];
   const [picked, setPicked] = useState<Id>();
   const row = rows.find((p) => p.id === picked) ?? rows[0];

@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y: the mockup draws these controls with ARIA roles on generic elements, and the parity gate pins that markup
 import { useState } from "react";
-import { useRequest } from "../../bridge/bridge";
+import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF, type Route } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -32,6 +32,8 @@ export function SettingsShell({
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<Scope>("project");
   const providers = useRequest("providers.list", {});
+  // Plugins finish loading after the window opens; their providers arrive as an event.
+  useEvent("providers.changed", () => providers.reload());
   const credentials = useRequest("sources.credentials.list", {});
   const current = route === "settings" ? "settings-models" : route;
   const count = providers.data?.providers.filter((p) => p.status === "Connected").length ?? 0;

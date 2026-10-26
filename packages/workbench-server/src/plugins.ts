@@ -85,8 +85,10 @@ export function createPluginsService(options: {
     }
   };
   const refresh = async () => {
-    const results = [];
-    for (const p of await options.port.list()) results.push(await loadOne(p.source, p.installedPath));
+    // Plugins load side by side: each one can take seconds, and the providers wait for all of them.
+    const results = await Promise.all(
+      (await options.port.list()).map((p) => loadOne(p.source, p.installedPath)),
+    );
     rows = results.map((r) => r.row);
     entries = results.flatMap((r) => r.entries);
     paths = results.flatMap((r) => ("path" in r && r.path && !r.row.error ? [r.path] : []));

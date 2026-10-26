@@ -125,6 +125,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     port: options.packages ?? driverPackagePort(dataDir),
     env,
     online: () => options.providerNetwork?.online() ?? false,
+    changed: () => emit({ event: "providers.changed", data: {} }),
   });
   const catalog = (): readonly CatalogEntry[] => [
     ...baseCatalog,
@@ -145,6 +146,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.subscriptions ? { subscriptions: options.subscriptions } : {}),
     ...(options.providerNetwork ? { network: options.providerNetwork } : {}),
   });
+  // Plugins load after the window opens; once they have, sign in the ones already usable here.
+  void plugins.ready.then(() => providers.connectAmbient()).catch(() => undefined);
   const discover = createDiscoverService({
     env,
     credentialsPath,
@@ -215,7 +218,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "plugins.list": () => plugins.list(),
     "plugins.detect": () => plugins.detect(),
     "plugins.search": (params) => plugins.search(params),
-    "plugins.install": (params) => plugins.install(params),
+    "plugins.install": async (params) => {
+      const before = new Set(catalog().map((c) => c.id));
+      const result = await plugins.install(params);
+      // A plugin whose provider is already signed in on this machine (Claude Code's login, say) was
+      // installed to be used: connect it now, and read its models, instead of waiting for another press.
+      for (const entry of plugins.entries())
+        if (entry.ambient && !before.has(entry.id)) await providers.signIn({ id: entry.id });
+      return result;
+    },
     "plugins.add": (params) => plugins.add(params),
     "plugins.remove": (params) => plugins.remove(params),
     "providers.signIn": (params) => providers.signIn(params),

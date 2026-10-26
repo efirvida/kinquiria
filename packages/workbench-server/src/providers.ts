@@ -477,6 +477,12 @@ export function createProvidersService(options: {
     },
     test: ({ id }: Methods["providers.test"]["params"]) => action(id, false),
     refreshModels: ({ id }: Methods["providers.refreshModels"]["params"]) => action(id, true),
+    /** Providers already signed in on this machine that the person never connected or disconnected are connected once. */
+    async connectAmbient(): Promise<void> {
+      const saved = read();
+      for (const e of options.catalog())
+        if (e.ambient && saved[e.id] === undefined) await this.signIn({ id: e.id });
+    },
     configured(id: Id): Config | undefined {
       const r = row(id);
       return r.status === "Connected" ? read()[id] : undefined;

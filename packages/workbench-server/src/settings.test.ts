@@ -538,3 +538,117 @@ test("providers: registering a provider reads its models at once; offline it sti
     { providerNetwork: network },
   );
 });
+
+test("providers: plugins that finish loading after startup announce it, so the list is read again", async () => {
+  const root = await mkdtemp(join(tmpdir(), "wb-late-"));
+  const late = fakePackages();
+  await late.addLocal("/fake/late");
+  const server = createWorkbenchServer({
+    projectDir: join(root, "project"),
+    registry: join(root, "user", "libraries.json"),
+    watch: false,
+    packages: { ...late, any: () => true },
+  });
+  const events: string[] = [];
+  server.subscribe((e) => events.push(e.event));
+  try {
+    for (let i = 0; i < 100 && !events.includes("providers.changed"); i++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.ok(events.includes("providers.changed"));
+    const list = await server.handle({ id: "late", method: "providers.list", params: {} });
+    const providers = (list as { result: { providers: { id: string }[] } }).result.providers;
+    assert.ok(providers.some((p) => p.id === "acme"));
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("plugins: installing a plugin whose provider is already signed in connects it and reads its models", () =>
+  fixture(
+    async ({ call }) => {
+      await call("plugins.install", { name: "pi-bridge" });
+      const row = (await call("providers.list")).providers.find(
+        (p: { id: string }) => p.id === "bridge",
+      );
+      assert.equal(row.status, "Connected");
+      assert.equal(row.modelCount, 1);
+    },
+    {
+      providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
+      packages: {
+        ...fakePackages(),
+        load: async () => ({
+          entries: [
+            {
+              id: "bridge",
+              name: "Pi Claude",
+              apiKey: true,
+              signIn: undefined,
+              baseUrl: undefined,
+              ambient: "Claude Code login",
+              models: [{ id: "claude-x", name: "Claude X", contextWindow: 1000 }],
+            },
+          ],
+          errors: [],
+        }),
+      },
+    },
+  ));
+
+test("providers: a plugin provider already signed in is connected once at startup, and stays disconnected when the person disconnects it", async () => {
+  const root = await mkdtemp(join(tmpdir(), "wb-ambient-"));
+  const packages = fakePackages();
+  await packages.addLocal("/fake/bridge");
+  const make = () =>
+    createWorkbenchServer({
+      projectDir: join(root, "project"),
+      registry: join(root, "user", "libraries.json"),
+      watch: false,
+      providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
+      packages: {
+        ...packages,
+        any: () => true,
+        load: async () => ({
+          entries: [
+            {
+              id: "bridge",
+              name: "Pi Claude",
+              apiKey: true,
+              signIn: undefined,
+              baseUrl: undefined,
+              ambient: "Claude Code login",
+              models: [{ id: "claude-x", name: "Claude X", contextWindow: 1000 }],
+            },
+          ],
+          errors: [],
+        }),
+      },
+    });
+  const status = async (server: ReturnType<typeof make>) => {
+    const r = (await server.handle({ id: "s", method: "providers.list", params: {} })) as {
+      result: { providers: { id: string; status: string }[] };
+    };
+    return r.result.providers.find((p) => p.id === "bridge")?.status;
+  };
+  const wait = async (server: ReturnType<typeof make>, want: string) => {
+    for (let i = 0; i < 100 && (await status(server)) !== want; i++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+  const first = make();
+  try {
+    await wait(first, "Connected");
+    assert.equal(await status(first), "Connected");
+    await first.handle({ id: "d", method: "providers.disconnect", params: { id: "bridge" } });
+  } finally {
+    await first.close();
+  }
+  const second = make();
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(await status(second), "Not connected");
+  } finally {
+    await second.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

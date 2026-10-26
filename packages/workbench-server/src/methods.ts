@@ -854,6 +854,8 @@ export const EVENTS = {
   "app.pinged": object({ at: str() }),
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),
+  /** The providers on offer changed on their own (plugins finished loading); read `providers.list` again. */
+  "providers.changed": object({}),
   "files.changed": object({ paths: array(nonEmpty()) }),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   "map.changed": object({ path: nonEmpty(), revision }),
