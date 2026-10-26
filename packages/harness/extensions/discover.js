@@ -18,13 +18,20 @@ function result(details) {
   return { content: [{ type: "text", text: JSON.stringify(details) }], details };
 }
 
+/**
+ * The search, reading, screening and status tools are on from the start of a session: the Claude bridge builds its
+ * tool list when the session opens, so a tool that `capability_describe` switches on later is never callable there.
+ * Import and expansion stay lazy: they are asked for, never part of an ordinary search.
+ */
+const ALWAYS_ON = new Set(["discover_run", "discover_get", "discover_judge", "discover_status"]);
+
 /** Injectable transport/environment for offline hosts and tests; the default uses ordinary provider settings. */
 export function createDiscoverExtension(services = {}) {
   return function discover(pi) {
     function register(name, label, description, properties, required, readOnly, network, execute) {
       pi.registerTool({
         name, label, description: description + caveats,
-        executionMode: "sequential", defaultActive: false,
+        executionMode: "sequential", defaultActive: ALWAYS_ON.has(name),
         annotations: { readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: network },
         parameters: { type: "object", properties: { workspace, ...properties }, required: ["workspace", ...required], additionalProperties: false },
         async execute(_id, params, signal, _onUpdate, ctx) {

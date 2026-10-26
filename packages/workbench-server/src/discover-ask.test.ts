@@ -26,7 +26,6 @@ test("Ask prompt declares workspace, options, lazy capabilities and the person-o
     "discover_status",
     "discover_import",
     "discover_expand",
-    "next turn",
     "25",
     "titles_only",
     "Never import",
@@ -35,8 +34,8 @@ test("Ask prompt declares workspace, options, lazy capabilities and the person-o
     "AND",
     "OR",
     "NOT",
-    "title:",
-    "abstract:",
+    "field prefixes",
+    "Crossref",
   ])
     assert.ok(prompt.includes(text), text);
 });

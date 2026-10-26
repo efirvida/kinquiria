@@ -269,7 +269,7 @@ async function tools(workspace, http) {
 }
 const execute = (tools, name, args, ctx = {}) => tools.get(name).execute("test", args, undefined, undefined, ctx).then(r => r.details);
 
-test("discover tools are lazy, explicit, manifested, shipped, and individually exposed", async t => {
+test("discover search tools are on from the start, import and expansion are lazy, all explicit, manifested, shipped, and individually exposed", async t => {
   const workspace = scratch(t);
   const registered = await tools(workspace, { get: async () => ok([]) });
   assert.equal(registered.size, 6);
@@ -280,7 +280,7 @@ test("discover tools are lazy, explicit, manifested, shipped, and individually e
   const manifest = JSON.parse((await import("node:fs")).readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.ok(manifest.pi.extensions.includes("./extensions/discover.js"));
   for (const tool of registered.values()) {
-    assert.equal(tool.defaultActive, false);
+    assert.equal(tool.defaultActive, ["discover_run", "discover_get", "discover_judge", "discover_status"].includes(tool.name));
     assert.equal(tool.executionMode, "sequential");
     assert.ok(tool.parameters.required.includes("workspace"));
     const entry = h.DISCOVER_CAPABILITIES.find(e => e.tool === tool.name);

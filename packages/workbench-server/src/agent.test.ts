@@ -271,6 +271,33 @@ test("guards: unknown session, bad kind, a prompt while working", () =>
     );
   }));
 
+test("words that merely contain a hidden name stay readable", () =>
+  withRig(
+    scriptAgent({
+      version: 1,
+      steps: [
+        { action: "prompt", text: "go" },
+        {
+          action: "event",
+          event: { type: "text", text: "7 were judged on titles only, by two writers." },
+        },
+        { action: "event", event: { type: "text", text: " The judge agreed." } },
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    }),
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.prompt", { sessionId, text: "go" });
+      await rig.until(() => lastState(rig, sessionId) === "idle");
+      const text = rig
+        .items(sessionId)
+        .map((item) => (item as { text?: string }).text ?? "")
+        .join("");
+      assert.match(text, /judged on titles only, by two writers\./);
+      assert.match(text, /The assistant agreed\./);
+    },
+  ));
+
 test("no payload names a worker, a posture or the harness", () => {
   const agents = ["scout", "worker", "verifier", "critic", "judge", "writer", "planner"];
   const script: AgentScript = {

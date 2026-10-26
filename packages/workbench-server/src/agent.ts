@@ -7,8 +7,8 @@
  * text that leaves this file may name the harness, a posture or a worker.
  */
 
-import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type {
   AgentScript,
   DialogAnswer,
@@ -64,7 +64,10 @@ export function configuredAgent(options: {
         dirname(fileURLToPath(import.meta.resolve("pi-subagents"))),
         "..",
       );
-      const harnessPackage = join(dirname(fileURLToPath(import.meta.resolve("@gentle-science/harness"))), "..");
+      const harnessPackage = join(
+        dirname(fileURLToPath(import.meta.resolve("@gentle-science/harness"))),
+        "..",
+      );
       return SdkDriver.create({
         cwd: options.projectDir,
         agentDir: join(options.dataDir, "pi"),
@@ -112,7 +115,8 @@ const WORK_LABELS: Record<string, string> = {
 };
 const FALLBACK_LABEL = "Background work";
 
-const FORBIDDEN = /gentle-pi|posture|scout|worker|verifier|critic|judge|writer/gi;
+// Whole words only: "judged" or "writers" in the agent's own prose must stay readable.
+const FORBIDDEN = /\b(?:gentle-pi|posture|scout|worker|verifier|critic|judge|writer)\b/gi;
 const clean = (text: string): string => text.replace(FORBIDDEN, "assistant");
 const shorten = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
