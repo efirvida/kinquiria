@@ -20,104 +20,127 @@
   - button "Ledger" [disabled]
   - button "Environments" [disabled]
   - button "Settings" [disabled]
-- complementary "Maps side panel":
+- complementary "Maps and notes side panel":
   - heading "Maps and notes" [level=2]
+  - button "New map or note"
   - text: Maps 1
-  - list "Maps":
-    - listitem:
-      - button "fatigue 4 nodes"
-  - button "New map…"
-- main "Map":
+  - tree "Maps":
+    - treeitem "fatigue" [level=1] [selected]
+  - text: Notes Unavailable
+  - note "Where a note lives": Free Source Claim Cell
+- main "Maps and notes":
   - 'region "Map: fatigue"':
-    - text: maps/fatigue.canvas
+    - tablist "Open maps":
+      - tab "fatigue.canvas" [selected]
+    - button "Close fatigue.canvas"
+    - group "Canvas tools":
+      - button "Select" [pressed]
+      - button "Add text note"
+      - button "Add reference from the library" [disabled]
+      - button "Add claim from the ledger" [disabled]
+      - button "Add group"
+      - button "Connect two nodes"
+    - button "Agent" [disabled]
     - button "Save" [disabled]
-    - application "Map fatigue. Tab moves between cards, Enter selects one, arrow keys move it, Delete removes it.":
-      - img:
-        - group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/reading-okonkwo\.md/
-      - img:
-        - 'group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/test-plan-b3\.md: needs a test/'
-      - img:
-        - group "Connection from notes/reading-okonkwo.md to notes/test-plan-b3.md"
-      - 'group "Group: Block loading"'
-      - 'group /Text node: Mean life drops under block spectra\. See thesis:S-\d+ and C…/':
-        - text: Text Colour 4
-        - paragraph:
-          - text: Mean life drops under block spectra. See
-          - link /thesis:S-\d+/:
-            - /url: "#/library"
-          - text: /and C-\d+ \(unchecked\) \./
-      - 'group "File node: notes/reading-okonkwo.md"':
-        - text: Note
-        - 'heading /Reading notes: Okonkwo \d+/ [level=3]'
-        - blockquote: Stiffness loss accelerated once the load ratio drifted between blocks.
-        - code: /thesis:S-\d+#p3/
-        - paragraph: Open in reader — not yet available
-        - paragraph:
-          - code: notes/reading-okonkwo.md
-      - 'group "File node: notes/test-plan-b3.md"':
-        - text: Missing file
-        - paragraph: "Missing: notes/test-plan-b3.md"
-      - img
-      - group "Canvas tools":
-        - button "Add text node"
-      - group "Zoom":
-        - button "Zoom out"
-        - button "Zoom in"
-        - button "Fit the map to the view"
-- complementary "Dock":
-  - region "Map content":
-    - heading "Nodes" [level=2]
-    - list "Nodes":
-      - listitem:
-        - text: Group
-        - button "Delete Block loading"
-        - paragraph: Block loading
-        - combobox "Connect Block loading to":
-          - option "Connect to…" [selected]
-          - option /Mean life drops under block spectra\. See thesis:S-\d+ and C…/
-          - option "notes/reading-okonkwo.md"
-          - option "notes/test-plan-b3.md"
-      - listitem:
-        - text: Text node Colour 4
-        - button /Delete Mean life drops under block spectra\. See thesis:S-\d+ and C…/
-        - textbox /Text of Mean life drops under block spectra\. See thesis:S-\d+ and C…/: /Mean life drops under block spectra\. See \[\[ref:thesis:S-\d+\]\] and \[\[C-\d+\]\]\./
-        - combobox /Connect Mean life drops under block spectra\. See thesis:S-\d+ and C… to/:
-          - option "Connect to…" [selected]
-          - option "Block loading"
-          - option "notes/reading-okonkwo.md"
-          - option "notes/test-plan-b3.md"
-      - listitem:
-        - text: File node
-        - button "Delete notes/reading-okonkwo.md"
-        - paragraph: notes/reading-okonkwo.md
-        - paragraph: Stiffness loss accelerated once the load ratio drifted between blocks.
-        - combobox "Connect notes/reading-okonkwo.md to":
-          - option "Connect to…" [selected]
-          - option "Block loading"
-          - option /Mean life drops under block spectra\. See thesis:S-\d+ and C…/
-          - option "notes/test-plan-b3.md"
-      - listitem:
-        - text: File node
-        - button "Delete notes/test-plan-b3.md"
-        - paragraph: "Missing: notes/test-plan-b3.md"
-        - combobox "Connect notes/test-plan-b3.md to":
-          - option "Connect to…" [selected]
-          - option "Block loading"
-          - option /Mean life drops under block spectra\. See thesis:S-\d+ and C…/
-          - option "notes/reading-okonkwo.md"
-    - heading "Connections" [level=2]
-    - list "Connections":
-      - listitem:
-        - text: /Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/reading-okonkwo\.md/
-        - button /Delete the connection Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/reading-okonkwo\.md/
-      - listitem:
-        - text: "/Mean life drops under block spectra\\. See thesis:S-\\d+ and C… to notes\\/test-plan-b3\\.md: needs a test/"
-        - button /Delete the connection Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/test-plan-b3\.md/
-      - listitem:
-        - text: notes/reading-okonkwo.md to notes/test-plan-b3.md
-        - button "Delete the connection notes/reading-okonkwo.md to notes/test-plan-b3.md"
+    - application "Canvas keyboard controls":
+      - application "Map fatigue. Tab moves between cards, Enter selects one, arrow keys move it, Delete removes it.":
+        - img:
+          - group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/reading-okonkwo\.md/
+        - img:
+          - 'group /Connection from Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/test-plan-b3\.md: needs a test/'
+        - img:
+          - group "Connection from notes/reading-okonkwo.md to notes/test-plan-b3.md"
+        - 'group "Group: Block loading"'
+        - 'group /Text node: Mean life drops under block spectra\. See thesis:S-\d+ and C…/':
+          - text: Text Colour 4
+          - paragraph:
+            - text: Mean life drops under block spectra. See
+            - link /thesis:S-\d+/:
+              - /url: "#/library"
+            - text: /and C-\d+ \(unchecked\) \./
+        - 'group "File node: notes/reading-okonkwo.md"':
+          - text: Note
+          - 'heading /Reading notes: Okonkwo \d+/ [level=3]'
+          - blockquote: Stiffness loss accelerated once the load ratio drifted between blocks.
+          - code: /thesis:S-\d+#p3/
+          - paragraph: Open in reader — not yet available
+          - paragraph:
+            - code: notes/reading-okonkwo.md
+        - 'group "File node: notes/test-plan-b3.md"':
+          - text: Missing file
+          - paragraph: "Missing: notes/test-plan-b3.md"
+        - img
+        - group "Zoom":
+          - button "Zoom out"
+          - text: /\d+%/
+          - button "Zoom in"
+          - button "Fit to content"
+        - img "Minimap of the canvas"
+        - button "Hide minimap" [expanded]
+  - region "Notes":
+    - tablist "Open notes":
+      - tab "Notes" [selected]
+    - note:
+      - paragraph: "Notes: not yet available"
+      - paragraph: /The notes index, reading, editing and backlinks are not yet available \(ADR-\d+ decision 8\)\./
+    - group:
+      - text: Edit as list
+      - region "Map content":
+        - heading "Nodes" [level=2]
+        - list "Nodes":
+          - listitem:
+            - text: Group
+            - button "Delete Block loading"
+            - paragraph: Block loading
+            - combobox "Connect Block loading to":
+              - option "Connect to…" [selected]
+              - option /Mean life drops under block spectra\. See thesis:S-\d+ and C…/
+              - option "notes/reading-okonkwo.md"
+              - option "notes/test-plan-b3.md"
+          - listitem:
+            - text: Text node Colour 4
+            - button /Delete Mean life drops under block spectra\. See thesis:S-\d+ and C…/
+            - textbox /Text of Mean life drops under block spectra\. See thesis:S-\d+ and C…/: /Mean life drops under block spectra\. See \[\[ref:thesis:S-\d+\]\] and \[\[C-\d+\]\]\./
+            - combobox /Connect Mean life drops under block spectra\. See thesis:S-\d+ and C… to/:
+              - option "Connect to…" [selected]
+              - option "Block loading"
+              - option "notes/reading-okonkwo.md"
+              - option "notes/test-plan-b3.md"
+          - listitem:
+            - text: File node
+            - button "Delete notes/reading-okonkwo.md"
+            - paragraph: notes/reading-okonkwo.md
+            - paragraph: Stiffness loss accelerated once the load ratio drifted between blocks.
+            - combobox "Connect notes/reading-okonkwo.md to":
+              - option "Connect to…" [selected]
+              - option "Block loading"
+              - option /Mean life drops under block spectra\. See thesis:S-\d+ and C…/
+              - option "notes/test-plan-b3.md"
+          - listitem:
+            - text: File node
+            - button "Delete notes/test-plan-b3.md"
+            - paragraph: "Missing: notes/test-plan-b3.md"
+            - combobox "Connect notes/test-plan-b3.md to":
+              - option "Connect to…" [selected]
+              - option "Block loading"
+              - option /Mean life drops under block spectra\. See thesis:S-\d+ and C…/
+              - option "notes/reading-okonkwo.md"
+        - heading "Connections" [level=2]
+        - list "Connections":
+          - listitem:
+            - text: /Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/reading-okonkwo\.md/
+            - button /Delete the connection Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/reading-okonkwo\.md/
+          - listitem:
+            - text: "/Mean life drops under block spectra\\. See thesis:S-\\d+ and C… to notes\\/test-plan-b3\\.md: needs a test/"
+            - button /Delete the connection Mean life drops under block spectra\. See thesis:S-\d+ and C… to notes\/test-plan-b3\.md/
+          - listitem:
+            - text: notes/reading-okonkwo.md to notes/test-plan-b3.md
+            - button "Delete the connection notes/reading-okonkwo.md to notes/test-plan-b3.md"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
+  - button "1 maps"
+  - button "2 links · 0 unresolved"
+  - button /JSON Canvas · \d+%/
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
   - 'button "Sandbox: not reported" [disabled]'

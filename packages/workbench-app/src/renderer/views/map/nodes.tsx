@@ -1,5 +1,5 @@
-import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { Handle, type NodeProps, NodeResizer, Position } from "@xyflow/react";
+import { createContext, type ReactNode, useContext } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -8,10 +8,12 @@ import { colourOf, type Embed, type Link, type MapNode, splitWikilinks } from ".
 /** What the cards can ask of the view: change a text, open a reference in the Library. */
 export interface MapActions {
   setText(id: string, text: string): void;
+  editing: string | undefined;
+  edit(id: string | undefined): void;
   openReference(qualifiedRef: string): void;
 }
 export const MapActionsContext = createContext<MapActions | null>(null);
-function useActions(): MapActions {
+export function useActions(): MapActions {
   const actions = useContext(MapActionsContext);
   if (!actions) throw new Error("no map actions: render inside <MapActionsContext.Provider>");
   return actions;
@@ -66,20 +68,23 @@ function Card({
   const kind = kindOf(data);
   const colour = colourOf(data.node.color);
   return (
-    <div
-      className={`map-node is-${data.node.type}${selected ? " is-selected" : ""}${
-        data.embed?.kind === "missing" ? " is-missing" : ""
-      }`}
-      style={colour ? ({ "--node-colour": colour.css } as React.CSSProperties) : undefined}
-    >
-      <Handles />
-      <div className="nd-head">
-        <Icon name={kind.icon} />
-        {kind.label}
-        {colour && <span className="nd-tag">{colour.label}</span>}
+    <>
+      <NodeResizer isVisible={selected} minWidth={100} minHeight={60} />
+      <div
+        className={`map-node is-${data.node.type}${selected ? " is-selected" : ""}${
+          data.embed?.kind === "missing" ? " is-missing" : ""
+        }`}
+        data-color={data.node.color}
+      >
+        <Handles />
+        <div className="nd-head">
+          <Icon name={kind.icon} />
+          {kind.label}
+          {colour && <span className="nd-tag">{colour.label}</span>}
+        </div>
+        {children}
       </div>
-      {children}
-    </div>
+    </>
   );
 }
 
@@ -126,12 +131,12 @@ function Wikilink({
 }
 
 function TextNode({ id, data, selected }: NodeProps<MapNode>) {
-  const { setText, openReference } = useActions();
-  const [editing, setEditing] = useState(false);
+  const { setText, openReference, editing: editingId, edit } = useActions();
+  const editing = editingId === id;
   const text = (data.node.text as string | undefined) ?? "";
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: double-click is the pointer shortcut; the Nodes list edits the same text by keyboard
-    <div onDoubleClick={() => setEditing(true)} className="map-node-fill">
+    <div onDoubleClick={() => edit(id)} className="map-node-fill">
       <Card data={data} selected={selected}>
         {editing ? (
           <textarea
@@ -141,9 +146,10 @@ function TextNode({ id, data, selected }: NodeProps<MapNode>) {
             autoFocus
             value={text}
             onChange={(event) => setText(id, event.target.value)}
-            onBlur={() => setEditing(false)}
+            onBlur={() => edit(undefined)}
             onKeyDown={(event) => {
-              if (event.key === "Escape") setEditing(false);
+              if (event.key === "Escape") edit(undefined);
+              event.stopPropagation();
             }}
           />
         ) : text === "" ? (
@@ -245,16 +251,36 @@ function LinkNode({ data, selected }: NodeProps<MapNode>) {
   );
 }
 
-function GroupNode({ data, selected }: NodeProps<MapNode>) {
+function GroupNode({ id, data, selected }: NodeProps<MapNode>) {
+  const { editing, edit, setText } = useActions();
   const label = data.node.label as string | undefined;
   return (
-    <div className={`map-group${selected ? " is-selected" : ""}`}>
-      <Handles />
-      <span className="map-group-label">
-        <Icon name="frame" />
-        {label || "Group"}
-      </span>
-    </div>
+    <>
+      <NodeResizer isVisible={selected} minWidth={100} minHeight={80} />
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: rename also available from the keyboard context menu */}
+      <div className={`map-group${selected ? " is-selected" : ""}`} onDoubleClick={() => edit(id)}>
+        <Handles />
+        <span className="map-group-label">
+          <Icon name="frame" />
+          {editing === id ? (
+            <input
+              className="input nodrag"
+              aria-label="Group name"
+              value={label ?? ""}
+              ref={(input) => input?.focus()}
+              onChange={(event) => setText(id, event.target.value)}
+              onBlur={() => edit(undefined)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === "Escape") edit(undefined);
+                event.stopPropagation();
+              }}
+            />
+          ) : (
+            label || "Group"
+          )}
+        </span>
+      </div>
+    </>
   );
 }
 

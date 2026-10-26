@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
 import { useRoute } from "./route";
 import { ActivityBar } from "./ui/ActivityBar";
-import { StatusBar } from "./ui/StatusBar";
+import { StatusBar, type StatusItem } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
@@ -48,6 +48,7 @@ function Workbench() {
   const [libraries, setLibraries] = useState<string>();
   const [sessions, setSessions] = useState<string>();
   const [kernel, setKernel] = useState<string>();
+  const [mapStatus, setMapStatus] = useState<StatusItem[]>([]);
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
   const extra =
     view === "library"
@@ -62,7 +63,7 @@ function Workbench() {
       <TitleBar projectName={info.data?.projectName} />
       <div
         className={
-          view === "agent" || view === "notebook" || route === "discover"
+          view === "agent" || view === "notebook" || view === "map" || route === "discover"
             ? "workbench no-dock"
             : "workbench"
         }
@@ -89,7 +90,7 @@ function Workbench() {
               </main>
             }
           >
-            <MapShell />
+            <MapShell onStatus={setMapStatus} />
           </Suspense>
         )}
         {view === "notebook" && (
@@ -108,9 +109,11 @@ function Workbench() {
       <StatusBar
         connection={{ state, text: connection(info) }}
         items={
-          extra === undefined
-            ? []
-            : [{ icon: view === "notebook" ? "cpu" : "library", text: extra, title: extra }]
+          view === "map"
+            ? mapStatus
+            : extra === undefined
+              ? []
+              : [{ icon: view === "notebook" ? "cpu" : "library", text: extra, title: extra }]
         }
       />
     </div>

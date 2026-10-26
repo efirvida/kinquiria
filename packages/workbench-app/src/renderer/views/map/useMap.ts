@@ -10,13 +10,19 @@ import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bri
 import {
   addTextNode,
   type Canvas,
+  cloneNode,
   connectionEdge,
   facingSides,
   fromFlow,
+  groupAround,
+  groupNode,
+  labelEdge,
   type MapEdge,
   type MapNode,
+  moveGroup,
   newId,
   type Read,
+  reverseEdge,
   toFlow,
 } from "./canvas";
 
@@ -41,6 +47,7 @@ export function useMap() {
   const maps = useRequest("map.list", {});
   const { reload: reloadList } = maps;
   const [path, setPath] = useState<string>();
+  const [closed, setClosed] = useState(false);
   const [disk, setDisk] = useState<Disk>();
   const [nodes, setNodes] = useState<MapNode[]>([]);
   const [edges, setEdges] = useState<MapEdge[]>([]);
@@ -52,8 +59,8 @@ export function useMap() {
 
   const first = maps.data?.[0]?.path;
   useEffect(() => {
-    if (path === undefined && first !== undefined) setPath(first);
-  }, [path, first]);
+    if (!closed && path === undefined && first !== undefined) setPath(first);
+  }, [path, first, closed]);
 
   const adopt = useCallback((target: string, read: Read) => {
     const flow = toFlow(read.canvas, read);
@@ -144,7 +151,15 @@ export function useMap() {
   });
 
   const onNodesChange = useCallback(
-    (changes: NodeChange<MapNode>[]) => setNodes((current) => applyNodeChanges(changes, current)),
+    (changes: NodeChange<MapNode>[]) =>
+      setNodes((current) => {
+        let moved = current;
+        for (const change of changes) {
+          if (change.type === "position" && change.position)
+            moved = moveGroup(moved, change.id, change.position);
+        }
+        return applyNodeChanges(changes, moved);
+      }),
     [],
   );
   const onEdgesChange = useCallback(
@@ -183,11 +198,56 @@ export function useMap() {
     ]);
   }, []);
 
+  const addGroup = useCallback((at: { x: number; y: number }) => {
+    setNodes((current) => {
+      const id = newId(new Set(current.map((node) => node.id)));
+      return [...current, groupNode(id, { ...at, width: 240, height: 160 })];
+    });
+  }, []);
+
+  const paste = useCallback((node: MapNode, at: { x: number; y: number }) => {
+    setNodes((current) => [
+      ...current,
+      cloneNode(node, newId(new Set(current.map((item) => item.id))), at),
+    ]);
+  }, []);
+
+  const group = useCallback((node: MapNode) => {
+    setNodes((current) => [
+      ...current,
+      groupAround(node, newId(new Set(current.map((item) => item.id)))),
+    ]);
+  }, []);
+
+  const bringForward = useCallback((id: string) => {
+    setNodes((current) => {
+      const top = Math.max(1, ...current.map((node) => node.zIndex ?? 1));
+      return current.map((node) => (node.id === id ? { ...node, zIndex: top + 1 } : node));
+    });
+  }, []);
+
+  const setLabel = useCallback((id: string, label: string) => {
+    setEdges((current) => current.map((edge) => (edge.id === id ? labelEdge(edge, label) : edge)));
+  }, []);
+
+  const reverse = useCallback((id: string) => {
+    setEdges((current) => current.map((edge) => (edge.id === id ? reverseEdge(edge) : edge)));
+  }, []);
+
   const setText = useCallback((id: string, text: string) => {
     setNodes((current) =>
       current.map((node) =>
         node.id === id
-          ? { ...node, data: { ...node.data, node: { ...node.data.node, text } } }
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                node: {
+                  ...node.data.node,
+                  ...(node.type === "group" ? { label: text } : { text }),
+                },
+              },
+            }
           : node,
       ),
     );
@@ -215,7 +275,18 @@ export function useMap() {
   return {
     maps,
     path,
-    select: setPath,
+    select: (target: string) => {
+      setClosed(false);
+      setPath(target);
+    },
+    close: () => {
+      wanted.current = undefined;
+      setClosed(true);
+      setPath(undefined);
+      setDisk(undefined);
+      setNodes([]);
+      setEdges([]);
+    },
     create,
     nodes,
     edges,
@@ -223,6 +294,12 @@ export function useMap() {
     onEdgesChange,
     connect,
     addText,
+    addGroup,
+    paste,
+    group,
+    bringForward,
+    setLabel,
+    reverse,
     setText,
     removeNode,
     removeEdge,

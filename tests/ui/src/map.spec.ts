@@ -42,7 +42,7 @@ function withUnknownKeys(app: LibraryApp) {
   return canvas;
 }
 
-const canvasOf = (page: Page) => page.locator(".react-flow");
+const canvasOf = (page: Page) => page.locator(".map-canvas");
 const flowNode = (page: Page, id: string): Locator => page.locator(`.react-flow__node[data-id="${id}"]`);
 const nodesList = (page: Page) => page.getByRole("list", { name: "Nodes" });
 const save = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
@@ -52,6 +52,7 @@ async function openMap(page: Page, app: LibraryApp) {
   await openApp(page, app, "#/map");
   await expect(flowNode(page, "claimText")).toBeVisible();
   await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await page.getByText("Edit as list", { exact: true }).click();
 }
 
 /** The checks every Map screen must pass, in both themes. */
@@ -106,6 +107,114 @@ async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string
   expect.soft(seen.failed, "failed requests").toEqual([]);
   expect.soft(seen.errors, "console and uncaught errors").toEqual([]);
 }
+
+test("map chrome follows the split canvas and notes design", async ({ page, app }) => {
+  await openMap(page, app);
+  await expect(page.locator(".workbench")).toHaveClass(/no-dock/);
+  await expect(page.getByRole("complementary", { name: "Dock", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tree", { name: "Maps", exact: true }).getByRole("treeitem", { selected: true })).toHaveText("fatigue");
+  await expect(page.getByRole("tablist", { name: "Open maps" })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Open notes" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Add reference from the library" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Add claim from the ledger" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Hide minimap" })).toBeVisible();
+  await page.getByRole("button", { name: "Hide minimap" }).click();
+  await expect(page.getByRole("button", { name: "Show minimap" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /JSON Canvas ·/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "1 maps", exact: true })).toBeVisible();
+});
+
+test("context menus copy and paste, group, label and reverse without writing before Save", async ({ page, app }) => {
+  await openMap(page, app);
+  const before = disk(app);
+  await flowNode(page, "claimText").click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Change kind", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("menuitem", { name: "Copy", exact: true }).click();
+  await page.locator(".react-flow__pane").click({ button: "right", position: { x: 20, y: 740 } });
+  await page.getByRole("menuitem", { name: "Paste", exact: true }).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(5);
+  await flowNode(page, "claimText").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Group", exact: true }).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(6);
+  const edge = page.locator('.react-flow__edge[data-id="e2"]');
+  await edge.locator(".react-flow__edge-textwrapper").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Label…", exact: true }).click();
+  const label = page.getByRole("textbox", { name: "Connection label" });
+  await label.fill("supports");
+  await label.press("Enter");
+  await expect(edge).toHaveAttribute("aria-label", /supports$/);
+  await edge.locator(".react-flow__edge-textwrapper").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Reverse", exact: true }).click();
+  await expect(edge).toHaveAttribute("aria-label", /^Connection from notes\/test-plan-b3/);
+  expect(disk(app)).toEqual(before);
+  await save(page).click();
+  await expect(unsaved(page)).toHaveCount(0);
+  const after = disk(app);
+  expect(after.nodes).toHaveLength(6);
+  expect(after.edges.find((item) => item.id === "e2")).toMatchObject({ fromNode: "gone", toNode: "claimText", label: "supports" });
+});
+
+test("canvas shortcuts place a group, connect two nodes and cancel a tool", async ({ page, app }) => {
+  await openMap(page, app);
+  const before = disk(app);
+  await canvasOf(page).focus();
+  await page.keyboard.press("n");
+  await expect(page.getByRole("button", { name: "Add text note", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(disk(app)).toEqual(before);
+  await page.getByRole("button", { name: "Add group", exact: true }).click();
+  await page.locator(".react-flow__pane").click({ position: { x: 20, y: 740 } });
+  await expect(page.locator(".react-flow__node-group")).toHaveCount(2);
+  await canvasOf(page).focus();
+  await page.keyboard.press("c");
+  await flowNode(page, "gone").click();
+  await flowNode(page, "claimText").click();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await save(page).click();
+  await expect(unsaved(page)).toHaveCount(0);
+  expect(disk(app).nodes.filter((node) => node.type === "group")).toHaveLength(2);
+  expect(disk(app).edges.some((edge) => edge.fromNode === "gone" && edge.toNode === "claimText")).toBe(true);
+});
+
+test("a node resizes through its handles and saves its size", async ({ page, app }) => {
+  await openMap(page, app);
+  const before = nodeOf(disk(app), "gone");
+  const node = flowNode(page, "gone");
+  await node.click();
+  const handle = node.locator(".react-flow__resize-control.bottom.right.handle");
+  const box = await handle.boundingBox();
+  if (!box) throw new Error("resize handle is not visible");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 35, box.y + 25, { steps: 5 });
+  await page.mouse.up();
+  await expect(unsaved(page)).toBeVisible();
+  expect(nodeOf(disk(app), "gone")).toEqual(before);
+  await save(page).click();
+  await expect(unsaved(page)).toHaveCount(0);
+  const after = nodeOf(disk(app), "gone");
+  expect(after?.width as number).toBeGreaterThan(before?.width as number);
+  expect(after?.height as number).toBeGreaterThan(before?.height as number);
+  expect(after?.file).toEqual(before?.file);
+});
+
+test("unavailable actions do not edit and the context menu returns keyboard focus", async ({ page, app }) => {
+  await openMap(page, app);
+  const before = disk(app);
+  const node = flowNode(page, "claimText");
+  await node.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(page.getByRole("menuitem", { name: "Edit", exact: true })).toBeFocused();
+  await page.getByRole("menuitem", { name: "Change kind", exact: true }).click({ force: true });
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(node).toBeFocused();
+  await expect(save(page)).toBeDisabled();
+  expect(disk(app)).toEqual(before);
+});
 
 test("the map with its nodes list passes every check", async ({ page, app }, info) => {
   const seen = await watch(page, app.origin);
@@ -318,7 +427,8 @@ test("adding a text node and connecting it to another by dragging adds a node an
   app,
 }) => {
   await openMap(page, app);
-  await page.getByRole("button", { name: "Add text node" }).click();
+  await page.getByRole("button", { name: "Add text note", exact: true }).click();
+  await page.locator(".react-flow__pane").click({ position: { x: 20, y: 740 } });
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
   await expect(unsaved(page)).toBeVisible();
   await expect(nodesList(page).getByRole("listitem")).toHaveCount(5);
@@ -479,17 +589,14 @@ test("a wikilink to a library reference opens that reference in the Library", as
 
 test("New map… creates an empty canvas file and opens it", async ({ page, app }) => {
   await openMap(page, app);
-  await page.getByRole("button", { name: "New map…" }).click();
+  await page.getByRole("button", { name: "New map or note" }).click();
   const dialog = page.getByRole("dialog", { name: "New map" });
   await dialog.getByRole("textbox", { name: "Map name" }).fill("ideas");
   await dialog.getByRole("button", { name: "Create map" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => existsSync(join(app.fixture.projectDir, "maps/ideas.canvas"))).toBe(true);
   expect(disk(app, "maps/ideas.canvas")).toMatchObject({ nodes: [], edges: [] });
-  await expect(page.getByRole("list", { name: "Maps" }).getByRole("button", { name: /ideas/ })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await expect(page.getByRole("tree", { name: "Maps", exact: true }).getByRole("treeitem", { name: "ideas" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".react-flow__node")).toHaveCount(0);
   await expect(page.getByText("This map is empty")).toBeVisible();
 });

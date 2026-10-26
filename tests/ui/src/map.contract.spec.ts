@@ -74,6 +74,7 @@ test("every request and event of a walk through the Map view honours the protoco
   await page.keyboard.press("Escape");
   await save.click();
   await expect(save).toBeDisabled();
+  await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
   await claim.dblclick();
   await claim.getByRole("textbox", { name: "Edit text" }).fill("second");
   await page.keyboard.press("Escape");
@@ -84,7 +85,7 @@ test("every request and event of a walk through the Map view honours the protoco
   await expect(card).toHaveCount(0);
 
   // A new map, then back to the first one.
-  await page.getByRole("button", { name: "New map…" }).click();
+  await page.getByRole("button", { name: "New map or note" }).click();
   const dialog = page.getByRole("dialog", { name: "New map" });
   await dialog.getByRole("textbox", { name: "Map name" }).fill("ideas");
   await dialog.getByRole("button", { name: "Create map" }).click();

@@ -18,8 +18,8 @@
   --xy-attribution-background-color: var(--surface);
   --xy-minimap-background-color: var(--surface);
   --xy-minimap-background-color-props: var(--surface);
-  --xy-minimap-mask-background-color: var(--sunken);
-  --xy-minimap-mask-background-color-props: var(--sunken);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--primary) 8%, transparent);
+  --xy-minimap-mask-background-color-props: color-mix(in srgb, var(--primary) 8%, transparent);
   --xy-minimap-mask-stroke-color: var(--primary);
   --xy-minimap-mask-stroke-color-props: var(--primary);
   --xy-minimap-mask-stroke-width: 1;
@@ -134,3 +134,38 @@
 .map-item.map-edge { flex-direction: row; align-items: center; justify-content: space-between; }
 .map-edge-text { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .map-new { margin: var(--s-2) var(--s-3); }
+
+.split.map-split { grid-template-columns: minmax(0, 1fr) 440px; }
+.map-split .tabbar-end { gap: var(--s-2); min-width: 0; flex: none; }
+.map-tabs { display: flex; min-width: 0; }
+.map-split .seg { margin: 0; min-width: 0; }
+.map-split .mod-dot { align-self: center; flex: none; }
+.map-split .tab { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+.map-split .seg button { padding: 0 5px; }
+.map-split .seg button .i { width: 14px; height: 14px; }
+.map-split .seg button[aria-disabled="true"] { color: var(--ink-faint); cursor: not-allowed; }
+.map-close { align-self: center; flex: none; }
+.map-notes { padding: var(--s-3); }
+.map-list-region { margin-top: var(--s-3); }
+.map-list-region > summary { cursor: pointer; color: var(--ink-muted); padding: var(--s-2); }
+.map-canvas[data-tool="note"] .react-flow__pane,
+.map-canvas[data-tool="group"] .react-flow__pane { cursor: crosshair; }
+.map-canvas[data-tool="connect"] .react-flow__node { cursor: alias; }
+.map-zoom { height: 32px; }
+.map-zoom .tnum { min-width: 40px; text-align: center; }
+.cv-zoom-sep { width: 1px; height: 16px; margin: 0 2px; background: var(--border); }
+.react-flow__minimap.map-minimap { width: 148px; height: 96px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); overflow: hidden; }
+.map-minimap svg { width: 100%; height: 100%; }
+.map-canvas .react-flow__panel.map-minimap-toggle { bottom: 64px; right: 2px; }
+.map-canvas .react-flow__panel.map-minimap-toggle.is-collapsed { bottom: 0; }
+.map-menu-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 100; pointer-events: none; overflow: visible; }
+.map-menu-layer foreignObject { overflow: visible; pointer-events: auto; }
+.menu.map-menu { position: static; min-width: 224px; }
+.map-canvas .react-flow__node:has(.map-edit) { z-index: 10; }
+.map-canvas .map-node-fill:has(.map-edit) { cursor: text; }
+.map-node[data-color="1"] { --node-colour: var(--series-1); }
+.map-node[data-color="2"] { --node-colour: var(--series-2); }
+.map-node[data-color="3"] { --node-colour: var(--series-3); }
+.map-node[data-color="4"] { --node-colour: var(--series-4); }
+.map-node[data-color="5"] { --node-colour: var(--series-5); }
+.map-node[data-color="6"] { --node-colour: var(--series-6); }

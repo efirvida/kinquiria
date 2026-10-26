@@ -157,6 +157,8 @@ export function fromFlow(
       ...node.data.node,
       x: whole(node.position.x),
       y: whole(node.position.y),
+      width: whole(node.width ?? node.data.node.width),
+      height: whole(node.height ?? node.data.node.height),
     })),
     edges: edges.flatMap((edge) => (edge.data ? [edge.data.edge] : [])),
   };
@@ -192,6 +194,92 @@ export function connectionEdge(connection: Connection, id: string): MapEdge {
     ...(sourceHandle ? { sourceHandle } : {}),
     ...(targetHandle ? { targetHandle } : {}),
     data: { edge },
+  };
+}
+
+/** A new frame, also used by Group around so dimensions and rounding stay consistent. */
+export function groupNode(id: string, box: Box): MapNode {
+  const node: CanvasNode = {
+    id,
+    type: "group",
+    label: "New group",
+    x: whole(box.x),
+    y: whole(box.y),
+    width: whole(box.width),
+    height: whole(box.height),
+  };
+  // Use the same conversion as file loading (including the group's depth).
+  return toFlow({ nodes: [node] }).nodes[0] as MapNode;
+}
+
+export function groupAround(node: MapNode, id: string): MapNode {
+  return groupNode(id, {
+    x: node.position.x - 16,
+    y: node.position.y - 44,
+    width: (node.width ?? node.data.node.width) + 32,
+    height: (node.height ?? node.data.node.height) + 60,
+  });
+}
+
+/** A frame carries non-group cards whose centres lie inside its current box, as in the mockup. */
+export function moveGroup(
+  nodes: MapNode[],
+  id: string,
+  position: { x: number; y: number },
+): MapNode[] {
+  const group = nodes.find((node) => node.id === id && node.type === "group");
+  if (!group) return nodes;
+  const dx = position.x - group.position.x;
+  const dy = position.y - group.position.y;
+  const right = group.position.x + (group.width ?? group.data.node.width);
+  const bottom = group.position.y + (group.height ?? group.data.node.height);
+  return nodes.map((node) => {
+    if (node.id === id) return { ...node, position };
+    if (node.type === "group") return node;
+    const cx = node.position.x + (node.width ?? node.data.node.width) / 2;
+    const cy = node.position.y + (node.height ?? node.data.node.height) / 2;
+    if (cx <= group.position.x || cx >= right || cy <= group.position.y || cy >= bottom)
+      return node;
+    return { ...node, position: { x: node.position.x + dx, y: node.position.y + dy } };
+  });
+}
+
+/** The clipboard holds a snapshot, not a live node. Paste never reuses its id or selection. */
+export function cloneNode(node: MapNode, id: string, at: { x: number; y: number }): MapNode {
+  const copy = structuredClone(node);
+  const position = { x: whole(at.x), y: whole(at.y) };
+  return {
+    ...copy,
+    id,
+    position,
+    selected: false,
+    data: { ...copy.data, node: { ...copy.data.node, id, ...position } },
+  };
+}
+
+export function labelEdge(edge: MapEdge, label: string): MapEdge {
+  if (!edge.data) return edge;
+  const next = { ...edge.data.edge };
+  if (label === "") delete next.label;
+  else next.label = label;
+  return { ...edge, data: { ...edge.data, edge: next } };
+}
+
+/** Reverse the direction, including explicit connection sides, retaining label and extensions. */
+export function reverseEdge(edge: MapEdge): MapEdge {
+  if (!edge.data) return edge;
+  const next = { ...edge.data.edge, fromNode: edge.target, toNode: edge.source };
+  delete next.fromSide;
+  delete next.toSide;
+  if (edge.data.edge.toSide !== undefined) next.fromSide = edge.data.edge.toSide;
+  if (edge.data.edge.fromSide !== undefined) next.toSide = edge.data.edge.fromSide;
+  return {
+    ...edge,
+    source: edge.target,
+    target: edge.source,
+    sourceHandle: edge.targetHandle ?? null,
+    targetHandle: edge.sourceHandle ?? null,
+    data: { ...edge.data, edge: next },
   };
 }
 
