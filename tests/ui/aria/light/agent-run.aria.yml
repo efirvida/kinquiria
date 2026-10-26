@@ -1,4 +1,9 @@
-- banner: Workbench
+- banner:
+  - text: Workbench
+  - button "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
     - /url: "#/agent"
@@ -12,6 +17,9 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
+  - button "Ledger" [disabled]
+  - button "Environments" [disabled]
+  - button "Settings" [disabled]
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
   - button "New session"
@@ -37,6 +45,9 @@
     - textbox "Message the agent"
     - button "Send" [disabled]
     - paragraph: Enter sends. Shift+Enter makes a new line.
-- contentinfo:
-  - status: Connected · protocol 1 · project
-  - text: 1 session · 0 running
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "1 session · 0 running"
+  - button "No kernel" [disabled]
+  - button "No environment" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

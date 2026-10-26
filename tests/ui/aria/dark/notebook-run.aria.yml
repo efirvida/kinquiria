@@ -1,4 +1,9 @@
-- banner: Workbench
+- banner:
+  - text: Workbench
+  - button "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
     - /url: "#/agent"
@@ -12,6 +17,9 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
+  - button "Ledger" [disabled]
+  - button "Environments" [disabled]
+  - button "Settings" [disabled]
 - complementary "Notebooks side panel":
   - heading "Notebooks" [level=2]
   - text: In this project 1
@@ -59,6 +67,8 @@
         - strong: ValueError
         - text: ": cycles must be positive"
       - text: "Traceback (most recent call last): ValueError: cycles must be positive"
-- contentinfo:
-  - status: Connected · protocol 1 · project
-  - text: "Kernel: python · idle"
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - 'button "Kernel: python · idle"'
+  - button "No environment" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

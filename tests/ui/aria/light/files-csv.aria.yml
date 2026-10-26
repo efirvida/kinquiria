@@ -1,4 +1,9 @@
-- banner: Workbench
+- banner:
+  - text: Workbench
+  - button "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
     - /url: "#/agent"
@@ -12,6 +17,9 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
+  - button "Ledger" [disabled]
+  - button "Environments" [disabled]
+  - button "Settings" [disabled]
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - text: project
@@ -133,5 +141,8 @@
           - definition: /\d+\.\d+/
           - term: Median
           - definition: /\d+/
-- contentinfo:
-  - status: Connected · protocol 1 · project
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "No kernel" [disabled]
+  - button "No environment" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

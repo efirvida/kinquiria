@@ -1,9 +1,10 @@
 import type { AppInfo, WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
 import { lazy, Suspense, useState } from "react";
 import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
-import { PRODUCT_NAME } from "./product";
-import { HREF, useRoute } from "./route";
-import { Icon } from "./ui/Icon";
+import { useRoute } from "./route";
+import { ActivityBar } from "./ui/ActivityBar";
+import { StatusBar } from "./ui/StatusBar";
+import { TitleBar } from "./ui/TitleBar";
 import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
@@ -58,13 +59,7 @@ function Workbench() {
           : undefined;
   return (
     <div className="app">
-      <header className="titlebar">
-        <div className="titlebar-start">
-          <span className="lockup">
-            <span className="b">{PRODUCT_NAME}</span>
-          </span>
-        </div>
-      </header>
+      <TitleBar projectName={info.data?.projectName} />
       <div
         className={
           view === "agent" || view === "notebook" || route === "discover"
@@ -72,63 +67,7 @@ function Workbench() {
             : "workbench"
         }
       >
-        <nav className="activitybar" aria-label="Activities">
-          <a
-            className="act"
-            href={HREF.agent}
-            aria-label="Agent"
-            title="Agent"
-            aria-current={view === "agent" ? "page" : undefined}
-          >
-            <Icon name="sparkle" size="lg" />
-          </a>
-          <a
-            className="act"
-            href={HREF.files}
-            aria-label="Files"
-            title="Files"
-            aria-current={view === "files" ? "page" : undefined}
-          >
-            <Icon name="folder" size="lg" />
-          </a>
-          <a
-            className="act"
-            href={HREF.manuscript}
-            aria-label="Manuscripts"
-            title="Manuscripts"
-            aria-current={view === "manuscript" ? "page" : undefined}
-          >
-            <Icon name="file-text" size="lg" />
-          </a>
-          <a
-            className="act"
-            href={HREF.library}
-            aria-label="Library"
-            title="Library"
-            aria-current={view === "library" ? "page" : undefined}
-          >
-            <Icon name="library" size="lg" />
-          </a>
-          <a
-            className="act"
-            href={HREF.map}
-            aria-label="Maps and notes"
-            title="Maps and notes"
-            aria-current={view === "map" ? "page" : undefined}
-          >
-            <Icon name="network" size="lg" />
-          </a>
-          <a
-            className="act"
-            href={HREF.notebook}
-            aria-label="Notebooks"
-            title="Notebooks"
-            aria-current={view === "notebook" ? "page" : undefined}
-          >
-            <Icon name="notebook" size="lg" />
-          </a>
-          <span className="spacer" />
-        </nav>
+        <ActivityBar route={route} />
         {view === "agent" && <AgentShell onStatus={setSessions} />}
         {view === "files" && <FilesShell projectName={info.data?.projectName} />}
         {view === "manuscript" && (
@@ -166,20 +105,14 @@ function Workbench() {
         )}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
-      <footer className="statusbar">
-        <div>
-          <span role="status" className={`sb-item status status-${state}`}>
-            {connection(info)}
-          </span>
-          {extra !== undefined && (
-            <>
-              <span className="sb-sep" aria-hidden="true" />
-              <span className="sb-item">{extra}</span>
-            </>
-          )}
-        </div>
-        <div />
-      </footer>
+      <StatusBar
+        connection={{ state, text: connection(info) }}
+        items={
+          extra === undefined
+            ? []
+            : [{ icon: view === "notebook" ? "cpu" : "library", text: extra, title: extra }]
+        }
+      />
     </div>
   );
 }

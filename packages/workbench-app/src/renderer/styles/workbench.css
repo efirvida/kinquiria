@@ -167,3 +167,19 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 /* The activity bar's `.act` is a 40px button; in the import review it is a stack of controls in a cell. */
 .rev .act { display: flex; width: auto; height: auto; color: inherit; border-radius: 0; background: none; }
 .rev .act:hover { background: none; color: inherit; }
+
+/* ---------- Shell: mark, unavailable pieces ---------- */
+.mark-bg { fill: var(--primary); }
+.mark-ring { fill: none; stroke: var(--on-primary); stroke-width: 2.2; }
+.mark-tail { stroke-linecap: round; }
+.mark-dot { fill: var(--on-primary); }
+.i .knockout { stroke: var(--surface); }
+.i .knockout-fill { fill: var(--surface); }
+.sb-group { display: contents; }
+.act[aria-disabled="true"], .sb-item[aria-disabled="true"], .project-switch[aria-disabled="true"],
+.palette-trigger[aria-disabled="true"], .btn[aria-disabled="true"] { cursor: not-allowed; }
+.act[aria-disabled="true"] { opacity: .55; }
+.act[aria-disabled="true"]:hover { background: transparent; color: inherit; }
+.unavailable { display: grid; gap: var(--s-1); padding: var(--s-3); color: var(--ink-muted); }
+.unavailable-title { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-weight: 500; color: var(--ink); }
+.unavailable-reason { margin: 0; font-size: var(--text-sm); }

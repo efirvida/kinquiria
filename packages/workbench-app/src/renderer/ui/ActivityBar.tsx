@@ -1,0 +1,67 @@
+import { HREF, type Route } from "../route";
+import { Icon, type IconName } from "./Icon";
+
+interface Entry {
+  label: string;
+  icon: IconName;
+  /** Absent: the view is not built, so the entry is drawn but is not a link. */
+  route?: Route;
+  active?: readonly Route[];
+}
+
+const ENTRIES: readonly Entry[] = [
+  { label: "Agent", icon: "sparkle", route: "agent" },
+  { label: "Files", icon: "folder", route: "files" },
+  { label: "Manuscripts", icon: "file-text", route: "manuscript" },
+  {
+    label: "Library",
+    icon: "library",
+    route: "library",
+    active: ["library", "manage", "same-work", "import", "discover"],
+  },
+  { label: "Maps and notes", icon: "network", route: "map" },
+  { label: "Notebooks", icon: "notebook", route: "notebook" },
+  { label: "Ledger", icon: "list-checks" },
+  { label: "Environments", icon: "box" },
+];
+const SETTINGS: Entry = { label: "Settings", icon: "sliders" };
+
+function Item({ entry, route }: { entry: Entry; route: Route }) {
+  if (entry.route === undefined) {
+    return (
+      <button
+        className="act"
+        type="button"
+        aria-disabled="true"
+        aria-label={entry.label}
+        title={`${entry.label}: not yet available`}
+      >
+        <Icon name={entry.icon} size="lg" />
+      </button>
+    );
+  }
+  const current = (entry.active ?? [entry.route]).includes(route);
+  return (
+    <a
+      className="act"
+      href={HREF[entry.route]}
+      aria-label={entry.label}
+      title={entry.label}
+      aria-current={current ? "page" : undefined}
+    >
+      <Icon name={entry.icon} size="lg" />
+    </a>
+  );
+}
+
+export function ActivityBar({ route }: { route: Route }) {
+  return (
+    <nav className="activitybar" aria-label="Activities">
+      {ENTRIES.map((entry) => (
+        <Item key={entry.label} entry={entry} route={route} />
+      ))}
+      <span className="spacer" />
+      <Item entry={SETTINGS} route={route} />
+    </nav>
+  );
+}

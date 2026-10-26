@@ -1,4 +1,9 @@
-- banner: Workbench
+- banner:
+  - text: Workbench
+  - button "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
     - /url: "#/agent"
@@ -12,6 +17,9 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
+  - button "Ledger" [disabled]
+  - button "Environments" [disabled]
+  - button "Settings" [disabled]
 - complementary "Library side panel":
   - heading "Library" [level=2]
   - region "Libraries in this project":
@@ -167,6 +175,9 @@
   - tabpanel "Reference":
     - region "Selected reference":
       - paragraph: Select a reference and press Enter, or click it, to see it here.
-- contentinfo:
-  - status: Connected · protocol 1 · project
-  - text: 2 libraries in this path
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "2 libraries in this path"
+  - button "No kernel" [disabled]
+  - button "No environment" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'
