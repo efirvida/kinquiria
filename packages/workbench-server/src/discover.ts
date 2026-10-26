@@ -29,12 +29,17 @@ import {
   wos,
 } from "@gentle-science/discovery";
 import {
-  DISCOVERY_PROVIDERS,
   type FoundWork,
   type SearchContext,
-  searchProviders,
+  searchProvidersDetailed,
 } from "@gentle-science/harness";
-import { InvalidParams, MethodError } from "./errors.js";
+import {
+  createDiscoverState,
+  type DiscoverStateOptions,
+  validateDiscoveryQuery,
+  validateYears,
+} from "./discover-state.js";
+import { InvalidParams } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -183,7 +188,7 @@ function errorPosition(text: string, message: string): number | undefined {
 const reasonOf = (detail: string | undefined, fallback: string): string =>
   detail !== undefined && detail !== "" ? detail.slice(0, 200) : fallback;
 
-export interface DiscoverOptions {
+export interface DiscoverOptions extends DiscoverStateOptions {
   readonly env: Env;
   readonly credentialsPath: string;
   readonly credentials?: CredentialStore;
@@ -192,6 +197,7 @@ export interface DiscoverOptions {
 }
 
 export function createDiscoverService(options: DiscoverOptions) {
+  const state = createDiscoverState(options);
   const context: SearchContext = {
     credentialsPath: options.credentialsPath,
     ...(options.credentials ? { credentials: options.credentials } : {}),
@@ -215,6 +221,7 @@ export function createDiscoverService(options: DiscoverOptions) {
     );
 
   return {
+    ...state,
     parse(params: { text: string }): Parsed {
       let query: ReturnType<typeof parseQuery>;
       try {
@@ -262,27 +269,17 @@ export function createDiscoverService(options: DiscoverOptions) {
       };
     },
 
-    async search(params: {
-      query: string;
-      providers: readonly string[];
-      limit?: number;
-    }): Promise<Searched> {
-      const ids = [...new Set(params.providers)];
-      if (ids.length === 0) throw new InvalidParams("choose at least one provider");
-      for (const id of ids)
-        if (!DISCOVERY_PROVIDERS.includes(id)) throw new InvalidParams(`unknown provider: ${id}`);
-      try {
-        parseQuery(params.query);
-      } catch (error) {
-        throw new MethodError(
-          "invalid_query",
-          error instanceof Error ? error.message : "invalid query",
-        );
-      }
-      const run = await searchProviders(
+    async search(params: Methods["discover.search"]["params"]): Promise<Searched> {
+      validateYears(params);
+      if (params.limit !== undefined && (params.limit < 1 || params.limit > 100))
+        throw new InvalidParams("limit must be 1 to 100");
+      const ids = validateDiscoveryQuery(params.query, params.providers);
+      const run = await searchProvidersDetailed(
         {
           query: params.query,
           providers: ids,
+          ...(params.yearFrom === undefined ? {} : { yearFrom: params.yearFrom }),
+          ...(params.yearTo === undefined ? {} : { yearTo: params.yearTo }),
           ...(params.limit === undefined ? {} : { limit: params.limit }),
           requestBudget: 50,
         },
@@ -303,11 +300,24 @@ export function createDiscoverService(options: DiscoverOptions) {
       const reached = perProvider.some(
         (entry) => entry.status === "ok" || entry.status === "error",
       );
-      return {
-        status: reached ? "ok" : "offline",
-        perProvider,
-        results: [...run.results],
-      };
+      if (!reached) return { status: "offline", perProvider, results: [], hits: 0, unique: 0 };
+      const stored = state.record({
+        ts: options.now().toISOString(),
+        origin: "person",
+        ...(params.question === undefined ? {} : { question: params.question }),
+        ...(params.expansion === undefined ? {} : { expansion: { mode: params.expansion } }),
+        queries: [
+          {
+            query: run.query,
+            providers: ids,
+            coverage: run.coverage,
+            ...(params.yearFrom === undefined ? {} : { yearFrom: params.yearFrom }),
+            ...(params.yearTo === undefined ? {} : { yearTo: params.yearTo }),
+            works: run.found.map(({ work, ...provenance }) => ({ ...work, ...provenance })),
+          },
+        ],
+      });
+      return { status: "ok", perProvider, ...stored };
     },
   };
 }

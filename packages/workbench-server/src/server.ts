@@ -1,17 +1,23 @@
 import type { watch } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import type { HttpClient } from "@gentle-science/discovery";
+import type { CatalogEntry } from "@gentle-science/driver/catalog";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
+import { buildAskPrompt } from "./discover-ask.js";
+import { validateYears } from "./discover-state.js";
 import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
+import { ENDPOINT_PROVIDERS } from "./methods.js";
 import { createNotebookService, type Kernel } from "./notebook.js";
+import { driverPackagePort } from "./package-port.js";
+import { createPluginsService, type PackagePort } from "./plugins.js";
 import {
   type AppInfo,
   type Methods,
@@ -21,12 +27,12 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
-import type { CatalogEntry } from "@gentle-science/driver/catalog";
 import { defaultCatalog } from "./provider-catalog.js";
-import { ENDPOINT_PROVIDERS } from "./methods.js";
-import { driverPackagePort } from "./package-port.js";
-import { createPluginsService, type PackagePort } from "./plugins.js";
-import { createProvidersService, type ProviderNetwork, type SubscriptionPort } from "./providers.js";
+import {
+  createProvidersService,
+  type ProviderNetwork,
+  type SubscriptionPort,
+} from "./providers.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
 
@@ -155,6 +161,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     credentials: credentials.discovery,
     http: options.http ?? refusingHttp(),
     now,
+    projectDir: resolve(options.projectDir),
+    library,
+    libraryChanged: changed,
+    changed: (data) => emit({ event: "discover.changed", data }),
   });
 
   const manuscript = createManuscriptService({
@@ -201,7 +211,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const agent = createAgentService({
     agent:
       options.agent ??
-      configuredAgent({ providers, routing, credentials, subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"), plugins: plugins.paths, projectDir: options.projectDir, dataDir }),
+      configuredAgent({
+        providers,
+        routing,
+        credentials,
+        subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
+        plugins: plugins.paths,
+        projectDir: options.projectDir,
+        dataDir,
+      }),
     now,
     emit,
   });
@@ -272,6 +290,31 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.parse": (params) => discover.parse(params),
     "discover.providers": () => discover.providers(),
     "discover.search": (params) => discover.search(params),
+    "discover.runs": () => discover.runs(),
+    "discover.run": (params) => discover.run(params),
+    "discover.judge": (params) => discover.judge(params),
+    "discover.import": (params) => discover.import(params),
+    "discover.expand": (params) => discover.expand(params),
+    "discover.expansions": () => discover.expansions(),
+    "discover.expansion": (params) => discover.expansion(params),
+    "discover.accept": (params) => discover.accept(params),
+    "discover.saved.list": () => discover.savedList(),
+    "discover.saved.save": (params) => discover.savedSave(params),
+    "discover.saved.remove": (params) => discover.savedRemove(params),
+    "discover.saved.run": (params) => discover.savedRun(params, discover.search),
+    "discover.concepts": (params) => discover.concepts(params),
+    "discover.ask": async (params) => {
+      validateYears(params);
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+      const created = await agent.create({ kind: "research" });
+      agent.prompt({
+        sessionId: created.sessionId,
+        text: buildAskPrompt(resolve(options.projectDir), params),
+      });
+      return created;
+    },
     "import.folder.preview": (params) => imports.preview(params),
     "import.folder.start": (params) => imports.start(params),
     "import.folder.cancel": (params) => imports.cancel(params),

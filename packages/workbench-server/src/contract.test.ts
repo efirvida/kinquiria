@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { AgentScript } from "@gentle-science/driver";
+import { recordExpansion, recordRun } from "@gentle-science/harness";
+import { ingestProviderJson } from "@gentle-science/library";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { EVENTS, METHODS } from "./methods.js";
@@ -22,7 +24,7 @@ import { errorOf, NOW, withHarness } from "./test-support.js";
 // The servers read provider keys from the environment and this file; never the person's own.
 process.env.GENTLE_SCIENCE_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
 
-const isAgent = (name: string) => name.startsWith("agent.");
+const isAgent = (name: string) => name.startsWith("agent.") || name === "discover.ask";
 // What only a kernel can produce: the first test has none, the notebook test below has one.
 const needsKernel = (name: string) =>
   ["notebook.cancel", "notebook.output", "notebook.run.done"].includes(name);
@@ -148,6 +150,73 @@ test("every method's real response and every emitted event pass the protocol val
       providers: ["openalex", "scopus"],
       limit: 5,
     });
+    const ingested = ingestProviderJson(
+      JSON.stringify({
+        results: [
+          {
+            id: "https://openalex.org/W123",
+            title: "Contract discovery",
+            doi: "https://doi.org/10.5555/contract-discovery",
+            publication_year: 2024,
+            authorships: [],
+          },
+        ],
+      }),
+      { provider: "openalex" },
+    );
+    const run = recordRun(fixture.projectDir, {
+      ts: NOW.toISOString(),
+      origin: "person",
+      queries: [
+        {
+          query: "contract",
+          providers: ["openalex"],
+          coverage: [{ provider: "openalex", status: "ok", returned: 1 }],
+          works: ingested.entries.map((entry) => ({
+            title: entry.fields.title as string,
+            doi: entry.fields.doi as string,
+            provider: "openalex",
+            entry,
+            format: ingested.format,
+            payloadHash: ingested.payloadHash,
+            adapterVersion: ingested.adapterVersion,
+          })),
+        },
+      ],
+    });
+    const key = run.keys[0] as string;
+    await exercise("discover.runs", {});
+    await exercise("discover.run", { runId: run.id });
+    await exercise("discover.judge", { keys: [key], verdict: "relevant" });
+    await exercise("discover.import", { keys: [key], libraryId: "thesis" });
+    await exercise("discover.expand", {
+      libraryId: "thesis",
+      direction: "both",
+      depth: 1,
+      budget: 5,
+    });
+    const expansion = recordExpansion(fixture.projectDir, {
+      ts: NOW.toISOString(),
+      direction: "references",
+      depth: 1,
+      budget: 5,
+      used: 1,
+      seeds: 1,
+      stoppedBy: "done",
+      candidates: [{ key, citedBy: 1, cites: 0, depth: 1 }],
+    });
+    await exercise("discover.expansions", {});
+    await exercise("discover.expansion", { expansionId: expansion.id });
+    await exercise("discover.accept", { expansionId: expansion.id, key, libraryId: "thesis" });
+    const saved = (await exercise("discover.saved.save", {
+      name: "Contract",
+      query: "mesh",
+      providers: ["openalex"],
+    })) as { id: string };
+    await exercise("discover.saved.list", {});
+    await exercise("discover.saved.run", saved);
+    await exercise("discover.saved.remove", saved);
+    await exercise("discover.concepts", {});
     // A person's save, then both decisions on the fixture's proposals; each save and accept
     // announces the file.
     const doc = (await exercise("manuscript.read", { path: fixture.manuscript })) as {
@@ -235,6 +304,7 @@ test("every method's real response and every emitted event pass the protocol val
       "app.pinged",
       "task.updated",
       "library.changed",
+      "discover.changed",
       "files.changed",
       "manuscript.changed",
       "map.changed",
@@ -285,6 +355,7 @@ test("every agent method's real response and every agent event pass the protocol
     assert.ok(predicate(), "condition not reached");
   };
   try {
+    await exercise("discover.ask", { question: "Which papers?" });
     await exercise("agent.status", {});
     const { sessionId } = (await exercise("agent.session.create", { kind: "research" })) as {
       sessionId: string;

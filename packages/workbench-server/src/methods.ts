@@ -290,17 +290,117 @@ const parseResult: Schema<Infer<typeof parsedQuery> | Infer<typeof unreadableQue
   },
 };
 const providerId = nonEmpty();
-const foundWork = object(
-  { provider: providerId },
+const verdict = oneOf(["relevant", "not_relevant", "unclear"]);
+const judgmentFields = {
+  reason: str(),
+  packet: oneOf(["titles_only", "with_abstract"]),
+  model: str(),
+  ts: str(),
+};
+export const discoverWork = object(
+  {
+    key: nonEmpty(),
+    foundBy: array(object({ runId: nonEmpty(), query: int(), provider: str() })),
+    relevance: object(
+      { by: oneOf(["person", "agent", "none"]) },
+      {
+        verdict,
+        ...judgmentFields,
+        proposal: object(
+          { verdict, ts: str() },
+          { reason: str(), packet: judgmentFields.packet, model: str() },
+        ),
+      },
+    ),
+    library: nullable(object({ libraryId, sourceId: nonEmpty() })),
+  },
   {
     title: str(),
     authors: array(str()),
     year: str(),
+    venue: str(),
     doi: str(),
     arxiv: str(),
-    providerId: str(),
+    abstract: str(),
+    reached: object({
+      expansionId: nonEmpty(),
+      citedBy: int(),
+      cites: int(),
+      depth: int(),
+      accepted: bool(),
+    }),
   },
 );
+export type DiscoverWork = Infer<typeof discoverWork>;
+const discoverRun = object(
+  {
+    id: nonEmpty(),
+    ts: str(),
+    origin: oneOf(["person", "agent"]),
+    queries: array(
+      object(
+        {
+          query: str(),
+          providers: array(str()),
+          coverage: array(
+            object({ provider: str(), status: str() }, { returned: int(), detail: str() }),
+          ),
+          count: int(),
+        },
+        { yearFrom: int(), yearTo: int() },
+      ),
+    ),
+    found: int(),
+    hits: int(),
+    screened: int(),
+    relevant: int(),
+    notRelevant: int(),
+    unclear: int(),
+    notAssessed: int(),
+  },
+  { question: str(), model: str() },
+);
+const relevanceCounts = object({
+  relevant: int(),
+  notRelevant: int(),
+  unclear: int(),
+  byPerson: int(),
+  byAgent: int(),
+});
+const expansionFields = {
+  id: nonEmpty(),
+  ts: str(),
+  direction: oneOf(["references", "citations", "both"]),
+  depth: int(),
+  budget: int(),
+  used: int(),
+  seeds: int(),
+  stoppedBy: oneOf(["done", "budget", "offline", "error"]),
+};
+const expansionSummary = object(expansionFields, { detail: str() });
+const expansionResult = object({ expansion: expansionSummary, candidates: array(discoverWork) });
+const savedFields = { name: nonEmpty(), query: nonEmpty(), providers: array(providerId) };
+const years = { yearFrom: int(), yearTo: int() };
+const savedSearch = object(
+  { id: nonEmpty(), ...savedFields, ts: str() },
+  { ...years, lastRunId: str(), count: int(), newCount: int() },
+);
+const searchResult = object(
+  {
+    status: oneOf(["offline", "ok"]),
+    perProvider: array(
+      object(
+        { id: providerId, status: oneOf(["offline", "ok", "error", "inactive_no_key"]) },
+        { count: int(), reason: str() },
+      ),
+    ),
+    results: array(discoverWork),
+    hits: int(),
+    unique: int(),
+  },
+  { runId: nonEmpty() },
+);
+const importedAction = oneOf(["admitted", "matched", "pending"]);
 const importFormat = oneOf(["bibtex", "ris", "csl-json"]);
 
 const revision = nonEmpty();
@@ -724,20 +824,75 @@ export const METHODS = {
     }),
   },
   "discover.search": {
-    params: object({ query: nonEmpty(), providers: array(providerId) }, { limit: int() }),
+    params: object(
+      { query: nonEmpty(), providers: array(providerId) },
+      {
+        limit: int(),
+        ...years,
+        question: str(),
+        expansion: oneOf(["none", "normal-form", "concepts"]),
+      },
+    ),
+    result: searchResult,
+  },
+  "discover.runs": {
+    params: empty,
+    result: object({ runs: array(discoverRun), counts: relevanceCounts }),
+  },
+  "discover.run": {
+    params: object({ runId: nonEmpty() }),
+    result: object({ run: discoverRun, results: array(discoverWork) }),
+  },
+  "discover.judge": {
+    params: object({ keys: array(nonEmpty()), verdict }, { reason: str() }),
+    result: object({ judged: int() }),
+  },
+  "discover.import": {
+    params: object({ keys: array(nonEmpty()), libraryId }),
     result: object({
-      status: oneOf(["offline", "ok"]),
-      perProvider: array(
-        object(
-          {
-            id: providerId,
-            status: oneOf(["offline", "ok", "error", "inactive_no_key"]),
-          },
-          { count: int(), reason: str() },
-        ),
-      ),
-      results: array(foundWork),
+      imported: array(object({ key: nonEmpty(), action: importedAction }, { sourceId: str() })),
+      problems: array(str()),
     }),
+  },
+  "discover.expand": {
+    params: object({
+      libraryId,
+      direction: expansionFields.direction,
+      depth: int(),
+      budget: int(),
+    }),
+    result: expansionResult,
+  },
+  "discover.expansions": {
+    params: empty,
+    result: object({
+      expansions: array(
+        object({ ...expansionFields, candidates: int(), accepted: int() }, { detail: str() }),
+      ),
+    }),
+  },
+  "discover.expansion": { params: object({ expansionId: nonEmpty() }), result: expansionResult },
+  "discover.accept": {
+    params: object({ expansionId: nonEmpty(), key: nonEmpty(), libraryId }),
+    result: object({ accepted: lit(true), action: importedAction }, { sourceId: str() }),
+  },
+  "discover.saved.list": { params: empty, result: object({ saved: array(savedSearch) }) },
+  "discover.saved.save": { params: object(savedFields, years), result: object({ id: nonEmpty() }) },
+  "discover.saved.remove": { params: object({ id: nonEmpty() }), result: empty },
+  "discover.saved.run": { params: object({ id: nonEmpty() }), result: searchResult },
+  "discover.concepts": {
+    params: object({}, { libraryId }),
+    result: object({
+      concepts: array(object({ id: str(), name: str(), labels: array(str()) }, { origin: str() })),
+      pending: int(),
+    }),
+  },
+  "discover.ask": {
+    params: object(
+      { question: nonEmpty() },
+      { ...years, providers: array(providerId), concepts: bool() },
+    ),
+    result: object({ sessionId: nonEmpty() }),
   },
   "files.tree": {
     params: object({}, { dir: str(), includeHidden: bool() }),
@@ -854,6 +1009,7 @@ export const EVENTS = {
   "app.pinged": object({ at: str() }),
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),
+  "discover.changed": object({}, { runId: nonEmpty(), expansionId: nonEmpty() }),
   /** The providers on offer changed on their own (plugins finished loading); read `providers.list` again. */
   "providers.changed": object({}),
   "files.changed": object({ paths: array(nonEmpty()) }),

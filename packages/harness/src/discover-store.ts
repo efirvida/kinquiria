@@ -415,6 +415,60 @@ export function acceptCandidateOf(workspace: string, expansionId: string, key: s
   return true;
 }
 
+// ---- saved searches ----
+
+export interface SavedSearch {
+  readonly id: string;
+  readonly name: string;
+  readonly query: string;
+  readonly providers: readonly string[];
+  readonly yearFrom?: number;
+  readonly yearTo?: number;
+  readonly lastRunId?: string;
+  readonly count?: number;
+  readonly newCount?: number;
+  readonly ts: string;
+}
+
+type SavedRecord = SavedSearch & { readonly removed?: boolean };
+const savedPath = (workspace: string, id: string) => join(root(workspace), "saved", `${id}.json`);
+
+export function readSavedSearch(workspace: string, id: string): SavedSearch | undefined {
+  if (!/^S-\d{4,}$/.test(id)) return undefined;
+  const record = readJson<SavedRecord>(savedPath(workspace, id));
+  return record?.removed ? undefined : record;
+}
+
+export function listSavedSearches(workspace: string): SavedSearch[] {
+  return listJson<SavedRecord>(join(root(workspace), "saved")).filter((record) => !record.removed);
+}
+
+export function saveSavedSearch(workspace: string, input: Omit<SavedSearch, "id">): SavedSearch {
+  const record = { ...input, id: nextId(join(root(workspace), "saved"), "S") };
+  writeJson(savedPath(workspace, record.id), record);
+  return record;
+}
+
+export function updateSavedSearch(
+  workspace: string,
+  id: string,
+  result: Pick<SavedSearch, "lastRunId" | "count" | "newCount">,
+): SavedSearch | undefined {
+  const record = readSavedSearch(workspace, id);
+  if (record === undefined) return undefined;
+  const next = { ...record, ...result };
+  writeJson(savedPath(workspace, id), next);
+  return next;
+}
+
+/** Keep a tombstone so removing the last search never reuses its id. */
+export function removeSavedSearch(workspace: string, id: string): boolean {
+  const record = readSavedSearch(workspace, id);
+  if (record === undefined) return false;
+  writeJson(savedPath(workspace, id), { ...record, removed: true });
+  return true;
+}
+
 // ---- summary ----
 
 export interface RelevanceCounts {

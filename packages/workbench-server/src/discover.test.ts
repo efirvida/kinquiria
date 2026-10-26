@@ -5,7 +5,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DISCOVERY_PROVIDERS } from "@gentle-science/harness";
+import { DISCOVERY_PROVIDERS, judge, recordExpansion, recordRun } from "@gentle-science/harness";
+import {
+  bindConcept,
+  decideEquivalence,
+  ingestBibtex,
+  ingestProviderJson,
+  loadCatalogState,
+  proposeEquivalence,
+} from "@gentle-science/library";
+import { scriptAgent } from "./agent.js";
 import { refusingHttp } from "./discover.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
 import {
@@ -175,6 +184,333 @@ test("discover.providers lists every connector with its key state and never a va
 
 const ALL = [...DISCOVERY_PROVIDERS];
 
+const canned = JSON.stringify({
+  meta: { count: 1 },
+  results: [
+    {
+      id: "https://openalex.org/W123",
+      doi: "https://doi.org/10.5555/discovered",
+      title: "Discovered paper",
+      publication_year: 2023,
+      authorships: [],
+      abstract_inverted_index: { An: [0], abstract: [1] },
+    },
+  ],
+});
+const online = { get: async () => ({ status: 200, headers: {}, body: canned }) };
+
+function seedRun(workspace: string) {
+  const ingested = ingestProviderJson(canned, { provider: "openalex" });
+  return recordRun(workspace, {
+    ts: NOW.toISOString(),
+    origin: "agent",
+    question: "Which papers?",
+    model: "test-model",
+    queries: [
+      {
+        query: "paper",
+        providers: ["openalex"],
+        coverage: [{ provider: "openalex", status: "ok", returned: 1 }],
+        works: ingested.entries.map((entry) => ({
+          title: entry.fields.title as string,
+          doi: entry.fields.doi as string,
+          abstract: "An abstract",
+          provider: "openalex",
+          entry,
+          format: ingested.format,
+          adapterVersion: ingested.adapterVersion,
+          payloadHash: ingested.payloadHash,
+        })),
+      },
+    ],
+  });
+}
+
+// New methods are called through the public server, including its runtime result validator.
+async function discoverCall<M extends MethodName>(
+  context: Context,
+  method: M,
+  params: Methods[M]["params"],
+): Promise<Methods[M]["result"]> {
+  const response = await context.raw(method, params);
+  assert.ok(response.ok, JSON.stringify(response));
+  assert.deepEqual(validateResult(method, response.result), [], method);
+  return response.result as Methods[M]["result"];
+}
+
+test("discover history retains person judgments beside proposals and rejects unknown works atomically", () =>
+  withDiscover(async (context) => {
+    const run = seedRun(context.fixture.projectDir);
+    const key = run.keys[0] as string;
+    judge(context.fixture.projectDir, key, {
+      by: "agent",
+      verdict: "relevant",
+      reason: "Title matches",
+      packet: "titles_only",
+      model: "test-model",
+      ts: NOW.toISOString(),
+    });
+    const before = await discoverCall(context, "discover.run", { runId: run.id });
+    assert.equal(before.results[0]?.relevance.by, "agent");
+    assert.equal(before.results[0]?.relevance.proposal, undefined);
+    assert.equal(
+      errorOf(await context.raw("discover.judge", { keys: [key, "missing"], verdict: "unclear" }))
+        .code,
+      "not_found",
+    );
+    assert.deepEqual(await discoverCall(context, "discover.run", { runId: run.id }), before);
+    assert.deepEqual(
+      await discoverCall(context, "discover.judge", {
+        keys: [key],
+        verdict: "not_relevant",
+        reason: "skipped",
+      }),
+      { judged: 1 },
+    );
+    const after = await discoverCall(context, "discover.run", { runId: run.id });
+    assert.equal(after.results[0]?.relevance.by, "person");
+    assert.equal(after.results[0]?.relevance.reason, "skipped");
+    assert.deepEqual(after.results[0]?.relevance.proposal, {
+      verdict: "relevant",
+      reason: "Title matches",
+      packet: "titles_only",
+      model: "test-model",
+      ts: NOW.toISOString(),
+    });
+    assert.deepEqual(
+      [
+        after.run.found,
+        after.run.hits,
+        after.run.screened,
+        after.run.notRelevant,
+        after.run.notAssessed,
+      ],
+      [1, 1, 1, 1, 0],
+    );
+    const history = await discoverCall(context, "discover.runs", {});
+    assert.deepEqual(history.runs, [after.run]);
+    assert.deepEqual(history.counts, {
+      relevant: 0,
+      notRelevant: 1,
+      unclear: 0,
+      byPerson: 0,
+      byAgent: 0,
+    });
+    assert.ok(context.events.some((e) => String(e.event) === "discover.changed"));
+    assert.equal(errorOf(await context.raw("discover.run", { runId: "D-9999" })).code, "not_found");
+  }));
+
+test("discover search persists detailed works and saved reruns count only newly seen keys", () =>
+  withDiscover(
+    async (context) => {
+      const search = await discoverCall(context, "discover.search", {
+        query: "paper",
+        providers: ["openalex"],
+        yearFrom: 2020,
+        yearTo: 2024,
+        question: "Which?",
+        expansion: "concepts",
+      });
+      assert.equal(search.status, "ok");
+      assert.deepEqual([search.hits, search.unique, search.results.length], [1, 1, 1]);
+      assert.equal(search.results[0]?.abstract, "An abstract");
+      assert.equal(search.results[0]?.library, null);
+      assert.ok(search.runId);
+      const run = await discoverCall(context, "discover.run", { runId: search.runId });
+      assert.equal(run.run.origin, "person");
+      assert.equal(run.run.question, "Which?");
+      assert.equal(run.run.queries[0]?.yearFrom, 2020);
+      const saved = await discoverCall(context, "discover.saved.save", {
+        name: "Papers",
+        query: "paper",
+        providers: ["openalex"],
+        yearFrom: 2020,
+      });
+      assert.match(saved.id, /^S-\d{4}$/);
+      await discoverCall(context, "discover.saved.run", saved);
+      let listed = await discoverCall(context, "discover.saved.list", {});
+      assert.deepEqual([listed.saved[0]?.count, listed.saved[0]?.newCount], [1, 1]);
+      const rerun = await discoverCall(context, "discover.saved.run", saved);
+      listed = await discoverCall(context, "discover.saved.list", {});
+      assert.deepEqual(
+        [listed.saved[0]?.lastRunId, listed.saved[0]?.count, listed.saved[0]?.newCount],
+        [rerun.runId, 1, 0],
+      );
+      assert.deepEqual(await discoverCall(context, "discover.saved.remove", saved), {});
+      assert.deepEqual(await discoverCall(context, "discover.saved.list", {}), { saved: [] });
+      assert.equal(errorOf(await context.raw("discover.saved.run", saved)).code, "not_found");
+    },
+    { http: online },
+  ));
+
+test("discover import is attributed, idempotent, and refuses read-only or unavailable libraries", () =>
+  withDiscover(async (context) => {
+    const run = seedRun(context.fixture.projectDir);
+    const keys = run.keys;
+    const before = await context.call("library.sources", { libraryId: "thesis" });
+    assert.equal(
+      errorOf(await context.raw("discover.import", { keys, libraryId: "lab-shared" })).code,
+      "read_only_library",
+    );
+    assert.equal(
+      errorOf(await context.raw("discover.import", { keys, libraryId: "absent" })).code,
+      "not_found",
+    );
+    assert.equal(context.events.length, 0);
+    const imported = await discoverCall(context, "discover.import", { keys, libraryId: "thesis" });
+    assert.equal(imported.imported[0]?.action, "admitted");
+    assert.deepEqual(imported.problems, []);
+    assert.deepEqual(
+      await discoverCall(context, "discover.import", { keys, libraryId: "thesis" }),
+      { imported: [], problems: [] },
+    );
+    assert.equal(
+      (await context.call("library.sources", { libraryId: "thesis" })).total,
+      before.total + 1,
+    );
+    const detail = await discoverCall(context, "discover.run", { runId: run.id });
+    assert.deepEqual(detail.results[0]?.library, {
+      libraryId: "thesis",
+      sourceId: imported.imported[0]?.sourceId,
+    });
+    assert.ok(context.events.some((e) => e.event === "library.changed"));
+  }));
+
+test("discover expansions persist offline stops and acceptance imports before marking a seed", () =>
+  withDiscover(async (context) => {
+    const offline = await discoverCall(context, "discover.expand", {
+      libraryId: "thesis",
+      direction: "both",
+      depth: 1,
+      budget: 5,
+    });
+    assert.equal(offline.expansion.stoppedBy, "offline");
+    assert.deepEqual(offline.candidates, []);
+    assert.equal(context.http.sent, 0);
+    assert.deepEqual(
+      await discoverCall(context, "discover.expansion", { expansionId: offline.expansion.id }),
+      offline,
+    );
+    const run = seedRun(context.fixture.projectDir);
+    const key = run.keys[0] as string;
+    const expansion = recordExpansion(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      direction: "references",
+      depth: 1,
+      budget: 5,
+      used: 2,
+      seeds: 1,
+      stoppedBy: "done",
+      candidates: [{ key, citedBy: 2, cites: 0, depth: 1 }],
+    });
+    const candidate = await discoverCall(context, "discover.expansion", {
+      expansionId: expansion.id,
+    });
+    assert.deepEqual(candidate.candidates[0]?.reached, {
+      expansionId: expansion.id,
+      citedBy: 2,
+      cites: 0,
+      depth: 1,
+      accepted: false,
+    });
+    assert.equal(
+      errorOf(
+        await context.raw("discover.accept", {
+          expansionId: expansion.id,
+          key,
+          libraryId: "lab-shared",
+        }),
+      ).code,
+      "read_only_library",
+    );
+    assert.deepEqual(
+      await discoverCall(context, "discover.expansion", { expansionId: expansion.id }),
+      candidate,
+    );
+    const accepted = await discoverCall(context, "discover.accept", {
+      expansionId: expansion.id,
+      key,
+      libraryId: "thesis",
+    });
+    assert.equal(accepted.accepted, true);
+    assert.equal(accepted.action, "admitted");
+    assert.equal(
+      (await discoverCall(context, "discover.expansion", { expansionId: expansion.id }))
+        .candidates[0]?.reached?.accepted,
+      true,
+    );
+    const list = await discoverCall(context, "discover.expansions", {});
+    assert.deepEqual(
+      list.expansions.map((e) => [e.id, e.candidates, e.accepted]),
+      [
+        [expansion.id, 1, 1],
+        [offline.expansion.id, 0, 0],
+      ],
+    );
+    assert.equal(
+      errorOf(await context.raw("discover.expansion", { expansionId: "E-9999" })).code,
+      "not_found",
+    );
+  }));
+
+test("discover offline search and saved rerun record nothing; concepts are local", () =>
+  withDiscover(async (context) => {
+    const result = await discoverCall(context, "discover.search", {
+      query: "paper",
+      providers: ["openalex"],
+    });
+    assert.deepEqual(
+      [result.status, result.runId, result.hits, result.unique],
+      ["offline", undefined, 0, 0],
+    );
+    assert.deepEqual((await discoverCall(context, "discover.runs", {})).runs, []);
+    const saved = await discoverCall(context, "discover.saved.save", {
+      name: "Offline",
+      query: "paper",
+      providers: ["openalex"],
+    });
+    await discoverCall(context, "discover.saved.run", saved);
+    const item = (await discoverCall(context, "discover.saved.list", {})).saved[0];
+    assert.equal(item?.lastRunId, undefined);
+    assert.deepEqual(await discoverCall(context, "discover.concepts", {}), {
+      concepts: [],
+      pending: 0,
+    });
+    assert.deepEqual(
+      await discoverCall(context, "discover.concepts", { libraryId: "lab-shared" }),
+      { concepts: [], pending: 0 },
+    );
+    assert.equal(context.http.sent, 0);
+  }));
+
+test("discover ask uses the Agent session and sends its prompt; unavailable names the status reason", () =>
+  withDiscover(
+    async (context) => {
+      const asked = await discoverCall(context, "discover.ask", {
+        question: "Which fatigue models?",
+        yearFrom: 2015,
+        yearTo: 2024,
+        providers: ["openalex"],
+        concepts: true,
+      });
+      assert.match(asked.sessionId, /^s/);
+      const transcript = await context.call("agent.transcript", asked);
+      const text = transcript.items.find((item) => item.kind === "user_text");
+      assert.ok(text?.kind === "user_text");
+      assert.ok(text.text.includes(context.fixture.projectDir));
+      assert.ok(text.text.includes("Which fatigue models?"));
+      assert.ok(text.text.includes("discover_judge"));
+    },
+    { agent: scriptAgent({ version: 1, steps: [] }) },
+  ));
+
+test("discover ask without an agent fails with its status reason", () =>
+  withDiscover(async (context) => {
+    const status = await context.call("agent.status", {});
+    const error = errorOf(await context.raw("discover.ask", { question: "Which?" }));
+    assert.deepEqual(error, { code: "agent_unavailable", message: status.reason });
+  }));
+
 test("discover.search without a network grant reports every provider offline, never an empty answer", () =>
   withDiscover(async ({ call, http }) => {
     const result = await call("discover.search", { query: "mesh AND wave", providers: ALL });
@@ -249,6 +585,339 @@ test("discover.search refuses an unknown provider, an empty choice and an unread
     );
     const bad = errorOf(await raw("discover.search", { query: '"open', providers: ["openalex"] }));
     assert.equal(bad.code, "invalid_query");
+  }));
+
+test("saved searches reject invalid input without records, counters or notifications", () =>
+  withDiscover(async (context) => {
+    const base = { name: "Papers", query: "paper", providers: ["openalex"] };
+    const invalid = [
+      { params: { ...base, providers: ["unknown"] }, code: "invalid_params" },
+      { params: { ...base, providers: [] }, code: "invalid_params" },
+      { params: { ...base, query: '"open' }, code: "invalid_query" },
+      { params: { ...base, yearFrom: 2024, yearTo: 2020 }, code: "invalid_params" },
+    ];
+    for (const { params, code } of invalid) {
+      assert.equal(errorOf(await context.raw("discover.saved.save", params)).code, code);
+      assert.deepEqual(await context.call("discover.saved.list", {}), { saved: [] });
+      assert.deepEqual(await context.call("discover.runs", {}), {
+        runs: [],
+        counts: { relevant: 0, notRelevant: 0, unclear: 0, byPerson: 0, byAgent: 0 },
+      });
+      assert.deepEqual(context.events, []);
+      assert.equal(context.http.refused, 0);
+    }
+    assert.deepEqual(await context.call("discover.saved.save", base), { id: "S-0001" });
+  }));
+
+test("Discover finds live DOI and arXiv membership after ordinary file admission", () =>
+  withDiscover(async (context) => {
+    const bib = [
+      "@article{doi, title={DOI paper}, doi={10.5555/live-membership}}",
+      "@article{preprint, title={Preprint}, archiveprefix={arXiv}, eprint={2401.12345}}",
+    ].join("\n");
+    const ingested = ingestBibtex(bib);
+    const run = recordRun(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      origin: "person",
+      queries: [
+        {
+          query: "paper",
+          providers: ["crossref"],
+          coverage: [],
+          works: ingested.entries.map((entry) => ({
+            ...entry.fields,
+            provider: "crossref",
+            entry,
+            format: ingested.format,
+            adapterVersion: ingested.adapterVersion,
+            payloadHash: ingested.payloadHash,
+          })),
+        },
+      ],
+    });
+    const before = await context.call("discover.run", { runId: run.id });
+    assert.deepEqual(
+      before.results.map((work) => work.library),
+      [null, null],
+    );
+    await writeFile(join(context.fixture.projectDir, "membership.bib"), bib);
+    const imported = await context.call("library.importFile", {
+      path: "membership.bib",
+      libraryId: "thesis",
+    });
+    assert.equal(imported.admitted.length, 2);
+    const after = await context.call("discover.run", { runId: run.id });
+    assert.deepEqual(
+      after.results.map((work) => work.library),
+      imported.admitted.map((sourceId) => ({ libraryId: "thesis", sourceId })),
+    );
+    assert.equal(context.http.refused, 0);
+  }));
+
+test("Discover concepts include approved labels and count only pending proposals", () =>
+  withDiscover(async (context) => {
+    const root = context.fixture.thesisRoot;
+    await writeFile(
+      join(context.fixture.projectDir, "concepts.bib"),
+      "@article{vocab, title={Vocabulary}, doi={10.5555/vocab}, keywords={alpha; beta; gamma; delta; epsilon; zeta}}",
+    );
+    await context.call("library.importFile", { path: "concepts.bib", libraryId: "thesis" });
+    context.events.length = 0;
+    const labels = loadCatalogState(root).state.keywordLabels;
+    assert.ok(labels.length >= 6);
+    const approved = labels.slice(0, 2);
+    const proposed = labels.slice(2, 4);
+    const binding = await bindConcept({
+      root,
+      preferredLabel: "Approved concept",
+      labelIds: approved.map((label) => label.id),
+      approvedBy: "human:test",
+      actor: { id: "test" },
+      ts: NOW.toISOString(),
+    });
+    assert.ok(binding.accepted, binding.problems.join("; "));
+    const proposal = await proposeEquivalence({
+      root,
+      preferredLabel: "Pending concept",
+      labelIds: proposed.map((label) => label.id),
+      origin: { kind: "agent" },
+      actor: { id: "test" },
+      ts: NOW.toISOString(),
+    });
+    assert.ok(proposal.accepted, proposal.problems.join("; "));
+    const rejected = await proposeEquivalence({
+      root,
+      preferredLabel: "Rejected concept",
+      labelIds: labels.slice(4, 6).map((label) => label.id),
+      origin: { kind: "candidate" },
+      actor: { id: "test" },
+      ts: NOW.toISOString(),
+    });
+    assert.ok(rejected.accepted && rejected.id, rejected.problems.join("; "));
+    const decision = await decideEquivalence({
+      root,
+      proposalId: rejected.id,
+      decision: "reject",
+      approvedBy: "human:test",
+      actor: { id: "test" },
+      ts: NOW.toISOString(),
+    });
+    assert.ok(decision.accepted, decision.problems.join("; "));
+    const expected = {
+      concepts: [
+        {
+          id: binding.conceptId,
+          name: "Approved concept",
+          labels: approved.map((label) => label.label),
+          origin: `bind-concept:${binding.conceptId}`,
+        },
+      ],
+      pending: 1,
+    };
+    assert.deepEqual(await context.call("discover.concepts", { libraryId: "thesis" }), expected);
+    assert.deepEqual(await context.call("discover.concepts", {}), expected);
+    assert.deepEqual(await context.call("discover.concepts", { libraryId: "lab-shared" }), {
+      concepts: [],
+      pending: 0,
+    });
+    assert.deepEqual(context.events, []);
+    assert.equal(context.http.refused, 0);
+  }));
+
+test("Discover expands canned OpenAlex seeds into ranked candidates with reached metadata", () => {
+  const requests: string[] = [];
+  const node = (id: number, refs: number[]) => ({
+    id: `https://openalex.org/W${id}`,
+    doi: `https://doi.org/10.5555/expansion.${id}`,
+    title: `Paper ${id}`,
+    publication_year: 2024,
+    authorships: [],
+    referenced_works: refs.map((ref) => `https://openalex.org/W${ref}`),
+  });
+  return withDiscover(
+    async (context) => {
+      const expanded = await context.call("discover.expand", {
+        libraryId: "thesis",
+        direction: "both",
+        depth: 1,
+        budget: 5,
+      });
+      assert.equal(expanded.expansion.stoppedBy, "done");
+      assert.equal(expanded.expansion.used, 3);
+      assert.deepEqual(
+        expanded.candidates.map((work) => [work.title, work.reached]),
+        [
+          [
+            "Paper 20",
+            {
+              expansionId: expanded.expansion.id,
+              citedBy: 2,
+              cites: 2,
+              depth: 1,
+              accepted: false,
+            },
+          ],
+          [
+            "Paper 10",
+            {
+              expansionId: expanded.expansion.id,
+              citedBy: 1,
+              cites: 0,
+              depth: 1,
+              accepted: false,
+            },
+          ],
+        ],
+      );
+      assert.ok(expanded.candidates.every((work) => work.relevance.by === "none"));
+      assert.deepEqual(
+        await context.call("discover.expansion", { expansionId: expanded.expansion.id }),
+        expanded,
+      );
+      assert.deepEqual(
+        requests.map((url) => new URL(url).searchParams.get("filter")?.split(":")[0]),
+        ["doi", "openalex", "cites"],
+      );
+    },
+    {
+      http: {
+        async get(url) {
+          requests.push(url);
+          const filter = new URL(url).searchParams.get("filter") ?? "";
+          const results = filter.startsWith("doi:")
+            ? [node(1, [10, 20]), node(2, [20])]
+            : filter.startsWith("openalex:")
+              ? [node(10, []), node(20, [1, 2])]
+              : [node(20, [1, 2])];
+          return { status: 200, headers: {}, body: JSON.stringify({ results }) };
+        },
+      },
+    },
+  );
+});
+
+test("saved reruns count distinct new keys against only their previous run", () => {
+  let round = 0;
+  const responses = [
+    ["a", "b"],
+    ["b", "c", "c"],
+    ["a", "c"],
+  ];
+  return withDiscover(
+    async (context) => {
+      const saved = await context.call("discover.saved.save", {
+        name: "Changing results",
+        query: "paper",
+        providers: ["openalex"],
+      });
+      for (const [count, newCount] of [
+        [2, 2],
+        [2, 1],
+        [2, 1],
+      ]) {
+        const result = await context.call("discover.saved.run", saved);
+        const list = await context.call("discover.saved.list", {});
+        assert.equal(list.saved[0]?.lastRunId, result.runId);
+        assert.equal(list.saved[0]?.count, count);
+        assert.equal(list.saved[0]?.newCount, newCount);
+      }
+    },
+    {
+      http: {
+        async get() {
+          const results = (responses[round++] ?? []).map((id) => ({
+            id: `https://openalex.org/W${id.charCodeAt(0)}`,
+            doi: `https://doi.org/10.5555/new.${id}`,
+            title: `Paper ${id}`,
+            authorships: [],
+          }));
+          return { status: 200, headers: {}, body: JSON.stringify({ results }) };
+        },
+      },
+    },
+  );
+});
+
+test("Discover histories return the newest 50 runs and 20 expansions without dropping detail", () =>
+  withDiscover(async (context) => {
+    const runs = [];
+    const expansions = [];
+    for (let i = 0; i < 51; i++) {
+      runs.push(
+        recordRun(context.fixture.projectDir, {
+          ts: NOW.toISOString(),
+          origin: "person",
+          queries: [],
+        }),
+      );
+      if (i < 21)
+        expansions.push(
+          recordExpansion(context.fixture.projectDir, {
+            ts: NOW.toISOString(),
+            direction: "both",
+            depth: 1,
+            budget: 1,
+            used: 0,
+            seeds: 0,
+            stoppedBy: "done",
+            candidates: [],
+          }),
+        );
+    }
+    assert.deepEqual(
+      (await context.call("discover.runs", {})).runs.map((run) => run.id),
+      runs
+        .slice(1)
+        .reverse()
+        .map((run) => run.id),
+    );
+    assert.deepEqual(
+      (await context.call("discover.expansions", {})).expansions.map((record) => record.id),
+      expansions
+        .slice(1)
+        .reverse()
+        .map((record) => record.id),
+    );
+    assert.equal((await context.call("discover.run", { runId: "D-0001" })).run.id, "D-0001");
+    assert.equal(
+      (await context.call("discover.expansion", { expansionId: "E-0001" })).expansion.id,
+      "E-0001",
+    );
+  }));
+
+test("Discover rejects input boundaries before judgments, imports, expansion records or HTTP", () =>
+  withDiscover(async (context) => {
+    const run = seedRun(context.fixture.projectDir);
+    const before = await context.call("discover.run", { runId: run.id });
+    const sources = await context.call("library.sources", {});
+    for (const keys of [[], Array<string>(101).fill(run.keys[0] as string)]) {
+      for (const [method, params] of [
+        ["discover.judge", { keys, verdict: "relevant" }],
+        ["discover.import", { keys, libraryId: "thesis" }],
+      ] as const) {
+        assert.equal(errorOf(await context.raw(method, params)).code, "invalid_params");
+      }
+    }
+    for (const extra of [{ depth: 0 }, { depth: 4 }, { budget: 0 }, { budget: 501 }]) {
+      const response = await context.raw("discover.expand", {
+        libraryId: "thesis",
+        direction: "both",
+        depth: 1,
+        budget: 1,
+        ...extra,
+      });
+      assert.equal(errorOf(response).code, "invalid_params");
+    }
+    assert.equal(
+      errorOf(await context.raw("discover.search", { query: "paper", providers: ["unknown"] }))
+        .code,
+      "invalid_params",
+    );
+    assert.deepEqual(await context.call("discover.run", { runId: run.id }), before);
+    assert.deepEqual(await context.call("library.sources", {}), sources);
+    assert.deepEqual(await context.call("discover.expansions", {}), { expansions: [] });
+    assert.equal(context.http.refused, 0);
+    assert.deepEqual(context.events, []);
   }));
 
 async function project(context: Context, ...names: string[]) {

@@ -1,0 +1,420 @@
+/** Durable Discover presentation and person-owned operations over the harness store. */
+
+import { type HttpClient, parseQuery } from "@gentle-science/discovery";
+import {
+  acceptCandidateOf,
+  checkDiscoverWorkspace,
+  DISCOVERY_PROVIDERS,
+  type ExpansionRecord,
+  effective,
+  expandFromSeeds,
+  importWorks,
+  judge,
+  listExpansions,
+  listRuns,
+  listSavedSearches,
+  type NewRun,
+  type RunRecord,
+  readEquivalenceQueue,
+  readExpansion,
+  readJudgment,
+  readRun,
+  readSavedSearch,
+  readWork,
+  recordRun,
+  relevanceCounts,
+  removeSavedSearch,
+  type StoredWork,
+  saveSavedSearch,
+  updateSavedSearch,
+} from "@gentle-science/harness";
+import { LibraryCatalog } from "@gentle-science/library";
+import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { LibraryService } from "./library-service.js";
+import type { DiscoverWork, Events, Methods } from "./methods.js";
+
+type Search = (
+  params: Methods["discover.search"]["params"],
+) => Promise<Methods["discover.search"]["result"]>;
+
+export function validateYears(params: { yearFrom?: number; yearTo?: number }): void {
+  if (
+    params.yearFrom !== undefined &&
+    params.yearTo !== undefined &&
+    params.yearFrom > params.yearTo
+  )
+    throw new InvalidParams("yearFrom must not exceed yearTo");
+}
+export function validateDiscoveryQuery(query: string, providers: readonly string[]): string[] {
+  const ids = [...new Set(providers)];
+  if (ids.length === 0) throw new InvalidParams("choose at least one provider");
+  for (const id of ids)
+    if (!DISCOVERY_PROVIDERS.includes(id)) throw new InvalidParams(`unknown provider: ${id}`);
+  try {
+    parseQuery(query);
+  } catch (error) {
+    throw new MethodError(
+      "invalid_query",
+      error instanceof Error ? error.message : "invalid query",
+    );
+  }
+  return ids;
+}
+
+export function validateKeys(keys: readonly string[]): string[] {
+  if (keys.length < 1 || keys.length > 100)
+    throw new InvalidParams("keys must contain 1 to 100 entries");
+  return [...new Set(keys)];
+}
+
+export interface DiscoverStateOptions {
+  readonly projectDir: string;
+  readonly library: LibraryService;
+  readonly http: HttpClient;
+  readonly now: () => Date;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly libraryChanged: (libraryId: string) => void;
+  readonly changed: (data: Events["discover.changed"]) => void;
+}
+
+export function createDiscoverState(options: DiscoverStateOptions) {
+  const workspace = options.projectDir;
+  const checked = <T>(fn: () => T): T =>
+    domain(() => {
+      checkDiscoverWorkspace(workspace);
+      return fn();
+    });
+  const runOf = (id: string) => {
+    const run = readRun(workspace, id);
+    if (!run) throw new MethodError("not_found", "run not found");
+    return run;
+  };
+  const expansionOf = (id: string) => {
+    const expansion = readExpansion(workspace, id);
+    if (!expansion) throw new MethodError("not_found", "expansion not found");
+    return expansion;
+  };
+  const savedOf = (id: string) => {
+    const saved = readSavedSearch(workspace, id);
+    if (!saved) throw new MethodError("not_found", "saved search not found");
+    return saved;
+  };
+  function writable(libraryId: string) {
+    const target = options.library.importTarget(libraryId);
+    if (target.readOnly)
+      throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
+    return target;
+  }
+  function inLibrary(work: StoredWork): DiscoverWork["library"] {
+    const path = options.library.libraries().path;
+    for (const location of path) {
+      if (location.status !== "ok" && location.status !== "unnamed") continue;
+      const imported = [work.imported, ...(work.importedTo ?? [])].find(
+        (item) => item?.libraryId === location.id,
+      );
+      if (imported) return { libraryId: location.id, sourceId: imported.sourceId };
+      if (location.root === undefined) continue;
+      const catalog = LibraryCatalog.open(location.root);
+      for (const [scheme, value] of [
+        ["doi", work.doi],
+        ["arxiv", work.arxiv],
+      ] as const) {
+        if (value === undefined) continue;
+        const source = catalog.byIdentifier(scheme, value)[0];
+        if (source) return { libraryId: location.id, sourceId: source.id };
+      }
+    }
+    const imported = work.imported ?? work.importedTo?.[0];
+    return imported ? { libraryId: imported.libraryId, sourceId: imported.sourceId } : null;
+  }
+  function workOf(key: string, expansion?: ExpansionRecord): DiscoverWork {
+    const work = readWork(workspace, key);
+    if (!work) throw new MethodError("not_found", "work not found");
+    const record = readJudgment(workspace, key);
+    const judgment = effective(record);
+    const proposal =
+      record?.agent === undefined ? undefined : (({ by: _by, ...rest }) => rest)(record.agent);
+    const candidate = expansion?.candidates.find((candidate) => candidate.key === key);
+    return {
+      key,
+      foundBy: work.foundBy,
+      library: inLibrary(work),
+      relevance: {
+        by: "none",
+        ...judgment,
+        ...(record?.person && record.agent
+          ? { proposal: proposal as NonNullable<DiscoverWork["relevance"]["proposal"]> }
+          : {}),
+      },
+      ...(work.title === undefined ? {} : { title: work.title }),
+      ...(work.authors === undefined ? {} : { authors: work.authors }),
+      ...(work.year === undefined ? {} : { year: work.year }),
+      ...(work.venue === undefined ? {} : { venue: work.venue }),
+      ...(work.doi === undefined ? {} : { doi: work.doi }),
+      ...(work.arxiv === undefined ? {} : { arxiv: work.arxiv }),
+      ...(work.abstract === undefined ? {} : { abstract: work.abstract }),
+      ...(candidate && expansion
+        ? {
+            reached: {
+              expansionId: expansion.id,
+              citedBy: candidate.citedBy,
+              cites: candidate.cites,
+              depth: candidate.depth,
+              accepted: candidate.accepted === true,
+            },
+          }
+        : {}),
+    };
+  }
+  function runSummary(run: RunRecord): Methods["discover.run"]["result"]["run"] {
+    const verdicts = run.keys.map((key) => effective(readJudgment(workspace, key))?.verdict);
+    const relevant = verdicts.filter((v) => v === "relevant").length;
+    const notRelevant = verdicts.filter((v) => v === "not_relevant").length;
+    const unclear = verdicts.filter((v) => v === "unclear").length;
+    const screened = relevant + notRelevant + unclear;
+    return {
+      id: run.id,
+      ts: run.ts,
+      origin: run.origin,
+      ...(run.question === undefined ? {} : { question: run.question }),
+      ...(run.model === undefined ? {} : { model: run.model }),
+      queries: run.queries.map(({ keys, coverage, ...query }) => ({
+        ...query,
+        coverage: coverage.map(({ provider, status, returned, detail }) => ({
+          provider,
+          status,
+          ...(returned === undefined ? {} : { returned }),
+          ...(detail === undefined ? {} : { detail }),
+        })),
+        count: keys.length,
+      })),
+      found: run.keys.length,
+      hits: run.hits,
+      screened,
+      relevant,
+      notRelevant,
+      unclear,
+      notAssessed: run.keys.length - screened,
+    };
+  }
+  function expansionSummary(
+    expansion: ExpansionRecord,
+  ): Methods["discover.expand"]["result"]["expansion"] {
+    const { id, ts, direction, depth, budget, used, seeds, stoppedBy, detail } = expansion;
+    return {
+      id,
+      ts,
+      direction,
+      depth,
+      budget,
+      used,
+      seeds,
+      stoppedBy,
+      ...(detail === undefined ? {} : { detail }),
+    };
+  }
+  const expansionResult = (expansion: ExpansionRecord) => ({
+    expansion: expansionSummary(expansion),
+    candidates: expansion.candidates.map((candidate) => workOf(candidate.key, expansion)),
+  });
+
+  async function importSelected(keys: readonly string[], libraryId: string) {
+    const target = writable(libraryId);
+    return domainAsync(async () => {
+      checkDiscoverWorkspace(workspace);
+      const result = await importWorks({
+        workspace,
+        libraryRoot: target.root,
+        keys,
+        actor: "app:workbench",
+        now: options.now,
+      });
+      if (result.imported.length) options.libraryChanged(libraryId);
+      options.changed({});
+      return {
+        imported: result.imported.map(({ key, action, sourceId }) => ({
+          key,
+          action,
+          ...(sourceId === undefined ? {} : { sourceId }),
+        })),
+        problems: result.problems,
+      };
+    });
+  }
+
+  return {
+    record(input: NewRun) {
+      return checked(() => {
+        const run = recordRun(workspace, input);
+        options.changed({ runId: run.id });
+        return {
+          runId: run.id,
+          hits: run.hits,
+          unique: run.keys.length,
+          results: run.keys.map((key) => workOf(key)),
+        };
+      });
+    },
+    runs: (): Methods["discover.runs"]["result"] =>
+      checked(() => ({
+        runs: listRuns(workspace).slice(0, 50).map(runSummary),
+        counts: relevanceCounts(workspace),
+      })),
+    run: ({ runId }: Methods["discover.run"]["params"]) =>
+      checked(() => {
+        const run = runOf(runId);
+        return { run: runSummary(run), results: run.keys.map((key) => workOf(key)) };
+      }),
+    judge: (params: Methods["discover.judge"]["params"]) =>
+      checked(() => {
+        const keys = validateKeys(params.keys);
+        for (const key of keys)
+          if (!readWork(workspace, key)) throw new MethodError("not_found", "work not found");
+        for (const key of keys)
+          judge(workspace, key, {
+            by: "person",
+            verdict: params.verdict,
+            ...(params.reason === undefined ? {} : { reason: params.reason }),
+            ts: options.now().toISOString(),
+          });
+        options.changed({});
+        return { judged: keys.length };
+      }),
+    import: (params: Methods["discover.import"]["params"]) =>
+      importSelected(validateKeys(params.keys), params.libraryId),
+    async expand(params: Methods["discover.expand"]["params"]) {
+      if (params.depth < 1 || params.depth > 3) throw new InvalidParams("depth must be 1 to 3");
+      if (params.budget < 1 || params.budget > 500)
+        throw new InvalidParams("budget must be 1 to 500");
+      const target = options.library.importTarget(params.libraryId);
+      return domainAsync(async () => {
+        checkDiscoverWorkspace(workspace);
+        const expansion = await expandFromSeeds({
+          workspace,
+          libraryRoot: target.root,
+          ...params,
+          http: options.http,
+          now: options.now,
+          env: options.env,
+        });
+        options.changed({ expansionId: expansion.id });
+        return expansionResult(expansion);
+      });
+    },
+    expansions: () =>
+      checked(() => ({
+        expansions: listExpansions(workspace)
+          .slice(0, 20)
+          .map((expansion) => ({
+            ...expansionSummary(expansion),
+            candidates: expansion.candidates.length,
+            accepted: expansion.candidates.filter((candidate) => candidate.accepted).length,
+          })),
+      })),
+    expansion: ({ expansionId }: Methods["discover.expansion"]["params"]) =>
+      checked(() => expansionResult(expansionOf(expansionId))),
+    async accept(
+      params: Methods["discover.accept"]["params"],
+    ): Promise<Methods["discover.accept"]["result"]> {
+      checked(() => {
+        if (
+          !expansionOf(params.expansionId).candidates.some(
+            (candidate) => candidate.key === params.key,
+          )
+        )
+          throw new MethodError("not_found", "candidate not found");
+      });
+      const result = await importSelected([params.key], params.libraryId);
+      const imported = result.imported[0];
+      const target = options.library.importTarget(params.libraryId);
+      const work = checked(() => readWork(workspace, params.key));
+      // importWorks intentionally skips earlier destinations. A repeated Accept still succeeds.
+      const prior = [work?.imported, ...(work?.importedTo ?? [])].find(
+        (item) => item?.libraryId === params.libraryId || item?.libraryId === target.root,
+      );
+      if (imported?.action === "pending" || (!imported?.sourceId && !prior))
+        throw new MethodError("rejected", "the candidate was not imported");
+      checked(() => acceptCandidateOf(workspace, params.expansionId, params.key));
+      options.changed({ expansionId: params.expansionId });
+      const sourceId = imported?.sourceId ?? prior?.sourceId;
+      return {
+        accepted: true,
+        action: imported?.action ?? "matched",
+        ...(sourceId === undefined ? {} : { sourceId }),
+      };
+    },
+    savedList: () => checked(() => ({ saved: listSavedSearches(workspace) })),
+    savedSave: (params: Methods["discover.saved.save"]["params"]) =>
+      checked(() => {
+        validateYears(params);
+        const providers = validateDiscoveryQuery(params.query, params.providers);
+        const saved = saveSavedSearch(workspace, {
+          ...params,
+          providers,
+          ts: options.now().toISOString(),
+        });
+        options.changed({});
+        return { id: saved.id };
+      }),
+    savedRemove: ({ id }: Methods["discover.saved.remove"]["params"]) =>
+      checked(() => {
+        savedOf(id);
+        removeSavedSearch(workspace, id);
+        options.changed({});
+        return {};
+      }),
+    async savedRun({ id }: Methods["discover.saved.run"]["params"], search: Search) {
+      const saved = checked(() => savedOf(id));
+      const previous = checked(() =>
+        saved.lastRunId === undefined ? undefined : readRun(workspace, saved.lastRunId),
+      );
+      const result = await search({
+        query: saved.query,
+        providers: saved.providers,
+        ...(saved.yearFrom === undefined ? {} : { yearFrom: saved.yearFrom }),
+        ...(saved.yearTo === undefined ? {} : { yearTo: saved.yearTo }),
+      });
+      const runId = result.runId;
+      if (runId !== undefined)
+        checked(() => {
+          updateSavedSearch(workspace, id, {
+            lastRunId: runId,
+            count: result.unique,
+            newCount: result.results.filter((work) => !previous?.keys.includes(work.key)).length,
+          });
+          options.changed({ runId });
+        });
+      return result;
+    },
+    concepts(
+      params: Methods["discover.concepts"]["params"],
+    ): Methods["discover.concepts"]["result"] {
+      const locations =
+        params.libraryId === undefined
+          ? options.library
+              .libraries()
+              .path.filter((location) => location.status === "ok" || location.status === "unnamed")
+          : [{ id: params.libraryId, root: options.library.importTarget(params.libraryId).root }];
+      let pending = 0;
+      const concepts = locations.flatMap((location) => {
+        if (location.root === undefined) return [];
+        const { state } = LibraryCatalog.open(location.root);
+        pending += readEquivalenceQueue({
+          workspace,
+          libraryRoot: location.root,
+          status: "pending",
+        }).proposals.length;
+        return state.concepts.map((concept) => ({
+          id: concept.id,
+          name: concept.preferredLabel,
+          labels: concept.equivalences.flatMap((equivalence) => {
+            const label = state.keywordLabels.find((label) => label.id === equivalence.labelId);
+            return label ? [label.label] : [];
+          }),
+          origin: concept.provenance.origin,
+        }));
+      });
+      return { concepts, pending };
+    },
+  };
+}
