@@ -1,0 +1,363 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { type AgentScript, ScriptedDriver } from "@gentle-science/driver";
+import { scriptAgent } from "./agent.js";
+import { createFixtureProject } from "./fixture.js";
+import type { AgentItem } from "./methods.js";
+import {
+  type MethodName,
+  type Methods,
+  validateEvent,
+  validateParams,
+  validateResult,
+  type WorkbenchEvent,
+} from "./protocol.js";
+import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
+import { errorOf, NOW } from "./test-support.js";
+
+const demoPath = fileURLToPath(new URL("../src/fixtures/agent-demo.json", import.meta.url));
+const demoPrompt = "What does the thesis library say about mesh refinement?";
+const forbidden = /gentle-pi|posture|scout|worker|verifier|critic|judge|writer/i;
+
+interface Rig {
+  events: WorkbenchEvent[];
+  call<M extends MethodName>(
+    method: M,
+    params: Methods[M]["params"],
+  ): Promise<Methods[M]["result"]>;
+  raw: (
+    method: string,
+    params: unknown,
+  ) => ReturnType<ReturnType<typeof createWorkbenchServer>["handle"]>;
+  server: ReturnType<typeof createWorkbenchServer>;
+  until(predicate: () => boolean): Promise<void>;
+  items(sessionId: string): AgentItem[];
+  states(sessionId: string): string[];
+}
+
+let counter = 0;
+
+async function withRig(
+  agent: WorkbenchServerOptions["agent"],
+  run: (rig: Rig) => Promise<void>,
+): Promise<void> {
+  const dir = await mkdtemp(join(tmpdir(), "wb-agent-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    now: () => NOW,
+    watch: false,
+    ...(agent ? { agent } : {}),
+  });
+  const events: WorkbenchEvent[] = [];
+  server.subscribe((event) => events.push(event));
+  const raw = (method: string, params: unknown) =>
+    server.handle({ id: `a${++counter}`, method, params });
+  const call = async <M extends MethodName>(method: M, params: Methods[M]["params"]) => {
+    assert.deepEqual(validateParams(method, params), [], `params of ${method}`);
+    const response = await raw(method, params);
+    assert.equal(response.ok, true, JSON.stringify(response));
+    if (!response.ok) throw new Error("unreachable");
+    assert.deepEqual(validateResult(method, response.result), [], `result of ${method}`);
+    return response.result as Methods[M]["result"];
+  };
+  const until = async (predicate: () => boolean) => {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      if (predicate()) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error("condition not reached");
+  };
+  const items = (sessionId: string) => {
+    const byId = new Map<string, AgentItem>();
+    for (const event of events)
+      if (
+        event.event === "agent.item" &&
+        (event.data as { sessionId: string }).sessionId === sessionId
+      ) {
+        const item = (event.data as { item: AgentItem }).item;
+        byId.set(item.id, item);
+      }
+    return [...byId.values()];
+  };
+  const states = (sessionId: string) =>
+    events
+      .filter(
+        (e) =>
+          e.event === "agent.state" && (e.data as { sessionId: string }).sessionId === sessionId,
+      )
+      .map((e) => (e.data as { state: string }).state);
+  try {
+    await run({ events, call, raw, server, until, items, states });
+    for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+const demo = JSON.parse(readFileSync(demoPath, "utf8")) as AgentScript;
+const lastState = (rig: Rig, sessionId: string) => rig.states(sessionId).at(-1);
+const dialogId = (rig: Rig) => {
+  const event = rig.events.find((e) => e.event === "agent.dialog");
+  return (event?.data as { dialogId: string } | undefined)?.dialogId ?? "";
+};
+
+test("without a driver every agent method is unavailable and the library still works", () =>
+  withRig(undefined, async (rig) => {
+    const status = await rig.call("agent.status", {});
+    assert.equal(status.available, false);
+    assert.ok(status.reason && status.reason.length > 0);
+    const attempts: [string, unknown][] = [
+      ["agent.sessions", {}],
+      ["agent.session.create", { kind: "research" }],
+      ["agent.prompt", { sessionId: "s1", text: "hi" }],
+      ["agent.abort", { sessionId: "s1" }],
+      ["agent.dialog.answer", { sessionId: "s1", dialogId: "d1", answer: true }],
+      ["agent.transcript", { sessionId: "s1" }],
+    ];
+    for (const [method, params] of attempts) {
+      const error = errorOf(await rig.raw(method, params));
+      assert.equal(error.code, "agent_unavailable", method);
+      assert.ok(error.message.length > 0);
+    }
+    const libraries = await rig.call("library.libraries", {});
+    assert.ok(libraries.path.length > 0);
+    assert.equal(rig.events.filter((e) => e.event.startsWith("agent.")).length, 0);
+  }));
+
+test("a scripted run streams ordered items and the transcript matches them", () =>
+  withRig(scriptAgent(demo), async (rig) => {
+    assert.equal((await rig.call("agent.status", {})).available, true);
+    assert.deepEqual((await rig.call("agent.sessions", {})).sessions, [], "no session at start");
+    const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+    await rig.call("agent.prompt", { sessionId, text: demoPrompt });
+    await rig.until(() => rig.events.some((e) => e.event === "agent.dialog"));
+    assert.equal(lastState(rig, sessionId), "needs_you");
+    await rig.call("agent.dialog.answer", { sessionId, dialogId: dialogId(rig), answer: true });
+    await rig.until(() => lastState(rig, sessionId) === "idle");
+    assert.deepEqual(rig.states(sessionId), ["working", "needs_you", "working", "idle"]);
+
+    const items = rig.items(sessionId);
+    assert.deepEqual(
+      items.map((item) => item.kind),
+      ["user_text", "agent_text", "tool", "work", "agent_text"],
+    );
+    assert.deepEqual(items[0], { kind: "user_text", id: items[0]?.id, text: demoPrompt });
+    const tool = items[2];
+    assert.ok(tool?.kind === "tool");
+    assert.equal(tool.tool, "library_retrieve");
+    assert.equal(tool.state, "done");
+    assert.match(tool.summary, /3 passages from 2 sources/);
+    assert.deepEqual(
+      {
+        label: (items[3] as { label: string }).label,
+        state: (items[3] as { state: string }).state,
+      },
+      { label: "Literature search", state: "done" },
+    );
+    assert.equal(
+      (items[4] as { text: string }).text,
+      "Done: both sources agree that refinement near the wake improves accuracy.",
+    );
+    assert.deepEqual(await rig.call("agent.transcript", { sessionId }), { items, dialogs: [] });
+    const [summary] = (await rig.call("agent.sessions", {})).sessions;
+    assert.ok(summary);
+    assert.equal(summary.state, "idle");
+    assert.equal(summary.kind, "research");
+    assert.equal(summary.createdAt, NOW.toISOString());
+  }));
+
+test("a wrong dialog answer ends in the error state with the script's message", () =>
+  withRig(scriptAgent(demo), async (rig) => {
+    const { sessionId } = await rig.call("agent.session.create", { kind: "code" });
+    await rig.call("agent.prompt", { sessionId, text: demoPrompt });
+    await rig.until(() => rig.events.some((e) => e.event === "agent.dialog"));
+    await rig.call("agent.dialog.answer", { sessionId, dialogId: dialogId(rig), answer: false });
+    await rig.until(() => lastState(rig, sessionId) === "error");
+    const failure = rig.events.find(
+      (e) => e.event === "agent.state" && (e.data as { state: string }).state === "error",
+    );
+    assert.match(
+      (failure?.data as { message?: string } | undefined)?.message ?? "",
+      /Script mismatch/,
+    );
+    const [summary] = (await rig.call("agent.sessions", {})).sessions;
+    assert.equal(summary?.state, "error");
+    assert.match(summary?.message ?? "", /Script mismatch/);
+  }));
+
+test("abort stops a run that waits for the person", () =>
+  withRig(
+    scriptAgent({
+      version: 1,
+      steps: [
+        { action: "prompt", text: "start" },
+        { action: "event", event: { type: "turn_start" } },
+        {
+          action: "dialog",
+          request: { kind: "confirm", title: "Go on", message: "Continue?" },
+        },
+        { action: "abort" },
+      ],
+    }),
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      await rig.call("agent.prompt", { sessionId, text: "start" });
+      await rig.until(() => lastState(rig, sessionId) === "needs_you");
+      await rig.call("agent.abort", { sessionId });
+      await rig.until(() => lastState(rig, sessionId) === "idle");
+      assert.deepEqual((await rig.call("agent.transcript", { sessionId })).dialogs, []);
+      const gone = await rig.raw("agent.dialog.answer", {
+        sessionId,
+        dialogId: "d1",
+        answer: true,
+      });
+      assert.equal(errorOf(gone).code, "not_found");
+    },
+  ));
+
+test("a reloaded window rebuilds the conversation and the open dialog from the transcript", () =>
+  withRig(scriptAgent(demo), async (rig) => {
+    const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+    await rig.call("agent.prompt", { sessionId, text: demoPrompt });
+    await rig.until(() => lastState(rig, sessionId) === "needs_you");
+    const late: WorkbenchEvent[] = [];
+    rig.server.subscribe((event) => late.push(event));
+    const open = await rig.call("agent.transcript", { sessionId });
+    assert.equal(late.length, 0, "a new subscriber misses past events");
+    assert.deepEqual(open.items, rig.items(sessionId));
+    assert.equal(open.dialogs.length, 1);
+    assert.equal(open.dialogs[0]?.request.kind, "confirm");
+    await rig.call("agent.dialog.answer", {
+      sessionId,
+      dialogId: open.dialogs[0]?.dialogId ?? "",
+      answer: true,
+    });
+    await rig.until(() => lastState(rig, sessionId) === "idle");
+    const done = await rig.call("agent.transcript", { sessionId });
+    assert.equal(done.items.length, 5);
+    assert.deepEqual(done.dialogs, []);
+    assert.ok(late.some((e) => e.event === "agent.item"));
+  }));
+
+test("guards: unknown session, bad kind, a prompt while working", () =>
+  withRig(scriptAgent(demo), async (rig) => {
+    assert.equal(
+      errorOf(await rig.raw("agent.transcript", { sessionId: "nope" })).code,
+      "not_found",
+    );
+    assert.equal(
+      errorOf(await rig.raw("agent.session.create", { kind: "chef" })).code,
+      "invalid_params",
+    );
+    const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+    await rig.call("agent.prompt", { sessionId, text: demoPrompt });
+    await rig.until(() => lastState(rig, sessionId) === "needs_you");
+    assert.equal(
+      errorOf(await rig.raw("agent.prompt", { sessionId, text: "again" })).code,
+      "rejected",
+    );
+    assert.equal(
+      errorOf(await rig.raw("agent.dialog.answer", { sessionId, dialogId: "zzz", answer: true }))
+        .code,
+      "not_found",
+    );
+  }));
+
+test("no payload names a worker, a posture or the harness", () => {
+  const agents = ["scout", "worker", "verifier", "critic", "judge", "writer", "planner"];
+  const script: AgentScript = {
+    version: 1,
+    steps: [
+      { action: "prompt", text: "review it" },
+      { action: "event", event: { type: "turn_start" } },
+      ...agents.flatMap((agent, index) => [
+        {
+          action: "event" as const,
+          event: {
+            type: "tool_start" as const,
+            id: `w${index}`,
+            name: "subagent",
+            input: { agent },
+          },
+        },
+        { action: "event" as const, event: { type: "subagent_start" as const, id: `w${index}` } },
+        {
+          action: "event" as const,
+          event: { type: "handoff" as const, id: `w${index}`, target: `gentle-pi/${agent}` },
+        },
+        {
+          action: "event" as const,
+          event: { type: "subagent_end" as const, id: `w${index}`, isError: index % 2 === 1 },
+        },
+      ]),
+      {
+        action: "event",
+        event: {
+          type: "tool_start",
+          id: "t1",
+          name: "library_retrieve",
+          input: { query: "x" },
+        },
+      },
+      {
+        action: "event",
+        event: {
+          type: "tool_end",
+          id: "t1",
+          name: "library_retrieve",
+          result: { content: [{ type: "text", text: "the judge and the Writer posture agree" }] },
+          isError: true,
+        },
+      },
+      {
+        action: "event",
+        event: { type: "error", message: "gentle-pi critic crashed in posture review" },
+      },
+      { action: "event", event: { type: "turn_end" } },
+    ],
+  };
+  return withRig(scriptAgent(script), async (rig) => {
+    const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+    await rig.call("agent.prompt", { sessionId, text: "review it" });
+    await rig.until(() => lastState(rig, sessionId) === "error");
+    const work = rig.items(sessionId).filter((item) => item.kind === "work");
+    assert.equal(work.length, agents.length);
+    const labels = new Set(work.map((item) => (item as { label: string }).label));
+    assert.deepEqual([...labels].sort(), [
+      "Background work",
+      "Independent review",
+      "Literature search",
+      "Writing",
+      "Writing and testing code",
+    ]);
+    const everything = JSON.stringify([
+      rig.events,
+      await rig.call("agent.transcript", { sessionId }),
+      await rig.call("agent.sessions", {}),
+    ]);
+    assert.doesNotMatch(everything, forbidden);
+    assert.ok(everything.includes("library_retrieve"), "tool names stay");
+  });
+});
+
+test("closing the server disposes the driver", async () => {
+  let disposed = 0;
+  const driver = await ScriptedDriver.create({ version: 1, steps: [] }, async () => undefined);
+  const dispose = driver.dispose.bind(driver);
+  driver.dispose = async () => {
+    disposed++;
+    await dispose();
+  };
+  await withRig({ createDriver: () => driver }, async (rig) => {
+    await rig.call("agent.session.create", { kind: "code" });
+  });
+  assert.equal(disposed, 1);
+});

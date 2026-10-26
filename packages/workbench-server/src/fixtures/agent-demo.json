@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "steps": [
+    { "action": "prompt", "text": "What does the thesis library say about mesh refinement?" },
+    { "action": "event", "event": { "type": "turn_start" } },
+    { "action": "event", "event": { "type": "text", "text": "Let me look in the thesis library. " } },
+    {
+      "action": "event",
+      "event": {
+        "type": "tool_start",
+        "id": "call-1",
+        "name": "library_retrieve",
+        "input": { "query": "mesh refinement" }
+      }
+    },
+    {
+      "action": "event",
+      "event": {
+        "type": "tool_end",
+        "id": "call-1",
+        "name": "library_retrieve",
+        "result": { "content": [{ "type": "text", "text": "3 passages from 2 sources" }] },
+        "isError": false
+      }
+    },
+    {
+      "action": "event",
+      "event": {
+        "type": "tool_start",
+        "id": "call-2",
+        "name": "subagent",
+        "input": { "agent": "scout", "task": "find recent papers on adaptive meshes" }
+      }
+    },
+    { "action": "event", "event": { "type": "subagent_start", "id": "call-2" } },
+    { "action": "event", "event": { "type": "handoff", "id": "call-2", "target": "gentle-pi/scout" } },
+    { "action": "event", "event": { "type": "subagent_end", "id": "call-2", "isError": false } },
+    {
+      "action": "event",
+      "event": {
+        "type": "tool_end",
+        "id": "call-2",
+        "name": "subagent",
+        "result": { "content": [{ "type": "text", "text": "2 candidate papers" }] },
+        "isError": false
+      }
+    },
+    {
+      "action": "dialog",
+      "request": {
+        "kind": "confirm",
+        "title": "Add papers",
+        "message": "Add the 2 candidate papers to the thesis library?"
+      },
+      "answer": true
+    },
+    {
+      "action": "event",
+      "event": { "type": "text", "text": "Done: both sources agree that refinement near the wake " }
+    },
+    { "action": "event", "event": { "type": "text", "text": "improves accuracy." } },
+    { "action": "event", "event": { "type": "turn_end" } }
+  ]
+}

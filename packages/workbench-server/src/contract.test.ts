@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import type { AgentScript } from "@gentle-science/driver";
+import { scriptAgent } from "./agent.js";
+import { createFixtureProject } from "./fixture.js";
 import { EVENTS, METHODS } from "./methods.js";
 import {
   type MethodName,
@@ -10,7 +16,10 @@ import {
   validateParams,
   validateResult,
 } from "./protocol.js";
-import { errorOf, withHarness } from "./test-support.js";
+import { createWorkbenchServer } from "./server.js";
+import { errorOf, NOW, withHarness } from "./test-support.js";
+
+const isAgent = (name: string) => name.startsWith("agent.");
 
 type Calls = readonly (readonly [MethodName, unknown])[];
 
@@ -82,13 +91,99 @@ test("every method's real response and every emitted event pass the protocol val
     await exercise("tasks.list", {});
     await call("tasks.list", {});
 
-    assert.deepEqual([...seen].sort(), Object.keys(METHODS).sort(), "every method is exercised");
+    assert.deepEqual(
+      [...seen].sort(),
+      Object.keys(METHODS)
+        .filter((name) => !isAgent(name))
+        .sort(),
+      "every method but the agent's is exercised",
+    );
     const names = new Set(events.map((e) => e.event));
     for (const name of ["app.pinged", "task.updated", "library.changed", "files.changed"])
       assert.ok(names.has(name), `event ${name} emitted`);
-    assert.deepEqual(Object.keys(EVENTS).sort(), [...names].sort());
+    assert.deepEqual(
+      Object.keys(EVENTS)
+        .filter((name) => !isAgent(name))
+        .sort(),
+      [...names].sort(),
+    );
     for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
   }));
+
+test("every agent method's real response and every agent event pass the protocol validators", async () => {
+  const demo = JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL("../src/fixtures/agent-demo.json", import.meta.url)),
+      "utf8",
+    ),
+  ) as AgentScript;
+  const dir = await mkdtemp(join(tmpdir(), "wb-agent-contract-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    now: () => NOW,
+    watch: false,
+    agent: scriptAgent(demo),
+  });
+  const events: { event: string; data: unknown }[] = [];
+  server.subscribe((event) => events.push(event));
+  const seen = new Set<string>();
+  let counter = 0;
+  const exercise = async (method: MethodName, params: unknown) => {
+    seen.add(method);
+    assert.deepEqual(validateParams(method, params), [], method);
+    const response = await server.handle({ id: `c${++counter}`, method, params });
+    assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
+    const result = response.ok ? response.result : undefined;
+    assert.deepEqual(validateResult(method, result), [], method);
+    return result as Record<string, unknown>;
+  };
+  const until = async (predicate: () => boolean) => {
+    for (let attempt = 0; attempt < 200 && !predicate(); attempt++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.ok(predicate(), "condition not reached");
+  };
+  try {
+    await exercise("agent.status", {});
+    const { sessionId } = (await exercise("agent.session.create", { kind: "research" })) as {
+      sessionId: string;
+    };
+    await exercise("agent.sessions", {});
+    await exercise("agent.prompt", {
+      sessionId,
+      text: "What does the thesis library say about mesh refinement?",
+    });
+    await until(() => events.some((event) => event.event === "agent.dialog"));
+    await exercise("agent.transcript", { sessionId });
+    const asked = events.find((event) => event.event === "agent.dialog")?.data as {
+      dialogId: string;
+    };
+    await exercise("agent.dialog.answer", { sessionId, dialogId: asked.dialogId, answer: true });
+    await until(() =>
+      events.some(
+        (event) =>
+          event.event === "agent.state" && (event.data as { state: string }).state === "idle",
+      ),
+    );
+    await exercise("agent.abort", { sessionId });
+    await exercise("agent.transcript", { sessionId });
+    assert.deepEqual(
+      [...seen].sort(),
+      Object.keys(METHODS).filter(isAgent).sort(),
+      "every agent method is exercised",
+    );
+    assert.deepEqual(
+      [...new Set(events.map((event) => event.event))].sort(),
+      Object.keys(EVENTS).filter(isAgent).sort(),
+      "every agent event is emitted",
+    );
+    for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
+  } finally {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("unknown fields in a request are rejected, for every method", () =>
   withHarness(async ({ raw }) => {
@@ -130,6 +225,24 @@ test("the validators refuse results and events that break the contract", () => {
   );
   assert.notDeepEqual(validateEvent({ event: "files.changed", data: { paths: [""] } }), []);
   assert.notDeepEqual(validateEvent({ event: "nope", data: {} }), []);
+  assert.notDeepEqual(
+    validateEvent({
+      event: "agent.item",
+      data: {
+        sessionId: "s1",
+        item: { kind: "tool", id: "t", tool: "x", state: "paused", summary: "" },
+      },
+    }),
+    [],
+  );
+  assert.notDeepEqual(
+    validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer: 3 }),
+    [],
+  );
+  assert.deepEqual(
+    validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer: null }),
+    [],
+  );
   assert.notDeepEqual(validateEvent({ event: "library.changed", data: {} }), []);
   assert.notDeepEqual(
     validateEvent({

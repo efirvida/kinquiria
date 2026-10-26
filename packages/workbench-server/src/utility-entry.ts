@@ -2,6 +2,9 @@
  * Entry of the Electron `utilityProcess`. `process.parentPort` is a global in a
  * utility process, so this file never imports `electron`.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseAgentScript, scriptAgent } from "./agent.js";
 import { createWorkbenchServer } from "./server.js";
 import { servePort } from "./transport-port.js";
 
@@ -31,11 +34,15 @@ const optionOf = (name: string): string | undefined => {
 };
 const registry = optionOf("registry");
 const defaultLibraryRoot = optionOf("default-library-root");
+const agentScript = optionOf("agent-script");
 
 const server = createWorkbenchServer({
   projectDir,
   ...(registry ? { registry } : {}),
   ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
+  ...(agentScript
+    ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }
+    : {}),
 });
 
 parentPort.once("message", (event) => {

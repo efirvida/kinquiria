@@ -1,6 +1,8 @@
-/** `node dist/http-entry.js --project <dir> --static <dir>`: print `{ origin, token }` on one line. */
+/** `node dist/http-entry.js --project <dir> --static <dir> [--agent-script <file>]`: print `{ origin, token }` on one line. */
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { parseAgentScript, scriptAgent } from "./agent.js";
 import { createWorkbenchServer } from "./server.js";
 import { serveHttp } from "./transport-http.js";
 
@@ -14,9 +16,13 @@ const staticDir = option("static");
 const token = randomBytes(24).toString("base64url");
 
 const registry = option("registry");
+const agentScript = option("agent-script");
 const server = createWorkbenchServer({
   projectDir,
   ...(registry ? { registry: resolve(registry) } : {}),
+  ...(agentScript
+    ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }
+    : {}),
 });
 const http = await serveHttp(
   server,

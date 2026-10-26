@@ -30,6 +30,7 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
+    "@gentle-science/driver": "workspace:*",
     "@gentle-science/harness": "workspace:*",
     "@gentle-science/library": "workspace:*"
   }

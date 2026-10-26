@@ -113,6 +113,9 @@ importers:
 
   packages/workbench-server:
     dependencies:
+      '@gentle-science/driver':
+        specifier: workspace:*
+        version: link:../driver
       '@gentle-science/harness':
         specifier: workspace:*
         version: link:../harness

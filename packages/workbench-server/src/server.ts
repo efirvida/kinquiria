@@ -1,5 +1,6 @@
 import type { watch } from "node:fs";
 import { basename, join } from "node:path";
+import { type AgentOptions, createAgentService } from "./agent.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createImportTasks } from "./import-tasks.js";
@@ -25,6 +26,8 @@ export interface WorkbenchServerOptions {
   watch?: boolean;
   /** Replaces `fs.watch`; tests use it to stand in for a platform without recursive watch. */
   watchFn?: typeof watch;
+  /** Reaches the model. Absent means the agent is unavailable (ADR-0013 decision 20). */
+  agent?: AgentOptions;
 }
 
 export interface WorkbenchServer {
@@ -79,6 +82,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (paths) => emit({ event: "files.changed", data: { paths } }),
   });
 
+  const agent = createAgentService({
+    agent: options.agent,
+    now,
+    emit,
+  });
+
   type Table = { [M in keyof Methods]: (params: Methods[M]["params"]) => unknown };
   const table: Table = {
     "app.info": (): AppInfo => ({
@@ -107,6 +116,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.tree": (params) => files.tree(params),
     "files.read": (params) => files.read(params),
     "tasks.list": () => imports.list(),
+    "agent.status": () => agent.status(),
+    "agent.sessions": () => agent.sessions(),
+    "agent.session.create": (params) => agent.create(params),
+    "agent.prompt": (params) => agent.prompt(params),
+    "agent.abort": (params) => agent.abort(params),
+    "agent.dialog.answer": (params) => agent.answer(params),
+    "agent.transcript": (params) => agent.transcript(params),
   };
   const handlers: Record<string, Handler> = table as unknown as Record<string, Handler>;
 
@@ -139,6 +155,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       closed = true;
       await files.close();
       await imports.close();
+      await agent.close();
       listeners.clear();
     },
   };

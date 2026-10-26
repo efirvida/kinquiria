@@ -198,6 +198,45 @@ const fileContent = tagged("kind", {
   binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
 });
 
+const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
+const sessionSummary = object(
+  {
+    id: nonEmpty(),
+    kind: oneOf(["research", "code"]),
+    title: str(),
+    state: sessionState,
+    createdAt: str(),
+  },
+  { message: str() },
+);
+const runState = oneOf(["running", "done", "error"]);
+/** A trace element. Items are upserts: the same `id` again replaces the earlier item. */
+const agentItem = tagged("kind", {
+  user_text: object({ kind: lit("user_text"), id: nonEmpty(), text: str() }),
+  agent_text: object({ kind: lit("agent_text"), id: nonEmpty(), text: str() }),
+  tool: object({
+    kind: lit("tool"),
+    id: nonEmpty(),
+    tool: nonEmpty(),
+    state: runState,
+    summary: str(),
+  }),
+  work: object({ kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState }),
+});
+const dialogRequest = tagged("kind", {
+  confirm: object({ kind: lit("confirm"), title: str(), message: str() }),
+  select: object({ kind: lit("select"), title: str(), options: array(str()) }),
+  input: object({ kind: lit("input"), title: str() }, { placeholder: str() }),
+  editor: object({ kind: lit("editor"), title: str() }, { prefill: str() }),
+});
+const dialogAnswer: Schema<string | boolean | null> = {
+  check: (value, path, problems) => {
+    if (value !== null && typeof value !== "string" && typeof value !== "boolean")
+      problems.push(`${path}: expected a string, a boolean or null`);
+  },
+};
+const sessionRef = { sessionId: nonEmpty() };
+
 export const METHODS = {
   "app.info": { params: empty, result: appInfo },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },
@@ -298,6 +337,25 @@ export const METHODS = {
     result: fileContent,
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
+  "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
+  "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
+  "agent.session.create": {
+    params: object({ kind: oneOf(["research", "code"]) }),
+    result: object(sessionRef),
+  },
+  "agent.prompt": { params: object({ ...sessionRef, text: nonEmpty() }), result: empty },
+  "agent.abort": { params: object(sessionRef), result: empty },
+  "agent.dialog.answer": {
+    params: object({ ...sessionRef, dialogId: nonEmpty(), answer: dialogAnswer }),
+    result: empty,
+  },
+  "agent.transcript": {
+    params: object(sessionRef),
+    result: object({
+      items: array(agentItem),
+      dialogs: array(object({ dialogId: nonEmpty(), request: dialogRequest })),
+    }),
+  },
 } as const satisfies Record<string, { params: Schema<unknown>; result: Schema<unknown> }>;
 
 export const EVENTS = {
@@ -305,6 +363,9 @@ export const EVENTS = {
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),
   "files.changed": object({ paths: array(nonEmpty()) }),
+  "agent.item": object({ ...sessionRef, item: agentItem }),
+  "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
+  "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),
 } as const satisfies Record<string, Schema<unknown>>;
 
 export type Methods = {
@@ -315,5 +376,7 @@ export type Methods = {
 };
 export type EventName = keyof typeof EVENTS;
 export type Events = { [E in EventName]: Infer<(typeof EVENTS)[E]> };
+export type AgentItem = Events["agent.item"]["item"];
+export type AgentSession = Methods["agent.sessions"]["result"]["sessions"][number];
 export type AppInfo = Methods["app.info"]["result"];
 export type Task = Events["task.updated"]["task"];
