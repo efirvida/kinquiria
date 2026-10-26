@@ -1,0 +1,55 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Manuscripts":
+    - /url: "#/manuscript"
+  - link "Library":
+    - /url: "#/library"
+- complementary "Manuscripts side panel":
+  - heading "Manuscripts" [level=2]
+  - text: Project files
+  - list "Manuscript files":
+    - listitem:
+      - button "Fatigue life of bonded joints main.tex"
+  - text: Outline
+  - list "Outline of main.tex":
+    - listitem:
+      - button "Introduction line 7"
+    - listitem:
+      - button /Methods line \d+/
+    - listitem:
+      - button /Results line \d+/
+- main "Editor":
+  - region "LaTeX source":
+    - text: manuscript/main.tex
+    - button "Save" [disabled]
+    - button "Build"
+    - textbox "LaTeX source of main.tex"
+  - region "PDF preview":
+    - text: main.pdf
+    - paragraph: No PDF yet. Build asks the server to compile main.tex.
+- complementary "Dock":
+  - heading "Review" [level=2]
+  - text: 2 proposals waiting
+  - article "Agent proposal":
+    - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …/
+    - deletion: Joints fail
+    - insertion: Bonded joints fail
+    - text: by cumulative…
+    - paragraph: Say which joints.
+    - button "Accept"
+    - button "Reject"
+  - article "Agent proposal":
+    - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …The mean life/
+    - deletion: was long
+    - insertion: rose markedly
+    - text: .…
+    - paragraph: The result sentence says nothing measurable.
+    - status: "Stale: the file changed since it was proposed"
+    - button "Accept" [disabled]
+    - button "Reject"
+- contentinfo:
+  - status: Connected · protocol 1 · project

@@ -18,7 +18,7 @@ import { guardNetwork } from "./network.ts";
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
 
-export const APP_ROUTE = /^#\/(library|files|agent|discover)(\/[\w-]+)*$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript)(\/[\w-]+)*$/;
 
 export const token = "test-token-not-a-secret";
 export const rendererDir = `${root}packages/workbench-app/dist/renderer`;

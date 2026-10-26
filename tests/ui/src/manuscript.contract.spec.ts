@@ -1,0 +1,140 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  isResponse,
+  validateEvent,
+  validateParams,
+  validateResult,
+  type WorkbenchEvent,
+} from "@gentle-science/workbench-server";
+import { expect, type Page } from "@playwright/test";
+import { openApp, test, watch } from "./library-app.ts";
+
+interface Exchange {
+  method: string;
+  params: unknown;
+  response: unknown;
+}
+
+/** Every method the Manuscript view is allowed to use: app and manuscript only. */
+const ALLOWED = /^(app|manuscript)\./;
+const FILE = "manuscript/main.tex";
+
+/** Record every /rpc exchange, and the server-sent events the page receives. */
+async function record(page: Page) {
+  const exchanges: Exchange[] = [];
+  const pending: Promise<void>[] = [];
+  page.on("response", (response) => {
+    if (!response.url().endsWith("/rpc")) return;
+    const request = response.request().postDataJSON() as { method: string; params: unknown };
+    pending.push(
+      response.json().then((body: unknown) => {
+        exchanges.push({ method: request.method, params: request.params, response: body });
+      }),
+    );
+  });
+  await page.addInitScript(() => {
+    const Native = window.EventSource;
+    const seen: string[] = [];
+    (window as unknown as { __sse: string[] }).__sse = seen;
+    window.EventSource = class extends Native {
+      constructor(url: string | URL, init?: EventSourceInit) {
+        super(url, init);
+        this.addEventListener("message", (event) => seen.push((event as MessageEvent<string>).data));
+      }
+    };
+  });
+  return {
+    exchanges,
+    settle: () => Promise.all(pending),
+    async events(): Promise<WorkbenchEvent[]> {
+      const raw = await page.evaluate(
+        () => (window as unknown as { __sse?: string[] }).__sse ?? [],
+      );
+      return raw.map((text) => JSON.parse(text) as WorkbenchEvent);
+    },
+  };
+}
+
+test("every request and event of a walk through the Manuscript view honours the protocol", async ({
+  page,
+  app,
+}) => {
+  const path = join(app.fixture.projectDir, FILE);
+  const seen = await watch(page, app.origin);
+  const log = await record(page);
+  await openApp(page, app, "#/manuscript");
+  const source = page.getByRole("textbox", { name: "LaTeX source of main.tex" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await expect(source).toContainText("Fatigue life of bonded joints");
+
+  // Type and save; an outside write and a second save, which conflicts; keep mine, which does not.
+  await source.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("% mine");
+  await save.click();
+  await expect(save).toBeDisabled();
+  await page.keyboard.type(" again");
+  writeFileSync(path, `${readFileSync(path, "utf8")}% theirs\n`);
+  await save.click();
+  const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
+  await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
+  await expect(card).toHaveCount(0);
+
+  // Reject the stale proposal and accept the other, then build.
+  const dock = page.getByRole("complementary", { name: "Dock" });
+  const cards = dock.getByRole("article", { name: "Agent proposal" });
+  await expect(cards).toHaveCount(2);
+  await cards.first().getByRole("button", { name: "Reject" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Reject proposal" })
+    .click();
+  await expect(cards).toHaveCount(1);
+  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await expect(page.getByText("TeX toolchain not available in this build")).toBeVisible();
+  await log.settle();
+
+  const methods = new Set(log.exchanges.map((exchange) => exchange.method));
+  for (const expected of [
+    "manuscript.list",
+    "manuscript.read",
+    "manuscript.save",
+    "manuscript.proposals",
+    "manuscript.decide",
+    "manuscript.build",
+  ])
+    expect(methods, `the walk used ${expected}`).toContain(expected);
+
+  for (const { method, params, response } of log.exchanges) {
+    expect(method, "inside the allowed families").toMatch(ALLOWED);
+    expect(validateParams(method, params), `params of ${method}`).toEqual([]);
+    expect(isResponse(response), `envelope of ${method}`).toBe(true);
+    const body = response as { ok: boolean; result?: unknown; error?: { code: string; data?: unknown } };
+    if (body.ok) expect(validateResult(method, body.result), `result of ${method}`).toEqual([]);
+    else {
+      // The one refusal this walk provokes: a conflict, which names the current revision as data.
+      expect(method).toBe("manuscript.save");
+      expect(body.error?.code).toBe("conflict");
+      expect(body.error?.data).toEqual({ revision: expect.stringMatching(/^sha256:/) });
+    }
+  }
+  const saves = log.exchanges.filter((exchange) => exchange.method === "manuscript.save");
+  expect(saves.filter((exchange) => (exchange.response as { ok: boolean }).ok)).toHaveLength(2);
+  expect(saves.filter((exchange) => !(exchange.response as { ok: boolean }).ok)).toHaveLength(1);
+
+  // The decisions carry the person's confirmation, and nothing else decides.
+  const decisions = log.exchanges.filter((exchange) => exchange.method === "manuscript.decide");
+  expect(decisions).toHaveLength(1);
+  expect(decisions[0]?.params).toMatchObject({ decision: "reject", confirmed: true });
+
+  const events = await log.events();
+  expect(events.some((event) => event.event === "manuscript.changed")).toBe(true);
+  for (const event of events) expect(validateEvent(event), event.event).toEqual([]);
+
+  // ADR-0013 decision 20: no agent, driver or model, in any request.
+  expect([...methods].filter((m) => /agent|driver|model|pi\./i.test(m))).toEqual([]);
+  expect(seen.errors, "console and uncaught errors").toEqual([]);
+  expect(seen.forbidden, "requests outside the static server").toEqual([]);
+  expect(seen.failed, "failed requests").toEqual([]);
+});

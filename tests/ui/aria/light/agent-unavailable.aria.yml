@@ -4,6 +4,8 @@
     - /url: "#/agent"
   - link "Files":
     - /url: "#/files"
+  - link "Manuscripts":
+    - /url: "#/manuscript"
   - link "Library":
     - /url: "#/library"
 - complementary "Agent side panel":
