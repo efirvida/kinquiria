@@ -9,6 +9,8 @@
  *   project/papers                  6 PDFs and one text file for the folder import
  *   project/manuscript/main.tex     a title, three sections and one \cite
  *   project/proposals               two agent proposals against main.tex: one stale, one fresh
+ *   project/maps/fatigue.canvas     a JSON Canvas: text with wikilinks, two file nodes (one missing), a group, three edges
+ *   project/notes/reading-okonkwo.md  the note one file node embeds: front matter with an anchor, and a heading
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,6 +26,7 @@ import {
   storeAsset,
   writeLibraryPath,
 } from "@gentle-science/library";
+import { serializeCanvas } from "./json-canvas.js";
 
 export interface FixtureProject {
   readonly dir: string;
@@ -39,10 +42,60 @@ export interface FixtureProject {
   readonly freshProposalId: string;
   /** Pending proposal made before a later edit to `main.tex`: accepting it goes stale. */
   readonly staleProposalId: string;
+  /** Workspace-relative JSON Canvas the Map view opens. */
+  readonly map: string;
 }
 
 export const MANUSCRIPT = "manuscript/main.tex";
 export const PROPOSALS_ROOT = "proposals";
+export const MAP = "maps/fatigue.canvas";
+const READING_NOTE = "notes/reading-okonkwo.md";
+const READING_NOTE_MD = `---
+tags: [reading]
+anchor: thesis:S-0001#p3
+---
+
+# Reading notes: Okonkwo 2019
+
+Stiffness loss accelerated once the load ratio drifted between blocks.
+`;
+const MAP_CANVAS = {
+  nodes: [
+    { id: "area", type: "group", label: "Block loading", x: -40, y: -40, width: 760, height: 460 },
+    {
+      id: "claimText",
+      type: "text",
+      text: "Mean life drops under block spectra. See [[ref:thesis:S-0001]] and [[C-004]].",
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 120,
+      color: "4",
+    },
+    { id: "note1", type: "file", file: READING_NOTE, x: 400, y: 0, width: 280, height: 160 },
+    {
+      id: "gone",
+      type: "file",
+      file: "notes/test-plan-b3.md",
+      x: 400,
+      y: 240,
+      width: 280,
+      height: 120,
+    },
+  ],
+  edges: [
+    { id: "e1", fromNode: "claimText", fromSide: "right", toNode: "note1", toSide: "left" },
+    { id: "e2", fromNode: "claimText", toNode: "gone", label: "needs a test" },
+    {
+      id: "e3",
+      fromNode: "note1",
+      fromSide: "bottom",
+      toNode: "gone",
+      toSide: "top",
+      toEnd: "none",
+    },
+  ],
+};
 const MAIN_TEX = `\\documentclass{article}
 \\title{Fatigue life of bonded joints}
 \\author{A. Researcher}
@@ -367,6 +420,12 @@ export async function createFixtureProject(
     { now: options.now },
   );
 
+  // A map, and the note one of its file nodes embeds; the other file node points at nothing.
+  mkdirSync(join(projectDir, "maps"), { recursive: true });
+  mkdirSync(join(projectDir, "notes"), { recursive: true });
+  writeFileSync(join(projectDir, READING_NOTE), READING_NOTE_MD);
+  writeFileSync(join(projectDir, MAP), serializeCanvas(MAP_CANVAS));
+
   return {
     dir,
     projectDir,
@@ -378,5 +437,6 @@ export async function createFixtureProject(
     manuscript: MANUSCRIPT,
     freshProposalId: fresh.proposal.id,
     staleProposalId: stale.proposal.id,
+    map: MAP,
   };
 }

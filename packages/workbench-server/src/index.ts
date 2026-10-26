@@ -1,6 +1,7 @@
 export { type AgentOptions, parseAgentScript, scriptAgent } from "./agent.js";
 export { type RefusingHttp, refusingHttp } from "./discover.js";
 export { createFixtureProject, type FixtureProject } from "./fixture.js";
+export type { Canvas, CanvasEdge, CanvasNode } from "./json-canvas.js";
 export * from "./protocol.js";
 export {
   createWorkbenchServer,

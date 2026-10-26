@@ -3,6 +3,8 @@
  * `protocol.ts` are inferred from these schemas, and the server validates params, the contract
  * test validates results and events, with the same declarations.
  */
+
+import { type Canvas, validateCanvas } from "./json-canvas.js";
 import {
   anything,
   array,
@@ -197,6 +199,27 @@ const fileContent = tagged("kind", {
   pdf: object({ kind: lit("pdf"), bytes: int(), byteHash: nonEmpty() }),
   binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
 });
+
+/**
+ * A JSON Canvas 1.0 document. Only the first problem is reported, so it is also the message of an
+ * `invalid_params`. Unknown keys are allowed at every level: the file outlives the app.
+ */
+const canvas: Schema<Canvas> = {
+  check: (value, path, problems) => {
+    const [first] = validateCanvas(value);
+    if (first !== undefined) problems.push(`${path}: ${first}`);
+  },
+};
+const mapEmbed = tagged("kind", {
+  note: object({ kind: lit("note"), title: str(), excerpt: str() }, { anchor: str() }),
+  image: object({ kind: lit("image") }),
+  missing: object({ kind: lit("missing") }),
+  file: object({ kind: lit("file"), mediaType: nonEmpty() }),
+});
+const mapLink = object(
+  { target: nonEmpty(), kind: oneOf(["ref", "claim", "other"]), resolved: bool() },
+  { unchecked: lit(true) },
+);
 
 /** The typed boolean query of `packages/discovery`, restated so the renderer imports nothing else. */
 export type QueryNode =
@@ -505,6 +528,28 @@ export const METHODS = {
     params: object({ path: nonEmpty() }),
     result: object({ status: lit("toolchain_unavailable"), reason: nonEmpty() }),
   },
+  "map.list": {
+    params: empty,
+    result: array(
+      object({ path: nonEmpty(), nodes: int(), edges: int(), revision }, { problem: str() }),
+    ),
+  },
+  "map.read": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      canvas,
+      revision,
+      /** By node id, for each `file` node. */
+      embeds: record(mapEmbed),
+      /** By node id, for each `text` node that holds a wikilink. */
+      links: record(array(mapLink)),
+    }),
+  },
+  "map.save": {
+    params: object({ path: nonEmpty(), canvas, baseRevision: nonEmpty() }),
+    result: object({ revision }),
+  },
+  "map.create": { params: object({ path: nonEmpty() }), result: object({ revision }) },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
@@ -533,6 +578,7 @@ export const EVENTS = {
   "library.changed": object({ libraryId }),
   "files.changed": object({ paths: array(nonEmpty()) }),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
+  "map.changed": object({ path: nonEmpty(), revision }),
   "agent.item": object({ ...sessionRef, item: agentItem }),
   "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),

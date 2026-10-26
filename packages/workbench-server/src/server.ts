@@ -9,6 +9,7 @@ import { createFilesService } from "./files.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
+import { createMapService } from "./map.js";
 import {
   type AppInfo,
   type Methods,
@@ -105,6 +106,19 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path, revision) => emit({ event: "manuscript.changed", data: { path, revision } }),
   });
 
+  const map = createMapService({
+    projectDir: options.projectDir,
+    sourceExists: (qualifiedRef) => {
+      try {
+        library.source({ qualifiedRef });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    changed: (path, revision) => emit({ event: "map.changed", data: { path, revision } }),
+  });
+
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -112,6 +126,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (paths) => {
       emit({ event: "files.changed", data: { paths } });
       void manuscript.noteChanged(paths);
+      void map.noteChanged(paths);
     },
   });
 
@@ -158,6 +173,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.proposals": (params) => manuscript.proposals(params),
     "manuscript.decide": (params) => manuscript.decide(params),
     "manuscript.build": (params) => manuscript.build(params),
+    "map.list": () => map.list(),
+    "map.read": (params) => map.read(params),
+    "map.save": (params) => map.save(params),
+    "map.create": (params) => map.create(params),
     "tasks.list": () => imports.list(),
     "agent.status": () => agent.status(),
     "agent.sessions": () => agent.sessions(),

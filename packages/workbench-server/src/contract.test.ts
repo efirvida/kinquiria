@@ -41,6 +41,8 @@ const readCalls: Calls = [
   ["manuscript.read", { path: "manuscript/main.tex" }],
   ["manuscript.proposals", { path: "manuscript/main.tex" }],
   ["manuscript.build", { path: "manuscript/main.tex" }],
+  ["map.list", {}],
+  ["map.read", { path: "maps/fatigue.canvas" }],
   ["tasks.list", {}],
   ["discover.providers", {}],
 ];
@@ -114,6 +116,17 @@ test("every method's real response and every emitted event pass the protocol val
       proposals: { status: string }[];
     };
     assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
+    // A person's edit of a map, and a new one: each announces the file.
+    const map = (await exercise("map.read", { path: "maps/fatigue.canvas" })) as {
+      canvas: object;
+      revision: string;
+    };
+    await exercise("map.save", {
+      path: "maps/fatigue.canvas",
+      canvas: { ...map.canvas, app: { zoom: 1 } },
+      baseRevision: map.revision,
+    });
+    await exercise("map.create", { path: "maps/blank.canvas" });
     // Writes, in an order that leaves the fixture usable.
     await copyFile(
       fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
@@ -156,6 +169,7 @@ test("every method's real response and every emitted event pass the protocol val
       "library.changed",
       "files.changed",
       "manuscript.changed",
+      "map.changed",
     ])
       assert.ok(names.has(name), `event ${name} emitted`);
     assert.deepEqual(
