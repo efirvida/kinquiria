@@ -1,0 +1,213 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: gentle science
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add to the library" [expanded]
+  - region "Libraries and add menu":
+    - text: Add to the library
+    - group "Add to the library":
+      - button "Add a reference…"
+      - button "Import a .bib file…"
+      - button "Import a folder of PDFs…"
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+,\d+ 3 in path order, 2 readable/
+      - listitem:
+        - button /thesis \d+ Ready Import destination/
+      - listitem:
+        - button /lab-shared \d+,\d+ Ready Read-only/
+      - listitem:
+        - button "personal — Missing"
+- main "Import":
+  - tablist "Open views":
+    - tab "Import · papers/" [selected]
+  - tabpanel "Import · papers/":
+    - heading "Import a folder of PDFs" [level=1]
+    - paragraph: Every file gets a row in the review, and nothing is dropped. The three stages are shown together here; in the app they follow one another.
+    - region "Setup":
+      - heading "Setup" [level=2]
+      - term: Folder
+      - definition:
+        - textbox "Folder": papers/
+        - button "Choose folder…"
+        - paragraph: Subfolders are included. Symbolic links are not followed.
+      - term: Destination library
+      - definition:
+        - combobox "Destination library":
+          - option "thesis" [selected]
+        - text: first writable library in the path
+        - paragraph: "Read-only libraries are not offered: lab-shared is read-only here, and personal is missing."
+      - term: Look up DOIs online
+      - definition:
+        - switch "Look up DOIs online"
+        - text: Off Needs a network grant
+        - paragraph: While this is off, a DOI found in a PDF is kept and not resolved. The file is then From PDF header or Kept as file only, and the reason says why.
+      - paragraph:
+        - text: /\d+ PDFs found in/
+        - code: papers/
+        - text: and its subfolders 2 already in the library, by content hash 4 other files are not PDFs and are skipped
+      - button "Start import"
+    - region "Progress":
+      - heading "Progress" [level=2]
+      - text: /Running in the background File \d+ of \d+ \d+ %/
+      - progressbar "Importing papers/"
+      - paragraph:
+        - text: Reading
+        - code: papers/fatigue/okonkwo2019-stiffness.pdf
+      - term: Identified
+      - definition: /\d+/
+      - term: From PDF header
+      - definition: "3"
+      - term: Needs a decision
+      - definition: "1"
+      - term: Kept as file only
+      - definition: "2"
+      - term: Failed
+      - definition: "0"
+      - term: Already in the library
+      - definition: "1"
+      - button "Resume" [disabled]
+      - button "Cancel"
+      - paragraph: "Cancel stops after the current file. What was imported stays, because records are append-only. Resume runs the import again: files already imported come back as Already in the library, so nothing is duplicated. The task lives in the server, so reloading the window keeps it."
+    - region "Review":
+      - heading "Review" [level=2]
+      - text: /Showing 7 of \d+ files/
+      - paragraph: "/\\d+ files: \\d+ identified, 9 from the PDF header, 4 need a decision, 5 kept as file only, 1 failed, 2 already in the library; 4 files were not PDFs\\./"
+      - group "Filter by outcome":
+        - button /All \d+/ [pressed]
+        - button /Identified \d+/
+        - button "From PDF header 9"
+        - button "Needs a decision 4"
+        - button "Kept as file only 5"
+        - button "Failed 1"
+        - button "Already in the library 2"
+      - table "One row per file":
+        - rowgroup:
+          - row "File Outcome What happened Action":
+            - columnheader "File"
+            - columnheader "Outcome"
+            - columnheader "What happened"
+            - columnheader "Action"
+        - rowgroup:
+          - row /fatigue\/okonkwo2019-stiffness\.pdf Identified The DOI resolved, so the metadata comes from the publisher’s record\. thesis:S-\d+/:
+            - cell "fatigue/okonkwo2019-stiffness.pdf":
+              - code: fatigue/okonkwo2019-stiffness.pdf
+            - cell "Identified"
+            - cell "The DOI resolved, so the metadata comes from the publisher’s record."
+            - cell /thesis:S-\d+/:
+              - link /thesis:S-\d+/:
+                - /url: library.html
+          - 'row /smith2019\.pdf From PDF header The metadata comes from the PDF itself\. A DOI was found but not resolved: online lookup is off\. thesis:S-\d+ Check metadata/':
+            - cell "smith2019.pdf":
+              - code: smith2019.pdf
+            - cell "From PDF header"
+            - 'cell "The metadata comes from the PDF itself. A DOI was found but not resolved: online lookup is off."'
+            - cell /thesis:S-\d+ Check metadata/:
+              - link /thesis:S-\d+/:
+                - /url: library.html
+              - button "Check metadata"
+          - row "Candidates for whitfield-cohesive.pdf fatigue/whitfield-cohesive.pdf Needs a decision Two records could match. Admission left a pending decision. 2 candidates, below":
+            - cell "Candidates for whitfield-cohesive.pdf fatigue/whitfield-cohesive.pdf":
+              - button "Candidates for whitfield-cohesive.pdf" [expanded]
+              - code: fatigue/whitfield-cohesive.pdf
+            - cell "Needs a decision"
+            - cell "Two records could match. Admission left a pending decision."
+            - cell "2 candidates, below"
+          - row "Candidates for whitfield-cohesive.pdf Candidates Keep as a new source Not yet available Picking a candidate needs a library operation that does not exist yet.":
+            - cell "Candidates for whitfield-cohesive.pdf Candidates Keep as a new source Not yet available Picking a candidate needs a library operation that does not exist yet.":
+              - text: ""
+              - code: whitfield-cohesive.pdf
+              - list "Candidates":
+                - listitem:
+                  - text: /Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints Whitfield et al\. · \d+ · Int\. J\. Fatigue ·/
+                  - code: /\d+\.\d+\/j\.ijfatigue\.\d+\.\d+/
+                  - button "Use this candidate" [disabled]
+                - listitem:
+                  - text: /Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints Whitfield et al\. · \d+ · Conference proceedings ·/
+                  - code: /\d+\.\d+\/j\.prostr\.\d+\.\d+\.\d+/
+                  - button "Use this candidate" [disabled]
+              - button "Keep as a new source" [disabled]
+              - text: ""
+          - row /scans\/scan-\d+\.pdf Kept as file only No DOI or title could be read from the file\. The source holds the file and its name\. DOI or title for scan-\d+\.pdf Not yet available/:
+            - cell /scans\/scan-\d+\.pdf/:
+              - code: /scans\/scan-\d+\.pdf/
+            - cell "Kept as file only"
+            - cell "No DOI or title could be read from the file. The source holds the file and its name."
+            - cell /DOI or title for scan-\d+\.pdf Not yet available/:
+              - text: ""
+              - textbox /DOI or title for scan-\d+\.pdf/ [disabled]:
+                - /placeholder: DOI or title
+              - text: ""
+          - 'row "standards/astm-d5528.pdf Failed Reason: the file is encrypted and could not be read. Retry"':
+            - cell "standards/astm-d5528.pdf":
+              - code: standards/astm-d5528.pdf
+            - cell "Failed"
+            - 'cell "Reason: the file is encrypted and could not be read."'
+            - cell "Retry":
+              - button "Retry"
+          - row /inbox\/rainflow-haverkamp\.pdf Already in the library Same content hash as an existing source\. Nothing was added\. thesis:S-\d+/:
+            - cell "inbox/rainflow-haverkamp.pdf":
+              - code: inbox/rainflow-haverkamp.pdf
+            - cell "Already in the library"
+            - cell "Same content hash as an existing source. Nothing was added."
+            - cell /thesis:S-\d+/:
+              - link /thesis:S-\d+/:
+                - /url: library.html
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Reference" [selected]
+  - tabpanel "Reference":
+    - region "Selected reference":
+      - region "Fatigue behaviour of adhesively bonded scarf repairs":
+        - text: Journal article From PDF header
+        - heading "Fatigue behaviour of adhesively bonded scarf repairs" [level=2]
+        - term: Reference
+        - definition:
+          - text: /thesis:S-\d+/
+          - button /Copy the qualified reference thesis:S-\d+/
+        - term: Library
+        - definition: thesis
+        - term: DOI
+        - definition: /\d+\.\d+\/j\.ijadhadh\.\d+\.\d+\.\d+/
+        - paragraph: The DOI was found in the PDF and not resolved, because online lookup was off.
+      - region "Full text":
+        - heading "Full text" [level=3]
+        - text: PDF attached
+        - paragraph:
+          - text: Imported from
+          - code: papers/smith2019.pdf
+          - text: /· import I-\d+ · \d+-\d+-\d+/
+        - text: /Searchable Full text 1\.8 MB · \d+ pages/
+- contentinfo "Status bar":
+  - button /thesis · \d+ records/
+  - button /Importing papers\/ · file \d+ of \d+/
+  - button "2 running"
+  - button "Sandboxed"
