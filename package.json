@@ -18,7 +18,8 @@
     "test": "pnpm -r --if-present test",
     "test:ui": "pnpm --filter @gentle-science/ui-tests test:ui",
     "lint": "biome ci .",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "ui": "node packages/workbench-app/scripts/run.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.2.0",

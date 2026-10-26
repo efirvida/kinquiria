@@ -25,6 +25,20 @@ This runs `tsc --build` (which also builds the server) and `vite build`. The out
 
 ## Start
 
+The short way, from the repository root:
+
+```sh
+pnpm ui                   # build, then open a demo project in ~/gs-demo (created from the test fixture if missing)
+pnpm ui --agent           # the same, replaying the recorded demo agent (no model is called)
+pnpm ui /path/to/project  # build and open your own project
+pnpm ui --no-build        # open what is already built
+pnpm ui --help            # every option
+```
+
+The script also fetches the Electron binary once if it is missing. It never deletes a folder.
+
+The long way:
+
 Build first: `electron .` loads `dist/`.
 
 ```sh
