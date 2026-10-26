@@ -149,7 +149,12 @@ export function ManagerContainer({ libraries, reload }: { libraries: Libraries; 
           error={dialogError}
           onCancel={close}
           onCreate={(values) =>
-            run(() => bridge.request("library.create", values), `Created ${values.name}`)
+            run(async () => {
+              // Creating a library makes it exist on disk; listing it is what lets a project read it.
+              const created = await bridge.request("library.create", values);
+              await bridge.request("library.register", { root: values.root });
+              return created;
+            }, `Created ${values.name}`)
           }
         />
       )}

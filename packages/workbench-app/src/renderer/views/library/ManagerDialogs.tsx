@@ -62,6 +62,14 @@ export function RenameDialog({
   );
 }
 
+/** A library id from its name: lower case letters, digits and hyphens. */
+const slugOf = (name: string): string =>
+  name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 export function NewLibraryDialog({
   error,
   onCreate,
@@ -74,6 +82,14 @@ export function NewLibraryDialog({
   const [name, setName] = useState("");
   const [id, setId] = useState("");
   const [root, setRoot] = useState("");
+  // The id and the folder follow the name until the person types their own.
+  const [own, setOwn] = useState({ id: false, root: false });
+  const changeName = (value: string) => {
+    setName(value);
+    const slug = slugOf(value);
+    if (!own.id) setId(slug);
+    if (!own.root) setRoot(slug === "" ? "" : `libs/${own.id ? id : slug}`);
+  };
   const ready = name.trim() !== "" && id.trim() !== "" && root.trim() !== "";
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -91,14 +107,24 @@ export function NewLibraryDialog({
             id="new-name"
             data-autofocus
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => changeName(e.target.value)}
           />
         </div>
         <div className="dialog-field">
           <label className="field-label" htmlFor="new-id">
             Id
           </label>
-          <input className="input" id="new-id" value={id} onChange={(e) => setId(e.target.value)} />
+          <input
+            className="input"
+            id="new-id"
+            value={id}
+            onChange={(e) => {
+              setId(e.target.value);
+              setOwn((was) => ({ ...was, id: true }));
+              if (!own.root)
+                setRoot(e.target.value.trim() === "" ? "" : `libs/${e.target.value.trim()}`);
+            }}
+          />
         </div>
         <div className="dialog-field">
           <label className="field-label" htmlFor="new-root">
@@ -108,7 +134,10 @@ export function NewLibraryDialog({
             className="input"
             id="new-root"
             value={root}
-            onChange={(e) => setRoot(e.target.value)}
+            onChange={(e) => {
+              setRoot(e.target.value);
+              setOwn((was) => ({ ...was, root: true }));
+            }}
           />
         </div>
         <Failure error={error} />
