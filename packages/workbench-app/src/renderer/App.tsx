@@ -7,12 +7,20 @@ import { Icon } from "./ui/Icon";
 import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
-import { ManuscriptShell } from "./views/manuscript/ManuscriptShell";
-import { NotebookShell } from "./views/notebook/NotebookShell";
 
 // The map view brings xyflow and its stylesheet; they load only when someone opens a map.
 const MapShell = lazy(() =>
   import("./views/map/MapShell").then((module) => ({ default: module.MapShell })),
+);
+
+// The manuscript and notebook views bring CodeMirror and its stylesheet; same treatment.
+const ManuscriptShell = lazy(() =>
+  import("./views/manuscript/ManuscriptShell").then((module) => ({
+    default: module.ManuscriptShell,
+  })),
+);
+const NotebookShell = lazy(() =>
+  import("./views/notebook/NotebookShell").then((module) => ({ default: module.NotebookShell })),
 );
 
 function connection(info: Request<AppInfo>): string {
@@ -123,7 +131,17 @@ function Workbench() {
         </nav>
         {view === "agent" && <AgentShell onStatus={setSessions} />}
         {view === "files" && <FilesShell projectName={info.data?.projectName} />}
-        {view === "manuscript" && <ManuscriptShell />}
+        {view === "manuscript" && (
+          <Suspense
+            fallback={
+              <main className="main" aria-label="Manuscript">
+                <p className="empty">Loading…</p>
+              </main>
+            }
+          >
+            <ManuscriptShell />
+          </Suspense>
+        )}
         {view === "map" && (
           <Suspense
             fallback={
@@ -135,7 +153,17 @@ function Workbench() {
             <MapShell />
           </Suspense>
         )}
-        {view === "notebook" && <NotebookShell onStatus={setKernel} />}
+        {view === "notebook" && (
+          <Suspense
+            fallback={
+              <main className="main" aria-label="Notebook">
+                <p className="empty">Loading…</p>
+              </main>
+            }
+          >
+            <NotebookShell onStatus={setKernel} />
+          </Suspense>
+        )}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <footer className="statusbar">

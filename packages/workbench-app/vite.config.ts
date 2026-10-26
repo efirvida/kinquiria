@@ -9,5 +9,13 @@ export default defineConfig({
     emptyOutDir: true,
     // Minifying rewrites \`transparent\` as \`#0000\`; the UI tests check the shipped CSS for hard-coded colours.
     cssMinify: false,
+    rollupOptions: {
+      // Dependencies such as xyflow ship "use client" for React Server Components; a static build has no use for it.
+      onwarn(warning, defaultHandler) {
+        if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.id?.includes("node_modules"))
+          return;
+        defaultHandler(warning);
+      },
+    },
   },
 });
