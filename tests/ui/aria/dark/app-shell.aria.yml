@@ -1,4 +1,48 @@
 - banner: Workbench
-- main:
-  - heading "Status" [level=1]
+- navigation "Activities":
+  - link "Library":
+    - /url: "#/library"
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button "All libraries in the path 0 1 in path order, 0 readable"
+      - listitem:
+        - button "default — Missing"
+    - link "Manage libraries…":
+      - /url: "#/library/manage"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+- main "Library":
+  - tablist "Library views":
+    - tab "References" [selected]
+    - tab "Libraries"
+    - tab "Same work"
+    - tab "Import"
+  - tabpanel "References":
+    - toolbar "Library filters":
+      - searchbox "Filter this library"
+      - text: "0"
+    - region "References":
+      - grid "References in all libraries in the path":
+        - rowgroup:
+          - row "Title First author Year Library PDF Searchable":
+            - columnheader "Title"
+            - columnheader "First author"
+            - columnheader "Year"
+            - columnheader "Library"
+            - columnheader "PDF"
+            - columnheader "Searchable"
+        - rowgroup
+      - paragraph: No references in this library yet.
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Reference" [selected]
+  - tabpanel "Reference":
+    - region "Selected reference":
+      - paragraph: Select a reference and press Enter, or click it, to see it here.
+- contentinfo:
   - status: Connected · protocol 1 · ledger-fixture
+  - text: 1 library in this path · default is missing

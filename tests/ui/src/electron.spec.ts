@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createFixtureProject } from "@gentle-science/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
 import { root } from "./fixtures.ts";
 
@@ -25,7 +26,7 @@ test("the built app connects renderer → preload → MessagePort → utility pr
   const app = await electron.launch({
     executablePath,
     args: [appDir, "--project", projectDir, ...headless],
-    env: { ...process.env, WORKBENCH_TEST: "1", ELECTRON_DISABLE_SECURITY_WARNINGS: "1" } as Record<string, string>,
+    env: { ...process.env, WORKBENCH_TEST: "1", XDG_CONFIG_HOME: join(dir, "config"), ELECTRON_DISABLE_SECURITY_WARNINGS: "1" } as Record<string, string>,
     timeout: 60_000,
   });
   try {
@@ -74,6 +75,54 @@ test("the built app connects renderer → preload → MessagePort → utility pr
       });
       expect(prefs).toMatchObject({ contextIsolation: true, sandbox: true, nodeIntegration: false, visible: false });
       expect(prefs.webSecurity).not.toBe(false);
+    });
+    expect(errors, "console errors").toEqual([]);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the real app shows the fixture's references in the Library table, read through the utility process", async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
+  const dir = await mkdtemp(join(tmpdir(), "wb-electron-library-"));
+  const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+  // No model is configured: no provider key in the environment and an empty config home.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !/(API_KEY|_TOKEN|SECRET|^ANTHROPIC|^OPENAI|^GEMINI)/i.test(key)),
+  ) as Record<string, string>;
+  const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
+  const app = await electron.launch({
+    executablePath,
+    args: [appDir, "--project", fixture.projectDir, ...headless],
+    env: {
+      ...env,
+      WORKBENCH_TEST: "1",
+      WORKBENCH_REGISTRY: fixture.registry,
+      XDG_CONFIG_HOME: join(dir, "config"),
+      ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
+    },
+    timeout: 60_000,
+  });
+  try {
+    const page = await app.firstWindow();
+    const errors: string[] = [];
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    // A hidden headless window is 1 x 1 px; give it a real size so that clicks land.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
+    const grid = page.getByRole("grid", { name: /^References in/ });
+    await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 }); // header + 12 + 6
+    await expect(grid).toContainText("Thesis");
+    await expect(grid).toContainText("Lab shared");
+    await page.getByRole("button", { name: /^Lab shared/ }).click();
+    await expect(grid.getByRole("row")).toHaveCount(7);
+    await grid.getByRole("row").nth(1).click();
+    await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("lab-shared:S-");
+    await test.step("Choose folder… is offered, and asks main through the preload", async () => {
+      await page.evaluate(() => { location.hash = "#/library/import"; });
+      await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
+      // The bridge still has exactly two keys; the dialog travels as a request named dialog.chooseFolder.
+      expect(await page.evaluate(() => Object.keys((window as unknown as { workbench: object }).workbench))).toEqual(["request", "subscribe"]);
     });
     expect(errors, "console errors").toEqual([]);
   } finally {

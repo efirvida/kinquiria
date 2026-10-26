@@ -37,7 +37,8 @@ test("the status screen connects over HTTP and passes every check", async ({ pag
   page.on("requestfailed", (request) => failed.push(`${request.url()}: ${request.failure()?.errorText}`));
   page.on("response", (response) => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });
 
-  await page.goto(`${origin}/index.html#token=${token}`, { waitUntil: "networkidle" });
+  // The event stream never lets the network go idle, so wait for the connection instead.
+  await page.goto(`${origin}/index.html#token=${token}`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByRole("status")).toHaveText(`Connected · protocol 1 · ${projectName}`);
 
