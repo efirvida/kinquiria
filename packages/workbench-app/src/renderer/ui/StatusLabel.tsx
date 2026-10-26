@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
-export type Tone = "on" | "off" | "warn" | "error";
+export type Tone = "on" | "off" | "warn" | "error" | "agent";
 
 /** A state in words with an icon; colour only reinforces it. */
 export function StatusLabel({

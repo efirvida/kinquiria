@@ -1,0 +1,54 @@
+import { Icon } from "../../ui/Icon";
+import { SessionState } from "./SessionState";
+import { KIND_WORDS, type Kind, type Session } from "./types";
+
+const KINDS: readonly Kind[] = ["research", "code"];
+
+/** The sessions, grouped by kind. The kind is a group and an icon, never a colour. */
+export function SessionList({
+  sessions,
+  selected,
+  onSelect,
+}: {
+  sessions: readonly Session[];
+  selected: string | undefined;
+  onSelect(id: string): void;
+}) {
+  return (
+    <>
+      {KINDS.map((kind) => {
+        const group = sessions.filter((session) => session.kind === kind);
+        if (group.length === 0) return null;
+        const label = `${KIND_WORDS[kind].group} sessions`;
+        const icon = kind === "research" ? "flask" : "code";
+        return (
+          <div className="panel-section" key={kind}>
+            <div className="section-label">
+              <Icon name={icon} size="sm" />
+              {KIND_WORDS[kind].group}
+              <span className="count">{group.length}</span>
+            </div>
+            <ul className="sess-list" aria-label={label}>
+              {group.map((session) => (
+                <li key={session.id}>
+                  <button
+                    className="sess"
+                    type="button"
+                    aria-current={session.id === selected}
+                    onClick={() => onSelect(session.id)}
+                  >
+                    <Icon name={icon} />
+                    <span className="sess-title">{session.title}</span>
+                    <span className="sess-sub">
+                      <SessionState state={session.state} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </>
+  );
+}
