@@ -21,9 +21,9 @@ a.btn { text-decoration: none; }
 .col-state { width: 92px; }
 .col-position { width: 148px; }
 .col-actions { width: 72px; }
-.col-file { width: 200px; }
-.col-outcome { width: 172px; }
-.col-act { width: 220px; }
+.col-file { width: 140px; }
+.col-outcome { width: 168px; }
+.col-act { width: 168px; }
 
 /* The selected row of the grid is marked by tint and by a ring while it has focus. */
 .table tbody tr[aria-selected="true"] { background: var(--primary-soft); }
@@ -78,6 +78,7 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 /* The summary lives in the dock, so the table's header sticks to the top of its own scroll region. */
 .data-table th { top: 0; }
+.data-table thead th:first-child { width: 56px; }
 .data-table tbody th[scope="row"] { position: static; }
 .grid-scroll > .grid-wrap { --sum-h: 0px; }
 
@@ -108,7 +109,7 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .convo > .col > .empty { padding: 0; }
 .agent-main > .empty { padding: var(--s-6); }
 .agent-split { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.agent-unavailable { max-width: 860px; margin: 0 auto; padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
+.agent-unavailable { width: 100%; max-width: 860px; margin: 0 auto; padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
 .agent-unavailable h1 { font-size: var(--text-xl); font-weight: 600; }
 .agent-unavailable .head { display: flex; align-items: center; gap: var(--s-2); }
 .agent-unavailable .head .i { color: var(--inconclusive); }
@@ -157,3 +158,12 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 .report .report-prov .mono { font-family: var(--font-mono); }
 .report .report-line { margin-top: var(--s-1); }
 .table-scroll > .report { margin: var(--s-3); }
+
+/* Class names the mockups reuse for different things: put back what each view's own rule says. */
+/* The notebook mockup's `.src` is a code block; Discover's From sources panel is a form. */
+.src { margin: 0; overflow: visible; border: 0; border-radius: 0; font: inherit; tab-size: initial; padding: var(--s-3); background: var(--surface); }
+/* The Files mockup's `.summary` is the CSV's sticky header; the import review's is a line of text. */
+.imp .summary { position: static; z-index: auto; background: none; border-bottom: 0; }
+/* The activity bar's `.act` is a 40px button; in the import review it is a stack of controls in a cell. */
+.rev .act { display: flex; width: auto; height: auto; color: inherit; border-radius: 0; background: none; }
+.rev .act:hover { background: none; color: inherit; }
