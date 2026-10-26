@@ -4,6 +4,7 @@ import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
 import { PRODUCT_NAME } from "./product";
 import { HREF, useRoute } from "./route";
 import { Icon } from "./ui/Icon";
+import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 
@@ -16,9 +17,11 @@ function connection(info: Request<AppInfo>): string {
 function Workbench() {
   const info = useRequest("app.info", {});
   const route = useRoute();
-  const files = route === "files";
+  const view = route === "files" ? "files" : route === "agent" ? "agent" : "library";
   const [libraries, setLibraries] = useState<string>();
+  const [sessions, setSessions] = useState<string>();
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
+  const extra = view === "library" ? libraries : view === "agent" ? sessions : undefined;
   return (
     <div className="app">
       <header className="titlebar">
@@ -28,14 +31,23 @@ function Workbench() {
           </span>
         </div>
       </header>
-      <div className="workbench">
+      <div className={view === "agent" ? "workbench no-dock" : "workbench"}>
         <nav className="activitybar" aria-label="Activities">
+          <a
+            className="act"
+            href={HREF.agent}
+            aria-label="Agent"
+            title="Agent"
+            aria-current={view === "agent" ? "page" : undefined}
+          >
+            <Icon name="sparkle" size="lg" />
+          </a>
           <a
             className="act"
             href={HREF.files}
             aria-label="Files"
             title="Files"
-            aria-current={files ? "page" : undefined}
+            aria-current={view === "files" ? "page" : undefined}
           >
             <Icon name="folder" size="lg" />
           </a>
@@ -44,27 +56,25 @@ function Workbench() {
             href={HREF.library}
             aria-label="Library"
             title="Library"
-            aria-current={files ? undefined : "page"}
+            aria-current={view === "library" ? "page" : undefined}
           >
             <Icon name="library" size="lg" />
           </a>
           <span className="spacer" />
         </nav>
-        {files ? (
-          <FilesShell projectName={info.data?.projectName} />
-        ) : (
-          <LibraryShell onStatus={setLibraries} />
-        )}
+        {view === "agent" && <AgentShell onStatus={setSessions} />}
+        {view === "files" && <FilesShell projectName={info.data?.projectName} />}
+        {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <footer className="statusbar">
         <div>
           <span role="status" className={`sb-item status status-${state}`}>
             {connection(info)}
           </span>
-          {!files && libraries !== undefined && (
+          {extra !== undefined && (
             <>
               <span className="sb-sep" aria-hidden="true" />
-              <span className="sb-item">{libraries}</span>
+              <span className="sb-item">{extra}</span>
             </>
           )}
         </div>

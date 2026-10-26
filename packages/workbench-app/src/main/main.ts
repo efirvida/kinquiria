@@ -36,9 +36,17 @@ async function start(): Promise<void> {
   );
   session.defaultSession.setPermissionCheckHandler(() => false);
 
+  // Without a script the agent is unavailable (ADR-0013 decision 20); tests and demos replay one.
+  const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
   const server = utilityProcess.fork(
     serverEntry,
-    ["--project", projectDir, "--registry", registryPath()],
+    [
+      "--project",
+      projectDir,
+      "--registry",
+      registryPath(),
+      ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
+    ],
     { serviceName: "workbench-server" },
   );
   app.on("will-quit", () => server.kill());

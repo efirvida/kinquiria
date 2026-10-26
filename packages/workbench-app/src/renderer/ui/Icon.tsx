@@ -209,13 +209,60 @@ const PATHS = {
       <path d="M6 20v-5M12 20V6M18 20v-9" />
     </>
   ),
+  sparkle: (
+    <>
+      <path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z" />
+      <path d="M19 15.5v4M17 17.5h4" />
+    </>
+  ),
+  "arrow-up": (
+    <>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </>
+  ),
+  square: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </>
+  ),
+  comment: (
+    <>
+      <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z" />
+    </>
+  ),
+  bot: (
+    <>
+      <rect x="4" y="8.5" width="16" height="11" rx="3" />
+      <path d="M12 8.5V5" />
+      <circle cx="12" cy="3.8" r="1.2" />
+      <path d="M9 13.5v1.2M15 13.5v1.2" />
+    </>
+  ),
+  flask: (
+    <>
+      <path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6M8 15h8" />
+    </>
+  ),
+  code: (
+    <>
+      <path d="M8 8l-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5l-3 14" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
 
 /** Decorative: the words next to an icon carry the meaning, so it is hidden from assistive tech. */
-export function Icon({ name, size }: { name: IconName; size?: "sm" | "lg" }) {
-  const className = size === undefined ? "i" : `i i-${size}`;
+export function Icon({
+  name,
+  size,
+  className: extra,
+}: {
+  name: IconName;
+  size?: "sm" | "lg";
+  className?: string;
+}) {
+  const className = [size === undefined ? "i" : `i i-${size}`, extra].filter(Boolean).join(" ");
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       {PATHS[name]}

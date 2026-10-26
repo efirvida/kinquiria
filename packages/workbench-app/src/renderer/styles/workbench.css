@@ -101,3 +101,36 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 /* The folder menu opens where it was asked for, over everything else. */
 .menu.folder-menu { position: fixed; right: auto; }
+
+/* Agent view: what the mockup's static page does not need. Indigo is what the agent wrote or does; teal is the person's. */
+.st.is-agent { color: var(--agent); }
+.msg-user .msg-head .i { color: var(--primary); }
+.convo > .col > .empty { padding: 0; }
+.agent-main > .empty { padding: var(--s-6); }
+.agent-split { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.agent-unavailable { max-width: 860px; margin: 0 auto; padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
+.agent-unavailable h1 { font-size: var(--text-xl); font-weight: 600; }
+.agent-unavailable .head { display: flex; align-items: center; gap: var(--s-2); }
+.agent-unavailable .head .i { color: var(--inconclusive); }
+.agent-unavailable .connect { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink-muted); }
+.newsess-wrap .menu-item[tabindex] { height: 32px; }
+.sess-state { display: flex; align-items: center; gap: 6px; }
+.work-row {
+  display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2);
+  border: 1px solid var(--border); border-left: 3px solid var(--agent); border-radius: var(--radius-control);
+  background: var(--surface); font-size: var(--text-sm); color: var(--agent);
+}
+.work-row .i { flex: none; }
+.work-row .end { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.trace > summary .end .st { font-weight: 400; }
+.dialog-field { margin-top: var(--s-3); }
+.dialog-field .select, .dialog-field .input, .dialog-field .textarea { width: 100%; }
+.dialog-message { margin-top: var(--s-2); }
+.composer-reason { margin-top: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
+.s-composer .composer-bar .grow { flex: 1; }
+.dialog-label { display: block; margin-bottom: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
+fieldset.dialog { margin: 0; min-width: 0; }
+.agent-split { flex: 1; }
+.msg-body p { white-space: pre-wrap; }
+.trace[open] > summary .twisty { transform: rotate(90deg); }
+.trace > summary .tool-ico { color: var(--agent); }
