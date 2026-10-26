@@ -59,10 +59,16 @@ export async function loadPluginCatalog(options: {
 }): Promise<PluginCatalog> {
   const { modelRuntime, errors } = await pluginRuntime(options);
   const ids = new Set(modelRuntime.getRegisteredProviderIds());
-  const entries = modelRuntime
-    .getProviders()
-    .filter((p) => ids.has(p.id))
-    .map((p) => ({
+  const entries: CatalogEntry[] = [];
+  for (const p of modelRuntime.getProviders().filter((p) => ids.has(p.id))) {
+    // Usable with no key and no app sign-in: only a plugin's own check can say so, and a bare
+    // environment variable does not count (the app's keys are its own).
+    const check = await modelRuntime.checkAuth(p.id).catch(() => undefined);
+    const ambient =
+      check?.source && !/^[A-Z][A-Z0-9_]+$/.test(check.source) && check.source !== "stored credential"
+        ? check.source
+        : undefined;
+    entries.push({
       id: p.id,
       name: p.name,
       apiKey: p.auth.apiKey !== undefined,
@@ -73,10 +79,12 @@ export async function loadPluginCatalog(options: {
           }
         : undefined,
       baseUrl: p.baseUrl,
+      ...(ambient ? { ambient } : {}),
       models: modelRuntime
         .getModels(p.id)
         .map((m) => ({ id: m.id, name: m.name, contextWindow: m.contextWindow })),
-    }));
+    });
+  }
   return {
     entries,
     errors: errors.map((e) => ({ path: e.path, message: "The plugin could not be loaded." })),

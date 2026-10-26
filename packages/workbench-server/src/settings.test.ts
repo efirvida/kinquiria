@@ -482,3 +482,34 @@ test("the app's own settings, credentials and plugins live in a hidden home fold
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("providers: a plugin provider already signed in on this machine connects with one press and no key", () =>
+  fixture(
+    async ({ call }) => {
+      const row = () =>
+        call("providers.list").then((l) =>
+          l.providers.find((p: { id: string }) => p.id === "bridge"),
+        );
+      assert.deepEqual((await row()).methods, ["subscription"]);
+      const answer = await call("providers.signIn", { id: "bridge" });
+      assert.equal(answer.status, "ok");
+      assert.equal(answer.authUrl, undefined);
+      assert.match(answer.reason, /Claude Code login/);
+      assert.equal((await row()).status, "Connected");
+      assert.equal((await call("providers.refreshModels", { id: "bridge" })).provider.modelCount, 1);
+    },
+    {
+      providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
+      catalog: [
+        {
+          id: "bridge",
+          name: "Pi Claude",
+          apiKey: true,
+          signIn: undefined,
+          baseUrl: undefined,
+          ambient: "Claude Code login",
+          models: [{ id: "claude-x", name: "Claude X", contextWindow: 1000 }],
+        },
+      ],
+    },
+  ));

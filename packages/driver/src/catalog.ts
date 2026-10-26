@@ -12,6 +12,8 @@ export interface CatalogEntry {
   /** Pi has a sign-in flow for it; `subscription` says that flow is a paid-plan login. */
   signIn: { subscription: boolean; label: string } | undefined;
   baseUrl: string | undefined;
+  /** Set for a plugin provider that is already usable on this machine without a key (for example a login the program it drives holds): what it says it found. */
+  ambient?: string;
   models: CatalogModel[];
 }
 

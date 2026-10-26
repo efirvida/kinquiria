@@ -200,6 +200,8 @@ export function createProvidersService(options: {
     if (endpoint) return [endpoint.method];
     const found = entry(id);
     if (!found) throw new InvalidParams("Unknown provider.");
+    // A plugin provider already signed in on this machine is connected with one press, no key.
+    if (found.ambient) return ["subscription"];
     return [...(found.apiKey ? (["api_key"] as const) : []), ...(found.signIn ? (["subscription"] as const) : [])];
   };
   const transient = new Map<Id, { status: Row["status"]; reason?: string }>();
@@ -332,7 +334,7 @@ export function createProvidersService(options: {
     try {
       const credential = options.credentials.get(key(id));
       if (config.authMethod === "api_key" && !credential) throw new Error("missing");
-      if (config.authMethod === "subscription") {
+      if (config.authMethod === "subscription" && !entry(id)?.ambient) {
         if (!(await subscriptions.signedIn(id, options.subscriptionsPath, options.plugins())))
           throw new ProviderRequestError(false, "Not signed in; sign in again.");
       }
@@ -400,6 +402,15 @@ export function createProvidersService(options: {
     async signIn({ id }: Methods["providers.signIn"]["params"]) {
       if (!methodsOf(id).includes("subscription"))
         return { ...result(id, "not_available", SUBSCRIPTION) };
+      const ambient = entry(id)?.ambient;
+      if (ambient) {
+        const data = read();
+        data[id] = { id, authMethod: "subscription", connected: true, models: [] };
+        writeConfiguration(options.path, data);
+        bump(id);
+        transient.delete(id);
+        return result(id, "ok", `Using ${ambient} on this machine.`);
+      }
       if (!options.network?.online())
         return result(id, "offline", "offline: no network connection or grant; nothing was sent.");
       pending.get(id)?.abort();

@@ -199,6 +199,12 @@ export function Providers({ onChanged }: { onChanged(): void }) {
     setFailed(false);
     try {
       const response = await bridge.request("providers.signIn", { id });
+      if (response.status === "ok" && !response.authUrl) {
+        // Already signed in on this machine: nothing to open.
+        setEditing(true);
+        setNotice(response.reason ?? "Connected.");
+        return;
+      }
       if (response.status !== "ok" || !response.authUrl) {
         setFailed(true);
         setNotice(response.reason ?? "Sign-in could not start; try again.");
