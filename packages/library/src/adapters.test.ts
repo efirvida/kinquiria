@@ -206,6 +206,53 @@ describe("recorded provider payload", () => {
     assert.deepEqual(result.entries[0]?.fields.keywords, ["alpha"]);
   });
 
+  it("reconstructs OpenAlex abstracts in position order without changing raw input or metadata", () => {
+    const item = {
+      id: "https://openalex.org/W1",
+      display_name: "A paper",
+      doi: "https://doi.org/10.1000/a",
+      abstract_inverted_index: { evidence: [1, 3], Some: [0], supports: [2] },
+    };
+    const payload = JSON.stringify({ results: [item] });
+    const result = ingestProviderJson(payload, { provider: "openalex" });
+    assert.deepEqual(result.problems, []);
+    assert.equal(result.payloadHash, hashText(payload));
+    assert.equal(result.coverage?.returned, 1);
+    assert.equal(result.entries[0]?.raw, JSON.stringify(item));
+    assert.equal(result.entries[0]?.rawHash, hashText(JSON.stringify(item)));
+    assert.deepEqual(result.entries[0]?.fields, {
+      title: "A paper",
+      doi: "10.1000/a",
+      url: item.id,
+      providerId: "W1",
+      abstract: "Some evidence supports evidence",
+    });
+  });
+
+  it("omits absent or malformed OpenAlex inverted abstracts without inventing partial text", () => {
+    for (const index of [
+      undefined,
+      null,
+      {},
+      [],
+      "text",
+      { bad: "0" },
+      { bad: [-1] },
+      { bad: [0.5] },
+      { bad: [1] },
+      { a: [0], b: [0] },
+      { bad: [Number.MAX_SAFE_INTEGER] },
+    ]) {
+      const result = ingestProviderJson(
+        JSON.stringify({ results: [{ title: "A", abstract_inverted_index: index }] }),
+        { provider: "openalex" },
+      );
+      assert.equal(result.entries[0]?.fields.abstract, undefined);
+      assert.equal(result.entries[0]?.fields.title, "A");
+      assert.deepEqual(result.problems, []);
+    }
+  });
+
   it("keeps a zero-result response as a coverage fact, not as an empty claim", () => {
     const result = ingestProviderJson(JSON.stringify({ status: "ok", message: { items: [] } }), {
       provider: "crossref",

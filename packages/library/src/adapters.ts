@@ -444,6 +444,26 @@ function crossrefEntry(item: unknown, position: number): IngestedEntry {
   );
 }
 
+/** OpenAlex supplies word positions, not prose. Invalid or incomplete indexes assert no abstract. */
+function openalexAbstract(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const words = new Map<number, string>();
+  for (const [word, positions] of Object.entries(value)) {
+    if (word.trim() === "" || !Array.isArray(positions) || positions.length === 0)
+      return undefined;
+    for (const position of positions) {
+      if (!Number.isSafeInteger(position) || position < 0 || words.has(position))
+        return undefined;
+      words.set(position, word);
+    }
+  }
+  if (words.size === 0) return undefined;
+  // Sort actual positions rather than allocating an array sized by an untrusted index.
+  const ordered = [...words].sort(([a], [b]) => a - b);
+  if (ordered.some(([position], index) => position !== index)) return undefined;
+  return ordered.map(([, word]) => word).join(" ");
+}
+
 function openalexEntry(item: unknown, position: number): IngestedEntry {
   const record = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
   const id = asString(record.id);
@@ -505,6 +525,7 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
     {
       title,
       authors: authors.length === 0 ? undefined : authors,
+      abstract: openalexAbstract(record.abstract_inverted_index),
       authorDetails: authorDetails.some((d) => d !== undefined) ? authorDetails : undefined,
       year:
         typeof record.publication_year === "number"
