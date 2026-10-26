@@ -74,7 +74,7 @@
           - cell /\d+ ms apart/
           - cell "Set key… Test":
             - button "Set key…"
-            - button "Test" [disabled]
+            - button "Test"
         - row /Crossref No credential DOIs and metadata for publisher-registered works Open Active \d+ ms apart Test/:
           - cell "Crossref No credential"
           - cell "DOIs and metadata for publisher-registered works"
@@ -82,7 +82,7 @@
           - cell "Active"
           - cell /\d+ ms apart/
           - cell "Test":
-            - button "Test" [disabled]
+            - button "Test"
         - row "arXiv No credential Preprints in physics, mathematics, computer science and biology Open Active 3 s apart, as the service asks Test":
           - cell "arXiv No credential"
           - cell "Preprints in physics, mathematics, computer science and biology"
@@ -90,7 +90,7 @@
           - cell "Active"
           - cell "3 s apart, as the service asks"
           - cell "Test":
-            - button "Test" [disabled]
+            - button "Test"
         - row "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY Papers across fields, with citation links Key optional Active works without a key 1.1 s apart; a key raises the limit Set key… Test":
           - cell "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY"
           - cell "Papers across fields, with citation links"
@@ -99,7 +99,7 @@
           - cell "1.1 s apart; a key raises the limit"
           - cell "Set key… Test":
             - button "Set key…"
-            - button "Test" [disabled]
+            - button "Test"
         - row /PubMed NCBI_API_KEY Biomedicine and life sciences, through NCBI E-utilities Key optional Active works without a key \d+ ms apart; a key raises the limit Set key… Test/:
           - cell "PubMed NCBI_API_KEY"
           - cell "Biomedicine and life sciences, through NCBI E-utilities"
@@ -108,7 +108,7 @@
           - cell /\d+ ms apart; a key raises the limit/
           - cell "Set key… Test":
             - button "Set key…"
-            - button "Test" [disabled]
+            - button "Test"
         - row /IEEE Xplore IEEE_XPLORE_API_KEY Engineering, electronics and computing; metadata search Key required Inactive — no key \d+ ms apart Set key… Test/:
           - cell "IEEE Xplore IEEE_XPLORE_API_KEY"
           - cell "Engineering, electronics and computing; metadata search"
@@ -117,7 +117,7 @@
           - cell /\d+ ms apart/
           - cell "Set key… Test":
             - button "Set key…"
-            - button "Test" [disabled]
+            - button "Test"
         - row /Scopus SCOPUS_API_KEY Multidisciplinary abstracts and citations \(Elsevier\) Key required Inactive — no key \d+ ms apart Set key… Test/:
           - cell "Scopus SCOPUS_API_KEY"
           - cell "Multidisciplinary abstracts and citations (Elsevier)"
@@ -126,7 +126,7 @@
           - cell /\d+ ms apart/
           - cell "Set key… Test":
             - button "Set key…"
-            - button "Test" [disabled]
+            - button "Test"
         - row "Web of Science WOS_API_KEY Multidisciplinary citation index (Clarivate) Key required Inactive — no key 1 s apart Set key… Test":
           - cell "Web of Science WOS_API_KEY"
           - cell "Multidisciplinary citation index (Clarivate)"
@@ -135,7 +135,7 @@
           - cell "1 s apart"
           - cell "Set key… Test":
             - button "Set key…"
-            - button "Test" [disabled]
+            - button "Test"
         - row "Springer Open Access SPRINGER_OA_API_KEY Open-access full texts by DOI, used when fetching papers Key required Inactive — no key Not set yet Set key… Test":
           - cell "Springer Open Access SPRINGER_OA_API_KEY"
           - cell "Open-access full texts by DOI, used when fetching papers"

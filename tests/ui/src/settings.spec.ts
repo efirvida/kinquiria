@@ -104,3 +104,15 @@ test("a project override of a non-secret setting is marked, and removing it rest
   await expect(page.getByRole("switch", { name: "Needs you, in app", exact: true })).toBeDisabled();
   await expect(page.getByText("Always on", { exact: true }).first()).toBeVisible();
 });
+
+test("Test on a connector sends one explicit request and says what happened, offline here", async ({ page, app }) => {
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, "#/settings/sources");
+  await expect(page.getByRole("heading", { name: "Literature connectors" })).toBeVisible({ timeout: 5000 });
+  await page.getByRole("row", { name: /^OpenAlex/ }).getByRole("button", { name: "Test", exact: true }).click();
+  await expect(page.getByText(/^OpenAlex: offline, nothing was sent/)).toBeVisible();
+  expect(seen.forbidden).toEqual([]);
+  // Springer Open Access fetches full texts by DOI and has no search connector to test.
+  const springer = page.getByRole("row", { name: /^Springer Open Access/ }).getByRole("button", { name: "Test", exact: true });
+  await expect(springer).toHaveAttribute("aria-disabled", "true");
+});

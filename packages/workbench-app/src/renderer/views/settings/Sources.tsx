@@ -1,6 +1,6 @@
 import type { Methods } from "@gentle-science/workbench-server/protocol";
 import { Fragment, useState } from "react";
-import { useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailable } from "../../ui/Unavailable";
@@ -51,6 +51,18 @@ const info: Record<string, { name: string; covers: string; access: string; rate:
     rate: "Not set yet",
   },
 };
+/** The discovery connector each row tests through; Springer Open Access fetches full texts and has no search connector. */
+const CONNECTOR: Record<string, string> = {
+  OPENALEX_API_KEY: "openalex",
+  crossref: "crossref",
+  arxiv: "arxiv",
+  SEMANTIC_SCHOLAR_API_KEY: "semanticscholar",
+  NCBI_API_KEY: "pubmed",
+  IEEE_XPLORE_API_KEY: "ieee",
+  SCOPUS_API_KEY: "scopus",
+  WOS_API_KEY: "wos",
+};
+
 export function Sources({ onChanged }: { onChanged(): void }) {
   const bridge = useBridge();
   const credentials = useRequest("sources.credentials.list", {});
@@ -60,6 +72,41 @@ export function Sources({ onChanged }: { onChanged(): void }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [failed, setFailed] = useState(false);
+  const [testing, setTesting] = useState<string>();
+  /** One request to the connector, only when the person presses Test; the answer says what happened. */
+  const test = async (row: string, label: string) => {
+    const id = CONNECTOR[row];
+    if (id === undefined) return;
+    setTesting(row);
+    setFailed(false);
+    setNotice(undefined);
+    try {
+      const answer = await bridge.request("discover.search", {
+        query: "test",
+        providers: [id],
+        limit: 1,
+      });
+      const entry = answer.perProvider[0];
+      const bad = entry === undefined || entry.status !== "ok";
+      setFailed(bad);
+      setNotice(
+        entry === undefined
+          ? `${label}: no answer`
+          : entry.status === "ok"
+            ? `${label}: reached the service, ${entry.count ?? 0} result${entry.count === 1 ? "" : "s"} for a test query`
+            : entry.status === "inactive_no_key"
+              ? `${label}: needs a key`
+              : entry.status === "offline"
+                ? `${label}: offline, nothing was sent`
+                : `${label}: ${entry.reason ?? "the service answered with an error"}`,
+      );
+    } catch (error) {
+      setFailed(true);
+      setNotice(`${label}: ${messageOf(error)}`);
+    } finally {
+      setTesting(undefined);
+    }
+  };
   const change = async (name: Credential["name"], form?: HTMLFormElement) => {
     const credential = form ? credentialFrom(new FormData(form)) : undefined;
     form?.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((input) => {
@@ -162,7 +209,10 @@ export function Sources({ onChanged }: { onChanged(): void }) {
                           <button
                             className="btn btn-sm btn-ghost"
                             type="button"
-                            {...unavailable("Connector testing has no server method")}
+                            disabled={testing !== undefined}
+                            onClick={() =>
+                              void test(name, name === "crossref" ? "Crossref" : "arXiv")
+                            }
                           >
                             Test
                           </button>
@@ -227,7 +277,11 @@ export function Sources({ onChanged }: { onChanged(): void }) {
                           <button
                             className="btn btn-sm btn-ghost"
                             type="button"
-                            {...unavailable("Connector testing has no server method")}
+                            disabled={testing !== undefined && CONNECTOR[c.name] !== undefined}
+                            {...(CONNECTOR[c.name] === undefined
+                              ? unavailable("Testing has no search connector for this source")
+                              : {})}
+                            onClick={() => void test(c.name, details.name)}
                           >
                             Test
                           </button>
