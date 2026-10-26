@@ -17,7 +17,7 @@ interface Exchange {
 }
 
 /** Every method the Notebook view is allowed to use. */
-const ALLOWED = /^(app|notebook)\./;
+const ALLOWED = /^(app|notebook|tasks)\./;
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
 async function record(page: Page) {

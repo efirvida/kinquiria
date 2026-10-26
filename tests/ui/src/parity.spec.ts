@@ -7,6 +7,29 @@ import { applyAllowlist, compare, inventory, validateAllowlist, type Difference,
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 
+/**
+ * The mockups draw a few icons with two geometries under one name (for example `i-download`). The
+ * app has one drawing per name, so every geometry any mockup uses for a name must resolve to that name.
+ */
+function allMockupSymbols(): Record<string, string> {
+  const ignored = new Set(["style", "class", "fill", "stroke", "stroke-width", "data-parity-id"]);
+  const known: Record<string, string> = {};
+  const dir = join(root, "docs/design/mockups");
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".html"))) {
+    for (const symbol of readFileSync(join(dir, file), "utf8").matchAll(/<symbol id="([^"]+)"[^>]*>([\s\S]*?)<\/symbol>/g)) {
+      const shapes = [...symbol[2]!.matchAll(/<(path|rect|circle|ellipse|line|polyline|polygon)\b([^>]*?)\/?>/g)].map((shape) => {
+        const attributes = [...shape[2]!.matchAll(/([\w-]+)="([^"]*)"/g)]
+          .filter((attribute) => !ignored.has(attribute[1]!))
+          .map((attribute) => `${attribute[1]}=${attribute[2]}`)
+          .sort();
+        return `${shape[1]}:${attributes.join(";")}`;
+      });
+      known[shapes.join("|")] ??= symbol[1]!;
+    }
+  }
+  return known;
+}
+
 /** The only screen map. not-built entries are reported, never silently skipped tests. */
 const screens = [
   { screen: "library", mockup: "library.html", route: "#/library" },
@@ -88,6 +111,9 @@ for (const pair of screens) {
         await expect(page.locator(".cell").first()).toBeVisible();
       } else if (pair.screen.startsWith("Settings")) {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        // The mockup shows the Scopus key box open: that is a state, reached by pressing "Set key…".
+        if (pair.screen === "Settings sources")
+          await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();
       } else if (pair.screen === "library manager") {
         await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
       } else if (pair.screen === "discover") {
@@ -100,7 +126,7 @@ for (const pair of screens) {
       await page.evaluate(() => document.fonts.ready);
       const infoResult = await app.call("app.info", {}) as { projectName: string };
       const mock = await inventory(mockup, infoResult.projectName);
-      const actual = await inventory(page, infoResult.projectName, mock.symbols);
+      const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });
       const differences = compare(mock.items, actual.items, result.honestUnavailable);
       result.unavailable = result.honestUnavailable.length;
       const checked = applyAllowlist(pair.screen, differences, allowlist);

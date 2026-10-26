@@ -42,7 +42,7 @@ function Item({ entry, route }: { entry: Entry; route: Route }) {
   if (entry.route === undefined) {
     return (
       // The mockups draw every entry as a link; one that is not built keeps that role, unreachable by href.
-      // biome-ignore lint/a11y/useSemanticElements lint/a11y/useValidAnchor: an <a> without href has no link role, and the entry must keep it
+      // biome-ignore lint/a11y/useValidAnchor: an unbuilt destination keeps the mockup's link role
       <a
         className="act"
         role="link"

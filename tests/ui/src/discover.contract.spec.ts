@@ -13,7 +13,7 @@ interface Exchange {
 
 /** Every method the Discover view may use. It never starts a task, reads a file or drives the agent. */
 const ALLOWED =
-  /^(app\.info|agent\.status|discover\.(parse|providers|search)|library\.(libraries|sources|importFile))$/;
+  /^(app\.info|tasks\.list|agent\.status|discover\.(parse|providers|search)|library\.(libraries|sources|importFile))$/;
 
 test("every request the Discover view makes honours the protocol and stays offline", async ({
   page,

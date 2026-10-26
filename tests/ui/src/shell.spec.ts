@@ -48,8 +48,8 @@ test("the title bar shows the unavailable controls, disabled with their reason",
   await open(page, origin, context);
   const bar = page.getByRole("banner");
   await expect(bar.getByRole("button", { name: /Search everything/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(bar.getByRole("button", { name: /shell-fixture/ })).toHaveAttribute("aria-disabled", "true");
-  await expect(bar.getByRole("button", { name: "Notifications: not yet available" })).toHaveAttribute("aria-disabled", "true");
+  await expect(bar.getByRole("link", { name: /shell-fixture/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(bar.getByRole("button", { name: "Notifications: 0 need you" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("the theme menu chooses, remembers over a reload, and ?theme still wins", async ({ page, context, origin }) => {

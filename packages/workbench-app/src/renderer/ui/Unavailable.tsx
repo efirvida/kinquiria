@@ -12,7 +12,7 @@ export const unavailable = (what: string) =>
 /** A whole region that has no data source yet, in words, with the reason underneath. */
 export function Unavailable({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="unavailable" role="note">
+    <div className="unavailable">
       <p className="unavailable-title">
         <Icon name="clock" />
         {title}: not yet available

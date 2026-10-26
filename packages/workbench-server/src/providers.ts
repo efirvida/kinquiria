@@ -18,8 +18,20 @@ export interface ProviderNetwork {
 }
 /** Only app entry points opt into this transport; constructing/listing never sends a request. */
 export function fetchProviderNetwork(fetcher: typeof fetch = fetch): ProviderNetwork {
-  const request = async (config: Config, credential: string | undefined): Promise<readonly ProviderModel[]> => {
-    const base = config.baseUrl ?? ({ anthropic: "https://api.anthropic.com/v1", openai: "https://api.openai.com/v1", google: "https://generativelanguage.googleapis.com/v1beta", openrouter: "https://openrouter.ai/api/v1" } as Partial<Record<Id, string>>)[config.id];
+  const request = async (
+    config: Config,
+    credential: string | undefined,
+  ): Promise<readonly ProviderModel[]> => {
+    const base =
+      config.baseUrl ??
+      (
+        {
+          anthropic: "https://api.anthropic.com/v1",
+          openai: "https://api.openai.com/v1",
+          google: "https://generativelanguage.googleapis.com/v1beta",
+          openrouter: "https://openrouter.ai/api/v1",
+        } as Partial<Record<Id, string>>
+      )[config.id];
     if (!base) throw new ProviderRequestError(false, "Provider endpoint is not configured.");
     const url = `${base.replace(/\/$/, "")}/${config.id === "ollama" ? "api/tags" : "models"}`;
     const headers: Record<string, string> = { accept: "application/json" };
@@ -32,32 +44,89 @@ export function fetchProviderNetwork(fetcher: typeof fetch = fetch): ProviderNet
     let response: Response;
     try {
       // Explicit user actions only, never startup/background probes. No credential-bearing redirects.
-      response = await fetcher(url, { headers, signal: AbortSignal.timeout(20_000), redirect: "error" });
-    } catch { throw new ProviderRequestError(true, "offline: endpoint unreachable; check the network and endpoint."); }
-    if (!response.ok) throw new ProviderRequestError(false, response.status === 401 || response.status === 403 ? `Provider refused the key (${response.status}).` : `Provider request failed (HTTP ${response.status}).`);
+      response = await fetcher(url, {
+        headers,
+        signal: AbortSignal.timeout(20_000),
+        redirect: "error",
+      });
+    } catch {
+      throw new ProviderRequestError(
+        true,
+        "offline: endpoint unreachable; check the network and endpoint.",
+      );
+    }
+    if (!response.ok)
+      throw new ProviderRequestError(
+        false,
+        response.status === 401 || response.status === 403
+          ? `Provider refused the key (${response.status}).`
+          : `Provider request failed (HTTP ${response.status}).`,
+      );
     let body: unknown;
-    try { body = await response.json(); }
-    catch { throw new ProviderRequestError(false, "Provider returned an unreadable model list."); }
-    const data = body && typeof body === "object" ? body as Record<string, unknown> : {};
+    try {
+      body = await response.json();
+    } catch {
+      throw new ProviderRequestError(false, "Provider returned an unreadable model list.");
+    }
+    const data = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
     const entries = config.id === "ollama" || config.id === "google" ? data.models : data.data;
-    if (!Array.isArray(entries)) throw new ProviderRequestError(false, "Provider returned an unreadable model list.");
+    if (!Array.isArray(entries))
+      throw new ProviderRequestError(false, "Provider returned an unreadable model list.");
     const models: ProviderModel[] = [];
     for (const entry of entries) {
       if (!entry || typeof entry !== "object") continue;
       const m = entry as Record<string, unknown>;
-      const id = config.id === "ollama" ? m.name : config.id === "google" && typeof m.name === "string" ? m.name.replace(/^models\//, "") : m.id;
+      const id =
+        config.id === "ollama"
+          ? m.name
+          : config.id === "google" && typeof m.name === "string"
+            ? m.name.replace(/^models\//, "")
+            : m.id;
       if (typeof id !== "string" || !id) continue;
-      const name = typeof m.display_name === "string" ? m.display_name : typeof m.displayName === "string" ? m.displayName : typeof m.name === "string" ? m.name : id;
-      const family = /claude|gpt|gemini|qwen|llama|mistral|deepseek|o[134](?=\b|-)/i.exec(id)?.[0]?.toLowerCase() ?? id.split(/[/:.-]/)[0] ?? id;
+      const name =
+        typeof m.display_name === "string"
+          ? m.display_name
+          : typeof m.displayName === "string"
+            ? m.displayName
+            : typeof m.name === "string"
+              ? m.name
+              : id;
+      const family =
+        /claude|gpt|gemini|qwen|llama|mistral|deepseek|o[134](?=\b|-)/i
+          .exec(id)?.[0]
+          ?.toLowerCase() ??
+        id.split(/[/:.-]/)[0] ??
+        id;
       const contextWindow = m.context_length ?? m.inputTokenLimit ?? m.context_window;
-      if (!models.some((existing) => existing.id === id)) models.push({ id, name, family, ...(typeof contextWindow === "number" && Number.isSafeInteger(contextWindow) && contextWindow > 0 ? { contextWindow } : {}) });
+      if (!models.some((existing) => existing.id === id))
+        models.push({
+          id,
+          name,
+          family,
+          ...(typeof contextWindow === "number" &&
+          Number.isSafeInteger(contextWindow) &&
+          contextWindow > 0
+            ? { contextWindow }
+            : {}),
+        });
     }
     return models;
   };
-  return { online: () => true, test: async (config, credential) => { await request(config, credential); }, models: request };
+  return {
+    online: () => true,
+    test: async (config, credential) => {
+      await request(config, credential);
+    },
+    models: request,
+  };
 }
 class ProviderRequestError extends Error {
-  constructor(readonly offline: boolean, message: string) { super(message); }
+  constructor(
+    readonly offline: boolean,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 const NAMES = [
@@ -234,9 +303,16 @@ export function createProvidersService(options: {
     } catch (error) {
       if (stale()) return changed();
       // Transport errors can carry headers or response bodies: expose only our bounded messages.
-      const reason = error instanceof ProviderRequestError ? error.message : "Provider request failed; check the key and endpoint.";
+      const reason =
+        error instanceof ProviderRequestError
+          ? error.message
+          : "Provider request failed; check the key and endpoint.";
       transient.set(id, { status: "Error", reason });
-      return result(id, error instanceof ProviderRequestError && error.offline ? "offline" : "error", reason);
+      return result(
+        id,
+        error instanceof ProviderRequestError && error.offline ? "offline" : "error",
+        reason,
+      );
     }
   };
   return {

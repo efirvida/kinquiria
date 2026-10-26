@@ -185,12 +185,13 @@ test("the mode tabs move with the arrow keys and show one panel at a time", asyn
 });
 
 test.describe("Ask the agent", () => {
-  test("is unavailable with no driver, says why, and offers no link", async ({ page, app }) => {
+  test("is unavailable with no driver, says why, and links only to the Providers settings", async ({ page, app }) => {
     await openApp(page, app, "#/discover");
     const panel = page.getByRole("tabpanel", { name: /^Ask the agent/ });
     await expect(panel.getByRole("heading", { name: "Agent unavailable" })).toBeVisible();
     await expect(panel).toContainText("No agent is connected.");
-    await expect(panel.getByRole("link")).toHaveCount(0);
+    await expect(panel.getByRole("link")).toHaveCount(1);
+    await expect(panel.getByRole("link")).toHaveAttribute("href", "#/settings/providers");
     await expect(page.getByText("Starts a session in the Agent view")).toHaveCount(0);
   });
 

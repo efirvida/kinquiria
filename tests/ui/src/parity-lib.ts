@@ -110,7 +110,10 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       const unavailableReason = [meta?.title ?? "", String(node.description?.value ?? "")]
         .map((text) => text.replace(/\s+/g, " ").trim())
         .find((text) => /\bnot (?:yet )?available\b/i.test(text)) ?? "";
-      items.push({ role, name: normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order, unavailableReason });
+      // A status-bar item is live data (a count, a digest, the library's name): the item is compared
+      // by its role, its icon and its place, not by its text.
+      const statusItem = region.startsWith("contentinfo") && (role === "button" || role === "link");
+      items.push({ role, name: statusItem ? "<status item>" : normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order, unavailableReason });
     }
     return { items, symbols: dom.symbols };
   } finally { await session.detach(); }

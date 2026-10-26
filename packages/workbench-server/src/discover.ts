@@ -15,8 +15,8 @@ import {
   type CredentialStore,
   crossref,
   envCredentials,
-  fileCredentials,
   fetchHttp,
+  fileCredentials,
   formatQuery,
   type HttpClient,
   ieee,
@@ -50,14 +50,23 @@ const OFFLINE = "offline: provider unreachable; check the network connection";
 export function liveDiscoveryHttp(client: HttpClient = fetchHttp()): HttpClient {
   return {
     async get(url, init) {
-      try { return await client.get(url, init); }
-      catch { const error = new BudgetExceededError(0); error.message = OFFLINE; throw error; }
+      try {
+        return await client.get(url, init);
+      } catch {
+        const error = new BudgetExceededError(0);
+        error.message = OFFLINE;
+        throw error;
+      }
     },
     async getBytes(url, init) {
       try {
         if (!client.getBytes) throw new Error("bytes unavailable");
         return await client.getBytes(url, init);
-      } catch { const error = new BudgetExceededError(0); error.message = OFFLINE; throw error; }
+      } catch {
+        const error = new BudgetExceededError(0);
+        error.message = OFFLINE;
+        throw error;
+      }
     },
   };
 }

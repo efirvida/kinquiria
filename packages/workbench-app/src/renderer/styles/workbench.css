@@ -195,3 +195,13 @@ table, th, td { cursor: default; }
 .splitter:hover, .splitter:focus-visible { background: var(--primary-soft); }
 .splitter:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .workbench.side-hidden .sidepanel, .workbench.dock-hidden .dock { visibility: hidden; overflow: hidden; }
+
+/* Running-tasks indicator of the status bar (docs/design/mockups/notifications.css .ring) */
+.ring { width: 14px; height: 14px; flex: none; fill: none; stroke-width: 1.8; stroke-linecap: round; transform: rotate(-90deg); }
+.ring .trk { stroke: var(--border-strong); }
+.ring .arc { stroke: var(--primary); stroke-dasharray: 9.4 28.3; transform-origin: 8px 8px; animation: ring 2.4s linear infinite; }
+@keyframes ring { to { transform: rotate(360deg); } }
+
+/* A link inside a sentence is told apart by more than colour (WCAG 1.4.1), the unbuilt ones included */
+p a, .meta a, .muted a { text-decoration: underline; text-underline-offset: 2px; }
+p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled="true"] { text-decoration-style: dotted; cursor: not-allowed; }

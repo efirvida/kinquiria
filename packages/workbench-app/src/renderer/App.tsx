@@ -1,6 +1,6 @@
 import type { AppInfo, WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
 import { lazy, Suspense, useState } from "react";
-import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
+import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
 import { useRoute } from "./route";
 import { ActivityBar } from "./ui/ActivityBar";
 import { usePanels } from "./ui/panels";
@@ -54,6 +54,9 @@ function Workbench() {
   const [kernel, setKernel] = useState<string>();
   const [mapStatus, setMapStatus] = useState<StatusItem[]>([]);
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
+  const tasks = useRequest("tasks.list", {});
+  useEvent("task.updated", tasks.reload);
+  const running = tasks.data?.tasks.filter((task) => task.state === "running").length ?? 0;
   const panels = usePanels();
   usePanelShortcuts();
   const noDock =
@@ -120,6 +123,8 @@ function Workbench() {
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <StatusBar
+        running={running}
+        environmentFirst={view === "settings"}
         connection={{ state, text: connection(info) }}
         items={
           view === "map"

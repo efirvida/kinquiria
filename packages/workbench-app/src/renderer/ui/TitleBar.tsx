@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/useValidAnchor: an unbuilt destination keeps the mockup's link role, with no address to follow
 import { PRODUCT_NAME } from "../product";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
@@ -5,23 +6,35 @@ import { ThemeMenu } from "./ThemeMenu";
 import { unavailable } from "./Unavailable";
 
 /**
- * The mockups' title bar. What the server cannot do yet (switching project, the command palette,
- * notifications) is drawn and disabled with its reason, never left out.
+ * The mockups' title bar. What the server cannot do yet (the welcome screen, switching project,
+ * the command palette, notifications) is drawn as the mockup draws it and disabled with its
+ * reason, never left out. The two links keep their link role, with no address to follow.
  */
 export function TitleBar({ projectName }: { projectName?: string | undefined }) {
   return (
     <header className="titlebar">
       <div className="titlebar-start">
-        <span className="mark-link">
+        <a
+          className="mark-link"
+          role="link"
+          tabIndex={0}
+          aria-label="Welcome screen"
+          {...unavailable("Welcome screen")}
+        >
           <Mark />
-        </span>
+        </a>
         <span className="lockup">
           <span className="b">{PRODUCT_NAME}</span>
         </span>
         {projectName !== undefined && (
-          <button className="project-switch" type="button" {...unavailable("Switching project")}>
+          <a
+            className="project-switch"
+            role="link"
+            tabIndex={0}
+            {...unavailable("Switching project")}
+          >
             {projectName} <Icon name="chevron-down" size="sm" />
-          </button>
+          </a>
         )}
       </div>
       <button className="palette-trigger" type="button" {...unavailable("Search everything")}>
@@ -33,7 +46,9 @@ export function TitleBar({ projectName }: { projectName?: string | undefined }) 
         <button
           className="btn btn-ghost btn-icon"
           type="button"
-          aria-label="Notifications: not yet available"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-label="Notifications: 0 need you"
           aria-disabled="true"
           title="Notifications: not yet available"
         >

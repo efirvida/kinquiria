@@ -17,7 +17,7 @@ interface Exchange {
 }
 
 /** Every method the Map view is allowed to use: app and map, plus the Library lookup a wikilink opens. */
-const ALLOWED = /^(app|map|library)\./;
+const ALLOWED = /^(app|map|library|tasks)\./;
 const FILE = "maps/fatigue.canvas";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */

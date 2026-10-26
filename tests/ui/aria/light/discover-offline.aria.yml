@@ -1,8 +1,9 @@
 - banner:
+  - link "Welcome screen" [disabled]
   - text: Workbench
-  - button "project" [disabled]
+  - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Notifications: 0 need you" [disabled]'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -17,9 +18,10 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
-  - button "Ledger" [disabled]
-  - button "Environments" [disabled]
-  - button "Settings" [disabled]
+  - link "Ledger" [disabled]
+  - link "Environments" [disabled]
+  - link "Settings":
+    - /url: "#/settings"
 - complementary "Library side panel":
   - heading "Library" [level=2]
   - region "Libraries in this project":
@@ -94,4 +96,5 @@
   - button "2 libraries in this path"
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
+  - button "0 running" [disabled]
   - 'button "Sandbox: not reported" [disabled]'

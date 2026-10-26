@@ -1,8 +1,9 @@
 - banner:
+  - link "Welcome screen" [disabled]
   - text: Workbench
-  - button "project" [disabled]
+  - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Notifications: 0 need you" [disabled]'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -17,9 +18,11 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
-  - button "Ledger" [disabled]
-  - button "Environments" [disabled]
-  - button "Settings" [disabled]
+  - link "Ledger" [disabled]
+  - link "Environments" [disabled]
+  - link "Settings":
+    - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
 - complementary "Maps and notes side panel":
   - heading "Maps and notes" [level=2]
   - button "New map or note"
@@ -80,9 +83,8 @@
   - region "Notes":
     - tablist "Open notes":
       - tab "Notes" [selected]
-    - note:
-      - paragraph: "Notes: not yet available"
-      - paragraph: /The notes index, reading, editing and backlinks are not yet available \(ADR-\d+ decision 8\)\./
+    - paragraph: "Notes: not yet available"
+    - paragraph: /The notes index, reading, editing and backlinks are not yet available \(ADR-\d+ decision 8\)\./
     - group:
       - text: Edit as list
       - region "Map content":
@@ -143,4 +145,5 @@
   - button /JSON Canvas · \d+%/
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
+  - button "0 running" [disabled]
   - 'button "Sandbox: not reported" [disabled]'

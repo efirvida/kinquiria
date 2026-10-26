@@ -1,8 +1,9 @@
 - banner:
+  - link "Welcome screen" [disabled]
   - text: Workbench
-  - button "project" [disabled]
+  - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
-  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Notifications: 0 need you" [disabled]'
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -17,315 +18,398 @@
     - /url: "#/map"
   - link "Notebooks":
     - /url: "#/notebook"
-  - button "Ledger" [disabled]
-  - button "Environments" [disabled]
+  - link "Ledger" [disabled]
+  - link "Environments" [disabled]
   - link "Settings":
     - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
 - complementary "Settings sections":
   - heading "Settings" [level=2]
+  - text: Search settings
   - searchbox "Search settings"
   - navigation "Settings sections":
     - link "Models none connected":
       - /url: "#/settings/models"
-    - link "Providers":
-      - /url: "#/settings/providers"
     - link "Data sources 0 keys set":
       - /url: "#/settings/sources"
-    - link "Tools and packages":
+    - link "Tools and packages 0 installing":
       - /url: "#/settings/tools"
+    - link "Environments" [disabled]
+    - link "Permissions and sandbox" [disabled]
+    - link "Editor and LaTeX" [disabled]
+    - link "Appearance" [disabled]
     - link "Notifications":
       - /url: "#/settings/notifications"
+    - link "About" [disabled]
 - main "Settings":
   - tablist "Open views":
     - tab "Settings" [selected]
-  - tabpanel "Settings":
-    - group "Scope of these settings":
-      - button "Defaults for all projects"
-      - button "This project (overrides)" [pressed]
+  - group "Scope of these settings":
+    - button "Defaults for all projects"
+    - button "This project (overrides)" [pressed]
+  - paragraph:
+    - text: Showing
+    - strong: project
+    - text: . A row that differs from the defaults is tagged overridden .
+  - heading "Models" [level=1]
+  - paragraph: Which model each kind of work uses, how much it may think, and what that costs. Changes apply to new runs.
+  - paragraph: The agent cannot change these settings.
+  - status:
     - paragraph:
-      - text: Showing
-      - strong: project
-      - text: . A value that differs from the defaults is tagged overridden.
-    - heading "Models" [level=1]
-    - paragraph: Which model each kind of work uses, how much it may think, and what that costs. Changes apply to new runs.
-    - paragraph: The agent cannot change these settings.
-    - status:
-      - paragraph:
-        - strong: Connect a provider to use the agent
-      - paragraph: "Everything else in the app still works: the library, files, manuscripts, notes, notebooks and the ledger. Only the agent needs a model."
-      - link "Connect a provider…":
-        - /url: "#/settings/providers"
-    - region "Providers":
-      - heading "Providers" [level=2]
-      - paragraph: Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Testing a connection and refreshing models run only when you press them.
-      - link "Connect a provider…":
-        - /url: "#/settings/providers"
-      - list "Providers":
-        - listitem:
-          - paragraph: Anthropic
-          - paragraph: API key · no key · 0 models
-          - text: Not connected
-          - button "Test connection for Anthropic" [disabled]
-          - button "Refresh models for Anthropic" [disabled]
-          - link "Edit for Anthropic":
-            - /url: "#/settings/providers"
-            - text: ""
-          - button "Disconnect for Anthropic" [disabled]
-        - listitem:
-          - paragraph: OpenAI
-          - paragraph: API key · no key · 0 models
-          - text: Not connected
-          - button "Test connection for OpenAI" [disabled]
-          - button "Refresh models for OpenAI" [disabled]
-          - link "Edit for OpenAI":
-            - /url: "#/settings/providers"
-            - text: ""
-          - button "Disconnect for OpenAI" [disabled]
-        - listitem:
-          - paragraph: Google
-          - paragraph: API key · no key · 0 models
-          - text: Not connected
-          - button "Test connection for Google" [disabled]
-          - button "Refresh models for Google" [disabled]
-          - link "Edit for Google":
-            - /url: "#/settings/providers"
-            - text: ""
-          - button "Disconnect for Google" [disabled]
-        - listitem:
-          - paragraph: OpenRouter
-          - paragraph: API key · no key · 0 models
-          - text: Not connected
-          - button "Test connection for OpenRouter" [disabled]
-          - button "Refresh models for OpenRouter" [disabled]
-          - link "Edit for OpenRouter":
-            - /url: "#/settings/providers"
-            - text: ""
-          - button "Disconnect for OpenRouter" [disabled]
-        - listitem:
-          - paragraph: Ollama
-          - paragraph: Local endpoint · no key · 0 models
-          - text: Not connected
-          - button "Test connection for Ollama" [disabled]
-          - button "Refresh models for Ollama" [disabled]
-          - link "Edit for Ollama":
-            - /url: "#/settings/providers"
-            - text: ""
-          - button "Disconnect for Ollama" [disabled]
-        - listitem:
-          - paragraph: LM Studio
-          - paragraph: Local endpoint · no key · 0 models
-          - text: Not connected
-          - button "Test connection for LM Studio" [disabled]
-          - button "Refresh models for LM Studio" [disabled]
-          - link "Edit for LM Studio":
-            - /url: "#/settings/providers"
-            - text: ""
-          - button "Disconnect for LM Studio" [disabled]
-        - listitem:
-          - paragraph: OpenAI-compatible endpoint
-          - paragraph: OpenAI-compatible endpoint · no key · 0 models
-          - text: Not connected
-          - button "Test connection for OpenAI-compatible endpoint" [disabled]
-          - button "Refresh models for OpenAI-compatible endpoint" [disabled]
-          - link "Edit for OpenAI-compatible endpoint":
-            - /url: "#/settings/providers"
-            - text: ""
-          - button "Disconnect for OpenAI-compatible endpoint" [disabled]
-    - region "Tasks":
-      - heading "Tasks" [level=2]
-      - paragraph: The agent hands each kind of work to the model you choose here.
-      - table "Model and thinking per task":
-        - rowgroup:
-          - row "Task Model Default thinking May raise Panel size Note":
-            - columnheader "Task"
-            - columnheader "Model"
-            - columnheader "Default thinking"
-            - columnheader "May raise"
-            - columnheader "Panel size"
-            - columnheader "Note"
-        - rowgroup:
-          - row "Conversation The agent you talk to; plans, hands work off and asks before it acts. Connect a provider to use the agent medium — — Also set per message in the composer.":
-            - cell "Conversation The agent you talk to; plans, hands work off and asks before it acts."
-            - cell "Connect a provider to use the agent":
-              - combobox "Model for Conversation" [disabled]:
-                - option "Connect a provider to use the agent" [selected]
-            - cell "medium":
-              - combobox "Thinking for Conversation" [disabled]:
-                - option "off"
-                - option "minimal"
-                - option "low"
-                - option "medium" [selected]
-                - option "high"
-                - option "xhigh (above ceiling)" [disabled]
-                - option "max (above ceiling)" [disabled]
-            - cell "—"
-            - cell "—"
-            - cell "Also set per message in the composer."
-          - row "Literature search Read-only search of the literature, the library and the ledger; returns pointers. Connect a provider to use the agent medium — Read-only work.":
-            - cell "Literature search Read-only search of the literature, the library and the ledger; returns pointers."
-            - cell "Connect a provider to use the agent":
-              - combobox "Model for Literature search" [disabled]:
-                - option "Connect a provider to use the agent" [selected]
-            - cell "medium":
-              - combobox "Thinking for Literature search" [disabled]:
-                - option "off"
-                - option "minimal"
-                - option "low"
-                - option "medium" [selected]
-                - option "high"
-                - option "xhigh (above ceiling)" [disabled]
-                - option "max (above ceiling)" [disabled]
-            - cell:
-              - note:
-                - paragraph: "Thinking raise: not yet available"
-                - paragraph: Per-run raises have no settings method.
-            - cell "—"
-            - cell "Read-only work."
-          - row "Extraction Bounded extraction or computation on declared files; no verdict. Connect a provider to use the agent medium — Runs commands in the sandbox.":
-            - cell "Extraction Bounded extraction or computation on declared files; no verdict."
-            - cell "Connect a provider to use the agent":
-              - combobox "Model for Extraction" [disabled]:
-                - option "Connect a provider to use the agent" [selected]
-            - cell "medium":
-              - combobox "Thinking for Extraction" [disabled]:
-                - option "off"
-                - option "minimal"
-                - option "low"
-                - option "medium" [selected]
-                - option "high"
-                - option "xhigh (above ceiling)" [disabled]
-                - option "max (above ceiling)" [disabled]
-            - cell:
-              - note:
-                - paragraph: "Thinking raise: not yet available"
-                - paragraph: Per-run raises have no settings method.
-            - cell "—"
-            - cell "Runs commands in the sandbox."
-          - row "Writing Drafts synthesis from the ledger without adding new claims. Connect a provider to use the agent medium — Changes apply to new runs.":
-            - cell "Writing Drafts synthesis from the ledger without adding new claims."
-            - cell "Connect a provider to use the agent":
-              - combobox "Model for Writing" [disabled]:
-                - option "Connect a provider to use the agent" [selected]
-            - cell "medium":
-              - combobox "Thinking for Writing" [disabled]:
-                - option "off"
-                - option "minimal"
-                - option "low"
-                - option "medium" [selected]
-                - option "high"
-                - option "xhigh (above ceiling)" [disabled]
-                - option "max (above ceiling)" [disabled]
-            - cell:
-              - note:
-                - paragraph: "Thinking raise: not yet available"
-                - paragraph: Per-run raises have no settings method.
-            - cell "—"
-            - cell "Changes apply to new runs."
-          - row "Verification Adversarial check of claims against sources, per dimension and revision. Connect a provider to use the agent medium Changes apply to new runs.":
-            - cell "Verification Adversarial check of claims against sources, per dimension and revision."
-            - cell "Connect a provider to use the agent":
-              - combobox "Model for Verification" [disabled]:
-                - option "Connect a provider to use the agent" [selected]
-            - cell "medium":
-              - combobox "Thinking for Verification" [disabled]:
-                - option "off"
-                - option "minimal"
-                - option "low"
-                - option "medium" [selected]
-                - option "high"
-                - option "xhigh (above ceiling)" [disabled]
-                - option "max (above ceiling)" [disabled]
-            - cell:
-              - note:
-                - paragraph: "Thinking raise: not yet available"
-                - paragraph: Per-run raises have no settings method.
-            - cell:
-              - note:
-                - paragraph: "Panel size: not yet available"
-                - paragraph: Two reviewers can be selected below; panel-size configuration is not yet available.
-            - cell "Changes apply to new runs."
-          - row "Method review Read-only methodological assessment under a declared domain profile. Connect a provider to use the agent medium Changes apply to new runs.":
-            - cell "Method review Read-only methodological assessment under a declared domain profile."
-            - cell "Connect a provider to use the agent":
-              - combobox "Model for Method review" [disabled]:
-                - option "Connect a provider to use the agent" [selected]
-            - cell "medium":
-              - combobox "Thinking for Method review" [disabled]:
-                - option "off"
-                - option "minimal"
-                - option "low"
-                - option "medium" [selected]
-                - option "high"
-                - option "xhigh (above ceiling)" [disabled]
-                - option "max (above ceiling)" [disabled]
-            - cell:
-              - note:
-                - paragraph: "Thinking raise: not yet available"
-                - paragraph: Per-run raises have no settings method.
-            - cell:
-              - note:
-                - paragraph: "Panel size: not yet available"
-                - paragraph: Two reviewers can be selected below; panel-size configuration is not yet available.
-            - cell "Changes apply to new runs."
-          - row "Comparison of reviews Compares the independent reviews; maps agreements and disagreements, no verdict. Connect a provider to use the agent medium — Reads only the panel files.":
-            - cell "Comparison of reviews Compares the independent reviews; maps agreements and disagreements, no verdict."
-            - cell "Connect a provider to use the agent":
-              - combobox "Model for Comparison of reviews" [disabled]:
-                - option "Connect a provider to use the agent" [selected]
-            - cell "medium":
-              - combobox "Thinking for Comparison of reviews" [disabled]:
-                - option "off"
-                - option "minimal"
-                - option "low"
-                - option "medium" [selected]
-                - option "high"
-                - option "xhigh (above ceiling)" [disabled]
-                - option "max (above ceiling)" [disabled]
-            - cell:
-              - note:
-                - paragraph: "Thinking raise: not yet available"
-                - paragraph: Per-run raises have no settings method.
-            - cell "—"
-            - cell "Reads only the panel files."
-          - row "Code 5 kinds of work, used by code sessions.":
-            - cell "Code 5 kinds of work, used by code sessions.":
-              - button "Code 5 kinds of work, used by code sessions."
-    - region "Thinking ceiling":
-      - heading "Thinking ceiling" [level=2]
-      - group "Thinking ceiling":
-        - button "off"
-        - button "minimal"
-        - button "low"
-        - button "medium"
-        - button "high" [pressed]
-        - button "xhigh"
-        - button "max"
-      - paragraph: No task can think above this level, whatever its own setting says. Levels above the ceiling are disabled in the table. Changes apply to new runs.
-    - region "Blind panels":
-      - heading "Blind panels" [level=2]
-      - paragraph: Verification, method review and independent code judgment can run as a panel whose members review without seeing each other. Members from different model families make different mistakes, so that is what we recommend.
-      - paragraph: Verification panel
-      - combobox "Model for Verification" [disabled]:
-        - option "Connect a provider to use the agent" [selected]
-      - combobox "Second reviewer model for Verification" [disabled]:
-        - option "Connect a provider to use the agent" [selected]
-      - paragraph: Method review panel
-      - combobox "Model for Method review" [disabled]:
-        - option "Connect a provider to use the agent" [selected]
-      - combobox "Second reviewer model for Method review" [disabled]:
-        - option "Connect a provider to use the agent" [selected]
-      - paragraph: Independent code judgment panel
-      - combobox "Model for Independent code judgment" [disabled]:
-        - option "Connect a provider to use the agent" [selected]
-      - combobox "Second reviewer model for Independent code judgment" [disabled]:
-        - option "Connect a provider to use the agent" [selected]
-    - region "Usage this month":
-      - heading "Usage this month" [level=2]
-      - note:
-        - paragraph: "Tokens and cost per task: not yet available"
-        - paragraph: Usage metering is not yet available; no token counts or cost estimates have been recorded.
+      - strong: Connect a provider to use the agent
+    - paragraph: "Everything else in the app still works: the library, files, manuscripts, notes, notebooks and the ledger. Only the agent needs a model."
+    - link "Connect a provider…":
+      - /url: "#/settings/providers"
+  - region "Providers":
+    - heading "Providers" [level=2]
+    - paragraph: Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Testing a connection and refreshing models run only when you press them.
+    - list "Providers":
+      - listitem:
+        - paragraph: Anthropic
+        - paragraph: API key · no key · 0 models
+        - text: Not connected
+        - button "Test connection for Anthropic" [disabled]
+        - button "Refresh models for Anthropic" [disabled]
+        - button "Edit for Anthropic"
+        - button "Disconnect for Anthropic" [disabled]
+      - listitem:
+        - paragraph: OpenRouter
+        - paragraph: API key · no key · 0 models
+        - text: Not connected
+        - button "Test connection for OpenRouter" [disabled]
+        - button "Refresh models for OpenRouter" [disabled]
+        - button "Edit for OpenRouter"
+        - button "Disconnect for OpenRouter" [disabled]
+      - listitem:
+        - paragraph: Local endpoint · Ollama
+        - paragraph: Local endpoint · no key · 0 models
+        - text: Not connected
+        - button "Test connection for Local endpoint · Ollama" [disabled]
+        - button "Refresh models for Local endpoint · Ollama" [disabled]
+        - button "Edit for Local endpoint · Ollama"
+        - button "Disconnect for Local endpoint · Ollama" [disabled]
+      - listitem:
+        - paragraph: OpenAI-compatible endpoint
+        - paragraph: OpenAI-compatible endpoint · no key · 0 models
+        - text: Not connected
+        - button "Test connection for OpenAI-compatible endpoint" [disabled]
+        - button "Refresh models for OpenAI-compatible endpoint" [disabled]
+        - button "Edit for OpenAI-compatible endpoint"
+        - button "Disconnect for OpenAI-compatible endpoint" [disabled]
+  - region "Tasks":
+    - heading "Tasks" [level=2]
+    - paragraph: The agent hands each kind of work to the model you choose here. “May raise” says whether a task can raise its own thinking for one run, with a reason that is recorded.
+    - table "Model and thinking per task":
+      - rowgroup:
+        - row "Task Model Default thinking May raise Panel size Note":
+          - columnheader "Task"
+          - columnheader "Model"
+          - columnheader "Default thinking"
+          - columnheader "May raise"
+          - columnheader "Panel size"
+          - columnheader "Note"
+      - rowgroup:
+        - row "Conversation The agent you talk to; plans, hands work off and asks before it acts. Connect a provider to use the agent medium — — Also set per message in the composer.":
+          - cell "Conversation The agent you talk to; plans, hands work off and asks before it acts."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for conversation" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for conversation" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "—"
+          - cell "—"
+          - cell "Also set per message in the composer."
+        - 'row "Literature search Read-only search of the literature, the library and the ledger; returns pointers. Connect a provider to use the agent medium No — No thinking raise: it only points."':
+          - cell "Literature search Read-only search of the literature, the library and the ledger; returns pointers."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for literature search" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for literature search" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "No"
+          - cell "—"
+          - 'cell "No thinking raise: it only points."'
+        - row "Extraction Bounded extraction or computation on declared files; no verdict. Connect a provider to use the agent medium Yes — Runs shell commands in the sandbox.":
+          - cell "Extraction Bounded extraction or computation on declared files; no verdict."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for extraction" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for extraction" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "—"
+          - cell "Runs shell commands in the sandbox."
+        - 'row "Writing Drafts synthesis from the ledger without adding new claims. Connect a provider to use the agent medium Yes — Default: Claude Sonnet 5.5, medium."':
+          - cell "Writing Drafts synthesis from the ledger without adding new claims."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for writing" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for writing" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "—"
+          - 'cell "Default: Claude Sonnet 5.5, medium."'
+        - row "Verification Adversarial check of claims against sources, per dimension and revision. Connect a provider to use the agent medium Yes panel of 2 Blind panel; members on the panel line below.":
+          - cell "Verification Adversarial check of claims against sources, per dimension and revision."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for verification" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for verification" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "panel of 2":
+            - combobox "Panel size for verification" [disabled]:
+              - option "1 (no panel)" [disabled]
+              - option "panel of 2" [disabled] [selected]
+              - option "panel of 3" [disabled]
+          - cell "Blind panel; members on the panel line below."
+        - row "Method review Read-only methodological assessment under a declared domain profile. Connect a provider to use the agent medium Yes panel of 2 Blind panel; members on the panel line below.":
+          - cell "Method review Read-only methodological assessment under a declared domain profile."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for method review" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for method review" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "panel of 2":
+            - combobox "Panel size for method review" [disabled]:
+              - option "1 (no panel)" [disabled]
+              - option "panel of 2" [disabled] [selected]
+              - option "panel of 3" [disabled]
+          - cell "Blind panel; members on the panel line below."
+        - row "Comparison of reviews Compares the independent reviews; maps agreements and disagreements, no verdict. Connect a provider to use the agent medium No — Reads only the panel files.":
+          - cell "Comparison of reviews Compares the independent reviews; maps agreements and disagreements, no verdict."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for comparison of reviews" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for comparison of reviews" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "No"
+          - cell "—"
+          - cell "Reads only the panel files."
+        - row "Code 5 kinds of work, used by code sessions. Collapsed by default; open here.":
+          - cell "Code 5 kinds of work, used by code sessions. Collapsed by default; open here.":
+            - button "Code 5 kinds of work, used by code sessions. Collapsed by default; open here." [expanded]
+        - 'row "Code exploration Reads the code and the project to answer questions; changes nothing. Connect a provider to use the agent medium No — No thinking raise: it only reads."':
+          - cell "Code exploration Reads the code and the project to answer questions; changes nothing."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for code exploration" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for code exploration" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "No"
+          - cell "—"
+          - 'cell "No thinking raise: it only reads."'
+        - row "Writing and testing code Edits files and runs the tests in the sandbox, then fixes what fails. Connect a provider to use the agent medium Yes — Runs commands in the sandbox.":
+          - cell "Writing and testing code Edits files and runs the tests in the sandbox, then fixes what fails."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for writing and testing code" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for writing and testing code" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "—"
+          - cell "Runs commands in the sandbox."
+        - 'row "Code verification Checks the change against its task and the test results. Connect a provider to use the agent medium Yes — Default: Claude Sonnet 5.5."':
+          - cell "Code verification Checks the change against its task and the test results."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for code verification" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for code verification" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "—"
+          - 'cell "Default: Claude Sonnet 5.5."'
+        - row "Code review Reads the change from several angles; reports findings and edits nothing. Connect a provider to use the agent medium Yes — Findings only.":
+          - cell "Code review Reads the change from several angles; reports findings and edits nothing."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for code review" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for code review" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "—"
+          - cell "Findings only."
+        - row "Independent code judgment Two reviewers who do not see each other judge the change; their opinions are compared. Connect a provider to use the agent medium Yes panel of 2 Second reviewer on the panel line below.":
+          - cell "Independent code judgment Two reviewers who do not see each other judge the change; their opinions are compared."
+          - cell "Connect a provider to use the agent":
+            - combobox "Model for independent code judgment" [disabled]:
+              - option "Connect a provider to use the agent" [selected]
+          - cell "medium":
+            - combobox "Thinking for independent code judgment" [disabled]:
+              - option "off"
+              - option "minimal"
+              - option "low"
+              - option "medium" [selected]
+              - option "high"
+              - option "xhigh (above ceiling)" [disabled]
+              - option "max (above ceiling)" [disabled]
+          - cell "Yes"
+          - cell "panel of 2"
+          - cell "Second reviewer on the panel line below."
+  - region "Thinking ceiling":
+    - heading "Thinking ceiling" [level=2]
+    - group "Thinking ceiling":
+      - button "off"
+      - button "minimal"
+      - button "low"
+      - button "medium"
+      - button "high" [pressed]
+      - button "xhigh"
+      - button "max"
+    - paragraph:
+      - text: No task can think above this level, whatever its own setting says. A task may raise its thinking for one run, with a reason that is recorded, but never above the ceiling and never below where it started. Levels above the ceiling are disabled in the table.
+      - code: GS_MAX_THINKING
+  - region "Blind panels":
+    - heading "Blind panels" [level=2]
+    - paragraph: Verification, method review and independent code judgment can run as a panel whose members review without seeing each other. Members from different model families make different mistakes, so that is what we recommend.
+    - paragraph: Verification panel
+    - text: Not selected Not selected
+    - paragraph: No panel configured
+    - button "Change members…" [disabled]
+    - paragraph: Method review panel
+    - text: Not selected Not selected
+    - paragraph: No panel configured
+    - button "Change members…" [disabled]
+    - paragraph: Independent code judgment panel
+    - text: Not selected Not selected
+    - paragraph: No panel configured
+    - button "Change members…" [disabled]
+  - region "Usage this month":
+    - heading "Usage this month" [level=2]
+    - table "Tokens and cost per task":
+      - row "Task Share of tokens TokensCost":
+        - columnheader "Task"
+        - columnheader "Share of tokens"
+        - columnheader "Tokens"
+        - columnheader "Cost"
+      - row "Conversation——":
+        - cell "Conversation"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Literature search——":
+        - cell "Literature search"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Extraction——":
+        - cell "Extraction"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Writing——":
+        - cell "Writing"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Verification (panel)——":
+        - cell "Verification (panel)"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Method review (panel)——":
+        - cell "Method review (panel)"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Comparison of reviews——":
+        - cell "Comparison of reviews"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Code (all kinds)——":
+        - cell "Code (all kinds)"
+        - cell
+        - cell "—"
+        - cell "—"
+      - row "Total——":
+        - cell "Total"
+        - cell
+        - cell "—"
+        - cell "—"
+      - paragraph: "Usage metering: not yet available"
+      - paragraph: No token counts or cost estimates have been recorded.
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
-  - button "No kernel" [disabled]
   - button "No environment" [disabled]
+  - button "No kernel" [disabled]
+  - button "0 running" [disabled]
   - 'button "Sandbox: not reported" [disabled]'

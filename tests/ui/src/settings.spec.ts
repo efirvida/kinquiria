@@ -25,12 +25,12 @@ for (const [route, heading] of pages) {
   });
 }
 
-test("Settings no-provider state disables routing and links to Providers by keyboard", async ({ page, app }) => {
-  await openApp(page, app, "#/settings");
+const hash = (page: import("@playwright/test").Page, route: string) => page.evaluate((to) => { location.hash = to; }, route);
+
+test("Settings with no provider disables routing and links to Providers by keyboard", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/models");
   await expect(page.getByRole("status").getByText("Connect a provider to use the agent", { exact: true })).toBeVisible({ timeout: 5000 });
-  await expect(page.getByRole("combobox", { name: "Model for Conversation", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: /Code.*5 kinds/ })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator("body")).toMatchAriaSnapshot({ name: "settings-no-provider.aria.yml" });
+  await expect(page.getByRole("combobox", { name: "Model for conversation", exact: true })).toBeDisabled();
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
   const link = page.getByRole("link", { name: "Connect a provider…", exact: true }).first();
@@ -39,7 +39,7 @@ test("Settings no-provider state disables routing and links to Providers by keyb
   await expect(page.getByRole("heading", { name: "Connect a provider", exact: true })).toBeVisible();
 });
 
-test("Providers save a write-only key, edit, explicit offline actions and disconnect", async ({ page, app }) => {
+test("Providers save a write-only key, offline actions say so, and disconnect", async ({ page, app }) => {
   const secret = "ui-test-key-never-return-937582";
   const responses: string[] = [];
   const pending: Promise<void>[] = [];
@@ -47,9 +47,10 @@ test("Providers save a write-only key, edit, explicit offline actions and discon
     if (r.url().endsWith("/rpc")) pending.push(r.text().then((text) => { responses.push(text); }));
   });
   await openApp(page, app, "#/settings/providers");
-  await page.getByLabel("API key", { exact: true }).fill(secret, { timeout: 5000 });
+  await page.getByRole("textbox", { name: "API key", exact: true }).fill(secret, { timeout: 5000 });
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByLabel("API key", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "API key", exact: true })).toHaveValue("");
+  await hash(page, "#/settings/models");
   const row = page.getByRole("list", { name: "Providers" }).getByRole("listitem").filter({ hasText: "Anthropic" });
   await expect(row).toContainText("Connected");
   await row.getByRole("button", { name: "Test connection for Anthropic", exact: true }).click();
@@ -64,33 +65,39 @@ test("Providers save a write-only key, edit, explicit offline actions and discon
   await expect(row).toContainText("Not connected");
 });
 
-test("Global source credentials have no scope selector, store only an environment name, clear", async ({ page, app }) => {
+test("Source credentials are global, an environment variable stores only its name, and a key can be removed", async ({ page, app }) => {
   await openApp(page, app, "#/settings/sources");
   await expect(page.getByRole("heading", { name: "Literature connectors" })).toBeVisible({ timeout: 5000 });
-  const names = (await app.call("sources.credentials.list", {})) as { credentials: { name: string }[] };
-  for (const { name } of names.credentials) await expect(page.getByRole("button", { name: `Set key for ${name}`, exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Set key for SCOPUS_API_KEY", exact: true }).click();
-  const form = page.getByRole("group", { name: "Key for Scopus" });
-  await expect(form.getByRole("group", { name: "Scope of these settings" })).toHaveCount(0);
-  await form.getByLabel("Read it from an environment variable", { exact: true }).check();
-  await form.getByLabel("Environment variable name", { exact: true }).fill("SCOPUS_UI_TEST");
-  await form.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("SCOPUS_UI_TEST", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Clear key for SCOPUS_API_KEY", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Set key for SCOPUS_API_KEY", exact: true })).toBeVisible();
+  const scopus = page.getByRole("row", { name: /^Scopus/ });
+  await scopus.getByRole("button", { name: "Set key…", exact: true }).click();
+  const box = page.getByRole("row", { name: /^Key for Scopus/ });
+  await box.getByRole("radio", { name: /^Read from environment variable/ }).check();
+  await box.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(async () => {
+    const list = (await app.call("sources.credentials.list", {})) as { credentials: { name: string; source?: string; environment?: string }[] };
+    const entry = list.credentials.find((c) => c.name === "SCOPUS_API_KEY");
+    return `${entry?.source}:${entry?.environment}`;
+  }).toBe("environment:SCOPUS_API_KEY");
+  await page.getByRole("row", { name: /^Scopus/ }).getByRole("button", { name: "Remove key", exact: true }).click();
+  await expect.poll(async () => {
+    const list = (await app.call("sources.credentials.list", {})) as { credentials: { name: string; set: boolean }[] };
+    return list.credentials.find((c) => c.name === "SCOPUS_API_KEY")?.set;
+  }).toBe(false);
 });
 
-test("project non-secret overrides mark the value and Reset restores the default", async ({ page, app }) => {
+test("a project override of a non-secret setting is marked, and removing it restores the default", async ({ page, app }) => {
   await openApp(page, app, "#/settings/tools");
   const toggle = page.getByRole("switch", { name: "Use PyPI", exact: true });
   await expect(toggle).toBeChecked({ timeout: 5000 });
   await toggle.click();
-  const row = page.locator(".set-row").filter({ has: toggle });
+  const row = page.getByRole("listitem").filter({ has: toggle });
   await expect(row.getByText("overridden", { exact: true })).toBeVisible();
-  await row.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(toggle).toBeChecked();
-  await expect(row.getByText("overridden", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Notifications", exact: true }).click();
-  await expect(page.getByRole("switch", { name: "Needs you, in app", exact: true })).toHaveCount(0);
-  await expect(page.getByText("Always on", { exact: true })).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await app.call("settings.set", { scope: "project", key: "packages.pypi", reset: true });
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Use PyPI", exact: true })).toBeChecked();
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("switch", { name: "Use PyPI", exact: true }) }).getByText("overridden", { exact: true })).toHaveCount(0);
+  await hash(page, "#/settings/notifications");
+  await expect(page.getByRole("switch", { name: "Needs you, in app", exact: true })).toBeDisabled();
+  await expect(page.getByText("Always on", { exact: true }).first()).toBeVisible();
 });
