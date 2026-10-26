@@ -13,6 +13,9 @@
       "path": "../library"
     },
     {
+      "path": "../discovery"
+    },
+    {
       "path": "../harness"
     },
     {

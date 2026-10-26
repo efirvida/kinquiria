@@ -3,8 +3,8 @@
  * `packages/harness`; the only logic of its own is presentation (rows, details, what differs).
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { extname, join, resolve } from "node:path";
 import {
   type AcrossHit,
   catalogAcrossLibraries,
@@ -12,13 +12,18 @@ import {
   renameLibraryTool,
   retrieveFromLibrary,
   searchAcrossLibraries,
+  workspacePath,
 } from "@gentle-science/harness";
 import {
   ASSET_MEDIA_TYPE,
   type AssetRecord,
+  admitImport,
+  ingest,
   inspectLibrary,
   LibraryCatalog,
   type LibraryLocation,
+  loadCatalogState,
+  loadLibraryState,
   parseQualifiedRef,
   qualifyRef,
   readLibraryManifest,
@@ -33,6 +38,18 @@ import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 
 export const DEFAULT_LIBRARY_ID = "default";
+/** An import file larger than this is refused before it is read. */
+const MAX_IMPORT_BYTES = 16 * 1024 * 1024;
+/** Entries admitted per import record, the batch size of the harness's `importRun`. */
+const IMPORT_BATCH = 25;
+const IMPORT_ACTOR = "app:workbench";
+const FORMAT_OF_EXTENSION: Readonly<
+  Record<string, Methods["library.importFile"]["params"]["format"]>
+> = {
+  ".bib": "bibtex",
+  ".ris": "ris",
+  ".json": "csl-json",
+};
 const DEFAULT_LIBRARY_NAME = "Library";
 const MAX_PAGE = 500;
 
@@ -485,6 +502,81 @@ export function createLibraryService(options: LibraryServiceOptions) {
             degraded: x.degraded.map((d) => ({ reason: d.reason, sourceIds: [...d.sourceIds] })),
             problems: [...x.problems],
           })),
+        };
+      });
+    },
+
+    /**
+     * Admit the entries of one reference file through ingest, resolve and admit, the path
+     * `importRun` takes for a saved search. Offline; additive; a possible duplicate stays pending.
+     */
+    async importFile(
+      params: Methods["library.importFile"]["params"],
+    ): Promise<Methods["library.importFile"]["result"]> {
+      const location = find(params.libraryId);
+      if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+      if (location.policy?.read_only === true)
+        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+      const root = location.root;
+      return domainAsync(async () => {
+        const file = workspacePath(options.projectDir, params.path);
+        const format = params.format ?? FORMAT_OF_EXTENSION[extname(file).toLowerCase()];
+        if (format === undefined)
+          throw new MethodError("rejected", "unknown format; name bibtex, ris or csl-json");
+        const stat = lstatSync(file);
+        if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+        if (stat.size > MAX_IMPORT_BYTES)
+          throw new MethodError("rejected", "the file is too large");
+        const ingested = ingest(format, readFileSync(file, "utf8"), {
+          inputName: params.path,
+        });
+        const admitted: string[] = [];
+        const matched: string[] = [];
+        const degraded: string[] = [];
+        const conflicts: { pendingId: string; reason: string }[] = [];
+        const problems = [...ingested.problems];
+        const importIds: string[] = [];
+        for (let offset = 0; offset < ingested.entries.length; offset += IMPORT_BATCH) {
+          const importId = `I-${String(loadCatalogState(root).state.imports.length + 1).padStart(4, "0")}`;
+          const batch = ingested.entries.slice(offset, offset + IMPORT_BATCH);
+          const outcome = await admitImport({
+            root,
+            importId,
+            format: ingested.format,
+            adapterVersion: ingested.adapterVersion,
+            payloadHash: ingested.payloadHash,
+            inputName: params.path,
+            entries: batch,
+            state: loadLibraryState(root),
+            actor: { id: IMPORT_ACTOR },
+            ts: options.now().toISOString(),
+          });
+          importIds.push(importId);
+          problems.push(...outcome.problems);
+          for (const entry of outcome.entries) {
+            const fields = batch.find((candidate) => candidate.position === entry.position)?.fields;
+            if (entry.action === "pending") {
+              conflicts.push({
+                pendingId: entry.pendingId ?? "",
+                reason: entry.reason ?? "pending",
+              });
+              continue;
+            }
+            const id = entry.sourceId ?? "";
+            (entry.action === "admitted-new" ? admitted : matched).push(id);
+            if (fields?.abstract === undefined) degraded.push(id);
+          }
+        }
+        if (importIds.length > 0) options.changed(params.libraryId);
+        return {
+          importIds,
+          format,
+          entries: ingested.entries.length,
+          admitted,
+          matched,
+          degraded,
+          conflicts,
+          problems,
         };
       });
     },

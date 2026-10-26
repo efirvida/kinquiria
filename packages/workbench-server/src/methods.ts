@@ -198,6 +198,59 @@ const fileContent = tagged("kind", {
   binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
 });
 
+/** The typed boolean query of `packages/discovery`, restated so the renderer imports nothing else. */
+export type QueryNode =
+  | { readonly kind: "term" | "phrase"; readonly value: string; readonly field?: QueryField }
+  | { readonly kind: "and" | "or"; readonly items: readonly QueryNode[] }
+  | { readonly kind: "not"; readonly item: QueryNode };
+type QueryField = "title" | "abstract" | "author";
+const queryNode: Schema<QueryNode> = {
+  check: (value, path, problems) => {
+    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    const leaf = object(
+      { kind: oneOf(["term", "phrase"]), value: nonEmpty() },
+      {
+        field: oneOf(["title", "abstract", "author"]),
+      },
+    );
+    const group = object({ kind: oneOf(["and", "or"]), items: array(queryNode) });
+    const negation = object({ kind: lit("not"), item: queryNode });
+    const branch = { term: leaf, phrase: leaf, and: group, or: group, not: negation };
+    const kind = value.kind;
+    if (typeof kind !== "string" || !Object.hasOwn(branch, kind))
+      return void problems.push(`${path}.kind: expected one of ${Object.keys(branch).join(", ")}`);
+    (branch[kind as keyof typeof branch] as Schema<unknown>).check(value, path, problems);
+  },
+};
+const parsedQuery = object(
+  { ok: lit(true), query: queryNode, formatted: record(str()) },
+  { unsupported: record(str()) },
+);
+const unreadableQuery = object({
+  ok: lit(false),
+  error: object({ message: str() }, { at: int() }),
+});
+/** A syntax error is a result, not a protocol error, so the union is told apart by `ok`. */
+const parseResult: Schema<Infer<typeof parsedQuery> | Infer<typeof unreadableQuery>> = {
+  check: (value, path, problems) => {
+    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    (value.ok === true ? parsedQuery : unreadableQuery).check(value, path, problems);
+  },
+};
+const providerId = nonEmpty();
+const foundWork = object(
+  { provider: providerId },
+  {
+    title: str(),
+    authors: array(str()),
+    year: str(),
+    doi: str(),
+    arxiv: str(),
+    providerId: str(),
+  },
+);
+const importFormat = oneOf(["bibtex", "ris", "csl-json"]);
+
 const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
 const sessionSummary = object(
   {
@@ -327,6 +380,57 @@ export const METHODS = {
   "import.folder.cancel": {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  "library.importFile": {
+    params: object({ path: nonEmpty(), libraryId }, { format: importFormat }),
+    result: object({
+      importIds: array(nonEmpty()),
+      format: importFormat,
+      entries: int(),
+      /** Source ids made by this import. */
+      admitted: array(nonEmpty()),
+      /** Source ids the entries already matched. */
+      matched: array(nonEmpty()),
+      /** Source ids, admitted or matched, whose entry carries no abstract: metadata only. */
+      degraded: array(nonEmpty()),
+      /** Entries left pending for a person, by pending id. */
+      conflicts: array(object({ pendingId: nonEmpty(), reason: nonEmpty() })),
+      problems: array(str()),
+    }),
+  },
+  "discover.parse": {
+    params: object({ text: str() }),
+    result: parseResult,
+  },
+  "discover.providers": {
+    params: empty,
+    result: object({
+      providers: array(
+        object({
+          id: providerId,
+          name: nonEmpty(),
+          keyed: bool(),
+          keyState: oneOf(["not_needed", "set", "missing"]),
+          coverage: str(),
+        }),
+      ),
+    }),
+  },
+  "discover.search": {
+    params: object({ query: nonEmpty(), providers: array(providerId) }, { limit: int() }),
+    result: object({
+      status: oneOf(["offline", "ok"]),
+      perProvider: array(
+        object(
+          {
+            id: providerId,
+            status: oneOf(["offline", "ok", "error", "inactive_no_key"]),
+          },
+          { count: int(), reason: str() },
+        ),
+      ),
+      results: array(foundWork),
+    }),
   },
   "files.tree": {
     params: object({}, { dir: str(), includeHidden: bool() }),

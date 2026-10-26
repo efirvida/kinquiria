@@ -113,6 +113,9 @@ importers:
 
   packages/workbench-server:
     dependencies:
+      '@gentle-science/discovery':
+        specifier: workspace:*
+        version: link:../discovery
       '@gentle-science/driver':
         specifier: workspace:*
         version: link:../driver

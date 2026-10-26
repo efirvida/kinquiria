@@ -1,0 +1,278 @@
+/**
+ * The Discover view's server side, offline-first (ADR-0013 decisions 9, 19 and 20).
+ *
+ * Parsing and formatting are `parseQuery` and `formatQuery`; a search is the harness's
+ * `searchProviders`. This build has no network grant, so the HTTP client handed to the search
+ * refuses every request without sending it, and every provider says so instead of returning an
+ * empty answer. A credential is read only to say whether it is set; its value never leaves.
+ */
+
+import {
+  arxiv,
+  BudgetExceededError,
+  type Connector,
+  CREDENTIAL_NAMES,
+  crossref,
+  envCredentials,
+  fileCredentials,
+  formatQuery,
+  type HttpClient,
+  ieee,
+  openalex,
+  parseQuery,
+  pubmed,
+  resolveCredentials,
+  scopus,
+  semanticScholar,
+  wos,
+} from "@gentle-science/discovery";
+import {
+  DISCOVERY_PROVIDERS,
+  type FoundWork,
+  type SearchContext,
+  searchProviders,
+} from "@gentle-science/harness";
+import { InvalidParams, MethodError } from "./errors.js";
+import type { Methods } from "./methods.js";
+
+type Env = Readonly<Record<string, string | undefined>>;
+type Parsed = Methods["discover.parse"]["result"];
+type Searched = Methods["discover.search"]["result"];
+
+const NO_GRANT = "no network grant: this build cannot reach any provider";
+
+/** Thrown for every request. A `BudgetExceededError` ends a provider's attempt at once, with no retry or wait. */
+class NetworkNotGranted extends BudgetExceededError {
+  constructor() {
+    super(0);
+    this.message = NO_GRANT;
+  }
+}
+
+export interface RefusingHttp extends HttpClient {
+  /** Requests that left the process. Always zero. */
+  readonly sent: number;
+  /** Requests asked of the client and refused. */
+  readonly refused: number;
+}
+
+/** An HTTP client that refuses every request without sending it, and counts what it refused. */
+export function refusingHttp(): RefusingHttp {
+  const state = { sent: 0, refused: 0 };
+  const refuse = async (): Promise<never> => {
+    state.refused++;
+    throw new NetworkNotGranted();
+  };
+  return {
+    get: refuse,
+    getBytes: refuse,
+    get sent() {
+      return state.sent;
+    },
+    get refused() {
+      return state.refused;
+    },
+  };
+}
+
+/** The connectors in the order of `DISCOVERY_PROVIDERS`, with what a person sees of each. */
+const PROVIDERS: readonly { name: string; coverage: string; make: () => Connector }[] = [
+  {
+    name: "OpenAlex",
+    coverage: "All disciplines. Fielded terms are not translated.",
+    make: () => openalex(),
+  },
+  {
+    name: "Crossref",
+    coverage: "Registered DOIs. Only an AND of plain terms and phrases.",
+    make: () => crossref(),
+  },
+  {
+    name: "arXiv",
+    coverage: "Preprints. Dates filter on submission.",
+    make: () => arxiv(),
+  },
+  {
+    name: "Semantic Scholar",
+    coverage: "All fields. Boolean text query.",
+    make: () => semanticScholar(),
+  },
+  {
+    name: "PubMed",
+    coverage: "Biomedicine, through NCBI E-utilities.",
+    make: () => pubmed(),
+  },
+  {
+    name: "IEEE Xplore",
+    coverage: "IEEE publications. Metadata search.",
+    make: () => ieee(),
+  },
+  {
+    name: "Scopus",
+    coverage: "The Scopus index. At most 25 per request.",
+    make: () => scopus(),
+  },
+  {
+    name: "Web of Science",
+    coverage: "The Web of Science index. Abstract-only terms are not expressible.",
+    make: () => wos(),
+  },
+];
+
+const connectors = PROVIDERS.map((provider) => provider.make());
+
+/** Where the syntax error is, when the message or the text says. `parseQuery` reports only some offsets. */
+function errorPosition(text: string, message: string): number | undefined {
+  const named = /\bat (\d+)$/.exec(message);
+  if (named !== null) return Number(named[1]);
+  if (/unterminated quote/.test(message)) {
+    let open: number | undefined;
+    for (let i = 0; i < text.length; i++)
+      if (text[i] === '"') open = open === undefined ? i : undefined;
+    return open;
+  }
+  if (/missing \)|unexpected \)/.test(message)) {
+    const opens: number[] = [];
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === '"') quoted = !quoted;
+      else if (quoted) continue;
+      else if (c === "(") opens.push(i);
+      else if (c === ")") {
+        if (opens.pop() === undefined) return i;
+      }
+    }
+    return opens[0];
+  }
+  if (/unexpected end/.test(message)) return text.trimEnd().length;
+  if (/: empty$/.test(message)) return 0;
+  return undefined;
+}
+
+const reasonOf = (detail: string | undefined, fallback: string): string =>
+  detail !== undefined && detail !== "" ? detail.slice(0, 200) : fallback;
+
+export interface DiscoverOptions {
+  readonly env: Env;
+  readonly credentialsPath: string;
+  readonly http: HttpClient;
+  readonly now: () => Date;
+}
+
+export function createDiscoverService(options: DiscoverOptions) {
+  const context: SearchContext = {
+    credentialsPath: options.credentialsPath,
+    env: options.env,
+    http: options.http,
+    now: options.now,
+  };
+  const keyStatus = () =>
+    new Map(
+      resolveCredentials(
+        [
+          { label: "environment", store: envCredentials(options.env) },
+          { label: "file", store: fileCredentials(options.credentialsPath) },
+        ],
+        CREDENTIAL_NAMES,
+      ).status.map((status) => [status.name, status.set]),
+    );
+
+  return {
+    parse(params: { text: string }): Parsed {
+      let query: ReturnType<typeof parseQuery>;
+      try {
+        query = parseQuery(params.text);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "invalid query";
+        const at = errorPosition(params.text, message);
+        return { ok: false, error: { message, ...(at === undefined ? {} : { at }) } };
+      }
+      const text = formatQuery(query);
+      const formatted: Record<string, string> = {};
+      const unsupported: Record<string, string> = {};
+      for (const connector of connectors) {
+        const translation = connector.translate(query, {});
+        if (translation.status === "ok") formatted[connector.id] = text;
+        else unsupported[connector.id] = translation.reason;
+      }
+      return {
+        ok: true,
+        query,
+        formatted,
+        ...(Object.keys(unsupported).length === 0 ? {} : { unsupported }),
+      };
+    },
+
+    providers(): Methods["discover.providers"]["result"] {
+      const set = keyStatus();
+      return {
+        providers: connectors.map((connector, index) => {
+          const names = connector.auth ?? [];
+          const info = PROVIDERS[index] as (typeof PROVIDERS)[number];
+          return {
+            id: connector.id,
+            name: info.name,
+            keyed: names.length > 0,
+            keyState:
+              names.length === 0
+                ? ("not_needed" as const)
+                : names.every((name) => set.get(name) === true)
+                  ? ("set" as const)
+                  : ("missing" as const),
+            coverage: info.coverage,
+          };
+        }),
+      };
+    },
+
+    async search(params: {
+      query: string;
+      providers: readonly string[];
+      limit?: number;
+    }): Promise<Searched> {
+      const ids = [...new Set(params.providers)];
+      if (ids.length === 0) throw new InvalidParams("choose at least one provider");
+      for (const id of ids)
+        if (!DISCOVERY_PROVIDERS.includes(id)) throw new InvalidParams(`unknown provider: ${id}`);
+      try {
+        parseQuery(params.query);
+      } catch (error) {
+        throw new MethodError(
+          "invalid_query",
+          error instanceof Error ? error.message : "invalid query",
+        );
+      }
+      const run = await searchProviders(
+        {
+          query: params.query,
+          providers: ids,
+          ...(params.limit === undefined ? {} : { limit: params.limit }),
+          requestBudget: 50,
+        },
+        context,
+      );
+      const works = (id: string): FoundWork[] => run.results.filter((work) => work.provider === id);
+      const perProvider: Searched["perProvider"][number][] = ids.map((id) => {
+        const coverage = run.coverage.find((entry) => entry.provider === id);
+        const detail = coverage?.detail;
+        if (coverage === undefined) return { id, status: "error", reason: "no answer recorded" };
+        if (coverage.status === "ok") return { id, status: "ok", count: works(id).length };
+        if (coverage.status === "unavailable")
+          return { id, status: "inactive_no_key", reason: reasonOf(detail, "needs a key") };
+        if (coverage.status === "budget_exhausted" && detail === NO_GRANT)
+          return { id, status: "offline", reason: NO_GRANT };
+        return { id, status: "error", reason: reasonOf(detail, coverage.status) };
+      });
+      const reached = perProvider.some(
+        (entry) => entry.status === "ok" || entry.status === "error",
+      );
+      return {
+        status: reached ? "ok" : "offline",
+        perProvider,
+        results: [...run.results],
+      };
+    },
+  };
+}
+export type DiscoverService = ReturnType<typeof createDiscoverService>;

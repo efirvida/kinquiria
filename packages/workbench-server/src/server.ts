@@ -1,6 +1,9 @@
 import type { watch } from "node:fs";
+import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import type { HttpClient } from "@gentle-science/discovery";
 import { type AgentOptions, createAgentService } from "./agent.js";
+import { createDiscoverService, refusingHttp } from "./discover.js";
 import { InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createImportTasks } from "./import-tasks.js";
@@ -26,6 +29,12 @@ export interface WorkbenchServerOptions {
   watch?: boolean;
   /** Replaces `fs.watch`; tests use it to stand in for a platform without recursive watch. */
   watchFn?: typeof watch;
+  /** Environment the provider keys are read from. Default `process.env`. */
+  env?: Readonly<Record<string, string | undefined>>;
+  /** The provider credentials file. Default `GENTLE_SCIENCE_CREDENTIALS` or the user config dir. */
+  credentialsPath?: string;
+  /** Reaches the providers. Default refuses every request: this build has no network grant (ADR-0013 decision 20). */
+  http?: HttpClient;
   /** Reaches the model. Absent means the agent is unavailable (ADR-0013 decision 20). */
   agent?: AgentOptions;
 }
@@ -75,6 +84,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     target: library.importTarget,
   });
 
+  const env = options.env ?? process.env;
+  const discover = createDiscoverService({
+    env,
+    credentialsPath:
+      options.credentialsPath ??
+      env.GENTLE_SCIENCE_CREDENTIALS ??
+      join(env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "gentle-science", "credentials.json"),
+    http: options.http ?? refusingHttp(),
+    now,
+  });
+
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -110,6 +130,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.unregister": (params) => library.unregister(params),
     "library.rename": (params) => library.rename(params),
     "library.retrieve": (params) => library.retrieve(params),
+    "library.importFile": (params) => library.importFile(params),
+    "discover.parse": (params) => discover.parse(params),
+    "discover.providers": () => discover.providers(),
+    "discover.search": (params) => discover.search(params),
     "import.folder.preview": (params) => imports.preview(params),
     "import.folder.start": (params) => imports.start(params),
     "import.folder.cancel": (params) => imports.cancel(params),

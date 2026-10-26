@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -19,6 +19,9 @@ import {
 import { createWorkbenchServer } from "./server.js";
 import { errorOf, NOW, withHarness } from "./test-support.js";
 
+// The servers read provider keys from the environment and this file; never the person's own.
+process.env.GENTLE_SCIENCE_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
+
 const isAgent = (name: string) => name.startsWith("agent.");
 
 type Calls = readonly (readonly [MethodName, unknown])[];
@@ -35,6 +38,7 @@ const readCalls: Calls = [
   ["files.tree", { dir: "papers", includeHidden: true }],
   ["files.read", { path: "libraries.json", maxBytes: 4096 }],
   ["tasks.list", {}],
+  ["discover.providers", {}],
 ];
 
 test("every method's real response and every emitted event pass the protocol validators", () =>
@@ -72,7 +76,24 @@ test("every method's real response and every emitted event pass the protocol val
       if (events.some((event) => event.event === "files.changed")) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    // Both shapes of a parse, and a search that finds every provider offline.
+    await exercise("discover.parse", { text: "mesh AND wave" });
+    await exercise("discover.parse", { text: '"open' });
+    await exercise("discover.search", {
+      query: "mesh AND wave",
+      providers: ["openalex", "scopus"],
+      limit: 5,
+    });
     // Writes, in an order that leaves the fixture usable.
+    await copyFile(
+      fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
+      join(root, "refs.bib"),
+    );
+    await exercise("library.importFile", {
+      path: "refs.bib",
+      libraryId: "thesis",
+      format: "bibtex",
+    });
     await exercise("library.path.save", {
       resolution: ["thesis", "lab-shared"],
       policies: { "lab-shared": { read_only: true } },
@@ -211,6 +232,32 @@ test("the validators refuse results and events that break the contract", () => {
     [],
   );
   assert.notDeepEqual(validateResult("nope", {}), []);
+  // A parse result is a union told apart by `ok`; a query node is checked all the way down.
+  assert.notDeepEqual(validateResult("discover.parse", { ok: false, error: {} }), []);
+  assert.notDeepEqual(
+    validateResult("discover.parse", {
+      ok: true,
+      query: { kind: "and", items: [{ kind: "term", value: "" }] },
+      formatted: {},
+    }),
+    [],
+  );
+  assert.deepEqual(
+    validateResult("discover.parse", {
+      ok: true,
+      query: { kind: "not", item: { kind: "phrase", value: "a b", field: "title" } },
+      formatted: { openalex: 'NOT title:"a b"' },
+    }),
+    [],
+  );
+  assert.notDeepEqual(
+    validateResult("discover.search", { status: "online", perProvider: [], results: [] }),
+    [],
+  );
+  assert.notDeepEqual(
+    validateParams("library.importFile", { path: "a.bib", libraryId: "t", format: "pdf" }),
+    [],
+  );
   assert.notDeepEqual(validateResult("files.read", { kind: "text", text: "x" }), []);
   assert.notDeepEqual(validateResult("files.read", { kind: "video", bytes: 1 }), []);
   assert.notDeepEqual(
