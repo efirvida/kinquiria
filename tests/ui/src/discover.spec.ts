@@ -146,15 +146,15 @@ test("the renderer CSS, with the Discover styles, holds the static colours and t
   expect(rendererDir).toContain("dist/renderer");
 });
 
-test("Discover is a Vocabulary entry of the Library side panel and the Library stays current", async ({
+test("Discover is its own section of the Library side panel and the Library stays current", async ({
   page,
   app,
 }) => {
   await openApp(page, app, "#/discover");
   const link = page
     .getByRole("complementary", { name: "Library side panel" })
-    .getByRole("navigation", { name: "Vocabulary" })
-    .getByRole("link", { name: "Discover" });
+    .getByRole("navigation", { name: "Discover" })
+    .getByRole("link", { name: "Search literature" });
   await expect(link).toHaveAttribute("href", "#/discover");
   await expect(link).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Library" })).toHaveAttribute(

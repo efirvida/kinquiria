@@ -37,9 +37,9 @@
       - /url: "#/library/manage"
     - link "Import a folder of PDFs…":
       - /url: "#/library/import"
-    - text: Vocabulary
-    - navigation "Vocabulary":
-      - link "Discover":
+    - text: Discover
+    - navigation "Discover":
+      - link "Search literature":
         - /url: "#/discover"
 - main "Library":
   - tablist "Library views":

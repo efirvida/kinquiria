@@ -105,15 +105,15 @@ export function LibrarySwitcher({
           </div>
         </div>
         <div className="panel-section">
-          <div className="section-label">Vocabulary</div>
-          <nav className="tree" aria-label="Vocabulary">
+          <div className="section-label">Discover</div>
+          <nav className="tree" aria-label="Discover">
             <a
               className="tree-row"
               href={HREF.discover}
               aria-current={route === "discover" ? "page" : undefined}
             >
               <Icon name="compass" />
-              <span className="label">Discover</span>
+              <span className="label">Search literature</span>
             </a>
           </nav>
         </div>

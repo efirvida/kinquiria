@@ -38,6 +38,10 @@
     - treeitem /FE validation \d+/ [level=2]
     - treeitem /Group shared \d+,\d+/ [level=1]
     - treeitem /Inbox \d+/ [level=1]
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover.html
   - text: Vocabulary
   - navigation "Vocabulary":
     - link /Keywords \d+/:
@@ -46,8 +50,6 @@
       - /url: keyword-review.html
     - link "Taxonomy v3":
       - /url: taxonomy.html
-    - link "Discover":
-      - /url: discover.html
     - link "Keyword map":
       - /url: keyword-map.html
   - text: Saved searches
