@@ -1,0 +1,129 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Files":
+    - /url: "#/files"
+  - link "Library":
+    - /url: "#/library"
+- complementary "Files side panel":
+  - heading "Files" [level=2]
+  - text: project
+  - tree "Project files":
+    - treeitem "bin/" [level=1]
+    - treeitem "data/ modified" [expanded] [level=1]:
+      - text: ""
+      - img "modified"
+    - treeitem "raw/" [level=2]
+    - treeitem "coupons.csv" [level=2] [selected]
+    - treeitem "new-notes.txt new" [level=2]:
+      - text: ""
+      - img "new"
+    - treeitem "figures/" [level=1]
+    - treeitem "libs/" [level=1]
+    - treeitem "notes/ modified" [level=1]:
+      - text: ""
+      - img "modified"
+    - treeitem "papers/" [level=1]
+    - treeitem "libraries.json" [level=1]
+  - text: Modified New
+- main "File viewer":
+  - tablist "Open files":
+    - tab "coupons.csv" [selected]
+  - tabpanel "coupons.csv":
+    - heading "data/coupons.csv" [level=1]
+    - paragraph: 6 rows × 4 columns
+    - button "Close coupons.csv"
+    - region "Table of coupons.csv":
+      - table "coupons.csv, rows 1 to 6 of 6":
+        - rowgroup:
+          - row "# sample batch stress_mpa cycles":
+            - columnheader "#"
+            - columnheader "sample"
+            - columnheader "batch"
+            - columnheader "stress_mpa"
+            - columnheader "cycles"
+        - rowgroup:
+          - row /1 S1 B1 \d+\.\d+ \d+/:
+            - rowheader "1"
+            - cell "S1"
+            - cell "B1"
+            - cell /\d+\.\d+/
+            - cell /\d+/
+          - row /2 S2 B1 \d+\.\d+ \d+/:
+            - rowheader "2"
+            - cell "S2"
+            - cell "B1"
+            - cell /\d+\.\d+/
+            - cell /\d+/
+          - row /3 S3 B2 NA \d+/:
+            - rowheader "3"
+            - cell "S3"
+            - cell "B2"
+            - cell "NA"
+            - cell /\d+/
+          - row /4 S4 B2 \d+\.\d+ \d+/:
+            - rowheader "4"
+            - cell "S4"
+            - cell "B2"
+            - cell /\d+\.\d+/
+            - cell /\d+/
+          - row /5 S5 B3 \d+\.\d+ \d+/:
+            - rowheader "5"
+            - cell "S5"
+            - cell "B3"
+            - cell /\d+\.\d+/
+            - cell /\d+/
+          - row /6 S6 B3 \d+\.\d+ \d+/:
+            - rowheader "6"
+            - cell "S6"
+            - cell "B3"
+            - cell /\d+\.\d+/
+            - cell /\d+/
+    - text: Rows 1 to 6 of 6
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Column summary" [selected]
+  - tabpanel "Column summary":
+    - region "Columns of the open file":
+      - list "Column summary":
+        - listitem:
+          - heading "sample" [level=3]
+          - paragraph: text · n = 6, missing = 0
+          - paragraph: 6 distinct
+          - list "Top values of sample":
+            - listitem: S1 (1)
+            - listitem: S2 (1)
+            - listitem: S3 (1)
+            - listitem: S4 (1)
+            - listitem: S5 (1)
+        - listitem:
+          - heading "batch" [level=3]
+          - paragraph: text · n = 6, missing = 0
+          - paragraph: 3 distinct
+          - list "Top values of batch":
+            - listitem: B1 (2)
+            - listitem: B2 (2)
+            - listitem: B3 (2)
+        - listitem:
+          - heading "stress_mpa" [level=3]
+          - paragraph: number · n = 5, missing = 1
+          - term: Min
+          - definition: /\d+/
+          - term: Max
+          - definition: /\d+/
+          - term: Mean
+          - definition: /\d+/
+          - term: Median
+          - definition: /\d+/
+        - listitem:
+          - heading "cycles" [level=3]
+          - paragraph: number · n = 6, missing = 0
+          - term: Min
+          - definition: /\d+/
+          - term: Max
+          - definition: /\d+/
+          - term: Mean
+          - definition: /\d+\.\d+/
+          - term: Median
+          - definition: /\d+/
+- contentinfo:
+  - status: Connected · protocol 1 · project

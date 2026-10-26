@@ -13,6 +13,9 @@ import { test as base, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { guardNetwork } from "./network.ts";
 
+/** Every hash route of the app, for the link checks: one pattern, so a new view does not break the others. */
+export const APP_ROUTE = /^#\/(library|files|agent)(\/[\w-]+)*$/;
+
 export const token = "test-token-not-a-secret";
 export const rendererDir = `${root}packages/workbench-app/dist/renderer`;
 const NOW = new Date("2026-10-25T10:00:00.000Z");
@@ -100,14 +103,22 @@ export async function watch(page: Page, origin: string): Promise<Watch> {
   return seen;
 }
 
-/** Open the app on a hash route; the token stays available to the transport across hash changes. */
+/**
+ * Open the app on a hash route; the token stays available to the transport across hash changes.
+ * A route other than the default is the first page loaded, so that no other view asks the server
+ * for anything on the way there.
+ */
 export async function openApp(page: Page, app: LibraryApp, route = "#/library"): Promise<void> {
-  await page.goto(`${app.origin}/index.html#token=${token}`, { waitUntil: "load" });
-  // The event stream never lets the network go idle, so wait for the connection instead.
-  await page.getByRole("status").filter({ hasText: /^Connected/ }).waitFor();
-  if (route !== "#/library") {
-    await page.evaluate((hash) => {
-      location.hash = hash;
-    }, route);
+  if (route === "#/library") {
+    await page.goto(`${app.origin}/index.html#token=${token}`, { waitUntil: "load" });
+  } else {
+    // The transport keeps the token in sessionStorage, so the hash can be the route alone.
+    await page.addInitScript((value) => sessionStorage.setItem("workbench.token", value), token);
+    await page.goto(`${app.origin}/index.html${route}`, { waitUntil: "load" });
   }
+  // The event stream never lets the network go idle, so wait for the connection instead.
+  await page
+    .getByRole("status")
+    .filter({ hasText: /^Connected/ })
+    .waitFor();
 }

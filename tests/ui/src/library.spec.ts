@@ -3,9 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { checkCss } from "./checks.ts";
 import { root } from "./fixtures.ts";
-import { openApp, rendererDir, test, type Watch, watch } from "./library-app.ts";
-
-const ROUTE = /^#\/library(\/(manage|same-work|import))?$/;
+import { APP_ROUTE, openApp, rendererDir, test, type Watch, watch } from "./library-app.ts";
 
 /** The checks every Library screen must pass, in both themes. */
 async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string) {
@@ -44,7 +42,7 @@ async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string
     expect.soft(refs.length).toBeGreaterThan(0);
     for (const ref of refs) {
       if (ref.startsWith("#")) {
-        expect.soft(ref, "a hash link goes to a Library route").toMatch(ROUTE);
+        expect.soft(ref, "a hash link goes to a known route").toMatch(APP_ROUTE);
         continue;
       }
       const response = await page.context().request.get(new URL(ref, page.url()).href);

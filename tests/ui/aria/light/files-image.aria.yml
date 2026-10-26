@@ -1,0 +1,41 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Files":
+    - /url: "#/files"
+  - link "Library":
+    - /url: "#/library"
+- complementary "Files side panel":
+  - heading "Files" [level=2]
+  - text: project
+  - tree "Project files":
+    - treeitem "bin/" [level=1]
+    - treeitem "data/ modified" [level=1]:
+      - text: ""
+      - img "modified"
+    - treeitem "figures/" [expanded] [level=1]
+    - treeitem "curve.svg" [level=2]
+    - treeitem "setup.png" [level=2] [selected]
+    - treeitem "libs/" [level=1]
+    - treeitem "notes/ modified" [level=1]:
+      - text: ""
+      - img "modified"
+    - treeitem "papers/" [level=1]
+    - treeitem "libraries.json" [level=1]
+  - text: Modified New
+- main "File viewer":
+  - tablist "Open files":
+    - tab "setup.png" [selected]
+  - tabpanel "setup.png":
+    - heading "figures/setup.png" [level=1]
+    - paragraph: /image\/png ·\d+ B/
+    - button "Close setup.png"
+    - figure:
+      - img "setup.png"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Column summary" [selected]
+  - tabpanel "Column summary":
+    - region "Columns of the open file":
+      - paragraph: Open a CSV file to see its column summary.
+- contentinfo:
+  - status: Connected · protocol 1 · project
