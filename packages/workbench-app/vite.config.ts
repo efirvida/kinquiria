@@ -7,5 +7,7 @@ export default defineConfig({
   build: {
     outDir: "../../dist/renderer",
     emptyOutDir: true,
+    // Minifying rewrites \`transparent\` as \`#0000\`; the UI tests check the shipped CSS for hard-coded colours.
+    cssMinify: false,
   },
 });

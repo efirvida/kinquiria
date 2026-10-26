@@ -1,0 +1,92 @@
+import type {
+  EventName,
+  Events,
+  MethodName,
+  Methods,
+  WorkbenchBridge,
+} from "@gentle-science/workbench-server/protocol";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+
+const BridgeContext = createContext<WorkbenchBridge | null>(null);
+export const BridgeProvider = BridgeContext.Provider;
+
+export function useBridge(): WorkbenchBridge {
+  const bridge = useContext(BridgeContext);
+  if (!bridge) throw new Error("no bridge: render inside <BridgeProvider>");
+  return bridge;
+}
+
+/** The bridge rejects with `code: message`; the person reads the message. */
+export function messageOf(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.replace(/^[a-z_]+: /, "");
+}
+
+export interface Request<T> {
+  data: T | undefined;
+  error: string | undefined;
+  loading: boolean;
+  reload(): void;
+}
+
+/**
+ * Ask the server once per distinct `params` and again on `reload()`. Pass `null` to ask nothing.
+ * The previous answer stays on screen while the next one loads, and a late answer is dropped.
+ */
+export function useRequest<M extends MethodName>(
+  method: M,
+  params: Methods[M]["params"] | null,
+): Request<Methods[M]["result"]> {
+  const bridge = useBridge();
+  const key = JSON.stringify(params);
+  const [data, setData] = useState<Methods[M]["result"]>();
+  const [error, setError] = useState<string>();
+  const [loading, setLoading] = useState(params !== null);
+  const [version, setVersion] = useState(0);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`; `version` is the reload trigger
+  useEffect(() => {
+    if (params === null) {
+      setData(undefined);
+      setLoading(false);
+      return;
+    }
+    let current = true;
+    setLoading(true);
+    bridge.request(method, params).then(
+      (result) => {
+        if (!current) return;
+        setData(result);
+        setError(undefined);
+        setLoading(false);
+      },
+      (failure: unknown) => {
+        if (!current) return;
+        setError(messageOf(failure));
+        setLoading(false);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [bridge, method, key, version]);
+
+  const reload = useCallback(() => setVersion((value) => value + 1), []);
+  return { data, error, loading, reload };
+}
+
+/** Run `handler` for every `name` event while the component is mounted. */
+export function useEvent<E extends EventName>(name: E, handler: (data: Events[E]) => void): void {
+  const bridge = useBridge();
+  const latest = useRef(handler);
+  useEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(
+    () =>
+      bridge.subscribe((event) => {
+        if (event.event === name) latest.current(event.data as Events[E]);
+      }),
+    [bridge, name],
+  );
+}

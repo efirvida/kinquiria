@@ -1,0 +1,74 @@
+/*
+ * What the app adds to the mockups' stylesheets: states the static pages never show.
+ * Tokens only; no colours of its own.
+ */
+
+a.btn { text-decoration: none; }
+.i .dot { fill: currentColor; stroke: none; }
+
+/* The main area's panel fills what the tab bar leaves. */
+.tab-fill { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.tab-fill > .mgr, .tab-fill > .imp { flex: 1; }
+
+/* Table columns, in place of the mockups' inline widths (the page's CSP allows none). */
+.col-author { width: 112px; }
+.col-year { width: 56px; }
+.col-library { width: 124px; }
+.col-pdf { width: 92px; }
+.col-search { width: 120px; }
+.col-name { width: 112px; }
+.col-count { width: 72px; }
+.col-state { width: 92px; }
+.col-position { width: 148px; }
+.col-actions { width: 72px; }
+.col-file { width: 200px; }
+.col-outcome { width: 172px; }
+.col-act { width: 220px; }
+
+/* The selected row of the grid is marked by tint and by a ring while it has focus. */
+.table tbody tr[aria-selected="true"] { background: var(--primary-soft); }
+.table tbody tr[tabindex]:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: none; }
+
+.notice {
+  display: flex; align-items: flex-start; gap: var(--s-2);
+  margin: var(--s-2) 0; padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink); font-size: var(--text-md);
+}
+.notice .i { margin-top: 2px; }
+.notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); color: var(--refuted); }
+.mgr > .notice, .imp > .notice { margin: 0; }
+
+.empty { margin: 0; padding: var(--s-4); color: var(--ink-muted); }
+.more { margin: 0; padding: var(--s-3); }
+.meta { font-size: var(--text-sm); color: var(--ink-muted); }
+
+.ref-dl-row { display: contents; }
+.prov-list { margin: var(--s-2) 0 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
+.origin code { overflow-wrap: anywhere; }
+
+.add-path { flex-wrap: wrap; }
+.add-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); min-width: 0; }
+.add-item { display: inline-flex; align-items: center; gap: var(--s-2); }
+
+/* In-app dialogs sit over a scrim made of the ink token at low opacity. */
+.scrim { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; }
+.scrim::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.4; }
+.modal { position: relative; width: min(440px, calc(100vw - 2 * var(--s-6))); }
+.modal .dialog-title { margin-bottom: var(--s-2); }
+.dialog-field { margin-top: var(--s-3); }
+.dialog-field .input { width: 100%; }
+
+/* Native <progress>, drawn as the app's own (teal) bar. */
+progress.bar {
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; height: 8px; border: 0; border-radius: var(--radius-full);
+  background: var(--border); color: var(--primary); overflow: hidden;
+}
+progress.bar::-webkit-progress-bar { background: var(--border); }
+progress.bar::-webkit-progress-value { background: var(--primary); border-radius: var(--radius-full); }
+progress.bar::-moz-progress-bar { background: var(--primary); }
+
+.status-failed { color: var(--refuted); }
+fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
+.toolbar .field { width: 240px; }

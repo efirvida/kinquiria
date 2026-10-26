@@ -10,9 +10,18 @@ declare global {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-/** Browser mode: POST /rpc plus Server-Sent Events. The token lives in the URL hash, which is never sent. */
+const TOKEN_KEY = "workbench.token";
+
+/** The token comes in the URL hash, which is never sent; the tab keeps it so that routes can replace the hash. */
+function tokenFrom(hash: string): string | null {
+  const given = new URLSearchParams(hash.replace(/^#/, "")).get("token");
+  if (given) sessionStorage.setItem(TOKEN_KEY, given);
+  return given ?? sessionStorage.getItem(TOKEN_KEY);
+}
+
+/** Browser mode: POST /rpc plus Server-Sent Events. */
 export function createHttpTransport(hash: string = location.hash): WorkbenchBridge {
-  const token = new URLSearchParams(hash.replace(/^#/, "")).get("token");
+  const token = tokenFrom(hash);
   const listeners = new Set<(event: WorkbenchEvent) => void>();
   let source: EventSource | undefined;
   let counter = 0;

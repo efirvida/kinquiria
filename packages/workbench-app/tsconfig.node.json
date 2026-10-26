@@ -5,5 +5,6 @@
     "outDir": "dist",
     "tsBuildInfoFile": "dist/.tsbuildinfo-node"
   },
-  "include": ["src/main", "src/preload"]
+  "include": ["src/main", "src/preload"],
+  "references": [{ "path": "../workbench-server" }]
 }
