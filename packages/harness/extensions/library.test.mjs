@@ -15,15 +15,18 @@ function host() {
   return { pi, tools };
 }
 
-test("library tools are read-only, sequential, explicit and start inactive", () => {
+test("library tools are sequential, explicit and start inactive; only the additive library writes are not read-only", () => {
   const { pi, tools } = host();
   library(pi);
-  assert.deepEqual([...tools.keys()], ["library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates"]);
+  assert.deepEqual([...tools.keys()], ["library_list_libraries", "library_search_across", "library_create", "library_register", "library_rename", "library_import_folder", "library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates"]);
+  const writes = ["library_create", "library_register", "library_rename", "library_import_folder"];
+  const registryOnly = ["library_list_libraries", "library_search_across"];
   for (const tool of tools.values()) {
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
-    assert.equal(tool.annotations?.readOnlyHint, true);
-    for (const key of ["workspace", "libraryRoot"]) assert.ok(tool.parameters.required.includes(key));
+    assert.equal(tool.annotations?.readOnlyHint, !writes.includes(tool.name), tool.name);
+    const keys = registryOnly.includes(tool.name) ? ["workspace", "registry"] : ["workspace", "libraryRoot"];
+    for (const key of keys) assert.ok(tool.parameters.required.includes(key), `${tool.name} requires ${key}`);
   }
   assert.deepEqual(pi.getActiveTools(), []);
 });
