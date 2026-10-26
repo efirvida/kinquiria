@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
 import { unavailable } from "../../ui/Unavailable";
-import type { Found, Outcome, Provider } from "./types";
+import { type Found, NO_LIBRARY, type Outcome, type Provider } from "./types";
 
 const OUTCOME: Record<Outcome["status"], { tone: Tone; icon: IconName; words: string }> = {
   ok: { tone: "on", icon: "check-circle", words: "Answered" },
@@ -221,11 +221,11 @@ export function Results({
                         <button
                           className={`btn btn-sm${work.relevance.verdict === "relevant" ? " btn-primary" : ""}`}
                           type="button"
-                          {...(!destination ? unavailable("No writable destination library") : {})}
+                          {...(!destination ? unavailable(NO_LIBRARY) : {})}
                           disabled={busy === work.key}
                           title={
                             !destination
-                              ? "No writable destination library: not yet available"
+                              ? `${NO_LIBRARY}: not yet available`
                               : sources
                                 ? "Accept as a seed for the next round"
                                 : undefined

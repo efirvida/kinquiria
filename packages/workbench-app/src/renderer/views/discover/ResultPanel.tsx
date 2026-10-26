@@ -2,7 +2,7 @@ import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import type { DiscoverHandle } from "./DiscoverContainer";
 import { useDiscoverSelection } from "./selection";
-import type { Found } from "./types";
+import { type Found, NO_LIBRARY } from "./types";
 
 const words = { relevant: "Relevant", not_relevant: "Not relevant", unclear: "Unclear" } as const;
 type Judgment = NonNullable<Found["relevance"]["proposal"]>;
@@ -55,10 +55,13 @@ function JudgmentBlock({
 }
 export function ResultPanel({
   handle,
+  canImport,
   queries,
   providerNames,
 }: {
   handle: DiscoverHandle | null;
+  /** False when no library in the path accepts imports. */
+  canImport: boolean;
   queries: number;
   providerNames: ReadonlyMap<string, string>;
 }) {
@@ -159,7 +162,10 @@ export function ResultPanel({
           type="button"
           id="rs-import"
           disabled={!work || inLibrary}
-          onClick={() => work && void handle?.importWork(work.key)}
+          {...(!canImport ? unavailable(NO_LIBRARY) : {})}
+          onClick={() => {
+            if (work && canImport) void handle?.importWork(work.key);
+          }}
         >
           <Icon name={work?.reached ? "check" : "download"} />
           {work?.reached ? "Accept as seed" : "Import"}

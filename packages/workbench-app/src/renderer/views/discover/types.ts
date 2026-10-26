@@ -18,3 +18,7 @@ export type ImportState =
   | { state: "running" }
   | { state: "done"; report: Report; file: string; libraryId: string; ts: string }
   | { state: "failed"; error: string };
+
+/** Said wherever an import has nowhere to go. */
+export const NO_LIBRARY =
+  "No writable library in this project's path. Add or create one in Libraries";

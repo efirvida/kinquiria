@@ -290,6 +290,26 @@ test("the dock composer names the conversation model chosen in Settings", async 
   await expect(dock.getByRole("combobox", { name: "Model" })).not.toContainText("unavailable");
 });
 
+test("with no writable library, Import says why in the table and the dock and sends nothing", async ({ page, app }) => {
+  seedDiscover(app);
+  await app.call("library.path.save", { resolution: ["lab-shared"], policies: { "lab-shared": { read_only: true, share: "never" } } });
+  const imports: string[] = [];
+  page.on("request", (request) => { if (request.url().endsWith("/rpc") && request.postDataJSON().method === "discover.import") imports.push(request.postDataJSON().method); });
+  await openApp(page, app, "#/discover");
+  const rows = page.getByRole("table", { name: "Search results", exact: true }).getByRole("row");
+  const tableImport = rows.nth(1).getByRole("button", { name: "Import" });
+  await expect(tableImport).toHaveAttribute("aria-disabled", "true");
+  await expect(tableImport).toHaveAttribute("title", /No writable library in this project's path\. Add or create one in Libraries/);
+  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+  const dockImport = dock.getByRole("button", { name: "Import", exact: true });
+  await expect(dockImport).toHaveAttribute("aria-disabled", "true");
+  await expect(dockImport).toHaveAttribute("title", /No writable library/);
+  await dockImport.click({ force: true });
+  await tableImport.click({ force: true });
+  await page.waitForTimeout(300);
+  expect(imports).toEqual([]);
+});
+
 test("Discover dock judgments preserve proposals, import and skip, and show live status counts", async ({ page, app }) => {
   seedDiscover(app);
   await openApp(page, app, "#/discover");

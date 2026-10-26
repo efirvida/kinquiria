@@ -16,7 +16,7 @@ import { LibrarySwitcher } from "./LibrarySwitcher";
 import { ManagerContainer } from "./ManagerContainer";
 import { ReferenceDock } from "./ReferenceDock";
 import { SameWorkContainer } from "./SameWorkContainer";
-import { nameOf } from "./types";
+import { isWritable, nameOf } from "./types";
 
 const TABS: readonly TabSpec<Route>[] = [
   { id: "library", label: "References", icon: "library" },
@@ -253,6 +253,7 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
               {tab.id === "result" && (
                 <ResultPanel
                   handle={discoverRef.current}
+                  canImport={path.some(isWritable)}
                   queries={newest?.queries.length ?? 0}
                   providerNames={providerNames}
                 />
