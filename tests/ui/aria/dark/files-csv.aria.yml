@@ -8,6 +8,8 @@
     - /url: "#/manuscript"
   - link "Library":
     - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - text: project

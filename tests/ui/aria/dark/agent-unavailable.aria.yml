@@ -8,6 +8,8 @@
     - /url: "#/manuscript"
   - link "Library":
     - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
   - paragraph: Sessions appear here once the agent is connected.
