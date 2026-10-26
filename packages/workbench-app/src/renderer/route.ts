@@ -9,7 +9,8 @@ export type Route =
   | "agent"
   | "discover"
   | "manuscript"
-  | "map";
+  | "map"
+  | "notebook";
 
 export const HREF: Record<Route, string> = {
   library: "#/library",
@@ -21,6 +22,7 @@ export const HREF: Record<Route, string> = {
   discover: "#/discover",
   manuscript: "#/manuscript",
   map: "#/map",
+  notebook: "#/notebook",
 };
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */

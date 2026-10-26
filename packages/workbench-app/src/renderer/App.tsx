@@ -8,6 +8,7 @@ import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { ManuscriptShell } from "./views/manuscript/ManuscriptShell";
+import { NotebookShell } from "./views/notebook/NotebookShell";
 
 // The map view brings xyflow and its stylesheet; they load only when someone opens a map.
 const MapShell = lazy(() =>
@@ -32,11 +33,21 @@ function Workbench() {
           ? "manuscript"
           : route === "map"
             ? "map"
-            : "library";
+            : route === "notebook"
+              ? "notebook"
+              : "library";
   const [libraries, setLibraries] = useState<string>();
   const [sessions, setSessions] = useState<string>();
+  const [kernel, setKernel] = useState<string>();
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
-  const extra = view === "library" ? libraries : view === "agent" ? sessions : undefined;
+  const extra =
+    view === "library"
+      ? libraries
+      : view === "agent"
+        ? sessions
+        : view === "notebook"
+          ? kernel
+          : undefined;
   return (
     <div className="app">
       <header className="titlebar">
@@ -46,7 +57,13 @@ function Workbench() {
           </span>
         </div>
       </header>
-      <div className={view === "agent" || route === "discover" ? "workbench no-dock" : "workbench"}>
+      <div
+        className={
+          view === "agent" || view === "notebook" || route === "discover"
+            ? "workbench no-dock"
+            : "workbench"
+        }
+      >
         <nav className="activitybar" aria-label="Activities">
           <a
             className="act"
@@ -93,6 +110,15 @@ function Workbench() {
           >
             <Icon name="network" size="lg" />
           </a>
+          <a
+            className="act"
+            href={HREF.notebook}
+            aria-label="Notebooks"
+            title="Notebooks"
+            aria-current={view === "notebook" ? "page" : undefined}
+          >
+            <Icon name="notebook" size="lg" />
+          </a>
           <span className="spacer" />
         </nav>
         {view === "agent" && <AgentShell onStatus={setSessions} />}
@@ -109,6 +135,7 @@ function Workbench() {
             <MapShell />
           </Suspense>
         )}
+        {view === "notebook" && <NotebookShell onStatus={setKernel} />}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <footer className="statusbar">
