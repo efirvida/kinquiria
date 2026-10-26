@@ -230,6 +230,10 @@ test.describe("Discover with a scripted agent", () => {
     await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("Which models?");
     await page.getByRole("button", { name: "Options", exact: true }).click();
     await page.getByRole("combobox", { name: "From", exact: true }).selectOption("2020");
+    // A provider without a key is not used by the agent's search, so Options does not list it.
+    const offered = page.getByRole("group", { name: "Providers", exact: true });
+    await expect(offered.getByRole("checkbox")).toHaveCount(5);
+    await expect(offered).not.toContainText("no key");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
     await expect.poll(() => asked.length).toBe(1);

@@ -90,34 +90,37 @@ export function Providers({
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup specifies a div group, not a fieldset
     <div className="prov" role="group" aria-label="Providers">
-      {providers.map((provider) => {
-        const missing = provider.keyState === "missing";
-        return (
-          <label
-            key={provider.id}
-            className={missing ? "is-inactive" : undefined}
-            title={
-              missing
-                ? `Needs a key. Add one in Settings, Data sources.${ask ? " It will be skipped." : ""}`
-                : provider.coverage
-            }
-          >
-            <input
-              type="checkbox"
-              checked={selected.some((p) => p.id === provider.id)}
-              disabled={missing && !ask}
-              onChange={(e) => toggle(provider.id, e.target.checked)}
-            />
-            {provider.name}
-            {missing && (
-              <span className={ask ? "tag tag-warn" : "tag"}>
-                <Icon name="key" />
-                {ask ? "no key · skipped" : "no key"}
-              </span>
-            )}
-          </label>
-        );
-      })}
+      {providers
+        // A provider without a key is not used by the agent's search, so Options does not offer it.
+        .filter((provider) => !ask || provider.keyState !== "missing")
+        .map((provider) => {
+          const missing = provider.keyState === "missing";
+          return (
+            <label
+              key={provider.id}
+              className={missing ? "is-inactive" : undefined}
+              title={
+                missing
+                  ? `Needs a key. Add one in Settings, Data sources.${ask ? " It will be skipped." : ""}`
+                  : provider.coverage
+              }
+            >
+              <input
+                type="checkbox"
+                checked={selected.some((p) => p.id === provider.id)}
+                disabled={missing && !ask}
+                onChange={(e) => toggle(provider.id, e.target.checked)}
+              />
+              {provider.name}
+              {missing && (
+                <span className={ask ? "tag tag-warn" : "tag"}>
+                  <Icon name="key" />
+                  {ask ? "no key · skipped" : "no key"}
+                </span>
+              )}
+            </label>
+          );
+        })}
     </div>
   );
 }
