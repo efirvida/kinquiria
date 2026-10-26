@@ -10,6 +10,8 @@
     - /url: "#/library"
   - link "Maps and notes":
     - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - text: project

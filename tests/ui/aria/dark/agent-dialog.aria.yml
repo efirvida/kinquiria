@@ -10,6 +10,8 @@
     - /url: "#/library"
   - link "Maps and notes":
     - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
   - button "New session"

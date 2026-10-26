@@ -1,0 +1,61 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Manuscripts":
+    - /url: "#/manuscript"
+  - link "Library":
+    - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
+- complementary "Notebooks side panel":
+  - heading "Notebooks" [level=2]
+  - text: In this project 1
+  - list "Notebooks":
+    - listitem:
+      - button "coupons 3 cells"
+- main "Notebook":
+  - toolbar "Notebook actions":
+    - text: analysis/coupons.ipynb
+    - button "Save" [disabled]
+    - button "Add code cell": Code
+    - button "Add Markdown cell"
+    - text: "No kernel: no managed environment or Jupyter server in this build"
+  - region "Markdown cell 1":
+    - text: ""
+    - toolbar "Cell actions":
+      - button "Move cell up" [disabled]
+      - button "Move cell down"
+      - button "Delete cell"
+    - textbox "Markdown source of cell 1": "# Coupon fatigue Load the eight coupons and fit the S-N line."
+  - region "Code cell 2":
+    - button "Run cell"
+    - text: "[1]"
+    - toolbar "Cell actions":
+      - button "Move cell up"
+      - button "Move cell down"
+      - button "Clear output"
+      - button "Delete cell"
+    - textbox "Python source of cell 2"
+    - group "Output of cell 2": /coupon stress_max_mpa cycles 0 C01 \d+ \d+ 1 C02 \d+ \d+ 2 C03 \d+ \d+ 3 C04 \d+ \d+ 4 C05 \d+ \d+ 5 C06 \d+ \d+ 6 C07 \d+ \d+ 7 C08 \d+ 0/
+  - region "Code cell 3":
+    - button "Run cell"
+    - text: "[2]"
+    - toolbar "Cell actions":
+      - button "Move cell up"
+      - button "Move cell down" [disabled]
+      - button "Clear output"
+      - button "Delete cell"
+    - textbox "Python source of cell 3"
+    - group "Output of cell 3":
+      - paragraph:
+        - strong: ValueError
+        - text: ": cycles must be positive"
+      - text: "Traceback (most recent call last): ValueError: cycles must be positive"
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: "No kernel: no managed environment or Jupyter server in this build"

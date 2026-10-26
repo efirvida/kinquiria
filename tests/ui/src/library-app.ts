@@ -6,6 +6,8 @@ import {
   createFixtureProject,
   createWorkbenchServer,
   type FixtureProject,
+  type Kernel,
+  type NbOutput,
   scriptAgent,
   serveHttp,
   type WorkbenchServer,
@@ -18,7 +20,78 @@ import { guardNetwork } from "./network.ts";
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
 
-export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map)(\/[\w-]+)*$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook)(\/[\w-]+)*$/;
+
+/** A 1×1 transparent PNG, for an image output. */
+export const TINY_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A kernel for tests that runs nothing: what a cell prints is chosen by words in its source, so a
+ * test picks the outcome by the cell it runs. No process, no Python.
+ *   `import pandas`  prints a line, then a table result (the fixture's first code cell)
+ *   `polyfit`        prints a line, then raises a ValueError (the fixture's second code cell)
+ *   `WAIT`           prints a line and then waits until it is cancelled
+ *   `HTML`           shows a text/html output that carries markup which must never run
+ *   `PLOT`           shows a PNG with a text/plain alternative
+ *   anything else    prints `ok`
+ */
+export const fakeKernel: Kernel = {
+  language: "python",
+  async *run(source, signal) {
+    const stream = (text: string): NbOutput => ({ output_type: "stream", name: "stdout", text });
+    await pause(5);
+    if (source.includes("WAIT")) {
+      yield stream("waiting\n");
+      await new Promise<void>((resolve) => {
+        if (signal.aborted) resolve();
+        signal.addEventListener("abort", () => resolve(), { once: true });
+      });
+      return;
+    }
+    if (source.includes("HTML")) {
+      yield {
+        output_type: "display_data",
+        metadata: {},
+        data: { "text/html": '<b id="injected">bold</b><img src="x" onerror="window.__ran = 1">' },
+      };
+      return;
+    }
+    if (source.includes("PLOT")) {
+      yield {
+        output_type: "display_data",
+        metadata: {},
+        data: { "image/png": TINY_PNG, "text/plain": ["<Figure size 1x1>"] },
+      };
+      return;
+    }
+    if (source.includes("import pandas")) {
+      yield stream("reading coupons\n");
+      await pause(5);
+      yield {
+        output_type: "execute_result",
+        execution_count: 1,
+        metadata: {},
+        data: { "text/plain": "   coupon  cycles\n0     C01   12000" },
+      };
+      return;
+    }
+    if (source.includes("polyfit")) {
+      yield stream("fitting\n");
+      await pause(5);
+      yield {
+        output_type: "error",
+        ename: "ValueError",
+        evalue: "cycles must be positive",
+        traceback: ["Traceback (most recent call last):", "ValueError: cycles must be positive"],
+      };
+      return;
+    }
+    yield stream("ok\n");
+  },
+};
 
 export const token = "test-token-not-a-secret";
 export const rendererDir = `${root}packages/workbench-app/dist/renderer`;
@@ -41,7 +114,9 @@ export interface LibraryApp {
  * A fresh deterministic project, a server over it, and the built renderer served over HTTP.
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
-export async function startLibraryApp(options: { agent?: AgentScript } = {}): Promise<LibraryApp> {
+export async function startLibraryApp(
+  options: { agent?: AgentScript; kernel?: Kernel } = {},
+): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
   const credentialsPath = join(dir, "credentials.json");
@@ -52,6 +127,7 @@ export async function startLibraryApp(options: { agent?: AgentScript } = {}): Pr
     env: {},
     credentialsPath,
     ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
+    ...(options.kernel ? { kernel: options.kernel } : {}),
   });
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
@@ -83,11 +159,20 @@ export async function startLibraryApp(options: { agent?: AgentScript } = {}): Pr
   };
 }
 
-export const test = base.extend<{ app: LibraryApp; agent: AgentScript | undefined }>({
+export const test = base.extend<{
+  app: LibraryApp;
+  agent: AgentScript | undefined;
+  kernel: Kernel | undefined;
+}>({
   /** The script the agent replays; set it with `test.use({ agent })`. No script: the agent is unavailable. */
   agent: [undefined, { option: true }],
-  app: async ({ agent }, use) => {
-    const app = await startLibraryApp(agent ? { agent } : {});
+  /** The kernel notebooks run on; set it with `test.use({ kernel: fakeKernel })`. None: a run says there is no kernel. */
+  kernel: [undefined, { option: true }],
+  app: async ({ agent, kernel }, use) => {
+    const app = await startLibraryApp({
+      ...(agent ? { agent } : {}),
+      ...(kernel ? { kernel } : {}),
+    });
     try {
       await use(app);
     } finally {

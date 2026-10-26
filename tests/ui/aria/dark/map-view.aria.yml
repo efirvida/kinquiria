@@ -10,6 +10,8 @@
     - /url: "#/library"
   - link "Maps and notes":
     - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
 - complementary "Maps side panel":
   - heading "Maps and notes" [level=2]
   - text: Maps 1

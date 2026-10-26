@@ -10,6 +10,8 @@
     - /url: "#/library"
   - link "Maps and notes":
     - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
 - complementary "Library side panel":
   - heading "Library" [level=2]
   - region "Libraries in this project":
