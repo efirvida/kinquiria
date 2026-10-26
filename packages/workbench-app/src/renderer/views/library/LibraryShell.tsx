@@ -4,6 +4,8 @@ import { go, type Route, takePendingReference, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
 import { DiscoverContainer } from "../discover/DiscoverContainer";
+import { DiscoverSelectionProvider } from "../discover/selection";
+import type { Found } from "../discover/types";
 import { ImportContainer } from "./ImportContainer";
 import { LibraryContainer } from "./LibraryContainer";
 import { LibrarySwitcher } from "./LibrarySwitcher";
@@ -37,6 +39,8 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
   const [asked] = useState(takePendingReference);
   const [selected, setSelected] = useState<string | undefined>(asked);
   const [opened, setOpened] = useState<string | undefined>(asked);
+  const [discoverSelected, setDiscoverSelected] = useState<string>();
+  const [discoverWorks, setDiscoverWorks] = useState<readonly Found[]>([]);
 
   const path = libraries.data?.path ?? [];
   const problems = path.filter((location) => location.status !== "ok");
@@ -98,13 +102,22 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
         );
         break;
       case "discover":
-        screen = <DiscoverContainer path={path} />;
+        screen = (
+          <DiscoverContainer
+            path={path}
+            selected={discoverSelected}
+            onSelect={setDiscoverSelected}
+            onWorksChange={setDiscoverWorks}
+          />
+        );
         break;
     }
   }
 
   return (
-    <>
+    <DiscoverSelectionProvider
+      value={{ selected: discoverSelected, works: discoverWorks, onSelect: setDiscoverSelected }}
+    >
       <aside className="sidepanel" aria-label="Library side panel">
         <LibrarySwitcher
           path={path}
@@ -157,6 +170,6 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
           </div>
         </aside>
       )}
-    </>
+    </DiscoverSelectionProvider>
   );
 }

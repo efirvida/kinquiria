@@ -1,6 +1,7 @@
 import { Icon, type IconName } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
-import type { Found, Outcome, Provider, Search, SearchState } from "./types";
+import { unavailable } from "../../ui/Unavailable";
+import type { Found, Outcome, Provider } from "./types";
 
 const OUTCOME: Record<Outcome["status"], { tone: Tone; icon: IconName; words: string }> = {
   ok: { tone: "on", icon: "check-circle", words: "Answered" },
@@ -8,68 +9,7 @@ const OUTCOME: Record<Outcome["status"], { tone: Tone; icon: IconName; words: st
   inactive_no_key: { tone: "warn", icon: "key", words: "Inactive: no key" },
   error: { tone: "error", icon: "alert", words: "Error" },
 };
-
-const count = (result: Search, status: Outcome["status"]) =>
-  result.perProvider.filter((each) => each.status === status).length;
-
-/** The one summary line, with denominators. */
-export function SearchSummary({
-  state,
-  selected,
-  total,
-  noKey,
-}: {
-  state: SearchState;
-  selected: number;
-  total: number;
-  noKey: number;
-}) {
-  if (state.state === "running") return <>Searching…</>;
-  if (state.state === "failed") return <>Search failed</>;
-  if (state.state === "idle") {
-    return (
-      <>
-        Not searched yet · <b>{selected}</b> of <b>{total}</b> providers selected
-        {noKey > 0 && (
-          <>
-            {" "}
-            · <b>{noKey}</b> without a key
-          </>
-        )}
-      </>
-    );
-  }
-  const { result } = state;
-  const offline = count(result, "offline");
-  const skipped = count(result, "inactive_no_key");
-  const failed = count(result, "error");
-  return (
-    <>
-      <b>{result.results.length}</b> found · <b>{count(result, "ok")}</b> of{" "}
-      <b>{result.perProvider.length}</b> providers answered
-      {offline > 0 && (
-        <>
-          {" "}
-          · <b>{offline}</b> offline
-        </>
-      )}
-      {skipped > 0 && (
-        <>
-          {" "}
-          · <b>{skipped}</b> inactive, no key
-        </>
-      )}
-      {failed > 0 && (
-        <>
-          {" "}
-          · <b>{failed}</b> failed
-        </>
-      )}
-    </>
-  );
-}
-
-function ProviderStatus({
+export function ProviderStatus({
   outcomes,
   providers,
 }: {
@@ -83,12 +23,12 @@ function ProviderStatus({
         return (
           <li key={outcome.id}>
             <span className="pname">
-              {providers.find((provider) => provider.id === outcome.id)?.name ?? outcome.id}
+              {providers.find((p) => p.id === outcome.id)?.name ?? outcome.id}
             </span>
             <StatusLabel tone={shown.tone} icon={shown.icon}>
               {outcome.status === "ok" ? `${outcome.count ?? 0} found` : shown.words}
             </StatusLabel>
-            {outcome.reason !== undefined && <span className="meta">{outcome.reason}</span>}
+            {outcome.reason && <span className="meta">{outcome.reason}</span>}
           </li>
         );
       })}
@@ -96,83 +36,226 @@ function ProviderStatus({
   );
 }
 
-function Works({ works, providers }: { works: readonly Found[]; providers: readonly Provider[] }) {
+export function Relevance({ work }: { work: Found }) {
+  const rel = work.relevance;
+  const words =
+    rel.verdict === "relevant"
+      ? "Relevant"
+      : rel.verdict === "not_relevant"
+        ? "Not relevant"
+        : rel.verdict === "unclear"
+          ? "Unclear"
+          : "Not assessed";
+  const agent = rel.by === "agent";
+  const icon: IconName = agent
+    ? "sparkle"
+    : rel.verdict === "relevant"
+      ? "check-circle"
+      : rel.verdict === "not_relevant"
+        ? "ban"
+        : rel.verdict === "unclear"
+          ? "help-circle"
+          : "circle-dashed";
   return (
-    <table className="table dc" aria-label="Works found">
-      <colgroup>
-        <col />
-        <col className="col-library" />
-        <col className="col-found-id" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Title</th>
-          <th scope="col">Provider</th>
-          <th scope="col">Identifier</th>
-        </tr>
-      </thead>
-      <tbody>
-        {works.map((work, index) => (
-          <tr key={`${work.provider}:${work.providerId ?? index}`}>
-            <td className="title-cell">
-              <span className="cell-title clamp2" title={work.title}>
-                {work.title ?? "Untitled"}
-              </span>
-              <span className="meta-line">
-                {[work.year, work.authors?.slice(0, 3).join(", ")].filter(Boolean).join(" · ")}
-              </span>
-            </td>
-            <td>
-              {providers.find((provider) => provider.id === work.provider)?.name ?? work.provider}
-            </td>
-            <td>{work.doi ?? work.arxiv ?? ""}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <span
+      className={`rel-main${agent ? "" : rel.verdict === "relevant" ? " is-relevant" : " is-neutral"}`}
+      title={
+        agent
+          ? `Proposed by the agent, ${rel.packet === "with_abstract" ? "with abstract" : "titles only"}`
+          : rel.reason
+      }
+    >
+      <Icon name={icon} className={agent ? "ico-agent" : ""} />
+      {words}
+      {agent && <span className="sr-only"> proposed by agent</span>}
+      {rel.by === "person" && <span className="rel-you">you</span>}
+    </span>
   );
 }
 
-export function SearchResults({
-  state,
-  providers,
+export function ResultSummary({
+  works,
+  seeds,
+  sources = false,
 }: {
-  state: SearchState;
-  providers: readonly Provider[];
+  works: readonly Found[];
+  seeds: number;
+  sources?: boolean;
 }) {
-  switch (state.state) {
-    case "idle":
-      return <p className="empty">Nothing searched yet.</p>;
-    case "running":
-      return <p className="empty">Searching…</p>;
-    case "failed":
-      return (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {state.error}
-        </p>
-      );
-    case "done": {
-      const { result } = state;
-      return (
+  const count = (verdict: string) => works.filter((w) => w.relevance.verdict === verdict).length;
+  const accepted = works.filter((w) => w.reached?.accepted).length;
+  return (
+    <>
+      {sources ? (
         <>
-          {result.status === "offline" && (
-            <p className="notice">
-              <Icon name="link-off" />
-              <span>
-                <strong>Offline: no network grant</strong>. No provider was asked; each reports why.
-              </span>
-            </p>
-          )}
-          {result.status === "ok" &&
-            (result.results.length > 0 ? (
-              <Works works={result.results} providers={providers} />
-            ) : (
-              <p className="empty">The providers that answered found nothing for this query.</p>
-            ))}
-          <ProviderStatus outcomes={result.perProvider} providers={providers} />
+          <b>{works.length}</b> candidates, ranked by how many of your {seeds} seeds link to them ·{" "}
         </>
-      );
-    }
-  }
+      ) : (
+        <>
+          <b>{works.length}</b> found ·{" "}
+        </>
+      )}
+      <b>{count("relevant")}</b> relevant
+      {sources ? (
+        <>
+          {" "}
+          (<b>{accepted}</b> accepted)
+        </>
+      ) : null}{" "}
+      · <b>{count("not_relevant")}</b> not relevant{sources ? "" : " (skipped on import, listed)"} ·{" "}
+      <b>{count("unclear")}</b> unclear · <b>{works.filter((w) => !w.relevance.verdict).length}</b>{" "}
+      not assessed
+    </>
+  );
+}
+
+export function Results({
+  works,
+  selected,
+  onSelect,
+  onImport,
+  onSkip,
+  busy,
+  sources = false,
+  destination,
+}: {
+  works: readonly Found[];
+  selected: string | undefined;
+  onSelect(key: string): void;
+  onImport(work: Found): void;
+  onSkip(work: Found): void;
+  busy: string | undefined;
+  sources?: boolean;
+  destination: string;
+}) {
+  return (
+    <div className="table-scroll">
+      <table className="table dc" aria-label={sources ? "Expansion candidates" : "Search results"}>
+        <colgroup>
+          <col />
+          {sources && <col className="disc-seeds" />}
+          <col className="disc-relevance" />
+          <col className="disc-actions" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{sources ? "Candidate" : "Title"}</th>
+            {sources && (
+              <th scope="col" title="How many of your seeds link to it">
+                Seeds
+              </th>
+            )}
+            <th scope="col" title="Relevance to the question">
+              Relevance
+            </th>
+            <th scope="col">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {works.map((work) => {
+            const skipped = work.relevance.verdict === "not_relevant";
+            const accepted = sources && work.reached?.accepted;
+            return (
+              <tr
+                key={work.key}
+                data-id={work.key}
+                className={skipped ? "is-skipped" : undefined}
+                aria-selected={selected === work.key}
+                tabIndex={0}
+                onClick={(e) => {
+                  if (!(e.target as HTMLElement).closest("button, a")) onSelect(work.key);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && e.target === e.currentTarget) {
+                    e.preventDefault();
+                    onSelect(work.key);
+                  }
+                }}
+              >
+                <td className="title-cell">
+                  <span className="cell-title clamp2" title={work.title}>
+                    {work.title ?? "Untitled"}
+                  </span>
+                  <span className="meta-line">
+                    {[work.year, work.venue].filter(Boolean).join(" · ")}
+                  </span>
+                </td>
+                {sources && (
+                  <td>
+                    <span
+                      className="seed"
+                      title={`Cited by ${work.reached?.citedBy ?? 0} of your seeds; cites ${work.reached?.cites ?? 0} of your seeds`}
+                    >
+                      {!!work.reached?.citedBy && (
+                        <span className="seed-n">
+                          <b>{work.reached.citedBy}</b> cite it
+                        </span>
+                      )}
+                      {!!work.reached?.cites && (
+                        <span className={`seed-n${work.reached.citedBy ? " is-2" : ""}`}>
+                          <b>{work.reached.cites}</b> cited by it
+                        </span>
+                      )}
+                    </span>
+                  </td>
+                )}
+                <td>
+                  <Relevance work={work} />
+                </td>
+                <td>
+                  <span className="act-cell">
+                    {skipped ? (
+                      <span className="st st-sm is-off" title="Skipped on acquisition and listed">
+                        <Icon name="ban" />
+                        Skipped
+                      </span>
+                    ) : accepted || (!sources && work.library) ? (
+                      <span className="st st-sm is-on">
+                        <Icon name={accepted ? "check-circle" : "check"} />
+                        {accepted ? "Accepted" : "In library"}
+                      </span>
+                    ) : (
+                      <>
+                        <button
+                          className={`btn btn-sm${work.relevance.verdict === "relevant" ? " btn-primary" : ""}`}
+                          type="button"
+                          {...(!destination ? unavailable("No writable destination library") : {})}
+                          disabled={busy === work.key}
+                          title={
+                            !destination
+                              ? "No writable destination library: not yet available"
+                              : sources
+                                ? "Accept as a seed for the next round"
+                                : undefined
+                          }
+                          onClick={() => {
+                            if (destination) onImport(work);
+                          }}
+                        >
+                          <Icon name={sources ? "check" : "download"} />
+                          {sources ? "Accept" : "Import"}
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-icon btn-sm"
+                          type="button"
+                          aria-label="Skip"
+                          title="Skip"
+                          disabled={busy === work.key}
+                          onClick={() => onSkip(work)}
+                        >
+                          <Icon name="x" />
+                        </button>
+                      </>
+                    )}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 }

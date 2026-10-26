@@ -1,95 +1,131 @@
-import { useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
+import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
+import { unavailable } from "../../ui/Unavailable";
 import type { Location } from "../library/types";
 import { AskMode } from "./AskMode";
 import { BuildMode } from "./BuildMode";
-import { ImportReport, ImportSummary } from "./ImportReport";
-import { SearchResults, SearchSummary } from "./SearchResults";
-import { SourcesMode } from "./SourcesMode";
+import { Notice } from "./controls";
+import { ProviderStatus, ResultSummary, Results } from "./SearchResults";
+import { DestinationChoice, SourcesMode } from "./SourcesMode";
+import type { Found } from "./types";
 import { useBuild } from "./useBuild";
 import { useSources } from "./useSources";
 
 type Mode = "ask" | "sources" | "build";
-
 const MODES: readonly TabSpec<Mode>[] = [
   { id: "ask", label: "Ask the agent", icon: "sparkle", hint: "Your research question" },
-  { id: "sources", label: "From sources", icon: "network", hint: "A file you already have" },
-  { id: "build", label: "Build the query", icon: "search", hint: "Keywords and logic" },
+  { id: "sources", label: "From sources", icon: "network", hint: "Sources you already have" },
+  { id: "build", label: "Build the query", icon: "search", hint: "Keywords and concepts" },
 ];
+export interface DiscoverHandle {
+  loadQuery(runId: string, n: number): Promise<boolean>;
+}
+const subscribeHash = (listener: () => void) => {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+};
 
-/** Discover: three ways to start, one results list. Offline it reports what could not run, never an empty list. */
-export function DiscoverContainer({ path }: { path: readonly Location[] }) {
+/** Discover owns server data; its parent owns selection so the next task can mount a sibling dock. */
+export function DiscoverContainer({
+  path,
+  selected,
+  onSelect,
+  onWorksChange,
+  onOpenDetails,
+  ref,
+}: {
+  path: readonly Location[];
+  selected: string | undefined;
+  onSelect(key: string): void;
+  onWorksChange(works: readonly Found[]): void;
+  onOpenDetails?(): void;
+  ref?: Ref<DiscoverHandle>;
+}) {
+  const bridge = useBridge();
   const [mode, setMode] = useState<Mode>("ask");
   const build = useBuild();
   const sources = useSources(path);
-
-  const results =
-    mode === "build" ? (
-      <>
-        <div className="res-bar">
-          <span className="res-line" role="status" aria-label="Summary">
-            <span>
-              <SearchSummary
-                state={build.search}
-                selected={build.selected.length}
-                total={build.providers.length}
-                noKey={build.providers.filter((provider) => provider.keyState === "missing").length}
-              />
-            </span>
-          </span>
-          <span className="res-line is-note">
-            <Icon name="info" />
-            <span>
-              A search needs a network grant. Without one, each provider reports its status.
-            </span>
-          </span>
-        </div>
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
-        <section className="table-scroll" aria-label="Search results" tabIndex={0}>
-          <SearchResults state={build.search} providers={build.providers} />
-        </section>
-      </>
-    ) : mode === "sources" ? (
-      <>
-        <div className="res-bar">
-          <span className="res-line" role="status" aria-label="Summary">
-            <span>
-              <ImportSummary
-                state={sources.state}
-                writable={sources.destinations.length}
-                libraries={path.length}
-              />
-            </span>
-          </span>
-          <span className="res-line is-note">
-            <Icon name="info" />
-            <span>Importing reads a file in the project and needs no network.</span>
-          </span>
-        </div>
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
-        <section className="table-scroll" aria-label="Import result" tabIndex={0}>
-          {sources.state.state === "idle" && (
-            <p className="empty">The report appears here after an import.</p>
-          )}
-          {sources.state.state === "running" && <p className="empty">Importing…</p>}
-          {sources.state.state === "failed" && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
-              {sources.state.error}
-            </p>
-          )}
-          {sources.state.state === "done" && (
-            <ImportReport
-              report={sources.state.report}
-              file={sources.state.file}
-              titles={sources.titles}
-            />
-          )}
-        </section>
-      </>
-    ) : null;
-
+  const runs = useRequest("discover.runs", {});
+  const refreshRuns = () => runs.reload();
+  useEvent("discover.changed", refreshRuns);
+  useEvent("agent.state", refreshRuns);
+  const sorted = runs.data?.runs.slice().sort((a, b) => b.ts.localeCompare(a.ts)) ?? [];
+  const lastAgent = sorted.find((run) => run.origin === "agent");
+  const search = build.search.state === "done" ? build.search.result : undefined;
+  const runId = mode === "ask" ? lastAgent?.id : (search?.runId ?? sorted[0]?.id);
+  const detail = useRequest("discover.run", runId ? { runId } : null);
+  useEvent("discover.changed", detail.reload);
+  useEvent("agent.state", detail.reload);
+  const works =
+    mode === "sources"
+      ? sources.candidates
+      : mode === "build" && search?.status === "offline"
+        ? search.results
+        : detail.data && detail.data.run.id === runId
+          ? detail.data.results
+          : (search?.results ?? []);
+  // Stable server arrays avoid publishing a fresh empty selection on every render.
+  const worksKey = JSON.stringify(works);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: serialized server data is the equality boundary
+  useEffect(() => {
+    onWorksChange(works);
+  }, [worksKey, onWorksChange]);
+  useEffect(() => {
+    const first = works[0];
+    if (first && !works.some((work) => work.key === selected)) onSelect(first.key);
+  }, [works, selected, onSelect]);
+  const loadQuery = async (id: string, n: number) => {
+    const loaded = await build.loadQuery(id, n);
+    // A refusal is shown in the builder's existing notice without changing any builder state.
+    setMode("build");
+    return loaded;
+  };
+  useImperativeHandle(ref, () => ({ loadQuery }));
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash);
+  const [loadHash, setLoadHash] = useState("");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hash loading must not repeat when builder edits recreate loadQuery
+  useEffect(() => {
+    const state = hash.replace(/^#\/discover\/?/, "");
+    if (state === "sources" || state === "build" || state === "ask") setMode(state);
+    if (/^build-\d+$/.test(state) && lastAgent && loadHash !== hash) {
+      setLoadHash(hash);
+      void loadQuery(lastAgent.id, Number(state.slice(6)));
+    }
+    // The run id, not polling refreshes, determines which plan a hash loads.
+  }, [hash, lastAgent?.id, loadHash]);
+  const [busy, setBusy] = useState<string>();
+  const [error, setError] = useState<string>();
+  const action = async (work: Found, skip: boolean) => {
+    if (busy) return;
+    setBusy(work.key);
+    setError(undefined);
+    try {
+      if (skip)
+        await bridge.request("discover.judge", { keys: [work.key], verdict: "not_relevant" });
+      else if (mode === "sources" && sources.expansion)
+        await bridge.request("discover.accept", {
+          expansionId: sources.expansion.id,
+          key: work.key,
+          libraryId: sources.destination,
+        });
+      else {
+        const result = await bridge.request("discover.import", {
+          keys: [work.key],
+          libraryId: sources.destination,
+        });
+        if (result.problems.length) setError(result.problems.join(" · "));
+      }
+      detail.reload();
+      sources.reloadExpansion();
+      runs.reload();
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(undefined);
+    }
+  };
   return (
     <div className="disc">
       <Tabs<Mode>
@@ -100,12 +136,97 @@ export function DiscoverContainer({ path }: { path: readonly Location[] }) {
         selected={mode}
         onSelect={setMode}
       />
-      <TabPanel prefix="mode" id={mode} className="disc-panel" focusable={false}>
-        {mode === "ask" && <AskMode />}
-        {mode === "build" && <BuildMode build={build} />}
-        {mode === "sources" && <SourcesMode sources={sources} />}
-      </TabPanel>
-      {results}
+      {MODES.map((tab) => (
+        <div
+          key={tab.id}
+          id={panelId("mode", tab.id)}
+          role="tabpanel"
+          aria-labelledby={tabId("mode", tab.id)}
+          hidden={mode !== tab.id}
+        >
+          {tab.id === "ask" && (
+            <AskMode
+              active={mode === "ask"}
+              providers={build.providers}
+              lastRun={lastAgent}
+              onOpenDetails={onOpenDetails}
+              optionsHash={hash.endsWith("/options")}
+            />
+          )}
+          {tab.id === "sources" && <SourcesMode sources={sources} />}
+          {tab.id === "build" && (
+            <BuildMode
+              build={build}
+              onBack={() => {
+                setMode("ask");
+                onOpenDetails?.();
+              }}
+            />
+          )}
+        </div>
+      ))}
+      <div id={mode === "sources" ? "res-sources" : "res-main"}>
+        <div className="res-bar" role="status">
+          <span className="res-line">
+            <span>
+              <ResultSummary
+                works={works}
+                sources={mode === "sources"}
+                seeds={sources.expansion?.seeds ?? sources.seeds}
+              />
+            </span>
+            {mode === "sources" ? (
+              <button
+                className="btn btn-ghost btn-sm btn-ask"
+                type="button"
+                {...unavailable("Candidate screening has no server method")}
+              >
+                <Icon name="sparkle" />
+                Ask the agent to screen
+              </button>
+            ) : (
+              sources.destinations.length > 1 && <DestinationChoice sources={sources} />
+            )}
+          </span>
+          <span className="res-line is-note">
+            <Icon name={mode === "sources" ? "info" : "sparkle"} />
+            <span>
+              {mode === "sources"
+                ? "Reaching a candidate is not relevance; only accepted candidates seed the next round."
+                : "Agent judgments are proposals. Nothing is imported until you choose."}
+            </span>
+          </span>
+        </div>
+        <Notice
+          error={
+            error ??
+            runs.error ??
+            detail.error ??
+            (build.search.state === "failed" ? build.search.error : undefined)
+          }
+        />
+        {mode === "build" && search?.status === "offline" && (
+          <p className="notice">
+            <Icon name="link-off" />
+            <span>
+              <strong>Offline: no network grant</strong>. No provider was asked; each reports why.
+            </span>
+          </p>
+        )}
+        <Results
+          works={works}
+          selected={selected}
+          onSelect={onSelect}
+          onImport={(work) => void action(work, false)}
+          onSkip={(work) => void action(work, true)}
+          busy={busy}
+          sources={mode === "sources"}
+          destination={sources.destination}
+        />
+        {mode === "build" && search && (
+          <ProviderStatus outcomes={search.perProvider} providers={build.providers} />
+        )}
+      </div>
     </div>
   );
 }

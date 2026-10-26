@@ -16,5 +16,5 @@ export type SearchState =
 export type ImportState =
   | { state: "idle" }
   | { state: "running" }
-  | { state: "done"; report: Report; file: string; libraryId: string }
+  | { state: "done"; report: Report; file: string; libraryId: string; ts: string }
   | { state: "failed"; error: string };

@@ -39,6 +39,7 @@ export const HREF: Record<Route, string> = {
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
 export function parseRoute(hash: string): Route {
+  if (/^#\/discover\/(ask|sources|build|build-\d+|options|details)$/.test(hash)) return "discover";
   return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === hash) ?? "library";
 }
 

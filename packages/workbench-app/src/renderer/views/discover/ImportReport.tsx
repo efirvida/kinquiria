@@ -1,105 +1,59 @@
-import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { StatusLabel } from "../../ui/StatusLabel";
-import type { ImportState, Report } from "./types";
+import { unavailable } from "../../ui/Unavailable";
+import { relativeTime } from "./controls";
+import type { Report } from "./types";
 
-/** The one summary line of an import, with the number of entries as the denominator. */
-export function ImportSummary({
-  state,
-  writable,
-  libraries,
-}: {
-  state: ImportState;
-  writable: number;
-  libraries: number;
-}) {
-  if (state.state === "running") return <>Importing…</>;
-  if (state.state === "failed") return <>Import failed</>;
-  if (state.state === "idle") {
-    return (
-      <>
-        No file imported yet · <b>{writable}</b> of <b>{libraries}</b> libraries writable
-      </>
-    );
-  }
-  const { report } = state;
+export function ImportReport({ report, file, ts }: { report: Report; file: string; ts: string }) {
   return (
-    <>
-      <b>{report.admitted.length}</b> of <b>{report.entries}</b> admitted ·{" "}
-      <b>{report.matched.length}</b> of <b>{report.entries}</b> matched existing ·{" "}
-      <b>{report.conflicts.length}</b> of <b>{report.entries}</b> in conflict ·{" "}
-      <b>{report.degraded.length}</b> of <b>{report.admitted.length + report.matched.length}</b>{" "}
-      degraded
-    </>
-  );
-}
-
-function Group({
-  label,
-  count,
-  children,
-}: {
-  label: string;
-  count: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <details className="report-prov">
-      <summary>
-        <Icon name="chevron-right" className="twisty" />
-        <b>{count}</b> {label}
-      </summary>
-      {count === 0 ? <p className="meta">None.</p> : <ul>{children}</ul>}
-    </details>
-  );
-}
-
-function Entries({ ids, titles }: { ids: readonly string[]; titles: ReadonlyMap<string, string> }) {
-  return ids.map((id) => (
-    <li key={id}>
-      <span className="mono">{id}</span> {titles.get(id)}
-    </li>
-  ));
-}
-
-export function ImportReport({
-  report,
-  file,
-  titles,
-}: {
-  report: Report;
-  file: string;
-  titles: ReadonlyMap<string, string>;
-}) {
-  return (
-    <section className="report" aria-label="Import report">
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: retain the mockup's labelled report div
+    <div className="report" aria-label="Import report">
       <div className="report-head">
         <Icon name="file-text" />
-        <b className="mono">{file}</b>
-        <span className="meta">{report.format}</span>
+        <b className="mono">{file.split(/[/\\]/).at(-1)}</b>
+        <span className="meta">imported {relativeTime(ts)}</span>
         <span className="grow" />
-        <StatusLabel tone="on" icon="check">
+        <span className="st st-sm is-on">
+          <Icon name="check" />
           Done
-        </StatusLabel>
+        </span>
       </div>
-      <Group label="admitted" count={report.admitted.length}>
-        <Entries ids={report.admitted} titles={titles} />
-      </Group>
-      <Group label="matched existing" count={report.matched.length}>
-        <Entries ids={report.matched} titles={titles} />
-      </Group>
-      <Group label="degraded: metadata only" count={report.degraded.length}>
-        <Entries ids={report.degraded} titles={titles} />
-      </Group>
-      <Group label="in conflict" count={report.conflicts.length}>
-        {report.conflicts.map((conflict) => (
-          <li key={conflict.pendingId}>
-            <span className="mono">{conflict.pendingId}</span> {conflict.reason}
-          </li>
-        ))}
-      </Group>
-      {report.problems.length > 0 && (
-        <ul className="report-prov" aria-label="Problems">
+      <p className="report-line">
+        <span className="rp">
+          <b>{report.entries}</b> entries
+        </span>{" "}
+        ·{" "}
+        <span className="rp">
+          <b>{report.admitted.length}</b> admitted
+        </span>{" "}
+        ·{" "}
+        <span className="rp">
+          <b>{report.matched.length}</b> matched existing
+        </span>{" "}
+        ·{" "}
+        <span className="rp">
+          <b>{report.conflicts.length}</b> in conflict (
+          <a
+            className="rlink"
+            role="link"
+            tabIndex={0}
+            {...unavailable("Conflict review has no view yet")}
+          >
+            review
+          </a>
+          )
+        </span>{" "}
+        ·{" "}
+        <span className="rp">
+          <b>{report.degraded.length}</b> degraded: metadata only
+        </span>
+      </p>
+      <details className="report-prov">
+        <summary>
+          <Icon name="chevron-right" className="twisty" />
+          Providers: not available — this import report has no provider coverage data
+        </summary>
+        <ul>
+          <li>Provider coverage is not available from the file import method.</li>
           {report.problems.map((problem) => (
             <li key={problem} className="warn">
               <Icon name="alert" />
@@ -107,12 +61,7 @@ export function ImportReport({
             </li>
           ))}
         </ul>
-      )}
-      <p className="report-line">
-        <a className="rlink" href={HREF.library}>
-          Open in Library
-        </a>
-      </p>
-    </section>
+      </details>
+    </div>
   );
 }

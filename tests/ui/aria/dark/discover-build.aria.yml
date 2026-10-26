@@ -1,0 +1,307 @@
+- main "Discover":
+  - tablist "Open views":
+    - tab "Discover" [selected]
+  - tabpanel "Discover":
+    - tablist "How to search":
+      - tab "Ask the agent Your research question"
+      - tab "From sources Sources you already have"
+      - tab "Build the query Keywords and concepts" [selected]
+    - tabpanel "Build the query Keywords and concepts":
+      - region "Search built from the vocabulary":
+        - text: Research question
+        - textbox "Research question"
+        - heading "Concepts and logic" [level=3]
+        - text: 0 concepts
+        - button "Add concept"
+        - heading "Typed query" [level=3]
+        - button "Copy the typed query"
+        - text: "/in: title, abstract · years: \\d+–\\d+ Expansion/"
+        - group "Expansion":
+          - button "none"
+          - button "normal-form"
+          - button "concepts" [pressed]
+        - paragraph: "Declared with the query and recorded with the results: 0 concepts → 0 labels. 0 pending proposals are not used."
+        - group "Providers":
+          - checkbox "OpenAlex" [checked]
+          - text: OpenAlex
+          - checkbox "Crossref" [checked]
+          - text: Crossref
+          - checkbox "arXiv" [checked]
+          - text: arXiv
+          - checkbox "Semantic Scholar" [checked]
+          - text: Semantic Scholar
+          - checkbox "PubMed" [checked]
+          - text: PubMed
+          - checkbox "IEEE Xplore no key" [disabled]
+          - text: IEEE Xplore no key
+          - checkbox "Scopus no key" [disabled]
+          - text: Scopus no key
+          - checkbox "Web of Science no key" [disabled]
+          - text: Web of Science no key
+        - text: Years From
+        - combobox "From":
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/ [selected]
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+        - text: to To
+        - combobox "To":
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/
+          - option /\d+/ [selected]
+        - button "Run search" [disabled]
+    - status: 0 found · 0 relevant · 0 not relevant (skipped on import, listed) · 0 unclear · 0 not assessed Agent judgments are proposals. Nothing is imported until you choose.
+    - table "Search results":
+      - rowgroup:
+        - row "Title Relevance Actions":
+          - columnheader "Title"
+          - columnheader "Relevance"
+          - columnheader "Actions"
+      - rowgroup
