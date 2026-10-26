@@ -1,0 +1,22 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Library":
+    - /url: "#/library"
+- complementary "Agent side panel":
+  - heading "Agent" [level=2]
+  - paragraph: Sessions appear here once the agent is connected.
+- main "Agent session":
+  - heading "Agent unavailable" [level=1]
+  - paragraph: No agent is connected.
+  - paragraph: Connect a provider to use the agent (Settings not yet available)
+  - text: Message the agent
+  - textbox "Message the agent" [disabled]
+  - button "Send" [disabled]
+  - paragraph: Enter sends. Shift+Enter makes a new line.
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: Agent unavailable

@@ -1,0 +1,42 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Library":
+    - /url: "#/library"
+- complementary "Agent side panel":
+  - heading "Agent" [level=2]
+  - button "New session"
+  - text: Research 1
+  - list "Research sessions":
+    - listitem:
+      - button "What does the thesis library say about mesh refinement? Needs you"
+- main "Agent session":
+  - region "Session":
+    - heading "What does the thesis library say about mesh refinement?" [level=1]
+    - text: Research session Needs you
+    - log "Conversation":
+      - text: You
+      - paragraph: What does the thesis library say about mesh refinement?
+      - text: Agent
+      - paragraph: Let me look in the thesis library.
+      - group:
+        - code: library_retrieve
+        - text: · 3 passages from 2 sources Done
+      - text: Literature search · background Done
+      - group "Add papers":
+        - heading "Add papers" [level=3]
+        - paragraph: Needs your confirmation.
+        - paragraph: Add the 2 candidate papers to the thesis library?
+        - button "Cancel"
+        - button "Confirm"
+    - text: Message the agent
+    - textbox "Message the agent"
+    - button "Stop"
+    - button "Send" [disabled]
+    - paragraph: Enter sends. Shift+Enter makes a new line.
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: 1 session · 1 running

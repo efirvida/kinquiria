@@ -1,5 +1,7 @@
 - banner: Workbench
 - navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
   - link "Files":
     - /url: "#/files"
   - link "Library":

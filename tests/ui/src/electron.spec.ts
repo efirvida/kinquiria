@@ -130,3 +130,47 @@ test("the real app shows the fixture's references in the Library table, read thr
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the utility process", async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
+  const dir = await mkdtemp(join(tmpdir(), "wb-electron-agent-"));
+  const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !/(API_KEY|_TOKEN|SECRET|^ANTHROPIC|^OPENAI|^GEMINI)/i.test(key)),
+  ) as Record<string, string>;
+  const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
+  const app = await electron.launch({
+    executablePath,
+    args: [appDir, "--project", fixture.projectDir, ...headless],
+    env: {
+      ...env,
+      WORKBENCH_TEST: "1",
+      WORKBENCH_REGISTRY: fixture.registry,
+      WORKBENCH_AGENT_SCRIPT: `${root}packages/workbench-server/src/fixtures/agent-demo.json`,
+      XDG_CONFIG_HOME: join(dir, "config"),
+      ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
+    },
+    timeout: 60_000,
+  });
+  try {
+    const page = await app.firstWindow();
+    const errors: string[] = [];
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
+    await page.evaluate(() => { location.hash = "#/agent"; });
+    await page.getByRole("button", { name: "New session" }).click({ timeout: 30_000 });
+    await page.getByRole("menuitem", { name: "Research session" }).click();
+    const box = page.getByRole("textbox", { name: "Message the agent" });
+    await box.fill("What does the thesis library say about mesh refinement?");
+    await box.press("Enter");
+    const log = page.getByRole("log", { name: "Conversation" });
+    await expect(log).toContainText("library_retrieve · 3 passages from 2 sources");
+    await log.getByRole("button", { name: "Confirm" }).click();
+    await expect(log).toContainText("improves accuracy.");
+    await expect(page.getByRole("region", { name: "Session" }).getByText("Idle", { exact: true })).toBeVisible();
+    expect(errors, "console errors").toEqual([]);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

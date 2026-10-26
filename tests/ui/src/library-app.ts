@@ -6,6 +6,7 @@ import {
   createFixtureProject,
   createWorkbenchServer,
   type FixtureProject,
+  scriptAgent,
   serveHttp,
   type WorkbenchServer,
 } from "@gentle-science/workbench-server";
@@ -14,6 +15,9 @@ import { root } from "./fixtures.ts";
 import { guardNetwork } from "./network.ts";
 
 /** Every hash route of the app, for the link checks: one pattern, so a new view does not break the others. */
+/** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
+export type AgentScript = Parameters<typeof scriptAgent>[0];
+
 export const APP_ROUTE = /^#\/(library|files|agent)(\/[\w-]+)*$/;
 
 export const token = "test-token-not-a-secret";
@@ -31,14 +35,18 @@ export interface LibraryApp {
   close(): Promise<void>;
 }
 
-/** A fresh deterministic project, a server over it, and the built renderer served over HTTP. */
-export async function startLibraryApp(): Promise<LibraryApp> {
+/**
+ * A fresh deterministic project, a server over it, and the built renderer served over HTTP.
+ * With an `agent` script the server replays it for every session; without one the agent is unavailable.
+ */
+export async function startLibraryApp(options: { agent?: AgentScript } = {}): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
+    ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
   });
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
@@ -69,9 +77,11 @@ export async function startLibraryApp(): Promise<LibraryApp> {
   };
 }
 
-export const test = base.extend<{ app: LibraryApp }>({
-  app: async ({}, use) => {
-    const app = await startLibraryApp();
+export const test = base.extend<{ app: LibraryApp; agent: AgentScript | undefined }>({
+  /** The script the agent replays; set it with `test.use({ agent })`. No script: the agent is unavailable. */
+  agent: [undefined, { option: true }],
+  app: async ({ agent }, use) => {
+    const app = await startLibraryApp(agent ? { agent } : {});
     try {
       await use(app);
     } finally {
