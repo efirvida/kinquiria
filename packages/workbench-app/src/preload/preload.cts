@@ -20,12 +20,32 @@ const { contextBridge, ipcRenderer } = electron;
 
 let port: PortLike | undefined;
 const queued: unknown[] = [];
-const pending = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
+const pending = new Map<string, { resolve(value: unknown): void; reject(error: unknown): void }>();
 const listeners = new Set<(event: WorkbenchEvent) => void>();
 let counter = 0;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
+
+/**
+ * The server's refusal as a plain object: `code`, `message` and, for a conflict, `data` with the
+ * file's current revision. Electron's context bridge rebuilds an `Error` on the page's side from its
+ * message alone and drops the rest, but it copies a plain object whole; the renderer turns this
+ * back into its typed error (transport.ts). The preload may require nothing but "electron".
+ */
+interface Refusal {
+  readonly code: string;
+  readonly message: string;
+  readonly data?: { readonly revision: string };
+}
+
+function refusal(error: Record<string, unknown>): Refusal {
+  const { data } = error;
+  const base = { code: String(error.code), message: String(error.message) };
+  return isRecord(data) && typeof data.revision === "string"
+    ? { ...base, data: { revision: data.revision } }
+    : base;
+}
 
 function receive(message: unknown): void {
   if (!isRecord(message)) return;
@@ -40,7 +60,7 @@ function receive(message: unknown): void {
   if (message.ok === true) waiting.resolve(message.result);
   else {
     const error = isRecord(message.error) ? message.error : {};
-    waiting.reject(new Error(`${String(error.code)}: ${String(error.message)}`));
+    waiting.reject(refusal(error));
   }
 }
 

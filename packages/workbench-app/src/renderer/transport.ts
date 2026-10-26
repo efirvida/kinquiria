@@ -10,6 +10,32 @@ declare global {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+/**
+ * What the server refused with. `message` keeps the `code: text` form the views strip; `code` and
+ * `data` are what a client acts on (a conflict carries the file's current revision in `data`).
+ */
+export class WorkbenchRequestError extends Error {
+  readonly code: string;
+  readonly data: { revision: string } | undefined;
+  constructor(code: string, message: string, data?: { revision: string }) {
+    super(`${code}: ${message}`);
+    this.name = "WorkbenchRequestError";
+    this.code = code;
+    this.data = data;
+  }
+}
+
+/** Rebuild the server's error from the wire, keeping `data` only when it is the shape the protocol allows. */
+export function requestError(error: Record<string, unknown>): WorkbenchRequestError {
+  const data = error.data;
+  const revision = isRecord(data) && typeof data.revision === "string" ? data.revision : undefined;
+  return new WorkbenchRequestError(
+    String(error.code),
+    String(error.message),
+    revision === undefined ? undefined : { revision },
+  );
+}
+
 const TOKEN_KEY = "workbench.token";
 
 /** The token comes in the URL hash, which is never sent; the tab keeps it so that routes can replace the hash. */
@@ -40,7 +66,7 @@ export function createHttpTransport(hash: string = location.hash): WorkbenchBrid
         throw new Error("malformed response");
       if (message.ok) return message.result as never;
       const error = isRecord(message.error) ? message.error : {};
-      throw new Error(`${String(error.code)}: ${String(error.message)}`);
+      throw requestError(error);
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -64,4 +90,22 @@ export function createHttpTransport(hash: string = location.hash): WorkbenchBrid
   };
 }
 
-export const createTransport = (): WorkbenchBridge => window.workbench ?? createHttpTransport();
+/**
+ * Electron's preload rejects with a plain `{ code, message, data }` (the context bridge would strip
+ * those from an `Error`); give it the same typed error the browser transport throws. The wrapper
+ * lives here, so `window.workbench` stays exactly `request` and `subscribe`.
+ */
+export function withTypedRefusals(bridge: WorkbenchBridge): WorkbenchBridge {
+  return {
+    request: (method, params) =>
+      bridge.request(method, params).catch((failure: unknown) => {
+        throw isRecord(failure) && typeof failure.code === "string" && !(failure instanceof Error)
+          ? requestError(failure)
+          : failure;
+      }),
+    subscribe: (listener) => bridge.subscribe(listener),
+  };
+}
+
+export const createTransport = (): WorkbenchBridge =>
+  window.workbench ? withTypedRefusals(window.workbench) : createHttpTransport();

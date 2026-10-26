@@ -22,6 +22,21 @@ export function messageOf(error: unknown): string {
   return text.replace(/^[a-z_]+: /, "");
 }
 
+/**
+ * What a client acts on in a refusal: the `code`, and for a conflict the file's current revision.
+ * Both survive the transport (browser mode) and the preload (Electron) as properties of the error.
+ */
+export function refusalOf(error: unknown): { code?: string; revision?: string } {
+  if (typeof error !== "object" || error === null) return {};
+  const { code, data } = error as { code?: unknown; data?: unknown };
+  const revision =
+    typeof data === "object" && data !== null && "revision" in data ? data.revision : undefined;
+  return {
+    ...(typeof code === "string" ? { code } : {}),
+    ...(typeof revision === "string" ? { revision } : {}),
+  };
+}
+
 export interface Request<T> {
   data: T | undefined;
   error: string | undefined;
