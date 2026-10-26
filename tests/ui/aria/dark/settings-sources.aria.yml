@@ -1,0 +1,177 @@
+- banner:
+  - text: Workbench
+  - button "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Theme: System"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Manuscripts":
+    - /url: "#/manuscript"
+  - link "Library":
+    - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
+  - button "Ledger" [disabled]
+  - button "Environments" [disabled]
+  - link "Settings":
+    - /url: "#/settings"
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Models none connected":
+      - /url: "#/settings/models"
+    - link "Providers":
+      - /url: "#/settings/providers"
+    - link "Data sources 0 keys set":
+      - /url: "#/settings/sources"
+    - link "Tools and packages":
+      - /url: "#/settings/tools"
+    - link "Notifications":
+      - /url: "#/settings/notifications"
+- main "Settings":
+  - tablist "Open views":
+    - tab "Settings" [selected]
+  - tabpanel "Settings":
+    - heading "Data sources" [level=1]
+    - paragraph: Where the agent can search for literature and fetch full texts. Keyed providers are implemented but stay inactive until you supply a key.
+    - paragraph: Credentials are global to your account, never project settings.
+    - region "Literature connectors":
+      - heading "Literature connectors" [level=2]
+      - paragraph: Every search is spaced out to respect each service, and every result enters the library as a candidate you accept.
+      - table "Literature connectors":
+        - rowgroup:
+          - row "Connector Covers Access Status Rate limit Actions":
+            - columnheader "Connector"
+            - columnheader "Covers"
+            - columnheader "Access"
+            - columnheader "Status"
+            - columnheader "Rate limit"
+            - columnheader "Actions"
+        - rowgroup:
+          - row /Crossref No credential DOIs and metadata for publisher-registered works Open Active \d+ ms apart/:
+            - cell "Crossref No credential"
+            - cell "DOIs and metadata for publisher-registered works"
+            - cell "Open"
+            - cell "Active"
+            - cell /\d+ ms apart/
+            - cell:
+              - note:
+                - paragraph: "Test: not yet available"
+                - paragraph: Connector testing has no server method.
+          - row "arXiv No credential Preprints in physics, mathematics, computer science and biology Open Active 3 s apart, as the service asks":
+            - cell "arXiv No credential"
+            - cell "Preprints in physics, mathematics, computer science and biology"
+            - cell "Open"
+            - cell "Active"
+            - cell "3 s apart, as the service asks"
+            - cell:
+              - note:
+                - paragraph: "Test: not yet available"
+                - paragraph: Connector testing has no server method.
+          - row "CORE CORE_API_KEY Open-access full texts and metadata Key required Inactive — no key Not set yet Set key for CORE_API_KEY":
+            - cell "CORE CORE_API_KEY"
+            - cell "Open-access full texts and metadata"
+            - cell "Key required"
+            - cell "Inactive — no key"
+            - cell "Not set yet"
+            - cell "Set key for CORE_API_KEY":
+              - button "Set key for CORE_API_KEY": Set key…
+          - row /IEEE Xplore IEEE_XPLORE_API_KEY Engineering, electronics and computing; metadata search Key required Inactive — no key \d+ ms apart Set key for IEEE_XPLORE_API_KEY/:
+            - cell "IEEE Xplore IEEE_XPLORE_API_KEY"
+            - cell "Engineering, electronics and computing; metadata search"
+            - cell "Key required"
+            - cell "Inactive — no key"
+            - cell /\d+ ms apart/
+            - cell "Set key for IEEE_XPLORE_API_KEY":
+              - button "Set key for IEEE_XPLORE_API_KEY": Set key…
+          - row /PubMed NCBI_API_KEY Biomedicine and life sciences, through NCBI E-utilities Key optional Active works without a key \d+ ms apart; a key raises the limit Set key for NCBI_API_KEY/:
+            - cell "PubMed NCBI_API_KEY"
+            - cell "Biomedicine and life sciences, through NCBI E-utilities"
+            - cell "Key optional"
+            - cell "Active works without a key"
+            - cell /\d+ ms apart; a key raises the limit/
+            - cell "Set key for NCBI_API_KEY":
+              - button "Set key for NCBI_API_KEY": Set key…
+          - row /OpenAlex OPENALEX_API_KEY Works, authors, institutions and citations across all fields Key optional Active works without a key \d+ ms apart Set key for OPENALEX_API_KEY/:
+            - cell "OpenAlex OPENALEX_API_KEY"
+            - cell "Works, authors, institutions and citations across all fields"
+            - cell "Key optional"
+            - cell "Active works without a key"
+            - cell /\d+ ms apart/
+            - cell "Set key for OPENALEX_API_KEY":
+              - button "Set key for OPENALEX_API_KEY": Set key…
+          - row /Scopus SCOPUS_API_KEY Multidisciplinary abstracts and citations \(Elsevier\) Key required Inactive — no key \d+ ms apart Set key for SCOPUS_API_KEY/:
+            - cell "Scopus SCOPUS_API_KEY"
+            - cell "Multidisciplinary abstracts and citations (Elsevier)"
+            - cell "Key required"
+            - cell "Inactive — no key"
+            - cell /\d+ ms apart/
+            - cell "Set key for SCOPUS_API_KEY":
+              - button "Set key for SCOPUS_API_KEY": Set key…
+          - row "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY Papers across fields, with citation links Key optional Active works without a key 1.1 s apart; a key raises the limit Set key for SEMANTIC_SCHOLAR_API_KEY":
+            - cell "Semantic Scholar SEMANTIC_SCHOLAR_API_KEY"
+            - cell "Papers across fields, with citation links"
+            - cell "Key optional"
+            - cell "Active works without a key"
+            - cell "1.1 s apart; a key raises the limit"
+            - cell "Set key for SEMANTIC_SCHOLAR_API_KEY":
+              - button "Set key for SEMANTIC_SCHOLAR_API_KEY": Set key…
+          - row "Springer Open Access SPRINGER_OA_API_KEY Open-access full texts by DOI, used when fetching papers Key required Inactive — no key Not set yet Set key for SPRINGER_OA_API_KEY":
+            - cell "Springer Open Access SPRINGER_OA_API_KEY"
+            - cell "Open-access full texts by DOI, used when fetching papers"
+            - cell "Key required"
+            - cell "Inactive — no key"
+            - cell "Not set yet"
+            - cell "Set key for SPRINGER_OA_API_KEY":
+              - button "Set key for SPRINGER_OA_API_KEY": Set key…
+          - row "Web of Science WOS_API_KEY Multidisciplinary citation index (Clarivate) Key required Inactive — no key 1 s apart Set key for WOS_API_KEY":
+            - cell "Web of Science WOS_API_KEY"
+            - cell "Multidisciplinary citation index (Clarivate)"
+            - cell "Key required"
+            - cell "Inactive — no key"
+            - cell "1 s apart"
+            - cell "Set key for WOS_API_KEY":
+              - button "Set key for WOS_API_KEY": Set key…
+      - note:
+        - paragraph: "Connector tests and rate-limit overrides: not yet available"
+        - paragraph: The server has no method to test an individual source credential or change its rate limit.
+    - region "Full text and extraction":
+      - heading "Full text and extraction" [level=2]
+      - paragraph: How papers are found as full text and turned into structured text.
+      - group "Scope of full-text settings":
+        - button "Defaults for all projects"
+        - button "This project (overrides)" [pressed]
+      - paragraph: project · non-secret options only
+      - paragraph: Contact email for Unpaywall
+      - paragraph: Unpaywall finds legal open-access copies by DOI. The service asks for a contact email so it can reach you if a client misbehaves.
+      - textbox "Contact email for Unpaywall"
+      - button "Save"
+      - paragraph: GROBID Local service
+      - paragraph: Reads PDFs into structured text and reference lists. Runs on this machine, in a managed environment; nothing is uploaded.
+      - link "See Tools and packages":
+        - /url: "#/settings/tools"
+      - note:
+        - paragraph: "GROBID installation: not yet available"
+        - paragraph: Managed tool installation is not yet available.
+      - complementary "Lawful access":
+        - paragraph:
+          - strong: Only open or licensed copies.
+          - text: Nothing is downloaded through a proxy you did not configure.
+    - region "Other connectors (MCP servers)":
+      - heading "Other connectors (MCP servers)" [level=2]
+      - button "Add server…" [disabled]
+      - note:
+        - paragraph: "MCP servers: not yet available"
+        - paragraph: External connector registration and provenance wrapping are not yet available; no server is configured here.
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "No kernel" [disabled]
+  - button "No environment" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

@@ -16,6 +16,7 @@ import {
   crossref,
   envCredentials,
   fileCredentials,
+  fetchHttp,
   formatQuery,
   type HttpClient,
   ieee,
@@ -41,6 +42,25 @@ type Parsed = Methods["discover.parse"]["result"];
 type Searched = Methods["discover.search"]["result"];
 
 const NO_GRANT = "no network grant: this build cannot reach any provider";
+const OFFLINE = "offline: provider unreachable; check the network connection";
+
+/** App entry points opt in; service construction and tests remain offline by default.
+ * Only a person's explicit Discover search uses this client. Reuse discovery's fetch adapter.
+ */
+export function liveDiscoveryHttp(client: HttpClient = fetchHttp()): HttpClient {
+  return {
+    async get(url, init) {
+      try { return await client.get(url, init); }
+      catch { const error = new BudgetExceededError(0); error.message = OFFLINE; throw error; }
+    },
+    async getBytes(url, init) {
+      try {
+        if (!client.getBytes) throw new Error("bytes unavailable");
+        return await client.getBytes(url, init);
+      } catch { const error = new BudgetExceededError(0); error.message = OFFLINE; throw error; }
+    },
+  };
+}
 
 /** Thrown for every request. A `BudgetExceededError` ends a provider's attempt at once, with no retry or wait. */
 class NetworkNotGranted extends BudgetExceededError {
@@ -267,8 +287,8 @@ export function createDiscoverService(options: DiscoverOptions) {
         if (coverage.status === "ok") return { id, status: "ok", count: works(id).length };
         if (coverage.status === "unavailable")
           return { id, status: "inactive_no_key", reason: reasonOf(detail, "needs a key") };
-        if (coverage.status === "budget_exhausted" && detail === NO_GRANT)
-          return { id, status: "offline", reason: NO_GRANT };
+        if (coverage.status === "budget_exhausted" && (detail === NO_GRANT || detail === OFFLINE))
+          return { id, status: "offline", reason: detail };
         return { id, status: "error", reason: reasonOf(detail, coverage.status) };
       });
       const reached = perProvider.some(

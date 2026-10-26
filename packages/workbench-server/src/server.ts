@@ -44,7 +44,7 @@ export interface WorkbenchServerOptions {
   env?: Readonly<Record<string, string | undefined>>;
   /** The provider credentials file. Default `GENTLE_SCIENCE_CREDENTIALS` or the user config dir. */
   credentialsPath?: string;
-  /** Reaches the providers. Default refuses every request: this build has no network grant (ADR-0013 decision 20). */
+  /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
   /** Workspace-relative proposals directory. Default `proposals`, the one the harness uses. */
   proposalsRoot?: string;

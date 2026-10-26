@@ -30,16 +30,18 @@ const open = async (page: import("@playwright/test").Page, origin: string, conte
   await expect(page.getByRole("status")).toContainText("Connected");
 };
 
-test("the activity bar has the mockup's entries, and unbuilt ones are not links", async ({ page, context, origin }) => {
+test("the activity bar has the mockup's entries, and unbuilt ones have no address", async ({ page, context, origin }) => {
   await open(page, origin, context);
   const bar = page.getByRole("navigation", { name: "Activities" });
-  await expect(bar.getByRole("link")).toHaveText(["", "", "", "", "", ""]);
-  for (const name of ["Ledger", "Environments", "Settings"]) {
-    const entry = bar.getByRole("button", { name });
+  await expect(bar.getByRole("link")).toHaveText(["", "", "", "", "", "", "", "", ""]);
+  await expect(bar.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "#/settings");
+  for (const name of ["Ledger", "Environments"]) {
+    const entry = bar.getByRole("link", { name, exact: true });
     await expect(entry).toHaveAttribute("aria-disabled", "true");
     await expect(entry).toHaveAttribute("title", `${name}: not yet available`);
   }
-  await expect(bar.locator("a:not([href])")).toHaveCount(0);
+  // Unbuilt entries keep the link role of the mockups but have no address to follow.
+  await expect(bar.locator("a:not([href])")).toHaveCount(2);
 });
 
 test("the title bar shows the unavailable controls, disabled with their reason", async ({ page, context, origin }) => {
@@ -73,4 +75,55 @@ test("the status bar is a named footer of buttons with titles", async ({ page, c
   for (const button of await bar.getByRole("button").all()) await expect(button).toHaveAttribute("title", /.+/);
   await expect(bar.getByRole("button", { name: "No kernel" })).toHaveAttribute("aria-disabled", "true");
   await expect(bar.getByRole("button", { name: "Sandbox: not reported" })).toHaveAttribute("aria-disabled", "true");
+});
+
+const widthOf = (page: import("@playwright/test").Page, selector: string) =>
+  page.locator(selector).evaluate((element) => Math.round(element.getBoundingClientRect().width));
+
+test("the side panel and the dock resize by keyboard within the identity limits, and reset", async ({ page, context, origin }) => {
+  await open(page, origin, context);
+  const side = page.getByRole("separator", { name: /^Side panel width/ });
+  const dock = page.getByRole("separator", { name: /^Dock width/ });
+  await expect(side).toHaveAttribute("aria-valuenow", "264");
+  await side.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(side).toHaveAttribute("aria-valuenow", "280");
+  expect(await widthOf(page, ".sidepanel")).toBe(280);
+  await page.keyboard.press("End");
+  await expect(side).toHaveAttribute("aria-valuenow", "320");
+  await page.keyboard.press("ArrowRight");
+  await expect(side).toHaveAttribute("aria-valuenow", "320");
+  await page.keyboard.press("Home");
+  await expect(side).toHaveAttribute("aria-valuenow", "240");
+  await dock.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(dock).toHaveAttribute("aria-valuenow", "396");
+  expect(await widthOf(page, ".dock")).toBe(396);
+  await dock.dblclick();
+  await expect(dock).toHaveAttribute("aria-valuenow", "380");
+});
+
+test("a drag resizes a panel, Enter and Ctrl+B hide and show it, and the choice survives a reload", async ({ page, context, origin }) => {
+  await open(page, origin, context);
+  const side = page.getByRole("separator", { name: /^Side panel width/ });
+  const box = (await side.boundingBox())!;
+  await page.mouse.move(box.x + 3, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 3 + 40, box.y + 200, { steps: 4 });
+  await page.mouse.up();
+  await expect(side).toHaveAttribute("aria-valuenow", "304");
+  await side.focus();
+  await page.keyboard.press("Enter");
+  await expect(side).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.locator(".sidepanel")).toBeHidden();
+  await page.keyboard.press("Control+b");
+  await expect(side).toHaveAttribute("aria-valuenow", "304");
+  await expect(page.locator(".sidepanel")).toBeVisible();
+  await page.keyboard.press("Control+j");
+  await expect(page.locator(".dock")).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("separator", { name: /^Side panel width/ })).toHaveAttribute("aria-valuenow", "304");
+  await expect(page.locator(".dock")).toBeHidden();
+  await page.keyboard.press("Control+j");
+  await expect(page.locator(".dock")).toBeVisible();
 });

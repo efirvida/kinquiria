@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseAgentScript, scriptAgent } from "./agent.js";
 import { createWorkbenchServer } from "./server.js";
+import { liveDiscoveryHttp } from "./discover.js";
+import { fetchProviderNetwork } from "./providers.js";
 import { serveHttp } from "./transport-http.js";
 
 const option = (name: string): string | undefined => {
@@ -19,6 +21,9 @@ const registry = option("registry");
 const agentScript = option("agent-script") ?? process.env.WORKBENCH_AGENT_SCRIPT;
 const server = createWorkbenchServer({
   projectDir,
+  // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
+  http: liveDiscoveryHttp(),
+  providerNetwork: fetchProviderNetwork(),
   ...(registry ? { registry: resolve(registry) } : {}),
   ...(agentScript
     ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }

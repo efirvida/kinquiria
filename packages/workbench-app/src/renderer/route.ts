@@ -10,7 +10,13 @@ export type Route =
   | "discover"
   | "manuscript"
   | "map"
-  | "notebook";
+  | "notebook"
+  | "settings"
+  | "settings-models"
+  | "settings-providers"
+  | "settings-sources"
+  | "settings-tools"
+  | "settings-notifications";
 
 export const HREF: Record<Route, string> = {
   library: "#/library",
@@ -23,6 +29,12 @@ export const HREF: Record<Route, string> = {
   manuscript: "#/manuscript",
   map: "#/map",
   notebook: "#/notebook",
+  settings: "#/settings",
+  "settings-models": "#/settings/models",
+  "settings-providers": "#/settings/providers",
+  "settings-sources": "#/settings/sources",
+  "settings-tools": "#/settings/tools",
+  "settings-notifications": "#/settings/notifications",
 };
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */

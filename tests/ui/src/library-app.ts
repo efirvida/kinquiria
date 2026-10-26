@@ -1,4 +1,6 @@
 import { copyFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { fetchProviderNetwork } from "../../../packages/workbench-server/src/providers.ts";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -115,20 +117,58 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { agent?: AgentScript; kernel?: Kernel } = {},
+  options: { agent?: AgentScript; kernel?: Kernel; settingsParity?: boolean } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
   const credentialsPath = join(dir, "credentials.json");
+  // Only Settings parity opts into a real loopback transport; all other fixtures stay offline.
+  const fake = options.settingsParity ? createServer((request, response) => {
+    response.setHeader("content-type", "application/json");
+    if (request.url?.includes("unreachable")) { response.writeHead(503); response.end("{}"); return; }
+    response.end(JSON.stringify({ data: [
+      { id: "claude-sonnet", name: "Claude Sonnet 5.5", context_length: 200000 },
+      { id: "claude-opus", name: "Claude Opus 5.5", context_length: 200000 },
+      { id: "claude-haiku", name: "Claude Haiku 5.5", context_length: 200000 },
+      { id: "qwen3", name: "Qwen 3.6", context_length: 128000 },
+    ] }));
+  }) : undefined;
+  if (fake) await new Promise<void>((resolve) => fake.listen(0, "127.0.0.1", resolve));
+  const address = fake?.address();
+  const fakeOrigin = address && typeof address !== "string" ? `http://127.0.0.1:${address.port}` : undefined;
+  const network = fetchProviderNetwork();
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
     env: {},
     credentialsPath,
+    ...(fakeOrigin ? { providerNetwork: {
+      online: () => true,
+      test: (config, key) => network.test({ ...config, id: "compatible", baseUrl: `${fakeOrigin}${config.id === "ollama" ? "/unreachable" : ""}` }, key),
+      models: (config, key) => network.models({ ...config, id: "compatible", baseUrl: fakeOrigin }, key),
+    } } : {}),
     ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
     ...(options.kernel ? { kernel: options.kernel } : {}),
   });
+  if (options.settingsParity) {
+    const seed = async (method: string, params: object) => {
+      const answer = await server.handle({ id: "parity-seed", method, params });
+      if (!answer.ok) throw new Error(JSON.stringify(answer.error));
+    };
+    for (const id of ["anthropic", "openrouter"]) {
+      await seed("providers.connect", { id, authMethod: "api_key", credential: { kind: "value", value: "offline-parity-fake-key" } });
+      await seed("providers.refreshModels", { id });
+    }
+    await seed("providers.connect", { id: "ollama", authMethod: "local", baseUrl: `${fakeOrigin}/unreachable` });
+    await seed("providers.test", { id: "ollama" });
+    for (const name of ["IEEE_XPLORE_API_KEY", "WOS_API_KEY"]) await seed("sources.credentials.set", { name, credential: { kind: "value", value: "offline-source-fake-key" } });
+    await seed("settings.set", { scope: "project", key: "packages.cranBioconductor", value: true });
+    await seed("settings.set", { scope: "project", key: "notifications.quietHours", value: { enabled: true, start: "22:00", end: "07:00", days: [1,2,3,4,5] } });
+    await seed("settings.set", { scope: "project", key: "notifications.longTaskMinutes", value: 5 });
+    await seed("settings.set", { scope: "user", key: "sources.contactEmail", value: "researcher@lab.example" });
+    for (const kind of ["writing", "code_verification"]) await seed("routing.set", { scope: "project", kind, model: { provider: "anthropic", id: "claude-opus", family: "claude" } });
+  }
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
   return {
@@ -154,6 +194,7 @@ export async function startLibraryApp(
     async close() {
       await http.close();
       await server.close();
+      if (fake) await new Promise<void>((resolve, reject) => fake.close((error) => error ? reject(error) : resolve()));
       await rm(dir, { recursive: true, force: true });
     },
   };
@@ -168,8 +209,9 @@ export const test = base.extend<{
   agent: [undefined, { option: true }],
   /** The kernel notebooks run on; set it with `test.use({ kernel: fakeKernel })`. None: a run says there is no kernel. */
   kernel: [undefined, { option: true }],
-  app: async ({ agent, kernel }, use) => {
+  app: async ({ agent, kernel }, use, info) => {
     const app = await startLibraryApp({
+      settingsParity: info.title.startsWith("parity Settings"),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
     });

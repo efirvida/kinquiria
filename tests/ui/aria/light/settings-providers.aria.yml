@@ -1,0 +1,154 @@
+- banner:
+  - text: Workbench
+  - button "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Theme: System"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Manuscripts":
+    - /url: "#/manuscript"
+  - link "Library":
+    - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
+  - button "Ledger" [disabled]
+  - button "Environments" [disabled]
+  - link "Settings":
+    - /url: "#/settings"
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Models none connected":
+      - /url: "#/settings/models"
+    - link "Providers":
+      - /url: "#/settings/providers"
+    - link "Data sources 0 keys set":
+      - /url: "#/settings/sources"
+    - link "Tools and packages":
+      - /url: "#/settings/tools"
+    - link "Notifications":
+      - /url: "#/settings/notifications"
+- main "Settings":
+  - tablist "Open views":
+    - tab "Settings" [selected]
+  - tabpanel "Settings":
+    - link "Back to Models":
+      - /url: "#/settings/models"
+    - heading "Connect a provider" [level=1]
+    - paragraph: Pick where models come from and how you sign in. Nothing is saved until you press Save, and a connection is only tested when you press Test connection.
+    - paragraph: Credentials are never project settings, and the agent cannot change them.
+    - region "1. Provider":
+      - heading "1. Provider" [level=2]
+      - text: ""
+      - combobox "Provider":
+        - option "Anthropic" [selected]
+        - option "OpenAI"
+        - option "Google"
+        - option "OpenRouter"
+        - option "Ollama (local)"
+        - option "LM Studio (local)"
+        - option "Other OpenAI-compatible endpoint"
+      - paragraph: Use an API key, or sign in with a subscription account where supported.
+    - region "2. How to connect":
+      - heading "2. How to connect" [level=2]
+      - radiogroup "How to connect":
+        - radio "API key Type a key, or name an environment variable that holds it." [checked]
+        - text: API key Type a key, or name an environment variable that holds it.
+        - radio "Sign in with a subscription account The provider’s own login, where it supports one."
+        - text: Sign in with a subscription account The provider’s own login, where it supports one.
+        - radio "Local endpoint A base URL and no key, for Ollama or LM Studio on this machine." [disabled]
+        - text: Local endpoint A base URL and no key, for Ollama or LM Studio on this machine.
+        - radio "OpenAI-compatible endpoint A base URL and an optional key." [disabled]
+        - text: OpenAI-compatible endpoint A base URL and an optional key.
+      - radiogroup "Where the key comes from":
+        - radio "Type the key Stored in an owner-only file on this computer." [checked]
+        - text: Type the key Stored in an owner-only file on this computer.
+        - radio "Read it from an environment variable Only the variable’s name is stored, never its value."
+        - text: Read it from an environment variable Only the variable’s name is stored, never its value.
+      - text: API key
+      - textbox "API key":
+        - /placeholder: Paste the key
+      - text: Environment variable name
+      - textbox "Environment variable name" [disabled]:
+        - /placeholder: NAME_OF_VARIABLE
+      - paragraph:
+        - strong: Stored in an owner-only file, never shown again, never sent to a model or written to a log.
+        - text: The agent can see that a key exists, never its value.
+    - region "3. Test and save":
+      - heading "3. Test and save" [level=2]
+      - paragraph: Testing sends a request to the provider, only when you press the button.
+      - paragraph: Save first, then use Test connection or Refresh models in the provider row below. Saving sends nothing to the provider.
+      - button "Save"
+      - link "Cancel":
+        - /url: "#/settings/models"
+    - region "Providers":
+      - heading "Providers" [level=2]
+      - list "Providers":
+        - listitem:
+          - paragraph: Anthropic
+          - paragraph: API key · no key · 0 models
+          - text: Not connected
+          - button "Test connection for Anthropic" [disabled]
+          - button "Refresh models for Anthropic" [disabled]
+          - button "Edit for Anthropic"
+          - button "Disconnect for Anthropic" [disabled]
+        - listitem:
+          - paragraph: OpenAI
+          - paragraph: API key · no key · 0 models
+          - text: Not connected
+          - button "Test connection for OpenAI" [disabled]
+          - button "Refresh models for OpenAI" [disabled]
+          - button "Edit for OpenAI"
+          - button "Disconnect for OpenAI" [disabled]
+        - listitem:
+          - paragraph: Google
+          - paragraph: API key · no key · 0 models
+          - text: Not connected
+          - button "Test connection for Google" [disabled]
+          - button "Refresh models for Google" [disabled]
+          - button "Edit for Google"
+          - button "Disconnect for Google" [disabled]
+        - listitem:
+          - paragraph: OpenRouter
+          - paragraph: API key · no key · 0 models
+          - text: Not connected
+          - button "Test connection for OpenRouter" [disabled]
+          - button "Refresh models for OpenRouter" [disabled]
+          - button "Edit for OpenRouter"
+          - button "Disconnect for OpenRouter" [disabled]
+        - listitem:
+          - paragraph: Ollama
+          - paragraph: Local endpoint · no key · 0 models
+          - text: Not connected
+          - button "Test connection for Ollama" [disabled]
+          - button "Refresh models for Ollama" [disabled]
+          - button "Edit for Ollama"
+          - button "Disconnect for Ollama" [disabled]
+        - listitem:
+          - paragraph: LM Studio
+          - paragraph: Local endpoint · no key · 0 models
+          - text: Not connected
+          - button "Test connection for LM Studio" [disabled]
+          - button "Refresh models for LM Studio" [disabled]
+          - button "Edit for LM Studio"
+          - button "Disconnect for LM Studio" [disabled]
+        - listitem:
+          - paragraph: OpenAI-compatible endpoint
+          - paragraph: OpenAI-compatible endpoint · no key · 0 models
+          - text: Not connected
+          - button "Test connection for OpenAI-compatible endpoint" [disabled]
+          - button "Refresh models for OpenAI-compatible endpoint" [disabled]
+          - button "Edit for OpenAI-compatible endpoint"
+          - button "Disconnect for OpenAI-compatible endpoint" [disabled]
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "No kernel" [disabled]
+  - button "No environment" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

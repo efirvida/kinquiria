@@ -24,20 +24,35 @@ const ENTRIES: readonly Entry[] = [
   { label: "Ledger", icon: "list-checks" },
   { label: "Environments", icon: "box" },
 ];
-const SETTINGS: Entry = { label: "Settings", icon: "sliders" };
+const SETTINGS: Entry = {
+  label: "Settings",
+  icon: "sliders",
+  route: "settings",
+  active: [
+    "settings",
+    "settings-models",
+    "settings-providers",
+    "settings-sources",
+    "settings-tools",
+    "settings-notifications",
+  ],
+};
 
 function Item({ entry, route }: { entry: Entry; route: Route }) {
   if (entry.route === undefined) {
     return (
-      <button
+      // The mockups draw every entry as a link; one that is not built keeps that role, unreachable by href.
+      // biome-ignore lint/a11y/useSemanticElements lint/a11y/useValidAnchor: an <a> without href has no link role, and the entry must keep it
+      <a
         className="act"
-        type="button"
+        role="link"
+        tabIndex={0}
         aria-disabled="true"
         aria-label={entry.label}
         title={`${entry.label}: not yet available`}
       >
         <Icon name={entry.icon} size="lg" />
-      </button>
+      </a>
     );
   }
   const current = (entry.active ?? [entry.route]).includes(route);

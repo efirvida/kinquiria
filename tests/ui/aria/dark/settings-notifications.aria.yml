@@ -1,0 +1,156 @@
+- banner:
+  - text: Workbench
+  - button "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: not yet available" [disabled]'
+  - 'button "Theme: System"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Manuscripts":
+    - /url: "#/manuscript"
+  - link "Library":
+    - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
+  - button "Ledger" [disabled]
+  - button "Environments" [disabled]
+  - link "Settings":
+    - /url: "#/settings"
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Models none connected":
+      - /url: "#/settings/models"
+    - link "Providers":
+      - /url: "#/settings/providers"
+    - link "Data sources 0 keys set":
+      - /url: "#/settings/sources"
+    - link "Tools and packages":
+      - /url: "#/settings/tools"
+    - link "Notifications":
+      - /url: "#/settings/notifications"
+- main "Settings":
+  - tablist "Open views":
+    - tab "Settings" [selected]
+  - tabpanel "Settings":
+    - group "Scope of these settings":
+      - button "Defaults for all projects"
+      - button "This project (overrides)" [pressed]
+    - paragraph:
+      - text: Showing
+      - strong: project
+      - text: . A value that differs from the defaults is tagged overridden.
+    - heading "Notifications" [level=1]
+    - paragraph: What the app tells you when long work changes state, and where. Opening a notification goes to the result.
+    - paragraph: The agent cannot change these settings.
+    - region "Events and channels":
+      - heading "Events and channels" [level=2]
+      - paragraph: OS notifications appear only while this window is not focused. Preferences are saved; notification delivery is not yet available.
+      - combobox "Event to test" [disabled]:
+        - option "Needs you" [selected]
+        - option "Agent task finished"
+        - option "App task finished"
+        - option "Task failed"
+      - button "Send a test notification" [disabled]
+      - note:
+        - paragraph: "Notification delivery: not yet available"
+        - paragraph: The server has no notification delivery or permission-check method; saving a preference does not send a notification.
+      - table "Channels for each kind of notification":
+        - rowgroup:
+          - row "Event In app Toast OS notification Sound":
+            - columnheader "Event"
+            - columnheader "In app"
+            - columnheader "Toast"
+            - columnheader "OS notification"
+            - columnheader "Sound"
+        - rowgroup:
+          - row "Needs you A confirmation, a proposal or a key. Stays until handled. Always on Needs you, toast Needs you, OS notification Needs you, sound":
+            - cell "Needs you A confirmation, a proposal or a key. Stays until handled."
+            - cell "Always on"
+            - cell "Needs you, toast":
+              - switch "Needs you, toast" [checked]
+            - cell "Needs you, OS notification":
+              - switch "Needs you, OS notification" [checked]
+            - cell "Needs you, sound":
+              - switch "Needs you, sound"
+          - row "Agent task finished A delegated sweep, an independent review, a literature search. Agent task finished, in app Agent task finished, toast Agent task finished, OS notification Agent task finished, sound":
+            - cell "Agent task finished A delegated sweep, an independent review, a literature search."
+            - cell "Agent task finished, in app":
+              - switch "Agent task finished, in app" [checked]
+            - cell "Agent task finished, toast":
+              - switch "Agent task finished, toast" [checked]
+            - cell "Agent task finished, OS notification":
+              - switch "Agent task finished, OS notification"
+            - cell "Agent task finished, sound":
+              - switch "Agent task finished, sound"
+          - row "App task finished A build, an install, an acquisition or a notebook run. App task finished, in app App task finished, toast App task finished, OS notification App task finished, sound":
+            - cell "App task finished A build, an install, an acquisition or a notebook run."
+            - cell "App task finished, in app":
+              - switch "App task finished, in app" [checked]
+            - cell "App task finished, toast":
+              - switch "App task finished, toast" [checked]
+            - cell "App task finished, OS notification":
+              - switch "App task finished, OS notification"
+            - cell "App task finished, sound":
+              - switch "App task finished, sound"
+          - row "Task failed Says why and links to the log; the toast stays. Task failed, in app Task failed, toast Task failed, OS notification Task failed, sound":
+            - cell "Task failed Says why and links to the log; the toast stays."
+            - cell "Task failed, in app":
+              - switch "Task failed, in app" [checked]
+            - cell "Task failed, toast":
+              - switch "Task failed, toast" [checked]
+            - cell "Task failed, OS notification":
+              - switch "Task failed, OS notification" [checked]
+            - cell "Task failed, sound":
+              - switch "Task failed, sound"
+          - row "Background task started The agent handed work off and carries on while it runs. Background task started, in app Background task started, toast Background task started, OS notification Background task started, sound":
+            - cell "Background task started The agent handed work off and carries on while it runs."
+            - cell "Background task started, in app":
+              - switch "Background task started, in app" [checked]
+            - cell "Background task started, toast":
+              - switch "Background task started, toast"
+            - cell "Background task started, OS notification":
+              - switch "Background task started, OS notification"
+            - cell "Background task started, sound":
+              - switch "Background task started, sound"
+      - paragraph: "Needs you cannot be turned off in the app, only outside it: switch off its OS notification or its sound."
+    - region "Quiet hours":
+      - heading "Quiet hours" [level=2]
+      - paragraph: Toasts, OS notifications and sounds are held. The center keeps everything.
+      - paragraph: Hold notifications in quiet hours
+      - switch "Hold notifications in quiet hours"
+      - paragraph: From – to
+      - text: Quiet hours start
+      - textbox "Quiet hours start": /\d+:\d+/
+      - text: Quiet hours end
+      - textbox "Quiet hours end": /\d+:\d+/
+      - paragraph: Days
+      - group "Days with quiet hours":
+        - button "Mon" [pressed]
+        - button "Tue" [pressed]
+        - button "Wed" [pressed]
+        - button "Thu" [pressed]
+        - button "Fri" [pressed]
+        - button "Sat"
+        - button "Sun"
+    - region "Which tasks":
+      - heading "Which tasks" [level=2]
+      - paragraph: Every task stays in the Tasks list. These decide which ones interrupt you.
+      - paragraph: Only notify about tasks I started
+      - paragraph: Tasks from collaborators or remote jobs are listed, not announced.
+      - switch "Only notify about tasks I started"
+      - paragraph: Minutes
+      - paragraph: /Notify when a delegated task takes longer than this\. Default \d+ min\. It never cancels\./
+      - spinbutton "Minutes": /\d+/
+      - button "Save"
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "No kernel" [disabled]
+  - button "No environment" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

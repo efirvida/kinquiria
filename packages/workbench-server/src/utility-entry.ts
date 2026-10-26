@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseAgentScript, scriptAgent } from "./agent.js";
 import { createWorkbenchServer } from "./server.js";
+import { liveDiscoveryHttp } from "./discover.js";
+import { fetchProviderNetwork } from "./providers.js";
 import { servePort } from "./transport-port.js";
 
 interface MessagePortMainLike {
@@ -38,6 +40,9 @@ const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRI
 
 const server = createWorkbenchServer({
   projectDir,
+  // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
+  http: liveDiscoveryHttp(),
+  providerNetwork: fetchProviderNetwork(),
   ...(registry ? { registry } : {}),
   ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
   ...(agentScript
