@@ -10,6 +10,7 @@ import { DiscoverContainer, type DiscoverHandle } from "../discover/DiscoverCont
 import { ResultPanel } from "../discover/ResultPanel";
 import { DiscoverSelectionProvider } from "../discover/selection";
 import type { Found } from "../discover/types";
+import { useSearchProgress } from "../discover/useSearchProgress";
 import { ImportContainer } from "./ImportContainer";
 import { LibraryContainer } from "./LibraryContainer";
 import { LibrarySwitcher } from "./LibrarySwitcher";
@@ -61,6 +62,10 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   const run = useRequest("discover.run", newest ? { runId: newest.id } : null);
   useEvent("discover.changed", run.reload);
   useEvent("agent.state", run.reload);
+  useSearchProgress(() => {
+    runs.reload();
+    run.reload();
+  });
   const openDetails = () => {
     setDockTab("agent");
     setDetailsOpen(true);
@@ -124,6 +129,11 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   };
 
   const discover = route === "discover";
+  // The library the tab is about; with none readable the tab says only "Discover".
+  const scopeLocation =
+    path.find((location) => location.id === libraryId) ??
+    path.find((location) => location.status === "ok");
+  const scope = scopeLocation ? nameOf(scopeLocation) : "";
   const failed = libraries.error !== undefined && libraries.data === undefined;
   let screen = null;
   if (libraries.data !== undefined) {
@@ -206,9 +216,9 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
               ? [
                   {
                     id: "discover",
-                    label: `Discover · ${nameOf(path.find((location) => location.id === libraryId) ?? path.find((location) => location.status === "ok") ?? { id: "", name: "" })}`,
+                    label: scope ? `Discover · ${scope}` : "Discover",
                     icon: "compass",
-                    closeLabel: `Close Discover · ${path.find((location) => location.id === libraryId)?.name ?? path.find((location) => location.status === "ok")?.name ?? ""}`,
+                    closeLabel: scope ? `Close Discover · ${scope}` : "Close Discover",
                   },
                 ]
               : TABS

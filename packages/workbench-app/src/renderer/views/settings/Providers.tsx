@@ -252,9 +252,7 @@ export function Providers({ onChanged }: { onChanged(): void }) {
       setNotice("Waiting for you to sign in in the browser.");
       for (let waited = 0; waited < 600; waited += 2) {
         await new Promise((resolve) => setTimeout(resolve, 2000));
-        const row = (await bridge.request("providers.list", {})).providers.find(
-          (p) => p.id === id,
-        );
+        const row = (await bridge.request("providers.list", {})).providers.find((p) => p.id === id);
         if (row?.status === "Connected") {
           setEditing(true);
           setNotice("Signed in. Refresh models runs only when you press it.");

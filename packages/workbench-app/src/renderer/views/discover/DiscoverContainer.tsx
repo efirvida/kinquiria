@@ -11,6 +11,7 @@ import { ProviderStatus, ResultSummary, Results } from "./SearchResults";
 import { DestinationChoice, SourcesMode } from "./SourcesMode";
 import type { Found } from "./types";
 import { useBuild } from "./useBuild";
+import { useSearchProgress } from "./useSearchProgress";
 import { useSources } from "./useSources";
 
 type Mode = "ask" | "sources" | "build";
@@ -63,6 +64,10 @@ export function DiscoverContainer({
   const detail = useRequest("discover.run", runId ? { runId } : null);
   useEvent("discover.changed", detail.reload);
   useEvent("agent.state", detail.reload);
+  useSearchProgress(() => {
+    refreshRuns();
+    detail.reload();
+  });
   const works =
     mode === "sources"
       ? sources.candidates

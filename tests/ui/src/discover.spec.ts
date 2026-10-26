@@ -278,6 +278,50 @@ test.describe("Discover agent panel follows a long conversation", () => {
   });
 });
 
+test.describe("results appear while the agent is still working", () => {
+  const pause = { action: "dialog", request: { kind: "confirm", title: "Wait", message: "Hold" }, answer: true };
+  test.use({
+    agent: {
+      version: 1,
+      steps: [
+        { action: "prompt", text: "*" },
+        { action: "event", event: { type: "turn_start" } },
+        { action: "event", event: { type: "tool_start", id: "run1", name: "discover_run", input: { question: "q" } } },
+        pause,
+        { action: "event", event: { type: "tool_end", id: "run1", name: "discover_run", result: { content: [{ type: "text", text: "{}" }] }, isError: false } },
+        pause,
+        { action: "event", event: { type: "text", text: "Done." } },
+        { action: "event", event: { type: "turn_end" } },
+      ],
+    } as never,
+  });
+  test("the list and the counters are there while the agent is still working", async ({ page, app }) => {
+    await openApp(page, app, "#/discover");
+    await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("Which models?");
+    await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
+    const rows = page.getByRole("table", { name: "Search results", exact: true }).getByRole("row");
+    await expect(rows).toHaveCount(1);
+    const waiting = async () => {
+      const sessions = (await app.call("agent.sessions", {})) as { sessions: { id: string }[] };
+      const id = sessions.sessions[0]!.id;
+      const transcript = (await app.call("agent.transcript", { sessionId: id })) as { dialogs: { dialogId: string }[] };
+      return { id, dialog: transcript.dialogs[0]?.dialogId };
+    };
+    await expect.poll(async () => (await waiting()).dialog).toBeTruthy();
+    // The agent wrote its run while it works; the first dialog holds it before the tool reports back.
+    seedDiscover(app);
+    const first = await waiting();
+    await app.call("agent.dialog.answer", { sessionId: first.id, dialogId: first.dialog!, answer: true });
+    // The tool finished and a second dialog keeps the agent working: the results are already there.
+    await expect(rows).toHaveCount(10);
+    await expect(page.locator(".res-bar").first()).toContainText("found");
+    const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+    await expect(dock.locator(".chip-agent")).toHaveText("Needs you");
+    const second = await waiting();
+    await app.call("agent.dialog.answer", { sessionId: second.id, dialogId: second.dialog!, answer: true });
+  });
+});
+
 test("the dock composer names the conversation model chosen in Settings", async ({ page, app }) => {
   await openApp(page, app, "#/discover");
   const dock = page.getByRole("complementary", { name: "Dock", exact: true });

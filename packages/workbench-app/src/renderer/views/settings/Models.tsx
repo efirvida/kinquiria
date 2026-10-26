@@ -81,7 +81,8 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
           </option>
           {selected && !models.some((m) => modelKey(m) === modelKey(selected)) && (
             <option value={modelKey(selected)}>
-              {selected.id} ({providerNames.get(selected.provider) ?? selected.provider}; not currently listed)
+              {selected.id} ({providerNames.get(selected.provider) ?? selected.provider}; not
+              currently listed)
             </option>
           )}
           {models.map((m) => (
