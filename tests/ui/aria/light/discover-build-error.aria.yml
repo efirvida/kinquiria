@@ -1,0 +1,69 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Library":
+    - /url: "#/library"
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/
+      - listitem:
+        - button /Thesis \d+ Ready/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only"
+    - link "Manage libraries…":
+      - /url: "#/library/manage"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+    - text: Vocabulary
+    - navigation "Vocabulary":
+      - link "Discover":
+        - /url: "#/discover"
+- main "Discover":
+  - tablist "Open views":
+    - tab "Discover" [selected]
+  - tabpanel "Discover":
+    - tablist "How to search":
+      - tab "Ask the agent Your research question"
+      - tab "From sources A file you already have"
+      - tab "Build the query Keywords and logic" [selected]
+    - tabpanel "Build the query Keywords and logic":
+      - region "Build the query":
+        - text: Query
+        - textbox "Query" [invalid]:
+          - /placeholder: "\"adaptive mesh\" AND (wave OR flow)"
+          - text: mesh AND "unterminated
+        - paragraph: "Syntax error at position 10: unterminated quote"
+        - paragraph: "Terms, \"phrases\", AND, OR, NOT and parentheses; title:, abstract: and author: narrow a term."
+        - group "Providers":
+          - text: ""
+          - checkbox "OpenAlex No key needed" [checked]
+          - text: OpenAlex No key needed
+          - checkbox "Crossref No key needed" [checked]
+          - text: Crossref No key needed
+          - checkbox "arXiv No key needed" [checked]
+          - text: arXiv No key needed
+          - checkbox "Semantic Scholar No key needed" [checked]
+          - text: Semantic Scholar No key needed
+          - checkbox "PubMed No key needed" [checked]
+          - text: PubMed No key needed
+          - checkbox "IEEE Xplore Key missing" [checked]
+          - text: IEEE Xplore Key missing
+          - checkbox "Scopus Key missing" [checked]
+          - text: Scopus Key missing
+          - checkbox "Web of Science Key missing" [checked]
+          - text: Web of Science Key missing
+        - button "Search" [disabled]
+    - status "Summary": Not searched yet · 8 of 8 providers selected · 3 without a key
+    - text: A search needs a network grant. Without one, each provider reports its status.
+    - region "Search results":
+      - paragraph: Nothing searched yet.
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: 2 libraries in this path

@@ -1,0 +1,65 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Library":
+    - /url: "#/library"
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/
+      - listitem:
+        - button /Thesis \d+ Ready/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only"
+    - link "Manage libraries…":
+      - /url: "#/library/manage"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+    - text: Vocabulary
+    - navigation "Vocabulary":
+      - link "Discover":
+        - /url: "#/discover"
+- main "Discover":
+  - tablist "Open views":
+    - tab "Discover" [selected]
+  - tabpanel "Discover":
+    - tablist "How to search":
+      - tab "Ask the agent Your research question"
+      - tab "From sources A file you already have" [selected]
+      - tab "Build the query Keywords and logic"
+    - tabpanel "From sources A file you already have":
+      - region "Import a file of references":
+        - term: File
+        - definition:
+          - textbox "File":
+            - /placeholder: refs.bib
+            - text: refs.bib
+          - paragraph: A .bib, RIS or CSL-JSON file inside the project.
+        - term: Destination library
+        - definition:
+          - combobox "Destination library":
+            - option "Thesis" [selected]
+          - button "Import"
+          - paragraph: Read-only and missing libraries are not offered.
+        - paragraph: Expand by citations — needs a network grant
+    - status "Summary": 2 of 4 admitted · 1 of 4 matched existing · 1 of 4 in conflict · 1 of 3 degraded
+    - text: Importing reads a file in the project and needs no network.
+    - region "Import result":
+      - region "Import report":
+        - text: refs.bib bibtex Done
+        - group: 2 admitted
+        - group: 1 matched existing
+        - group: "1 degraded: metadata only"
+        - group: 1 in conflict
+        - paragraph:
+          - link "Open in Library":
+            - /url: "#/library"
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: 2 libraries in this path

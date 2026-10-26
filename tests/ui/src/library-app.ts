@@ -18,7 +18,7 @@ import { guardNetwork } from "./network.ts";
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
 
-export const APP_ROUTE = /^#\/(library|files|agent)(\/[\w-]+)*$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover)(\/[\w-]+)*$/;
 
 export const token = "test-token-not-a-secret";
 export const rendererDir = `${root}packages/workbench-app/dist/renderer`;
@@ -28,6 +28,8 @@ export interface LibraryApp {
   origin: string;
   fixture: FixtureProject;
   server: WorkbenchServer;
+  /** Where the server reads provider keys from: a file of its own, so no test reads the person's credentials. */
+  credentialsPath: string;
   /** A direct call to the server, bypassing the page. */
   call(method: string, params: object): Promise<unknown>;
   /** Writes `count` distinct PDFs under `<project>/<folder>`, so an import has time to be cancelled. */
@@ -42,10 +44,13 @@ export interface LibraryApp {
 export async function startLibraryApp(options: { agent?: AgentScript } = {}): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const credentialsPath = join(dir, "credentials.json");
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     now: () => NOW,
+    env: {},
+    credentialsPath,
     ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
   });
   const http = await serveHttp(server, { staticDir: rendererDir, token });
@@ -54,6 +59,7 @@ export async function startLibraryApp(options: { agent?: AgentScript } = {}): Pr
     origin: http.origin,
     fixture,
     server,
+    credentialsPath,
     async call(method, params) {
       const response = await server.handle({ id: `t${++counter}`, method, params });
       if (!response.ok) throw new Error(`${response.error.code}: ${response.error.message}`);
