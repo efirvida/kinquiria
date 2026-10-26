@@ -151,8 +151,21 @@ export function ManagerContainer({ libraries, reload }: { libraries: Libraries; 
           onCreate={(values) =>
             run(async () => {
               // Creating a library makes it exist on disk; listing it is what lets a project read it.
-              const created = await bridge.request("library.create", values);
-              await bridge.request("library.register", { root: values.root });
+              const { read, ...library } = values;
+              const created = await bridge.request("library.create", library);
+              await bridge.request("library.register", { root: library.root });
+              if (read) {
+                // Joins the end of the saved path; the draft the person may be editing is left alone.
+                const saved = libraries.path.map(toRow);
+                await bridge.request("library.path.save", {
+                  resolution: [...saved.map((row) => row.id), library.id],
+                  policies: Object.fromEntries(
+                    saved
+                      .filter((row) => row.readOnly || row.share !== "never")
+                      .map((row) => [row.id, { read_only: row.readOnly, share: row.share }]),
+                  ),
+                });
+              }
               return created;
             }, `Created ${values.name}`)
           }

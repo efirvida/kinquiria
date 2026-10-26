@@ -10,7 +10,6 @@ export function useBuild() {
   const vocabulary = useRequest("discover.concepts", {});
   useEvent("library.changed", vocabulary.reload);
   const [groups, setGroups] = useState<readonly Group[]>([]);
-  const [question, setQuestion] = useState("");
   const [expansion, setExpansion] = useState<Expansion>("concepts");
   const [yearFrom, setYearFrom] = useState(2015);
   const [yearTo, setYearTo] = useState(new Date().getFullYear());
@@ -19,8 +18,7 @@ export function useBuild() {
   const [error, setError] = useState<string>();
   const [loaded, setLoaded] = useState<{ runId: string; n: number; total: number }>();
   const mine = useRef<
-    | { groups: readonly Group[]; question: string; expansion: Expansion; from: number; to: number }
-    | undefined
+    { groups: readonly Group[]; expansion: Expansion; from: number; to: number } | undefined
   >(undefined);
   const loadVersion = useRef(0);
   const concepts: Term[] = (vocabulary.data?.concepts ?? []).map((c) => ({
@@ -78,7 +76,6 @@ export function useBuild() {
         providers: selected.map((p) => p.id),
         yearFrom,
         yearTo,
-        question,
         expansion,
       });
       setSearch({ state: "done", result });
@@ -96,10 +93,9 @@ export function useBuild() {
       if (!parsed.ok) throw new Error(parsed.error.message);
       const next = fromQuery(parsed.query, concepts);
       if (version !== loadVersion.current) return false;
-      if (!loaded) mine.current = { groups, question, expansion, from: yearFrom, to: yearTo };
+      if (!loaded) mine.current = { groups, expansion, from: yearFrom, to: yearTo };
       setGroups(next);
       setExpansion("none"); // A plan's recorded text already contains its expanded labels.
-      setQuestion(run.question ?? "");
       setYearFrom(query.yearFrom ?? yearFrom);
       setYearTo(query.yearTo ?? yearTo);
       setLoaded({ runId, n, total: run.queries.length });
@@ -114,7 +110,6 @@ export function useBuild() {
     ++loadVersion.current;
     if (mine.current) {
       setGroups(mine.current.groups);
-      setQuestion(mine.current.question);
       setExpansion(mine.current.expansion);
       setYearFrom(mine.current.from);
       setYearTo(mine.current.to);
@@ -125,8 +120,6 @@ export function useBuild() {
   };
   return {
     groups,
-    question,
-    setQuestion,
     concepts,
     pending: vocabulary.data?.pending ?? 0,
     expansion,

@@ -55,18 +55,6 @@ export function BuildMode({ build, onBack }: { build: Build; onBack(): void }) {
       <section className="dq" id="builder" aria-label="Search built from the vocabulary">
         <div className="dq-col">
           <div>
-            <label className="field-label" htmlFor="rq-q">
-              Research question
-            </label>
-            <textarea
-              className="textarea"
-              id="rq-q"
-              rows={2}
-              value={build.question}
-              onChange={(e) => build.setQuestion(e.target.value)}
-            />
-          </div>
-          <div>
             <div className="ref-label">
               <h3>Concepts and logic</h3>
               <span className="count">
@@ -244,10 +232,11 @@ export function BuildMode({ build, onBack }: { build: Build; onBack(): void }) {
               className="btn btn-primary"
               type="button"
               disabled={!build.canSearch}
+              aria-busy={build.search.state === "running"}
               onClick={() => void build.run()}
             >
               <Icon name="search" />
-              Run search
+              {build.search.state === "running" ? "Searching…" : "Run search"}
             </button>
           </div>
         </div>

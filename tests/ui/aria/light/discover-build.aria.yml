@@ -10,8 +10,6 @@
       - tab "Build the query Keywords and concepts" [selected]
     - tabpanel "Build the query Keywords and concepts":
       - region "Search built from the vocabulary":
-        - text: Research question
-        - textbox "Research question"
         - heading "Concepts and logic" [level=3]
         - text: 0 concepts
         - button "Add concept"

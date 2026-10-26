@@ -201,11 +201,15 @@ export function DiscoverContainer({
         <div className="res-bar" role="status">
           <span className="res-line">
             <span>
-              <ResultSummary
-                works={works}
-                sources={mode === "sources"}
-                seeds={sources.expansion?.seeds ?? sources.seeds}
-              />
+              {mode === "build" && build.search.state === "running" ? (
+                "Searching…"
+              ) : (
+                <ResultSummary
+                  works={works}
+                  sources={mode === "sources"}
+                  seeds={sources.expansion?.seeds ?? sources.seeds}
+                />
+              )}
             </span>
             {mode === "sources" ? (
               <button

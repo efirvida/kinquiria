@@ -76,7 +76,7 @@ export function NewLibraryDialog({
   onCancel,
 }: {
   error: string | undefined;
-  onCreate(values: { id: string; name: string; root: string }): void;
+  onCreate(values: { id: string; name: string; root: string; read: boolean }): void;
   onCancel(): void;
 }) {
   const [name, setName] = useState("");
@@ -84,6 +84,8 @@ export function NewLibraryDialog({
   const [root, setRoot] = useState("");
   // The id and the folder follow the name until the person types their own.
   const [own, setOwn] = useState({ id: false, root: false });
+  // A library made here is usually made to be read here, so it joins this project's path unless unticked.
+  const [read, setRead] = useState(true);
   const changeName = (value: string) => {
     setName(value);
     const slug = slugOf(value);
@@ -93,7 +95,7 @@ export function NewLibraryDialog({
   const ready = name.trim() !== "" && id.trim() !== "" && root.trim() !== "";
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (ready) onCreate({ id: id.trim(), name: name.trim(), root: root.trim() });
+    if (ready) onCreate({ id: id.trim(), name: name.trim(), root: root.trim(), read });
   };
   return (
     <Modal title="New library" onCancel={onCancel}>
@@ -139,6 +141,12 @@ export function NewLibraryDialog({
               setOwn((was) => ({ ...was, root: true }));
             }}
           />
+        </div>
+        <div className="dialog-field">
+          <label>
+            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
+            Read it in this project
+          </label>
         </div>
         <Failure error={error} />
         <div className="dialog-actions">

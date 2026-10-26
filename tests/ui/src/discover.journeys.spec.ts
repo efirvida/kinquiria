@@ -16,7 +16,7 @@ test.describe("Discover journeys", () => {
     await expect(dockImport).toHaveAttribute("aria-disabled", "true");
     await expect(dockImport).toHaveAttribute("title", /Add or create one in Libraries/);
 
-    // Libraries: the new library is created, listed, added to the path and saved.
+    // Libraries: the new library is created, listed and added to the path in one step.
     await page.getByRole("link", { name: "Manage libraries…" }).click();
     await page.getByRole("button", { name: "New library…" }).click();
     const dialog = page.getByRole("dialog");
@@ -24,13 +24,12 @@ test.describe("Discover journeys", () => {
     // The id and the folder follow the name.
     await expect(dialog.getByRole("textbox", { name: "Id", exact: true })).toHaveValue("fatigue-literature");
     await expect(dialog.getByRole("textbox", { name: "Folder, inside the project" })).toHaveValue("libs/fatigue-literature");
+    // Joining this project's path is the default, so no further step is needed.
+    await expect(dialog.getByRole("checkbox", { name: "Read it in this project" })).toBeChecked();
     await dialog.getByRole("button", { name: "Create library" }).click();
     await expect(page.getByText("Created Fatigue literature")).toBeVisible();
     const registered = page.getByRole("table").first();
     await expect(registered).toContainText("Fatigue literature");
-    await page.getByRole("button", { name: "Add a library to the path" }).click();
-    await page.getByRole("button", { name: "Add Fatigue literature to the path" }).click();
-    await page.getByRole("button", { name: "Save path" }).click();
     await expect(page.getByRole("complementary", { name: "Library side panel" })).toContainText("Fatigue literature");
 
     // Back in Discover the same result can now be imported, and says it is in the library.
@@ -44,5 +43,40 @@ test.describe("Discover journeys", () => {
     // The Library lists it, with the title of the result.
     await page.getByRole("list", { name: "Libraries" }).getByRole("button", { name: /Fatigue literature/ }).click();
     await expect(page.getByRole("grid", { name: /^References in/ })).toContainText("Cohesive-zone calibration under spectrum loading in joints");
+  });
+
+  test("a library made without reading it stays out of the path until it is added", async ({ page, app }) => {
+    await openApp(page, app, "#/library/manage");
+    await page.getByRole("button", { name: "New library…" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Archive");
+    await dialog.getByRole("checkbox", { name: "Read it in this project" }).uncheck();
+    await dialog.getByRole("button", { name: "Create library" }).click();
+    await expect(page.getByText("Created Archive")).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Library side panel" })).not.toContainText("Archive");
+    await page.getByRole("button", { name: "Add a library to the path" }).click();
+    await expect(page.getByRole("button", { name: "Add Archive to the path" })).toBeVisible();
+  });
+
+  test("the query builder has no research question and says it is searching while it runs", async ({ page, app }) => {
+    await openApp(page, app, "#/discover/build");
+    await expect(page.getByRole("textbox", { name: "Research question" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Add concept" }).click();
+    await page.getByRole("textbox", { name: /Free term/i }).fill("bonded joint");
+    await page.keyboard.press("Enter");
+    // Hold the search so its running state can be seen.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/rpc", async (route) => {
+      if (route.request().postDataJSON().method === "discover.search") await held;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Run search" }).click();
+    const running = page.getByRole("button", { name: "Searching…" });
+    await expect(running).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator(".res-bar").first()).toContainText("Searching…");
+    release();
+    await expect(page.getByRole("button", { name: "Run search" })).toBeVisible();
+    await expect(page.locator(".res-bar").first()).not.toContainText("Searching…");
   });
 });

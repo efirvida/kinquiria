@@ -276,10 +276,6 @@
       <section class="dq" id="builder" aria-label="Search built from the vocabulary">
         <div class="dq-col">
           <div>
-            <label class="field-label" for="rq-q">Research question</label>
-            <textarea class="textarea" id="rq-q" rows="2">Which fatigue models are validated for bonded composite joints under variable-amplitude loading?</textarea>
-          </div>
-          <div>
             <div class="ref-label"><h3 style="font:inherit">Concepts and logic</h3><span class="count" id="qb-count">5 concepts</span>
               <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add concept</button></div>
             <div class="qb" id="qb">
@@ -325,7 +321,7 @@
             <span class="muted">to</span>
             <label class="sr-only" for="y-to">To</label><select class="select" id="y-to"><option>2026</option></select>
             <span class="grow"></span>
-            <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Run search</button>
+            <button class="btn btn-primary" type="button" id="run-search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span id="run-search-label">Run search</span></button>
           </div>
         </div>
       </section>
@@ -736,6 +732,21 @@
   });
   $('loaded-back').addEventListener('click', function () { setMode('ask', true); openDetails(); });
   $('loaded-discard').addEventListener('click', restore);
+
+  /* Run search: while it runs the button and the summary line say so. */
+  var runButton = $('run-search');
+  if (runButton) runButton.addEventListener('click', function () {
+    var bar = document.querySelector('#res-main .res-line span');
+    var was = bar.innerHTML;
+    $('run-search-label').textContent = 'Searching…';
+    runButton.setAttribute('aria-busy', 'true');
+    bar.textContent = 'Searching…';
+    setTimeout(function () {
+      $('run-search-label').textContent = 'Run search';
+      runButton.removeAttribute('aria-busy');
+      bar.innerHTML = was;
+    }, 1500);
+  });
 
   /* Initial state, and a URL hash for review: #sources, #build, #build-2, #options, #details */
   showDetail('r1');
