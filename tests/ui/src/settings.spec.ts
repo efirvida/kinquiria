@@ -78,7 +78,10 @@ test("Source credentials are global, an environment variable stores only its nam
     const entry = list.credentials.find((c) => c.name === "SCOPUS_API_KEY");
     return `${entry?.source}:${entry?.environment}`;
   }).toBe("environment:SCOPUS_API_KEY");
-  await page.getByRole("row", { name: /^Scopus/ }).getByRole("button", { name: "Remove key", exact: true }).click();
+  // Removing lives in the key box, next to Cancel, not in the row beside Replace.
+  await expect(page.getByRole("row", { name: /^Scopus/ }).getByRole("button", { name: "Remove key" })).toHaveCount(0);
+  await page.getByRole("row", { name: /^Scopus/ }).getByRole("button", { name: "Replace key…", exact: true }).click();
+  await page.getByRole("row", { name: /^Key for Scopus/ }).getByRole("button", { name: "Remove key", exact: true }).click();
   await expect.poll(async () => {
     const list = (await app.call("sources.credentials.list", {})) as { credentials: { name: string; set: boolean }[] };
     return list.credentials.find((c) => c.name === "SCOPUS_API_KEY")?.set;

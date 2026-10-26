@@ -1,21 +1,163 @@
 [
-  { "screen": "library", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "library manager", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "folder import", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "files", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "agent", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "discover", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "manuscript", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "map", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "notebook", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "Settings models", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "Settings providers", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "Settings sources", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "Settings tools", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "Settings notifications", "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)." },
-  { "screen": "library", "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)." },
-  { "screen": "library manager", "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)." },
-  { "screen": "folder import", "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)." },
-  { "screen": "files", "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)." },
-  { "screen": "manuscript", "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]", "kind": "extra", "adr": "docs/design/identity.md#workbench-layout", "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)." }
+  {
+    "screen": "library",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "library manager",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "folder import",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "agent",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "discover",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "manuscript",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "map",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "notebook",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings models",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings providers",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "Settings notifications",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "library",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "library manager",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "folder import",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "files",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "manuscript",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "button \"Remove key\" in main \"Settings\" > region \"Literature connectors\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
+    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "button \"Replace key…\" in main \"Settings\" > region \"Literature connectors\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
+    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "ordering in main \"Settings\" > region \"Literature connectors\": [\"heading \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":2} icons=[]\",\"table \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Connector\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Covers\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Access\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Status\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Rate limit\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Actions\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Key for Scopus\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"textbox \\\"API key\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Where it is kept\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"radio \\\"Stored in an owner-only file Only your account can read it. Use this on your own computer.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"radio \\\"Read from environment variable SCOPUS_API_KEY Nothing is stored by the app. Use this when a secrets manager sets it.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Save\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Save and test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Cancel\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Replace key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
+    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
+  },
+  {
+    "screen": "Settings sources",
+    "item": "ordering in main \"Settings\" > region \"Literature connectors\": [\"heading \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":2} icons=[]\",\"table \\\"Literature connectors\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Connector\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Covers\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Access\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Status\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Rate limit\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"columnheader \\\"Actions\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Replace key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Key for Scopus\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"textbox \\\"API key\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"heading \\\"Where it is kept\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"level\\\":3} icons=[]\",\"radio \\\"Stored in an owner-only file Only your account can read it. Use this on your own computer.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"radio \\\"Read from environment variable SCOPUS_API_KEY Nothing is stored by the app. Use this when a secrets manager sets it.\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Save\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Save and test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Cancel\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Replace key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Set key…\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\",\"button \\\"Test\\\" in main \\\"Settings\\\" > region \\\"Literature connectors\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-22",
+    "reason": "Owner decision 2026-10-26: a stored key is replaced from the row and removed from the key box (ADR-0013 decision 22), so the IEEE Xplore row differs from the mockup's illustrated state."
+  }
 ]

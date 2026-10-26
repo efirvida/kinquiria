@@ -222,7 +222,7 @@ export function Sources({ onChanged }: { onChanged(): void }) {
                             type="button"
                             onClick={() => setEditing(open ? undefined : c.name)}
                           >
-                            {c.set ? "Replace key…" : "Set key…"}
+                            {c.set || c.environment ? "Replace key…" : "Set key…"}
                           </button>
                           <button
                             className="btn btn-sm btn-ghost"
@@ -231,16 +231,6 @@ export function Sources({ onChanged }: { onChanged(): void }) {
                           >
                             Test
                           </button>
-                          {(c.set || c.environment) && (
-                            <button
-                              className="btn btn-ghost btn-sm"
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void change(c.name)}
-                            >
-                              Remove key
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -352,6 +342,16 @@ export function Sources({ onChanged }: { onChanged(): void }) {
                                 >
                                   Cancel
                                 </button>
+                                {(c.set || c.environment) && (
+                                  <button
+                                    className="btn btn-ghost btn-sm"
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void change(c.name)}
+                                  >
+                                    Remove key
+                                  </button>
+                                )}
                               </div>
                             </div>
                           </form>

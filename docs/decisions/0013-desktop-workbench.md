@@ -304,6 +304,8 @@ What the comparable products do, as checked on 2026-10-25:
       - that gentle-pi honours a generated `subagents.json` under `GENTLE_PI_AGENT_HOME` for every one of its eleven subagents.
 
       Both belong to the acceptance spike.
+22. **A stored key is replaced or removed from the key box, never from the row.** Decided by the owner on 2026-10-26. In Settings → Data sources every row whose key is set (or named by an environment variable) shows **Replace key…** and **Test**; **Remove key** is inside the key box, beside Cancel. The mockup [`settings-sources.html`](../design/mockups/settings-sources.html) shows one row with *Remove key* and another with *Replace key…* as two illustrated states, and it does not say how a person removes a key that was replaced; this decision makes the row uniform. The parity gate's allowances for IEEE Xplore's row cite this decision.
+
 
 ### Agent modes
 
