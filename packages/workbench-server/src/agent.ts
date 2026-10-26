@@ -7,6 +7,7 @@
  * text that leaves this file may name the harness, a posture or a worker.
  */
 
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
@@ -28,7 +29,11 @@ import type { createRoutingService } from "./routing.js";
 export interface AgentOptions {
   available?(): boolean;
   guardPrompt?(text: string): void;
-  createDriver(onDialog: DialogHandler): PiDriver | Promise<PiDriver>;
+  /** `session` asks Pi to keep the conversation in its own file, and to resume `file` when it is given. */
+  createDriver(
+    onDialog: DialogHandler,
+    session?: { dir: string; file?: string },
+  ): PiDriver | Promise<PiDriver>;
 }
 
 /** Configuration is read at session creation, not startup. Existing runs keep their model.
@@ -49,7 +54,7 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog) {
+    async createDriver(onDialog, session) {
       const route = options.routing
         .get({ scope: "project" })
         .rows.find((row) => row.kind === "conversation");
@@ -81,6 +86,7 @@ export function configuredAgent(options: {
           ? { subscription: { authPath: options.subscriptionsPath } }
           : { credentials: key === undefined ? {} : { [model.provider]: key } }),
         ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
+        ...(session ? { session } : {}),
         onDialog,
       });
     },
@@ -220,6 +226,8 @@ interface Session {
   failure: string | undefined;
   /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
   restored?: boolean;
+  /** Pi's own file for this conversation: resuming it gives the agent its memory back. */
+  piFile?: string | undefined;
 }
 
 export interface AgentService {
@@ -246,6 +254,11 @@ export function createAgentService(options: {
   let created = 0;
   let closed = false;
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Where Pi keeps the conversations it resumes; with `file`, the one to resume. */
+  const piSessions = (file?: string) =>
+    options.sessionsDir === undefined
+      ? undefined
+      : { dir: join(options.sessionsDir, "pi"), ...(file === undefined ? {} : { file }) };
 
   const store = (session: Session): void => {
     const directory = options.sessionsDir;
@@ -261,6 +274,7 @@ export function createAgentService(options: {
           session.state === "needs_you" || session.state === "working" ? "idle" : session.state,
         ...(session.message === undefined ? {} : { message: session.message }),
         counter: session.counter,
+        ...(session.piFile === undefined ? {} : { piSession: session.piFile }),
         items: session.items,
       });
     } catch {
@@ -296,6 +310,7 @@ export function createAgentService(options: {
       counter: saved.counter,
       failure: undefined,
       restored: true,
+      piFile: saved.piSession,
     });
   }
 
@@ -473,8 +488,10 @@ export function createAgentService(options: {
         failure: undefined,
       };
       try {
-        const driver = await agent.createDriver(onDialog(session));
+        const driver = await agent.createDriver(onDialog(session), piSessions());
         session.driver = driver;
+        session.piFile = driver.sessionFile;
+        keep(session);
         session.unsubscribe = driver.subscribe((event) => onEvent(session, event));
       } catch (error) {
         // Say what the person can act on: our own refusals and the one Pi message that means a missing model.
@@ -524,19 +541,25 @@ export function createAgentService(options: {
         void run(session.driver, text);
         return {};
       }
-      // A conversation read back from disk: a new agent run takes it over, told what was said so far.
+      // A conversation read back from disk: Pi resumes its own session file, memory and all. Only when that
+      // file is gone does a new run take over, told what was said so far.
+      const resumable = session.piFile !== undefined && existsSync(session.piFile);
       const failed = (error: unknown) => {
         const message = clean(safeMessage(error, "The agent could not be started."));
         session.failure = message;
         setState(session, "error", message);
       };
-      void Promise.resolve(available().createDriver(onDialog(session))).then((driver) => {
+      void Promise.resolve(
+        available().createDriver(onDialog(session), piSessions(session.piFile)),
+      ).then((driver) => {
         session.driver = driver;
         session.restored = false;
+        session.piFile = driver.sessionFile ?? session.piFile;
+        keep(session);
         session.unsubscribe = driver.subscribe((event) => onEvent(session, event));
         return run(
           driver,
-          earlier === "" ? text : `${earlier}\n\nThe person's new message:\n${text}`,
+          resumable || earlier === "" ? text : `${earlier}\n\nThe person's new message:\n${text}`,
         );
       }, failed);
       return {};

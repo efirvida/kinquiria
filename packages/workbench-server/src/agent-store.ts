@@ -16,6 +16,8 @@ export interface StoredSession {
   readonly state: AgentSession["state"];
   readonly message?: string;
   readonly counter: number;
+  /** Pi's own session file for this conversation. */
+  readonly piSession?: string;
   readonly items: readonly AgentItem[];
 }
 

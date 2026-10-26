@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   type AgentSession,
@@ -8,7 +9,12 @@ import {
   SessionManager,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
-import { fileAuthCompat, headlessUiCompat, inMemoryAuthCompat, normalizePiEventCompat } from "./compat.js";
+import {
+  fileAuthCompat,
+  headlessUiCompat,
+  inMemoryAuthCompat,
+  normalizePiEventCompat,
+} from "./compat.js";
 import type {
   AgentScript,
   DialogAnswer,
@@ -152,6 +158,11 @@ abstract class SessionDriver implements PiDriver {
 
 export class SdkDriver extends SessionDriver {
   private session!: AgentSession;
+
+  get sessionFile(): string | undefined {
+    return this.session?.sessionManager.getSessionFile();
+  }
+
   private unsubscribe: (() => void) | undefined;
 
   static async create(options: SdkDriverOptions): Promise<SdkDriver> {
@@ -221,7 +232,11 @@ export class SdkDriver extends SessionDriver {
       agentDir: options.agentDir,
       modelRuntime,
       resourceLoader,
-      sessionManager: SessionManager.inMemory(options.cwd),
+      sessionManager: options.session
+        ? options.session.file && existsSync(options.session.file)
+          ? SessionManager.open(options.session.file, options.session.dir, options.cwd)
+          : SessionManager.create(options.cwd, options.session.dir)
+        : SessionManager.inMemory(options.cwd),
       settingsManager,
       // Without an explicit list, nothing of Pi's own (read, bash, edit, write) is on; only our harness package's tools are.
       ...(options.tools
@@ -233,10 +248,7 @@ export class SdkDriver extends SessionDriver {
     });
     driver.session = session;
     try {
-      const model = modelRuntime.getModel(
-        options.model.provider,
-        options.model.id,
-      );
+      const model = modelRuntime.getModel(options.model.provider, options.model.id);
       if (!model) throw new Error("Requested Pi model is not registered");
       await session.setModel(model);
       driver.unsubscribe = session.subscribe((event) => {

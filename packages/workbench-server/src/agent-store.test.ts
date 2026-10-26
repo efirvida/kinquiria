@@ -20,8 +20,9 @@ const script: AgentScript = {
   ],
 };
 
-async function open(projectDir: string, registry: string) {
+async function open(projectDir: string, registry: string, piFile?: string) {
   const prompts: string[] = [];
+  const asked: ({ dir: string; file?: string } | undefined)[] = [];
   const agent = scriptAgent(script);
   const server = createWorkbenchServer({
     projectDir,
@@ -31,8 +32,11 @@ async function open(projectDir: string, registry: string) {
     keepSessions: true,
     agent: {
       ...agent,
-      createDriver: async (onDialog) => {
+      createDriver: async (onDialog, session) => {
+        asked.push(session);
         const driver = await agent.createDriver(onDialog);
+        // Stand in for Pi's file: the driver says where its conversation is kept.
+        if (piFile !== undefined) Object.assign(driver, { sessionFile: piFile });
         const original = driver.prompt.bind(driver);
         driver.prompt = (text: string) => {
           prompts.push(text);
@@ -56,7 +60,7 @@ async function open(projectDir: string, registry: string) {
     }
     throw new Error("session did not settle");
   };
-  return { server, call, idle, prompts };
+  return { server, call, idle, prompts, asked };
 }
 
 test("conversations survive closing the server and can be continued", async () => {
@@ -106,4 +110,37 @@ test("a damaged conversation file is skipped, not fatal", async () => {
   const rig = await open(fixture.projectDir, fixture.registry);
   assert.deepEqual((await rig.call("agent.sessions", {})).sessions, []);
   await rig.server.close();
+});
+
+test("a restored conversation is resumed from Pi's own session file, and only re-told when that file is gone", async () => {
+  const { writeFileSync, rmSync } = await import("node:fs");
+  const dir = await mkdtemp(join(tmpdir(), "wb-keep-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const piFile = join(dir, "pi-session.jsonl");
+  writeFileSync(piFile, "{}\n");
+
+  const first = await open(fixture.projectDir, fixture.registry, piFile);
+  const { sessionId } = await first.call("agent.session.create", { kind: "research" });
+  // Pi is asked to keep the conversation in a file inside the project's sessions folder.
+  assert.match(first.asked[0]?.dir ?? "", /\.workbench\/sessions\/pi$/);
+  assert.equal(first.asked[0]?.file, undefined);
+  await first.call("agent.prompt", { sessionId, text: "Remember the word kiwi." });
+  await first.idle(sessionId);
+  await first.server.close();
+
+  const second = await open(fixture.projectDir, fixture.registry, piFile);
+  await second.call("agent.prompt", { sessionId, text: "Which word?" });
+  await second.idle(sessionId);
+  // Pi is handed the file to resume, and the prompt is sent as the person wrote it.
+  assert.equal(second.asked[0]?.file, piFile);
+  assert.deepEqual(second.prompts, ["Which word?"]);
+  await second.server.close();
+
+  // The file is gone: the agent is told what was said instead.
+  rmSync(piFile);
+  const third = await open(fixture.projectDir, fixture.registry, piFile);
+  await third.call("agent.prompt", { sessionId, text: "And again?" });
+  await third.idle(sessionId);
+  assert.match(third.prompts[0] ?? "", /you have no other memory of it/);
+  await third.server.close();
 });
