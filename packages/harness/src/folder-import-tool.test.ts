@@ -153,3 +153,33 @@ test("folder tool rejects escapes, symlinks and invalid budgets before writes or
     rmSync(workspace, { recursive: true, force: true });
   }
 });
+
+test("folder tool passes onStart, onFile and signal through to the import unchanged", async () => {
+  const workspace = mkdtempSync(join(tmpdir(), "folder-progress-tool-"));
+  mkdirSync(join(workspace, "pdfs"));
+  writeFileSync(join(workspace, "pdfs/one.pdf"), fixturePdf());
+  writeFileSync(join(workspace, "pdfs/two.pdf"), Buffer.concat([fixturePdf(), Buffer.from("\n")]));
+  writeFileSync(join(workspace, "pdfs/notes.txt"), "ignore");
+  const controller = new AbortController();
+  const events: string[] = [];
+  try {
+    const report = await importFolder(
+      { workspace, libraryRoot: "catalog", folder: "pdfs", requestBudget: 0 },
+      {
+        post: async () => ({ status: 503, body: "unavailable fixture" }),
+        signal: controller.signal,
+        onStart: (event) => events.push(`start:${event.total}:${event.nonPdf}`),
+        onFile: (event) => {
+          events.push(`file:${event.index}/${event.total}:${event.file.path}`);
+          controller.abort();
+        },
+      },
+    );
+    assert.deepEqual(events, ["start:2:1", "file:1/2:one.pdf"]);
+    assert.equal(report.cancelled, true);
+    assert.equal(report.nonPdf, 1);
+    assert.equal(report.files.length, 1);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});

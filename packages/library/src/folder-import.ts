@@ -42,6 +42,22 @@ export interface FolderImportFile {
 export interface FolderImportReport {
   readonly counts: Record<FolderImportStatus, number>;
   readonly files: readonly FolderImportFile[];
+  /** Listed files that are not PDFs; they are never read, so nothing is silently dropped. */
+  readonly nonPdf: number;
+  /** True when the signal stopped the run before every PDF was reached. */
+  readonly cancelled: boolean;
+}
+export interface FolderImportStartEvent {
+  readonly total: number;
+  readonly nonPdf: number;
+}
+export interface FolderImportFileEvent {
+  /** 1-based position among the PDFs after filtering. */
+  readonly index: number;
+  readonly total: number;
+  readonly file: FolderImportFile;
+  /** A copy of the running counts. */
+  readonly counts: Record<FolderImportStatus, number>;
 }
 
 /** External file reads, extraction and lookup are injected; canonical writes use library APIs only. */
@@ -51,6 +67,10 @@ export async function importPdfFolder(input: {
   readonly actor: { readonly id: string; readonly session?: string };
   readonly ts: string;
   readonly deps: FolderImportDeps;
+  readonly onStart?: (event: FolderImportStartEvent) => void;
+  readonly onFile?: (event: FolderImportFileEvent) => void;
+  /** Checked between files only; a file in flight always finishes. Re-running resumes via hashes. */
+  readonly signal?: AbortSignal;
 }): Promise<FolderImportReport> {
   const { root, deps } = input;
   const counts: Record<FolderImportStatus, number> = {
@@ -67,10 +87,16 @@ export async function importPdfFolder(input: {
   );
   const counters = new Counters();
   counters.seed("I", idsOnDisk(root, IMPORT_DIRECTORY));
-  const paths = [...(await deps.listFiles(input.folder))]
-    .filter((path) => extname(path).toLowerCase() === ".pdf")
-    .sort();
-  for (const path of paths) {
+  const listed = await deps.listFiles(input.folder);
+  const paths = [...listed].filter((path) => extname(path).toLowerCase() === ".pdf").sort();
+  const nonPdf = listed.length - paths.length;
+  input.onStart?.({ total: paths.length, nonPdf });
+  let cancelled = false;
+  for (const [position, path] of paths.entries()) {
+    if (input.signal?.aborted) {
+      cancelled = true;
+      break;
+    }
     let sourceId: string | undefined;
     let result: FolderImportFile;
     try {
@@ -191,6 +217,12 @@ export async function importPdfFolder(input: {
     }
     counts[result.status]++;
     files.push(result);
+    input.onFile?.({
+      index: position + 1,
+      total: paths.length,
+      file: result,
+      counts: { ...counts },
+    });
   }
-  return { counts, files };
+  return { counts, files, nonPdf, cancelled };
 }

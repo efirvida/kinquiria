@@ -12,6 +12,8 @@ import {
 import {
   extractTextAsync,
   type FolderImportDeps,
+  type FolderImportFileEvent,
+  type FolderImportStartEvent,
   importPdfFolder,
   MAX_ASSET_BYTES,
 } from "@gentle-science/library";
@@ -30,6 +32,10 @@ export interface ImportFolderContext {
   readonly http?: HttpClient;
   readonly post?: NonNullable<Parameters<typeof grobidFulltext>[1]>["post"];
   readonly now?: () => Date;
+  /** Progress and cancel, passed to importPdfFolder unchanged. */
+  readonly onStart?: (event: FolderImportStartEvent) => void;
+  readonly onFile?: (event: FolderImportFileEvent) => void;
+  readonly signal?: AbortSignal;
 }
 
 /** Validate the entire input tree before admission; reject symlinks rather than follow them. */
@@ -138,6 +144,9 @@ export async function importFolder(
       actor: { id: WRITE_ACTOR },
       ts: (context.now ?? (() => new Date()))().toISOString(),
       deps,
+      ...(context.onStart ? { onStart: context.onStart } : {}),
+      ...(context.onFile ? { onFile: context.onFile } : {}),
+      ...(context.signal ? { signal: context.signal } : {}),
     });
   } finally {
     restore();
