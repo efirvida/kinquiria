@@ -215,6 +215,23 @@ What the comparable products do, as checked on 2026-10-25:
     - **Where a source came from.** The reference detail's *Full text* block names its origin: *Imported from `papers/smith2019.pdf` · import I-0007 · 2026-10-25*. It also shows how far the source is indexed for retrieval (*Full text*, *Abstract only* or *Not indexed*), the same label as the table's *Searchable* column.
     - **Not yet built.** Picking a candidate for an ambiguous file and typing a DOI for an unidentified one need library operations that do not exist yet (#190). They are designed, and the screen marks them as not available.
 
+### Working without models or network
+
+20. **Everything that is not agentic works with no model, and without a network only what needs the network degrades, and it says so.** The views read and write through the server's own calls into the library, ledger, writing and notes, never through the agent. The model is reached only through `pi-driver`.
+    - **With no model** (no key, no provider, no connection to one), the Agent view and the agent's items in menus show *agent unavailable* with the reason. Everything else works, among it:
+      - the library, its search (`library_retrieve`, lexical and local) and the reference detail;
+      - manual keyword and concept curation, the review queue and the taxonomy, which run on deterministic normal forms and controlled vocabularies (decision 9);
+      - maps, notes and the manuscript editor and build;
+      - importing a folder of PDFs, and importing `.bib`, RIS or CSL-JSON files;
+      - the ledger views and confirmations.
+    - **The app never waits on the agent.** It never starts a model session at launch. A session starts only when a person uses the agent.
+    - **With no network,** a model may still run if it is local, and these degrade:
+      - provider search (OpenAlex, Crossref, arXiv and the others) and DOI lookup, which say *offline* and return no results, never an error that looks like an empty answer;
+      - base-map tiles and the first install of a toolchain.
+
+      What is already stored keeps working.
+    - **Tests hold it.** The UI tests run with no driver, no network and no key. A test starts the app with the agent unavailable and checks that the Library view works.
+
 ### Agent modes
 
 17. **One agent in the UI, with two kinds of session: research and code.** A person talks to one agent, the orchestrator (ADR-0012 decision 1). It delegates underneath, and the UI never names an internal agent: no posture names (scout, worker, verifier, critic, judge, writer) and no gentle-pi. The trace shows the work being done ("searching the literature in the background", "independent review · 2 reviewers", "writing and testing code"), its state and its result. It does not show who inside the system does it. The activity bar's first entry is **Agent**. It opens the conversation full width, with the session list in the side panel, grouped by kind. The dock's Agent tab shows the current session from any other view.
