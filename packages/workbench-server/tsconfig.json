@@ -5,5 +5,15 @@
     "outDir": "dist",
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../library"
+    },
+    {
+      "path": "../harness"
+    }
+  ]
 }

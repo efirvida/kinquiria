@@ -1,3 +1,4 @@
+export { createFixtureProject, type FixtureProject } from "./fixture.js";
 export * from "./protocol.js";
 export {
   createWorkbenchServer,
