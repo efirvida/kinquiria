@@ -1,6 +1,14 @@
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { app, BrowserWindow, MessageChannelMain, session, utilityProcess } from "electron";
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  MessageChannelMain,
+  session,
+  utilityProcess,
+} from "electron";
 
 const flag = process.argv.indexOf("--project");
 const projectDir = resolve(
@@ -9,6 +17,9 @@ const projectDir = resolve(
     process.cwd(),
 );
 const testMode = process.env.WORKBENCH_TEST === "1";
+// Tests point at a registry of their own; otherwise it lives in the user's data folder.
+const registryPath = (): string =>
+  resolve(process.env.WORKBENCH_REGISTRY ?? join(app.getPath("userData"), "libraries.json"));
 
 const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
 const preload = resolve(import.meta.dirname, "../preload/preload.cjs");
@@ -25,9 +36,11 @@ async function start(): Promise<void> {
   );
   session.defaultSession.setPermissionCheckHandler(() => false);
 
-  const server = utilityProcess.fork(serverEntry, ["--project", projectDir], {
-    serviceName: "workbench-server",
-  });
+  const server = utilityProcess.fork(
+    serverEntry,
+    ["--project", projectDir, "--registry", registryPath()],
+    { serviceName: "workbench-server" },
+  );
   app.on("will-quit", () => server.kill());
 
   const window = new BrowserWindow({
@@ -42,6 +55,16 @@ async function start(): Promise<void> {
     const url = new URL(target);
     return url.protocol === home.protocol && url.pathname === home.pathname;
   };
+  // The native folder dialog is main's: the window asks, and receives a path or null.
+  ipcMain.handle("dialog.chooseFolder", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openDirectory"],
+      defaultPath: projectDir,
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, url) => {
     if (!isHome(url)) event.preventDefault();
