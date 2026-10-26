@@ -8,7 +8,8 @@ export type Route =
   | "files"
   | "agent"
   | "discover"
-  | "manuscript";
+  | "manuscript"
+  | "map";
 
 export const HREF: Record<Route, string> = {
   library: "#/library",
@@ -19,6 +20,7 @@ export const HREF: Record<Route, string> = {
   agent: "#/agent",
   discover: "#/discover",
   manuscript: "#/manuscript",
+  map: "#/map",
 };
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
@@ -50,4 +52,19 @@ export const goImport = (folder: string): void => {
 export const pendingImportFolder = (): string | undefined => importFolder;
 export const clearImportFolder = (): void => {
   importFolder = undefined;
+};
+
+/**
+ * The reference another view asks the Library to open. Like the import folder, it travels here
+ * because the route is a bare hash; the Library takes it when it opens.
+ */
+let pendingReference: string | undefined;
+export const goReference = (qualifiedRef: string): void => {
+  pendingReference = qualifiedRef;
+  go("library");
+};
+export const takePendingReference = (): string | undefined => {
+  const ref = pendingReference;
+  pendingReference = undefined;
+  return ref;
 };

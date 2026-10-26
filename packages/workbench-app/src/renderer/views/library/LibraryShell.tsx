@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
-import { go, type Route, useRoute } from "../../route";
+import { go, type Route, takePendingReference, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
 import { DiscoverContainer } from "../discover/DiscoverContainer";
@@ -33,8 +33,10 @@ export function LibraryShell({ onStatus }: { onStatus(text: string | undefined):
   const libraries = useRequest("library.libraries", {});
   useEvent("library.changed", libraries.reload);
   const [libraryId, setLibraryId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string>();
-  const [opened, setOpened] = useState<string>();
+  // A reference another view sent here (a wikilink on a map) is opened and selected from the start.
+  const [asked] = useState(takePendingReference);
+  const [selected, setSelected] = useState<string | undefined>(asked);
+  const [opened, setOpened] = useState<string | undefined>(asked);
 
   const path = libraries.data?.path ?? [];
   const problems = path.filter((location) => location.status !== "ok");

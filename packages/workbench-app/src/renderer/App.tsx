@@ -1,5 +1,5 @@
 import type { AppInfo, WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
 import { PRODUCT_NAME } from "./product";
 import { HREF, useRoute } from "./route";
@@ -8,6 +8,11 @@ import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { ManuscriptShell } from "./views/manuscript/ManuscriptShell";
+
+// The map view brings xyflow and its stylesheet; they load only when someone opens a map.
+const MapShell = lazy(() =>
+  import("./views/map/MapShell").then((module) => ({ default: module.MapShell })),
+);
 
 function connection(info: Request<AppInfo>): string {
   if (info.data) return `Connected · protocol ${info.data.protocol} · ${info.data.projectName}`;
@@ -25,7 +30,9 @@ function Workbench() {
         ? "agent"
         : route === "manuscript"
           ? "manuscript"
-          : "library";
+          : route === "map"
+            ? "map"
+            : "library";
   const [libraries, setLibraries] = useState<string>();
   const [sessions, setSessions] = useState<string>();
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
@@ -77,11 +84,31 @@ function Workbench() {
           >
             <Icon name="library" size="lg" />
           </a>
+          <a
+            className="act"
+            href={HREF.map}
+            aria-label="Maps and notes"
+            title="Maps and notes"
+            aria-current={view === "map" ? "page" : undefined}
+          >
+            <Icon name="network" size="lg" />
+          </a>
           <span className="spacer" />
         </nav>
         {view === "agent" && <AgentShell onStatus={setSessions} />}
         {view === "files" && <FilesShell projectName={info.data?.projectName} />}
         {view === "manuscript" && <ManuscriptShell />}
+        {view === "map" && (
+          <Suspense
+            fallback={
+              <main className="main" aria-label="Map">
+                <p className="empty">Loading…</p>
+              </main>
+            }
+          >
+            <MapShell />
+          </Suspense>
+        )}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <footer className="statusbar">
