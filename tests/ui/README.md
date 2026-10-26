@@ -21,6 +21,27 @@ your administrator to install Playwright's system requirements).
 Node 22.19+ is required; Node 24 is used in CI. This package has a separate
 `noEmit` TypeScript configuration and intentionally is not a root build reference.
 
+## The app specs
+
+Besides the mockups, two specs test the workbench app itself. A global setup
+builds `packages/workbench-app` once, with tsc and Vite, before any spec runs.
+
+- **`src/app.spec.ts`:** headless Chromium against the Vite build, served by the
+  `workbench-server` loopback HTTP transport. It runs in both themes and checks the
+  aria snapshot, axe, and the static colour and token rules. It also checks that
+  no visible text carries the product name.
+- **`src/electron.spec.ts`:** launches the real Electron app, in the light
+  project only. It checks the preload → MessagePort → utility-process round trip
+  and that the renderer has no Node API. On Linux it passes
+  `--ozone-platform=headless`, so no window or display is needed.
+
+Electron 45 has no install script, so fetch its binary once after
+`pnpm install`:
+
+```sh
+pnpm --filter @gentle-science/workbench-app setup:electron
+```
+
 ## What a run checks
 
 | Check | Enforcement |

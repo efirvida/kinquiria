@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./src",
+  globalSetup: "./src/global-setup.ts",
   testMatch: "**/*.spec.ts",
   snapshotPathTemplate: "{testDir}/../aria/{projectName}/{arg}{ext}",
   outputDir: "./test-results",

@@ -1,0 +1,4 @@
+- banner: Workbench
+- main:
+  - heading "Status" [level=1]
+  - status: Connected · protocol 1 · ledger-fixture

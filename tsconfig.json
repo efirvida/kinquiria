@@ -27,6 +27,12 @@
     },
     {
       "path": "./packages/driver"
+    },
+    {
+      "path": "./packages/workbench-server"
+    },
+    {
+      "path": "./packages/workbench-app"
     }
   ]
 }

@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["packages/**/*.ts", "*.json", ".github/**/*.yml"]
+    "includes": ["packages/**/*.ts", "packages/**/*.tsx", "*.json", ".github/**/*.yml"]
   },
   "formatter": {
     "indentStyle": "space",

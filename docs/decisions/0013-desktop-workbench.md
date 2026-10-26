@@ -1,8 +1,15 @@
 # ADR-0013 — A desktop workbench: Electron shell, the Pi SDK in a utility process, LaTeX manuscripts with a sidecar review layer, managed toolchains in a sandbox
 
 **Date:** 2026-10-25
-**Status:** Proposed (architecture only; no spike run)
+**Status:** Proposed. The shell part of spike item 1 ran on Linux on 2026-10-25, without Pi and without a packaged app; the other spike items have not run.
 **Implementation (2026-10-25):** The pieces below the UI exist, tested without a UI and mostly with fakes; no Electron shell, React view or workbench server exists yet. Built: decision 2's `pi-driver` (`packages/driver`, #185, over a real SDK session with a loopback provider, no live model); decision 4's agent writes as revision-bound proposals (#184); decision 13's fail-closed sandbox with per-run grants (`compute.execute`, #187, real sandbox test on Linux); decision 17's code session with a read-only grounding pack (#186). Decisions 5–12 and 14–16 (editor, review sidecar, notes system, viewers, toolchains, settings, notifications, visualization) are not built.
+**Implementation (2026-10-25, shell):** decisions 1–2 have a first shell.
+- **Packages:** `packages/workbench-server` holds the typed protocol, the server, the `MessagePort` transport and the utility-process entry. `packages/workbench-app` holds the Electron main, a sandboxed CommonJS preload and a React 19 renderer built with **Vite 8.3.5**.
+- **Bundler:** chosen by the owner on 2026-10-25, because React 19 ships only CommonJS, and so that a web build stays possible.
+- **Pinned versions:** Electron 45.0.0, React and react-dom 19.3.1, MIT.
+- **What the server exposes:** only `app.info` and `app.ping`. It is not connected to the driver, ledger or library yet.
+- **Browser and test transport:** HTTP POST plus Server-Sent Events on 127.0.0.1, with a per-launch token, instead of a WebSocket. Node core has no WebSocket server, and this needs no dependency. The SSE route takes the token as a query parameter, because `EventSource` cannot set headers.
+- **Product name:** comes from one constant (`src/renderer/product.ts`), because it is undecided.
 **Supersedes:** —
 **Related:** [visual identity and layout](../design/identity.md); [ARCHITECTURE.md](../../ARCHITECTURE.md) D7, D8, P11, §10.5, §15.3.1, §16; [ADR-0006](0006-structural-locators.md), [ADR-0011](0011-authors-institutions-and-keywords.md), [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md)
 
@@ -420,6 +427,14 @@ On Linux first, then macOS and Windows:
 5. pixi creates Python and R environments without root, and a kept cell output becomes an Artifact whose `Run` carries the lockfile digest.
 6. A sandboxed agent command cannot read outside the project or reach a host absent from the grant. The sandbox is refused cleanly where it cannot be set up.
 7. Idle memory and installer size are measured and recorded, so the weight cost is known, not assumed.
+
+### What the shell spike observed (Linux, 2026-10-25)
+
+- **Process architecture:** `utilityProcess.fork` runs the ESM server entry. Main hands the server and the window the two ends of a `MessageChannelMain`, and opens no TCP port. A request from the renderer goes through the preload, the port and the utility process and comes back. The test asserts that the server's pid differs from main's (`tests/ui/src/electron.spec.ts`).
+- **Renderer isolation:** in the renderer, `require`, `process` and `module` are undefined. `window.workbench` exposes exactly `request` and `subscribe`. `contextIsolation` and `sandbox` are on, read back from main.
+- **Headless runs:** Electron 45 runs with `--ozone-platform=headless` and no display server at all. With no display, `show: false` alone exits with code 1.
+- **Not observed:** an SDK session through `pi-driver`, dialogs, pi-subagents, a packaged app or ASAR, macOS and Windows, memory and installer size, and bundled IBM Plex fonts (the renderer falls back to system fonts).
+- **Electron binary:** Electron 45.0.0 publishes no install script, so its binary is fetched explicitly with `pnpm --filter @gentle-science/workbench-app setup:electron`.
 
 ## Compliance
 

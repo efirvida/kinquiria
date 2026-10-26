@@ -1,0 +1,65 @@
+import { resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { app, BrowserWindow, MessageChannelMain, session, utilityProcess } from "electron";
+
+const flag = process.argv.indexOf("--project");
+const projectDir = resolve(
+  (flag >= 0 ? process.argv[flag + 1] : undefined) ??
+    process.env.WORKBENCH_PROJECT ??
+    process.cwd(),
+);
+const testMode = process.env.WORKBENCH_TEST === "1";
+
+const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
+const preload = resolve(import.meta.dirname, "../preload/preload.cjs");
+const serverEntry = fileURLToPath(
+  import.meta.resolve("@gentle-science/workbench-server/utility-entry"),
+);
+
+async function start(): Promise<void> {
+  await app.whenReady();
+
+  // The window asks for nothing: deny every permission, whatever the origin.
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
+    callback(false),
+  );
+  session.defaultSession.setPermissionCheckHandler(() => false);
+
+  const server = utilityProcess.fork(serverEntry, ["--project", projectDir], {
+    serviceName: "workbench-server",
+  });
+  app.on("will-quit", () => server.kill());
+
+  const window = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    show: !testMode,
+    webPreferences: { preload, contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+
+  const home = pathToFileURL(rendererIndex);
+  const isHome = (target: string) => {
+    const url = new URL(target);
+    return url.protocol === home.protocol && url.pathname === home.pathname;
+  };
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  window.webContents.on("will-navigate", (event, url) => {
+    if (!isHome(url)) event.preventDefault();
+  });
+  window.webContents.on("will-redirect", (event, url) => {
+    if (!isHome(url)) event.preventDefault();
+  });
+
+  await window.loadFile(rendererIndex);
+
+  // One end to the server, the other to the window. No TCP port is opened.
+  const { port1, port2 } = new MessageChannelMain();
+  server.postMessage(null, [port1]);
+  window.webContents.postMessage("workbench:port", null, [port2]);
+}
+
+app.on("window-all-closed", () => app.quit());
+start().catch((error: unknown) => {
+  console.error(error);
+  app.exit(1);
+});

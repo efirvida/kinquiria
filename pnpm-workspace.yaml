@@ -4,6 +4,7 @@ packages:
 
 # pnpm 11 uses allowBuilds for the same policy as ignoredBuiltDependencies below.
 allowBuilds:
+  electron: true
   "@google/genai": false
   protobufjs: false
 

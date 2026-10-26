@@ -1,0 +1,83 @@
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { _electron as electron, expect, test } from "@playwright/test";
+import { root } from "./fixtures.ts";
+
+const appDir = `${root}packages/workbench-app`;
+const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
+const projectName = "electron-fixture";
+
+type Bridge = {
+  request(method: string, params: object): Promise<{ serverPid: number; projectName: string }>;
+  subscribe(listener: (event: { event: string; data: unknown }) => void): () => void;
+};
+
+test("the built app connects renderer → preload → MessagePort → utility process", async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
+  const dir = await mkdtemp(join(tmpdir(), "wb-electron-"));
+  const projectDir = join(dir, projectName);
+  await mkdir(projectDir);
+  // Linux: Ozone's headless platform needs no display server (Electron 45 supports it; with only
+  // show:false the launch exits when no display is reachable). WORKBENCH_TEST=1 also keeps the window hidden.
+  const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
+  const app = await electron.launch({
+    executablePath,
+    args: [appDir, "--project", projectDir, ...headless],
+    env: { ...process.env, WORKBENCH_TEST: "1", ELECTRON_DISABLE_SECURITY_WARNINGS: "1" } as Record<string, string>,
+    timeout: 60_000,
+  });
+  try {
+    const page = await app.firstWindow();
+    const errors: string[] = [];
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    await expect(page.getByRole("status")).toHaveText(`Connected · protocol 1 · ${projectName}`);
+
+    await test.step("the server runs in another process owned by main", async () => {
+      const mainPid = await app.evaluate(() => process.pid);
+      const events = await page.evaluate(async () => {
+        const received: unknown[] = [];
+        const stop = (window as unknown as { workbench: Bridge }).workbench.subscribe((event) => received.push(event));
+        await (window as unknown as { workbench: Bridge }).workbench.request("app.ping", {});
+        await new Promise((done) => setTimeout(done, 200));
+        stop();
+        return received;
+      });
+      expect(events).toEqual([{ event: "app.pinged", data: { at: expect.stringMatching(/^\d{4}-/) } }]);
+      const { serverPid, projectName: name } = await page.evaluate(() =>
+        (window as unknown as { workbench: Bridge }).workbench.request("app.info", {}));
+      expect(name).toBe(projectName);
+      expect(serverPid).not.toBe(mainPid);
+      if (process.platform === "linux") {
+        const stat = await readFile(`/proc/${serverPid}/stat`, "utf8");
+        const parent = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]);
+        expect(parent).toBe(mainPid);
+      }
+    });
+
+    await test.step("the renderer has no Node API and one narrow bridge", async () => {
+      const globals = await page.evaluate(() => ({
+        require: typeof require, process: typeof process, module: typeof module,
+        keys: Object.keys((window as unknown as { workbench: object }).workbench),
+        electron: typeof (window as unknown as { electron?: unknown }).electron,
+      }));
+      expect(globals).toEqual({ require: "undefined", process: "undefined", module: "undefined", keys: ["request", "subscribe"], electron: "undefined" });
+    });
+
+    await test.step("window hardening, read from main", async () => {
+      const prefs = await app.evaluate(({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows()[0]!;
+        // Undocumented in Electron's typings, but present at runtime in 45.
+        const contents = window.webContents as unknown as { getLastWebPreferences(): Record<string, unknown> };
+        return { ...contents.getLastWebPreferences(), visible: window.isVisible() } as Record<string, unknown>;
+      });
+      expect(prefs).toMatchObject({ contextIsolation: true, sandbox: true, nodeIntegration: false, visible: false });
+      expect(prefs.webSecurity).not.toBe(false);
+    });
+    expect(errors, "console errors").toEqual([]);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

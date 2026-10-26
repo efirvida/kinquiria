@@ -1,0 +1,29 @@
+{
+  "name": "@gentle-science/workbench-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Electron shell and React renderer for the desktop workbench.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "typecheck": "tsc --build",
+    "build": "tsc --build && vite build",
+    "start": "electron .",
+    "setup:electron": "node node_modules/electron/install.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@gentle-science/workbench-server": "workspace:*",
+    "electron": "45.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "vite": "8.3.5"
+  }
+}

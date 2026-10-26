@@ -1,0 +1,46 @@
+@import url("../../../../docs/design/tokens.css");
+
+/* Colour scheme follows the same selectors as the mockups. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--text-md) / var(--leading-ui) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+h1, p { margin: 0; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: var(--titlebar-h) minmax(0, 1fr);
+  height: 100vh;
+}
+.titlebar {
+  display: flex; align-items: center;
+  padding: 0 var(--s-3);
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+.lockup { font-size: var(--text-lg); font-weight: 600; letter-spacing: 0.005em; white-space: nowrap; }
+
+.screen { display: grid; place-items: center; padding: var(--s-6); }
+.status {
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-lg);
+}
+.status-connected { border-color: var(--supported); color: var(--supported); background: var(--supported-soft); }
+.status-failed { border-color: var(--refuted); color: var(--refuted); background: var(--refuted-soft); }
