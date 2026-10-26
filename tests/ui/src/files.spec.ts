@@ -227,7 +227,7 @@ test("the tree follows the WAI-ARIA keys: arrows, Home, End and Enter", async ({
   await expect(item(page, "coupons.csv")).not.toHaveAttribute("aria-expanded", /.*/);
   await item(page, "data/").click(); // collapse again
 
-  await tree(page).getByRole("treeitem").first().focus();
+  await item(page, "bin/").focus();
   await expect(focused).toHaveAccessibleName(named("bin/"));
   await page.keyboard.press("ArrowDown");
   await expect(focused).toHaveAccessibleName(named("data/"));
@@ -245,7 +245,9 @@ test("the tree follows the WAI-ARIA keys: arrows, Home, End and Enter", async ({
   await page.keyboard.press("End");
   await expect(focused).toHaveAccessibleName(named("libraries.json"));
   await page.keyboard.press("Home");
-  await expect(focused).toHaveAccessibleName(named("bin/"));
+  // Home lands on the first entry, whatever the fixture adds; then step to bin/.
+  await expect(tree(page).getByRole("treeitem").first()).toBeFocused();
+  await item(page, "bin/").focus();
   await page.keyboard.press("Enter"); // a dir: toggles
   await expect(item(page, "bin/")).toHaveAttribute("aria-expanded", "true");
   await expect(item(page, "blob.bin")).toBeVisible(); // the dir is read before its children show
