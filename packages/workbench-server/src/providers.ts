@@ -188,11 +188,17 @@ export function createProvidersService(options: {
   catalog: () => readonly CatalogEntry[];
   /** Plugin package paths whose providers sign-in must know. */
   plugins: () => readonly string[];
+  /** Whether a plugin, not the model library, supplies this provider. Only then are plugins loaded for it. */
+  isPluginProvider?: (id: string) => boolean;
   subscriptionsPath: string;
   subscriptions?: SubscriptionPort;
 }) {
   const subscriptions = options.subscriptions ?? driverSubscriptions;
   const pending = new Map<Id, AbortController>();
+  // Loading a plugin runs its code and can claim process-wide slots (the Claude bridge takes the one primary slot),
+  // so sign-in loads plugins only for a provider that a plugin supplies.
+  const pluginsFor = (id: Id): readonly string[] =>
+    options.isPluginProvider?.(id) ? options.plugins() : [];
   const entry = (id: Id) => options.catalog().find((c) => c.id === id);
   const ids = (): Id[] => [...options.catalog().map((c) => c.id), ...ENDPOINT_PROVIDERS];
   const methodsOf = (id: Id): Config["authMethod"][] => {
@@ -345,7 +351,7 @@ export function createProvidersService(options: {
       const credential = options.credentials.get(key(id));
       if (config.authMethod === "api_key" && !credential) throw new Error("missing");
       if (config.authMethod === "subscription" && !entry(id)?.ambient) {
-        if (!(await subscriptions.signedIn(id, options.subscriptionsPath, options.plugins())))
+        if (!(await subscriptions.signedIn(id, options.subscriptionsPath, pluginsFor(id))))
           throw new ProviderRequestError(false, "Not signed in; sign in again.");
       }
       if (refresh) {
@@ -400,7 +406,7 @@ export function createProvidersService(options: {
       const data = read();
       pending.get(id)?.abort();
       if (data[id]?.authMethod === "subscription")
-        await subscriptions.signOut(id, options.subscriptionsPath, options.plugins()).catch(() => undefined);
+        await subscriptions.signOut(id, options.subscriptionsPath, pluginsFor(id)).catch(() => undefined);
       options.credentials.clear(key(id));
       data[id] = { ...(data[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key")), connected: false, models: [] };
       writeConfiguration(options.path, data);
@@ -443,7 +449,7 @@ export function createProvidersService(options: {
             resolve(address);
           },
           AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60_000)]),
-          options.plugins(),
+          pluginsFor(id),
         );
         flow
           .then(() => {

@@ -379,8 +379,20 @@ export function createAgentService(options: {
         const driver = await agent.createDriver(onDialog(session));
         session.driver = driver;
         session.unsubscribe = driver.subscribe((event) => onEvent(session, event));
-      } catch {
-        throw new MethodError("agent_unavailable", "The agent could not be started.");
+      } catch (error) {
+        // Say what the person can act on: our own refusals and the one Pi message that means a missing model.
+        const known = [
+          "Choose a conversation model in Settings.",
+          "Connect the routed provider first.",
+          "This provider has no subscription sign-in.",
+        ];
+        const message =
+          error instanceof Error && known.includes(error.message)
+            ? error.message
+            : error instanceof Error && /model is not registered/i.test(error.message)
+              ? "The chosen model is not available from its provider right now. Pick another in Settings, or check the provider."
+              : "The agent could not be started.";
+        throw new MethodError("agent_unavailable", message);
       }
       sessions.set(session.id, session);
       return { sessionId: session.id };

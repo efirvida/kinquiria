@@ -142,6 +142,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     credentials,
     catalog,
     plugins: plugins.paths,
+    isPluginProvider: (id) => plugins.entries().some((e) => e.id === id),
     subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
     ...(options.subscriptions ? { subscriptions: options.subscriptions } : {}),
     ...(options.providerNetwork ? { network: options.providerNetwork } : {}),

@@ -3,6 +3,7 @@ import {
   ModelRuntime,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
+import { fileURLToPath } from "node:url";
 import type { CatalogEntry } from "./catalog.js";
 import { fileAuthCompat, inMemoryAuthCompat } from "./compat.js";
 
@@ -51,8 +52,10 @@ export async function pluginRuntime(options: {
   return { modelRuntime, errors: loaded.errors };
 }
 
-/** Which providers do these plugin packages add? Loading runs the plugins' code; call only for paths the person chose. */
-export async function loadPluginCatalog(options: {
+/** Which providers do these plugin packages add? Loads the plugins in THIS process, which runs their code and lets them
+ * claim process-wide state (the Claude bridge takes the one "primary" slot). Use `loadPluginCatalog`, which does it in a child.
+ */
+export async function loadPluginCatalogInProcess(options: {
   paths: readonly string[];
   agentDir: string;
   cwd: string;
@@ -89,4 +92,44 @@ export async function loadPluginCatalog(options: {
     entries,
     errors: errors.map((e) => ({ path: e.path, message: "The plugin could not be loaded." })),
   };
+}
+
+/** The same answer, read in a short-lived child process: the plugins' code runs there, so nothing they claim
+ * (global slots, open handles) stays in this process, where the agent's sessions need it free.
+ */
+export async function loadPluginCatalog(options: {
+  paths: readonly string[];
+  agentDir: string;
+  cwd: string;
+}): Promise<PluginCatalog> {
+  const { spawn } = await import("node:child_process");
+  const worker = fileURLToPath(new URL("./plugins-worker.js", import.meta.url));
+  return new Promise<PluginCatalog>((resolve, reject) => {
+    const child = spawn(process.execPath, [worker], {
+      // Electron's binary runs as plain Node with this variable.
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+      stdio: ["pipe", "pipe", "ignore"],
+    });
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      reject(new Error("The plugins took too long to load."));
+    }, 90_000);
+    let out = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      out += chunk.toString();
+    });
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on("close", () => {
+      clearTimeout(timer);
+      try {
+        resolve(JSON.parse(out) as PluginCatalog);
+      } catch {
+        reject(new Error("The plugins could not be read."));
+      }
+    });
+    child.stdin.end(JSON.stringify(options));
+  });
 }
