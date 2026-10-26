@@ -55,7 +55,7 @@ Each view works with no model and no network. The routes are hash routes (`#/lib
 | Manuscripts | CodeMirror 6 LaTeX editor, outline, save with a conflict card, agent proposals decided only after a confirmation, a build pane. | No comments, tracked changes, ghost widgets or context menu. The build says no TeX toolchain is present. No way to create a `.tex` file. |
 | Maps and notes | JSON Canvas editor on xyflow with text, file, link and group nodes, a nodes list, wikilinks, save with a conflict card. | No agent proposals. `[[C-004]]` links show as unchecked. No Notes list, node resizing, minimap or context menu. |
 
-The Notebook view is being added. The server side exists and has no kernel, so a run says so.
+The Notebook view edits `.ipynb` cells and saves them with a conflict check. There is no kernel in this build, so *Run* says so; runs are tested with a fake kernel only.
 
 ## Security model
 
