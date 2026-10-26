@@ -1,5 +1,14 @@
 /** Named-library metadata and resolution. Existing unnamed libraries need no manifest. */
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { loadCatalogState } from "./catalog.js";
 
@@ -179,6 +188,31 @@ export function resolveLibraryPath(request: {
       ...(policies[id] === undefined ? {} : { policy: policies[id] as LibraryPolicy }),
     };
   });
+}
+/**
+ * Replace the project's `libraries.json` atomically. The candidate is written to a scratch
+ * directory beside the target and read back through `resolveLibraryPath`, so a path that
+ * does not validate never replaces a good one. Returns the resolved path.
+ */
+export function writeLibraryPath(request: {
+  projectDir: string;
+  registry: string;
+  resolution: readonly string[];
+  policies?: Readonly<Record<string, LibraryPolicy>>;
+}): readonly LibraryLocation[] {
+  mkdirSync(request.projectDir, { recursive: true });
+  const scratch = mkdtempSync(join(request.projectDir, ".libraries-"));
+  try {
+    save(join(scratch, "libraries.json"), {
+      resolution: request.resolution,
+      ...(request.policies === undefined ? {} : { policies: request.policies }),
+    });
+    resolveLibraryPath({ projectDir: scratch, registry: request.registry });
+    renameSync(join(scratch, "libraries.json"), join(request.projectDir, "libraries.json"));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  return resolveLibraryPath({ projectDir: request.projectDir, registry: request.registry });
 }
 export function qualifyRef(libraryId: string, sourceId: string): string {
   validId(libraryId);

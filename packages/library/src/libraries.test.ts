@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -13,6 +13,7 @@ import {
   renameLibrary,
   resolveLibraryPath,
   unregisterLibrary,
+  writeLibraryPath,
 } from "./index.js";
 
 let dir: string;
@@ -130,4 +131,46 @@ test("qualified references split only the first colon", () => {
     sourceId: "doi:10.1/x:version",
   });
   assert.throws(() => parseQualifiedRef("unqualified"), /qualified/);
+});
+
+test("writeLibraryPath validates before replacing, leaves no temporary file and keeps the old path on refusal", () => {
+  const registry = join(dir, "registry.json");
+  const project = join(dir, "project");
+  mkdirSync(project);
+  create("one");
+  create("two");
+  registerLibrary({ registry, root: join(dir, "one") });
+  registerLibrary({ registry, root: join(dir, "two") });
+  const saved = writeLibraryPath({
+    projectDir: project,
+    registry,
+    resolution: ["two", "one"],
+    policies: { two: { read_only: true } },
+  });
+  assert.deepEqual(
+    saved.map((x) => [x.id, x.status, x.policy]),
+    [
+      ["two", "ok", { read_only: true }],
+      ["one", "ok", undefined],
+    ],
+  );
+  assert.deepEqual(JSON.parse(readFileSync(join(project, "libraries.json"), "utf8")), {
+    resolution: ["two", "one"],
+    policies: { two: { read_only: true } },
+  });
+  assert.deepEqual(readdirSync(project), ["libraries.json"]);
+  const before = readFileSync(join(project, "libraries.json"), "utf8");
+  for (const bad of [
+    { resolution: ["one", "one"] },
+    { resolution: ["Bad Id"] },
+    { resolution: ["one"], policies: { one: { share: "everyone" } } },
+    { resolution: ["one"], policies: { "../x": {} } },
+  ])
+    assert.throws(() =>
+      writeLibraryPath({ projectDir: project, registry, ...bad } as Parameters<
+        typeof writeLibraryPath
+      >[0]),
+    );
+  assert.equal(readFileSync(join(project, "libraries.json"), "utf8"), before);
+  assert.deepEqual(readdirSync(project), ["libraries.json"]);
 });

@@ -57,6 +57,15 @@ function folderFiles(workspace: string, folder: string): string[] {
   return files;
 }
 
+/** The folder walk the import uses, exported so a preview counts exactly what an import reads. */
+export function listImportFolder(
+  workspace: string,
+  folder: string,
+): { folder: string; files: string[] } {
+  const absolute = workspacePath(workspace, folder);
+  return { folder: absolute, files: folderFiles(workspace, absolute) };
+}
+
 export async function importFolder(
   request: ImportFolderRequest,
   context: ImportFolderContext = {},
@@ -69,9 +78,8 @@ export async function importFolder(
     throw new Error("requestBudget must be an integer from 0 to 300");
   }
   const root = workspacePath(request.workspace, request.libraryRoot);
-  const folder = workspacePath(request.workspace, request.folder);
   assertLedgerTree(request.workspace, root);
-  const files = folderFiles(request.workspace, folder);
+  const { folder, files } = listImportFolder(request.workspace, request.folder);
   const http = budgeted(
     context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
     Math.max(1, request.requestBudget),
