@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Icon } from "../../ui/Icon";
+import { MarkdownText } from "../../ui/Markdown";
 import { DialogCard } from "./DialogCard";
 import { RunStateLabel } from "./SessionState";
 import type { Answer, Item, OpenDialog } from "./types";
@@ -27,7 +28,7 @@ export function TraceItem({ item }: { item: Item }) {
             Agent
           </div>
           <div className="msg-body">
-            <p>{item.text}</p>
+            <MarkdownText text={item.text} />
           </div>
         </div>
       );

@@ -213,3 +213,23 @@ p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled
 .dock > .panel-toggle { position: absolute; top: 6px; right: 6px; z-index: 5; }
 .panel-strip { position: absolute; top: 0; bottom: 0; z-index: 10; width: 28px; display: flex; justify-content: center; padding-top: var(--s-2); background: var(--surface); }
 .panel-strip-dock { right: 0; border-left: 1px solid var(--border); }
+
+/* An agent's message rendered as Markdown (ui/Markdown.tsx). Tokens only; the mockup styles p, ul and code. */
+.md > :first-child { margin-top: 0; }
+.md p { white-space: normal; }
+.md h1, .md h2, .md h3, .md h4 { margin: var(--s-3) 0 var(--s-1); font-weight: 600; line-height: 1.3; }
+.md h1 { font-size: var(--text-lg); }
+.md h2 { font-size: var(--text-md); }
+.md h3, .md h4 { font-size: var(--text-md); }
+.md ol { margin-top: 4px; padding-left: var(--s-4); list-style: decimal; }
+.md li + li { margin-top: 2px; }
+.md li > p { margin: 0; }
+.md pre { margin: var(--s-2) 0; padding: var(--s-2) var(--s-3); background: var(--sunken); border-radius: var(--radius-card); overflow-x: auto; }
+.md pre code { padding: 0; background: none; font-size: 12px; }
+.md blockquote { margin: var(--s-2) 0; padding-left: var(--s-3); border-left: 2px solid var(--border); color: var(--ink-muted); }
+.md hr { margin: var(--s-3) 0; border: 0; border-top: 1px solid var(--border); }
+.md a { color: var(--primary); text-decoration: underline; overflow-wrap: anywhere; }
+.md table { margin: var(--s-2) 0; border-collapse: collapse; font-size: var(--text-sm); display: block; overflow-x: auto; }
+.md th, .md td { padding: 4px var(--s-2); border: 1px solid var(--border); text-align: left; }
+.md th { background: var(--sunken); font-weight: 600; }
+.md input[type="checkbox"] { margin-right: var(--s-1); }
