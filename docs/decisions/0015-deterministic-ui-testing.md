@@ -1,8 +1,25 @@
 # ADR-0015 — Deterministic UI tests with Playwright: a scripted agent, fixed inputs, four layers
 
 **Date:** 2026-10-25
-**Status:** Proposed (architecture only; no test written)
-**Implementation (2026-10-25):** Decision 2's `ScriptedDriver` exists in `packages/driver` (#185): it replays a versioned JSON agent script and fails on any unexpected prompt or dialog answer, and the same contract suite runs against the real SDK driver. Decision 6 (Playwright over the static mockups, #188) is in progress in a local worktree and not merged. No app exists yet, so decisions 1, 3–5 are not built.
+**Status:** Proposed (the app specs run; the acceptance spike below has not been run as written)
+**Implementation (2026-10-26):** the app exists, so decisions 1–6 are partly built, all in `tests/ui` and offline.
+- **Decision 1, Playwright only.** Built for the app specs and the mockup suite. Logic below the UI stays on `node:test`. Not built: component tests, and end-to-end tests of a packaged app. The Electron specs launch the unpackaged build with `_electron.launch()`, in the light theme only.
+- **Decision 2, scripted agent.** Built. `ScriptedDriver` (`packages/driver`, #185) replays a versioned JSON agent script and fails on any unexpected prompt or dialog answer. The server runs it through `--agent-script` (`WORKBENCH_AGENT_SCRIPT` in Electron). Specs use `packages/workbench-server/src/fixtures/agent-demo.json`, and their own scripts for stop and wrong-answer cases. A wrong answer shows the script's message in the session. Not built: recording a script from a real run, and a contract test of the scripted driver against real Pi in a tagged suite.
+- **Decision 3, fixed inputs.** Partly built.
+  - *Network:* the context blocks every request outside the loopback origin (`tests/ui/src/network.ts`), the server gets a refusing HTTP client, and the offline search is asserted to send nothing. No recorded provider responses exist yet.
+  - *Data:* a deterministic fixture project (`createFixtureProject`) with two named libraries, a folder of PDFs, a map, a notebook and proposals. Tests start servers with an empty environment and their own credentials file.
+  - *Rendering:* fixed 1440×900 viewport, reduced motion, both themes.
+  - *Toolchains:* the server has no build or kernel, and tests assert that nothing is spawned.
+  - Not built: Playwright's clock and an injected clock for time, fixed layout seeds, the large fixture variant, bundled fonts (IBM Plex is not bundled), and the tagged suite with real toolchains.
+- **Decision 4, four layers.**
+  - *Contract tests:* built. Each view has a `*.contract.spec.ts` that checks every `/rpc` response and server event of its journey against the schema, and `contract.test.ts` in the server does so for every method.
+  - *End-to-end:* partly. The app specs run the built renderer over the loopback HTTP+SSE transport, plus one Electron launch per view. The journeys covered are the Library, Files, Agent, Discover, Manuscript and Map ones, not the packaged app.
+  - *Aria and axe:* built, in both themes. Aria snapshots live in `tests/ui/aria/{light,dark}`, and axe must find no serious or critical violation.
+  - *Static rules:* built. No hard-coded colours, every token defined, links and assets resolve. xyflow's vendor stylesheet is checked differently: it must be byte for byte the shipped file, and our CSS must set every `--xy-*` variable it reads.
+  - Not built: screenshots (`toHaveScreenshot`), and the pinned Linux container for pixels.
+- **Decision 5, assertions on the record's rules.** Partly built. Tested: an agent proposal changes nothing until a person confirms, a stale proposal can only be rejected, a conflict keeps the person's text, no internal agent name appears anywhere, and offline search sends nothing. Not built: key-secrecy checks (no settings exist) and notifications.
+- **Decision 6, mockups.** Built: `mockups.spec.ts` runs over `docs/design/mockups/` with local CodeMirror, ECharts and font fixtures. At the Map view commit, 22 of its runs failed on axe and CSS findings inside old mockup HTML. They are failures, not skips, and no app file causes them.
+- **Count at the Map view commit:** 261 passed, 5 skipped (the Electron launches in the dark theme), 22 failed (the mockup runs above).
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) decisions 1–4, 14–16; [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0008](0008-external-discovery-connector.md) (injectable HTTP); [visual identity](../design/identity.md)
 
