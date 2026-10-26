@@ -1,0 +1,66 @@
+import { Compartment } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { type RefObject, useEffect, useRef } from "react";
+import { labelled, pythonExtensions, stateOf } from "./python";
+
+export interface FocusHandle {
+  focus(): void;
+}
+
+/**
+ * One Python cell in CodeMirror 6. The editor starts from `text` and owns it from then on; a
+ * reload of the notebook mounts new editors, so the text never has to be pushed back in.
+ */
+export function CodeEditor({
+  text,
+  label,
+  onChange,
+  handle,
+}: {
+  text: string;
+  label: string;
+  onChange(text: string): void;
+  handle: RefObject<FocusHandle | null>;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const changed = useRef(onChange);
+  const initial = useRef({ text, label });
+  const name = useRef(new Compartment());
+  const view = useRef<EditorView>(null);
+  useEffect(() => {
+    changed.current = onChange;
+  });
+
+  useEffect(() => {
+    if (!host.current) return;
+    // CodeMirror writes its styles into a <style> element, which the page's CSP (style-src 'self')
+    // refuses. Inside a shadow root it adopts a constructable stylesheet instead, which the CSP
+    // allows. Custom properties inherit through the boundary, so the theme still reads our tokens.
+    const root = host.current.shadowRoot ?? host.current.attachShadow({ mode: "open" });
+    const created = new EditorView({
+      root,
+      parent: root,
+      state: stateOf(
+        initial.current.text,
+        pythonExtensions({
+          label: name.current.of(labelled(initial.current.label)),
+          onChange: (value) => changed.current(value),
+        }),
+      ),
+    });
+    view.current = created;
+    handle.current = { focus: () => created.focus() };
+    return () => {
+      handle.current = null;
+      view.current = null;
+      created.destroy();
+    };
+  }, [handle]);
+
+  // The cell's position is part of its name and changes when cells are added or moved.
+  useEffect(() => {
+    view.current?.dispatch({ effects: name.current.reconfigure(labelled(label)) });
+  }, [label]);
+
+  return <div className="src-host" ref={host} />;
+}

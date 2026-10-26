@@ -1,0 +1,53 @@
+/*
+ * Notebook view: what the mockup's stylesheet (docs/design/mockups/notebook.css, imported before
+ * this one) does not need for a static page. Tokens only; no colours of its own. The editors'
+ * colours are in the CodeMirror theme (views/notebook/python.ts), which reads the mockup's
+ * --syn-* variables.
+ */
+
+/* Cells use the whole width of the main area. */
+.main > .nb-toolbar { flex: none; }
+.main > .nb-notice { margin: var(--s-2) var(--s-3) 0; }
+.nb-notice > .conflict { margin: 0; }
+.nb-scroll { padding: var(--s-5) var(--s-6) var(--s-6); }
+.nb { max-width: none; }
+
+.nb-path { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-muted); margin-right: var(--s-2); overflow-wrap: anywhere; }
+.nb-toolbar .mod-dot { margin-right: var(--s-2); }
+.nb-toolbar .chip { flex: none; }
+
+/* The cell's tools sit in a row above its source, so that they are always reachable by keyboard. */
+.nb-tools { position: static; justify-content: flex-end; margin: 0 0 var(--s-1) auto; width: fit-content; }
+
+/* Code: the editor mounts in a shadow root inside this host. */
+.src-host { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); }
+
+/* Markdown is plain text in the reading face; rendering it is not built. */
+.nb-md {
+  display: block; width: 100%; max-width: var(--read-measure); resize: vertical;
+  padding: var(--s-1) var(--s-2); border: 1px solid transparent; border-radius: var(--radius-control);
+  background: transparent; color: var(--ink);
+  font-family: var(--font-serif); font-size: var(--read-size); line-height: var(--leading-read);
+}
+.nb-md:hover { border-color: var(--border); }
+.nb-md:focus-visible { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
+/* The mockup's faint ink does not reach 4.5:1 on the dark paper. */
+.cell-kind { color: var(--ink-muted); }
+
+/* A run's state, in words, under the source. */
+.nb-cell-status { display: block; margin-top: var(--s-2); }
+.nb-note { margin: 0; }
+fieldset.out { margin: var(--s-2) 0 0; padding: 0; border: 0; min-width: 0; }
+.out-text.nb-stderr { color: var(--ink-muted); border-left: 3px solid var(--border-strong); padding-left: var(--s-2); }
+
+.nb-image { display: block; max-width: 100%; height: auto; }
+
+/* An error output: words and an icon, on the error tokens. */
+.nb-error {
+  padding: var(--s-2) var(--s-3); border: 1px solid var(--refuted); border-radius: var(--radius-control);
+  background: var(--refuted-soft); color: var(--refuted);
+}
+.nb-error-head { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; font-size: var(--text-md); }
+.nb-error-head .i { margin-top: 2px; flex: none; }
+.nb-traceback { margin: var(--s-2) 0 0; font: 400 var(--code-size) / 21px var(--font-mono); color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
