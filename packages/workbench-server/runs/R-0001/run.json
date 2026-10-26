@@ -1,0 +1,36 @@
+{
+  "command": "echo hello",
+  "cwd": "/home/efirvida/Desktop/dev/gentle-science/packages/workbench-server",
+  "reads": [],
+  "writes": [],
+  "networkHosts": [],
+  "wallSeconds": 30,
+  "codeHash": "sha256:584a331fd6b02dcb1ecbe2eba731f609a2e1e3dac0bb73ae998dfad14c309a77",
+  "inputs": {},
+  "envDigest": "sha256:7fc0ed42516aa3fb84598b51d16efe03247b6177dbfff6ecde89716ad2d2e5ab",
+  "network": false,
+  "secrets": [],
+  "estimatedCost": 0,
+  "id": "R-0001",
+  "backend": "local",
+  "grantId": "G-a6529ca2-7825-4f9b-9cb2-8067632cbb6a",
+  "state": "done",
+  "reserved": 0,
+  "history": [
+    {
+      "state": "queued",
+      "at": 1793033123544
+    },
+    {
+      "state": "done",
+      "at": 1793033123738
+    }
+  ],
+  "handle": "e70ab2b1-1463-47cf-bc30-6236ef8769cc",
+  "actualCost": 0,
+  "outputs": {
+    "stdout": "hello\n",
+    "stderr": "",
+    "exitCode": "0"
+  }
+}

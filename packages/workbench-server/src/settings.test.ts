@@ -111,6 +111,19 @@ test("routing: twelve kinds, five collapsed Code kinds, ceiling, independent-rev
     const model = { provider: "openai", id: "gpt-fixture", family: "gpt" };
     await call("settings.set", { scope: "user", key: "thinkingCeiling", value: "low" });
     await call("routing.set", {
+      scope: "user",
+      kind: "independent_code_review",
+      model: { ...model, id: "gpt-default" },
+    });
+    // With no default to differ from, a project's own choice is not an override.
+    await call("routing.set", { scope: "project", kind: "verification", model });
+    assert.equal(
+      (await call("routing.get", { scope: "project" })).rows.find(
+        (r: { kind: string }) => r.kind === "verification",
+      ).model.overridden,
+      false,
+    );
+    await call("routing.set", {
       scope: "project",
       kind: "independent_code_review",
       model,

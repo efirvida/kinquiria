@@ -23,9 +23,20 @@ export function createRoutingService(store: SettingsStore) {
     const { user, project } = store.effective(scope);
     const ceiling = store.get({ scope }).values
       .thinkingCeiling as Methods["routing.get"]["result"]["ceiling"];
-    const mark = <T>(projectValue: T | undefined, userValue: T | undefined, fallback: T) => ({
+    // A value is "overridden" only when this project's choice differs from the defaults it sits on.
+    // With no default for a model there is nothing to differ from, so a project's own choice is just its choice.
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    const mark = <T>(
+      projectValue: T | undefined,
+      userValue: T | undefined,
+      fallback: T,
+      hasDefault = true,
+    ) => ({
       value: projectValue === undefined ? (userValue ?? fallback) : projectValue,
-      overridden: projectValue !== undefined,
+      overridden:
+        projectValue !== undefined &&
+        (hasDefault || userValue !== undefined) &&
+        !same(projectValue, userValue ?? fallback),
     });
     return {
       scope,
@@ -34,8 +45,8 @@ export function createRoutingService(store: SettingsStore) {
       rows: WORK_KINDS.map((kind, i) => {
         const u = user.routing[kind];
         const p = project.routing[kind];
-        const model = mark(p?.model, u?.model, null);
-        const secondModel = mark(p?.secondModel, u?.secondModel, null);
+        const model = mark(p?.model, u?.model, null, false);
+        const secondModel = mark(p?.secondModel, u?.secondModel, null, false);
         const thinking = mark(p?.thinking, u?.thinking, "medium" as const);
         if (THINKING_LEVELS.indexOf(thinking.value) > THINKING_LEVELS.indexOf(ceiling.value))
           thinking.value = ceiling.value;
