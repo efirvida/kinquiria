@@ -88,7 +88,7 @@ export function Tabs<Id extends string>({
             tab.label
           )}
           {tab.closeLabel && (
-            // The mockup draws the close icon as an image inside the view tab, named by its label.
+            // biome-ignore lint/a11y/useKeyWithClickEvents: the mockup draws the close icon as an image (role img) inside the tab, so it has no key handler
             <span
               className="tab-close"
               role="img"

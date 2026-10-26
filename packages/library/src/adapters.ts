@@ -449,11 +449,9 @@ function openalexAbstract(value: unknown): string | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
   const words = new Map<number, string>();
   for (const [word, positions] of Object.entries(value)) {
-    if (word.trim() === "" || !Array.isArray(positions) || positions.length === 0)
-      return undefined;
+    if (word.trim() === "" || !Array.isArray(positions) || positions.length === 0) return undefined;
     for (const position of positions) {
-      if (!Number.isSafeInteger(position) || position < 0 || words.has(position))
-        return undefined;
+      if (!Number.isSafeInteger(position) || position < 0 || words.has(position)) return undefined;
       words.set(position, word);
     }
   }
