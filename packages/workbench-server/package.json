@@ -33,6 +33,7 @@
     "@gentle-science/discovery": "workspace:*",
     "@gentle-science/driver": "workspace:*",
     "@gentle-science/harness": "workspace:*",
-    "@gentle-science/library": "workspace:*"
+    "@gentle-science/library": "workspace:*",
+    "pi-subagents": "0.82.1"
   }
 }

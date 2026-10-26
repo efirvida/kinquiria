@@ -59,12 +59,18 @@ export function configuredAgent(options: {
       const key = options.credentials.get(`provider:${model.provider}`);
       const { SdkDriver } = await import("@gentle-science/driver");
       // The research tools, skills and orchestrator prompt are a Pi package of ours, loaded like any plugin.
+      // Delegation runs on pi-subagents, pinned (ADR-0012) and installed with the app.
+      const subagentsPackage = join(
+        dirname(fileURLToPath(import.meta.resolve("pi-subagents"))),
+        "..",
+      );
       const harnessPackage = join(dirname(fileURLToPath(import.meta.resolve("@gentle-science/harness"))), "..");
       return SdkDriver.create({
         cwd: options.projectDir,
         agentDir: join(options.dataDir, "pi"),
         model,
         harnessPackage,
+        subagentsPackage,
         extensions: [...options.plugins()],
         thinkingLevel: route.thinking.value,
         ...(provider.authMethod === "subscription"
