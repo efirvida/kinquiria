@@ -5,6 +5,8 @@ export interface TabSpec<Id extends string> {
   id: Id;
   label: string;
   icon: IconName;
+  /** Under the label, in the larger "modes" look. */
+  hint?: string;
 }
 
 export const tabId = (prefix: string, id: string) => `tab-${prefix}-${id}`;
@@ -17,12 +19,15 @@ export function Tabs<Id extends string>({
   tabs,
   selected,
   onSelect,
+  look = "tabs",
 }: {
   prefix: string;
   label: string;
   tabs: readonly TabSpec<Id>[];
   selected: Id;
   onSelect(id: Id): void;
+  /** `modes` is the Discover mockup's mode switch: the same tablist, drawn larger. */
+  look?: "tabs" | "modes";
 }) {
   const list = useRef<HTMLDivElement>(null);
 
@@ -49,11 +54,18 @@ export function Tabs<Id extends string>({
 
   return (
     // The keys are handled on the tablist, where they bubble up from the focused tab.
-    <div className="tabbar" role="tablist" aria-label={label} ref={list} onKeyDown={onKeyDown}>
+    <div
+      className={look === "modes" ? "modes" : "tabbar"}
+      role="tablist"
+      aria-label={label}
+      ref={list}
+      onKeyDown={onKeyDown}
+    >
       {tabs.map((tab) => (
         <button
           key={tab.id}
-          className="tab"
+          className={look === "modes" ? "mode" : "tab"}
+          data-mode={look === "modes" ? tab.id : undefined}
           role="tab"
           type="button"
           id={tabId(prefix, tab.id)}
@@ -63,7 +75,14 @@ export function Tabs<Id extends string>({
           onClick={() => onSelect(tab.id)}
         >
           <Icon name={tab.icon} />
-          {tab.label}
+          {look === "modes" ? (
+            <span className="mode-text">
+              <span className="mode-name">{tab.label}</span>
+              <span className="mode-sub">{tab.hint}</span>
+            </span>
+          ) : (
+            tab.label
+          )}
         </button>
       ))}
     </div>

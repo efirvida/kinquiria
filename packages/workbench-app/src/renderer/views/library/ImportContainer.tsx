@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { clearImportFolder, pendingImportFolder } from "../../route";
+import { useDebounced } from "../../ui/useDebounced";
 import { FolderImport, ImportProgress } from "./FolderImport";
 import { ImportReview } from "./ImportReview";
 import type { Outcome } from "./outcomes";
@@ -26,15 +27,6 @@ function recall(taskId: string): Run | undefined {
   } catch {
     return undefined;
   }
-}
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
 }
 
 type Chooser = { request(method: "dialog.chooseFolder", params: object): Promise<string | null> };
