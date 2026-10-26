@@ -1,0 +1,29 @@
+/** `node dist/http-entry.js --project <dir> --static <dir>`: print `{ origin, token }` on one line. */
+import { randomBytes } from "node:crypto";
+import { resolve } from "node:path";
+import { createWorkbenchServer } from "./server.js";
+import { serveHttp } from "./transport-http.js";
+
+const option = (name: string): string | undefined => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at >= 0 ? process.argv[at + 1] : undefined;
+};
+
+const projectDir = resolve(option("project") ?? process.cwd());
+const staticDir = option("static");
+const token = randomBytes(24).toString("base64url");
+
+const server = createWorkbenchServer({ projectDir });
+const http = await serveHttp(
+  server,
+  staticDir ? { staticDir: resolve(staticDir), token } : { token },
+);
+console.log(JSON.stringify({ origin: http.origin, token }));
+
+const stop = async () => {
+  await http.close();
+  await server.close();
+  process.exit(0);
+};
+process.on("SIGTERM", stop);
+process.on("SIGINT", stop);

@@ -1,0 +1,38 @@
+/**
+ * Entry of the Electron `utilityProcess`. `process.parentPort` is a global in a
+ * utility process, so this file never imports `electron`.
+ */
+import { createWorkbenchServer } from "./server.js";
+import { servePort } from "./transport-port.js";
+
+interface MessagePortMainLike {
+  on(event: "message", listener: (event: { data: unknown }) => void): void;
+  postMessage(message: unknown): void;
+  start(): void;
+}
+
+interface ParentPortLike {
+  once(
+    event: "message",
+    listener: (event: { data: unknown; ports: MessagePortMainLike[] }) => void,
+  ): void;
+}
+
+const parentPort = (process as unknown as { parentPort?: ParentPortLike }).parentPort;
+if (!parentPort) throw new Error("utility-entry must run in an Electron utility process");
+
+const flag = process.argv.indexOf("--project");
+const projectDir = flag >= 0 ? process.argv[flag + 1] : undefined;
+if (!projectDir) throw new Error("utility-entry needs --project <dir>");
+
+const server = createWorkbenchServer({ projectDir });
+
+parentPort.once("message", (event) => {
+  const port = event.ports[0];
+  if (!port) throw new Error("the first parent message must carry a MessagePort");
+  servePort(server, {
+    postMessage: (message) => port.postMessage(message),
+    onMessage: (callback) => port.on("message", (portEvent) => callback(portEvent.data)),
+  });
+  port.start();
+});

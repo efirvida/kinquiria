@@ -1,0 +1,32 @@
+{
+  "name": "@gentle-science/workbench-server",
+  "version": "0.0.0",
+  "description": "Workbench server: one typed message protocol over a MessagePort or loopback HTTP.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "default": "./dist/protocol.js"
+    },
+    "./utility-entry": {
+      "types": "./dist/utility-entry.d.ts",
+      "default": "./dist/utility-entry.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "typecheck": "tsc --build",
+    "test": "tsc --build && node --test dist/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
