@@ -153,6 +153,61 @@ What the comparable products do, as checked on 2026-10-25:
 10. **Notebooks use the Jupyter protocol.** `jupyter_server` runs in a managed environment, with ipykernel, IRkernel and IJulia as kernels, and notebooks are stored as `.ipynb`. A cell output the user keeps becomes an Artifact produced by a `Run` (D8), with the environment's lockfile as its `env_digest`.
 11. **Viewers are plugins by media type.** The core ships text, PDF, image, CSV and Markdown viewers. Domain viewers are separate packages registered by a manifest: meshes and fields (VTK), molecules, FITS, HDF5 and NetCDF. PDFs open inside the app, never in an external viewer by default. In the reader, a highlight becomes an ADR-0006 locator. That locator can be saved as an anchored note (decision 8), offered as evidence for a claim, or both.
 
+### Libraries and import
+
+18. **Several named libraries are visible and editable, and none is ever merged into another** (#191, [ADR-0009](0009-named-libraries-with-resolution-path.md)). The mockup is [`library-manager.html`](../design/mockups/library-manager.html).
+    - **Switcher.** The Library side panel lists the project's resolution path in order, under **Libraries**. Each entry shows:
+      - its name and source count;
+      - its state as a status label with an icon and words: *Ready*, *Missing*, *Id mismatch* or *Unnamed*;
+      - a lock when the path marks it read-only.
+
+      A first entry, **All libraries in the path**, shows the cross-library read view. Choosing an entry filters the table. Libraries get no colour of their own, because colour is reserved for meaning (identity rule 1).
+    - **Which library a source comes from.** The table has a **Library** column: a neutral chip with the library's name, and its id in the tooltip. The reference detail shows the qualified reference (`thesis:S-0012`) with a copy button. The same DOI in two libraries is two rows, as ADR-0009 requires.
+    - **Manager.** *Manage libraries…* opens a **Libraries** tab in the main area. A table of the registered libraries shows name, id, location on disk, sources, state, and its position in this project's path (or *not in this path*). The actions are:
+      - *New library…*: name, id and folder;
+      - *Add an existing folder…*;
+      - *Rename…*, which opens a person's confirmation, because it changes existing metadata (`renameLibraryTool`);
+      - *Show in file manager*;
+      - *Remove from the list*, which says that it deletes no file.
+
+      The registry does not record which other projects use a library, so the manager shows only this project and says so. Tracking other projects is open.
+    - **Resolution path editor.** A pane in the manager, *This project reads, in order*.
+      - **Order.** Rows can be dragged, and each row also has *Move up* and *Move down* buttons, so the order can be changed by keyboard.
+      - **Policy.** Each row carries a *read-only* switch and a *share* select (never, group, user, public). Sharing is recorded and labelled *recorded, not enforced*, because access control is still open in ADR-0009.
+      - **Adding and saving.** *Add a library to the path* lists the registered libraries that are not in it. Saving writes the project's `libraries.json`. It is a person's edit, so it needs no confirmation dialog.
+      - **Precedence.** A line under the list states it: *when the same work is in two libraries, the higher one is listed first; nothing is merged.*
+    - **Same work in several libraries.** A **Same work** view lists the groups that the cross-library catalogue finds by shared identifier.
+      - **Comparison.** Each group shows its records side by side, one column per library, with the fields that differ marked by a *differs* label and an icon, not only by colour.
+      - **Actions.** *Open* on each record, and *Copy into another library…*. Copying creates a new source in the target library, with provenance *copied from `thesis:S-0012`*. The copy is never a link and never a merge, and no merge action exists.
+      - **Not yet built.** Copying needs a library operation that does not exist yet (#191), so the action is designed and not built.
+    - **Every import asks where it goes.** A folder import, a `.bib` file or a drop from Discover asks for the destination library. The default is the first writable library in the path, and read-only libraries are not offered.
+19. **A folder of PDFs becomes a library through a reviewable, resumable import** (#190). The mockup is [`folder-import.html`](../design/mockups/folder-import.html).
+    - **Entry points.** *Import a folder of PDFs…* is offered in three places:
+      - in the Library side panel's add menu;
+      - on a folder in the Files tree;
+      - in Discover's drop zone, the same as today.
+
+      All three open the same **Import** tab.
+    - **Setup.** The tab asks for three things:
+      - the folder, from the native dialog. Subfolders are included, symbolic links are not followed, and the tab says both;
+      - the destination library (decision 18);
+      - *Look up DOIs online*. It is **off by default** and needs a network grant (§15.3.1). When it is off, a DOI found in a PDF is kept and not resolved. The file is then *from the PDF header* or *unidentified*, and the reason says why.
+
+      Before starting, the tab counts the PDFs found and those already in the library by content hash.
+    - **Progress.** An import is an app task (decision 16), so its bar is teal. It shows the file count (`File 18 of 52`), the file being read, and running counts per outcome.
+      - **Cancel** stops after the current file. What was imported stays, because records are append-only.
+      - **Resume** runs the import again. Files already imported come back as *already in the library*, so nothing is duplicated.
+      - The task lives in the server, so a window reload keeps it.
+    - **Review list, one row per file, nothing dropped.** A one-line summary gives the denominator, for example *52 files: 31 identified, 9 from the PDF header, 4 need a decision, 5 kept as file only, 1 failed, 2 already in the library; 4 files were not PDFs*. Filter chips per outcome carry the same counts. Each outcome has an icon and a word, never colour alone:
+      - `identified` reads *Identified*. The DOI resolved, and the row links to its new source.
+      - `identified_from_header` reads *From PDF header*. The metadata comes from the PDF itself, and a person may check it.
+      - `ambiguous` reads *Needs a decision*, in the warning tokens. Admission left a pending decision. The row's detail lists the candidates, and a person picks one or keeps the file as a new source.
+      - `unidentified` reads *Kept as file only*. The source holds the file and its name. A person can type a DOI or a title to identify it, or leave it.
+      - `failed` reads *Failed*, in the error tokens, with the reason and *Retry*.
+      - `skipped_known` reads *Already in the library*, and links to the existing source.
+    - **Where a source came from.** The reference detail's *Full text* block names its origin: *Imported from `papers/smith2019.pdf` · import I-0007 · 2026-10-25*. It also shows how far the source is indexed for retrieval (*Full text*, *Abstract only* or *Not indexed*), the same label as the table's *Searchable* column.
+    - **Not yet built.** Picking a candidate for an ambiguous file and typing a DOI for an unidentified one need library operations that do not exist yet (#190). They are designed, and the screen marks them as not available.
+
 ### Agent modes
 
 17. **One agent in the UI, with two kinds of session: research and code.** A person talks to one agent, the orchestrator (ADR-0012 decision 1). It delegates underneath, and the UI never names an internal agent: no posture names (scout, worker, verifier, critic, judge, writer) and no gentle-pi. The trace shows the work being done ("searching the literature in the background", "independent review · 2 reviewers", "writing and testing code"), its state and its result. It does not show who inside the system does it. The activity bar's first entry is **Agent**. It opens the conversation full width, with the session list in the side panel, grouped by kind. The dock's Agent tab shows the current session from any other view.
