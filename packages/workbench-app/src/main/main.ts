@@ -23,6 +23,8 @@ const registryPath = (): string =>
   resolve(process.env.WORKBENCH_REGISTRY ?? join(app.getPath("userData"), "libraries.json"));
 
 const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
+// The mark of the mockups (provisional, like the product name); packaging will derive the platform icons from it.
+const icon = resolve(import.meta.dirname, "../../assets/icon.png");
 const preload = resolve(import.meta.dirname, "../preload/preload.cjs");
 const serverEntry = fileURLToPath(
   import.meta.resolve("@gentle-science/workbench-server/utility-entry"),
@@ -60,6 +62,7 @@ async function start(): Promise<void> {
     width: 1280,
     height: 800,
     show: !testMode,
+    icon,
     webPreferences: { preload, contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
 
