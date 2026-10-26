@@ -1,0 +1,349 @@
+import assert from "node:assert/strict";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { CREDENTIAL_NAMES } from "@gentle-science/discovery";
+import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@gentle-science/driver";
+import { METHODS } from "./methods.js";
+import { validateResult } from "./protocol.js";
+import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
+
+const SECRET = "test-secret-never-expose-0123456789";
+const ENV_SECRET = "environment-secret-never-expose-0123456789";
+
+/** This oracle deliberately has no production redaction: a leaking method must fail it. */
+function assertSecretFree(value: unknown) {
+  const text = JSON.stringify(value);
+  for (const secret of [SECRET, ENV_SECRET])
+    assert.equal(text.includes(secret), false, "secret escaped");
+  assert.doesNotMatch(text, /gentle-pi|posture|\b(scout|worker|verifier|critic|judge|writer)\b/i);
+}
+
+async function fixture(
+  run: (f: {
+    root: string;
+    call: (method: string, params?: unknown) => Promise<Record<string, any>>;
+    raw: (
+      method: string,
+      params?: unknown,
+    ) => ReturnType<ReturnType<typeof createWorkbenchServer>["handle"]>;
+  }) => Promise<void>,
+  options: Partial<WorkbenchServerOptions> = {},
+) {
+  const root = await mkdtemp(join(tmpdir(), "wb-settings-"));
+  const server = createWorkbenchServer({
+    projectDir: join(root, "project"),
+    registry: join(root, "user", "libraries.json"),
+    env: { TEST_SOURCE: ENV_SECRET },
+    watch: false,
+    ...options,
+  });
+  const events: unknown[] = [];
+  server.subscribe((event) => events.push(event));
+  const raw = (method: string, params: unknown = {}) =>
+    server.handle({ id: "settings", method, params });
+  const call = async (method: string, params: unknown = {}) => {
+    const response = await raw(method, params);
+    assertSecretFree(response);
+    assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
+    assert.deepEqual(validateResult(method, response.result), [], method);
+    return response.result as Record<string, any>;
+  };
+  try {
+    await run({ root, call, raw });
+    assertSecretFree(events);
+  } finally {
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test("settings: defaults, per-value override and reset; needs-you cannot be disabled", () =>
+  fixture(async ({ call, raw }) => {
+    const defaults = await call("settings.get", { scope: "user" });
+    assert.equal(defaults.values["notifications.needs_you.inApp"].value, true);
+    await call("settings.set", { scope: "user", key: "packages.pypi", value: false });
+    const over = await call("settings.set", {
+      scope: "project",
+      key: "packages.pypi",
+      value: true,
+    });
+    assert.deepEqual(over.values["packages.pypi"], { value: true, overridden: true });
+    const reset = await call("settings.set", {
+      scope: "project",
+      key: "packages.pypi",
+      reset: true,
+    });
+    assert.deepEqual(reset.values["packages.pypi"], { value: false, overridden: false });
+    const before = await call("settings.get", { scope: "project" });
+    for (const params of [
+      { key: "notifications.needs_you.inApp", value: false },
+      { key: "SCOPUS_API_KEY", value: SECRET },
+      {
+        key: "notifications.quietHours",
+        value: { enabled: true, start: "25:00", end: "07:00", days: [1] },
+      },
+    ]) {
+      const response = await raw("settings.set", { scope: "project", ...params });
+      assert.equal(response.ok, false);
+      assertSecretFree(response);
+      assert.deepEqual(await call("settings.get", { scope: "project" }), before);
+    }
+  }));
+
+test("routing: twelve kinds, five collapsed Code kinds, ceiling, independent-review warning and reset", () =>
+  fixture(async ({ call }) => {
+    const initial = await call("routing.get", { scope: "project" });
+    assert.equal(initial.rows.length, 12);
+    assert.equal(initial.rows.filter((r: { group: string }) => r.group === "Code").length, 5);
+    assert.equal(initial.codeCollapsed, true);
+    const model = { provider: "openai", id: "gpt-fixture", family: "gpt" };
+    await call("settings.set", { scope: "user", key: "thinkingCeiling", value: "low" });
+    await call("routing.set", {
+      scope: "project",
+      kind: "independent_code_review",
+      model,
+      secondModel: { ...model, id: "gpt-other" },
+      thinking: "high",
+    });
+    const read = await call("routing.get", { scope: "project" });
+    const row = read.rows.find((r: { kind: string }) => r.kind === "independent_code_review");
+    assert.deepEqual(row.model, { value: model, overridden: true });
+    assert.equal(row.thinking.value, "low");
+    assert.match(row.warning, /same model family/);
+    await call("routing.set", { scope: "project", kind: "independent_code_review", reset: true });
+    const reset = await call("routing.get", { scope: "project" });
+    assert.equal(
+      reset.rows.find((r: { kind: string }) => r.kind === "independent_code_review").model
+        .overridden,
+      false,
+    );
+  }));
+
+test("source credentials: every declared name, owner-only storage, named environment only, discovery consumes it", () =>
+  fixture(async ({ root, call, raw }) => {
+    for (const name of CREDENTIAL_NAMES) {
+      await call("sources.credentials.set", { name, credential: { kind: "value", value: SECRET } });
+    }
+    const result = await call("sources.credentials.list");
+    assert.equal(result.credentials.length, CREDENTIAL_NAMES.length);
+    assert.ok(result.credentials.every((c: { set: boolean }) => c.set));
+    const path = join(root, "user", "secrets", "credentials.json");
+    assert.equal(statSync(path).mode & 0o777, 0o600);
+    assert.equal(statSync(join(root, "user", "secrets")).mode & 0o777, 0o700);
+    await call("sources.credentials.set", {
+      name: "SCOPUS_API_KEY",
+      credential: { kind: "environment", name: "TEST_SOURCE" },
+    });
+    assert.equal(readFileSync(path, "utf8").includes(ENV_SECRET), false);
+    assert.ok(readFileSync(path, "utf8").includes("TEST_SOURCE"));
+    const discovery = await call("discover.providers");
+    assert.equal(
+      discovery.providers.find((p: { id: string }) => p.id === "scopus").keyState,
+      "set",
+    );
+    const before = readFileSync(path, "utf8");
+    assert.equal(
+      (
+        await raw("sources.credentials.set", {
+          scope: "project",
+          name: "SCOPUS_API_KEY",
+          credential: { kind: "value", value: SECRET },
+        })
+      ).ok,
+      false,
+    );
+    assert.equal(readFileSync(path, "utf8"), before);
+    for (const name of CREDENTIAL_NAMES) await call("sources.credentials.clear", { name });
+    assertSecretFree(readFileSync(path, "utf8"));
+  }));
+
+test("credentials: unsafe modes are refused without a leak or mutation", () =>
+  fixture(async ({ root, call, raw }) => {
+    await call("sources.credentials.set", {
+      name: "SCOPUS_API_KEY",
+      credential: { kind: "value", value: SECRET },
+    });
+    const path = join(root, "user", "secrets", "credentials.json");
+    const before = readFileSync(path, "utf8");
+    chmodSync(path, 0o644);
+    const response = await raw("sources.credentials.list");
+    assert.equal(response.ok, false);
+    assertSecretFree(response);
+    assert.equal(readFileSync(path, "utf8"), before);
+  }));
+
+test("project files containing credentials are refused, not silently ignored", () =>
+  fixture(async ({ root, raw }) => {
+    const dir = join(root, "project", ".workbench");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "settings.json"),
+      JSON.stringify({ credentials: { SCOPUS_API_KEY: SECRET } }),
+    );
+    const response = await raw("settings.get", { scope: "project" });
+    assert.equal(response.ok, false);
+    assertSecretFree(response);
+    if (!response.ok) assert.equal(response.error.code, "rejected");
+  }));
+
+test("providers: four auth methods, explicit offline actions, editing and disconnect; no fake inventory", () =>
+  fixture(async ({ root, call, raw }) => {
+    const before = await call("providers.list");
+    assert.ok(before.providers.every((p: { status: string }) => p.status === "Not connected"));
+    const connected = await call("providers.connect", {
+      id: "openai",
+      authMethod: "api_key",
+      credential: { kind: "value", value: SECRET },
+    });
+    assert.equal(connected.status, "ok");
+    assert.equal(connected.provider.status, "Connected");
+    assert.equal(connected.provider.modelCount, 0);
+    for (const method of ["providers.test", "providers.refreshModels"])
+      assert.equal((await call(method, { id: "openai" })).status, "offline");
+    assert.equal(
+      (await call("providers.connect", { id: "anthropic", authMethod: "subscription" })).status,
+      "not_available",
+    );
+    await call("providers.connect", {
+      id: "ollama",
+      authMethod: "local",
+      baseUrl: "http://127.0.0.1:11434/v1",
+    });
+    await call("providers.connect", {
+      id: "compatible",
+      authMethod: "compatible",
+      baseUrl: "https://models.example/v1",
+    });
+    await call("providers.edit", {
+      id: "openai",
+      authMethod: "api_key",
+      credential: { kind: "environment", name: "TEST_SOURCE" },
+    });
+    const list = await call("providers.list");
+    assert.equal(
+      list.providers.find((p: { id: string }) => p.id === "openai").credential.environment,
+      "TEST_SOURCE",
+    );
+    await call("providers.disconnect", { id: "openai" });
+    assert.equal(
+      (await call("providers.list")).providers.find((p: { id: string }) => p.id === "openai")
+        .status,
+      "Not connected",
+    );
+    assert.equal(
+      (
+        await raw("providers.connect", {
+          id: "ollama",
+          authMethod: "local",
+          baseUrl: "https://remote.example",
+        })
+      ).ok,
+      false,
+    );
+    // No key may escape the vault into ordinary persisted settings or provider metadata.
+    for (const name of readdirSync(join(root, "user"))) {
+      const path = join(root, "user", name);
+      if (statSync(path).isFile()) assertSecretFree(readFileSync(path, "utf8"));
+    }
+    assert.equal((await call("settings.tools")).status, "not_available");
+    assert.equal((await call("settings.index")).status, "not_available");
+    assert.equal((await call("settings.index.rebuild")).status, "not_available");
+    assert.equal(existsSync(join(root, "project", "credentials.json")), false);
+  }));
+
+test("secrecy oracle detects a method accidentally returning a stored value (mutation check)", () => {
+  for (const method of Object.keys(METHODS))
+    assert.throws(
+      () => assertSecretFree({ id: "x", ok: true, method, result: { value: SECRET } }),
+      /secret escaped/,
+    );
+});
+
+test("provider fakes: offline sends zero requests, explicit refresh preserves context and errors reveal no key", async () => {
+  let online = false;
+  let sent = 0;
+  let error = false;
+  const network = {
+    online: () => online,
+    test: async () => {
+      sent++;
+      if (error) throw new Error(SECRET);
+    },
+    models: async () => {
+      sent++;
+      return [{ id: "fixture", name: "Fixture", family: "fixture", contextWindow: 32768 }];
+    },
+  };
+  await fixture(
+    async ({ call }) => {
+      await call("providers.connect", {
+        id: "openai",
+        authMethod: "api_key",
+        credential: { kind: "value", value: SECRET },
+      });
+      assert.equal(sent, 0);
+      for (const method of ["providers.test", "providers.refreshModels"])
+        assert.equal((await call(method, { id: "openai" })).status, "offline");
+      assert.equal(sent, 0);
+      online = true;
+      const refreshed = await call("providers.refreshModels", { id: "openai" });
+      assert.equal(sent, 1);
+      assert.equal(refreshed.provider.modelCount, 1);
+      assert.equal(refreshed.provider.models[0].contextWindow, 32768);
+      error = true;
+      assert.equal((await call("providers.test", { id: "openai" })).provider.status, "Error");
+      assert.equal(sent, 2);
+    },
+    { providerNetwork: network },
+  );
+});
+
+test("driver creation reads current user credentials and effective routing, never a prompt or project credential", async (t) => {
+  const created: SdkDriverOptions[] = [];
+  t.mock.method(SdkDriver, "create", async (options: SdkDriverOptions) => {
+    created.push(options);
+    return ScriptedDriver.create(
+      { version: 1, steps: [] },
+      options.onDialog,
+    ) as unknown as SdkDriver;
+  });
+  await fixture(async ({ call, raw }) => {
+    assert.deepEqual(await call("agent.status"), {
+      available: false,
+      reason: "No agent is connected.",
+    });
+    await call("providers.connect", {
+      id: "openai",
+      authMethod: "api_key",
+      credential: { kind: "environment", name: "TEST_SOURCE" },
+    });
+    await call("routing.set", {
+      scope: "user",
+      kind: "conversation",
+      model: { provider: "openai", id: "fixture", family: "fixture" },
+      thinking: "high",
+    });
+    await call("settings.set", { scope: "project", key: "thinkingCeiling", value: "low" });
+    assert.deepEqual(await call("agent.status"), { available: true });
+    const { sessionId } = await call("agent.session.create", { kind: "research" });
+    assert.equal(created.length, 1);
+    assert.equal(created[0]?.credentials?.openai, ENV_SECRET);
+    assert.equal(created[0]?.model.id, "fixture");
+    assert.equal(created[0]?.thinkingLevel, "low");
+    assert.equal((await raw("agent.prompt", { sessionId, text: ENV_SECRET })).ok, false);
+    assert.deepEqual((await call("agent.transcript", { sessionId })).items, []);
+    await call("providers.disconnect", { id: "openai" });
+    assert.equal((await call("agent.status")).available, false);
+  });
+});

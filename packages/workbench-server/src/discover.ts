@@ -12,6 +12,7 @@ import {
   BudgetExceededError,
   type Connector,
   CREDENTIAL_NAMES,
+  type CredentialStore,
   crossref,
   envCredentials,
   fileCredentials,
@@ -156,6 +157,7 @@ const reasonOf = (detail: string | undefined, fallback: string): string =>
 export interface DiscoverOptions {
   readonly env: Env;
   readonly credentialsPath: string;
+  readonly credentials?: CredentialStore;
   readonly http: HttpClient;
   readonly now: () => Date;
 }
@@ -163,6 +165,7 @@ export interface DiscoverOptions {
 export function createDiscoverService(options: DiscoverOptions) {
   const context: SearchContext = {
     credentialsPath: options.credentialsPath,
+    ...(options.credentials ? { credentials: options.credentials } : {}),
     env: options.env,
     http: options.http,
     now: options.now,
@@ -172,7 +175,11 @@ export function createDiscoverService(options: DiscoverOptions) {
       resolveCredentials(
         [
           { label: "environment", store: envCredentials(options.env) },
-          { label: "file", store: fileCredentials(options.credentialsPath) },
+          {
+            label: "file",
+            store:
+              options.credentials ?? fileCredentials(options.credentialsPath, { env: options.env }),
+          },
         ],
         CREDENTIAL_NAMES,
       ).status.map((status) => [status.name, status.set]),

@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   addTextNode,
-  cloneNode,
-  groupAround,
-  labelEdge,
-  moveGroup,
-  reverseEdge,
   type Canvas,
+  cloneNode,
   colourOf,
   connectionEdge,
   fromFlow,
+  groupAround,
+  labelEdge,
+  moveGroup,
   nodeName,
+  reverseEdge,
   splitWikilinks,
   toFlow,
 } from "../src/renderer/views/map/canvas.ts";
@@ -165,7 +165,14 @@ describe("canvas editing operations", () => {
     assert.equal(reversed.target, "t");
     assert.equal(reversed.sourceHandle, "left");
     assert.equal(reversed.targetHandle, "right");
-    assert.deepEqual(reversed.data?.edge, { ...FILE.edges?.[0], label: "supports", fromNode: "f", toNode: "t", fromSide: "left", toSide: "right" });
+    assert.deepEqual(reversed.data?.edge, {
+      ...FILE.edges?.[0],
+      label: "supports",
+      fromNode: "f",
+      toNode: "t",
+      fromSide: "left",
+      toSide: "right",
+    });
     assert.deepEqual(reverseEdge(reversed), labelled);
     assert.equal(labelEdge(labelled, "").data?.edge.label, undefined);
     assert.deepEqual(edge.data?.edge, FILE.edges?.[0]);
@@ -186,8 +193,19 @@ describe("canvas editing operations", () => {
   it("groups around the current moved and resized box, leaving the original node untouched", () => {
     const node = toFlow(FILE).nodes[1];
     assert.ok(node);
-    const group = groupAround({ ...node, position: { x: 20, y: 30 }, width: 400, height: 200 }, "group");
-    assert.deepEqual(group.data.node, { id: "group", type: "group", label: "New group", x: 4, y: -14, width: 432, height: 260 });
+    const group = groupAround(
+      { ...node, position: { x: 20, y: 30 }, width: 400, height: 200 },
+      "group",
+    );
+    assert.deepEqual(group.data.node, {
+      id: "group",
+      type: "group",
+      label: "New group",
+      x: 4,
+      y: -14,
+      width: 432,
+      height: 260,
+    });
     assert.equal(group.zIndex, 0);
     assert.deepEqual(node.data.node, FILE.nodes?.[1]);
   });
@@ -195,12 +213,15 @@ describe("canvas editing operations", () => {
   it("moves a group with cards whose centres are inside, without moving other groups or outside cards", () => {
     const nodes = toFlow(FILE).nodes;
     const moved = moveGroup(nodes, "g", { x: -20, y: -10 });
-    assert.deepEqual(moved.map((node) => node.position), [
-      { x: -20, y: -10 },
-      { x: 20, y: 30 },
-      { x: 420, y: 30 },
-      { x: 420, y: 270 },
-    ]);
+    assert.deepEqual(
+      moved.map((node) => node.position),
+      [
+        { x: -20, y: -10 },
+        { x: 20, y: 30 },
+        { x: 420, y: 30 },
+        { x: 420, y: 270 },
+      ],
+    );
     assert.deepEqual(nodes[1]?.position, { x: 0, y: 0 });
     assert.deepEqual(moveGroup(nodes, "missing", { x: 0, y: 0 }), nodes);
     const outside = addTextNode("outside", { x: 900, y: 900 });
@@ -212,7 +233,9 @@ describe("canvas editing operations", () => {
 
   it("saves a resize as whole numbers without losing node metadata", () => {
     const { nodes, edges } = toFlow(FILE);
-    const resized = nodes.map((node) => node.id === "t" ? { ...node, width: 301.7, height: 135.2 } : node);
+    const resized = nodes.map((node) =>
+      node.id === "t" ? { ...node, width: 301.7, height: 135.2 } : node,
+    );
     const saved = fromFlow(FILE, resized, edges);
     assert.deepEqual(saved.nodes?.[1], { ...FILE.nodes?.[1], width: 302, height: 135 });
     assert.deepEqual(saved.edges, FILE.edges);

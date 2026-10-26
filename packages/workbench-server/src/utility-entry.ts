@@ -34,7 +34,7 @@ const optionOf = (name: string): string | undefined => {
 };
 const registry = optionOf("registry");
 const defaultLibraryRoot = optionOf("default-library-root");
-const agentScript = optionOf("agent-script");
+const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRIPT;
 
 const server = createWorkbenchServer({
   projectDir,

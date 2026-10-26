@@ -15,6 +15,7 @@ import {
   type Connector,
   CREDENTIAL_NAMES,
   type CredentialStatus,
+  type CredentialStore,
   crossref,
   envCredentials,
   fetchHttp,
@@ -132,6 +133,8 @@ export interface SearchRequest {
 
 export interface SearchContext {
   readonly credentialsPath: string;
+  /** A host-owned user credential store; never serialized or handed to a model. */
+  readonly credentials?: CredentialStore;
   readonly env: Env;
   readonly http?: HttpClient;
   readonly now?: () => Date;
@@ -183,8 +186,15 @@ export async function searchProviders(
   const mailto = context.env.GENTLE_SCIENCE_MAILTO;
   const { values } = resolveCredentials(
     [
-      { label: "environment", store: envCredentials(context.env) },
-      { label: "file", store: fileCredentials(context.credentialsPath) },
+      ...(context.credentials
+        ? [{ label: "user", store: context.credentials }]
+        : [
+            { label: "environment", store: envCredentials(context.env) },
+            {
+              label: "file",
+              store: fileCredentials(context.credentialsPath, { env: context.env }),
+            },
+          ]),
     ],
     CREDENTIAL_NAMES,
   );

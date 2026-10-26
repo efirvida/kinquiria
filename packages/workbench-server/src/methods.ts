@@ -374,7 +374,193 @@ const dialogAnswer: Schema<string | boolean | null> = {
 };
 const sessionRef = { sessionId: nonEmpty() };
 
+/** Settings are person-owned. Secrets and environment references have NO project scope.
+ * `scope: project` reads effective values; reset removes an override (user reset restores
+ * the built-in default). Every non-secret value carries its own `overridden` marker.
+ * Changes affect new runs. Unsupported backing features return `not_available`, never success.
+ */
+export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+export const WORK_KINDS = [
+  "conversation",
+  "literature_search",
+  "extraction",
+  "writing",
+  "verification",
+  "method_review",
+  "review_comparison",
+  "code_exploration",
+  "code_writing",
+  "code_verification",
+  "code_review",
+  "independent_code_review",
+] as const;
+export const MODEL_PROVIDERS = [
+  "anthropic",
+  "openai",
+  "google",
+  "openrouter",
+  "ollama",
+  "lmstudio",
+  "compatible",
+] as const;
+export const SOURCE_CREDENTIALS = [
+  "CORE_API_KEY",
+  "IEEE_XPLORE_API_KEY",
+  "NCBI_API_KEY",
+  "OPENALEX_API_KEY",
+  "SCOPUS_API_KEY",
+  "SEMANTIC_SCHOLAR_API_KEY",
+  "SPRINGER_OA_API_KEY",
+  "WOS_API_KEY",
+] as const;
+export const NOTIFICATION_KINDS = [
+  "needs_you",
+  "agent_done",
+  "app_done",
+  "failed",
+  "background_started",
+] as const;
+export const SETTING_KEYS = [
+  "thinkingCeiling",
+  "packages.condaForge",
+  "packages.juliaForge",
+  "packages.pypi",
+  "packages.cranBioconductor",
+  "packages.mirror",
+  "tools.texEngine",
+  "sources.contactEmail",
+  "notifications.quietHours",
+  "notifications.onlyMine",
+  "notifications.longTaskMinutes",
+  ...NOTIFICATION_KINDS.flatMap((kind) =>
+    ["inApp", "toast", "native", "sound"].map((channel) => `notifications.${kind}.${channel}`),
+  ),
+] as const;
+const scope = oneOf(["user", "project"]);
+const scoped = object({}, { scope });
+const thinking = oneOf(THINKING_LEVELS);
+const model = object({ provider: oneOf(MODEL_PROVIDERS), id: nonEmpty(), family: nonEmpty() });
+const marked = <T>(value: Schema<T>) => object({ value, overridden: bool() });
+const quietHours = object({ enabled: bool(), start: str(), end: str(), days: array(int()) });
+const settingValue: Schema<string | number | boolean | Infer<typeof quietHours>> = {
+  check(value, path, problems) {
+    if (["string", "boolean"].includes(typeof value)) return;
+    if (typeof value === "number") return int().check(value, path, problems);
+    quietHours.check(value, path, problems);
+  },
+};
+const settingsResult = object({ scope, values: record(marked(settingValue)) });
+const routingResult = object({
+  scope,
+  ceiling: marked(thinking),
+  codeCollapsed: lit(true),
+  rows: array(
+    object(
+      {
+        kind: oneOf(WORK_KINDS),
+        label: str(),
+        group: oneOf(["Research", "Code"]),
+        model: marked(nullable(model)),
+        thinking: marked(thinking),
+        secondModel: marked(nullable(model)),
+      },
+      { warning: str() },
+    ),
+  ),
+});
+/** Write-only credential input; results carry presence/source, never value or a key suffix. */
+const credentialInput = tagged("kind", {
+  value: object({ kind: lit("value"), value: nonEmpty() }),
+  environment: object({ kind: lit("environment"), name: nonEmpty() }),
+});
+const credentialStatus = object(
+  { set: bool(), source: oneOf(["none", "stored", "environment"]) },
+  { environment: str() },
+);
+const sourceCredentialsResult = object({
+  credentials: array(
+    object(
+      {
+        name: oneOf(SOURCE_CREDENTIALS),
+        ...{ set: bool(), source: oneOf(["none", "stored", "environment"]) },
+      },
+      { environment: str() },
+    ),
+  ),
+});
+const authMethod = oneOf(["api_key", "subscription", "local", "compatible"]);
+export const providerModelSchema = object(
+  { id: nonEmpty(), name: nonEmpty(), family: nonEmpty() },
+  { contextWindow: int() },
+);
+const providerRow = object(
+  {
+    id: oneOf(MODEL_PROVIDERS),
+    name: str(),
+    status: oneOf(["Connected", "Not connected", "Checking", "Error"]),
+    authMethod,
+    modelCount: int(),
+    models: array(providerModelSchema),
+    credential: credentialStatus,
+  },
+  { baseUrl: str(), reason: str() },
+);
+const providerWrite = object(
+  { id: oneOf(MODEL_PROVIDERS), authMethod },
+  { baseUrl: nonEmpty(), credential: credentialInput },
+);
+const providerResult = object(
+  { status: oneOf(["ok", "offline", "error", "not_available"]), provider: providerRow },
+  { reason: str() },
+);
+const notAvailable = object({ status: lit("not_available"), reason: nonEmpty() });
+
 export const METHODS = {
+  "settings.get": { params: scoped, result: settingsResult },
+  "settings.set": {
+    params: object({ scope, key: oneOf(SETTING_KEYS) }, { value: settingValue, reset: bool() }),
+    result: settingsResult,
+  },
+  "routing.get": { params: scoped, result: routingResult },
+  "routing.set": {
+    params: object(
+      { scope, kind: oneOf(WORK_KINDS) },
+      { model: nullable(model), secondModel: nullable(model), thinking, reset: bool() },
+    ),
+    result: routingResult,
+  },
+  "providers.list": {
+    params: empty,
+    result: object(
+      { providers: array(providerRow), subscription: notAvailable, agentAvailable: bool() },
+      { reason: str() },
+    ),
+  },
+  "providers.connect": { params: providerWrite, result: providerResult },
+  "providers.edit": { params: providerWrite, result: providerResult },
+  "providers.disconnect": {
+    params: object({ id: oneOf(MODEL_PROVIDERS) }),
+    result: providerResult,
+  },
+  /** Explicit network actions only. Offline returns before invoking the transport. */
+  "providers.test": { params: object({ id: oneOf(MODEL_PROVIDERS) }), result: providerResult },
+  "providers.refreshModels": {
+    params: object({ id: oneOf(MODEL_PROVIDERS) }),
+    result: providerResult,
+  },
+  "sources.credentials.list": { params: empty, result: sourceCredentialsResult },
+  "sources.credentials.set": {
+    params: object({ name: oneOf(SOURCE_CREDENTIALS), credential: credentialInput }),
+    result: sourceCredentialsResult,
+  },
+  "sources.credentials.clear": {
+    params: object({ name: oneOf(SOURCE_CREDENTIALS) }),
+    result: sourceCredentialsResult,
+  },
+  "settings.tools": { params: empty, result: notAvailable },
+  "settings.index": { params: empty, result: notAvailable },
+  "settings.index.rebuild": { params: empty, result: notAvailable },
+
   "app.info": { params: empty, result: appInfo },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },
   "library.libraries": {

@@ -16,7 +16,7 @@ const staticDir = option("static");
 const token = randomBytes(24).toString("base64url");
 
 const registry = option("registry");
-const agentScript = option("agent-script");
+const agentScript = option("agent-script") ?? process.env.WORKBENCH_AGENT_SCRIPT;
 const server = createWorkbenchServer({
   projectDir,
   ...(registry ? { registry: resolve(registry) } : {}),

@@ -1,0 +1,181 @@
+import { join } from "node:path";
+import { InvalidParams, MethodError } from "./errors.js";
+import {
+  METHODS,
+  type Methods,
+  NOTIFICATION_KINDS,
+  SETTING_KEYS,
+  THINKING_LEVELS,
+} from "./methods.js";
+import { validate } from "./schema.js";
+import { readConfiguration, writeConfiguration } from "./settings-store.js";
+
+type Scope = "user" | "project";
+type Value = Methods["settings.set"]["params"]["value"];
+type Route = Omit<Methods["routing.set"]["params"], "scope" | "kind" | "reset">;
+type Data = { values: Record<string, Value>; routing: Record<string, Route> };
+const defaults: Record<string, Value> = {
+  thinkingCeiling: "high",
+  "packages.condaForge": true,
+  "packages.juliaForge": true,
+  "packages.pypi": true,
+  "packages.cranBioconductor": false,
+  "packages.mirror": "",
+  "tools.texEngine": "tectonic",
+  "sources.contactEmail": "",
+  "notifications.onlyMine": false,
+  "notifications.longTaskMinutes": 10,
+  "notifications.quietHours": {
+    enabled: false,
+    start: "22:00",
+    end: "07:00",
+    days: [1, 2, 3, 4, 5],
+  },
+};
+for (const kind of NOTIFICATION_KINDS) {
+  defaults[`notifications.${kind}.inApp`] = true;
+  defaults[`notifications.${kind}.toast`] = kind !== "background_started";
+  defaults[`notifications.${kind}.native`] = kind === "needs_you" || kind === "failed";
+  defaults[`notifications.${kind}.sound`] = false;
+}
+
+export function validateSetting(key: string, value: unknown): void {
+  if (!SETTING_KEYS.includes(key)) throw new InvalidParams("Unknown non-secret setting.");
+  let valid = false;
+  if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);
+  else if (key === "notifications.quietHours") {
+    const v = value as { enabled?: unknown; start?: unknown; end?: unknown; days?: unknown } | null;
+    const time = (s: unknown) => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+    valid =
+      !!v &&
+      typeof v.enabled === "boolean" &&
+      time(v.start) &&
+      time(v.end) &&
+      Array.isArray(v.days) &&
+      v.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) &&
+      new Set(v.days).size === v.days.length &&
+      Object.keys(v).length === 4;
+  } else if (key === "notifications.longTaskMinutes")
+    valid = Number.isSafeInteger(value) && (value as number) > 0 && (value as number) <= 1440;
+  else if (key === "packages.mirror") valid = value === "" || safeEndpoint(value);
+  else if (key === "sources.contactEmail")
+    valid = typeof value === "string" && (value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+  else if (key === "tools.texEngine") valid = value === "tectonic" || value === "texlive";
+  else valid = typeof value === "boolean";
+  if (!valid) throw new InvalidParams("Invalid setting value.");
+  if (key === "notifications.needs_you.inApp" && value !== true)
+    throw new InvalidParams(
+      "Needs you cannot be switched off in the app; it can be silenced only outside the app.",
+    );
+}
+
+/** URLs may contain no embedded credentials, query secrets or fragments. */
+export function safeEndpoint(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  try {
+    const u = new URL(value);
+    return (
+      ["http:", "https:"].includes(u.protocol) && !u.username && !u.password && !u.search && !u.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function createSettingsStore(options: { dataDir: string; projectDir: string }) {
+  const paths = {
+    user: join(options.dataDir, "settings.json"),
+    project: join(options.projectDir, ".workbench", "settings.json"),
+  };
+  const read = (scope: Scope): Data => {
+    const data = readConfiguration(paths[scope]);
+    if (!data || typeof data !== "object" || Array.isArray(data))
+      throw new MethodError("rejected", "Invalid settings file.");
+    // Strict whitelist at every level: credentials (including env references) have no project field.
+    if (Object.keys(data).some((key) => !["values", "routing"].includes(key)))
+      throw new MethodError(
+        "rejected",
+        "Settings files may contain only non-secret settings and routing. Credentials belong only in the user credentials store.",
+      );
+    const v = data as Partial<Data>;
+    for (const entry of [v.values, v.routing])
+      if (entry !== undefined && (!entry || typeof entry !== "object" || Array.isArray(entry)))
+        throw new MethodError("rejected", "Invalid settings file.");
+    for (const [key, value] of Object.entries(v.values ?? {})) validateSetting(key, value);
+    for (const [kind, route] of Object.entries(v.routing ?? {})) {
+      if (
+        validate(METHODS["routing.set"].params, { scope, kind, ...route }).length ||
+        Object.keys(route).some((key) => !["model", "thinking", "secondModel"].includes(key))
+      )
+        throw new MethodError("rejected", "Invalid routing settings.");
+    }
+    return { values: v.values ?? {}, routing: v.routing ?? {} };
+  };
+  const effective = (scope: Scope) => {
+    const user = read("user");
+    const project = scope === "project" ? read("project") : ({ values: {}, routing: {} } as Data);
+    return { user, project };
+  };
+  const get = ({
+    scope = "project",
+  }: {
+    scope?: Scope;
+  } = {}): Methods["settings.get"]["result"] => {
+    const { user, project } = effective(scope);
+    return {
+      scope,
+      values: Object.fromEntries(
+        Object.entries(defaults).map(([key, fallback]) => [
+          key,
+          {
+            value: project.values[key] ?? user.values[key] ?? (fallback as NonNullable<Value>),
+            overridden: Object.hasOwn(project.values, key),
+          },
+        ]),
+      ),
+    } as Methods["settings.get"]["result"];
+  };
+  return {
+    paths,
+    effective,
+    get,
+    set(params: Methods["settings.set"]["params"]) {
+      if ((params.reset === true) === (params.value !== undefined))
+        throw new InvalidParams("Provide a value or reset, not both.");
+      const data = read(params.scope);
+      if (params.reset) delete data.values[params.key];
+      else {
+        validateSetting(params.key, params.value);
+        data.values[params.key] = params.value;
+      }
+      // Validate the other level before any write; a credential-bearing project file is refused.
+      effective("project");
+      writeConfiguration(paths[params.scope], data);
+      return get({ scope: params.scope });
+    },
+    setRoute(params: Methods["routing.set"]["params"]) {
+      const data = read(params.scope);
+      effective("project");
+      if (params.reset) {
+        if (
+          params.model !== undefined ||
+          params.thinking !== undefined ||
+          params.secondModel !== undefined
+        )
+          throw new InvalidParams("Reset cannot include routing values.");
+        delete data.routing[params.kind];
+      } else {
+        const route: Route = {
+          ...data.routing[params.kind],
+          ...(params.model === undefined ? {} : { model: params.model }),
+          ...(params.secondModel === undefined ? {} : { secondModel: params.secondModel }),
+          ...(params.thinking === undefined ? {} : { thinking: params.thinking }),
+        };
+        if (!Object.keys(route).length) throw new InvalidParams("Provide routing values or reset.");
+        data.routing[params.kind] = route;
+      }
+      writeConfiguration(paths[params.scope], data);
+    },
+  };
+}
+export type SettingsStore = ReturnType<typeof createSettingsStore>;

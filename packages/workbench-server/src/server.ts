@@ -1,8 +1,9 @@
 import type { watch } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { HttpClient } from "@gentle-science/discovery";
-import { type AgentOptions, createAgentService } from "./agent.js";
+import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
+import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
@@ -20,12 +21,19 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
+import { createProvidersService, type ProviderNetwork } from "./providers.js";
+import { createRoutingService } from "./routing.js";
+import { createSettingsStore } from "./settings.js";
 
 export interface WorkbenchServerOptions {
   projectDir: string;
   now?: () => Date;
   /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
   registry?: string;
+  /** User-level app data directory. Default: directory containing --registry. */
+  dataDir?: string;
+  /** Explicitly granted provider actions; absent means offline without a request. */
+  providerNetwork?: ProviderNetwork;
   /** Used as one unnamed library when the project has no `libraries.json`. Default `<project>/library`. */
   defaultLibraryRoot?: string;
   /** Watch the project dir for `files.changed`. Default true; `false` never starts a watcher. */
@@ -92,12 +100,27 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const env = options.env ?? process.env;
+  const dataDir =
+    options.dataDir ??
+    (options.registry
+      ? dirname(options.registry)
+      : join(env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "gentle-science"));
+  const credentialsPath =
+    options.credentialsPath ??
+    env.GENTLE_SCIENCE_CREDENTIALS ??
+    join(dataDir, "secrets", "credentials.json");
+  const credentials = createCredentialsStore(credentialsPath, env);
+  const settings = createSettingsStore({ dataDir, projectDir: options.projectDir });
+  const routing = createRoutingService(settings);
+  const providers = createProvidersService({
+    path: join(dataDir, "providers.json"),
+    credentials,
+    ...(options.providerNetwork ? { network: options.providerNetwork } : {}),
+  });
   const discover = createDiscoverService({
     env,
-    credentialsPath:
-      options.credentialsPath ??
-      env.GENTLE_SCIENCE_CREDENTIALS ??
-      join(env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "gentle-science", "credentials.json"),
+    credentialsPath,
+    credentials: credentials.discovery,
     http: options.http ?? refusingHttp(),
     now,
   });
@@ -144,13 +167,40 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const agent = createAgentService({
-    agent: options.agent,
+    agent:
+      options.agent ??
+      configuredAgent({ providers, routing, credentials, projectDir: options.projectDir, dataDir }),
     now,
     emit,
   });
 
   type Table = { [M in keyof Methods]: (params: Methods[M]["params"]) => unknown };
   const table: Table = {
+    "settings.get": (params) => settings.get(params),
+    "settings.set": (params) => settings.set(params),
+    "routing.get": (params) => routing.get(params),
+    "routing.set": (params) => routing.set(params),
+    "providers.list": () => providers.list(),
+    "providers.connect": (params) => providers.connect(params),
+    "providers.edit": (params) => providers.edit(params),
+    "providers.disconnect": (params) => providers.disconnect(params),
+    "providers.test": (params) => providers.test(params),
+    "providers.refreshModels": (params) => providers.refreshModels(params),
+    "sources.credentials.list": () => credentials.list(),
+    "sources.credentials.set": (params) => credentials.sourceSet(params),
+    "sources.credentials.clear": (params) => credentials.sourceClear(params),
+    "settings.tools": () => ({
+      status: "not_available",
+      reason: "Tool inventory and disk use are not yet available; no toolchain inventory exists.",
+    }),
+    "settings.index": () => ({
+      status: "not_available",
+      reason: "Retrieval index management and coverage are not yet available in the workbench.",
+    }),
+    "settings.index.rebuild": () => ({
+      status: "not_available",
+      reason: "Retrieval index rebuild is not yet available in the workbench; nothing was changed.",
+    }),
     "app.info": (): AppInfo => ({
       protocol: PROTOCOL_VERSION,
       projectName: basename(options.projectDir),

@@ -55,11 +55,26 @@ const readCalls: Calls = [
 
 test("every method's real response and every emitted event pass the protocol validators", () =>
   withHarness(async ({ raw, call, finished, events, fixture }) => {
+    const secret = "contract-secrecy-sentinel-0123456789";
+    const seeded = await raw("sources.credentials.set", {
+      name: "CORE_API_KEY",
+      credential: { kind: "value", value: secret },
+    });
+    assert.ok(seeded.ok);
     const seen = new Set<string>();
     const exercise = async (method: MethodName, params: unknown) => {
       seen.add(method);
       assert.deepEqual(validateParams(method, params), [], method);
       const response = await raw(method, params);
+      assert.equal(
+        JSON.stringify({ response, events }).includes(secret),
+        false,
+        `${method} leaked a stored key`,
+      );
+      assert.doesNotMatch(
+        JSON.stringify({ response, events }),
+        /gentle-pi|posture|\b(scout|worker|verifier|critic|judge|writer)\b/i,
+      );
       assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
       assert.deepEqual(
         validateResult(method, response.ok ? response.result : undefined),
@@ -69,6 +84,35 @@ test("every method's real response and every emitted event pass the protocol val
       return response.ok ? response.result : undefined;
     };
     for (const [method, params] of readCalls) await exercise(method, params);
+    // Settings methods are declared once with all other protocol methods. Credentials have
+    // no scope field: both their values and environment names are user-global only.
+    await exercise("settings.get", {});
+    await exercise("settings.set", { scope: "project", key: "packages.pypi", value: false });
+    await exercise("routing.get", {});
+    await exercise("routing.set", { scope: "project", kind: "writing", thinking: "low" });
+    await exercise("providers.list", {});
+    await exercise("providers.connect", {
+      id: "ollama",
+      authMethod: "local",
+      baseUrl: "http://127.0.0.1:11434/v1",
+    });
+    await exercise("providers.edit", {
+      id: "ollama",
+      authMethod: "local",
+      baseUrl: "http://127.0.0.1:1234/v1",
+    });
+    await exercise("providers.test", { id: "ollama" });
+    await exercise("providers.refreshModels", { id: "ollama" });
+    await exercise("providers.disconnect", { id: "ollama" });
+    await exercise("sources.credentials.list", {});
+    await exercise("sources.credentials.set", {
+      name: "SCOPUS_API_KEY",
+      credential: { kind: "environment", name: "CONTRACT_SCOPUS_KEY" },
+    });
+    await exercise("sources.credentials.clear", { name: "SCOPUS_API_KEY" });
+    await exercise("settings.tools", {});
+    await exercise("settings.index", {});
+    await exercise("settings.index.rebuild", {});
     // Every kind of file.read result, and a write the watcher turns into files.changed.
     const root = fixture.projectDir;
     await writeFile(join(root, "table.csv"), "a,b\n1,x\n2,\n");

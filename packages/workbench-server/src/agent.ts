@@ -6,6 +6,8 @@
  * One agent in the UI: delegated work is shown by what it does, never by who does it, and no
  * text that leaves this file may name the harness, a posture or a worker.
  */
+
+import { join } from "node:path";
 import type {
   AgentScript,
   DialogAnswer,
@@ -14,12 +16,56 @@ import type {
   DriverEvent,
   PiDriver,
 } from "@gentle-science/driver";
+import type { CredentialsStore } from "./credentials.js";
 import { MethodError, safeMessage } from "./errors.js";
 import type { AgentItem, AgentSession, Methods } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
+import type { createProvidersService } from "./providers.js";
+import type { createRoutingService } from "./routing.js";
 
 export interface AgentOptions {
+  available?(): boolean;
+  guardPrompt?(text: string): void;
   createDriver(onDialog: DialogHandler): PiDriver | Promise<PiDriver>;
+}
+
+/** Configuration is read at session creation, not startup. Existing runs keep their model.
+ * Credential values go only to the driver auth seam; no prompt, transcript or record sees them.
+ */
+export function configuredAgent(options: {
+  providers: ReturnType<typeof createProvidersService>;
+  routing: ReturnType<typeof createRoutingService>;
+  credentials: CredentialsStore;
+  projectDir: string;
+  dataDir: string;
+}): AgentOptions {
+  return {
+    available: () => options.providers.list().providers.some((row) => row.status === "Connected"),
+    guardPrompt(text) {
+      if (options.credentials.secrets().some((secret) => text.includes(secret)))
+        throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
+    },
+    async createDriver(onDialog) {
+      const route = options.routing
+        .get({ scope: "project" })
+        .rows.find((row) => row.kind === "conversation");
+      const model = route?.model.value;
+      if (!model) throw new Error("Choose a conversation model in Settings.");
+      const provider = options.providers.configured(model.provider);
+      if (!provider) throw new Error("Connect the routed provider first.");
+      const key = options.credentials.get(`provider:${model.provider}`);
+      const { SdkDriver } = await import("@gentle-science/driver");
+      return SdkDriver.create({
+        cwd: options.projectDir,
+        agentDir: join(options.dataDir, "agent-runtime"),
+        model,
+        thinkingLevel: route.thinking.value,
+        credentials: key === undefined ? {} : { [model.provider]: key },
+        ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
+        onDialog,
+      });
+    },
+  };
 }
 
 /** Script mode for tests and demos: every session replays `script` with a `ScriptedDriver`. */
@@ -127,6 +173,7 @@ interface Session {
   dialogs: Map<string, Pending>;
   /** The text item the current stretch of streamed text appends to. */
   text: Extract<AgentItem, { kind: "agent_text" }> | undefined;
+  rawText: string;
   /** The worker the harness chose for each delegation, until its work item exists. */
   workers: Map<string, string | undefined>;
   counter: number;
@@ -154,7 +201,8 @@ export function createAgentService(options: {
   let closed = false;
 
   const available = (): AgentOptions => {
-    if (!options.agent) throw new MethodError("agent_unavailable", "No agent is connected.");
+    if (!options.agent || options.agent.available?.() === false)
+      throw new MethodError("agent_unavailable", "No agent is connected.");
     return options.agent;
   };
   const find = (sessionId: string): Session => {
@@ -196,7 +244,9 @@ export function createAgentService(options: {
           id: `a${++session.counter}`,
           text: "",
         };
-        session.text = { ...text, text: text.text + event.text };
+        if (!session.text) session.rawText = "";
+        session.rawText += event.text;
+        session.text = { ...text, text: clean(session.rawText) };
         put(session, session.text);
         return;
       }
@@ -280,7 +330,9 @@ export function createAgentService(options: {
 
   return {
     status: () =>
-      options.agent ? { available: true } : { available: false, reason: "No agent is connected." },
+      options.agent && options.agent.available?.() !== false
+        ? { available: true }
+        : { available: false, reason: "No agent is connected." },
     sessions: () => {
       available();
       return {
@@ -309,6 +361,7 @@ export function createAgentService(options: {
         items: [],
         dialogs: new Map(),
         text: undefined,
+        rawText: "",
         workers: new Map(),
         counter: 0,
         failure: undefined,
@@ -324,6 +377,7 @@ export function createAgentService(options: {
       return { sessionId: session.id };
     },
     prompt({ sessionId, text }) {
+      options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
       const driver = session.driver;
       if (!driver) throw new MethodError("agent_unavailable", "The agent could not be started.");

@@ -41,6 +41,8 @@ export async function withHarness(
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     registry: fixture.registry,
+    env: {},
+    credentialsPath: join(dir, "user-secrets", "credentials.json"),
     now: () => NOW,
     ...(options.defaultLibraryRoot === undefined
       ? {}

@@ -9,15 +9,19 @@ import type { DialogAnswer, DialogRequest, DriverEvent } from "./types.js";
 /** Pi 1.4 does not export AuthStorage. Reuse its in-memory store rather than
  * implementing credential storage or ever opening a host credential file.
  */
-export async function inMemoryAuthCompat(): Promise<
-  NonNullable<CreateModelRuntimeOptions["credentials"]>
-> {
+export async function inMemoryAuthCompat(
+  keys: Readonly<Record<string, string>> = {},
+): Promise<NonNullable<CreateModelRuntimeOptions["credentials"]>> {
   const path = new URL(
     "./core/auth-storage.js",
     import.meta.resolve("@earendil-works/pi-coding-agent"),
   );
   const module = await import(path.href);
-  return module.AuthStorage.inMemory();
+  return module.AuthStorage.inMemory(
+    Object.fromEntries(
+      Object.entries(keys).map(([provider, key]) => [provider, { type: "api_key", key }]),
+    ),
+  );
 }
 
 /** Pi 1.4 headless UI seam. No private SDK members are accessed.

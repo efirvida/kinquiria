@@ -34,6 +34,15 @@ abstract class SessionDriver implements PiDriver {
     return () => this.listeners.delete(listener);
   }
 
+  protected rememberSecret(value: string): void {
+    if (value) this.secrets.add(value);
+  }
+
+  protected assertNoSecrets(text: string): void {
+    if ([...this.secrets].some((secret) => text.includes(secret)))
+      throw new Error("A credential cannot be sent in a prompt.");
+  }
+
   protected assertOpen(): void {
     if (this.disposed) throw new Error("Driver is disposed");
   }
@@ -147,6 +156,7 @@ export class SdkDriver extends SessionDriver {
 
   static async create(options: SdkDriverOptions): Promise<SdkDriver> {
     const driver = new SdkDriver(options.onDialog);
+    for (const key of Object.values(options.credentials ?? {})) driver.rememberSecret(key);
     // Explicit local-only resources and in-memory settings/auth prevent accidental
     // discovery of the user's Pi configuration, credentials or project extensions.
     const settingsManager = SettingsManager.inMemory({
@@ -154,12 +164,30 @@ export class SdkDriver extends SessionDriver {
       retry: { enabled: false },
     });
     const modelRuntime = await ModelRuntime.create({
-      credentials: await inMemoryAuthCompat(),
+      credentials: await inMemoryAuthCompat(options.credentials),
       modelsPath: null,
       modelsStorePath: join(options.agentDir, "model-cache.json"),
       allowModelNetwork: false,
       refreshOnCreate: false,
     });
+    if (options.endpoint) {
+      modelRuntime.registerProvider(options.model.provider, {
+        baseUrl: options.endpoint.baseUrl,
+        api: "openai-completions",
+        apiKey: options.credentials?.[options.model.provider] ?? "local-no-key",
+        models: [
+          {
+            id: options.model.id,
+            name: options.model.id,
+            reasoning: true,
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow: options.endpoint.contextWindow ?? 32768,
+            maxTokens: 4096,
+          },
+        ],
+      });
+    }
     const extensions = [
       ...new Set(
         [...(options.extensions ?? []), options.harnessPackage, options.subagentsPackage].filter(
@@ -194,6 +222,7 @@ export class SdkDriver extends SessionDriver {
       sessionManager: SessionManager.inMemory(options.cwd),
       settingsManager,
       tools: options.tools ?? [],
+      ...(options.thinkingLevel ? { thinkingLevel: options.thinkingLevel } : {}),
     });
     driver.session = session;
     try {
@@ -217,11 +246,13 @@ export class SdkDriver extends SessionDriver {
 
   async prompt(text: string): Promise<void> {
     this.assertOpen();
+    this.assertNoSecrets(text);
     await this.session.prompt(text);
   }
 
   async steer(text: string): Promise<void> {
     this.assertOpen();
+    this.assertNoSecrets(text);
     await this.session.steer(text);
   }
 
