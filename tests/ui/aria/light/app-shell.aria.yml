@@ -22,6 +22,8 @@
   - link "Environments" [disabled]
   - link "Settings":
     - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
+- separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Library side panel":
   - heading "Library" [level=2]
   - region "Libraries in this project":
@@ -35,9 +37,9 @@
       - /url: "#/library/manage"
     - link "Import a folder of PDFs…":
       - /url: "#/library/import"
-    - text: Vocabulary
-    - navigation "Vocabulary":
-      - link "Discover":
+    - text: Discover
+    - navigation "Discover":
+      - link "Search literature":
         - /url: "#/discover"
 - main "Library":
   - tablist "Library views":
@@ -67,6 +69,7 @@
   - tabpanel "Reference":
     - region "Selected reference":
       - paragraph: Select a reference and press Enter, or click it, to see it here.
+  - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · ledger-fixture"
   - button "1 library in this path · default is missing"

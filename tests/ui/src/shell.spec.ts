@@ -128,17 +128,24 @@ test("a drag resizes a panel, Enter and Ctrl+B hide and show it, and the choice 
   await expect(page.locator(".dock")).toBeVisible();
 });
 
-test("two title-bar buttons hide and show the side panel and the dock, and the dock one is disabled where there is none", async ({ page, context, origin }) => {
+test("the open activity hides and shows the side panel like VS Code, and the dock has its own button and strip", async ({ page, context, origin }) => {
   await open(page, origin, context);
-  await page.getByRole("button", { name: "Hide side panel" }).click();
+  const library = page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Library", exact: true });
+  await expect(page.getByRole("button", { name: "Hide side panel" })).toHaveCount(0);
+  await library.click();
   await expect(page.locator(".sidepanel")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Show side panel" })).toHaveAttribute("aria-pressed", "false");
+  await library.click();
+  await expect(page.locator(".sidepanel")).toBeVisible();
+  // Another activity shows a hidden side panel as it opens.
+  await library.click();
+  await expect(page.locator(".sidepanel")).toBeHidden();
+  await page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Files", exact: true }).click();
+  await expect(page.locator(".sidepanel")).toBeVisible();
   await page.getByRole("button", { name: "Hide dock" }).click();
   await expect(page.locator(".dock")).toBeHidden();
-  await page.getByRole("button", { name: "Show side panel" }).click();
+  await expect(page.locator(".panel-strip-dock").getByRole("button", { name: "Show dock" })).toBeVisible();
   await page.getByRole("button", { name: "Show dock" }).click();
-  await expect(page.locator(".sidepanel")).toBeVisible();
   await expect(page.locator(".dock")).toBeVisible();
   await page.evaluate(() => { location.hash = "#/agent"; });
-  await expect(page.getByRole("button", { name: "Hide dock" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: /dock$/ })).toHaveCount(0);
 });

@@ -14,6 +14,8 @@ export const LIMITS: Record<PanelId, { min: number; max: number; fallback: numbe
 };
 const VARIABLE: Record<PanelId, string> = { side: "--sidepanel-w", dock: "--dock-w" };
 const KEY = "gs-panels";
+/** A hidden dock keeps this much of its column for the strip that shows it again. */
+const STRIP = 28;
 
 interface PanelState {
   width: number;
@@ -52,7 +54,7 @@ function paint() {
   if (typeof CSSStyleSheet === "undefined") return;
   sheet ??= new CSSStyleSheet();
   const rule = (panel: PanelId) =>
-    `${VARIABLE[panel]}: ${state[panel].hidden ? 0 : state[panel].width}px;`;
+    `${VARIABLE[panel]}: ${state[panel].hidden ? (panel === "dock" ? STRIP : 0) : state[panel].width}px;`;
   sheet.replaceSync(`:root { ${rule("side")} ${rule("dock")} }`);
   if (!document.adoptedStyleSheets.includes(sheet))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];

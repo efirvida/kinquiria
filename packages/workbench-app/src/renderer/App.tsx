@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
 import { useRoute } from "./route";
 import { ActivityBar } from "./ui/ActivityBar";
+import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
 import { StatusBar, type StatusItem } from "./ui/StatusBar";
@@ -75,11 +76,12 @@ function Workbench() {
           : undefined;
   return (
     <div className="app">
-      <TitleBar projectName={info.data?.projectName} hasDock={!noDock} />
+      <TitleBar projectName={info.data?.projectName} />
       <div
         className={`workbench${noDock ? " no-dock" : ""}${panels.side.hidden ? " side-hidden" : ""}${panels.dock.hidden ? " dock-hidden" : ""}`}
       >
         <ActivityBar route={route} />
+        <PanelToggles hasDock={!noDock} />
         <Splitter panel="side" />
         {!noDock && <Splitter panel="dock" />}
         {view === "settings" && (

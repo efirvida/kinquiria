@@ -205,3 +205,10 @@ table, th, td { cursor: default; }
 /* A link inside a sentence is told apart by more than colour (WCAG 1.4.1), the unbuilt ones included */
 p a, .meta a, .muted a { text-decoration: underline; text-underline-offset: 2px; }
 p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled="true"] { text-decoration-style: dotted; cursor: not-allowed; }
+
+/* The hide and show buttons live in the panels (ui/PanelToggles.tsx) */
+.tabbar .panel-toggle { margin-left: auto; flex: none; }
+.dock { position: relative; }
+.dock > .panel-toggle { position: absolute; top: 6px; right: 6px; z-index: 5; }
+.panel-strip { position: absolute; top: 0; bottom: 0; z-index: 10; width: 28px; display: flex; justify-content: center; padding-top: var(--s-2); background: var(--surface); }
+.panel-strip-dock { right: 0; border-left: 1px solid var(--border); }

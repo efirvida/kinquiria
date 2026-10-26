@@ -1,5 +1,6 @@
 import { HREF, type Route } from "../route";
 import { Icon, type IconName } from "./Icon";
+import { togglePanel, usePanels } from "./panels";
 
 interface Entry {
   label: string;
@@ -39,6 +40,7 @@ const SETTINGS: Entry = {
 };
 
 function Item({ entry, route }: { entry: Entry; route: Route }) {
+  const panels = usePanels();
   if (entry.route === undefined) {
     return (
       // The mockups draw every entry as a link; one that is not built keeps that role, unreachable by href.
@@ -63,6 +65,13 @@ function Item({ entry, route }: { entry: Entry; route: Route }) {
       aria-label={entry.label}
       title={entry.label}
       aria-current={current ? "page" : undefined}
+      onClick={(event) => {
+        // As in VS Code: the open activity hides the side panel and shows it again; another one shows it.
+        if (current) {
+          event.preventDefault();
+          togglePanel("side");
+        } else if (panels.side.hidden) togglePanel("side", false);
+      }}
     >
       <Icon name={entry.icon} size="lg" />
     </a>
