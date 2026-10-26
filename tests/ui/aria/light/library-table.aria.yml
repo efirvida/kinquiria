@@ -1,0 +1,209 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Library":
+    - /url: "#/library"
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/
+      - listitem:
+        - button /Thesis \d+ Ready/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only"
+    - link "Manage libraries…":
+      - /url: "#/library/manage"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+- main "Library":
+  - tablist "Library views":
+    - tab "References" [selected]
+    - tab "Libraries"
+    - tab "Same work"
+    - tab "Import"
+  - tabpanel "References":
+    - toolbar "Library filters":
+      - searchbox "Filter this library"
+      - text: /\d+/
+    - region "References":
+      - grid "References in all libraries in the path":
+        - rowgroup:
+          - row "Title First author Year Library PDF Searchable":
+            - columnheader "Title"
+            - columnheader "First author"
+            - columnheader "Year"
+            - columnheader "Library"
+            - columnheader "PDF"
+            - columnheader "Searchable"
+        - rowgroup:
+          - row /Adaptive mesh refinement for wave propagation Ada Lovelace \d+ Thesis Attached Full text/ [selected]:
+            - gridcell "Adaptive mesh refinement for wave propagation"
+            - gridcell "Ada Lovelace"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "Attached"
+            - gridcell "Full text"
+          - row /A discontinuous Galerkin scheme for conservation laws Grace Hopper \d+ Thesis Attached Full text/:
+            - gridcell "A discontinuous Galerkin scheme for conservation laws"
+            - gridcell "Grace Hopper"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "Attached"
+            - gridcell "Full text"
+          - row /Spectral element methods on unstructured grids Alan Turing \d+ Thesis Attached Full text/:
+            - gridcell "Spectral element methods on unstructured grids"
+            - gridcell "Alan Turing"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "Attached"
+            - gridcell "Full text"
+          - row /Multigrid preconditioning of stiff systems Emmy Noether \d+ Thesis Attached Full text/:
+            - gridcell "Multigrid preconditioning of stiff systems"
+            - gridcell "Emmy Noether"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "Attached"
+            - gridcell "Full text"
+          - row /A posteriori error estimates for elliptic problems Katherine Johnson \d+ Thesis None Abstract only/:
+            - gridcell "A posteriori error estimates for elliptic problems"
+            - gridcell "Katherine Johnson"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Abstract only"
+          - row /Krylov subspace methods in practice John von Neumann \d+ Thesis None Abstract only/:
+            - gridcell "Krylov subspace methods in practice"
+            - gridcell "John von Neumann"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Abstract only"
+          - row /Isogeometric analysis of thin shells Sofia Kovalevskaya \d+ Thesis None Abstract only/:
+            - gridcell "Isogeometric analysis of thin shells"
+            - gridcell "Sofia Kovalevskaya"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Abstract only"
+          - row /Uncertainty quantification with polynomial chaos Carl Gauss \d+ Thesis None Abstract only/:
+            - gridcell "Uncertainty quantification with polynomial chaos"
+            - gridcell "Carl Gauss"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Abstract only"
+          - row /Reduced order models for parametric flows Maryam Mirzakhani \d+ Thesis None Not indexed/:
+            - gridcell "Reduced order models for parametric flows"
+            - gridcell "Maryam Mirzakhani"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /Immersed boundary methods for fluid structure interaction Hypatia of Alexandria \d+ Thesis None Not indexed/:
+            - gridcell "Immersed boundary methods for fluid structure interaction"
+            - gridcell "Hypatia of Alexandria"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /Adjoint based optimisation of turbine blades Ada Lovelace \d+ Thesis None Not indexed/:
+            - gridcell "Adjoint based optimisation of turbine blades"
+            - gridcell "Ada Lovelace"
+            - gridcell /\d+/
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row "Lecture notes on finite volumes Grace Hopper Thesis None Not indexed":
+            - gridcell "Lecture notes on finite volumes"
+            - gridcell "Grace Hopper"
+            - gridcell
+            - gridcell "Thesis"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /Adaptive mesh refinement for wave propagation Ada Lovelace \d+ Lab shared None Not indexed/:
+            - gridcell "Adaptive mesh refinement for wave propagation"
+            - gridcell "Ada Lovelace"
+            - gridcell /\d+/
+            - gridcell "Lab shared"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /A discontinuous Galerkin scheme for conservation laws Grace Hopper \d+ Lab shared None Not indexed/:
+            - gridcell "A discontinuous Galerkin scheme for conservation laws"
+            - gridcell "Grace Hopper"
+            - gridcell /\d+/
+            - gridcell "Lab shared"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /Benchmarks for shared solvers Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "Benchmarks for shared solvers"
+            - gridcell "Lab Member"
+            - gridcell /\d+/
+            - gridcell "Lab shared"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /Mesh generation recipes Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "Mesh generation recipes"
+            - gridcell "Lab Member"
+            - gridcell /\d+/
+            - gridcell "Lab shared"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /Cluster scheduling notes Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "Cluster scheduling notes"
+            - gridcell "Lab Member"
+            - gridcell /\d+/
+            - gridcell "Lab shared"
+            - gridcell "None"
+            - gridcell "Not indexed"
+          - row /Reproducible runs Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "Reproducible runs"
+            - gridcell "Lab Member"
+            - gridcell /\d+/
+            - gridcell "Lab shared"
+            - gridcell "None"
+            - gridcell "Not indexed"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Reference" [selected]
+  - tabpanel "Reference":
+    - region "Selected reference":
+      - region "Adaptive mesh refinement for wave propagation":
+        - heading "Adaptive mesh refinement for wave propagation" [level=2]
+        - list "Authors":
+          - listitem: Ada Lovelace
+        - term: Reference
+        - definition:
+          - text: /thesis:S-\d+/
+          - button /Copy the qualified reference thesis:S-\d+/
+        - term: Library
+        - definition: Thesis
+        - term: Venue
+        - definition: Journal of Meshes
+        - term: Year
+        - definition: /\d+/
+        - term: DOI
+        - definition: /\d+\.\d+\/thesis\.1/
+      - region "Full text":
+        - heading "Full text" [level=3]
+        - text: PDF attached
+        - paragraph: /Imported from papers\/thesis-1\.pdf · import attach-V-\d+ · \d+-\d+-\d+/
+        - text: /Searchable Full text sha256 \d+…3a3f 1 KB/
+      - region "Provenance":
+        - heading "Provenance" [level=3]
+        - term: Source
+        - definition: /S-\d+/
+        - term: Versions
+        - definition: publication, publication
+        - term: Asserted
+        - definition: 1 assertion
+        - term: Imports
+        - definition: /I-\d+, attach-V-\d+/
+        - list "Assertions":
+          - listitem:
+            - code: /doi \d+\.\d+\/thesis\.1/
+            - text: /· I-\d+@0/
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: 2 libraries in this path

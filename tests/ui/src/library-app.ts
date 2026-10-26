@@ -1,0 +1,113 @@
+import { copyFileSync, writeFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  createFixtureProject,
+  createWorkbenchServer,
+  type FixtureProject,
+  serveHttp,
+  type WorkbenchServer,
+} from "@gentle-science/workbench-server";
+import { test as base, type Page } from "@playwright/test";
+import { root } from "./fixtures.ts";
+import { guardNetwork } from "./network.ts";
+
+export const token = "test-token-not-a-secret";
+export const rendererDir = `${root}packages/workbench-app/dist/renderer`;
+const NOW = new Date("2026-10-25T10:00:00.000Z");
+
+export interface LibraryApp {
+  origin: string;
+  fixture: FixtureProject;
+  server: WorkbenchServer;
+  /** A direct call to the server, bypassing the page. */
+  call(method: string, params: object): Promise<unknown>;
+  /** Writes `count` distinct PDFs under `<project>/<folder>`, so an import has time to be cancelled. */
+  bigFolder(folder: string, count: number): Promise<void>;
+  close(): Promise<void>;
+}
+
+/** A fresh deterministic project, a server over it, and the built renderer served over HTTP. */
+export async function startLibraryApp(): Promise<LibraryApp> {
+  const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
+  const fixture = await createFixtureProject(dir, { now: () => NOW });
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    now: () => NOW,
+  });
+  const http = await serveHttp(server, { staticDir: rendererDir, token });
+  let counter = 0;
+  return {
+    origin: http.origin,
+    fixture,
+    server,
+    async call(method, params) {
+      const response = await server.handle({ id: `t${++counter}`, method, params });
+      if (!response.ok) throw new Error(`${response.error.code}: ${response.error.message}`);
+      return response.result;
+    },
+    async bigFolder(folder, count) {
+      const target = join(fixture.projectDir, folder);
+      await mkdir(target, { recursive: true });
+      for (let index = 0; index < count; index++) {
+        const file = join(target, `copy-${String(index).padStart(3, "0")}.pdf`);
+        copyFileSync(join(fixture.papers, "new-a.pdf"), file);
+        // Trailing bytes after %%EOF are ignored by readers and make every file's hash distinct.
+        writeFileSync(file, `\n% copy ${index}\n`, { flag: "a" });
+      }
+    },
+    async close() {
+      await http.close();
+      await server.close();
+      await rm(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+export const test = base.extend<{ app: LibraryApp }>({
+  app: async ({}, use) => {
+    const app = await startLibraryApp();
+    try {
+      await use(app);
+    } finally {
+      await app.close();
+    }
+  },
+});
+
+export interface Watch {
+  errors: string[];
+  forbidden: string[];
+  failed: string[];
+}
+
+/** Collect console errors, uncaught errors, failed requests and anything outside the origin. */
+export async function watch(page: Page, origin: string): Promise<Watch> {
+  const seen: Watch = { errors: [], forbidden: [], failed: [] };
+  await guardNetwork(page.context(), origin, seen.forbidden);
+  page.context().on("weberror", (error) => seen.errors.push(error.error().message));
+  page.on("console", (message) => {
+    if (message.type() === "error") seen.errors.push(message.text());
+  });
+  page.on("requestfailed", (request) =>
+    seen.failed.push(`${request.url()}: ${request.failure()?.errorText}`),
+  );
+  page.on("response", (response) => {
+    if (response.status() >= 400) seen.failed.push(`${response.status()} ${response.url()}`);
+  });
+  return seen;
+}
+
+/** Open the app on a hash route; the token stays available to the transport across hash changes. */
+export async function openApp(page: Page, app: LibraryApp, route = "#/library"): Promise<void> {
+  await page.goto(`${app.origin}/index.html#token=${token}`, { waitUntil: "load" });
+  // The event stream never lets the network go idle, so wait for the connection instead.
+  await page.getByRole("status").filter({ hasText: /^Connected/ }).waitFor();
+  if (route !== "#/library") {
+    await page.evaluate((hash) => {
+      location.hash = hash;
+    }, route);
+  }
+}

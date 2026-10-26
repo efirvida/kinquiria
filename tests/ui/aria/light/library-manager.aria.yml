@@ -1,0 +1,105 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Library":
+    - /url: "#/library"
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/
+      - listitem:
+        - button /Thesis \d+ Ready/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only"
+    - link "Manage libraries…":
+      - /url: "#/library/manage"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+- main "Library":
+  - tablist "Library views":
+    - tab "References"
+    - tab "Libraries" [selected]
+    - tab "Same work"
+    - tab "Import"
+  - tabpanel "Libraries":
+    - region "Registered libraries":
+      - heading "Registered libraries" [level=1]
+      - button "New library…"
+      - button "Add an existing folder…"
+      - table "Registered libraries":
+        - rowgroup:
+          - row "Name Id Location on disk Sources State In this path Actions":
+            - columnheader "Name"
+            - columnheader "Id"
+            - columnheader "Location on disk"
+            - columnheader "Sources"
+            - columnheader "State"
+            - columnheader "In this path"
+            - columnheader "Actions"
+        - rowgroup:
+          - row /Thesis thesis .*\/project\/libs\/thesis \d+ Ready 1 · first Rename Thesis… Remove Thesis from the list/:
+            - cell "Thesis"
+            - cell "thesis"
+            - cell /.*\/project\/libs\/thesis/
+            - cell /\d+/
+            - cell "Ready"
+            - cell "1 · first"
+            - cell "Rename Thesis… Remove Thesis from the list":
+              - button "Rename Thesis…"
+              - button "Remove Thesis from the list"
+          - row /Lab shared lab\-shared .*\/libs\/lab\-shared 6 Ready 2 · read\-only Rename Lab shared… Remove Lab shared from the list/:
+            - cell "Lab shared"
+            - cell "lab-shared"
+            - cell /.*\/project\/libs\/lab-shared/
+            - cell "6"
+            - cell "Ready"
+            - cell "2 · read-only"
+            - cell "Rename Lab shared… Remove Lab shared from the list":
+              - button "Rename Lab shared…"
+              - button "Remove Lab shared from the list"
+      - paragraph: "Rename… asks you to confirm, because it changes existing metadata. Remove from the list deletes no file. This table shows this project only: the registry does not record which other projects use a library."
+    - region "This project reads, in order":
+      - heading "This project reads, in order" [level=2]
+      - text: Sharing is recorded, not enforced
+      - list "This project reads, in order":
+        - listitem:
+          - text: /Thesis \d+ sources · read and write Read-only/
+          - switch "Read-only Thesis"
+          - text: Off Share
+          - combobox "Share Thesis":
+            - option "never" [selected]
+            - option "group"
+            - option "user"
+            - option "public"
+          - button "Move Thesis up" [disabled]
+          - button "Move Thesis down"
+        - listitem:
+          - text: Lab shared 6 sources · read only Read-only
+          - switch "Read-only Lab shared" [checked]
+          - text: On Share
+          - combobox "Share Lab shared":
+            - option "never" [selected]
+            - option "group"
+            - option "user"
+            - option "public"
+          - button "Move Lab shared up"
+          - button "Move Lab shared down" [disabled]
+      - button "Add a library to the path" [disabled]
+      - text: Every registered library is in this path.
+      - paragraph: When the same work is in two libraries, the higher one is listed first; nothing is merged.
+      - paragraph:
+        - text: Saving writes this project’s
+        - code: libraries.json
+        - text: . It is your edit, so it asks for no confirmation.
+      - button "Save path" [disabled]
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Reference" [selected]
+  - tabpanel "Reference":
+    - region "Selected reference":
+      - paragraph: Select a reference and press Enter, or click it, to see it here.
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: 2 libraries in this path

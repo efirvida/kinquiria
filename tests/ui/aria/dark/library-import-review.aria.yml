@@ -1,0 +1,158 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Library":
+    - /url: "#/library"
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/
+      - listitem:
+        - button /Thesis \d+ Ready/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only"
+    - link "Manage libraries…":
+      - /url: "#/library/manage"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+- main "Library":
+  - tablist "Library views":
+    - tab "References"
+    - tab "Libraries"
+    - tab "Same work"
+    - tab "Import" [selected]
+  - tabpanel "Import":
+    - heading "Import a folder of PDFs" [level=1]
+    - paragraph: Every file gets a row in the review, and nothing is dropped. The three stages are shown together here.
+    - region "Setup":
+      - heading "Setup" [level=2]
+      - term: Folder
+      - definition:
+        - textbox "Folder":
+          - /placeholder: papers/
+          - text: papers
+        - paragraph: A folder inside the project. Subfolders are included. Symbolic links are not followed.
+      - term: Destination library
+      - definition:
+        - combobox "Destination library":
+          - option "Thesis" [selected]
+        - text: first writable library in the path
+        - paragraph: Read-only and missing libraries are not offered.
+      - term: Look up DOIs online
+      - definition:
+        - switch "Look up DOIs online"
+        - text: Off Needs a network grant
+        - paragraph: While this is off, a DOI found in a PDF is kept and not resolved. The file is then From PDF header or Kept as file only, and the reason says why.
+      - paragraph:
+        - text: 6 PDFs found in
+        - code: papers/
+        - text: and its subfolders 4 already in the library, by content hash 1 other file is not a PDF and is skipped
+      - button "Start import"
+    - region "Progress":
+      - heading "Progress" [level=2]
+      - text: /Done 6 of 6 files read \d+ %/
+      - progressbar /Folder import T-\d+/
+      - term: Identified
+      - definition: "0"
+      - term: From PDF header
+      - definition: "0"
+      - term: Needs a decision
+      - definition: "1"
+      - term: Kept as file only
+      - definition: "3"
+      - term: Failed
+      - definition: "1"
+      - term: Already in the library
+      - definition: "1"
+      - button "Resume"
+      - button "Cancel" [disabled]
+      - paragraph: "Cancel stops after the current file. What was imported stays, because records are append-only. Resume runs the import again: files already imported come back as Already in the library, so nothing is duplicated. The task lives in the server, so reloading the window keeps it."
+    - region "Review":
+      - heading "Review" [level=2]
+      - text: Showing 6 of 6 files
+      - paragraph: "6 files: 0 identified, 0 from the PDF header, 1 needs a decision, 3 kept as file only, 1 failed, 1 already in the library; 1 file was not a PDF."
+      - group "Filter by outcome":
+        - text: ""
+        - button "All 6" [pressed]
+        - button "Needs a decision 1"
+        - button "Kept as file only 3"
+        - button "Failed 1"
+        - button "Already in the library 1"
+      - table "One row per file":
+        - rowgroup:
+          - row "File Outcome What happened Action":
+            - columnheader "File"
+            - columnheader "Outcome"
+            - columnheader "What happened"
+            - columnheader "Action"
+        - rowgroup:
+          - 'row "broken.pdf Failed The file could not be imported. Reason: not a PDF Retry"':
+            - cell "broken.pdf":
+              - code: broken.pdf
+            - cell "Failed"
+            - 'cell "The file could not be imported. Reason: not a PDF"'
+            - cell "Retry":
+              - button "Retry"
+          - 'row /known\.pdf Already in the library Same content hash as an existing source\. Nothing was added\. Reason: PDF content hash already exists as a library asset thesis:S-\d+/':
+            - cell "known.pdf":
+              - code: known.pdf
+            - cell "Already in the library"
+            - 'cell "Same content hash as an existing source. Nothing was added. Reason: PDF content hash already exists as a library asset"'
+            - cell /thesis:S-\d+/:
+              - link /thesis:S-\d+/:
+                - /url: "#/library"
+          - 'row /new-a\.pdf Kept as file only No DOI or title could be settled\. The source holds the file and its name\. Reason: unidentified PDF: new-a\.pdf thesis:S-\d+ DOI or title for new-a\.pdf Not yet available/':
+            - cell "new-a.pdf":
+              - code: new-a.pdf
+            - cell "Kept as file only"
+            - 'cell "No DOI or title could be settled. The source holds the file and its name. Reason: unidentified PDF: new-a.pdf"'
+            - cell /thesis:S-\d+ DOI or title for new-a\.pdf Not yet available/:
+              - link /thesis:S-\d+/:
+                - /url: "#/library"
+              - text: ""
+              - textbox "DOI or title for new-a.pdf" [disabled]:
+                - /placeholder: DOI or title
+              - text: ""
+          - 'row /new-b\.pdf Kept as file only No DOI or title could be settled\. The source holds the file and its name\. Reason: DOI \d+\.\d+\/unresolved\.1 could not be resolved; unidentified PDF: new-b\.pdf thesis:S-\d+ DOI or title for new-b\.pdf Not yet available/':
+            - cell "new-b.pdf":
+              - code: new-b.pdf
+            - cell "Kept as file only"
+            - 'cell /No DOI or title could be settled\. The source holds the file and its name\. Reason: DOI \d+\.\d+\/unresolved\.1 could not be resolved; unidentified PDF: new-b\.pdf/'
+            - cell /thesis:S-\d+ DOI or title for new-b\.pdf Not yet available/:
+              - link /thesis:S-\d+/:
+                - /url: "#/library"
+              - text: ""
+              - textbox "DOI or title for new-b.pdf" [disabled]:
+                - /placeholder: DOI or title
+              - text: ""
+          - 'row /other\/notes\.pdf Kept as file only No DOI or title could be settled\. The source holds the file and its name\. Reason: unidentified PDF: other\/notes\.pdf thesis:S-\d+ DOI or title for other\/notes\.pdf Not yet available/':
+            - cell "other/notes.pdf":
+              - code: other/notes.pdf
+            - cell "Kept as file only"
+            - 'cell "No DOI or title could be settled. The source holds the file and its name. Reason: unidentified PDF: other/notes.pdf"'
+            - cell /thesis:S-\d+ DOI or title for other\/notes\.pdf Not yet available/:
+              - link /thesis:S-\d+/:
+                - /url: "#/library"
+              - text: ""
+              - textbox "DOI or title for other/notes.pdf" [disabled]:
+                - /placeholder: DOI or title
+              - text: ""
+          - 'row "twin/notes.pdf Needs a decision Two records could match. Admission left a pending decision. Reason: no-identifier-match Choose a candidate… Not yet available"':
+            - cell "twin/notes.pdf":
+              - code: twin/notes.pdf
+            - cell "Needs a decision"
+            - 'cell "Two records could match. Admission left a pending decision. Reason: no-identifier-match"'
+            - cell "Choose a candidate… Not yet available":
+              - button "Choose a candidate…" [disabled]
+              - text: ""
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Reference" [selected]
+  - tabpanel "Reference":
+    - region "Selected reference":
+      - paragraph: Select a reference and press Enter, or click it, to see it here.
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: 2 libraries in this path

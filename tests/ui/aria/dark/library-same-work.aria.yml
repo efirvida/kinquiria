@@ -1,0 +1,135 @@
+- banner: Workbench
+- navigation "Activities":
+  - link "Library":
+    - /url: "#/library"
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/
+      - listitem:
+        - button /Thesis \d+ Ready/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only"
+    - link "Manage libraries…":
+      - /url: "#/library/manage"
+    - link "Import a folder of PDFs…":
+      - /url: "#/library/import"
+- main "Library":
+  - tablist "Library views":
+    - tab "References"
+    - tab "Libraries"
+    - tab "Same work" [selected]
+    - tab "Import"
+  - tabpanel "Same work":
+    - heading "Same work in several libraries" [level=1]
+    - text: 2 groups
+    - paragraph: Groups are found by a shared identifier, here the DOI. Each library keeps its own record. Nothing is merged, and there is no merge action.
+    - region /DOI \d+\.\d+\/thesis\.1/:
+      - heading /DOI \d+\.\d+\/thesis\.1/ [level=2]:
+        - text: ""
+        - code: /\d+\.\d+\/thesis\.1/
+      - text: Group 1 of 2
+      - table /Records of the work with DOI \d+\.\d+\/thesis\.1, side by side/:
+        - rowgroup:
+          - row /Field Thesis thesis:S-\d+ Lab shared lab-shared:S-\d+ Compare/:
+            - columnheader "Field"
+            - columnheader /Thesis thesis:S-\d+/:
+              - text: ""
+              - code: /thesis:S-\d+/
+            - columnheader /Lab shared lab-shared:S-\d+/:
+              - text: ""
+              - code: /lab-shared:S-\d+/
+            - columnheader "Compare"
+        - rowgroup:
+          - row "Title Adaptive mesh refinement for wave propagation Adaptive mesh refinement for wave propagation same":
+            - rowheader "Title"
+            - cell "Adaptive mesh refinement for wave propagation"
+            - cell "Adaptive mesh refinement for wave propagation"
+            - cell "same"
+          - row "First author Ada Lovelace Ada Lovelace same":
+            - rowheader "First author"
+            - cell "Ada Lovelace"
+            - cell "Ada Lovelace"
+            - cell "same"
+          - row /Year \d+ \d+ differs/:
+            - rowheader "Year"
+            - cell /\d+/
+            - cell /\d+/
+            - cell "differs"
+          - row "Venue Journal of Meshes Journal of Meshes same":
+            - rowheader "Venue"
+            - cell "Journal of Meshes"
+            - cell "Journal of Meshes"
+            - cell "same"
+          - row /Actions Open thesis:S-\d+ Copy into another library… Not yet available Open lab-shared:S-\d+ Copy into another library… Not yet available/:
+            - rowheader "Actions"
+            - cell /Open thesis:S-\d+ Copy into another library… Not yet available/:
+              - button /Open thesis:S-\d+/
+              - button "Copy into another library…" [disabled]
+              - text: ""
+            - cell /Open lab-shared:S-\d+ Copy into another library… Not yet available/:
+              - button /Open lab-shared:S-\d+/
+              - button "Copy into another library…" [disabled]
+              - text: ""
+            - cell
+    - region /DOI \d+\.\d+\/thesis\.2/:
+      - heading /DOI \d+\.\d+\/thesis\.2/ [level=2]:
+        - text: ""
+        - code: /\d+\.\d+\/thesis\.2/
+      - text: Group 2 of 2
+      - table /Records of the work with DOI \d+\.\d+\/thesis\.2, side by side/:
+        - rowgroup:
+          - row /Field Thesis thesis:S-\d+ Lab shared lab-shared:S-\d+ Compare/:
+            - columnheader "Field"
+            - columnheader /Thesis thesis:S-\d+/:
+              - text: ""
+              - code: /thesis:S-\d+/
+            - columnheader /Lab shared lab-shared:S-\d+/:
+              - text: ""
+              - code: /lab-shared:S-\d+/
+            - columnheader "Compare"
+        - rowgroup:
+          - row "Title A discontinuous Galerkin scheme for conservation laws A discontinuous Galerkin scheme for conservation laws same":
+            - rowheader "Title"
+            - cell "A discontinuous Galerkin scheme for conservation laws"
+            - cell "A discontinuous Galerkin scheme for conservation laws"
+            - cell "same"
+          - row "First author Grace Hopper Grace Hopper same":
+            - rowheader "First author"
+            - cell "Grace Hopper"
+            - cell "Grace Hopper"
+            - cell "same"
+          - row /Year \d+ \d+ same/:
+            - rowheader "Year"
+            - cell /\d+/
+            - cell /\d+/
+            - cell "same"
+          - row "Venue Numerical Methods Numerics Quarterly differs":
+            - rowheader "Venue"
+            - cell "Numerical Methods"
+            - cell "Numerics Quarterly"
+            - cell "differs"
+          - row /Actions Open thesis:S-\d+ Copy into another library… Not yet available Open lab-shared:S-\d+ Copy into another library… Not yet available/:
+            - rowheader "Actions"
+            - cell /Open thesis:S-\d+ Copy into another library… Not yet available/:
+              - button /Open thesis:S-\d+/
+              - button "Copy into another library…" [disabled]
+              - text: ""
+            - cell /Open lab-shared:S-\d+ Copy into another library… Not yet available/:
+              - button /Open lab-shared:S-\d+/
+              - button "Copy into another library…" [disabled]
+              - text: ""
+            - cell
+    - paragraph: A copy would create a new source in the target library, with provenance copied from the original. It is never a link and never a merge. The library operation it needs is not built yet.
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Reference" [selected]
+  - tabpanel "Reference":
+    - region "Selected reference":
+      - paragraph: Select a reference and press Enter, or click it, to see it here.
+- contentinfo:
+  - status: Connected · protocol 1 · project
+  - text: 2 libraries in this path
