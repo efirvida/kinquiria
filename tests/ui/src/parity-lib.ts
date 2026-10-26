@@ -1,0 +1,165 @@
+import { readFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import type { Page } from "@playwright/test";
+import { PRODUCT_NAME } from "../../../packages/workbench-app/src/renderer/product.ts";
+import { root } from "./fixtures.ts";
+
+export interface Item {
+  role: string;
+  name: string;
+  region: string;
+  states: Record<string, unknown>;
+  icons: string[];
+  order: number;
+}
+export interface Difference { kind: "missing" | "extra"; item: string }
+export interface Allowance extends Difference { screen: string; adr: string; reason: string }
+export type Symbols = Record<string, string>;
+
+export function normalize(text: string, projectName: string): string {
+  for (const name of [projectName, "Blade fatigue study", "Gentle Science", "gentle science", PRODUCT_NAME]) {
+    if (name) {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "gu"), name === projectName || name === "Blade fatigue study" ? "<project>" : "<product>");
+    }
+  }
+  return text.replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+}
+
+/** Chromium computes accessible names (including labels, hidden references and native semantics).
+ * DOM metadata supplements, rather than approximates, that accessibility tree. */
+export async function inventory(page: Page, projectName: string, symbols: Symbols = {}): Promise<{ items: Item[]; symbols: Symbols }> {
+  const dom = await page.evaluate((known) => {
+    const signature = (el: Element) => [...el.querySelectorAll("path,rect,circle,ellipse,line,polyline,polygon")].map((shape) =>
+      `${shape.localName}:${[...shape.attributes].filter((a) => !["style", "class", "fill", "stroke", "stroke-width", "data-parity-id"].includes(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(";")}`).join("|");
+    const dictionary = { ...known };
+    for (const symbol of document.querySelectorAll("symbol[id]")) dictionary[signature(symbol)] = symbol.id;
+    const metadata: Record<string, { excluded: boolean; icons: string[]; order: number }> = {};
+    let index = 0;
+    const visit = (scope: Document | ShadowRoot) => {
+      for (const el of scope.querySelectorAll("*")) {
+        const id = String(index++);
+        el.setAttribute("data-parity-id", id);
+        // Record bodies are data, not chrome. Keep containers and column headers, even
+        // when a table uses row headers or interactive controls inside its records.
+        const row = el.closest("tbody tr, [role=row]");
+        // Settings catalogs and package-source rows are configuration chrome, not
+        // demo records: their controls must remain in the inventory.
+        const configuration = el.closest('main[aria-label="Settings"], .settings, .settings-main');
+        const dataRow = row && !configuration && !row.querySelector("th[scope=col], [role=columnheader]") && !row.closest("thead");
+        const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node");
+        const inRecords = record && !configuration && !record.closest("nav, [role=navigation], [role=menu], .settings-nav");
+        const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
+        metadata[id] = {
+          order: Number(id),
+          excluded: Boolean(dataRow || inRecords),
+          icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
+            const use = svg.querySelector("use");
+            const href = use?.getAttribute("href") ?? use?.getAttribute("xlink:href");
+            return href ? href.split("#").at(-1)! : dictionary[signature(svg)] ?? `drawing:${signature(svg)}`;
+          }),
+        };
+        if (el.shadowRoot) visit(el.shadowRoot);
+      }
+    };
+    visit(document);
+    return { metadata, symbols: dictionary };
+  }, symbols);
+  const session = await page.context().newCDPSession(page);
+  try {
+    const snapshot = await session.send("DOMSnapshot.captureSnapshot", { computedStyles: [] });
+    const ids = new Map<number, string>();
+    for (const doc of snapshot.documents) {
+      doc.nodes.backendNodeId.forEach((backend, index) => {
+        const attrs = doc.nodes.attributes?.[index] ?? [];
+        for (let i = 0; i < attrs.length; i += 2) {
+          if (snapshot.strings[attrs[i]!] === "data-parity-id") ids.set(backend, snapshot.strings[attrs[i + 1]!]!);
+        }
+      });
+    }
+    const { nodes } = await session.send("Accessibility.getFullAXTree");
+    const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+    const landmarks = new Set(["banner", "navigation", "complementary", "main", "contentinfo", "region"]);
+    const roles = new Set([...landmarks, "tablist", "tab", "button", "link", "menu", "menuitem", "menuitemradio", "menuitemcheckbox", "heading", "textbox", "combobox", "checkbox", "radio", "switch", "searchbox", "slider", "table", "grid", "tree", "list", "listbox", "columnheader", "separator"]);
+    const orders = new Map<string, number>();
+    const items: Item[] = [];
+    // CDP emits breadth-first AX nodes. Compare DOM order, not tree transport order.
+    nodes.sort((a, b) => Number(ids.get(a.backendDOMNodeId ?? -1) ?? Infinity) - Number(ids.get(b.backendDOMNodeId ?? -1) ?? Infinity));
+    for (const node of nodes) {
+      const role = node.role?.value as string;
+      if (node.ignored || !roles.has(role) || (role === "region" && !node.name?.value)) continue;
+      const meta = dom.metadata[ids.get(node.backendDOMNodeId ?? -1) ?? ""];
+      if (meta?.excluded) continue;
+      const path: string[] = [];
+      let parent = byId.get(node.parentId ?? "");
+      while (parent) {
+        const r = parent.role?.value as string;
+        if (landmarks.has(r) || r === "tablist" || r === "menu") {
+          path.unshift(`${r} ${JSON.stringify(normalize(String(parent.name?.value ?? ""), projectName))}`);
+        }
+        parent = byId.get(parent.parentId ?? "");
+      }
+      const region = path.join(" > ") || "page";
+      const order = orders.get(region) ?? 0;
+      orders.set(region, order + 1);
+      const states = Object.fromEntries((node.properties ?? []).filter((p) => ["disabled", "pressed", "expanded", "selected", "checked", "level"].includes(p.name)).map((p) => [p.name, p.value.value]));
+      items.push({ role, name: normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order });
+    }
+    return { items, symbols: dom.symbols };
+  } finally { await session.detach(); }
+}
+
+export function describe(item: Item): string {
+  return `${item.role} ${JSON.stringify(item.name)} in ${item.region} ${JSON.stringify(item.states)} icons=${JSON.stringify(item.icons)}`;
+}
+
+/** Multiset subtraction preserves duplicate controls. Order is compared separately so
+ * an insertion does not misleadingly report every following control as changed. */
+export function compare(mock: Item[], app: Item[]): Difference[] {
+  const remaining = [...app];
+  const differences: Difference[] = [];
+  for (const item of mock) {
+    const index = remaining.findIndex((candidate) => describe(candidate) === describe(item));
+    if (index < 0) differences.push({ kind: "missing", item: describe(item) });
+    else remaining.splice(index, 1);
+  }
+  differences.push(...remaining.map((item) => ({ kind: "extra" as const, item: describe(item) })));
+  for (const region of new Set(mock.map((item) => item.region))) {
+    const shared = new Set(mock.filter((i) => i.region === region).map(describe).filter((key) => app.some((i) => describe(i) === key)));
+    const expected = mock.filter((i) => i.region === region && shared.has(describe(i))).map(describe);
+    const actual = app.filter((i) => i.region === region && shared.has(describe(i))).map(describe);
+    if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+      differences.push({ kind: "missing", item: `ordering in ${region}: ${JSON.stringify(expected)}` }, { kind: "extra", item: `ordering in ${region}: ${JSON.stringify(actual)}` });
+    }
+  }
+  return differences;
+}
+
+export function validateAllowlist(value: unknown): Allowance[] {
+  if (!Array.isArray(value)) throw new Error("Parity allowlist must be an array");
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (!entry || typeof entry.screen !== "string" || typeof entry.item !== "string" || !["missing", "extra"].includes(entry.kind) || typeof entry.reason !== "string" || !entry.reason.trim() || typeof entry.adr !== "string" || !/^docs\/(?:decisions\/\d{4}-[\w-]+|design\/identity)\.md#[\w-]+$/.test(entry.adr)) throw new Error(`Invalid parity allowance: ${JSON.stringify(entry)}`);
+    const [file, anchor] = entry.adr.split("#");
+    const path = resolve(root, file);
+    if (!path.startsWith(resolve(root, "docs/decisions") + sep) && path !== resolve(root, "docs/design/identity.md")) throw new Error(`Invalid ADR path: ${entry.adr}`);
+    const text = readFileSync(path, "utf8");
+    const slug = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s/g, "-");
+    const headings = [...text.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => slug(m[1]!));
+    // Numbered decision paragraphs can be addressed by their explicit decision-N anchor.
+    const decision = /^decision-(\d+)$/.exec(anchor!);
+    if (!headings.includes(anchor!) && !(decision && new RegExp(`^${decision[1]}\\. \\*\\*`, "m").test(text))) throw new Error(`ADR anchor/decision does not exist: ${entry.adr}`);
+    const key = JSON.stringify([entry.screen, entry.kind, entry.item]);
+    if (seen.has(key)) throw new Error(`Duplicate parity allowance: ${key}`);
+    seen.add(key);
+  }
+  return value as Allowance[];
+}
+
+export function applyAllowlist(screen: string, differences: Difference[], entries: Allowance[]): { remaining: Difference[]; stale: Allowance[] } {
+  const applicable = entries.filter((entry) => entry.screen === screen);
+  return {
+    remaining: differences.filter((diff) => !applicable.some((entry) => entry.kind === diff.kind && entry.item === diff.item)),
+    stale: applicable.filter((entry) => !differences.some((diff) => entry.kind === diff.kind && entry.item === diff.item)),
+  };
+}

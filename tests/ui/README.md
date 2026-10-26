@@ -84,6 +84,51 @@ re-download rejects upstream resolution changes. See [fixture provenance](fixtur
 Generated JSON reports and failure context are ignored under `tests/ui/test-results/`.
 No credentials, model calls or application backend are involved.
 
+## Structural mockup parity gate
+
+```sh
+cd tests/ui
+npx playwright test src/parity.spec.ts
+# One screen, still in both themes:
+npx playwright test src/parity.spec.ts -g "parity library$"
+```
+
+`src/parity.spec.ts` owns the screen-to-mockup map and reuses the offline mockup
+server and fresh workbench fixture. Built screens fail normally on missing **or
+invented** chrome; unbuilt screens appear as `not-built` in the report. No expected
+failures, snapshots or demo-record baselines waive drift. The detector mutation
+test adds/removes buttons only in disposable browser DOMs, never in source files.
+
+Chromium's accessibility tree supplies roles, names, heading levels and control
+states. DOM metadata adds SVG symbol ids (inline SVGs are matched by geometry).
+The inventory retains landmarks, named sections, list/table/tree containers,
+column headers, controls, headings and region-relative order. Record rows/items
+and their nested controls are excluded, not entire tables or lists. Product name
+comes from `product.ts`; project names, whitespace and digits are normalized.
+Only the mapped initial/open fixture state is compared; hidden popovers and
+alternate states need additional mapped pairs before this gate can cover them.
+This is a structural gate, not proof of visual fidelity: AGENTS.md still requires
+screenshot review in both themes for UI changes.
+
+`test-results/parity-report.json` and `parity-report.md` contain per-screen/theme
+counts and a table of every missing/extra item. Full inventories are attached to
+each test. A `-g` run reports only executed pairs plus the unbuilt inventory.
+Failures are intentional today: fix the app against the mockup, not the gate.
+
+`parity-allowlist.json` contains only owner-approved side/dock splitter exceptions,
+justified by the resizable-panel text in `identity.md#workbench-layout`. The owner
+requires CORE_API_KEY to be absent from Settings sources. The mockup has no CORE
+row: if a draft exposes that control, the gate reports it as extra, not allowed.
+An allowance has `screen`, exact reported
+`item`, `kind` (`missing` or `extra`), `adr` and `reason`. The ADR must already
+explicitly justify that difference; a statement that functionality is unbuilt is
+not permission to omit it. References must name an existing
+`docs/decisions/NNNN-name.md#heading-slug`, a `#decision-N` numbered decision,
+or the owner-approved `docs/design/identity.md#heading-slug`.
+The gate rejects malformed, duplicate, unknown-screen and stale entries, missing
+ADR files and nonexistent headings/decisions. Human review must still verify
+that the cited text actually authorizes the particular difference.
+
 ## CI
 
 [`.github/workflows/ui-tests.yml`](../../.github/workflows/ui-tests.yml) installs
