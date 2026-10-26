@@ -290,30 +290,55 @@
               <ul class="rows" aria-label="Provider plugins">
                 <li>
                   <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
-                  <div class="grow"><p class="row-title mono">/home/ana/pi-plugins/acme/index.js</p><p class="meta">Adds Acme AI</p></div>
+                  <div class="grow"><p class="row-title">acme-provider</p><p class="meta">Adds Acme AI</p></div>
                   <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Loaded</span>
-                  <button class="btn btn-ghost btn-sm" type="button" aria-label="Remove plugin /home/ana/pi-plugins/acme/index.js">Remove</button>
+                  <button class="btn btn-ghost btn-sm" type="button" aria-label="Remove plugin acme-provider">Remove</button>
                 </li>
                 <li>
                   <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
-                  <div class="grow"><p class="row-title mono">/home/ana/pi-plugins/old/index.js</p><p class="meta">The plugin could not be loaded.</p></div>
+                  <div class="grow"><p class="row-title">old-provider</p><p class="meta">The plugin could not be loaded.</p></div>
                   <span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error</span>
-                  <button class="btn btn-ghost btn-sm" type="button" aria-label="Remove plugin /home/ana/pi-plugins/old/index.js">Remove</button>
+                  <button class="btn btn-ghost btn-sm" type="button" aria-label="Remove plugin old-provider">Remove</button>
                 </li>
               </ul>
               <p class="field-label" id="detected-title">Found on this machine</p>
               <ul class="rows" aria-labelledby="detected-title">
                 <li>
                   <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
-                  <div class="grow"><p class="row-title">Claude Code</p><p class="meta">Claude Code is installed. This plugin lets the agent use Claude models through it. Check that Anthropic's terms allow this for your use.</p></div>
-                  <button class="btn btn-sm" type="button" aria-label="Add the Claude Code plugin"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+                  <div class="grow"><p class="row-title">Claude Code</p><p class="meta">Claude Code is installed on this machine. This plugin lets the agent use Claude models through it. Check that Anthropic's terms allow this for your use.</p></div>
+                  <button class="btn btn-sm" type="button" aria-label="Install the Claude Code plugin"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Install</button>
                 </li>
               </ul>
               <p class="meta mock-note">Mockup: a plugin is offered here only when the program it needs and its package are both found. With none found, the list says "Nothing found on this machine."</p>
               <p class="meta mock-note">Mockup: a loaded and a failed plugin are both shown. With none added, the list says "No plugins added."</p>
+              <p class="field-label" id="find-title">Find plugins</p>
               <div class="fields">
                 <div>
-                  <label class="field-label" for="plugin-path">Plugin path</label>
+                  <label class="field-label" for="plugin-query">Search the plugin registry</label>
+                  <input class="input" id="plugin-query" type="search" autocomplete="off" placeholder="a service or company" aria-describedby="plugin-query-note">
+                </div>
+              </div>
+              <p class="meta" id="plugin-query-note">Searching sends one request to the npm registry for Pi packages, only when you press the button. Installing downloads the package into this app's own folder and never runs its install scripts.</p>
+              <div class="card-actions first">
+                <button class="btn" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Search</button>
+              </div>
+              <ul class="rows" aria-labelledby="find-title">
+                <li>
+                  <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
+                  <div class="grow"><p class="row-title">pi-acme-provider</p><p class="meta">1.0.0 · Acme AI provider for Pi</p></div>
+                  <button class="btn btn-sm" type="button" aria-label="Install pi-acme-provider"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Install</button>
+                </li>
+                <li>
+                  <span class="tile" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg></span>
+                  <div class="grow"><p class="row-title">pi-example-gateway</p><p class="meta">0.4.2 · A gateway provider for Pi</p></div>
+                  <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span>
+                </li>
+              </ul>
+              <p class="meta mock-note">Mockup: results are shown after a search. Before one, the list is empty; with no match it says "No plugins found."</p>
+
+              <div class="fields">
+                <div>
+                  <label class="field-label" for="plugin-path">Or add one from a folder on this machine</label>
                   <input class="input mono-input" id="plugin-path" type="text" autocomplete="off" placeholder="/full/path/to/plugin" aria-describedby="plugin-note">
                 </div>
               </div>
