@@ -11,7 +11,10 @@ export interface Item {
   states: Record<string, unknown>;
   icons: string[];
   order: number;
+  /** Evidence only: never part of structural identity or an allowlist item. */
+  unavailableReason?: string;
 }
+export interface HonestUnavailable { item: string; reason: string }
 export interface Difference { kind: "missing" | "extra"; item: string }
 export interface Allowance extends Difference { screen: string; adr: string; reason: string }
 export type Symbols = Record<string, string>;
@@ -34,7 +37,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       `${shape.localName}:${[...shape.attributes].filter((a) => !["style", "class", "fill", "stroke", "stroke-width", "data-parity-id"].includes(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(";")}`).join("|");
     const dictionary = { ...known };
     for (const symbol of document.querySelectorAll("symbol[id]")) dictionary[signature(symbol)] = symbol.id;
-    const metadata: Record<string, { excluded: boolean; icons: string[]; order: number }> = {};
+    const metadata: Record<string, { excluded: boolean; icons: string[]; order: number; title: string }> = {};
     let index = 0;
     const visit = (scope: Document | ShadowRoot) => {
       for (const el of scope.querySelectorAll("*")) {
@@ -52,6 +55,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),
+          title: el.getAttribute("title") ?? "",
           excluded: Boolean(dataRow || inRecords),
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");
@@ -103,7 +107,10 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       const order = orders.get(region) ?? 0;
       orders.set(region, order + 1);
       const states = Object.fromEntries((node.properties ?? []).filter((p) => ["disabled", "pressed", "expanded", "selected", "checked", "level"].includes(p.name)).map((p) => [p.name, p.value.value]));
-      items.push({ role, name: normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order });
+      const unavailableReason = [meta?.title ?? "", String(node.description?.value ?? "")]
+        .map((text) => text.replace(/\s+/g, " ").trim())
+        .find((text) => /\bnot (?:yet )?available\b/i.test(text)) ?? "";
+      items.push({ role, name: normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order, unavailableReason });
     }
     return { items, symbols: dom.symbols };
   } finally { await session.detach(); }
@@ -115,19 +122,41 @@ export function describe(item: Item): string {
 
 /** Multiset subtraction preserves duplicate controls. Order is compared separately so
  * an insertion does not misleadingly report every following control as changed. */
-export function compare(mock: Item[], app: Item[]): Difference[] {
+export function compare(mock: Item[], app: Item[], unavailable: HonestUnavailable[] = []): Difference[] {
   const remaining = [...app];
+  const unmatched: Item[] = [];
   const differences: Difference[] = [];
+  const effectiveApp = [...app];
+  // Reserve exact matches first so an enabled duplicate cannot consume a disabled
+  // control that already exactly matches a different mockup item.
   for (const item of mock) {
     const index = remaining.findIndex((candidate) => describe(candidate) === describe(item));
-    if (index < 0) differences.push({ kind: "missing", item: describe(item) });
+    if (index < 0) unmatched.push(item);
     else remaining.splice(index, 1);
+  }
+  const withoutDisabled = (item: Item): string => describe({
+    ...item,
+    states: Object.fromEntries(Object.entries(item.states).filter(([key]) => key !== "disabled").sort(([a], [b]) => a.localeCompare(b))),
+  });
+  for (const item of unmatched) {
+    const index = remaining.findIndex((candidate) =>
+      item.states.disabled !== true && candidate.states.disabled === true &&
+      /\bnot (?:yet )?available\b/i.test(candidate.unavailableReason ?? "") &&
+      withoutDisabled(candidate) === withoutDisabled(item));
+    if (index < 0) differences.push({ kind: "missing", item: describe(item) });
+    else {
+      const candidate = remaining.splice(index, 1)[0]!;
+      unavailable.push({ item: describe(candidate), reason: candidate.unavailableReason! });
+      // Only the accepted disabled difference is neutralized for ordering. The
+      // control remains in its actual app position, so reordering still fails.
+      effectiveApp[effectiveApp.indexOf(candidate)] = { ...candidate, states: item.states };
+    }
   }
   differences.push(...remaining.map((item) => ({ kind: "extra" as const, item: describe(item) })));
   for (const region of new Set(mock.map((item) => item.region))) {
-    const shared = new Set(mock.filter((i) => i.region === region).map(describe).filter((key) => app.some((i) => describe(i) === key)));
+    const shared = new Set(mock.filter((i) => i.region === region).map(describe).filter((key) => effectiveApp.some((i) => describe(i) === key)));
     const expected = mock.filter((i) => i.region === region && shared.has(describe(i))).map(describe);
-    const actual = app.filter((i) => i.region === region && shared.has(describe(i))).map(describe);
+    const actual = effectiveApp.filter((i) => i.region === region && shared.has(describe(i))).map(describe);
     if (JSON.stringify(expected) !== JSON.stringify(actual)) {
       differences.push({ kind: "missing", item: `ordering in ${region}: ${JSON.stringify(expected)}` }, { kind: "extra", item: `ordering in ${region}: ${JSON.stringify(actual)}` });
     }

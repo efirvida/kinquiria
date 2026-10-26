@@ -111,8 +111,21 @@ This is a structural gate, not proof of visual fidelity: AGENTS.md still require
 screenshot review in both themes for UI changes.
 
 `test-results/parity-report.json` and `parity-report.md` contain per-screen/theme
-counts and a table of every missing/extra item. Full inventories are attached to
-each test. A `-g` run reports only executed pairs plus the unbuilt inventory.
+counts and a table of every missing/extra item. Each screen also has a separate
+`unavailable (honest)` section with its count, controls and reason text (JSON:
+`unavailable` count and `honestUnavailable` entries). Full inventories are attached
+to each test.
+
+Following AGENTS.md rule 1, an enabled mockup control may be honestly unavailable
+in the app without failing parity. It must match the role, accessible name,
+region, icons and every other state exactly; only disabled/aria-disabled may
+differ. The app must be disabled or `aria-disabled="true"`, with a `title` or
+accessible description containing “not yet available” or “not available”
+(case-insensitive). Native disabled controls, `aria-describedby` and
+`aria-description` are supported. Unexplained disabling, renaming, changed icons
+or any other state difference still fails as missing/extra. Honest unavailable
+controls still participate in ordering checks. This is comparator behavior, not
+an allowlist waiver, and the report keeps each accepted control visible for review. A `-g` run reports only executed pairs plus the unbuilt inventory.
 Failures are intentional today: fix the app against the mockup, not the gate.
 
 `parity-allowlist.json` contains only owner-approved side/dock splitter exceptions,

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";
-import { applyAllowlist, compare, inventory, validateAllowlist, type Difference } from "./parity-lib.ts";
+import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 
@@ -22,22 +22,24 @@ const screens = [
   ...["library-chart", "ledger", "environments", "reader", "welcome", "start", "taxonomy", "keywords", "keyword-map", "keyword-review", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
-interface Result { screen: string; theme: string; status: string; missing: number; extra: number; differences: Difference[]; error?: string }
+interface Result { screen: string; theme: string; status: string; missing: number; extra: number; unavailable: number; honestUnavailable: HonestUnavailable[]; differences: Difference[]; error?: string }
 
 function report(): void {
   mkdirSync(output, { recursive: true });
   const results: Result[] = readdirSync(output, { recursive: true }).filter((file) => String(file).endsWith("parity-result.json")).map((file) => JSON.parse(readFileSync(join(output, String(file)), "utf8")));
-  for (const pair of screens) if ("status" in pair) results.push({ screen: pair.screen, theme: "both", status: pair.status, missing: 0, extra: 0, differences: [] });
+  for (const pair of screens) if ("status" in pair) results.push({ screen: pair.screen, theme: "both", status: pair.status, missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] });
   results.sort((a, b) => a.screen.localeCompare(b.screen) || a.theme.localeCompare(b.theme));
-  const lines = ["# Mockup structural parity", "", "Unbuilt screens are informational; built screens with drift fail normally. Counts include state, icon and ordering differences. This is not visual parity evidence.", "", "| Screen | Theme | Status | Missing | Extra |", "| --- | --- | --- | ---: | ---: |", ...results.map((r) => `| ${r.screen} | ${r.theme} | ${r.status} | ${r.missing} | ${r.extra} |`)];
+  const lines = ["# Mockup structural parity", "", "Unbuilt screens are informational; built screens with drift fail normally. Counts include state, icon and ordering differences. This is not visual parity evidence.", "", "| Screen | Theme | Status | Missing | Extra | Unavailable (honest) |", "| --- | --- | --- | ---: | ---: | ---: |", ...results.map((r) => `| ${r.screen} | ${r.theme} | ${r.status} | ${r.missing} | ${r.extra} | ${r.unavailable} |`)];
   for (const result of results) {
     lines.push("", `## ${result.screen} (${result.theme})`, "", "| Kind | Item |", "| --- | --- |");
     for (const diff of result.differences) lines.push(`| ${diff.kind} | ${diff.item.replaceAll("|", "\\|").replaceAll("\n", " ")} |`);
+    lines.push("", `### unavailable (honest) — ${result.unavailable}`, "", "| Item | Reason |", "| --- | --- |");
+    for (const entry of result.honestUnavailable) lines.push(`| ${entry.item.replaceAll("|", "\\|").replaceAll("\n", " ")} | ${entry.reason.replaceAll("|", "\\|").replaceAll("\n", " ")} |`);
     if (result.error) lines.push("", `Error: ${result.error}`);
   }
   writeFileSync(join(output, "parity-report.json"), `${JSON.stringify({ screens: results }, null, 2)}\n`);
   writeFileSync(join(output, "parity-report.md"), `${lines.join("\n")}\n`);
-  console.table(results.map(({ screen, theme, status, missing, extra }) => ({ screen, theme, status, missing, extra })));
+  console.table(results.map(({ screen, theme, status, missing, extra, unavailable }) => ({ screen, theme, status, missing, extra, unavailable })));
 }
 
 test.afterAll(() => report());
@@ -48,7 +50,7 @@ test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/
 for (const pair of screens) {
   if (!("route" in pair)) continue;
   test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
-    const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, differences: [] };
+    const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
     const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", serviceWorkers: "block" });
     try {
@@ -99,13 +101,14 @@ for (const pair of screens) {
       const infoResult = await app.call("app.info", {}) as { projectName: string };
       const mock = await inventory(mockup, infoResult.projectName);
       const actual = await inventory(page, infoResult.projectName, mock.symbols);
-      const differences = compare(mock.items, actual.items);
+      const differences = compare(mock.items, actual.items, result.honestUnavailable);
+      result.unavailable = result.honestUnavailable.length;
       const checked = applyAllowlist(pair.screen, differences, allowlist);
       result.differences = checked.remaining;
       result.missing = checked.remaining.filter((d) => d.kind === "missing").length;
       result.extra = checked.remaining.filter((d) => d.kind === "extra").length;
       result.status = result.missing + result.extra ? "drift" : "match";
-      await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, stale: checked.stale }, null, 2), contentType: "application/json" });
+      await info.attach("parity-inventory", { body: JSON.stringify({ mock: mock.items, app: actual.items, differences, honestUnavailable: result.honestUnavailable, stale: checked.stale }, null, 2), contentType: "application/json" });
       expect.soft(checked.stale, "stale parity allowances").toEqual([]);
       expect.soft(blocked, "mockup remote requests").toEqual([]);
       expect.soft(seen.forbidden, "app remote requests").toEqual([]);
@@ -150,6 +153,48 @@ test("parity detector mutations and data boundaries", async ({ page }) => {
   expect(validateAllowlist([entry])).toEqual([entry]);
   expect(applyAllowlist("library", [], [entry]).stale).toEqual([entry]);
   expect(applyAllowlist("library", [{ kind: "extra", item: "probe" }], [entry]).remaining).toEqual([]);
+});
+
+test("parity detector honest unavailable controls", async ({ page }) => {
+  await page.setContent('<main aria-label="Settings"><button>Send a test notification</button></main>');
+  const mock = (await inventory(page, "Fixture")).items;
+  for (const markup of [
+    '<button aria-disabled="true" title="Not yet available: notification service is missing">Send a test notification</button>',
+    '<button disabled aria-describedby="reason">Send a test notification</button><p id="reason">Not available: notification service is missing</p>',
+    '<button disabled aria-description="Not yet available: notification service is missing">Send a test notification</button>',
+  ]) {
+    await page.setContent(`<main aria-label="Settings">${markup}</main>`);
+    const unavailable: { item: string; reason: string }[] = [];
+    expect(compare(mock, (await inventory(page, "Fixture")).items, unavailable)).toEqual([]);
+    expect(unavailable).toHaveLength(1);
+    expect(unavailable[0]).toEqual({
+      item: expect.stringContaining('button "Send a test notification"'),
+      reason: expect.stringMatching(/not (yet )?available/i),
+    });
+  }
+  for (const markup of [
+    '<button aria-disabled="true">Send a test notification</button>',
+    '<button disabled title="Waiting for service">Send a test notification</button>',
+    '<button aria-disabled="true" title="Not yet available">Renamed notification</button>',
+    '<button role="link" aria-disabled="true" title="Not yet available">Send a test notification</button>',
+    '<button disabled title="Not yet available"><svg><circle cx="5" cy="5" r="2"/></svg>Send a test notification</button>',
+    '<button disabled aria-expanded="true" title="Not yet available">Send a test notification</button>',
+  ]) {
+    await page.setContent(`<main aria-label="Settings">${markup}</main>`);
+    const unavailable: { item: string; reason: string }[] = [];
+    const differences = compare(mock, (await inventory(page, "Fixture")).items, unavailable);
+    expect(differences.map((d) => d.kind)).toEqual(["missing", "extra"]);
+    expect(unavailable).toEqual([]);
+  }
+  // The exception must not erase ordering drift among otherwise matching controls.
+  await page.setContent('<main><button>First</button><button>Second</button></main>');
+  const ordered = (await inventory(page, "Fixture")).items;
+  await page.setContent('<main><button>Second</button><button disabled title="Not available">First</button></main>');
+  const unavailable: { item: string; reason: string }[] = [];
+  expect(compare(ordered, (await inventory(page, "Fixture")).items, unavailable).map((d) => d.item)).toEqual([
+    expect.stringContaining("ordering in"), expect.stringContaining("ordering in"),
+  ]);
+  expect(unavailable).toHaveLength(1);
 });
 
 test("parity detector on real mockup and app DOM mutations", async ({ page, app, browser }, info) => {
