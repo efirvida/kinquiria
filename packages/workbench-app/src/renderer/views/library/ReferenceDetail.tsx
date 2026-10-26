@@ -1,5 +1,6 @@
 import { Icon } from "../../ui/Icon";
 import { StatusLabel } from "../../ui/StatusLabel";
+import { FullTextAction } from "./FullTextAction";
 import { SEARCHABLE } from "./LibraryTable";
 import type { SourceDetail } from "./types";
 
@@ -159,6 +160,9 @@ export function ReferenceDetail({
               {searchable.words}
             </StatusLabel>
           </div>
+          {fullText === null && (
+            <FullTextAction libraryId={detail.libraryId} sourceId={detail.sourceId} />
+          )}
           {fullText !== null && (
             <div className="ref-block-meta">
               <span className="hash" title={fullText.byteHash}>

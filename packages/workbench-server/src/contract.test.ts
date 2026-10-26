@@ -274,6 +274,7 @@ test("every method's real response and every emitted event pass the protocol val
       libraryId: "thesis",
       format: "bibtex",
     });
+    await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
     await exercise("library.path.save", {
       resolution: ["thesis", "lab-shared"],
       policies: { "lab-shared": { read_only: true } },

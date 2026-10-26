@@ -788,6 +788,16 @@ export const METHODS = {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
+  "library.fullText": {
+    params: object({ libraryId, sourceId: nonEmpty() }),
+    result: object({
+      status: oneOf(["attached", "not_found", "offline", "budget_exhausted", "rejected"]),
+      /** Whether text could be read from what was stored: extracted, or not extracted. */
+      textStatus: str(),
+      attempts: array(object({ source: nonEmpty(), outcome: nonEmpty() }, { detail: str() })),
+      problems: array(str()),
+    }),
+  },
   "library.importFile": {
     params: object({ path: nonEmpty(), libraryId }, { format: importFormat }),
     result: object({

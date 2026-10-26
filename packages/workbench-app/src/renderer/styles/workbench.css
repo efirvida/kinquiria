@@ -45,6 +45,7 @@ a.btn { text-decoration: none; }
 
 .ref-dl-row { display: contents; }
 .prov-list { margin: var(--s-2) 0 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
+.origin { overflow-wrap: anywhere; }
 .origin code { overflow-wrap: anywhere; }
 
 .add-path { flex-wrap: wrap; }

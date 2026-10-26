@@ -10,6 +10,7 @@ import { buildAskPrompt } from "./discover-ask.js";
 import { validateYears } from "./discover-state.js";
 import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
+import { createFullTextService } from "./fulltext.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
@@ -145,6 +146,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   ]);
   const settings = createSettingsStore({ dataDir, projectDir: options.projectDir });
   const routing = createRoutingService(settings);
+  // Providers ask for a contact address to be polite (OpenAlex, Crossref, Unpaywall). The person's
+  // setting in Settings > Data sources is used unless the environment already names one.
+  const providerEnv = new Proxy(env, {
+    get(target, key) {
+      if (key !== "GENTLE_SCIENCE_MAILTO") return Reflect.get(target, key);
+      const own = target.GENTLE_SCIENCE_MAILTO;
+      if (own) return own;
+      const saved = settings.get({ scope: "user" }).values["sources.contactEmail"]?.value;
+      return typeof saved === "string" && saved.trim() !== "" ? saved.trim() : undefined;
+    },
+  });
   const providers = createProvidersService({
     path: join(dataDir, "providers.json"),
     credentials,
@@ -157,8 +169,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
   // Plugins load after the window opens; once they have, sign in the ones already usable here.
   void plugins.ready.then(() => providers.connectAmbient()).catch(() => undefined);
+  const fullText = createFullTextService({
+    projectDir: resolve(options.projectDir),
+    env: providerEnv,
+    credentialsPath,
+    http: options.http ?? refusingHttp(),
+    now,
+    target: library.importTarget,
+    changed,
+  });
   const discover = createDiscoverService({
-    env,
+    env: providerEnv,
     credentialsPath,
     credentials: credentials.discovery,
     http: options.http ?? refusingHttp(),
@@ -292,6 +313,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.rename": (params) => library.rename(params),
     "library.retrieve": (params) => library.retrieve(params),
     "library.importFile": (params) => library.importFile(params),
+    "library.fullText": (params) => fullText.get(params),
     "discover.parse": (params) => discover.parse(params),
     "discover.providers": () => discover.providers(),
     "discover.search": (params) => discover.search(params),
