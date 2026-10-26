@@ -108,3 +108,12 @@
 .settings-main .notification-event { width: 40%; }
 .settings-main .notification-channel { width: 15%; }
 .settings-main [hidden] { display: none; }
+
+/* Provider plugins: each task is its own block, a title, one line of help, then the work. */
+.settings-main .plug { margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--border); }
+.settings-main .step > .never + .plug { margin-top: var(--s-4); }
+.settings-main .plug-title { font-size: var(--text-md); font-weight: 600; }
+.settings-main .plug > .meta { margin-top: 2px; }
+.settings-main .plug > .rows { margin-top: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.settings-main .plug-form { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
+.settings-main .plug-form .grow .input { width: 100%; }

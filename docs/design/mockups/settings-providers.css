@@ -28,3 +28,12 @@
 .result { padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
 .result .meta { margin-top: 2px; }
 .step > .card-actions:last-child { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--border); }
+
+/* Provider plugins: each task is its own block, a title, one line of help, then the work. */
+.plug { margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--border); }
+.step > .never + .plug { margin-top: var(--s-4); }
+.plug-title { font-size: var(--text-md); font-weight: 600; }
+.plug > .meta { margin-top: 2px; }
+.plug > .rows { margin-top: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); }
+.plug-form { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
+.plug-form .grow .input { width: 100%; }

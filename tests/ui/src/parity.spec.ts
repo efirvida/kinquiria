@@ -116,7 +116,7 @@ for (const pair of screens) {
         if (pair.screen === "Settings providers") {
           await page.getByRole("searchbox", { name: "Search the plugin registry" }).fill("pi-");
           await page.getByRole("button", { name: "Search", exact: true }).click();
-          await expect(page.getByRole("list", { name: "Find plugins" })).toBeVisible();
+          await expect(page.getByRole("list", { name: "Search results" })).toBeVisible();
         }
         if (pair.screen === "Settings sources")
           await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();

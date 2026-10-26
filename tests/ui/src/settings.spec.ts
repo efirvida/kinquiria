@@ -91,13 +91,13 @@ test("Provider plugins: a plugin is added from a folder, adds its providers, and
   const section = pluginsSection(page);
   await expect(section.getByText("No plugins added.")).toBeVisible({ timeout: 5000 });
   await expect(acmeOptions(page)).toHaveCount(0);
-  const path = section.getByRole("textbox", { name: "Or add one from a folder on this machine" });
+  const path = section.getByRole("textbox", { name: "Plugin path" });
   await path.fill("relative/plugin");
   await section.getByRole("button", { name: "Add plugin", exact: true }).click();
   await expect(section.getByRole("alert")).toContainText("full path");
   await path.fill(plugin);
   await section.getByRole("button", { name: "Add plugin", exact: true }).click();
-  const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
+  const row = section.getByRole("list", { name: "Added plugins" }).getByRole("listitem");
   await expect(row).toContainText("my-plugin");
   await expect(row).toContainText("Adds Acme AI");
   await expect(row).toContainText("Loaded");
@@ -114,19 +114,19 @@ test("Provider plugins: a search shows results, install adds a Loaded plugin and
   const section = pluginsSection(page);
   await expect(section.getByText("No plugins added.")).toBeVisible({ timeout: 5000 });
   // Before a search there is no result list and nothing was sent.
-  await expect(section.getByRole("list", { name: "Find plugins" })).toHaveCount(0);
+  await expect(section.getByRole("list", { name: "Search results" })).toHaveCount(0);
   await expect(section.getByText("No plugins found.")).toHaveCount(0);
   await section.getByRole("searchbox", { name: "Search the plugin registry" }).fill("nothing-matches-this");
   await section.getByRole("button", { name: "Search", exact: true }).click();
   await expect(section.getByText("No plugins found.")).toBeVisible();
   await section.getByRole("searchbox", { name: "Search the plugin registry" }).fill("acme");
   await section.getByRole("button", { name: "Search", exact: true }).click();
-  const results = section.getByRole("list", { name: "Find plugins" });
+  const results = section.getByRole("list", { name: "Search results" });
   await expect(results.getByRole("listitem")).toHaveCount(1);
   await expect(results).toContainText("pi-acme-provider");
   await expect(results).toContainText("1.0.0 · Acme AI provider for Pi");
   await results.getByRole("button", { name: "Install pi-acme-provider", exact: true }).click();
-  const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
+  const row = section.getByRole("list", { name: "Added plugins" }).getByRole("listitem");
   await expect(row).toContainText("pi-acme-provider");
   await expect(row).toContainText("Loaded");
   await expect(row).toContainText("Adds Acme AI");
@@ -148,7 +148,7 @@ test("Provider plugins: the Claude Code plugin found on this machine is installe
   await expect(found).toContainText("Check that Anthropic's terms allow this for your use.");
   await expect(section.getByText("No plugins added.")).toBeVisible();
   await found.getByRole("button", { name: "Install the Claude Code plugin", exact: true }).click();
-  const row = section.getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
+  const row = section.getByRole("list", { name: "Added plugins" }).getByRole("listitem");
   await expect(row).toContainText("@vanillagreen/pi-claude-bridge");
   await expect(row).toContainText("Loaded");
   // Once installed it is no longer offered.
@@ -167,7 +167,7 @@ test("Searching the plugin registry is refused offline, and says so", async ({ p
   await section.getByRole("searchbox", { name: "Search the plugin registry" }).fill("acme");
   await section.getByRole("button", { name: "Search", exact: true }).click();
   await expect(section.getByRole("alert")).toContainText("offline");
-  await expect(section.getByRole("list", { name: "Find plugins" })).toHaveCount(0);
+  await expect(section.getByRole("list", { name: "Search results" })).toHaveCount(0);
 });
 
 test("Source credentials are global, an environment variable stores only its name, and a key can be removed", async ({ page, app }) => {
