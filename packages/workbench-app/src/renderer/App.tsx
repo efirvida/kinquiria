@@ -1,51 +1,67 @@
-import type { WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
-import { useEffect, useState } from "react";
+import type { AppInfo, WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
+import { useState } from "react";
+import { BridgeProvider, type Request, useRequest } from "./bridge/bridge";
 import { PRODUCT_NAME } from "./product";
+import { HREF } from "./route";
+import { Icon } from "./ui/Icon";
+import { LibraryShell } from "./views/library/LibraryShell";
 
-type Status =
-  | { state: "connecting" }
-  | { state: "connected"; protocol: number; projectName: string }
-  | { state: "failed"; reason: string };
-
-function statusText(status: Status): string {
-  if (status.state === "connected")
-    return `Connected · protocol ${status.protocol} · ${status.projectName}`;
-  if (status.state === "failed") return `Not connected · ${status.reason}`;
+function connection(info: Request<AppInfo>): string {
+  if (info.data) return `Connected · protocol ${info.data.protocol} · ${info.data.projectName}`;
+  if (info.error !== undefined) return `Not connected · ${info.error}`;
   return "Connecting…";
 }
 
-export function App({ bridge }: { bridge: WorkbenchBridge }) {
-  const [status, setStatus] = useState<Status>({ state: "connecting" });
-
-  useEffect(() => {
-    let current = true;
-    bridge.request("app.info", {}).then(
-      (info) =>
-        current &&
-        setStatus({ state: "connected", protocol: info.protocol, projectName: info.projectName }),
-      (error: unknown) =>
-        current &&
-        setStatus({
-          state: "failed",
-          reason: error instanceof Error ? error.message : String(error),
-        }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [bridge]);
-
+function Workbench() {
+  const info = useRequest("app.info", {});
+  const [libraries, setLibraries] = useState<string>();
+  const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
   return (
     <div className="app">
       <header className="titlebar">
-        <span className="lockup">{PRODUCT_NAME}</span>
+        <div className="titlebar-start">
+          <span className="lockup">
+            <span className="b">{PRODUCT_NAME}</span>
+          </span>
+        </div>
       </header>
-      <main className="screen">
-        <h1 className="sr-only">Status</h1>
-        <p role="status" className={`status status-${status.state}`}>
-          {statusText(status)}
-        </p>
-      </main>
+      <div className="workbench">
+        <nav className="activitybar" aria-label="Activities">
+          <a
+            className="act"
+            href={HREF.library}
+            aria-label="Library"
+            title="Library"
+            aria-current="page"
+          >
+            <Icon name="library" size="lg" />
+          </a>
+          <span className="spacer" />
+        </nav>
+        <LibraryShell onStatus={setLibraries} />
+      </div>
+      <footer className="statusbar">
+        <div>
+          <span role="status" className={`sb-item status status-${state}`}>
+            {connection(info)}
+          </span>
+          {libraries !== undefined && (
+            <>
+              <span className="sb-sep" aria-hidden="true" />
+              <span className="sb-item">{libraries}</span>
+            </>
+          )}
+        </div>
+        <div />
+      </footer>
     </div>
+  );
+}
+
+export function App({ bridge }: { bridge: WorkbenchBridge }) {
+  return (
+    <BridgeProvider value={bridge}>
+      <Workbench />
+    </BridgeProvider>
   );
 }
