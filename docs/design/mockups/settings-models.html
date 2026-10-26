@@ -146,7 +146,7 @@
       </div>
       <div class="panel-body">
         <nav class="tree" aria-label="Settings sections">
-          <a class="tree-row" href="settings-models.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg><span class="label">Models</span><span class="trail"><span class="tag">2 connected</span></span></a>
+          <a class="tree-row" href="settings-models.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg><span class="label">Models</span><span class="trail"><span class="tag" id="conn-tag">2 connected</span></span></a>
           <a class="tree-row" href="settings-sources.html"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg><span class="label">Data sources</span><span class="trail"><span class="tag">2 keys set</span></span></a>
           <a class="tree-row" href="settings-tools.html"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg><span class="label">Tools and packages</span><span class="trail"><span class="tag">1 installing</span></span></a>
           <a class="tree-row" href="environments.html"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="label">Environments</span></a>
@@ -182,33 +182,97 @@
           </header>
 
           <!-- Providers -->
+          <div class="callout is-tight" id="no-provider" role="status" hidden>
+            <svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>
+            <div class="grow">
+              <p><strong>Connect a provider to use the agent.</strong></p>
+              <p class="meta">Everything else in the app still works: the library, files, manuscripts, notes, notebooks and the ledger. Only the agent needs a model.</p>
+            </div>
+            <a class="btn btn-primary btn-sm" href="settings-providers.html"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Connect a provider…</a>
+          </div>
+
           <section class="set-section" aria-labelledby="prov-title">
             <div class="sec-head">
               <div class="grow">
                 <h2 class="sec-title" id="prov-title">Providers</h2>
-                <p class="meta">Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it.</p>
+                <p class="meta">Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Testing a connection and refreshing models run only when you press them.</p>
               </div>
-              <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Connect a provider…</button>
+              <a class="btn btn-sm" href="settings-providers.html" data-when="connected"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Connect a provider…</a>
             </div>
-            <ul class="rows card" aria-label="Providers">
+            <ul class="rows card prov" aria-label="Providers" data-when="connected">
               <li>
                 <span class="tile" aria-hidden="true">A</span>
-                <div class="grow"><p class="row-title">Anthropic</p><p class="meta">Signed in with your Anthropic account · 4 models</p></div>
+                <div class="grow"><p class="row-title">Anthropic</p><p class="meta">Signed in with an account · 4 models</p></div>
                 <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Connected</span>
-                <button class="btn btn-ghost btn-sm" type="button">Sign out</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Anthropic">Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Anthropic">Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Anthropic">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Anthropic">Disconnect</button>
               </li>
               <li>
                 <span class="tile" aria-hidden="true">OR</span>
-                <div class="grow"><p class="row-title">OpenRouter</p><p class="meta">API key set · stored in an owner-only file · 1 model in use</p></div>
+                <div class="grow"><p class="row-title">OpenRouter</p><p class="meta">API key · stored in an owner-only file · 38 models</p></div>
                 <span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Connected</span>
-                <button class="btn btn-ghost btn-sm" type="button">Replace key…</button>
-                <button class="btn btn-ghost btn-sm" type="button">Disconnect</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenRouter">Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenRouter">Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenRouter">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenRouter">Disconnect</button>
               </li>
               <li>
                 <span class="tile" aria-hidden="true">O</span>
-                <div class="grow"><p class="row-title">Local endpoint · Ollama</p><p class="meta"><span class="mono">http://127.0.0.1:11434</span> · nothing leaves this machine</p></div>
+                <div class="grow"><p class="row-title">Local endpoint · Ollama</p><p class="meta"><span class="mono">http://127.0.0.1:11434</span> · no key · 3 models last seen</p></div>
+                <span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error · endpoint unreachable</span>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Local endpoint · Ollama">Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Local endpoint · Ollama">Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Local endpoint · Ollama">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Local endpoint · Ollama">Disconnect</button>
+              </li>
+              <li>
+                <span class="tile" aria-hidden="true">C</span>
+                <div class="grow"><p class="row-title">OpenAI-compatible endpoint</p><p class="meta">Any server that speaks the OpenAI API, with an optional key · 0 models</p></div>
                 <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
-                <button class="btn btn-sm" type="button">Connect…</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenAI-compatible endpoint" disabled>Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenAI-compatible endpoint" disabled>Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenAI-compatible endpoint">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenAI-compatible endpoint" disabled>Disconnect</button>
+              </li>
+            </ul>
+            <ul class="rows card prov" aria-label="Providers" data-when="none" hidden>
+              <li>
+                <span class="tile" aria-hidden="true">A</span>
+                <div class="grow"><p class="row-title">Anthropic</p><p class="meta">Not signed in · 0 models</p></div>
+                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Anthropic" disabled>Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Anthropic" disabled>Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Anthropic">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Anthropic" disabled>Disconnect</button>
+              </li>
+              <li>
+                <span class="tile" aria-hidden="true">OR</span>
+                <div class="grow"><p class="row-title">OpenRouter</p><p class="meta">No API key · 0 models</p></div>
+                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenRouter" disabled>Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenRouter" disabled>Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenRouter">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenRouter" disabled>Disconnect</button>
+              </li>
+              <li>
+                <span class="tile" aria-hidden="true">O</span>
+                <div class="grow"><p class="row-title">Local endpoint · Ollama</p><p class="meta"><span class="mono">http://127.0.0.1:11434</span> · no endpoint saved · 0 models</p></div>
+                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for Local endpoint · Ollama" disabled>Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for Local endpoint · Ollama" disabled>Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for Local endpoint · Ollama">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for Local endpoint · Ollama" disabled>Disconnect</button>
+              </li>
+              <li>
+                <span class="tile" aria-hidden="true">C</span>
+                <div class="grow"><p class="row-title">OpenAI-compatible endpoint</p><p class="meta">Any server that speaks the OpenAI API, with an optional key · 0 models</p></div>
+                <span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not connected</span>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Test connection for OpenAI-compatible endpoint" disabled>Test connection</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Refresh models for OpenAI-compatible endpoint" disabled>Refresh models</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Edit for OpenAI-compatible endpoint">Edit</button>
+                <button class="btn btn-ghost btn-sm" type="button" aria-label="Disconnect for OpenAI-compatible endpoint" disabled>Disconnect</button>
               </li>
             </ul>
           </section>
@@ -284,13 +348,46 @@
                   <td><span class="muted">—<span class="sr-only"> not applicable</span></span></td>
                   <td class="muted note">Reads only the panel files.</td>
                 </tr>
-                <tr>
-                  <td><span class="cell-title">Code</span><span class="sub">Writes and tests code in a code session, with its own model.</span></td>
-                  <td><label class="sr-only" for="m-code">Model for code</label><select class="select" id="m-code"><option>Claude Opus 5.5</option><option selected>Claude Sonnet 5.5</option><option>Claude Haiku 5.5</option><option>Claude Fable 5.1</option><option>Qwen 3.6 (OpenRouter)</option><option>Local: qwen3-coder (Ollama)</option></select></td>
-                  <td><label class="sr-only" for="t-code">Thinking for code</label><select class="select" id="t-code"><option>off</option><option>minimal</option><option selected>low</option><option>medium</option><option>high</option><option disabled>xhigh (above ceiling)</option><option disabled>max (above ceiling)</option></select></td>
+                <tr class="tool-group"><td class="grp" colspan="6"><button class="group-toggle" type="button" aria-expanded="true" aria-controls="code-explore code-write code-verify code-review code-judgment"><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>Code<span class="meta">5 kinds of work, used by code sessions. Collapsed by default; open here.</span></button></td></tr>
+                <tr id="code-explore">
+                  <td><span class="cell-title">Code exploration</span><span class="sub">Reads the code and the project to answer questions; changes nothing.</span></td>
+                  <td><label class="sr-only" for="m-code-explore">Model for code exploration</label><select class="select" id="m-code-explore"><option>Claude Opus 5.5</option><option>Claude Sonnet 5.5</option><option selected>Claude Haiku 5.5</option><option>Claude Fable 5.1</option><option>Qwen 3.6 (OpenRouter)</option><option>Local: qwen3-coder (Ollama)</option></select></td>
+                  <td><label class="sr-only" for="t-code-explore">Thinking for code exploration</label><select class="select" id="t-code-explore"><option>off</option><option>minimal</option><option selected>low</option><option>medium</option><option>high</option><option disabled>xhigh (above ceiling)</option><option disabled>max (above ceiling)</option></select></td>
+                  <td><span class="no-text"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>No</span></td>
                   <td><span class="muted">—<span class="sr-only"> not applicable</span></span></td>
+                  <td class="muted note">No thinking raise: it only reads.</td>
+                </tr>
+                <tr id="code-write">
+                  <td><span class="cell-title">Writing and testing code</span><span class="sub">Edits files and runs the tests in the sandbox, then fixes what fails.</span></td>
+                  <td><label class="sr-only" for="m-code-write">Model for writing and testing code</label><select class="select" id="m-code-write"><option>Claude Opus 5.5</option><option selected>Claude Sonnet 5.5</option><option>Claude Haiku 5.5</option><option>Claude Fable 5.1</option><option>Qwen 3.6 (OpenRouter)</option><option>Local: qwen3-coder (Ollama)</option></select></td>
+                  <td><label class="sr-only" for="t-code-write">Thinking for writing and testing code</label><select class="select" id="t-code-write"><option>off</option><option>minimal</option><option>low</option><option selected>medium</option><option>high</option><option disabled>xhigh (above ceiling)</option><option disabled>max (above ceiling)</option></select></td>
+                  <td><span class="ok-text"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Yes</span></td>
                   <td><span class="muted">—<span class="sr-only"> not applicable</span></span></td>
-                  <td class="muted note">Also set with <code class="mono">GS_CODE_MODEL</code>, <code class="mono">GS_CODE_THINKING</code></td>
+                  <td class="muted note">Runs commands in the sandbox.</td>
+                </tr>
+                <tr id="code-verify" class="is-over">
+                  <td><span class="cell-title">Code verification</span><span class="sub">Checks the change against its task and the test results.</span></td>
+                  <td><label class="sr-only" for="m-code-verify">Model for code verification</label><select class="select" id="m-code-verify"><option selected>Claude Opus 5.5</option><option>Claude Sonnet 5.5</option><option>Claude Haiku 5.5</option><option>Claude Fable 5.1</option><option>Qwen 3.6 (OpenRouter)</option><option>Local: qwen3-coder (Ollama)</option></select><span class="val-tag"><span class="tag tag-over">overridden</span></span></td>
+                  <td><label class="sr-only" for="t-code-verify">Thinking for code verification</label><select class="select" id="t-code-verify"><option>off</option><option>minimal</option><option>low</option><option selected>medium</option><option>high</option><option disabled>xhigh (above ceiling)</option><option disabled>max (above ceiling)</option></select></td>
+                  <td><span class="ok-text"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Yes</span></td>
+                  <td><span class="muted">—<span class="sr-only"> not applicable</span></span></td>
+                  <td class="muted note">Default: Claude Sonnet 5.5. <button class="btn btn-ghost btn-sm" type="button">Reset</button></td>
+                </tr>
+                <tr id="code-review">
+                  <td><span class="cell-title">Code review</span><span class="sub">Reads the change from several angles; reports findings and edits nothing.</span></td>
+                  <td><label class="sr-only" for="m-code-review">Model for code review</label><select class="select" id="m-code-review"><option>Claude Opus 5.5</option><option selected>Claude Sonnet 5.5</option><option>Claude Haiku 5.5</option><option>Claude Fable 5.1</option><option>Qwen 3.6 (OpenRouter)</option><option>Local: qwen3-coder (Ollama)</option></select></td>
+                  <td><label class="sr-only" for="t-code-review">Thinking for code review</label><select class="select" id="t-code-review"><option>off</option><option>minimal</option><option>low</option><option selected>medium</option><option>high</option><option disabled>xhigh (above ceiling)</option><option disabled>max (above ceiling)</option></select></td>
+                  <td><span class="ok-text"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Yes</span></td>
+                  <td><span class="muted">—<span class="sr-only"> not applicable</span></span></td>
+                  <td class="muted note">Findings only.</td>
+                </tr>
+                <tr id="code-judgment">
+                  <td><span class="cell-title">Independent code judgment</span><span class="sub">Two reviewers who do not see each other judge the change; their opinions are compared.</span></td>
+                  <td><label class="sr-only" for="m-code-judgment">Model for independent code judgment</label><select class="select" id="m-code-judgment"><option selected>Claude Opus 5.5</option><option>Claude Sonnet 5.5</option><option>Claude Haiku 5.5</option><option>Claude Fable 5.1</option><option>Qwen 3.6 (OpenRouter)</option><option>Local: qwen3-coder (Ollama)</option></select></td>
+                  <td><label class="sr-only" for="t-code-judgment">Thinking for independent code judgment</label><select class="select" id="t-code-judgment"><option>off</option><option>minimal</option><option>low</option><option>medium</option><option selected>high</option><option disabled>xhigh (above ceiling)</option><option disabled>max (above ceiling)</option></select></td>
+                  <td><span class="ok-text"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Yes</span></td>
+                  <td><span class="muted">panel of 2</span></td>
+                  <td class="muted note">Second reviewer on the panel line below.</td>
                 </tr>
                 </tbody>
               </table>
@@ -319,7 +416,7 @@
             <div class="sec-head">
               <div class="grow">
                 <h2 class="sec-title" id="div-title">Blind panels</h2>
-                <p class="meta">Verification and method review can run as a panel whose members review without seeing each other. Members from different model families make different mistakes, so that is what we recommend.</p>
+                <p class="meta">Verification, method review and independent code judgment can run as a panel whose members review without seeing each other. Members from different model families make different mistakes, so that is what we recommend.</p>
               </div>
             </div>
             <div class="card panel-rows">
@@ -339,6 +436,15 @@
                 </div>
                 <button class="btn btn-ghost btn-sm" type="button">Change members…</button>
                 <p class="warn-note"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Both members are Claude models, so they may share blind spots. The panel still runs, but it is less independent than one with two families.</span></p>
+              </div>
+              <div class="panel-row">
+                <p class="row-title">Independent code judgment panel</p>
+                <div>
+                  <div class="members"><span class="chip">Claude Opus 5.5</span><span class="plus" aria-hidden="true">+</span><span class="chip">Claude Sonnet 5.5</span></div>
+                  <p class="fam"><svg class="i" aria-hidden="true" style="color:var(--inconclusive)"><use href="#i-alert"/></svg>Claude Opus 5.5 + Claude Sonnet 5.5 — 1 model family</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button">Change members…</button>
+                <p class="warn-note"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Both reviewers are Claude models, so an independent code judgment may share their blind spots. It still runs, but it is less independent than one with two families.</span></p>
               </div>
             </div>
           </section>
@@ -360,7 +466,7 @@
           <div class="usage-row" role="row"><span role="cell">Verification (panel)</span><span class="bar" role="cell" aria-hidden="true"><span style="width:80.9%"></span></span><span class="n" role="cell">3.90 M</span><span class="c" role="cell">$9.85</span></div>
           <div class="usage-row" role="row"><span role="cell">Method review (panel)</span><span class="bar" role="cell" aria-hidden="true"><span style="width:25.1%"></span></span><span class="n" role="cell">1.21 M</span><span class="c" role="cell">$5.92</span></div>
           <div class="usage-row" role="row"><span role="cell">Comparison of reviews</span><span class="bar" role="cell" aria-hidden="true"><span style="width:7.9%"></span></span><span class="n" role="cell">0.38 M</span><span class="c" role="cell">$0.96</span></div>
-          <div class="usage-row" role="row"><span role="cell">Code</span><span class="bar" role="cell" aria-hidden="true"><span style="width:15.4%"></span></span><span class="n" role="cell">0.74 M</span><span class="c" role="cell">$2.10</span></div>
+          <div class="usage-row" role="row"><span role="cell">Code (all kinds)</span><span class="bar" role="cell" aria-hidden="true"><span style="width:15.4%"></span></span><span class="n" role="cell">0.74 M</span><span class="c" role="cell">$2.10</span></div>
               <div class="usage-row usage-total" role="row"><span role="cell">Total</span><span role="cell"></span><span class="n" role="cell">16.14 M</span><span class="c" role="cell">$48.94</span></div>
             </div>
           </section>
@@ -395,6 +501,25 @@
       Array.prototype.forEach.call(scope, function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
     });
   });
+  /* Mockup only: Code group toggle, and the no-provider state reached with #no-provider. */
+  Array.prototype.forEach.call(document.querySelectorAll('.group-toggle'), function (t) {
+    t.addEventListener('click', function () {
+      var open = t.getAttribute('aria-expanded') !== 'true';
+      t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      t.getAttribute('aria-controls').split(' ').forEach(function (id) { document.getElementById(id).hidden = !open; });
+    });
+  });
+  function providers() {
+    var none = location.hash === '#no-provider';
+    document.getElementById('no-provider').hidden = !none;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-when]'), function (el) {
+      el.hidden = (el.getAttribute('data-when') === 'none') !== none;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tbl select'), function (el) { el.disabled = none; });
+    document.getElementById('conn-tag').textContent = none ? 'none connected' : '2 connected';
+  }
+  providers();
+  window.addEventListener('hashchange', providers);
   Array.prototype.forEach.call(document.querySelectorAll('.level-seg'), function (g) {
     var bs = g.querySelectorAll('button');
     Array.prototype.forEach.call(bs, function (b) {

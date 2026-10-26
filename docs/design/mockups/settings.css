@@ -160,3 +160,18 @@ a.tree-row[aria-current="page"] .i { color: var(--primary); }
 .lic { font-size: var(--text-sm); }
 .rows .st { min-width: 118px; }
 .table.tall .tool-group td { height: 30px; padding: 0 var(--s-4); }
+
+/* Models: providers, the collapsible Code group and values marked overridden */
+.set-col [hidden] { display: none; }
+.rows.prov .st { min-width: 196px; }
+.rows.prov li { flex-wrap: wrap; row-gap: var(--s-2); }
+.rows.prov .grow { flex: 1 1 220px; min-width: 0; }
+.group-toggle {
+  display: inline-flex; align-items: center; gap: var(--s-2); height: 26px; padding: 0 var(--s-2); margin-left: calc(-1 * var(--s-2));
+  border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink-muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+.group-toggle:hover { background: var(--sunken); }
+.group-toggle[aria-expanded="false"] .i { transform: rotate(-90deg); }
+.group-toggle .meta { margin-left: var(--s-2); font-weight: 400; }
+.table td .val-tag { display: block; margin-top: 4px; }
+.table td .val-tag .tag { margin-left: 0; }
