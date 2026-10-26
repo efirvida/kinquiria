@@ -37,8 +37,13 @@ export {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "./curation-tools.js";
+export * from "./discover-expand.js";
+export * from "./discover-import.js";
+export * from "./discover-store.js";
+export * from "./discover-tools.js";
 export type {
   CredentialContext,
+  DetailedFoundWork,
   DialogUi,
   FoundWork,
   SearchContext,
@@ -50,6 +55,7 @@ export {
   DISCOVERY_PROVIDERS,
   SEARCH_RESULT_LIMIT,
   searchProviders,
+  searchProvidersDetailed,
 } from "./discovery-tools.js";
 export type { EnrichContext, EnrichRequest, EnrichResult } from "./enrich-tool.js";
 export { enrichReferences } from "./enrich-tool.js";
@@ -68,6 +74,7 @@ export type { CapabilityEntry } from "./manifests.js";
 export {
   COMPUTE_CAPABILITIES,
   CURATION_CAPABILITIES,
+  DISCOVER_CAPABILITIES,
   DISCOVERY_CAPABILITIES,
   EVIDENCE_CAPABILITIES,
   LEDGER_CAPABILITIES,

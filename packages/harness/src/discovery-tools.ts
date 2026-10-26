@@ -36,6 +36,8 @@ import {
   wos,
 } from "@gentle-science/discovery";
 import {
+  type ImportFormat,
+  type IngestedEntry,
   ingestProviderAtom,
   ingestProviderJson,
   ingestProviderXml,
@@ -148,12 +150,30 @@ export interface FoundWork {
   readonly doi?: string;
   readonly arxiv?: string;
   readonly providerId?: string;
+  readonly venue?: string;
+}
+
+export interface DetailedFoundWork {
+  readonly work: FoundWork & { readonly abstract?: string };
+  readonly entry: IngestedEntry;
+  readonly format: ImportFormat;
+  readonly adapterVersion: string;
+  readonly payloadHash: string;
+  readonly provider: string;
 }
 
 export const SEARCH_RESULT_LIMIT = 100;
 
-/** Summarise at most min(limit, ceil(100 / providers asked)) rows per provider, 100 overall. */
-export async function searchProviders(
+/** The model-facing search never exposes ingestion entries or abstracts. */
+export async function searchProviders(request: SearchRequest, context: SearchContext) {
+  const { found: _found, ...summary } = await searchProvidersDetailed(request, context);
+  return summary;
+}
+
+/** Summarise at most min(limit, ceil(100 / providers asked)) rows per provider, 100 overall.
+ * Detailed hits retain the provider entry for later screening and ordinary library admission.
+ */
+export async function searchProvidersDetailed(
   request: SearchRequest,
   context: SearchContext,
 ): Promise<{
@@ -161,6 +181,7 @@ export async function searchProviders(
   startedAt: string;
   coverage: readonly ProviderCoverage[];
   results: readonly FoundWork[];
+  found: DetailedFoundWork[];
   omitted: number;
   problems: readonly string[];
   exhaustive: false;
@@ -215,6 +236,7 @@ export async function searchProviders(
   });
 
   const works: FoundWork[] = [];
+  const found: DetailedFoundWork[] = [];
   const problems: string[] = [];
   const perProviderLimit = Math.min(
     request.limit ?? 25,
@@ -238,7 +260,7 @@ export async function searchProviders(
       if (count >= perProviderLimit || works.length >= SEARCH_RESULT_LIMIT) break;
       providerCounts.set(payload.provider, count + 1);
       const f = entry.fields;
-      works.push({
+      const work: FoundWork = {
         provider: payload.provider,
         ...(f.title === undefined ? {} : { title: f.title }),
         ...(f.authors === undefined ? {} : { authors: f.authors }),
@@ -246,6 +268,16 @@ export async function searchProviders(
         ...(f.doi === undefined ? {} : { doi: f.doi }),
         ...(f.arxiv === undefined ? {} : { arxiv: f.arxiv }),
         ...(f.providerId === undefined ? {} : { providerId: f.providerId }),
+        ...(f.container === undefined ? {} : { venue: f.container }),
+      };
+      works.push(work);
+      found.push({
+        work: { ...work, ...(f.abstract === undefined ? {} : { abstract: f.abstract }) },
+        entry,
+        format: ingested.format,
+        adapterVersion: ingested.adapterVersion,
+        payloadHash: ingested.payloadHash,
+        provider: payload.provider,
       });
     }
   }
@@ -259,6 +291,7 @@ export async function searchProviders(
     startedAt: run.startedAt,
     coverage: run.coverage,
     results: works,
+    found,
     omitted: total - works.length,
     problems,
     exhaustive: false,

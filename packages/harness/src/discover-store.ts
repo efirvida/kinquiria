@@ -1,0 +1,446 @@
+/**
+ * What a literature search leaves behind, shared by the Discover view and the agent's tools
+ * (ADR-0013 decision 9).
+ *
+ * A search is a *run* with its typed queries, providers and what each provider answered. Every
+ * result is a *work* kept with the entry exactly as the provider returned it, so a later import
+ * goes through the library's ordinary path. A *judgment* is a person's or an agent's verdict on a
+ * work's relevance to the question; the two are kept side by side and the person's wins, but the
+ * agent's is never overwritten. An *expansion* is a walk along citations from seeds.
+ *
+ * Plain JSON files under `.workbench/discover/` in the project, written atomically, one file per
+ * record, so the server and an agent's tool process can write without sharing memory. Nothing
+ * here reads a key or the network.
+ */
+
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { ImportFormat, IngestedEntry } from "@gentle-science/library";
+import { workspacePath } from "./pdf.js";
+
+export const DISCOVER_DIRECTORY = ".workbench/discover";
+
+export const VERDICTS = ["relevant", "not_relevant", "unclear"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+export type Packet = "titles_only" | "with_abstract";
+
+export interface Judgment {
+  readonly verdict: Verdict;
+  readonly by: "person" | "agent";
+  readonly reason?: string;
+  /** What the judge saw: the title alone, or the title and the abstract. */
+  readonly packet?: Packet;
+  /** The model that proposed it, when the judge is an agent. */
+  readonly model?: string;
+  readonly ts: string;
+}
+
+/** A person's judgment and an agent's proposal about one work, kept beside each other. */
+export interface JudgmentRecord {
+  readonly key: string;
+  readonly person?: Judgment;
+  readonly agent?: Judgment;
+}
+
+export interface FoundBy {
+  readonly runId: string;
+  /** 1-based position of the query in the run. */
+  readonly query: number;
+  readonly provider: string;
+}
+
+export interface StoredWork {
+  readonly key: string;
+  readonly title?: string;
+  readonly authors?: readonly string[];
+  readonly year?: string;
+  readonly venue?: string;
+  readonly doi?: string;
+  readonly arxiv?: string;
+  readonly abstract?: string;
+  readonly providerId?: string;
+  readonly foundBy: readonly FoundBy[];
+  /** Set for a work reached by an expansion. */
+  readonly reachedBy?: readonly { readonly expansionId: string }[];
+  /** The entry as the provider returned it, and the payload it came from. */
+  readonly entry: IngestedEntry;
+  readonly format: ImportFormat;
+  readonly adapterVersion: string;
+  readonly payloadHash: string;
+  readonly provider: string;
+  readonly imported?: ImportedDestination;
+  /** Earlier destinations too: importing into B must not forget a prior import into A. */
+  readonly importedTo?: readonly ImportedDestination[];
+}
+
+export interface ImportedDestination {
+  readonly libraryId: string;
+  readonly sourceId: string;
+  readonly ts: string;
+}
+
+export interface RunQuery {
+  /** The typed query text, as ADR-0008 formats it. */
+  readonly query: string;
+  readonly providers: readonly string[];
+  readonly yearFrom?: number;
+  readonly yearTo?: number;
+  readonly coverage: readonly {
+    readonly provider: string;
+    readonly status: string;
+    readonly returned?: number;
+    readonly detail?: string;
+  }[];
+  /** Keys of the works this query returned, in provider order. */
+  readonly keys: readonly string[];
+}
+
+export interface RunRecord {
+  readonly id: string;
+  readonly ts: string;
+  readonly origin: "person" | "agent";
+  readonly question?: string;
+  readonly queries: readonly RunQuery[];
+  /** Unique works over all queries, in first-seen order. */
+  readonly keys: readonly string[];
+  /** Hits before merging duplicates. */
+  readonly hits: number;
+  readonly model?: string;
+  readonly expansion?: ExpansionDeclaration;
+}
+
+export interface ExpansionDeclaration {
+  readonly mode: "none" | "normal-form" | "concepts";
+  readonly note?: string;
+}
+
+export interface ExpansionRecord {
+  readonly id: string;
+  readonly ts: string;
+  readonly libraryId?: string;
+  readonly direction: "references" | "citations" | "both";
+  readonly depth: number;
+  readonly budget: number;
+  readonly used: number;
+  readonly seeds: number;
+  readonly stoppedBy: "done" | "budget" | "offline" | "error";
+  readonly detail?: string;
+  /** Candidates, ranked by how many seeds link to them. */
+  readonly candidates: readonly {
+    readonly key: string;
+    /** Seeds that cite it. */
+    readonly citedBy: number;
+    /** Seeds it cites. */
+    readonly cites: number;
+    readonly depth: number;
+    readonly accepted?: boolean;
+  }[];
+}
+
+/** The identity of a work across providers: DOI, then arXiv id, then title and year. */
+export function workKey(fields: {
+  readonly doi?: string | undefined;
+  readonly arxiv?: string | undefined;
+  readonly title?: string | undefined;
+  readonly year?: string | undefined;
+}): string {
+  const doi = fields.doi
+    ?.trim()
+    .toLowerCase()
+    .replace(/^(https?:\/\/(dx\.)?doi\.org\/|doi:)/, "");
+  if (doi !== undefined && doi !== "") return `doi:${doi}`;
+  const arxiv = fields.arxiv
+    ?.trim()
+    .toLowerCase()
+    .replace(/^arxiv:/, "")
+    .replace(/v\d+$/, "");
+  if (arxiv !== undefined && arxiv !== "") return `arxiv:${arxiv}`;
+  const title = (fields.title ?? "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  return `title:${title}|${fields.year ?? ""}`;
+}
+
+const fileOf = (key: string): string =>
+  `${createHash("sha256").update(key).digest("hex").slice(0, 24)}.json`;
+
+function root(workspace: string): string {
+  return workspacePath(workspace, DISCOVER_DIRECTORY);
+}
+
+function writeJson(path: string, value: unknown): void {
+  mkdirSync(join(path, ".."), { recursive: true });
+  const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(temp, path);
+}
+
+function readJson<T>(path: string): T | undefined {
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+function listJson<T>(directory: string): T[] {
+  let names: string[];
+  try {
+    names = readdirSync(directory).filter((name) => name.endsWith(".json"));
+  } catch {
+    return [];
+  }
+  const records: T[] = [];
+  for (const name of names.sort()) {
+    const record = readJson<T>(join(directory, name));
+    if (record !== undefined) records.push(record);
+  }
+  return records;
+}
+
+/** The next id of a record kind, `D-0001`: one more than the highest on disk. */
+function nextId(directory: string, prefix: string): string {
+  let highest = 0;
+  try {
+    for (const name of readdirSync(directory)) {
+      const number = /^[A-Z]-(\d+)\.json$/.exec(name)?.[1];
+      if (number !== undefined && name.startsWith(`${prefix}-`))
+        highest = Math.max(highest, Number(number));
+    }
+  } catch {
+    // an empty store has no directory yet
+  }
+  return `${prefix}-${String(highest + 1).padStart(4, "0")}`;
+}
+
+// ---- works ----
+
+export function readWork(workspace: string, key: string): StoredWork | undefined {
+  return readJson<StoredWork>(join(root(workspace), "works", fileOf(key)));
+}
+
+/** Save a work, keeping what an earlier save knew: where it was found and whether it was imported. */
+export function saveWork(workspace: string, work: StoredWork): StoredWork {
+  const earlier = readWork(workspace, work.key);
+  const merged: StoredWork =
+    earlier === undefined
+      ? work
+      : {
+          ...earlier,
+          ...work,
+          ...((work.abstract ?? earlier.abstract) === undefined
+            ? {}
+            : { abstract: (work.abstract ?? earlier.abstract) as string }),
+          foundBy: [
+            ...earlier.foundBy,
+            ...work.foundBy.filter(
+              (item) =>
+                !earlier.foundBy.some(
+                  (known) =>
+                    known.runId === item.runId &&
+                    known.query === item.query &&
+                    known.provider === item.provider,
+                ),
+            ),
+          ],
+          reachedBy: [
+            ...(earlier.reachedBy ?? []),
+            ...(work.reachedBy ?? []).filter(
+              (item) => !(earlier.reachedBy ?? []).some((k) => k.expansionId === item.expansionId),
+            ),
+          ],
+          ...(earlier.imported === undefined ? {} : { imported: earlier.imported }),
+          ...(earlier.importedTo === undefined ? {} : { importedTo: earlier.importedTo }),
+        };
+  writeJson(join(root(workspace), "works", fileOf(work.key)), merged);
+  return merged;
+}
+
+export function markImported(
+  workspace: string,
+  key: string,
+  imported: { readonly libraryId: string; readonly sourceId: string; readonly ts: string },
+): void {
+  const work = readWork(workspace, key);
+  if (work === undefined) return;
+  const destinations = [
+    ...(work.importedTo ?? []),
+    ...(work.imported === undefined ? [] : [work.imported]),
+  ];
+  const byLibrary = new Map(destinations.map((item) => [item.libraryId, item]));
+  byLibrary.set(imported.libraryId, imported);
+  writeJson(join(root(workspace), "works", fileOf(key)), {
+    ...work,
+    imported,
+    importedTo: [...byLibrary.values()],
+  });
+}
+
+// ---- runs ----
+
+export interface NewRun {
+  readonly ts: string;
+  readonly origin: "person" | "agent";
+  readonly question?: string;
+  readonly model?: string;
+  readonly expansion?: ExpansionDeclaration;
+  readonly queries: readonly (Omit<RunQuery, "keys"> & {
+    readonly works: readonly Omit<StoredWork, "foundBy" | "key">[];
+  })[];
+}
+
+/** Record a run and its works. Works found by several providers or queries are merged. */
+export function recordRun(workspace: string, input: NewRun): RunRecord {
+  const directory = join(root(workspace), "runs");
+  const id = nextId(directory, "D");
+  const unique: string[] = [];
+  let hits = 0;
+  const queries: RunQuery[] = input.queries.map((query, index) => {
+    const keys: string[] = [];
+    for (const found of query.works) {
+      hits += 1;
+      const key = workKey({
+        doi: found.doi,
+        arxiv: found.arxiv,
+        title: found.title,
+        year: found.year,
+      });
+      saveWork(workspace, {
+        ...found,
+        key,
+        foundBy: [{ runId: id, query: index + 1, provider: found.provider }],
+      });
+      if (!keys.includes(key)) keys.push(key);
+      if (!unique.includes(key)) unique.push(key);
+    }
+    const { works: _works, ...rest } = query;
+    return { ...rest, keys };
+  });
+  const run: RunRecord = {
+    id,
+    ts: input.ts,
+    origin: input.origin,
+    ...(input.question === undefined ? {} : { question: input.question }),
+    queries,
+    keys: unique,
+    hits,
+    ...(input.model === undefined ? {} : { model: input.model }),
+    ...(input.expansion === undefined ? {} : { expansion: input.expansion }),
+  };
+  writeJson(join(directory, `${id}.json`), run);
+  return run;
+}
+
+export const readRun = (workspace: string, id: string): RunRecord | undefined =>
+  /^D-\d{4,}$/.test(id)
+    ? readJson<RunRecord>(join(root(workspace), "runs", `${id}.json`))
+    : undefined;
+
+/** Newest first. */
+export const listRuns = (workspace: string): RunRecord[] =>
+  listJson<RunRecord>(join(root(workspace), "runs")).reverse();
+
+// ---- judgments ----
+
+export function readJudgment(workspace: string, key: string): JudgmentRecord | undefined {
+  return readJson<JudgmentRecord>(join(root(workspace), "judgments", fileOf(key)));
+}
+
+/** All judgments, by key. */
+export function allJudgments(workspace: string): Map<string, JudgmentRecord> {
+  return new Map(
+    listJson<JudgmentRecord>(join(root(workspace), "judgments")).map((record) => [
+      record.key,
+      record,
+    ]),
+  );
+}
+
+/** Record a judgment in its own slot. A person's judgment never replaces an agent's, and the reverse. */
+export function judge(
+  workspace: string,
+  key: string,
+  judgment: Omit<Judgment, "ts"> & { readonly ts: string },
+): JudgmentRecord {
+  const earlier = readJudgment(workspace, key);
+  const next: JudgmentRecord = {
+    key,
+    ...(earlier?.person === undefined ? {} : { person: earlier.person }),
+    ...(earlier?.agent === undefined ? {} : { agent: earlier.agent }),
+    [judgment.by]: judgment,
+  };
+  writeJson(join(root(workspace), "judgments", fileOf(key)), next);
+  return next;
+}
+
+/** The verdict that counts: the person's, else the agent's proposal, else none. */
+export function effective(record: JudgmentRecord | undefined): Judgment | undefined {
+  return record?.person ?? record?.agent;
+}
+
+// ---- expansions ----
+
+export function recordExpansion(
+  workspace: string,
+  input: Omit<ExpansionRecord, "id">,
+): ExpansionRecord {
+  const directory = join(root(workspace), "expansions");
+  const record: ExpansionRecord = { id: nextId(directory, "E"), ...input };
+  writeJson(join(directory, `${record.id}.json`), record);
+  return record;
+}
+
+export const readExpansion = (workspace: string, id: string): ExpansionRecord | undefined =>
+  /^E-\d{4,}$/.test(id)
+    ? readJson<ExpansionRecord>(join(root(workspace), "expansions", `${id}.json`))
+    : undefined;
+
+export const listExpansions = (workspace: string): ExpansionRecord[] =>
+  listJson<ExpansionRecord>(join(root(workspace), "expansions")).reverse();
+
+/** Mark a candidate of an expansion as accepted: a seed for the next round. */
+export function acceptCandidateOf(workspace: string, expansionId: string, key: string): boolean {
+  const record = readExpansion(workspace, expansionId);
+  if (record === undefined || !record.candidates.some((candidate) => candidate.key === key))
+    return false;
+  writeJson(join(root(workspace), "expansions", `${expansionId}.json`), {
+    ...record,
+    candidates: record.candidates.map((candidate) =>
+      candidate.key === key ? { ...candidate, accepted: true } : candidate,
+    ),
+  });
+  return true;
+}
+
+// ---- summary ----
+
+export interface RelevanceCounts {
+  readonly relevant: number;
+  readonly notRelevant: number;
+  readonly unclear: number;
+  readonly byPerson: number;
+  readonly byAgent: number;
+}
+
+/** What the status bar says: relevant works by who judged them. */
+export function relevanceCounts(workspace: string): RelevanceCounts {
+  let relevant = 0;
+  let notRelevant = 0;
+  let unclear = 0;
+  let byPerson = 0;
+  let byAgent = 0;
+  for (const record of allJudgments(workspace).values()) {
+    const decided = effective(record);
+    if (decided === undefined) continue;
+    if (decided.verdict === "relevant") {
+      relevant += 1;
+      if (decided.by === "person") byPerson += 1;
+      else byAgent += 1;
+    } else if (decided.verdict === "not_relevant") notRelevant += 1;
+    else unclear += 1;
+  }
+  return { relevant, notRelevant, unclear, byPerson, byAgent };
+}

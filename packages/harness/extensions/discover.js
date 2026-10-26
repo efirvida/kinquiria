@@ -1,0 +1,102 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { fetchHttp } from "@gentle-science/discovery";
+import {
+  DISCOVERY_PROVIDERS, VERDICTS, checkDiscoverWorkspace, discoverSummary,
+  expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
+  listRuns, readWork, relevanceCounts, runDiscover,
+} from "../dist/index.js";
+
+const string = { type: "string", minLength: 1 };
+const workspace = { ...string, description: "Explicit authorized local workspace root" };
+const keys = { type: "array", items: string, minItems: 1, maxItems: 50, uniqueItems: true };
+const caveats = " Judgments are proposals; reaching a candidate is not relevance; empty results are not evidence of absence. Nothing is imported without a person.";
+function credentialsPath(env) {
+  return env.GENTLE_SCIENCE_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "gentle-science", "credentials.json");
+}
+function result(details) {
+  return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+}
+
+/** Injectable transport/environment for offline hosts and tests; the default uses ordinary provider settings. */
+export function createDiscoverExtension(services = {}) {
+  return function discover(pi) {
+    function register(name, label, description, properties, required, readOnly, network, execute) {
+      pi.registerTool({
+        name, label, description: description + caveats,
+        executionMode: "sequential", defaultActive: false,
+        annotations: { readOnlyHint: readOnly, destructiveHint: false, idempotentHint: readOnly, openWorldHint: network },
+        parameters: { type: "object", properties: { workspace, ...properties }, required: ["workspace", ...required], additionalProperties: false },
+        async execute(_id, params, signal, _onUpdate, ctx) {
+          signal?.throwIfAborted();
+          return result(await execute(params, signal, ctx));
+        },
+      });
+    }
+    const context = (signal, ctx) => {
+      const env = services.env ?? process.env;
+      const client = services.http ?? fetchHttp({ userAgent: "gentle-science research harness" });
+      return {
+        env, credentialsPath: services.credentialsPath ?? credentialsPath(env),
+        http: { get: (url, init) => client.get(url, { ...init, ...(signal ? { signal } : {}) }) },
+        ...(services.now ? { now: services.now } : {}),
+        ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
+      };
+    };
+    register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, and return at most 100 work summaries, never abstracts.", {
+      question: string,
+      queries: { type: "array", minItems: 1, maxItems: 5, items: {
+        type: "object", properties: {
+          query: string, providers: { type: "array", items: { type: "string", enum: DISCOVERY_PROVIDERS }, uniqueItems: true },
+          yearFrom: { type: "integer", minimum: 1500, maximum: 2200 }, yearTo: { type: "integer", minimum: 1500, maximum: 2200 },
+        }, required: ["query"], additionalProperties: false,
+      } },
+      requestBudget: { type: "integer", minimum: 1, maximum: 50 }, limit: { type: "integer", minimum: 1, maximum: 100 },
+    }, ["question", "queries", "requestBudget"], false, true, (params, signal, ctx) => runDiscover(params, context(signal, ctx)));
+    register("discover_get", "Read works for screening", "Read up to 25 stored works from keys, a run or an expansion, with current person judgments and agent proposals. Abstracts are truncated to 1500 characters. offset and limit page the packet; raw provider entries are never returned.", {
+      keys, runId: string, expansionId: string,
+      offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 25 },
+    }, [], true, false, params => getDiscover(params));
+    register("discover_judge", "Propose relevance judgments", "Write only AGENT proposals for up to 50 works, each with a required one-line reason (at most 300 characters) and the screening packet seen. Never writes a person's judgment and nothing is imported.", {
+      judgments: { type: "array", minItems: 1, maxItems: 50, items: {
+        type: "object", properties: {
+          key: string, verdict: { type: "string", enum: [...VERDICTS] }, reason: { ...string, maxLength: 300 },
+          packet: { type: "string", enum: ["titles_only", "with_abstract"] },
+        }, required: ["key", "verdict", "reason", "packet"], additionalProperties: false,
+      } },
+    }, ["judgments"], false, false, (params, _signal, ctx) => judgeDiscover(params, {
+      ...(services.now ? { now: services.now } : {}), ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
+    }));
+    register("discover_import", "Ask to import selected works", "Ask a person to confirm the selected titles before ordinary library admission. Refuses without interactive UI. Skips effective not_relevant judgments unless the key is explicitly in includeNotRelevant. Pending identities stay unimported; attribution is agent:harness.", {
+      libraryRoot: string, keys, includeNotRelevant: { ...keys, minItems: 0 },
+    }, ["libraryRoot", "keys"], false, false, (params, signal, ctx) => importDiscover(params, {
+      ui: { hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) },
+      ...(services.now ? { now: services.now } : {}),
+    }));
+    register("discover_expand", "Expand from library seeds", "Walk OpenAlex references, citations or both from up to 200 DOI-bearing library seeds, depth 1–3, under one shared request budget (1–500). Persist ranked candidates and interruption status; return the top 25 titles, years and link counts, never abstracts.", {
+      libraryRoot: string, direction: { type: "string", enum: ["references", "citations", "both"] },
+      depth: { type: "integer", minimum: 1, maximum: 3 }, requestBudget: { type: "integer", minimum: 1, maximum: 500 },
+    }, ["libraryRoot", "direction", "depth", "requestBudget"], false, true, async (params, signal, ctx) => {
+      const { requestBudget, ...request } = params;
+      const expansion = await expandFromSeeds({ ...request, budget: requestBudget, ...context(signal, ctx) });
+      return {
+        expansionId: expansion.id, seeds: expansion.seeds, candidates: expansion.candidates.length,
+        used: expansion.used, budget: expansion.budget, stoppedBy: expansion.stoppedBy,
+        ...(expansion.detail ? { detail: expansion.detail } : {}),
+        works: expansion.candidates.slice(0, 25).flatMap(candidate => {
+          const work = readWork(params.workspace, candidate.key);
+          return work ? [{ ...discoverSummary(work), links: { citedBy: candidate.citedBy, cites: candidate.cites }, depth: candidate.depth }] : [];
+        }),
+      };
+    });
+    register("discover_status", "Discovery status", "Read recent search runs (questions and hit/unique counts) and effective relevance counts, separating person judgments from agent proposals. No writes or network.", {}, [], true, false, params => {
+      checkDiscoverWorkspace(params.workspace);
+      return {
+        runs: listRuns(params.workspace).slice(0, 25).map(run => ({ id: run.id, question: run.question, counts: { queries: run.queries.length, hits: run.hits, unique: run.keys.length } })),
+        relevanceCounts: relevanceCounts(params.workspace),
+      };
+    });
+  };
+}
+
+export default createDiscoverExtension();
