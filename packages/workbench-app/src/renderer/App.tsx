@@ -7,6 +7,7 @@ import { Icon } from "./ui/Icon";
 import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
+import { ManuscriptShell } from "./views/manuscript/ManuscriptShell";
 
 function connection(info: Request<AppInfo>): string {
   if (info.data) return `Connected · protocol ${info.data.protocol} · ${info.data.projectName}`;
@@ -17,7 +18,14 @@ function connection(info: Request<AppInfo>): string {
 function Workbench() {
   const info = useRequest("app.info", {});
   const route = useRoute();
-  const view = route === "files" ? "files" : route === "agent" ? "agent" : "library";
+  const view =
+    route === "files"
+      ? "files"
+      : route === "agent"
+        ? "agent"
+        : route === "manuscript"
+          ? "manuscript"
+          : "library";
   const [libraries, setLibraries] = useState<string>();
   const [sessions, setSessions] = useState<string>();
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
@@ -53,6 +61,15 @@ function Workbench() {
           </a>
           <a
             className="act"
+            href={HREF.manuscript}
+            aria-label="Manuscripts"
+            title="Manuscripts"
+            aria-current={view === "manuscript" ? "page" : undefined}
+          >
+            <Icon name="file-text" size="lg" />
+          </a>
+          <a
+            className="act"
             href={HREF.library}
             aria-label="Library"
             title="Library"
@@ -64,6 +81,7 @@ function Workbench() {
         </nav>
         {view === "agent" && <AgentShell onStatus={setSessions} />}
         {view === "files" && <FilesShell projectName={info.data?.projectName} />}
+        {view === "manuscript" && <ManuscriptShell />}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <footer className="statusbar">
