@@ -36,7 +36,8 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
   const connected = providers.data?.providers.some((p) => p.status === "Connected") === true;
   const models = (providers.data?.providers ?? [])
     .filter((p) => p.status === "Connected")
-    .flatMap((p) => p.models.map((m) => ({ ...m, provider: p.id })));
+    .flatMap((p) => p.models.map((m) => ({ ...m, provider: p.id, providerName: p.name })));
+  const providerNames = new Map((providers.data?.providers ?? []).map((p) => [p.id, p.name]));
   const rows = request.data?.scope === scope ? request.data.rows : [];
   const ceiling = request.data?.ceiling.value ?? "high";
   const update = async (
@@ -77,11 +78,13 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
             {connected ? "Choose a model" : "Connect a provider to use the agent"}
           </option>
           {selected && !models.some((m) => modelKey(m) === modelKey(selected)) && (
-            <option value={modelKey(selected)}>{selected.id} (not currently listed)</option>
+            <option value={modelKey(selected)}>
+              {selected.id} ({providerNames.get(selected.provider) ?? selected.provider}; not currently listed)
+            </option>
           )}
           {models.map((m) => (
             <option key={modelKey(m)} value={modelKey(m)}>
-              {m.name}
+              {m.name} ({m.providerName})
             </option>
           ))}
         </select>
@@ -118,7 +121,7 @@ export function Models({ onProvidersChanged }: { onProvidersChanged(): void }) {
       )}
       <Section
         title="Providers"
-        description="Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Testing a connection and refreshing models run only when you press them."
+        description="Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Models are read once when a provider is connected; testing a connection and refreshing models again run only when you press them."
         action={
           connected ? (
             <a className="btn btn-sm" href={HREF["settings-providers"]}>

@@ -64,7 +64,7 @@
   - paragraph: The agent cannot change these settings.
   - region "Providers":
     - heading "Providers" [level=2]
-    - paragraph: Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Testing a connection and refreshing models run only when you press them.
+    - paragraph: Where models come from. A key is typed by you and stored in an owner-only file; the agent never sees it. Models are read once when a provider is connected; testing a connection and refreshing models again run only when you press them.
     - link "Connect a provider…":
       - /url: settings-providers.html
     - list "Providers":

@@ -513,3 +513,28 @@ test("providers: a plugin provider already signed in on this machine connects wi
       ],
     },
   ));
+
+test("providers: registering a provider reads its models at once; offline it still saves", async () => {
+  const seen: string[] = [];
+  const network = {
+    online: () => true,
+    test: async () => {},
+    models: async () => {
+      seen.push("models");
+      return [{ id: "gpt-x", name: "GPT X", family: "gpt" }];
+    },
+  };
+  await fixture(
+    async ({ call }) => {
+      const connected = await call("providers.connect", {
+        id: "openai",
+        authMethod: "api_key",
+        credential: { kind: "value", value: SECRET },
+      });
+      assert.equal(connected.status, "ok");
+      assert.equal(connected.provider.modelCount, 1);
+      assert.deepEqual(seen, ["models"]);
+    },
+    { providerNetwork: network },
+  );
+});

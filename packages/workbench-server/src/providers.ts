@@ -321,10 +321,20 @@ export function createProvidersService(options: {
     transient.delete(params.id);
     return result(params.id, "ok");
   };
+  /** Registering a provider reads its models at once, as the person would press Refresh models next. */
+  const connectAndRefresh = async (params: Methods["providers.connect"]["params"]) => {
+    const saved = write(params);
+    if (saved.status !== "ok") return saved;
+    const read = await action(params.id, true);
+    // Saved is saved: with no network the models simply wait for Refresh models.
+    return read.status === "offline" ? { ...saved, reason: read.reason } : read;
+  };
   const action = async (id: Id, refresh: boolean) => {
     const config = read()[id];
     if (!config?.connected) return result(id, "not_available", "Connect this provider first.");
-    if (!options.network?.online())
+    // Only an endpoint with a live model list needs the network; the rest read the library's catalog.
+    const live = config.authMethod !== "subscription" && (options.network?.lists?.(config) ?? true);
+    if (live && !options.network?.online())
       return result(id, "offline", "offline: no network connection or grant; nothing was sent.");
     const generation = bump(id);
     const stale = () => generations.get(id) !== generation;
@@ -340,9 +350,9 @@ export function createProvidersService(options: {
       }
       if (refresh) {
         const models =
-          config.authMethod === "subscription" || !(options.network.lists?.(config) ?? true)
+          !live
             ? (entry(id)?.models ?? []).map((m) => ({ ...m, family: modelFamily(m.id) }))
-            : await options.network.models(config, credential);
+            : await options.network!.models(config, credential);
         if (stale()) return changed();
         if (models.some((m) => validate(providerModelSchema, m).length)) throw new Error("invalid");
         const serialized = JSON.stringify(models);
@@ -354,8 +364,7 @@ export function createProvidersService(options: {
         const data = read();
         data[id] = { ...config, models };
         writeConfiguration(options.path, data);
-      } else if (config.authMethod !== "subscription" && (options.network.lists?.(config) ?? true))
-        await options.network.test(config, credential);
+      } else if (live) await options.network!.test(config, credential);
       if (stale()) return changed();
       transient.set(id, { status: "Connected" });
       return result(id, "ok");
@@ -385,8 +394,8 @@ export function createProvidersService(options: {
         subscription: { status: "available" as const },
       };
     },
-    connect: write,
-    edit: write,
+    connect: connectAndRefresh,
+    edit: connectAndRefresh,
     async disconnect({ id }: Methods["providers.disconnect"]["params"]) {
       const data = read();
       pending.get(id)?.abort();
@@ -409,7 +418,10 @@ export function createProvidersService(options: {
         writeConfiguration(options.path, data);
         bump(id);
         transient.delete(id);
-        return result(id, "ok", `Using ${ambient} on this machine.`);
+        const refreshed = await action(id, true);
+        return refreshed.status === "ok"
+          ? result(id, "ok", `Using ${ambient} on this machine.`)
+          : refreshed;
       }
       if (!options.network?.online())
         return result(id, "offline", "offline: no network connection or grant; nothing was sent.");
@@ -440,6 +452,7 @@ export function createProvidersService(options: {
             data[id] = { id, authMethod: "subscription", connected: true, models: [] };
             writeConfiguration(options.path, data);
             transient.delete(id);
+            void action(id, true);
           })
           .catch(() => {
             clearTimeout(timer);

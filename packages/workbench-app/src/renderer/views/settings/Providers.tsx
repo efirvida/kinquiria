@@ -262,7 +262,7 @@ export function Providers({ onChanged }: { onChanged(): void }) {
       setFailed(response.status !== "ok");
       setNotice(
         response.reason ??
-          "Saved. Test connection and Refresh models run only when you press them.",
+          "Saved. Its models were read; Test connection and Refresh models run again only when you press them.",
       );
       if (response.status === "ok") setEditing(true);
       changed();
