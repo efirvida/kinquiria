@@ -278,6 +278,18 @@ test.describe("Discover agent panel follows a long conversation", () => {
   });
 });
 
+test("the dock composer names the conversation model chosen in Settings", async ({ page, app }) => {
+  await openApp(page, app, "#/discover");
+  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+  await dock.getByRole("tab", { name: "Agent", exact: true }).click();
+  await expect(dock.getByRole("combobox", { name: "Model" })).toContainText("No model chosen");
+  await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "fixture", id: "fixture-model-1", family: "fixture" } });
+  await page.reload();
+  await dock.getByRole("tab", { name: "Agent", exact: true }).click();
+  await expect(dock.getByRole("combobox", { name: "Model" })).toContainText("fixture-model-1");
+  await expect(dock.getByRole("combobox", { name: "Model" })).not.toContainText("unavailable");
+});
+
 test("Discover dock judgments preserve proposals, import and skip, and show live status counts", async ({ page, app }) => {
   seedDiscover(app);
   await openApp(page, app, "#/discover");

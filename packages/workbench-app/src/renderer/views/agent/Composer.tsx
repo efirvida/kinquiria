@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useId, useState } from "react";
+import { useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 
@@ -26,6 +27,9 @@ export function Composer({
   onStop(): void;
 }) {
   const id = useId();
+  // The conversation's model is chosen in Settings; the box shows which one the agent uses.
+  const routing = useRequest("routing.get", dock ? { scope: "project" } : null);
+  const model = routing.data?.rows.find((row) => row.kind === "conversation")?.model.value;
   const hintId = `${id}-hint`;
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -76,10 +80,12 @@ export function Composer({
                 <select
                   className="select"
                   id={`${id}-model`}
-                  {...unavailable("Session model selection has no server method")}
+                  {...(model
+                    ? { title: "The conversation model is chosen in Settings, Models." }
+                    : unavailable("No conversation model is chosen in Settings, Models"))}
                   disabled
                 >
-                  <option>Model unavailable</option>
+                  <option>{model ? model.id : "No model chosen"}</option>
                 </select>
               </>
             ) : (
