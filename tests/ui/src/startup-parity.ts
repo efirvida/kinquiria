@@ -1,0 +1,78 @@
+import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { root } from "./fixtures.ts";
+import { applyAllowlist, compare, inventory, validateAllowlist, type HonestUnavailable } from "./parity-lib.ts";
+import { startServer } from "./server.ts";
+import { captureWindow, chooseNativeFolder, gatePreparation, launchStartup, releasePreparation, startupPage } from "./startup-electron.ts";
+
+// These are additional mapped states, not a weaker startup-specific comparator.
+test("parity startup welcome selector form loading and start in real Electron", async ({ browser }, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-startup-parity-"));
+  const server = await startServer();
+  const app = await launchStartup(dir, join(dir, "global", "libraries.json"));
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const output = join(root, "tests/ui/test-results/startup-visual");
+  const differences: { state: string; differences: ReturnType<typeof compare>; honestUnavailable: HonestUnavailable[] }[] = [];
+  try {
+    await mkdir(output, { recursive: true });
+    const page = await startupPage(app, info.project.name);
+    const mockup = await context.newPage();
+    const selected = await mockup.goto(`${server.origin}/mockups/startup.html`);
+    expect(selected?.status(), "startup mockup must be served").toBe(200);
+    await mockup.evaluate((theme) => {
+      document.documentElement.dataset.theme = theme;
+      // Only simulation controls are excluded. Product markup is left untouched.
+      document.querySelectorAll(".prototype").forEach((el) => el.remove());
+    }, info.project.name);
+    const take = async (state: string) => {
+      await page.evaluate(() => document.fonts.ready);
+      await mockup.evaluate(() => document.fonts.ready);
+      await captureWindow(app, join(output, `${state}-app-${info.project.name}.png`));
+      await mockup.screenshot({ path: join(output, `${state}-mockup-${info.project.name}.png`) });
+      const expected = await inventory(mockup, "Untitled study");
+      const actual = await inventory(page, "Untitled study", expected.symbols);
+      const unavailable: HonestUnavailable[] = [];
+      const allowlist = validateAllowlist(JSON.parse(readFileSync(join(root, "tests/ui/parity-allowlist.json"), "utf8")));
+      const checked = applyAllowlist(state, compare(expected.items, actual.items, unavailable), allowlist);
+      const delta = checked.remaining;
+      expect.soft(checked.stale, `${state} stale allowances`).toEqual([]);
+      differences.push({ state, differences: delta, honestUnavailable: unavailable });
+      expect.soft(delta, `${state} structural parity`).toEqual([]);
+    };
+    await expect(page.getByRole("heading", { name: "Choose a project", exact: true })).toBeVisible();
+    // String evaluation intentionally executes in the mockup's own global scope; these are
+    // source-defined prototype functions, not Node/test callback closures.
+    expect(await mockup.evaluate("typeof shell"), "mockup bootstrap").toBe("function");
+    await mockup.evaluate("current=null;shell();show('selector');");
+    await take("selector");
+    await page.getByRole("button", { name: "Close project selector" }).click();
+    await mockup.goto(`${server.origin}/mockups/welcome.html?theme=${info.project.name}`);
+    await take("welcome");
+    await page.getByRole("link", { name: "New project…", exact: true }).click();
+    await mockup.goto(`${server.origin}/mockups/startup.html`);
+    await mockup.evaluate((theme) => { document.documentElement.dataset.theme = theme; document.querySelectorAll('.prototype').forEach((el) => el.remove()); }, info.project.name);
+    await mockup.evaluate("show('new');");
+    await take("form");
+    await page.getByRole("textbox", { name: "Project name", exact: true }).fill("Untitled study");
+    await chooseNativeFolder(app, dir);
+    await page.getByRole("button", { name: "Choose folder…", exact: true }).click();
+    await gatePreparation(app, dir);
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Loading project", exact: true })).toBeVisible();
+    await mockup.evaluate("load(['Untitled study','/research/untitled-study']);");
+    await take("loading");
+    await releasePreparation(app);
+    await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
+    await mockup.goto(`${server.origin}/mockups/start.html?theme=${info.project.name}`);
+    await take("start");
+  } finally {
+    await writeFile(join(output, `parity-${info.project.name}.json`), JSON.stringify(differences, null, 2));
+    await context.close();
+    await app.close();
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -1,0 +1,43 @@
+@import url("../../../../docs/design/mockups/welcome.css");
+
+@import url("../../../../docs/design/mockups/startup.css");
+
+/* Start: the original start.html stylesheet, scoped by its screen classes. */
+.start { flex: 1; min-height: 0; overflow: auto; display: flex; }
+.start-col { width: 100%; max-width: 760px; margin: auto; padding: var(--s-8) var(--s-4) var(--s-8); display: flex; flex-direction: column; gap: var(--s-6); }
+.start-head h1 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-3xl); font-weight: 600; line-height: 1.25; }
+.start-head .meta { margin-top: 2px; display: flex; align-items: center; gap: var(--s-2); }
+.start-head code { font-size: var(--text-sm); }
+.ask { border: 1.5px solid var(--agent); border-radius: var(--radius-card); background: var(--surface); }
+.ask:focus-within { box-shadow: var(--focus-ring); }
+.ask-label { display: flex; align-items: center; gap: 6px; padding: var(--s-3) var(--s-4) 0; font-size: var(--text-sm); font-weight: 600; color: var(--agent); }
+.ask .textarea { display: block; width: 100%; min-height: 96px; padding: var(--s-2) var(--s-4); border: 0; background: transparent; box-shadow: none; font-size: var(--text-xl); line-height: 1.5; }
+.ask .textarea:focus-visible { box-shadow: none; }
+.ask-bar { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-3); }
+.ask-bar .select { height: 28px; font-size: var(--text-sm); background: var(--sunken); }
+.ask-bar .send { margin-left: auto; }
+.promise { margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+.block-sub { font-size: var(--text-sm); color: var(--ink-muted); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.filters .chip { height: 24px; padding: 0 var(--s-3); font-size: var(--text-sm); }
+.suggest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-top: var(--s-3); }
+.suggest { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-2); padding: var(--s-3); text-align: left; min-height: 96px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--ink); font-size: var(--text-md); line-height: 1.45; transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.suggest:hover { border-color: var(--primary); background: var(--primary-soft); }
+.suggest[hidden] { display: none; }
+.suggest .foot { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-xs); color: var(--ink-muted); }
+.suggest .foot .chip { height: 18px; font-size: var(--text-xs); padding: 0 6px; }
+.suggest .foot .disc { margin-left: auto; }
+.wf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-3); margin-top: var(--s-3); }
+.wf { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.wf-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary); margin-bottom: var(--s-1); }
+.wf h3 { font-size: var(--text-md); font-weight: 600; }
+.wf p { flex: 1; font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.4; }
+.wf .btn { align-self: flex-start; margin: var(--s-1) 0 0 calc(var(--s-2) * -1); color: var(--primary); }
+.dropzone { margin: var(--s-3) var(--s-2) 0; padding: var(--s-4) var(--s-3); text-align: center; color: var(--ink-muted); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-card); background: var(--surface); }
+.dropzone .i { width: 24px; height: 24px; color: var(--ink-muted); }
+.dropzone p { margin-top: var(--s-2); font-size: var(--text-md); color: var(--ink); }
+.dropzone .meta { margin-top: 2px; }
+.links { display: flex; flex-direction: column; gap: 1px; margin: var(--s-3) var(--s-2) 0; }
+.link-btn { display: flex; align-items: flex-start; gap: var(--s-2); min-height: 28px; padding: 5px var(--s-2); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--primary); font-size: var(--text-md); text-align: left; }
+.link-btn:hover { background: var(--sunken); color: var(--primary-hover); }
+.hero .mark { width: 96px; height: 96px; }

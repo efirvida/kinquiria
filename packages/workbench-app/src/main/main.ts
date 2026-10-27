@@ -162,7 +162,9 @@ async function start(): Promise<void> {
     });
   });
   port1.start();
-  await projects.restore(projectDir);
+  // Explicit automation keeps the historical direct-start contract. Ordinary startup is
+  // restored by the renderer through project.open so real preparation is visible/cancellable.
+  if (projectDir) await projects.restore(projectDir);
   await window.loadFile(rendererIndex);
   window.webContents.postMessage("workbench:port", null, [port2]);
   window.on("closed", () => port1.close());

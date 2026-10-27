@@ -10,7 +10,7 @@ import { unavailable } from "./Unavailable";
  * the command palette, notifications) is drawn as the mockup draws it and disabled with its
  * reason, never left out. The two links keep their link role, with no address to follow.
  */
-export function TitleBar({ projectName }: { projectName?: string | undefined }) {
+export function TitleBar({ projectName, onSwitch }: { projectName?: string | undefined; onSwitch?: (() => void) | undefined }) {
   return (
     <header className="titlebar">
       <div className="titlebar-start">
@@ -19,7 +19,7 @@ export function TitleBar({ projectName }: { projectName?: string | undefined }) 
           role="link"
           tabIndex={0}
           aria-label="Welcome screen"
-          {...unavailable("Welcome screen")}
+          {...(onSwitch ? { href: "#/welcome", title: "Welcome screen", onClick: (event: React.MouseEvent) => { event.preventDefault(); onSwitch(); } } : unavailable("Welcome screen"))}
         >
           <Mark />
         </a>
@@ -31,7 +31,7 @@ export function TitleBar({ projectName }: { projectName?: string | undefined }) 
             className="project-switch"
             role="link"
             tabIndex={0}
-            {...unavailable("Switching project")}
+            {...(onSwitch ? { href: "#/welcome", title: "Switch project", onClick: (event: React.MouseEvent) => { event.preventDefault(); onSwitch(); } } : unavailable("Switching project"))}
           >
             {projectName} <Icon name="chevron-down" size="sm" />
           </a>

@@ -1,0 +1,29 @@
+/* Project selector, new-project form and preparation progress. Used with welcome.css. */
+dialog.startup-dialog { color: var(--ink); width: min(680px, calc(100vw - 48px)); max-height: calc(100vh - 120px); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-float); overflow: auto; font: 400 var(--text-md) / var(--leading-ui) var(--font-sans); }
+dialog.startup-dialog::backdrop { background: var(--paper); opacity: .72; }
+.startup-dialog .dialog-top { display: flex; align-items: center; gap: 12px; padding: 24px 24px 16px; border-bottom: 1px solid var(--border); }
+.startup-dialog .dialog-title { font-size: 20px; }
+.startup-dialog .dialog-top .grow p { margin-top: 4px; }
+.startup-dialog .selector-grid { display: flex; flex-direction: column; }
+.startup-dialog .recent-section { padding: 16px 24px; }
+.startup-dialog .current-section { order: -1; padding: 16px 24px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 16px; align-items: center; background: var(--paper); }
+.startup-dialog .current-section .chip { justify-self: start; }
+.startup-dialog .current-section h3 { font-size: 16px; margin: 0; grid-column: 1; }
+.startup-dialog .current-section > p { grid-column: 1; }
+.startup-dialog .current-section .btn { grid-column: 2; grid-row: 2/4; margin: 0; }
+.startup-dialog .current-section > p:last-child { grid-column: 1/-1; margin-top: 8px; }
+.startup-dialog .selector-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.startup-dialog .recent-row { min-height: 52px; }
+.startup-dialog .dialog-bottom { padding: 16px 24px; border-top: 1px solid var(--border); }
+.startup-dialog .form-view, .startup-dialog .load-view { padding: 24px; max-width: 760px; margin: auto; }
+.startup-dialog .form-view label { margin-top: 16px; }
+.startup-dialog .form-view .input { width: 100%; }
+.startup-dialog .card-actions { justify-content: flex-end; }
+.startup-dialog .error { color: var(--refuted); margin-top: 8px; }
+.startup-dialog .progress { display: block; height: 4px; background: var(--border); border-radius: var(--radius-full); overflow: hidden; margin: 16px 0; }
+.startup-dialog .progress > span { display: block; height: 100%; background: var(--primary); }
+.startup-dialog .phase-list li { padding: 16px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; }
+.startup-dialog .phase-list .done { color: var(--primary); }
+.startup-dialog .load-view h3 { font-size: 16px; }
+.startup-dialog .load-view .meta { margin-top: 8px; }
+.descriptor-note { margin-top: 16px; }

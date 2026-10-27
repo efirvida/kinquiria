@@ -1,0 +1,116 @@
+import { createRequire } from "node:module";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
+import { root } from "./fixtures.ts";
+
+const appDir = `${root}packages/workbench-app`;
+const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
+
+/** Isolated HOME/config/registry; credentials are removed by key name, never read or printed. */
+export async function launchStartup(dir: string, registry: string, script?: string): Promise<ElectronApplication> {
+  const env: Record<string, string> = {};
+  for (const key of Object.keys(process.env)) {
+    if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ANTHROPIC|^OPENAI|^GEMINI|^WORKBENCH_|^GENTLE_SCIENCE_HOME)/i.test(key)) continue;
+    const value = process.env[key];
+    if (value !== undefined) env[key] = value;
+  }
+  return electron.launch({ executablePath,
+    args: [appDir, ...(process.platform === "linux" ? ["--ozone-platform=headless"] : [])],
+    env: { ...env, HOME: join(dir, "home"), XDG_CONFIG_HOME: join(dir, "config"),
+      XDG_CACHE_HOME: join(dir, "cache"), XDG_DATA_HOME: join(dir, "data"),
+      GENTLE_SCIENCE_HOME: join(dir, "global"), WORKBENCH_REGISTRY: registry,
+      WORKBENCH_TEST: "1", ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
+      ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}) }, timeout: 60_000 });
+}
+
+export async function chooseNativeFolder(app: ElectronApplication, path: string | null) {
+  await app.evaluate(({ dialog }, chosen) => {
+    dialog.showOpenDialog = async () => ({ canceled: chosen === null, filePaths: chosen ? [chosen] : [] });
+  }, path);
+}
+
+/** Process-local timing seam: queue only the real prepare request, never fabricate a reply.
+ * The wrapper still imports the production utility entry and uses the real server/filesystem.
+ * Main kills the same candidate on cancellation. No product flag or simulation control exists.
+ */
+export async function gatePreparation(app: ElectronApplication, dir: string) {
+  const wrapper = join(dir, "prepare-gate.mjs");
+  await writeFile(wrapper, `
+const parent = process.parentPort;
+const on = parent.on.bind(parent);
+let release;
+parent.on = (name, listener) => on(name, event => {
+  if (event.data?.kind === 'startup-test:release') { release?.(event.data.failure); return; }
+  for (const port of event.ports ?? []) {
+    const listen = port.on.bind(port);
+    port.on = (kind, callback) => listen(kind, message => {
+      if (message.data?.method === 'project.prepare') {
+        release = failure => failure
+          ? port.postMessage({ id: message.data.id, ok: false, error: { code: 'controlled_preparation_failure', message: failure } })
+          : callback(message);
+        parent.postMessage({ kind: 'startup-test:held' });
+      }
+      else callback(message);
+    });
+  }
+  listener(event);
+});
+await import(process.argv[process.argv.indexOf('--startup-real-entry') + 1]);
+`);
+  await app.evaluate(({ utilityProcess }, entry) => {
+    const fork = utilityProcess.fork.bind(utilityProcess);
+    utilityProcess.fork = ((real: string, args: string[] = [], options: any) => {
+      const child = fork(entry, [...args, "--startup-real-entry", real], options);
+      (globalThis as any).startupCandidate = child;
+      (globalThis as any).startupHeld = new Promise<void>((done) => {
+        child.on("message", (message: any) => { if (message?.kind === "startup-test:held") done(); });
+      });
+      return child;
+    }) as typeof utilityProcess.fork;
+  }, wrapper);
+}
+export async function preparationHeld(app: ElectronApplication) {
+  await app.evaluate(async () => {
+    if (!(globalThis as any).startupHeld) throw new Error("No gated candidate was started");
+    await (globalThis as any).startupHeld;
+  });
+}
+export async function releasePreparation(app: ElectronApplication, failure?: string) {
+  await preparationHeld(app);
+  await app.evaluate((_electron, reason) => {
+    (globalThis as any).startupCandidate.postMessage({ kind: "startup-test:release", failure: reason });
+  }, failure);
+}
+
+export async function startupPage(app: ElectronApplication, theme: string) {
+  const page = await app.firstWindow();
+  await page.waitForLoadState("load");
+  await app.evaluate(({ BrowserWindow }) => { const win = BrowserWindow.getAllWindows()[0]; win?.setContentSize(1440, 900); win?.showInactive(); });
+  await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light", reducedMotion: "reduce" });
+  // Choose the theme in the theme menu, as a person does. The selector is modal, so the menu is
+  // driven by DOM clicks (a reload would lose the renderer's port to the server).
+  await page.evaluate(async (value) => {
+    (document.querySelector('button[aria-label^="Theme:"]') as HTMLElement).click();
+    for (let tries = 0; tries < 60; tries++) {
+      const item = ([...document.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[])
+        .find((candidate) => candidate.textContent?.trim().toLowerCase() === value);
+      if (item) { item.click(); return; }
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    throw new Error("The theme menu did not offer " + value);
+  }, theme);
+  return page;
+}
+
+/** Headless Electron cannot answer page.screenshot (the window is never shown); ask the window for its pixels. */
+export async function captureWindow(app: ElectronApplication, path: string) {
+  const png = await app.evaluate(async ({ BrowserWindow }) => {
+    const contents = BrowserWindow.getAllWindows()[0]!.webContents;
+    // A window that was never shown paints lazily: ask for a fresh frame, then take it.
+    contents.invalidate();
+    await new Promise((done) => setTimeout(done, 300));
+    return (await contents.capturePage()).toPNG().toString("base64");
+  });
+  await writeFile(path, Buffer.from(png, "base64"));
+}

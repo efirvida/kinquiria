@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { PRODUCT_NAME } from "./product";
 import "./app.css";
+import "./startup.css";
 import { applyTheme } from "./theme";
 import { createTransport } from "./transport";
 

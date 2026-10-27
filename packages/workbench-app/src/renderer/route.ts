@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export type Route =
+  | "start"
   | "library"
   | "manage"
   | "same-work"
@@ -19,6 +20,7 @@ export type Route =
   | "settings-notifications";
 
 export const HREF: Record<Route, string> = {
+  start: "#/start",
   library: "#/library",
   manage: "#/library/manage",
   "same-work": "#/library/same-work",
@@ -67,6 +69,12 @@ export const goImport = (folder: string): void => {
 export const pendingImportFolder = (): string | undefined => importFolder;
 export const clearImportFolder = (): void => {
   importFolder = undefined;
+};
+
+/** Pending cross-view handoffs are workspace-local, never carried into another project. */
+export const resetProjectNavigation = (): void => {
+  importFolder = undefined;
+  pendingReference = undefined;
 };
 
 /**

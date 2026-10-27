@@ -1,0 +1,206 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createFixtureProject } from "@gentle-science/workbench-server";
+import { expect as baseExpect, test, type Page } from "@playwright/test";
+
+// Opening a project starts a server for it and prepares its data for real; that takes seconds, not milliseconds.
+const expect = baseExpect.configure({ timeout: 30_000 });
+import { chooseNativeFolder, gatePreparation, launchStartup, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
+
+async function switchProject(page: Page, name: string) {
+  await page.getByTitle("Switch project", { exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(page.getByTitle("Switch project", { exact: true })).toContainText(name);
+}
+async function converse(page: Page, prompt: string) {
+  await page.getByRole("link", { name: "Agent", exact: true }).click();
+  await page.getByRole("button", { name: "New session", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
+  await page.getByRole("textbox", { name: "Message the agent", exact: true }).fill(prompt);
+  await page.getByRole("textbox", { name: "Message the agent", exact: true }).press("Enter");
+  await expect(page.getByRole("log", { name: "Conversation" })).toContainText("Recorded startup answer");
+}
+
+test("startup Electron: create, real preparation, populated open, relaunch selector and A/B/A sessions", async ({}, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-startup-"));
+  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  try {
+    const fixture = await createFixtureProject(join(dir, "populated"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+    const script = join(dir, "agent.json");
+    await writeFile(script, JSON.stringify({ version: 1, steps: [
+      { action: "prompt", text: "*" }, { action: "event", event: { type: "turn_start" } },
+      { action: "event", event: { type: "text", text: "Recorded startup answer" } },
+      { action: "event", event: { type: "turn_end" } },
+    ] }));
+    await mkdir(join(dir, "projects"));
+    app = await launchStartup(dir, fixture.registry, script);
+    let page = await startupPage(app, info.project.name);
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await expect(page.getByRole("heading", { name: "Choose a project", exact: true })).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "New project…", exact: true }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveText("Enter a project name.");
+    await page.getByRole("textbox", { name: "Project name", exact: true }).fill("Startup A");
+    await chooseNativeFolder(app, join(dir, "projects"));
+    await page.getByRole("button", { name: "Choose folder…", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Parent folder" })).toHaveValue(join(dir, "projects"));
+    // Observe genuine progress and comments disclosure even if a tiny fixture completes in one frame.
+    await page.evaluate(() => {
+      (window as any).startupEvents = [];
+      (window as any).workbench.subscribe((event: any) => {
+        if (event.event === "project.preparing") (window as any).startupEvents.push(event.data);
+      });
+    });
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
+    await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
+    const progress = await page.evaluate(() => (window as any).startupEvents);
+    expect(progress).toEqual(expect.arrayContaining([
+      expect.objectContaining({ stage: { stage: "libraries", status: "loaded" } }),
+      expect.objectContaining({ stage: { stage: "saved-search-results", status: "loaded" } }),
+      expect.objectContaining({ stage: { stage: "comments", status: "unavailable", reason: "Comments and annotations have no server read API." } }),
+      expect.objectContaining({ stage: { stage: "keywords", status: "loaded" } }),
+    ]));
+    await expect(page.getByRole("heading", { name: "Try a question" })).toBeVisible();
+    await expect(page.locator(".wf")).toHaveCount(6);
+    await page.getByRole("button", { name: "Life sciences", exact: true }).click();
+    await expect(page.locator(".suggest:visible")).toHaveCount(1);
+    await page.locator(".suggest:visible").click();
+    await expect(page.getByRole("textbox", { name: "What do you want to find out?" })).toHaveValue(/Which biomarkers/);
+    await converse(page, "Only project A knows this question.");
+    const aDescriptor = join(dir, "projects", "Startup A", "project.yaml");
+    const descriptor = await readFile(aDescriptor, "utf8");
+    expect(descriptor).toContain("Startup A");
+    expect(descriptor).not.toContain("Only project A");
+    expect(descriptor).not.toContain("Recorded startup answer");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await chooseNativeFolder(app, fixture.projectDir);
+    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await page.evaluate(() => { location.hash = "#/library"; });
+    await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row")).toHaveCount(19);
+    await converse(page, "Only project B knows this question.");
+    await expect(page.getByRole("log", { name: "Conversation" })).not.toContainText("Only project A");
+    await switchProject(page, "Startup A");
+    await page.getByRole("link", { name: "Agent", exact: true }).click();
+    await expect(page.getByRole("log", { name: "Conversation" })).toContainText("Only project A knows this question.");
+    await expect(page.getByRole("log", { name: "Conversation" })).not.toContainText("Only project B");
+    await app.close(); app = undefined;
+    app = await launchStartup(dir, fixture.registry, script);
+    page = await startupPage(app, info.project.name);
+    await expect(page.getByRole("heading", { name: "Choose a project", exact: true })).toBeVisible();
+    await expect(page.locator(".current-section")).toContainText("Startup A");
+    await page.getByRole("button", { name: "Continue current project", exact: true }).click();
+    await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
+    // A real invalid descriptor must not replace last/active or damage its files.
+    const bad = join(dir, "broken"); await mkdir(bad);
+    await writeFile(join(bad, "project.yaml"), "version: 999\nname: Broken\n");
+    const historyPath = join(fixture.registry, "..", "projects.json");
+    const before = await readFile(historyPath, "utf8");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await chooseNativeFolder(app, bad);
+    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+    await expect(page.locator(".load-view")).toContainText("Cancelling keeps Startup A open.");
+    expect(await readFile(historyPath, "utf8")).toBe(before);
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
+    expect(await readFile(aDescriptor, "utf8")).toBe(descriptor);
+    expect(errors).toEqual([]);
+  } finally {
+    await app?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("startup Electron controlled preparation: in-flight cancel, failure and real retry preserve active/history", async ({}, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-startup-gate-"));
+  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  try {
+    const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+    const candidate = join(dir, "Candidate"); await mkdir(candidate);
+    app = await launchStartup(dir, fixture.registry);
+    const page = await startupPage(app, info.project.name);
+    await chooseNativeFolder(app, fixture.projectDir);
+    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    const grid = page.getByRole("grid", { name: /^References in/ });
+    await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 30_000 }); // real preparation of the fixture
+    await expect(grid.getByRole("row")).toHaveCount(19);
+    const history = join(fixture.registry, "..", "projects.json");
+    const before = await readFile(history, "utf8");
+    await gatePreparation(app, dir);
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await chooseNativeFolder(app, candidate);
+    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await expect(page.getByRole("progressbar", { name: "Completed startup stages" })).toBeVisible();
+    await preparationHeld(app);
+    expect(await readFile(history, "utf8")).toBe(before);
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(grid.getByRole("row")).toHaveCount(19);
+    expect(await readFile(history, "utf8")).toBe(before);
+    // The old workspace still serves real reads and responds to actual controls.
+    await page.getByRole("button", { name: /^Lab shared/ }).click();
+    await expect(grid.getByRole("row")).toHaveCount(7);
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await expect(page.getByRole("progressbar", { name: "Completed startup stages" })).toBeVisible();
+    await releasePreparation(app, "Controlled preparation failure for lifecycle probe.");
+    await expect(page.getByRole("status").filter({ hasText: "Controlled preparation failure" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
+    expect(await readFile(history, "utf8")).toBe(before);
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(page.getByRole("progressbar", { name: "Completed startup stages" })).toBeVisible();
+    await releasePreparation(app); // This time the real request reaches the production server.
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(page.getByTitle("Switch project", { exact: true })).toContainText("Candidate");
+    const after = JSON.parse(await readFile(history, "utf8"));
+    expect(after.last).toEqual({ path: candidate, name: "Candidate" });
+    expect(after.recent.map((p: { path: string }) => p.path)).toEqual([candidate, fixture.projectDir]);
+  } finally {
+    await app?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("startup Electron descriptor: library metadata and locations update, research content remains separate", async ({}, info) => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-startup-yaml-"));
+  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  try {
+    const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+    app = await launchStartup(dir, fixture.registry);
+    const page = await startupPage(app, info.project.name);
+    await chooseNativeFolder(app, fixture.projectDir);
+    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+    await page.evaluate(() => { location.hash = "#/library/manage"; });
+    await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
+    const yaml = join(fixture.projectDir, "project.yaml");
+    const original = await readFile(yaml, "utf8");
+    // This real file appears after activation; the next real library mutation must synchronize locations.
+    await mkdir(join(fixture.projectDir, "notes"), { recursive: true });
+    const research = "A research assertion that belongs only in its own note.";
+    await writeFile(join(fixture.projectDir, "notes", "probe.md"), research);
+    await page.getByRole("button", { name: "Rename Thesis…", exact: true }).click();
+    await page.getByRole("textbox", { name: "New name", exact: true }).fill("Startup renamed library");
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+    await expect(page.getByRole("table", { name: "Registered libraries", exact: true })).toContainText("Startup renamed library");
+    const renamed = await readFile(yaml, "utf8");
+    expect(renamed).not.toBe(original);
+    expect(renamed).toMatch(/name: Startup renamed library/);
+    expect(renamed).toMatch(/notes:\s+path: notes/);
+    expect(renamed).not.toContain(research);
+    expect(await readFile(join(fixture.projectDir, "notes", "probe.md"), "utf8")).toBe(research);
+    await page.getByRole("button", { name: "New library…", exact: true }).click();
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Startup created library");
+    await page.getByRole("button", { name: "Create library", exact: true }).click();
+    await expect(page.getByRole("table", { name: "Registered libraries", exact: true })).toContainText("Startup created library");
+    expect(await readFile(yaml, "utf8")).toMatch(/name: Startup created library/);
+    expect(await readFile(yaml, "utf8")).toMatch(/root:/);
+  } finally {
+    await app?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
