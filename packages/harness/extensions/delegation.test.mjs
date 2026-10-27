@@ -105,7 +105,9 @@ test("offline scout child searches, reads packets, independently screens and rea
   createLibrary({ root: join(workspace, "lib"), id: "papers", name: "Papers", ts: "2026-10-24T12:00:00.000Z" });
   const before = LibraryCatalog.open(join(workspace, "lib")).snapshot();
   let requests = 0; let screenings = 0;
-  const host = await scoutHost({ env: {}, credentialsPath: join(workspace, "absent-credentials.json"), http: { get: async () => {
+  const host = await scoutHost({ env: {}, credentialsPath: join(workspace, "absent-credentials.json"), http: { get: async url => {
+    // The DOI registry check is not a provider request: it does not count against the budget.
+    if (new URL(url).hostname === "doi.org") return { status: 200, headers: {}, body: '{"responseCode":1}' };
     requests++;
     return { status: 200, headers: {}, body: JSON.stringify({ meta: { count: 1 }, results: [{ id: "https://openalex.org/W1", doi: "https://doi.org/10.1000/w1", title: "Mesh evidence", display_name: "Mesh evidence", publication_year: 2020, authorships: [], abstract_inverted_index: { Mesh: [0], evidence: [1] } }] }) };
   } } });
