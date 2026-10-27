@@ -277,17 +277,19 @@ export function useFullTexts(libraryId: string | null) {
   const start = async () => {
     setError(undefined);
     setAttachError(undefined);
+    // The dialog opens on the click; the pass shows up in it as soon as the server answers.
+    setOpen(true);
     if (running !== undefined) {
       setTaskId(running.id);
-      setOpen(true);
       return;
     }
+    setTaskId(undefined);
+    setAttached(new Set());
     try {
       const started = await bridge.request("library.fullTexts.start", scope);
       setTaskId(started.taskId);
-      setAttached(new Set());
-      setOpen(true);
     } catch (failure) {
+      setOpen(false);
       setError(messageOf(failure));
     }
   };

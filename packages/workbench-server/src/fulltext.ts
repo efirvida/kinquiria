@@ -177,7 +177,11 @@ export function createFullTextService(options: {
       const entry = { task, controller: new AbortController(), done: Promise.resolve() };
       tasks.set(id, entry);
       options.emit(task);
-      entry.done = runTask(id, libraries);
+      // Answer first, work after: counting and planning take a while on a large library, and the
+      // window waits for this answer to show the dialog.
+      entry.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() =>
+        runTask(id, libraries),
+      );
       return { taskId: id };
     },
 

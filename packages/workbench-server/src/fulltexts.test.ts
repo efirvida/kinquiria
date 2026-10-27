@@ -104,3 +104,14 @@ test("a file the person chose is attached to the reference; a file that is no fu
     assert.equal(refused.accepted, false);
     assert.match(refused.problems.join(" "), /not a PDF/);
   }));
+
+test("start answers before the pass begins, so the window can show the dialog at once", () =>
+  withHarness(
+    async ({ call, finished }) => {
+      const { taskId } = await call("library.fullTexts.start", { libraryId: "thesis" });
+      const { tasks } = await call("tasks.list", {});
+      assert.equal(tasks.find((t) => t.id === taskId)?.state, "queued");
+      await finished(taskId, "full_texts");
+    },
+    { http: openCopies() },
+  ));
