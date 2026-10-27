@@ -510,6 +510,75 @@ test("discover ask uses the Agent session and sends its prompt; unavailable name
     { agent: scriptAgent({ version: 1, steps: [] }) },
   ));
 
+test("literature session summaries use only the newest linked agent run and live effective judgments", () =>
+  withDiscover(
+    async (context) => {
+      const workspace = context.fixture.projectDir;
+      const research = await context.call("agent.session.create", { kind: "research" });
+      const first = await context.call("discover.ask", { question: "First?" });
+      const second = await context.call("discover.ask", { question: "Second?" });
+      const summaries = async () => (await context.call("agent.sessions", {})).sessions;
+      assert.ok((await summaries()).every((s) => !("run" in s)));
+      const seed = seedRun(workspace);
+      const input = {
+        ts: NOW.toISOString(),
+        origin: "agent" as const,
+        queries: seed.queries.map((q) => ({ ...q, works: [] })),
+      };
+      recordRun(workspace, { ...input, sessionId: first.sessionId });
+      const linked = recordRun(workspace, {
+        ...input,
+        sessionId: first.sessionId,
+        queries: [0, 1, 2].map(() => ({
+          query: "paper",
+          providers: ["openalex"],
+          coverage: [],
+          works: [contextWork()],
+        })),
+      });
+      recordRun(workspace, { ...input, sessionId: second.sessionId });
+      recordRun(workspace, { ...input, sessionId: research.sessionId });
+      recordRun(workspace, { ...input, origin: "person", sessionId: first.sessionId });
+      const list = await summaries();
+      assert.deepEqual(list.find((s) => s.id === first.sessionId)?.run, {
+        queries: 3,
+        found: 1,
+        screened: 0,
+      });
+      assert.deepEqual(list.find((s) => s.id === second.sessionId)?.run, {
+        queries: 1,
+        found: 0,
+        screened: 0,
+      });
+      assert.equal("run" in (list.find((s) => s.id === research.sessionId) ?? {}), false);
+      const key = linked.keys[0] as string;
+      judge(workspace, key, { by: "agent", verdict: "unclear", ts: NOW.toISOString() });
+      await context.call("discover.judge", { keys: [key], verdict: "not_relevant" });
+      const detail = await context.call("discover.run", { runId: linked.id });
+      assert.deepEqual((await summaries()).find((s) => s.id === first.sessionId)?.run, {
+        queries: detail.run.queries.length,
+        found: detail.run.found,
+        screened: detail.run.screened,
+      });
+      assert.equal(detail.run.screened, 1);
+    },
+    { agent: scriptAgent({ version: 1, steps: [] }) },
+  ));
+
+function contextWork() {
+  const parsed = ingestProviderJson(canned, { provider: "openalex" });
+  const entry = parsed.entries[0];
+  assert.ok(entry);
+  return {
+    ...entry.fields,
+    provider: "openalex",
+    entry,
+    format: parsed.format,
+    adapterVersion: parsed.adapterVersion,
+    payloadHash: parsed.payloadHash,
+  };
+}
+
 test("discover ask without an agent fails with its status reason", () =>
   withDiscover(async (context) => {
     const status = await context.call("agent.status", {});

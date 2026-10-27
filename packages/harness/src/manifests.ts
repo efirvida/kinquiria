@@ -347,7 +347,7 @@ export const DISCOVER_CAPABILITIES: readonly CapabilityEntry[] = (
     limitations: [
       "Workspace confined. Judgments are proposals; reaching a candidate is not relevance. Empty results are not evidence of absence. Nothing is imported without a person.",
       {
-        run: "1–5 queries, one 1–50 request budget; per-query provider caps and 100 summary rows. Partial coverage remains visible; no abstracts returned. Provider response shapes have not been live-verified here.",
+        run: "1–5 queries, one 1–50 request budget; per-query provider caps and 100 summary rows. Partial coverage remains visible; no abstracts returned. Optional sessionId must match /^s\\d+$/ and is only an untrusted display label, never authorization. Provider response shapes have not been live-verified here.",
         get: "At most 25 works per packet; abstracts truncated at 1500 characters, no raw entries.",
         judge:
           "At most 50 agent proposals, each with a required reason of at most 300 characters. Person judgments take precedence and are never overwritten.",

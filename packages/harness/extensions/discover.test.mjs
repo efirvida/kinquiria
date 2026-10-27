@@ -316,6 +316,24 @@ test("run shares one request budget, merges queries once, omits abstracts; get p
   assert.equal(status.relevanceCounts.byPerson, 1);
 });
 
+test("discover_run validates and retains a session label without granting it authority", async t => {
+  const workspace = scratch(t); let requests = 0;
+  const registered = await tools(workspace, { get: async () => { requests++; return ok([work(2)]); } });
+  const base = { workspace, question: "Which?", queries: [{ query: "mesh", providers: ["openalex"] }], requestBudget: 1 };
+  for (const sessionId of ["", "s", "S1", "../s1", "s1\n", 1, null]) {
+    await assert.rejects(execute(registered, "discover_run", { ...base, sessionId }), { message: "sessionId must match /^s\\d+$/" });
+    assert.equal(requests, 0);
+    assert.deepEqual(h.listRuns(workspace), []);
+    assert.equal(h.readWork(workspace, "doi:10.1000/w2"), undefined);
+  }
+  const result = await execute(registered, "discover_run", { ...base, sessionId: "s123" });
+  assert.equal(result.runId, "D-0001");
+  assert.equal(h.readRun(workspace, result.runId).sessionId, "s123");
+  assert.equal(requests, 1);
+  assert.equal(registered.get("discover_run").parameters.properties.sessionId.pattern, "^s\\d+$");
+  assert.equal(registered.get("discover_run").parameters.required.includes("sessionId"), false);
+});
+
 test("import refuses without a person, shows titles, respects effective exclusions and explicit overrides", async t => {
   const workspace = scratch(t);
   createLibrary({ root: join(workspace, "lib"), id: "papers", name: "Papers", ts });

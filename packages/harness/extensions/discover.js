@@ -51,6 +51,7 @@ export function createDiscoverExtension(services = {}) {
       };
     };
     register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, and return at most 100 work summaries, never abstracts.", {
+      sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task, for display only; grants no authority" },
       question: string,
       queries: { type: "array", minItems: 1, maxItems: 5, items: {
         type: "object", properties: {
