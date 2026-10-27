@@ -2,17 +2,19 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { HttpClient } from "@gentle-science/discovery";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
+import type { PackagePort } from "./plugins.js";
 import {
   type MethodName,
   type Methods,
+  type Task,
   validateEvent,
   validateParams,
   validateResult,
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
-import type { PackagePort } from "./plugins.js";
 import { createWorkbenchServer, type WorkbenchServer } from "./server.js";
 
 /** An in-memory plugin environment: nothing is installed, downloaded or run. Every package adds the "Acme AI" provider. */
@@ -31,7 +33,14 @@ export function fakePackages(): PackagePort {
     search: async () => [{ name: "pi-acme-provider", version: "1.0.0", description: "Acme AI" }],
     load: async () => ({
       entries: [
-        { id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] },
+        {
+          id: "acme",
+          name: "Acme AI",
+          apiKey: true,
+          signIn: undefined,
+          baseUrl: undefined,
+          models: [],
+        },
       ],
       errors: [],
     }),
@@ -50,15 +59,18 @@ export interface Harness {
     params: Methods[M]["params"],
   ): Promise<Methods[M]["result"]>;
   raw(method: string, params: unknown): Promise<WorkbenchResponse>;
-  /** Resolve when the folder-import task `id` reaches a final state. */
-  finished(id: string): Promise<Methods["tasks.list"]["result"]["tasks"][number]>;
+  /** Resolve when the task `id` reaches a final state; a folder import unless `kind` says otherwise. */
+  finished<K extends Task["kind"] = "folder_import">(
+    id: string,
+    kind?: K,
+  ): Promise<Extract<Task, { kind: K }>>;
 }
 
 let counter = 0;
 
 export async function withHarness(
   run: (harness: Harness) => Promise<void>,
-  options: { defaultLibraryRoot?: string } = {},
+  options: { defaultLibraryRoot?: string; http?: HttpClient } = {},
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -66,6 +78,7 @@ export async function withHarness(
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     env: {},
+    ...(options.http === undefined ? {} : { http: options.http }),
     credentialsPath: join(dir, "user-secrets", "credentials.json"),
     now: () => NOW,
     packages: fakePackages(),
@@ -92,11 +105,12 @@ export async function withHarness(
     assert.deepEqual(validateResult(method, response.result), [], `result of ${method}`);
     return response.result as Methods[M]["result"];
   };
-  const finished = async (id: string) => {
+  const finished = async <K extends Task["kind"] = "folder_import">(id: string, _kind?: K) => {
     for (let attempt = 0; attempt < 400; attempt++) {
       const { tasks } = await call("tasks.list", {});
       const found = tasks.find((task) => task.id === id);
-      if (found && !["queued", "running"].includes(found.state)) return found;
+      if (found && !["queued", "running"].includes(found.state))
+        return found as Extract<Task, { kind: K }>;
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     throw new Error(`task ${id} did not finish`);

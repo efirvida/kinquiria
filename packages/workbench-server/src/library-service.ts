@@ -17,6 +17,7 @@ import {
   workspacePath,
 } from "@gentle-science/harness";
 import {
+  ASSET_MEDIA_TYPE,
   admitImport,
   guardedSourceStore,
   ingest,
@@ -60,6 +61,34 @@ const FORMAT_OF_EXTENSION: Readonly<
 };
 const DEFAULT_LIBRARY_NAME = "Library";
 const MAX_PAGE = 500;
+
+const FILE_KIND: Readonly<Record<string, "PDF" | "XML" | "HTML">> = {
+  [ASSET_MEDIA_TYPE.pdf]: "PDF",
+  [ASSET_MEDIA_TYPE.jats]: "XML",
+  [ASSET_MEDIA_TYPE.elsevierXml]: "XML",
+  [ASSET_MEDIA_TYPE.tei]: "XML",
+  [ASSET_MEDIA_TYPE.html]: "HTML",
+};
+
+/** The files a person attached or the library acquired for a source, newest first, once each. */
+function filesOf(catalog: LibraryCatalog, sourceId: string) {
+  const versionIds = new Set(catalog.versionsOf(sourceId).map((v) => v.id));
+  const seen = new Set<string>();
+  const files: { kind: "PDF" | "XML" | "HTML"; byteHash: string; bytes: number }[] = [];
+  for (const asset of [...catalog.state.assets].reverse()) {
+    const kind = FILE_KIND[asset.mediaType];
+    if (
+      !versionIds.has(asset.sourceVersionId) ||
+      asset.derivedFrom !== undefined ||
+      kind === undefined
+    )
+      continue;
+    if (seen.has(asset.byteHash)) continue;
+    seen.add(asset.byteHash);
+    files.push({ kind, byteHash: asset.byteHash, bytes: asset.bytes ?? 0 });
+  }
+  return files;
+}
 
 type Searchable = Methods["library.sources"]["result"]["rows"][number]["searchable"];
 type Row = Methods["library.sources"]["result"]["rows"][number];
@@ -420,6 +449,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ...(d.year === undefined ? {} : { year: d.year }),
           ...(d.abstract === undefined ? {} : { abstract: d.abstract }),
         },
+        files: filesOf(opened.catalog, source.id),
         fullText:
           original === undefined
             ? null
@@ -695,6 +725,13 @@ export function createLibraryService(options: LibraryServiceOptions) {
     },
 
     /** The library a folder import targets, and whether it may be written. */
+    /** The libraries on the project's path that can be written to, in path order. */
+    writableTargets(): { id: string; root: string }[] {
+      return pathState()
+        .path.filter((location) => usable(location) && location.policy?.read_only !== true)
+        .map((location) => ({ id: location.id, root: location.root as string }));
+    },
+
     importTarget(libraryId: string): { root: string; readOnly: boolean } {
       const location = find(libraryId);
       if (!usable(location)) throw new MethodError("rejected", "the library is not available");

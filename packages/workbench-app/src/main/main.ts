@@ -100,6 +100,36 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // A full text the person holds, to attach to a reference: the window asks, main shows the dialog.
+  ipcMain.handle("dialog.chooseDocument", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile"],
+      filters: [
+        { name: "Full texts", extensions: ["pdf", "xml", "html", "htm"] },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
+  // A web page the person asked to open (a DOI, or a site that wants a check): the system browser,
+  // web addresses only, never a file or another scheme.
+  ipcMain.handle("shell.openExternal", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const url = (params as { url?: unknown } | undefined)?.url;
+    if (typeof url !== "string") return false;
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return false;
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    await shell.openExternal(parsed.toString());
+    return true;
+  });
+
   // The only window the page may open is the provider's own sign-in page, in the system browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/auth\.openai\.com\//.test(url)) void shell.openExternal(url);

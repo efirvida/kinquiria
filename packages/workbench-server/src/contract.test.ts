@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -314,6 +314,21 @@ test("every method's real response and every emitted event pass the protocol val
       format: "bibtex",
     });
     await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
+    await exercise("library.fullTexts.preview", { libraryId: "thesis" });
+    const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {
+      taskId: string;
+    };
+    await exercise("library.fullTexts.cancel", { taskId: pass.taskId });
+    await finished(pass.taskId, "full_texts");
+    await exercise("library.attachFile", {
+      libraryId: "thesis",
+      sourceId: "S-0002",
+      path: join(
+        root,
+        "papers",
+        readdirSync(join(root, "papers")).find((f) => f.endsWith(".pdf")) ?? "x.pdf",
+      ),
+    });
     await exercise("library.path.save", {
       resolution: ["thesis", "lab-shared"],
       policies: { "lab-shared": { read_only: true } },

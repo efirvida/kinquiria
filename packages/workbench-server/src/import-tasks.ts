@@ -7,7 +7,7 @@ import { extname, join } from "node:path";
 import { importFolder, listImportFolder } from "@gentle-science/harness";
 import { loadCatalogState, MAX_ASSET_BYTES, sha256Bytes } from "@gentle-science/library";
 import { domain, MethodError, safeMessage } from "./errors.js";
-import type { Methods, Task } from "./methods.js";
+import type { Methods, FolderImportTask as Task } from "./methods.js";
 
 type Preview = Methods["import.folder.preview"]["result"];
 type Counts = NonNullable<Task["progress"]>["counts"];

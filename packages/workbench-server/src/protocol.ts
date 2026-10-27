@@ -11,6 +11,8 @@ export {
   type EventName,
   type Events,
   FOLDER_IMPORT_STATUSES,
+  type FolderImportTask,
+  type FullTextsTask,
   type Methods,
   PROTOCOL_VERSION,
   TASK_STATES,

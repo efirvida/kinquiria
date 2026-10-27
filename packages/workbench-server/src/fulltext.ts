@@ -4,9 +4,10 @@
  * The HTTP client is the one Discover uses, so an offline build says so and sends nothing.
  */
 import type { HttpClient } from "@gentle-science/discovery";
-import { acquireForSource } from "@gentle-science/harness";
-import { domainAsync, MethodError } from "./errors.js";
-import type { Methods } from "./methods.js";
+import { acquireForSource, attachLocalFile, runAcquisition } from "@gentle-science/harness";
+import { LibraryCatalog, qualifyRef, sourceViews } from "@gentle-science/library";
+import { domain, domainAsync, MethodError, safeMessage } from "./errors.js";
+import type { FullTextsTask, Methods } from "./methods.js";
 
 type Result = Methods["library.fullText"]["result"];
 /** Most requests one acquisition may make (the harness allows 30). */
@@ -20,9 +21,206 @@ export function createFullTextService(options: {
   http: HttpClient;
   now: () => Date;
   target(libraryId: string): { root: string; readOnly: boolean };
+  /** Every library on the project's path that can be written to, in path order. */
+  writable(): { id: string; root: string }[];
   changed(libraryId: string): void;
+  emit(task: FullTextsTask): void;
 }) {
+  /** The libraries one request means: the named one, or every writable one on the path. */
+  const librariesOf = (libraryId: string | undefined) => {
+    if (libraryId === undefined) return options.writable();
+    const target = options.target(libraryId);
+    if (target.readOnly)
+      throw new MethodError("read_only_library", `library ${libraryId} is read-only`);
+    return [{ id: libraryId, root: target.root }];
+  };
+  /** References with no full text, and which of them can be looked up by an identifier. */
+  const missingOf = (library: { id: string; root: string }) => {
+    const catalog = LibraryCatalog.open(library.root);
+    const missing = sourceViews(catalog, library.id).filter(
+      (view) => !view.hasPdf && view.searchable !== "full_text",
+    );
+    const lookable = missing.filter((view) =>
+      catalog
+        .source(view.sourceId)
+        ?.externalIds.some((id) => id.scheme === "doi" || id.scheme === "arxiv"),
+    );
+    return { missing, lookable };
+  };
+  const tasks = new Map<
+    string,
+    { task: FullTextsTask; controller: AbortController; done: Promise<void> }
+  >();
+  let counter = 0;
+  const publish = (id: string, change: Partial<FullTextsTask>) => {
+    const entry = tasks.get(id);
+    if (entry === undefined) return;
+    entry.task = { ...entry.task, ...change } as FullTextsTask;
+    options.emit(entry.task);
+  };
+
+  async function runTask(id: string, libraries: { id: string; root: string }[]) {
+    const entry = tasks.get(id);
+    if (entry === undefined) return;
+    publish(id, { state: "running" });
+    const counts = { stored: 0, no_open_copy: 0, open_it_yourself: 0, failed: 0 };
+    const yours: NonNullable<FullTextsTask["yours"]>[number][] = [];
+    let done = 0;
+    // A build without a network grant refuses every request: say so instead of "no open copy".
+    let refused = false;
+    const note = (error: unknown): never => {
+      if (error instanceof Error && OFFLINE_MARKERS.some((m) => error.message.includes(m)))
+        refused = true;
+      throw error;
+    };
+    const http: HttpClient = {
+      get: (url, init) => options.http.get(url, init).catch(note),
+      ...(options.http.getBytes === undefined
+        ? {}
+        : {
+            getBytes: (url, init) =>
+              (options.http.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init).catch(note),
+          }),
+    };
+    const total = libraries.reduce((sum, library) => sum + missingOf(library).lookable.length, 0);
+    try {
+      for (const library of libraries) {
+        if (entry.controller.signal.aborted) break;
+        const { lookable } = missingOf(library);
+        if (lookable.length === 0) continue;
+        const titles = new Map(lookable.map((view) => [view.sourceId, view.title]));
+        const before = { ...counts };
+        const doneBefore = done;
+        await runAcquisition(
+          {
+            workspace: options.projectDir,
+            libraryRoot: library.root,
+            sourceIds: lookable.map((view) => view.sourceId),
+            includeUnknown: true,
+            retryAfterDays: 0,
+            limit: 1000,
+            maxSources: 1000,
+          },
+          {
+            env: options.env,
+            credentialsPath: options.credentialsPath,
+            http,
+            now: options.now,
+            signal: entry.controller.signal,
+            onProgress: (progress) => {
+              done = doneBefore + progress.done;
+              publish(id, {
+                progress: {
+                  done,
+                  total,
+                  counts: {
+                    stored: before.stored + progress.counts.stored,
+                    no_open_copy: before.no_open_copy + progress.counts.no_open_copy,
+                    open_it_yourself: before.open_it_yourself + progress.counts.open_it_yourself,
+                    failed: before.failed + progress.counts.failed,
+                  },
+                  current: progress.current.map((sourceId) => qualifyRef(library.id, sourceId)),
+                },
+              });
+            },
+            onWork: (row) => {
+              counts[row.outcome]++;
+              if (row.outcome === "stored") options.changed(library.id);
+              if (row.blocked !== undefined) {
+                yours.push({
+                  qualifiedRef: qualifyRef(library.id, row.sourceId),
+                  title: titles.get(row.sourceId) ?? "",
+                  url: row.blocked.url,
+                  reason: row.blocked.reason,
+                });
+                publish(id, { yours: [...yours] });
+              }
+            },
+          },
+        );
+      }
+      if (refused && counts.stored === 0)
+        publish(id, {
+          state: "failed",
+          error: "This build cannot reach the network, so nothing was looked up.",
+        });
+      else publish(id, { state: entry.controller.signal.aborted ? "cancelled" : "done" });
+    } catch (error) {
+      publish(id, { state: "failed", error: safeMessage(error, "getting full texts failed") });
+    }
+  }
+
   return {
+    preview(params: Methods["library.fullTexts.preview"]["params"]) {
+      return domain(() => {
+        let missing = 0;
+        let lookable = 0;
+        for (const library of librariesOf(params.libraryId)) {
+          const found = missingOf(library);
+          missing += found.missing.length;
+          lookable += found.lookable.length;
+        }
+        return { missing, lookable, skipped: missing - lookable };
+      });
+    },
+
+    start(params: Methods["library.fullTexts.start"]["params"]): { taskId: string } {
+      const libraries = librariesOf(params.libraryId);
+      const id = `F-${String(++counter).padStart(4, "0")}`;
+      const task: FullTextsTask = {
+        id,
+        kind: "full_texts",
+        owner: "app",
+        state: "queued",
+        libraryId: params.libraryId ?? "",
+      };
+      const entry = { task, controller: new AbortController(), done: Promise.resolve() };
+      tasks.set(id, entry);
+      options.emit(task);
+      entry.done = runTask(id, libraries);
+      return { taskId: id };
+    },
+
+    cancel(params: { taskId: string }): { taskId: string; state: FullTextsTask["state"] } {
+      const entry = tasks.get(params.taskId);
+      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      if (entry.task.state === "queued" || entry.task.state === "running") entry.controller.abort();
+      return { taskId: params.taskId, state: entry.task.state };
+    },
+
+    async attachFile(
+      params: Methods["library.attachFile"]["params"],
+    ): Promise<Methods["library.attachFile"]["result"]> {
+      const target = options.target(params.libraryId);
+      if (target.readOnly)
+        throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+      if (LibraryCatalog.open(target.root).source(params.sourceId) === undefined)
+        throw new MethodError(
+          "not_found",
+          `unknown source: ${params.libraryId}:${params.sourceId}`,
+        );
+      return domainAsync(async () => {
+        const attached = await attachLocalFile(
+          { root: target.root, sourceId: params.sourceId, path: params.path },
+          { now: options.now },
+        );
+        if (attached.accepted) options.changed(params.libraryId);
+        return {
+          accepted: attached.accepted,
+          textStatus: attached.textStatus,
+          problems: [...attached.problems],
+          ...(attached.mediaType === undefined ? {} : { mediaType: attached.mediaType }),
+        };
+      });
+    },
+
+    list: (): FullTextsTask[] => [...tasks.values()].map((entry) => entry.task),
+
+    async close(): Promise<void> {
+      for (const entry of tasks.values()) entry.controller.abort();
+      await Promise.all([...tasks.values()].map((entry) => entry.done));
+    },
+
     async get(params: Methods["library.fullText"]["params"]): Promise<Result> {
       const target = options.target(params.libraryId);
       if (target.readOnly)

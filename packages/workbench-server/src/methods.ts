@@ -66,6 +66,12 @@ const fullText = object(
   { byteHash: nonEmpty(), bytes: int() },
   { retrievedFrom: str(), importId: str(), importedAt: str() },
 );
+/** One attached file of a reference, for a chip each (library.html, Full text). */
+const attachedFile = object({
+  kind: oneOf(["PDF", "XML", "HTML"]),
+  byteHash: nonEmpty(),
+  bytes: int(),
+});
 const sameWorkRecord = object(
   { qualifiedRef: nonEmpty(), libraryId, libraryName: str(), sourceId: nonEmpty(), title: str() },
   { firstAuthor: str(), year: int(), venue: str() },
@@ -108,7 +114,7 @@ const counts = object({
   skipped_known: int(),
 });
 export const TASK_STATES = ["queued", "running", "done", "failed", "cancelled"] as const;
-const task = object(
+const folderImportTask = object(
   {
     id: nonEmpty(),
     kind: lit("folder_import"),
@@ -153,6 +159,32 @@ const tagged = <const M extends Record<string, Schema<unknown>>>(
     (branches[name] as Schema<unknown>).check(value, path, problems);
   },
 });
+
+/** Getting the full texts of a library's references, several at a time (ADR-0028). */
+const fullTextCounts = object({
+  stored: int(),
+  no_open_copy: int(),
+  open_it_yourself: int(),
+  failed: int(),
+});
+const fullTextsTask = object(
+  {
+    id: nonEmpty(),
+    kind: lit("full_texts"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+    libraryId: str(),
+  },
+  {
+    progress: object({ done: int(), total: int(), counts: fullTextCounts, current: array(str()) }),
+    /** References whose site asked for a check or a sign-in: for the person to open. */
+    yours: array(
+      object({ qualifiedRef: nonEmpty(), title: str(), url: nonEmpty(), reason: str() }),
+    ),
+    error: str(),
+  },
+);
+const task = tagged("kind", { folder_import: folderImportTask, full_texts: fullTextsTask });
 
 const pair: Schema<readonly [string, number]> = {
   check: (value, path, problems) => {
@@ -808,6 +840,7 @@ export const METHODS = {
         { venue: str(), year: int(), abstract: str() },
       ),
       fullText: nullable(fullText),
+      files: array(attachedFile),
       searchable,
       provenance,
     }),
@@ -865,6 +898,26 @@ export const METHODS = {
     result: object({ taskId: nonEmpty() }),
   },
   "import.folder.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  "library.attachFile": {
+    /** A file the person chose with the system's file dialog, attached to one reference. */
+    params: object({ libraryId, sourceId: nonEmpty(), path: nonEmpty() }),
+    result: object(
+      { accepted: bool(), textStatus: str(), problems: array(str()) },
+      { mediaType: str() },
+    ),
+  },
+  "library.fullTexts.preview": {
+    params: object({}, { libraryId }),
+    result: object({ missing: int(), lookable: int(), skipped: int() }),
+  },
+  "library.fullTexts.start": {
+    params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.fullTexts.cancel": {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
@@ -1136,3 +1189,5 @@ export type AgentItem = Events["agent.item"]["item"];
 export type AgentSession = Methods["agent.sessions"]["result"]["sessions"][number];
 export type AppInfo = Methods["app.info"]["result"];
 export type Task = Events["task.updated"]["task"];
+export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
+export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;

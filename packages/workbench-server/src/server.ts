@@ -191,7 +191,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     http: options.http ?? refusingHttp(),
     now,
     target: library.importTarget,
+    writable: library.writableTargets,
     changed,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
   });
   const discover = createDiscoverService({
     env: providerEnv,
@@ -392,7 +394,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.save": (params) => notebook.save(params),
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
-    "tasks.list": () => imports.list(),
+    "tasks.list": () => ({ tasks: [...imports.list().tasks, ...fullText.list()] }),
+    "library.attachFile": (params) => fullText.attachFile(params),
+    "library.fullTexts.preview": (params) => fullText.preview(params),
+    "library.fullTexts.start": (params) => fullText.start(params),
+    "library.fullTexts.cancel": (params) => fullText.cancel(params),
     "agent.status": () => agent.status(),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
@@ -433,6 +439,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       notebook.close();
       await files.close();
       await imports.close();
+      await fullText.close();
       await agent.close();
       listeners.clear();
     },

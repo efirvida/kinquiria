@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadCatalogState } from "@gentle-science/library";
-import type { Task } from "./protocol.js";
+import type { FolderImportTask as Task } from "./protocol.js";
 import { errorOf, withHarness } from "./test-support.js";
 
 const counts = (c: Partial<Record<string, number>>) => ({
