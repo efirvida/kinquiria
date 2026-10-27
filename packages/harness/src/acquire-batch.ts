@@ -7,6 +7,7 @@ import {
   acquisitionHttp,
   acquisitionLibrary,
 } from "./acquire-tools.js";
+import { pausableLimit, type SiteGate } from "./site-gate.js";
 
 export interface PlanAcquisitionRequest {
   readonly workspace: string;
@@ -197,6 +198,8 @@ export async function runAcquisition(
     readonly onProgress?: (progress: AcquisitionProgress) => void;
     /** Each work as it ends, so a caller can show what needs the person while the pass runs. */
     readonly onWork?: (row: BatchAcquisitionResult["results"][number]) => void;
+    /** In the workbench: a site's robot check is the person's to pass (ADR-0028 decision 4). */
+    readonly gate?: SiteGate;
   },
 ): Promise<BatchAcquisitionResult> {
   integer(request.maxSources, "maxSources", 1, 1000);
@@ -260,15 +263,19 @@ export async function runAcquisition(
       if (item === undefined) return;
       current.add(item.sourceId);
       report();
-      const limit = AbortSignal.any([
-        AbortSignal.timeout(PER_WORK_MS),
-        ...(context.signal ? [context.signal] : []),
-      ]);
+      // The time limit stops counting while the work waits for the person to pass a check.
+      const limit = pausableLimit(PER_WORK_MS, context.signal);
+      const gate = context.gate;
       let row: BatchAcquisitionResult["results"][number];
       try {
         const acquired = await acquireSourceCore(
           { ...request, sourceId: item.sourceId },
-          { ...context, http: budgeted(shared, PER_WORK), signal: limit },
+          {
+            ...context,
+            http: budgeted(gate ? gate.client(shared, limit) : shared, PER_WORK),
+            signal: limit.signal,
+            ...(gate ? { onBlocked: (url: string) => gate.blocked(url, limit) } : {}),
+          },
         );
         const { outcome, blocked } = outcomeOf(acquired.status, acquired.attempts);
         row = {
@@ -280,7 +287,7 @@ export async function runAcquisition(
           ...(blocked ? { blocked } : {}),
         };
       } catch (error) {
-        const timedOut = limit.aborted && !context.signal?.aborted;
+        const timedOut = limit.signal.aborted && !context.signal?.aborted;
         row = {
           sourceId: item.sourceId,
           status: timedOut ? "timed_out" : "error",
@@ -292,6 +299,7 @@ export async function runAcquisition(
             : (error as Error).message,
         };
       }
+      limit.stop();
       current.delete(item.sourceId);
       if (context.signal?.aborted && row.status === "error") {
         report();

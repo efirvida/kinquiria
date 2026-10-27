@@ -28,6 +28,16 @@ import { readLandingPage } from "./landing.js";
  * all there is. A renderer never solves or waits out an anti-bot check: the reader sees the check
  * in the HTML it returns and stops.
  */
+/**
+ * A request to a site whose robot check the person chose not to pass (ADR-0028 decision 4): the
+ * work records it as blocked, for the person to open later, never as a plain error.
+ */
+export class SiteBlockedError extends Error {
+  override readonly name = "SiteBlockedError";
+}
+const outcomeOfError = (error: unknown): AttemptOutcome =>
+  error instanceof Error && error.name === "SiteBlockedError" ? "blocked" : "error";
+
 export interface PageRenderer {
   render(
     url: string,
@@ -122,6 +132,12 @@ export async function acquireFullText(input: {
   readonly signal?: AbortSignal;
   /** Renders pages that need a browser; absent outside the workbench. */
   readonly renderer?: PageRenderer;
+  /**
+   * A page shows a robot check: ask the person to pass it (ADR-0028 decision 4). Resolves true
+   * when they did, and the page is read again through the session they passed it in (the `http`
+   * client routes that site there); false when they skipped it. Absent outside the workbench.
+   */
+  readonly onBlocked?: (url: string) => Promise<boolean>;
 }): Promise<FullTextResult> {
   const { candidate, http } = input;
   const attempts: FullTextAttempt[] = [];
@@ -151,7 +167,7 @@ export async function acquireFullText(input: {
       attempts.push({
         source: step.source,
         url: step.url,
-        outcome: "error",
+        outcome: outcomeOfError(error),
         detail: (error as Error).message,
       });
       return undefined;
@@ -250,7 +266,12 @@ export async function acquireFullText(input: {
     } catch (error) {
       if (error instanceof BudgetExceededError)
         return { stop: { status: "budget_exhausted", attempts } };
-      attempts.push({ source, url, outcome: "error", detail: (error as Error).message });
+      attempts.push({
+        source,
+        url,
+        outcome: outcomeOfError(error),
+        detail: (error as Error).message,
+      });
       return {};
     }
   };
@@ -263,6 +284,7 @@ export async function acquireFullText(input: {
   const fromLandingPage = async (start: string): Promise<FullTextResult | undefined> => {
     let url = start;
     let rendered = false;
+    const asked = new Set<string>();
     for (let hop = 0; hop < 5; hop++) {
       const source: AttemptSource = rendered ? "rendered-page" : "landing-page";
       let html: string;
@@ -298,7 +320,12 @@ export async function acquireFullText(input: {
           }
         } catch (error) {
           if (error instanceof BudgetExceededError) return { status: "budget_exhausted", attempts };
-          attempts.push({ source, url, outcome: "error", detail: (error as Error).message });
+          attempts.push({
+            source,
+            url,
+            outcome: outcomeOfError(error),
+            detail: (error as Error).message,
+          });
           return undefined;
         }
       }
@@ -310,6 +337,16 @@ export async function acquireFullText(input: {
           outcome: "blocked",
           detail: `the page shows ${page.blocked}; open it in your browser`,
         });
+        // The person may pass the check in a window the workbench opens; then the page is read again,
+        // through the session they passed it in. Each page is asked about once.
+        if (input.onBlocked !== undefined && !asked.has(at)) {
+          asked.add(at);
+          if (await input.onBlocked(at)) {
+            url = at;
+            rendered = false;
+            continue;
+          }
+        }
         // A plain client may be refused where a browser is served; a browser that sees the check stops.
         if (rendered || input.renderer === undefined) return undefined;
         rendered = true;

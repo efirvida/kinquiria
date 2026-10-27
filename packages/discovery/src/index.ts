@@ -7,7 +7,7 @@ export type {
   FullTextResult,
   PageRenderer,
 } from "./acquire.js";
-export { acquireFullText } from "./acquire.js";
+export { acquireFullText, SiteBlockedError } from "./acquire.js";
 export type { AuthorizedRequest, Connector, SearchOptions, Translation } from "./connector.js";
 export type {
   CredentialName,
@@ -33,8 +33,8 @@ export type {
 export { runDiscovery } from "./discover.js";
 export type { GrobidForm, GrobidFulltextResult, GrobidOptions, GrobidResult } from "./grobid.js";
 export { grobidFulltext, grobidReferences, parseGrobidReferences } from "./grobid.js";
-export type { HttpClient, HttpResponse } from "./http.js";
 export { hostLimited } from "./host-limit.js";
+export type { HttpClient, HttpResponse } from "./http.js";
 export { BudgetExceededError, budgeted, fetchHttp, recordedHttp } from "./http.js";
 export type { LandingPage } from "./landing.js";
 export { readLandingPage } from "./landing.js";

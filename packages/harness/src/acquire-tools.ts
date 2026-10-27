@@ -169,7 +169,12 @@ export function acquisitionLibrary(request: { workspace: string; libraryRoot: st
 /** Acquire, attach and record one source; never creates a per-source budget. */
 export async function acquireSourceCore(
   request: Omit<AcquireRequest, "requestBudget">,
-  context: AcquireContext & { readonly http: HttpClient; readonly signal?: AbortSignal },
+  context: AcquireContext & {
+    readonly http: HttpClient;
+    readonly signal?: AbortSignal;
+    /** A page shows a robot check: the person may pass it (ADR-0028 decision 4). */
+    readonly onBlocked?: (url: string) => Promise<boolean>;
+  },
 ): Promise<AcquireResult> {
   const { root, state } = acquisitionLibrary(request);
   const source = state.sources.find((candidate) => candidate.id === request.sourceId);
@@ -208,6 +213,7 @@ export async function acquireSourceCore(
       ).values,
       now,
       ...(context.signal ? { signal: context.signal } : {}),
+      ...(context.onBlocked ? { onBlocked: context.onBlocked } : {}),
     });
     // Attaching and recording write records with ids taken from disk: one writer per library.
     return await withLibraryWrite(root, async () => {

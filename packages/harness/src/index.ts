@@ -147,6 +147,8 @@ export type { RetrieveRequest } from "./retrieve-tool.js";
 export { retrieveFromLibrary } from "./retrieve-tool.js";
 export type { CheckedFinding, RefStatus } from "./scout-check.js";
 export { checkScoutFindings } from "./scout-check.js";
+export type { BrowserSession, GateState, WaitHooks } from "./site-gate.js";
+export { pausableLimit, SiteGate } from "./site-gate.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";
 export {

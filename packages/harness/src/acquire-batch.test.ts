@@ -14,7 +14,7 @@ import {
   recordAcquisition,
   storeAsset,
 } from "@gentle-science/library";
-import { planAcquisition, runAcquisition } from "./index.js";
+import { planAcquisition, runAcquisition, SiteGate } from "./index.js";
 
 const TS = "2026-10-24T12:00:00.000Z";
 const xml = Buffer.from(
@@ -317,4 +317,42 @@ test("cancelling stops before the next work and says so", async () => {
   );
   assert.equal(result.attempted, 0);
   assert.equal(result.cancelled, true);
+});
+
+test("a work held up by a robot check goes on once the person passes it, through the browser session (ADR-0028)", async () => {
+  const plain = recordedHttp({
+    "www.ebi.ac.uk/europepmc/webservices/rest/search": {
+      status: 200,
+      headers: {},
+      body: JSON.stringify({ resultList: { result: [] } }),
+    },
+    "doi.org": {
+      status: 403,
+      headers: {},
+      body: "<title>Just a moment...</title><script src='/cdn-cgi/challenge-platform/x'></script>",
+    },
+  });
+  const pdf = Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n");
+  const browserHttp = recordedHttp({
+    "doi.org/10.1000/doi": {
+      status: 200,
+      headers: {},
+      body: '<meta name="citation_pdf_url" content="https://doi.org/pdf/a.pdf">',
+    },
+    "doi.org/pdf": { status: 200, headers: {}, body: "", bytes: pdf },
+  });
+  const shown: string[] = [];
+  const gate = new SiteGate({
+    http: browserHttp,
+    async challenge(url) {
+      shown.push(url);
+      return "passed";
+    },
+  });
+  const result = await runAcquisition(
+    { ...options(), sourceIds: ["S-0005"], includeUnknown: true, maxSources: 1 },
+    { ...context(plain), gate },
+  );
+  assert.deepEqual(shown, ["https://doi.org/10.1000/doi"]);
+  assert.equal(result.results[0]?.outcome, "stored", JSON.stringify(result.results));
 });
