@@ -75,6 +75,8 @@ function inside(root: string, path: string): boolean {
  * as usable as one inside the workspace. Read on every call, so a library added later is seen at once.
  */
 export const LIBRARY_ROOTS_ENV = "GENTLE_SCIENCE_LIBRARY_ROOTS";
+/** The person's library registry, which the app keeps outside any project (ADR-0025): set by the workbench. */
+export const LIBRARY_REGISTRY_ENV = "GENTLE_SCIENCE_LIBRARY_REGISTRY";
 function trustedRoots(): string[] {
   return (process.env[LIBRARY_ROOTS_ENV] ?? "").split(delimiter).filter((root) => root !== "");
 }

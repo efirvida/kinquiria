@@ -185,7 +185,8 @@ test("named library tools are registered inactive with correct read/write hints 
     assert.ok(tool, name);
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.annotations.readOnlyHint, readOnly);
-    assert.ok(tool.parameters.required.includes("workspace"));
+    // The session's project directory is the default workspace (ADR-0025).
+    assert.ok(!tool.parameters.required.includes("workspace"));
     assert.ok(LIBRARY_CAPABILITIES.some((x) => x.tool === `library_${name}`));
   }
   const tool = tools.get("library_create");

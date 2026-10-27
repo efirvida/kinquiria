@@ -74,6 +74,20 @@ export const DEFAULT_KNOWLEDGE_SOURCES = Object.freeze([
   },
 ]);
 
+/** The list the first release froze into project.yaml; a file that still has it gets the current one. */
+const LEGACY_KNOWLEDGE_SOURCES = [
+  {
+    tool: "library_retrieve",
+    use: "Evidence from the project's libraries. Try first for any literature question.",
+  },
+  { tool: "workspace_search", use: "Notes, proposals, claims and references of this project." },
+  {
+    tool: "discover_search",
+    use: "Online bibliographic search, only when the above have no evidence.",
+  },
+];
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
 /** What `deriveProject` looks for, as workspace-relative directories or files. */
 const KNOWN_LOCATIONS: readonly (readonly [string, string, string])[] = [
   ["ledger", "ledger", "Research record: claims, evidence links, checks and runs."],
@@ -190,8 +204,8 @@ export function deriveProject(options: DeriveOptions): ProjectDescriptor {
     // Stable once written: the id names the project's memory (ADR-0024), so a rename keeps it.
     project: { id: `${slug(title)}-${randomBytes(4).toString("hex")}`, title },
     ...(libraries.length > 0 ? { libraries } : {}),
+    // knowledge_sources is left out: the app's default applies until a person writes their own.
     locations,
-    knowledge_sources: DEFAULT_KNOWLEDGE_SOURCES.map((entry) => ({ ...entry })),
   };
 }
 
@@ -223,8 +237,16 @@ export function syncProject(options: DeriveOptions): ProjectDescriptor {
     ...(options.registry !== undefined ? { libraries } : {}),
     locations,
   };
-  writeAtomic(options.workspace, merged);
-  return merged;
+  // An app-written default is not the person's choice: drop it so the current default applies.
+  const sources = merged.knowledge_sources;
+  const { knowledge_sources: _dropped, ...rest } = merged;
+  const final: ProjectDescriptor =
+    sources !== undefined &&
+    (same(sources, LEGACY_KNOWLEDGE_SOURCES) || same(sources, DEFAULT_KNOWLEDGE_SOURCES))
+      ? rest
+      : merged;
+  writeAtomic(options.workspace, final);
+  return final;
 }
 
 export interface ProjectProblem {
@@ -275,7 +297,7 @@ export function renderProjectBrief(descriptor: ProjectDescriptor, note?: string)
   if (descriptor.conventions?.citation_style)
     lines.push(`Citation style: ${descriptor.conventions.citation_style}`);
   for (const note of descriptor.conventions?.notes ?? []) lines.push(`Convention: ${note}`);
-  const sources = descriptor.knowledge_sources ?? [];
+  const sources = descriptor.knowledge_sources ?? DEFAULT_KNOWLEDGE_SOURCES;
   if (sources.length > 0) {
     lines.push("Where to look, in order:");
     for (const [index, entry] of sources.entries())

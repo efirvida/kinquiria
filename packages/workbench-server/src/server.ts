@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { HttpClient } from "@gentle-science/discovery";
 import type { CatalogEntry } from "@gentle-science/driver/catalog";
+import { LIBRARY_REGISTRY_ENV } from "@gentle-science/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -115,6 +116,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     registry: registryPath,
   });
+  // The registry lives outside the project; the agent's library tools read it from here (ADR-0025).
+  process.env[LIBRARY_REGISTRY_ENV] = registryPath;
   const changed = (libraryId: string) => {
     descriptor.sync();
     emit({ event: "library.changed", data: { libraryId } });

@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { createLibrary, registerLibrary } from "@gentle-science/library";
 import capabilities from "./capabilities.js";
 import library from "./library.js";
 
@@ -15,7 +19,7 @@ function host() {
   return { pi, tools };
 }
 
-test("library tools are sequential, explicit and start inactive; only the additive library writes are not read-only", () => {
+test("library tools are sequential and start inactive; only the additive library writes are not read-only, and only writes must name their library", () => {
   const { pi, tools } = host();
   library(pi);
   assert.deepEqual([...tools.keys()], ["library_list_libraries", "library_search_across", "library_create", "library_register", "library_rename", "library_import_folder", "library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates"]);
@@ -25,8 +29,10 @@ test("library tools are sequential, explicit and start inactive; only the additi
     assert.equal(tool.defaultActive, false);
     assert.equal(tool.executionMode, "sequential");
     assert.equal(tool.annotations?.readOnlyHint, !writes.includes(tool.name), tool.name);
-    const keys = registryOnly.includes(tool.name) ? ["workspace", "registry"] : ["workspace", "libraryRoot"];
-    for (const key of keys) assert.ok(tool.parameters.required.includes(key), `${tool.name} requires ${key}`);
+    // The session knows the project, the registry and, for reading, the library (ADR-0025).
+    for (const key of ["workspace", "registry", "projectDir"]) assert.ok(!tool.parameters.required.includes(key), `${tool.name} requires ${key}`);
+    if (!registryOnly.includes(tool.name))
+      assert.equal(tool.parameters.required.includes("libraryRoot"), writes.includes(tool.name), `${tool.name} libraryRoot`);
   }
   assert.deepEqual(pi.getActiveTools(), []);
 });
@@ -69,4 +75,43 @@ test("they are listed under lit and activate only when described", async () => {
   for (const expected of ["lit.authors", "lit.expand", "lit.keywords", "lit.keyword_candidates", "lit.bibliometrics"]) assert.ok(ids.includes(expected), expected);
   await tools.get("capability_describe").execute("call", { capability: "lit.expand" });
   assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree"]);
+});
+
+test("with the registry outside the project, the agent lists and reads the library without naming any path", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "lib-session-"));
+  const project = join(dir, "project");
+  const registry = join(dir, "user-data", "libraries.json");
+  const saved = { registry: process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY, roots: process.env.GENTLE_SCIENCE_LIBRARY_ROOTS };
+  try {
+    const thesis = join(dir, "user-data", "libraries", "thesis");
+    createLibrary({ root: thesis, id: "thesis", name: "Thesis", ts: "2026-10-26T00:00:00Z" });
+    registerLibrary({ registry, root: thesis });
+    process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY = registry;
+    process.env.GENTLE_SCIENCE_LIBRARY_ROOTS = join(dir, "user-data", "libraries");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(project);
+    const { pi, tools } = host();
+    library(pi);
+    const ctx = { cwd: project };
+    const listed = await tools.get("library_list_libraries").execute("c", {}, undefined, undefined, ctx);
+    assert.deepEqual(listed.details.map((l) => [l.id, l.status]), [["thesis", "ok"]]);
+    const read = await tools.get("library_retrieve").execute("c", { query: "fatigue" }, undefined, undefined, ctx);
+    assert.ok(read.details, "retrieve ran against the only library");
+    const other = join(dir, "user-data", "libraries", "lab");
+    createLibrary({ root: other, id: "lab", name: "Lab", ts: "2026-10-26T00:00:00Z" });
+    registerLibrary({ registry, root: other });
+    await assert.rejects(
+      tools.get("library_retrieve").execute("c", { query: "fatigue" }, undefined, undefined, ctx),
+      /several libraries; pass libraryRoot, or use library_search_across\. Libraries: thesis \(Thesis\) at .*; lab \(Lab\)/,
+    );
+    delete process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY;
+    await assert.rejects(
+      tools.get("library_list_libraries").execute("c", {}, undefined, undefined, ctx),
+      /no library registry: this session was not started by the workbench/,
+    );
+  } finally {
+    for (const [key, value] of [["GENTLE_SCIENCE_LIBRARY_REGISTRY", saved.registry], ["GENTLE_SCIENCE_LIBRARY_ROOTS", saved.roots]])
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

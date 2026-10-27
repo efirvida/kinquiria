@@ -1,4 +1,6 @@
 /** Workspace-confined management and view-only federation. No existing source ids are changed. */
+
+import { resolve } from "node:path";
 import {
   createLibrary,
   type DegradedNote,
@@ -14,7 +16,7 @@ import {
   renameLibrary,
   resolveLibraryPath,
 } from "@gentle-science/library";
-import { assertLedgerTree, workspacePath } from "./pdf.js";
+import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
 import { retrieveFromLibrary } from "./retrieve-tool.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
@@ -23,13 +25,23 @@ function confined(workspace: string, path: string): string {
   assertLedgerTree(workspace, root);
   return root;
 }
-function registryPath(workspace: string, path: string): string {
-  const registry = workspacePath(workspace, path);
+function registryPath(workspace: string, path?: string): string {
+  const shared = process.env[LIBRARY_REGISTRY_ENV];
+  const wanted = path ?? shared;
+  if (!wanted)
+    throw new Error(
+      "no library registry: this session was not started by the workbench, and no registry was given",
+    );
+  // The registry the workbench shares lives outside the project; any other must be inside it.
+  const registry =
+    shared && resolve(workspace, wanted) === resolve(shared)
+      ? resolve(shared)
+      : workspacePath(workspace, wanted);
   // Inspect metadata first; never traverse a registry-supplied root before checking containment.
   for (const entry of readLibraryRegistry(registry)) confined(workspace, entry.root);
   return registry;
 }
-export function listLibrariesTool(request: { workspace: string; registry: string }) {
+export function listLibrariesTool(request: { workspace: string; registry?: string }) {
   return listLibraries(registryPath(request.workspace, request.registry));
 }
 export function createLibraryTool(
@@ -48,7 +60,7 @@ export function createLibraryTool(
 export function registerLibraryTool(request: {
   workspace: string;
   libraryRoot: string;
-  registry: string;
+  registry?: string;
 }) {
   const root = confined(request.workspace, request.libraryRoot);
   const registry = registryPath(request.workspace, request.registry);
@@ -98,7 +110,7 @@ function checkedLibraries(request: AcrossRequest): readonly LibraryLocation[] {
 }
 export async function searchAcrossLibrariesTool(request: {
   workspace: string;
-  registry: string;
+  registry?: string;
   projectDir: string;
   query: string;
   limit?: number;
@@ -217,4 +229,37 @@ export function catalogAcrossLibraries(request: AcrossRequest) {
     .filter(([, members]) => new Set(members.map((x) => x.libraryId)).size > 1)
     .map(([doi, members]) => ({ doi, members }));
   return { viewOnly: true as const, libraries, sources, equivalent };
+}
+
+/**
+ * Fill what the session already knows (ADR-0025), so the agent never asks the person for a path:
+ * the workspace is the session's project directory, the registry is the one the workbench shares,
+ * the project directory is the workspace, and the library is the project's only one. With several
+ * libraries and none named, the error lists them so the agent can choose, or search across them.
+ */
+export function sessionLibraryDefaults<T extends Record<string, unknown>>(
+  params: T,
+  cwd: string | undefined,
+  needs: { readonly libraryRoot?: boolean } = {},
+): T & { workspace: string } {
+  const workspace = typeof params.workspace === "string" ? params.workspace : cwd;
+  if (!workspace) throw new Error("no workspace: this session has no project directory");
+  const filled: Record<string, unknown> = { ...params, workspace };
+  if (needs.libraryRoot && typeof params.libraryRoot !== "string") {
+    const registry = registryPath(workspace, params.registry as string | undefined);
+    const path = resolveLibraryPath({ projectDir: workspace, registry });
+    const choices = (path.length > 0 ? path : listLibraries(registry)).filter(
+      (library) => library.root !== undefined && library.status !== "missing",
+    );
+    if (choices.length === 0)
+      throw new Error(
+        "this project has no library yet; a person can create or add one in Libraries",
+      );
+    if (choices.length > 1)
+      throw new Error(
+        `this project has several libraries; pass libraryRoot, or use library_search_across. Libraries: ${choices.map((c) => `${c.id} (${c.name ?? c.id}) at ${c.root}`).join("; ")}`,
+      );
+    filled.libraryRoot = choices[0]?.root;
+  }
+  return filled as T & { workspace: string };
 }

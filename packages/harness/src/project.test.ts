@@ -43,9 +43,10 @@ describe("project descriptor (ADR-0025)", () => {
       [["thesis", "libs/thesis"]],
     );
     assert.deepEqual(Object.keys(d.locations ?? {}), ["notes"]);
-    assert.deepEqual(
-      d.knowledge_sources?.map((k) => k.tool),
-      ["memory_search", "library_retrieve", "workspace_search", "discovery_search"],
+    assert.equal(d.knowledge_sources, undefined); // the app default applies, not frozen into the file
+    assert.match(
+      renderProjectBrief(d),
+      /1\. memory_search.*\n2\. library_retrieve.*\n3\. workspace_search.*\n4\. discovery_search/,
     );
   });
 
@@ -76,6 +77,33 @@ describe("project descriptor (ADR-0025)", () => {
     assert.equal(synced.locations?.notes?.description, "Mine"); // the person's wording wins
     assert.equal(readProject(workspace)?.libraries?.[0]?.id, "thesis");
     assert.match(readFileSync(join(workspace, PROJECT_FILE), "utf8"), /future_thing/);
+  });
+
+  it("sync drops the list the first release froze into the file, and keeps one a person wrote", () => {
+    const legacy = [
+      {
+        tool: "library_retrieve",
+        use: "Evidence from the project's libraries. Try first for any literature question.",
+      },
+      { tool: "workspace_search", use: "Notes, proposals, claims and references of this project." },
+      {
+        tool: "discover_search",
+        use: "Online bibliographic search, only when the above have no evidence.",
+      },
+    ];
+    writeProject(workspace, {
+      schema: PROJECT_SCHEMA,
+      project: { id: "p-1", title: "x" },
+      knowledge_sources: legacy,
+    });
+    assert.equal(syncProject({ workspace, registry }).knowledge_sources, undefined);
+    const mine = [{ tool: "library_retrieve", use: "Only my thesis library." }];
+    writeProject(workspace, {
+      schema: PROJECT_SCHEMA,
+      project: { id: "p-1", title: "x" },
+      knowledge_sources: mine,
+    });
+    assert.deepEqual(syncProject({ workspace, registry }).knowledge_sources, mine);
   });
 
   it("sync keeps a library's role and drops one that left the registry", () => {

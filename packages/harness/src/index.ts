@@ -7,6 +7,7 @@ export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
 export type { PdfLimits, PdfPage, PdfRequest, PdfText } from "./pdf.js";
 export {
   checkPdfLocator,
+  LIBRARY_REGISTRY_ENV,
   LIBRARY_ROOTS_ENV,
   PDF_LIMITS,
   readPdf,

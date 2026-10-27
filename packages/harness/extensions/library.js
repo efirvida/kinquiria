@@ -1,17 +1,41 @@
-import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, retrieveFromLibrary, searchAcrossLibrariesTool } from "../dist/index.js";
+import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, retrieveFromLibrary, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
 
 const string = { type: "string", minLength: 1 };
 const location = {
-  workspace: { ...string, description: "Explicit authorized local workspace root" },
-  libraryRoot: { ...string, description: "Existing library directory (the one that contains library/) inside the workspace" },
+  workspace: { ...string, description: "Workspace root; this session's project when omitted" },
+  libraryRoot: { ...string, description: "Library directory (the one that contains library/); for reading, the project's library when omitted" },
 };
+
+const SESSION_KNOWN = new Set(["workspace", "registry", "projectDir"]);
+/**
+ * The session already knows the project, its registry and, for reading, its library (ADR-0025):
+ * those arguments become optional and are filled here, so the agent never asks the person for a path.
+ * Writes still name their library: a write is never aimed by default.
+ */
+function withSession(spec) {
+  const props = spec.parameters.properties;
+  const readRoot = "libraryRoot" in props && spec.annotations?.readOnlyHint === true;
+  const execute = spec.execute;
+  return {
+    ...spec,
+    parameters: {
+      ...spec.parameters,
+      required: spec.parameters.required.filter((n) => !SESSION_KNOWN.has(n) && !(n === "libraryRoot" && readRoot)),
+    },
+    async execute(id, params, signal, onUpdate, ctx) {
+      const filled = sessionLibraryDefaults(params, ctx?.cwd, { libraryRoot: readRoot });
+      if ("projectDir" in props && typeof filled.projectDir !== "string") filled.projectDir = filled.workspace;
+      return execute(id, filled, signal, onUpdate, ctx);
+    },
+  };
+}
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 function tool(name, label, description, query, extra = {}, required = []) {
   return {
     name,
     label,
-    description: `${description} Read-only: never writes, repairs or merges. Supply workspace and libraryRoot explicitly.`,
+    description: `${description} Read-only: never writes, repairs or merges.`,
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     annotations,
@@ -26,19 +50,20 @@ function tool(name, label, description, query, extra = {}, required = []) {
 
 /** Library queries and additive folder admission; merging is never offered. */
 export default function library(pi) {
+  const host = { registerTool: (spec) => pi.registerTool(withSession(spec)) };
   const workspace = { workspace: location.workspace };
-  const registry = { ...string, description: "Registry JSON file inside the workspace; no ambient home configuration" };
+  const registry = { ...string, description: "Registry JSON file; the one the workbench keeps for this person when omitted" };
   const management = [
     ["list_libraries", "List known libraries", "READ: list registered libraries, names, roots, status and source counts; missing or mismatched libraries remain visible. Never writes.", { ...workspace, registry }, ["registry"], true, (p) => listLibrariesTool(p)],
-    ["search_across", "Search a resolution path", "READ: search stored full texts in project libraries.json resolution order. Hits carry libraryId and qualifiedRef; equal scores retain path precedence. Reports missing and degraded libraries. Never merges or writes; a hit is not support.", { ...workspace, registry, projectDir: { ...string, description: "Project directory containing libraries.json, inside workspace" }, query: string, limit: { type: "integer", minimum: 1, maximum: 100 }, match: { type: "string", enum: ["any", "all"] } }, ["registry", "projectDir", "query"], true, (p) => searchAcrossLibrariesTool(p)],
+    ["search_across", "Search a resolution path", "READ: search stored full texts in project libraries.json resolution order. Hits carry libraryId and qualifiedRef; equal scores retain path precedence. Reports missing and degraded libraries. Never merges or writes; a hit is not support.", { ...workspace, registry, projectDir: { ...string, description: "Project directory containing libraries.json; the workspace when omitted" }, query: string, limit: { type: "integer", minimum: 1, maximum: 100 }, match: { type: "string", enum: ["any", "all"] } }, ["registry", "projectDir", "query"], true, (p) => searchAcrossLibrariesTool(p)],
     ["create", "Create a named library", "WRITE: create library/ and library.json with an immutable lowercase slug id and display name. Refuses an existing manifest. Additive, attributed to agent:harness; no confirmation. Does not register it automatically.", { ...location, id: { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, name: string }, ["libraryRoot", "id", "name"], false, (p) => createLibraryTool(p, {})],
     ["register", "Register a named library", "WRITE: add an existing named library to a workspace registry. Ids are unique; a second root for the same id is refused. Additive, attributed to agent:harness; no confirmation. Never moves library files.", { ...location, registry }, ["libraryRoot", "registry"], false, (p) => registerLibraryTool(p)],
     ["rename", "Rename a library", "WRITE: change only a library display name, never its immutable id. A person must confirm; refuses without an interactive session. Attributed to agent:harness.", { ...location, name: string }, ["libraryRoot", "name"], false, (p, ctx, signal) => renameLibraryTool(p, { ui: { hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) } })],
   ];
   for (const [name, label, description, properties, required, readOnly, run] of management) {
-    pi.registerTool({
+    host.registerTool({
       name: `library_${name}`, label,
-      description: `${description} All paths must remain inside the explicit authorized workspace; symlinks are refused.`,
+      description: `${description} Paths stay inside the workspace or a library the person registered; symlinks are refused.`,
       executionMode: "sequential", defaultActive: false,
       annotations: { ...annotations, readOnlyHint: readOnly, idempotentHint: name !== "create" },
       parameters: { type: "object", properties, required: ["workspace", ...required], additionalProperties: false },
@@ -49,7 +74,7 @@ export default function library(pi) {
       },
     });
   }
-  pi.registerTool({
+  host.registerTool({
     name: "library_import_folder",
     label: "Import PDF folder",
     description: "WRITE: recursively import local PDFs through normalize, resolve and admit, then attach PDFs and extract text. Additive and attributed to agent:harness; like library_import_run, needs no confirmation. Known content hashes are skipped; possible duplicates stay ambiguous, never silently merged. Unidentified files are admitted by filename with an explicit unidentified note retained in the import. Uses local GROBID when available and Poppler otherwise; requestBudget limits Crossref lookups (0 is offline). UI not implemented. Paths must remain inside the authorized workspace.",
@@ -72,17 +97,17 @@ export default function library(pi) {
       return { content: [{ type: "text", text: JSON.stringify(details) }], details };
     },
   });
-  pi.registerTool(tool("library_reference_tree", "Reference tree", "Walk stored references or citations of a source outward.", "reference_tree", {
+  host.registerTool(tool("library_reference_tree", "Reference tree", "Walk stored references or citations of a source outward.", "reference_tree", {
     id: { ...string, description: "Source id" },
     direction: { type: "string", enum: ["references", "citations"] },
     maxDepth: { type: "integer", minimum: 1, maximum: 6 },
   }, ["id"]));
-  pi.registerTool(tool("library_keyword_groups", "Keyword groups", `Group keyword labels that share a normal form (at most ${LIBRARY_RESULT_LIMIT} groups).`, "keyword_groups"));
-  pi.registerTool(tool("library_author_proposals", "Author merge proposals", `List author records that may be the same person, with evidence (at most ${LIBRARY_RESULT_LIMIT}).`, "author_proposals"));
-  pi.registerTool(tool("library_keyword_candidates", "Keyword candidates", "Propose keyword candidates for a person, never labels or concepts. Uses source titles and declared keyword labels; abstracts are not stored in the library.", "keyword_candidates", {
+  host.registerTool(tool("library_keyword_groups", "Keyword groups", `Group keyword labels that share a normal form (at most ${LIBRARY_RESULT_LIMIT} groups).`, "keyword_groups"));
+  host.registerTool(tool("library_author_proposals", "Author merge proposals", `List author records that may be the same person, with evidence (at most ${LIBRARY_RESULT_LIMIT}).`, "author_proposals"));
+  host.registerTool(tool("library_keyword_candidates", "Keyword candidates", "Propose keyword candidates for a person, never labels or concepts. Uses source titles and declared keyword labels; abstracts are not stored in the library.", "keyword_candidates", {
     maxCandidates: { type: "integer", minimum: 1, maximum: 100 },
   }));
-  pi.registerTool(tool("library_bibliometrics", "Bibliometric tables", "Return bibliometric counts with denominators, not statistics about the field; only as complete as the records.", "bibliometrics", {
+  host.registerTool(tool("library_bibliometrics", "Bibliometric tables", "Return bibliometric counts with denominators, not statistics about the field; only as complete as the records.", "bibliometrics", {
     top: { type: "integer", minimum: 1, maximum: 50 },
   }));
   const networkOptions = {
@@ -94,12 +119,12 @@ export default function library(pi) {
     minOccurrences: { type: "number", minimum: 0, description: "Minimum source occurrences per item, default 0" },
     minLinkStrength: { type: "number", minimum: 0, description: "Minimum link weight, default 0" },
   };
-  pi.registerTool(tool("library_network", "Bibliometric network", "Build a weighted network with coverage denominators, missing fields and threshold drop counts. No layout or clustering.", "network", networkOptions));
-  pi.registerTool(tool("library_network_export", "Export bibliometric network", "Return VOSviewer JSON or map/network TSV strings with a companion description carrying counting, thresholds and denominator; never writes files.", "network_export", {
+  host.registerTool(tool("library_network", "Bibliometric network", "Build a weighted network with coverage denominators, missing fields and threshold drop counts. No layout or clustering.", "network", networkOptions));
+  host.registerTool(tool("library_network_export", "Export bibliometric network", "Return VOSviewer JSON or map/network TSV strings with a companion description carrying counting, thresholds and denominator; never writes files.", "network_export", {
     ...networkOptions,
     format: { type: "string", enum: ["json", "text"], description: "Default json. Text returns map, network and description; keep all three together." },
   }));
-  pi.registerTool({
+  host.registerTool({
     name: "library_retrieve",
     label: "Retrieve passages",
     description:
@@ -125,7 +150,7 @@ export default function library(pi) {
       return { content: [{ type: "text", text: JSON.stringify(details) }], details };
     },
   });
-  pi.registerTool({
+  host.registerTool({
     name: "library_candidates",
     label: "Candidates for further reading",
     description:
