@@ -4,10 +4,11 @@
  * For one work, try lawful locations in order and store what comes back by content hash. Every
  * attempt is reported. A response is accepted by what its bytes are, never by what the server
  * says they are: a PDF must start with `%PDF-`, and a landing page or login wall is never stored
- * as the article. Only open locations are asked: addresses the metadata already gives, arXiv,
- * Unpaywall (when a contact email is configured), Europe PMC (which serves JATS) and the PDF a
- * DOI landing page advertises in its own metadata. The client says what it is; it does not pose as
- * a browser or get past access controls.
+ * as the article. Locations are asked in order: addresses the metadata already gives, arXiv,
+ * Unpaywall (when a contact email is configured), Europe PMC (which serves JATS), Crossref's links,
+ * keyed publisher APIs, and the full text a DOI landing page advertises in its own metadata,
+ * rendered by a browser when a renderer is given (ADR-0028). The client says what it is; it does
+ * not pose as something else or get past access controls: a check or wall is recorded as blocked.
  */
 
 import {
@@ -19,6 +20,20 @@ import {
   storeAsset,
 } from "@gentle-science/library";
 import { BudgetExceededError, type HttpClient, type HttpResponse } from "./http.js";
+import { readLandingPage } from "./landing.js";
+
+/**
+ * Renders a page the way a browser would, for pages that need scripts to show their metadata
+ * (ADR-0028 decision 3). The workbench supplies an offscreen browser; without one, plain HTTP is
+ * all there is. A renderer never solves or waits out an anti-bot check: the reader sees the check
+ * in the HTML it returns and stops.
+ */
+export interface PageRenderer {
+  render(
+    url: string,
+    signal?: AbortSignal,
+  ): Promise<{ readonly url: string; readonly html: string }>;
+}
 
 export interface FullTextCandidate {
   readonly doi?: string;
@@ -34,7 +49,9 @@ export type AttemptSource =
   | "europepmc"
   | "elsevier"
   | "springernature"
+  | "crossref"
   | "landing-page"
+  | "rendered-page"
   | "core";
 export type AttemptOutcome =
   | "stored"
@@ -45,6 +62,7 @@ export type AttemptOutcome =
   | "skipped"
   | "no_location"
   | "not_open"
+  | "blocked"
   | "error";
 
 export interface FullTextAttempt {
@@ -102,6 +120,8 @@ export async function acquireFullText(input: {
   readonly credentials?: Readonly<Record<string, string>>;
   readonly now?: () => Date;
   readonly signal?: AbortSignal;
+  /** Renders pages that need a browser; absent outside the workbench. */
+  readonly renderer?: PageRenderer;
 }): Promise<FullTextResult> {
   const { candidate, http } = input;
   const attempts: FullTextAttempt[] = [];
@@ -235,6 +255,100 @@ export async function acquireFullText(input: {
     }
   };
 
+  /**
+   * The DOI's own page (ADR-0028 decision 2): follow redirect pages, read the published
+   * metadata, try what it advertises. A page that needs a browser is rendered once when a
+   * renderer is available. An anti-bot check or login wall is recorded as blocked and ends here.
+   */
+  const fromLandingPage = async (start: string): Promise<FullTextResult | undefined> => {
+    let url = start;
+    let rendered = false;
+    for (let hop = 0; hop < 5; hop++) {
+      const source: AttemptSource = rendered ? "rendered-page" : "landing-page";
+      let html: string;
+      let at = url;
+      if (rendered) {
+        try {
+          const page = await (input.renderer as PageRenderer).render(url, input.signal);
+          html = page.html;
+          at = page.url;
+        } catch (error) {
+          attempts.push({ source, url, outcome: "error", detail: (error as Error).message });
+          return undefined;
+        }
+      } else {
+        try {
+          const response = await text(http, url);
+          html = response.body;
+          at = response.url ?? url;
+          // A refusal page still says why it refused: a 403 anti-bot check is "blocked", not an error.
+          if (
+            (response.status < 200 || response.status >= 300) &&
+            readLandingPage(html, url).blocked === undefined
+          ) {
+            attempts.push({
+              source,
+              url,
+              outcome: "http_error",
+              detail: `HTTP ${response.status}`,
+            });
+            if (input.renderer === undefined) return undefined;
+            rendered = true;
+            continue;
+          }
+        } catch (error) {
+          if (error instanceof BudgetExceededError) return { status: "budget_exhausted", attempts };
+          attempts.push({ source, url, outcome: "error", detail: (error as Error).message });
+          return undefined;
+        }
+      }
+      const page = readLandingPage(html, at);
+      if (page.blocked !== undefined) {
+        attempts.push({
+          source,
+          url: at,
+          outcome: "blocked",
+          detail: `the page shows ${page.blocked}; open it in your browser`,
+        });
+        // A plain client may be refused where a browser is served; a browser that sees the check stops.
+        if (rendered || input.renderer === undefined) return undefined;
+        rendered = true;
+        continue;
+      }
+      if (page.redirect !== undefined) {
+        url = page.redirect;
+        continue;
+      }
+      if (page.pdf.length === 0 && page.xml.length === 0) {
+        attempts.push({
+          source,
+          url: at,
+          outcome: "no_location",
+          detail: "the page advertises no full-text address",
+        });
+        if (rendered || input.renderer === undefined) return undefined;
+        rendered = true;
+        continue;
+      }
+      for (const pdf of page.pdf) {
+        const done = await attempt({ source, url: pdf, expect: "pdf" });
+        if (done) return done;
+      }
+      for (const xml of page.xml) {
+        const done = await attempt({ source, url: xml, expect: "jats" });
+        if (done) return done;
+      }
+      return undefined;
+    }
+    attempts.push({
+      source: "landing-page",
+      url,
+      outcome: "no_location",
+      detail: "too many redirects",
+    });
+    return undefined;
+  };
+
   const finish = (result: FullTextResult | undefined) => result;
 
   for (const url of candidate.pdfUrls ?? []) {
@@ -302,6 +416,40 @@ export async function acquireFullText(input: {
             expect: "jats",
           }),
         );
+        if (done) return done;
+      }
+    }
+
+    // Crossref's record lists the publisher's own full-text links (ADR-0028 decision 1). Keyed
+    // publisher APIs are left to their own steps; a link that needs a token fails with its reason.
+    const crossrefUrl = `https://api.crossref.org/works/${encodeURIComponent(doi)}${input.contactEmail ? `?mailto=${encodeURIComponent(input.contactEmail)}` : ""}`;
+    const crossref = await lookup("crossref", crossrefUrl);
+    if (crossref.stop) return crossref.stop;
+    if (crossref.response) {
+      const message = parseJson(crossref.response.body).message;
+      const links = (
+        typeof message === "object" && message !== null
+          ? ((message as Record<string, unknown>).link as unknown[] | undefined)
+          : undefined
+      )
+        ?.filter((l): l is Record<string, unknown> => typeof l === "object" && l !== null)
+        .map((l) => ({
+          url: String(l.URL ?? ""),
+          type: String(l["content-type"] ?? "").toLowerCase(),
+        }))
+        .filter((l) => isHttp(l.url) && !/api\.elsevier\.com/i.test(l.url));
+      const pdfLinks = (links ?? []).filter((l) => l.type === "application/pdf");
+      const xmlLinks = (links ?? []).filter(
+        (l) => l.type === "application/xml" || l.type === "text/xml",
+      );
+      if (pdfLinks.length === 0 && xmlLinks.length === 0)
+        attempts.push({ source: "crossref", url: crossrefUrl, outcome: "no_location" });
+      for (const link of pdfLinks) {
+        const done = finish(await attempt({ source: "crossref", url: link.url, expect: "pdf" }));
+        if (done) return done;
+      }
+      for (const link of xmlLinks) {
+        const done = finish(await attempt({ source: "crossref", url: link.url, expect: "jats" }));
         if (done) return done;
       }
     }
@@ -426,31 +574,8 @@ export async function acquireFullText(input: {
     }
 
     const landing = `https://doi.org/${doi}`;
-    const page = await lookup("landing-page", landing);
-    if (page.stop) return page.stop;
-    if (page.response) {
-      const meta =
-        /<meta[^>]+name=["'](?:citation_pdf_url|fulltext_pdf_url)["'][^>]+content=["']([^"']+)["']/i.exec(
-          page.response.body,
-        );
-      if (meta?.[1] === undefined)
-        attempts.push({
-          source: "landing-page",
-          url: landing,
-          outcome: "no_location",
-          detail: "the page advertises no PDF address",
-        });
-      else {
-        const done = finish(
-          await attempt({
-            source: "landing-page",
-            url: new URL(meta[1], landing).toString(),
-            expect: "pdf",
-          }),
-        );
-        if (done) return done;
-      }
-    }
+    const done = await fromLandingPage(landing);
+    if (done) return done;
 
     // CORE aggregates repository copies; it needs a free key and comes last (#155).
     const coreKey = input.credentials?.CORE_API_KEY;

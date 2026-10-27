@@ -83,6 +83,7 @@ function entryKeys(entry: IngestedEntry): IdentifierKey[] {
   if (fields.doi !== undefined) keys.push(keyOf("doi", fields.doi));
   if (fields.arxiv !== undefined) keys.push(keyOf("arxiv", fields.arxiv));
   if (fields.isbn !== undefined) keys.push(keyOf("isbn", fields.isbn));
+  if (fields.openalex !== undefined) keys.push(keyOf("openalex", fields.openalex));
   if (fields.url !== undefined) keys.push(keyOf("url", fields.url));
   return keys;
 }

@@ -21,6 +21,7 @@ import {
   guardedSourceStore,
   ingest,
   inspectLibrary,
+  isProviderPage,
   LibraryCatalog,
   type LibraryLocation,
   loadCatalogState,
@@ -406,11 +407,14 @@ export function createLibraryService(options: LibraryServiceOptions) {
         metadata: {
           title: source.title,
           authors: d.authors,
-          identifiers: source.externalIds.map(({ scheme, value, origin }) => ({
-            scheme,
-            value,
-            origin,
-          })),
+          // A provider's own record page is not the article's address; it stays in the provenance.
+          identifiers: source.externalIds
+            .filter(({ scheme, value }) => scheme !== "url" || !isProviderPage(value))
+            .map(({ scheme, value, origin }) => ({
+              scheme,
+              value,
+              origin,
+            })),
           keywords: d.keywords,
           ...(d.venue === undefined ? {} : { venue: d.venue }),
           ...(d.year === undefined ? {} : { year: d.year }),

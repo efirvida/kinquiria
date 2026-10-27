@@ -1,4 +1,4 @@
-import { budgeted } from "@gentle-science/discovery";
+import { budgeted, type HttpClient } from "@gentle-science/discovery";
 import { acquisitionState, describeSource } from "@gentle-science/library";
 import {
   type AcquireContext,
@@ -145,7 +145,14 @@ export async function planAcquisition(
   };
 }
 
-/** One bounded, sequential pass, with a single HTTP budget for every source. */
+/** A full chain of locations needs about this many requests; a work gets at least this, when left. */
+const SHARE_FLOOR = 12;
+
+/**
+ * One bounded, sequential pass. The batch's budget is shared out: each work gets its part
+ * (at least SHARE_FLOOR while that much is left), so one work cannot starve the rest
+ * (ADR-0028 decision 5). A work that spends its part is recorded and the pass goes on.
+ */
 export async function runAcquisition(
   request: RunAcquisitionRequest,
   context: AcquireContext,
@@ -153,7 +160,22 @@ export async function runAcquisition(
   integer(request.requestBudget, "requestBudget", 1, 300);
   integer(request.maxSources, "maxSources", 1, 100);
   const plan = await planAcquisition(request, context);
-  const http = budgeted(acquisitionHttp(context), request.requestBudget);
+  let spent = 0;
+  const base = acquisitionHttp(context);
+  const counting: HttpClient = {
+    get: (url, init) => {
+      spent++;
+      return base.get(url, init);
+    },
+    ...(base.getBytes === undefined
+      ? {}
+      : {
+          getBytes: (url, init) => {
+            spent++;
+            return (base.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init);
+          },
+        }),
+  };
   const result: BatchAcquisitionResult = {
     attempted: 0,
     stored: 0,
@@ -163,10 +185,17 @@ export async function runAcquisition(
     remainingQueue: plan.queue.length + plan.omitted,
     results: [],
   };
-  for (const item of plan.queue.slice(0, request.maxSources)) {
+  const works = plan.queue.slice(0, request.maxSources);
+  for (const [index, item] of works.entries()) {
+    const left = request.requestBudget - spent;
+    if (left <= 0) {
+      result.budgetExhausted = true;
+      break;
+    }
+    const share = Math.min(left, Math.max(SHARE_FLOOR, Math.ceil(left / (works.length - index))));
     const acquired = await acquireSourceCore(
       { ...request, sourceId: item.sourceId },
-      { ...context, http },
+      { ...context, http: budgeted(counting, share) },
     );
     result.attempted++;
     result.results.push({
@@ -179,8 +208,9 @@ export async function runAcquisition(
     else if (acquired.status === "not_found") result.notFound++;
     else if (acquired.status === "rejected") result.errors++;
     else {
-      result.budgetExhausted = true;
-      break;
+      // This work spent its part; it stays in the queue for the next pass.
+      if (request.requestBudget - spent <= 0) result.budgetExhausted = true;
+      continue;
     }
     result.remainingQueue--;
   }

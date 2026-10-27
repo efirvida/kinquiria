@@ -6,6 +6,8 @@ export interface HttpResponse {
   readonly body: string;
   /** The raw bytes, present on responses from `getBytes`. */
   readonly bytes?: Uint8Array;
+  /** The address that answered, after redirects, when the client knows it. */
+  readonly url?: string;
 }
 
 export interface HttpClient {
@@ -104,6 +106,7 @@ export function fetchHttp(
         status: response.status,
         headers: Object.fromEntries(response.headers),
         body: await response.text(),
+        ...(response.url ? { url: response.url } : {}),
       };
     },
     async getBytes(url, init) {
@@ -113,6 +116,7 @@ export function fetchHttp(
         headers: Object.fromEntries(response.headers),
         body: "",
         bytes: new Uint8Array(await response.arrayBuffer()),
+        ...(response.url ? { url: response.url } : {}),
       };
     },
   };

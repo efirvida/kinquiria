@@ -74,7 +74,7 @@ const semanticScholar: Mapper = (item, position) => {
     container: str(r.venue),
     doi: str(ids.DOI),
     arxiv: str(ids.ArXiv),
-    url: str(r.url),
+    // r.url is Semantic Scholar's own page, not the article's: the DOI leads there (ADR-0028).
     abstract: str(r.abstract),
     providerId: str(r.paperId),
     openAccess: boolean(r.isOpenAccess),

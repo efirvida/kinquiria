@@ -5,6 +5,7 @@ export type {
   FullTextAttempt,
   FullTextCandidate,
   FullTextResult,
+  PageRenderer,
 } from "./acquire.js";
 export { acquireFullText } from "./acquire.js";
 export type { AuthorizedRequest, Connector, SearchOptions, Translation } from "./connector.js";
@@ -34,6 +35,8 @@ export type { GrobidForm, GrobidFulltextResult, GrobidOptions, GrobidResult } fr
 export { grobidFulltext, grobidReferences, parseGrobidReferences } from "./grobid.js";
 export type { HttpClient, HttpResponse } from "./http.js";
 export { BudgetExceededError, budgeted, fetchHttp, recordedHttp } from "./http.js";
+export type { LandingPage } from "./landing.js";
+export { readLandingPage } from "./landing.js";
 export type { DepositedReference, WorkLookup } from "./lookup.js";
 export { crossrefReferences, lookupCrossrefWork } from "./lookup.js";
 export type { OrcidEmployment, OrcidRecordLookup } from "./orcid.js";

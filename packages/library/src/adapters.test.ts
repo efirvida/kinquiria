@@ -15,6 +15,7 @@ import {
   ingestExtractedReferences,
   ingestProviderJson,
   ingestRis,
+  isProviderPage,
 } from "./adapters.js";
 import { hashText } from "./ingest.js";
 
@@ -204,6 +205,35 @@ describe("recorded provider payload", () => {
     assert.equal(result.entries[0]?.fields.year, "2024");
     assert.deepEqual(result.entries[0]?.fields.authors, ["Smith, A."]);
     assert.deepEqual(result.entries[0]?.fields.keywords, ["alpha"]);
+    assert.equal(result.entries[0]?.fields.url, undefined); // OpenAlex's page is not the article's
+  });
+
+  it("tells a provider's record page from an article's address", () => {
+    assert.equal(isProviderPage("https://openalex.org/W4411706829"), true);
+    assert.equal(isProviderPage("https://www.semanticscholar.org/paper/abc"), true);
+    assert.equal(isProviderPage("https://api.openalex.org/works/W1"), true);
+    assert.equal(isProviderPage("https://wes.copernicus.org/articles/11/2053/2026/"), false);
+    assert.equal(isProviderPage("https://notopenalex.org/x"), false);
+  });
+
+  it("records the article's landing page as its address, not the provider's record", () => {
+    const payload = JSON.stringify({
+      results: [
+        {
+          id: "https://openalex.org/W4411706829",
+          display_name: "Virtual sensing",
+          doi: "https://doi.org/10.5194/wes-11-2053-2026",
+          primary_location: {
+            landing_page_url: "https://wes.copernicus.org/articles/11/2053/2026/",
+            source: { display_name: "Wind Energy Science" },
+          },
+        },
+      ],
+    });
+    const fields = ingestProviderJson(payload, { provider: "openalex" }).entries[0]?.fields;
+    assert.equal(fields?.url, "https://wes.copernicus.org/articles/11/2053/2026/");
+    assert.equal(fields?.container, "Wind Energy Science");
+    assert.equal(fields?.providerId, "W4411706829");
   });
 
   it("reconstructs OpenAlex abstracts in position order without changing raw input or metadata", () => {
@@ -223,8 +253,8 @@ describe("recorded provider payload", () => {
     assert.deepEqual(result.entries[0]?.fields, {
       title: "A paper",
       doi: "10.1000/a",
-      url: item.id,
       providerId: "W1",
+      openalex: "W1",
       abstract: "Some evidence supports evidence",
     });
   });

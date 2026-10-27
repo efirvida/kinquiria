@@ -274,6 +274,8 @@ function declaredAssertions(entry: IngestedEntry, origin: string): Bibliographic
     assertions.push(assertion("arxiv", entry.fields.arxiv, origin));
   if (entry.fields.isbn !== undefined)
     assertions.push(assertion("isbn", entry.fields.isbn, origin));
+  if (entry.fields.openalex !== undefined)
+    assertions.push(assertion("openalex", entry.fields.openalex, origin));
   if (entry.fields.url !== undefined) assertions.push(assertion("url", entry.fields.url, origin));
   return assertions;
 }

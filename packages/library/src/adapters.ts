@@ -462,6 +462,15 @@ function openalexAbstract(value: unknown): string | undefined {
   return ordered.map(([, word]) => word).join(" ");
 }
 
+function articleUrl(url: string | undefined): string | undefined {
+  return url === undefined || isProviderPage(url) ? undefined : url;
+}
+
+/** A metadata provider's own record page (OpenAlex, Semantic Scholar): not where the article lives. */
+export function isProviderPage(url: string): boolean {
+  return /^https?:\/\/(?:[a-z]+\.)?(?:openalex\.org|semanticscholar\.org)\//i.test(url);
+}
+
 function openalexEntry(item: unknown, position: number): IngestedEntry {
   const record = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
   const id = asString(record.id);
@@ -534,7 +543,8 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
           ? asString((source as Record<string, unknown>).display_name)
           : undefined,
       doi: asString(record.doi)?.replace(/^https?:\/\/doi\.org\//i, ""),
-      url: id,
+      // The work's address is the article's landing page, never OpenAlex's own record (ADR-0028).
+      url: articleUrl(asString(objectValue(record.primary_location).landing_page_url)),
       openAccess:
         typeof objectValue(record.open_access).is_oa === "boolean"
           ? objectValue(record.open_access).is_oa
@@ -567,6 +577,7 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
       keywords: keywords === undefined || keywords.length === 0 ? undefined : keywords,
       entryType: asString(record.type),
       providerId,
+      openalex: providerId,
     },
     title === undefined ? ["entry has no title"] : [],
   );

@@ -36,6 +36,8 @@ export interface IngestedFields extends DescriptorFields {
   readonly doi?: string;
   readonly arxiv?: string;
   readonly isbn?: string;
+  /** An OpenAlex work id (W…): an identifier, never the article's address (ADR-0028). */
+  readonly openalex?: string;
   readonly url?: string;
   readonly keywords?: readonly string[];
   readonly abstract?: string;
