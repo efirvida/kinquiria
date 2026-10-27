@@ -19,6 +19,23 @@ Every method and event is declared once in `src/methods.ts`. The types are infer
 ## Method families
 
 - **`app.*`:** `app.info` and `app.ping`.
+- **`project.prepare`:** server-owned preparation of this server's current workspace only; `{}` params,
+  `{ projectPath, stages, records }` result. Records are real public `{ method, params, result }`
+  projections, validated with their existing RPC schemas. Each invocation reads current data anew.
+  Stages run in order: `libraries`, `saved-search-results`, `comments`, `keywords`. Supported stages
+  emit `loading` then `loaded` through `project.preparing`, whose data is `{ projectPath, stage }`;
+  stage objects are `{ stage, status, reason? }`. Comments emits `unavailable` with reason
+  `Comments and annotations have no server read API.` No empty comment success is fabricated.
+  Libraries loads bounded pages and source metadata (including attached-file metadata, not binaries);
+  saved-search-results loads saved-search metadata, stored runs and expansions, never reruns search;
+  Keywords loads project choices, concepts and recognition for existing source/result labels.
+  Errors reject the preparation; concurrent data changes refuse an inconsistent snapshot with
+  `project_changed` so the caller can explicitly prepare again. No PDF bytes, inference, or kernel
+  is started. This RPC works over HTTP, but desktop-only `project.open/create/session/cancel/clearRecent`
+  remain absent from the server's handler registry.
+  Project mutations synchronize metadata/locations through `createDescriptorKeeper`/`syncProject`,
+  including resolution-path changes. Unknown YAML keys remain; broken descriptors are left untouched;
+  research content is never copied into the descriptor.
 - **`library.*`:** libraries and their resolution path, sources and source detail, same-work groups, create, register, rename, local retrieval, and `library.importFile` for BibTeX, RIS and CSL-JSON.
 - **`import.folder.*`:** preview, start and cancel a folder-of-PDFs import. `tasks.list` and the `task.updated` event report its progress.
 - **`discover.*`:** parse a typed query with per-provider formatting, list providers and key state (never the keys), and search. Offline, search sends nothing and says so.

@@ -11,7 +11,7 @@ const { readProject, syncProject }: {
   syncProject(options: { workspace: string; registry: string }): unknown;
 } = await import(pathToFileURL(serverRequire.resolve("@gentle-science/harness")).href);
 import {
-  isHostProjectMethod, parseRequest, validateParams, validateResult,
+  isHostProjectMethod, parseRequest, validateEvent, validateParams, validateResult,
   type Methods, type WorkbenchEvent, type WorkbenchResponse,
 } from "@gentle-science/workbench-server/protocol";
 
@@ -91,6 +91,7 @@ export function createProjectLifecycle(options: Options) {
   try { history = readHistory(options.history); } catch (error) { historyError = (error as Error).message; }
   let error: string | null = historyError;
   let active: Project | null = null;
+  let prepared: Methods["project.prepare"]["result"] | undefined;
   let backend: ProjectBackend | undefined;
   let stop: (() => void) | undefined;
   let activeRequests = new AbortController();
@@ -99,7 +100,8 @@ export function createProjectLifecycle(options: Options) {
   let closed = false;
   let queue = Promise.resolve();
   const listeners = new Set<(event: WorkbenchEvent) => void>();
-  const session = (): Session => ({ active, recent: [...history.recent], last: history.last, error });
+  const session = (): Session => ({ active, recent: [...history.recent], last: history.last, error,
+    ...(prepared ? { prepared } : {}) });
   const emit = (event: WorkbenchEvent) => {
     for (const listener of [...listeners]) {
       try { listener(event); } catch { /* A broken subscriber cannot fail the transaction. */ }
@@ -127,16 +129,40 @@ export function createProjectLifecycle(options: Options) {
     } catch (failure) { throw new ProjectError("invalid_project", (failure as Error).message); }
     if (active?.path === canonical) return session();
     let next: ProjectBackend | undefined;
+    let unsubscribe: (() => void) | undefined;
+    let listening = true;
+    let candidateRevision = 0;
     try {
       const starting = options.start(canonical, signal);
       void starting.then(async (late) => { if (signal.aborted) await late.close(); }).catch(() => {});
       next = await abortable(starting, signal);
-      // T2 seam: replace this probe with project.prepare; do not claim staged data is ready yet.
+      const connected = next;
+      let committed = false;
+      const disconnect = next.subscribe((event) => {
+        if (!listening || signal.aborted || closed) return;
+        const dataChanged = event.event.endsWith(".changed") || event.event === "agent.state" || event.event === "agent.item";
+        if (!committed && dataChanged) candidateRevision++;
+        if (committed) {
+          if (backend !== connected) return;
+          if (dataChanged) prepared = undefined;
+          emit(event);
+        } else if (event.event === "project.preparing" && !validateEvent(event).length &&
+          (event.data as Methods["project.prepare"]["result"]).projectPath === canonical) emit(event);
+      });
+      unsubscribe = () => { listening = false; disconnect(); };
+      const snapshotRevision = candidateRevision;
+      const snapshot = await abortable(next.request("project.prepare", {}), signal);
+      const snapshotProblems = validateResult("project.prepare", snapshot);
+      if (snapshotProblems.length) throw new Error(`Project preparation: ${snapshotProblems[0]}`);
+      const ready = snapshot as Methods["project.prepare"]["result"];
+      if (ready.projectPath !== canonical) throw new Error("Project preparation: workspace mismatch");
       const info = await abortable(next.request("app.info", {}), signal);
       const problems = validateResult("app.info", info);
       if (problems.length) throw new Error(`Project readiness: ${problems[0]}`);
       const project = { path: canonical, name: (info as Methods["app.info"]["result"]).projectName };
       if (signal.aborted || closed) throw cancelled();
+      if (candidateRevision !== snapshotRevision)
+        throw new ProjectError("project_changed", "Project changed during preparation; prepare again");
       const updated: History = { version: 1, last: project,
         recent: [project, ...history.recent.filter((p) => p.path !== canonical)] };
       // Disk commit precedes the no-await in-memory handover. Failure retains the old backend.
@@ -152,14 +178,16 @@ export function createProjectLifecycle(options: Options) {
       active = project;
       history = updated;
       error = null;
-      const committed = next;
-      stop = next.subscribe((event) => { if (backend === committed) emit(event); });
+      prepared = ready;
+      committed = true;
+      stop = unsubscribe;
+      unsubscribe = undefined;
       next = undefined;
       try { await previous?.close(); }
       catch (failure) { error = `Previous project shutdown failed: ${(failure as Error).message}`; }
       changed();
       return session();
-    } finally { await next?.close(); }
+    } finally { unsubscribe?.(); await next?.close(); }
   }
 
   function enqueue(operation: (signal: AbortSignal) => Promise<Session>): Promise<Session> {

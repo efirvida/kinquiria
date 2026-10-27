@@ -15,6 +15,7 @@ async function fixture(t: import("node:test").TestContext) {
   const listeners = new Map<string, (event: { event: string; data: unknown }) => void>();
   let prepare: (path: string, signal: AbortSignal) => Promise<void> = async () => {};
   let respond: (method: string, path: string) => Promise<unknown> = async (method, path) =>
+    method === "project.prepare" ? { projectPath: path, stages: [], records: [] } :
     method === "app.info" ? { protocol: 1, projectName: path, serverPid: 123 } : { path };
   const service = createProjectLifecycle({
     history, registry,
@@ -73,8 +74,8 @@ test("create writes a validated descriptor, open syncs locations, history restor
   await f.ok("project.open", { path });
   assert.match(readFileSync(join(path, "project.yaml"), "utf8"), /notes:/);
   assert.equal((await f.ok("project.session")).recent.length, 1);
-  const other = createProjectLifecycle({ history: f.history, registry: f.registry, start: async () => {
-    return { request: async () => ({ protocol: 1, projectName: "Research", serverPid: 12 }), subscribe: () => () => {}, close() {} };
+  const other = createProjectLifecycle({ history: f.history, registry: f.registry, start: async (path) => {
+    return { request: async (method) => method === "project.prepare" ? { projectPath: path, stages: [], records: [] } : ({ protocol: 1, projectName: "Research", serverPid: 12 }), subscribe: () => () => {}, close() {} };
   } });
   t.after(() => other.close());
   await other.restore();

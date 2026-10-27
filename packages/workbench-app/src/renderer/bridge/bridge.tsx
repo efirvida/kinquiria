@@ -7,13 +7,15 @@ import type {
 } from "@gentle-science/workbench-server/protocol";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { projectCache } from "./project-cache";
+
 const BridgeContext = createContext<WorkbenchBridge | null>(null);
 export const BridgeProvider = BridgeContext.Provider;
 
 export function useBridge(): WorkbenchBridge {
   const bridge = useContext(BridgeContext);
   if (!bridge) throw new Error("no bridge: render inside <BridgeProvider>");
-  return bridge;
+  return projectCache(bridge).bridge;
 }
 
 /** The bridge rejects with `code: message`; the person reads the message. */
@@ -86,7 +88,18 @@ export function useRequest<M extends MethodName>(
     };
   }, [bridge, method, key, version]);
 
-  const reload = useCallback(() => setVersion((value) => value + 1), []);
+  useEffect(() => bridge.subscribe((event) => {
+    if (event.event !== "project.changed") return;
+    setData(undefined);
+    setError(undefined);
+    setLoading(params !== null);
+    setVersion((value) => value + 1);
+  }), [bridge, key]);
+
+  const reload = useCallback(() => {
+    projectCache(bridge).invalidate(method, params);
+    setVersion((value) => value + 1);
+  }, [bridge, method, key]);
   return { data, error, loading, reload };
 }
 

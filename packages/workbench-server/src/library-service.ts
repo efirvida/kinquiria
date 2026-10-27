@@ -504,16 +504,16 @@ export function createLibraryService(options: LibraryServiceOptions) {
     },
 
     savePath: (params: Methods["library.path.save"]["params"]) =>
-      domain(() => ({
-        path: writeLibraryPath({
+      domain(() => {
+        const path = writeLibraryPath({
           projectDir: workspace,
           registry: options.registry,
           resolution: params.resolution,
           ...(params.policies === undefined ? {} : { policies: params.policies }),
-        })
-          .map(confined)
-          .map(toLocation),
-      })),
+        }).map(confined).map(toLocation);
+        options.changed(params.resolution[0] ?? DEFAULT_LIBRARY_ID);
+        return { path };
+      }),
 
     create: (params: Methods["library.create"]["params"]) =>
       domain(() => {

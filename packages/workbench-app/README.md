@@ -74,7 +74,9 @@ The shared `Methods` types and runtime validators declare these desktop-only req
 | `project.clearRecent` | `{}` | Clear the recent list, retaining last/active project for restoration. |
 | `project.cancel` | `{}` | Cancel the pending open and all opens queued before this request; retain the old active workspace. |
 
-All five return `{ active, recent, last, error }`. `active` and `last` are either `null` or
+All five return `{ active, recent, last, error, prepared? }`. `prepared`, when present, is the
+validated `project.prepare` snapshot for the active workspace. Any project-data change event
+invalidates it; it is never a promise that old data stays current. `active` and `last` are either `null` or
 `{ path, name }`; `recent` is an ordered, canonical-path-deduplicated array of those entries;
 `error` is `null` or a restoration/shutdown/history failure message. Successful changes also emit
 `project.changed` with that same session object. Subscribe before requesting changes, and use
@@ -87,13 +89,32 @@ It uses a validated version-1 JSON document and atomic file replacement. Invalid
 and left untouched; no new project is opened until it is repaired externally. Missing last-project
 folders report an error without falling back to cwd or discarding the recent list.
 
-Opens are serialized. A candidate must answer a validated `app.info` before last/recent is committed
-and the active backend changes. **This means server connectivity, not staged data preparation.**
-T2 should replace the marked readiness probe in `src/main/project-lifecycle.ts` with `project.prepare`.
-Only `isHostProjectMethod`'s exact five names are main-owned; server-side project RPCs must not be
-added to that host-only map. T3 should invalidate its project-scoped renderer caches on
-`project.changed`; old pending requests reject with `project_changed`, and old events/replies are
-not relayed into the new workspace.
+Opens are serialized. Main subscribes to the candidate's validated `project.preparing` events
+before calling `project.prepare`; only matching candidate-path progress is forwarded before
+activation. A validated preparation snapshot and `app.info` (for the project name) must both
+succeed before last/recent is committed and the active backend changes. Candidate progress is
+not activation: T3 should use `project.changed` or the successful open result to adopt a project.
+Cancellation/failure stops candidate progress and snapshot adoption while retaining the old project.
+Only `isHostProjectMethod`'s exact five names are main-owned; `project.prepare` remains server-owned.
+
+`project.prepare({})` returns `{ projectPath, stages, records }`. Stages, in order, are `libraries`,
+`saved-search-results`, `comments`, `keywords`; each is `{ stage, status, reason? }`. Supported
+stages become `loaded` only after local public data reads finish. Comments is explicitly
+`unavailable`, with reason `Comments and annotations have no server read API.`; manuscript
+proposals are not misrepresented as comments. Progress event data is `{ projectPath, stage }`,
+where `stage` has that same shape and status `loading`, `loaded`, or `unavailable`. A failed
+prepare rejects; no complete snapshot is returned. All currently supported stages must finish.
+
+Each snapshot record is `{ method, params, result }`, validated against that read RPC's schema.
+The shared bridge cache used by `useRequest` adopts these actual public results, including
+library pages/source details, persisted discovery runs/expansions, saved-search metadata,
+concepts, project keywords and supported keyword recognition choices. PDFs, remote searches,
+inference and kernels are never prefetched. Cache keys canonicalize method/params (including
+sources' equivalent absent/zero offset). Revisits reuse results; `reload()` evicts the exact read.
+Data-change and agent progress events invalidate preparation; `project.changed` clears the old
+workspace before adopting its new snapshot. Late old replies reject with `project_changed` and
+cannot fill the new cache. A/B/A never revives A's old snapshot. HTTP/browser mode prepares only
+its fixed startup workspace and gains no arbitrary-folder project manager.
 
 A failed/cancelled candidate leaves the previous server and committed history active. Preparing a
 valid candidate can already create/synchronize its descriptor; cancellation/startup failure does not

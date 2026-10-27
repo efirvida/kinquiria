@@ -1,5 +1,7 @@
 import { array, nullable, nonEmpty, object, str } from "../schema.js";
 
+import { preparationSnapshot } from "./project-preparation.js";
+
 const project = object({ path: nonEmpty(), name: str() });
 export const projectSession = object({
   active: nullable(project),
@@ -7,7 +9,7 @@ export const projectSession = object({
   last: nullable(project),
   /** Restoration/history failures are visible even when no project could be opened. */
   error: nullable(str()),
-});
+}, { prepared: preparationSnapshot });
 
 /** Desktop host methods. HTTP remains bound to its explicitly started project. */
 export const PROJECT_METHODS = {

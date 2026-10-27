@@ -199,6 +199,9 @@ test("library.path.save writes the order and policies, validates, and leaves a r
     const written = readFileSync(file, "utf8");
     assert.deepEqual(JSON.parse(written).resolution, ["lab-shared", "thesis"]);
     assert.equal((await call("library.sources", {})).rows[0]?.qualifiedRef, "lab-shared:S-0001");
+    const announced = events.filter((e) => e.event === "library.changed");
+    assert.deepEqual(announced, [{ event: "library.changed", data: { libraryId: "lab-shared" } }]);
+    const descriptor = readFileSync(join(fixture.projectDir, "project.yaml"), "utf8");
     for (const params of [
       { resolution: ["thesis", "thesis"] },
       { resolution: ["Bad Id"] },
@@ -227,9 +230,11 @@ test("library.path.save writes the order and policies, validates, and leaves a r
       "invalid_params",
     );
     assert.equal(readFileSync(file, "utf8"), written);
+    assert.equal(readFileSync(join(fixture.projectDir, "project.yaml"), "utf8"), descriptor);
     assert.deepEqual(
       events.filter((e) => e.event === "library.changed"),
-      [],
+      announced,
+      "refused path saves neither change stored data nor announce another mutation",
     );
   }));
 

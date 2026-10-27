@@ -24,6 +24,7 @@ import { createNotebookService, type Kernel } from "./notebook.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
+import { createProjectPreparation } from "./project-preparation.js";
 import {
   type AppInfo,
   type Methods,
@@ -99,8 +100,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const now = options.now ?? (() => new Date());
   const listeners = new Set<(event: WorkbenchEvent) => void>();
   let closed = false;
+  let projectRevision = 0;
 
   const emit = (event: WorkbenchEvent): void => {
+    if (event.event.endsWith(".changed") || event.event === "agent.state" || event.event === "agent.item") {
+      projectRevision++;
+      descriptor.sync();
+    }
     for (const listener of [...listeners]) {
       try {
         listener(event);
@@ -124,7 +130,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   // The registry lives outside the project; the agent's library tools read it from here (ADR-0025).
   process.env[LIBRARY_REGISTRY_ENV] = registryPath;
   const changed = (libraryId: string) => {
-    descriptor.sync();
     emit({ event: "library.changed", data: { libraryId } });
   };
   descriptor.sync();
@@ -281,7 +286,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   type Table = { [M in Exclude<keyof Methods, keyof typeof PROJECT_METHODS>]: (params: Methods[M]["params"]) => unknown };
+  const prepare = createProjectPreparation({
+    projectDir: resolve(options.projectDir), emit, revision: () => projectRevision,
+    read: async (method, params) => await (table[method as keyof Table] as Handler)(params as never) as never,
+  });
   const table: Table = {
+    "project.prepare": () => prepare(),
     "keywords.project.list": () => keywords.list(),
     "keywords.project.add": (params) => keywords.add(params),
     "keywords.recognise": (params) => keywords.recognise(params),

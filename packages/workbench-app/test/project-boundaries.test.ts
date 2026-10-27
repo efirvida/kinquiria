@@ -12,6 +12,7 @@ function setup(t: import("node:test").TestContext) {
   const a = join(root, "A"); const b = join(root, "B");
   mkdirSync(a); mkdirSync(b);
   let respond: (path: string, method: string) => Promise<unknown> = async (path, method) =>
+    method === "project.prepare" ? { projectPath: path, stages: [], records: [] } :
     method === "app.info" ? { protocol: 1, projectName: path, serverPid: 1 } : { path };
   const closed: string[] = [];
   const callbacks = new Map<string, (event: { event: string; data: unknown }) => void>();
@@ -38,7 +39,7 @@ test("committed switch promptly rejects an unfinished old reply and suppresses l
   const events: unknown[] = [];
   f.service.subscribe((event) => events.push(event));
   let reply!: (value: unknown) => void;
-  f.respond(async (path, method) => method === "app.info"
+  f.respond(async (path, method) => method === "project.prepare" ? { projectPath: path, stages: [], records: [] } : method === "app.info"
     ? { protocol: 1, projectName: path, serverPid: 1 }
     : new Promise((resolve) => { reply = resolve; }));
   const old = f.raw("files.tree");
@@ -61,7 +62,7 @@ test("invalid candidate readiness disposes candidate without changing last/recen
   f.respond(async (path, method) => path === f.b ? {} : { path });
   const response = await f.raw("project.open", { path: f.b });
   assert.equal(response.ok, false);
-  if (!response.ok) assert.deepEqual(response.error, { code: "project_failed", message: "Project readiness: result.protocol: required" });
+  if (!response.ok) assert.deepEqual(response.error, { code: "project_failed", message: "Project preparation: result.projectPath: required" });
   assert.deepEqual(f.closed, [f.b]);
   assert.deepEqual(await f.call("project.session"), before);
   assert.equal(readFileSync(f.history, "utf8"), disk);
@@ -96,7 +97,7 @@ test("cancel during old-server flush cannot cancel the already committed new pro
     start: async (path, signal) => ({
       request: async (method) => {
         if (signal.aborted) throw new Error("active server was aborted");
-        return method === "app.info" ? { protocol: 1, projectName: path, serverPid: 1 } : { path };
+        return method === "project.prepare" ? { projectPath: path, stages: [], records: [] } : method === "app.info" ? { protocol: 1, projectName: path, serverPid: 1 } : { path };
       },
       subscribe: () => () => {},
       close: async () => {
@@ -122,7 +123,7 @@ test("a shutdown flush failure is visible after a successful switch", async (t) 
   const service = createProjectLifecycle({ history: f.history, registry: f.registry,
     start: async (path) => {
       const first = opens++ === 0;
-      return { request: async () => ({ protocol: 1, projectName: path, serverPid: 1 }),
+      return { request: async (method) => method === "project.prepare" ? { projectPath: path, stages: [], records: [] } : ({ protocol: 1, projectName: path, serverPid: 1 }),
         subscribe: () => () => {}, close: async () => { if (first) throw new Error("flush failed"); } };
     } });
   t.after(() => service.close());

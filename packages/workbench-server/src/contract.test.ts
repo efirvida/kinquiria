@@ -111,6 +111,7 @@ test("every method's real response and every emitted event pass the protocol val
       return response.ok ? response.result : undefined;
     };
     for (const [method, params] of readCalls) await exercise(method, params);
+    await exercise("project.prepare", {});
     await exercise("keywords.project.list", {});
     await exercise("keywords.project.add", {
       labels: [{ label: "Fatigue", libraryId: "thesis", sourceId: "S-0001" }],
@@ -357,6 +358,7 @@ test("every method's real response and every emitted event pass the protocol val
     );
     const names = new Set(events.map((e) => e.event));
     for (const name of [
+      "project.preparing",
       "app.pinged",
       "task.updated",
       "library.changed",
