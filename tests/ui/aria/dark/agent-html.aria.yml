@@ -30,9 +30,10 @@
   - heading "Agent" [level=2]
   - button "New session"
   - button "Choose the kind of session"
-  - text: Research 3
+  - text: Research 4
   - listbox "Research sessions":
     - option "Fatigue limit, GFRP laminate now Running 1 confirmation waits"
+    - option "What do my sources say about the Basquin exponent? Wed grounded · 3 sources cited"
     - option /Reproduce Fig\. 5 of Okonkwo \d+ 1 h independent review · 2 of 3 checks run/
     - option /Method critique of C-\d+ Tue method review ready/
   - text: Literature searches 1
@@ -57,15 +58,9 @@
     - text: /You \d+:\d+/
     - paragraph: Implement the Basquin S–N fit used in our fatigue analysis, with the parameters from the sources.
     - text: /Agent \d+:\d+ Grounding from the project read-only/
-    - group:
-      - code: workspace_search
-      - text: · “Basquin” · 4 hits 0.1 s
-    - group:
-      - code: library_retrieve
-      - text: /· 3 hits · Okonkwo \d+ p\. 7 §4\.1 0\.1 s/
-    - group:
-      - code: ledger_lineage
-      - text: /· C-\d+ 0\.0 s/
+    - group: Searched notes and highlights for “Basquin” · 4 found 0.1 s
+    - group: /Searched the thesis library · 3 passages · Okonkwo \d+ p\. 7 §4\.1 0\.1 s/
+    - group: /Traced claim C-\d+ 0\.0 s/
     - paragraph:
       - text: The fit follows Basquin's relation as given in
       - link /Okonkwo et al\. \d+, §4\.1, eq\. \(7\)/:
@@ -93,15 +88,9 @@
     - paragraph: "Not found in the project's sources: fatigue limit for this laminate — I will not assume one; please add a source or a value."
     - text: Writing and testing code in
     - code: code/sn-fit
-    - group:
-      - code: write
-      - text: /src\/sn_fit\.py new · \d+ lines/
-    - group:
-      - code: write
-      - text: /tests\/test_sn_fit\.py new · \d+ lines/
-    - group:
-      - code: run
-      - text: pytest · 6 passed fatigue-fe 3f9c1a7e passed
+    - group: /Wrote src\/sn_fit\.py new · \d+ lines/
+    - group: /Wrote tests\/test_sn_fit\.py new · \d+ lines/
+    - group: Ran pytest · 6 passed fatigue-fe 3f9c1a7e passed
     - group: Review receipt · 2 files, no open findings 9c2e41f0
     - figure "src/sn_fit.py":
       - text: ""
@@ -140,7 +129,7 @@
       - code: "@notes"
       - text: or a claim to point it at project knowledge.
 - contentinfo "Status bar":
-  - button "6 sessions · 1 running"
+  - button "7 sessions · 1 running"
   - button "kernel idle"
   - button "env base a1b2c3d4":
     - text: ""

@@ -82,7 +82,6 @@
   - text: 3 sources
   - status: /\d+ concepts shown of \d+ · \d+ sources · \d+ without keywords · \d+ links/
   - 'figure /Keyword map: \d+ concepts and \d+ links, at least 3 sources in common\. Scroll to zoom, drag to pan, click a concept to select it\./':
-    - 'img /This is a chart with type Relationship graph\.The first \d+ items are: the data for adhesive joint is \d+, the data for fatigue life prediction is \d+, the data for finite element method is \d+, the data for composite laminate is \d+, the data for cohesive zone model is \d+, the data for S–N curve is \d+, the data for carbon fibre composite is \d+, the data for variable amplitude loading is \d+, the data for glass fibre composite is \d+, the data for single-lap joint is \d+\./'
     - group "Zoom":
       - button "Zoom out"
       - text: /\d+%/

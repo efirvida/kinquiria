@@ -34,9 +34,7 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 /* Inferred, not declared: a dashed outline. Indigo only when the agent inferred it. */
 .tag-inferred { border-style: dashed; }
 .tag-warn { color: var(--inconclusive); border-color: var(--inconclusive); background: var(--inconclusive-soft); }
-.tag .i { width: 10px; height: 10px; margin-right: 3px; }
 .tag-agent .i { margin-right: 0; }
-.tag-solid { background: var(--sunken); }
 .lb {
   display: inline-block; max-width: 100%; padding: 0 6px; border-radius: 4px; background: var(--sunken);
   font: 400 12px / 18px var(--font-mono); color: var(--ink); vertical-align: middle; overflow-wrap: anywhere;

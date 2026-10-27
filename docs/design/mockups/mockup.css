@@ -790,3 +790,88 @@ del.tc { text-decoration-line: line-through; }
 .progress { display: block; flex: 1 1 0; width: 100%; min-width: 48px; height: 4px; border-radius: var(--radius-full); background: var(--border); overflow: hidden; }
 .statusbar .progress { flex: none; width: 120px; }
 .progress > span { display: block; height: 100%; border-radius: var(--radius-full); background: var(--primary); }
+
+/* ---------- Shared components added with ADR-0029 and ADR-0030 (agent answers, notes) ---------- */
+.cite { color: var(--primary); text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.cite:hover { text-decoration-style: solid; }
+/* A gap the agent will not fill from memory: warning tokens, an icon and words */
+.gap {
+  display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--inconclusive); border-radius: var(--radius-control); background: var(--inconclusive-soft);
+  color: var(--ink); line-height: 1.5;
+}
+.gap .i { margin-top: 2px; color: var(--inconclusive); }
+.gap b { font-weight: 600; }
+/* Numbered citations, the passage card, sources cited, saving a note from selected text */
+
+.msg-agent .msg-body { position: relative; }
+.cite-wrap { display: inline; }
+.cite-n { margin-left: 1px; font-size: 0.86em; vertical-align: super; line-height: 0; text-decoration: none; font-variant-numeric: tabular-nums; }
+.cite-n:hover, .cite-n:focus-visible { text-decoration: underline; }
+.cite-card {
+  display: none; position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin-top: 4px; padding: var(--s-2) var(--s-3);
+  flex-direction: column; gap: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+  background: var(--surface); box-shadow: var(--shadow-float); font-size: var(--text-sm); line-height: 1.45;
+}
+.cite-wrap:hover .cite-card, .cite-wrap:focus-within .cite-card { display: flex; }
+.cite-src { font-weight: 600; color: var(--ink); }
+.cite-quote { font-family: var(--font-serif); font-style: italic; color: var(--ink); }
+.cite-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: 2px; color: var(--ink-muted); }
+
+.sources { display: flex; flex-direction: column; gap: 6px; }
+.source-list { border: 1px solid var(--border); border-radius: var(--radius-control); }
+.source-list li { display: flex; align-items: center; gap: var(--s-2); padding: 4px var(--s-2); font-size: var(--text-sm); }
+.source-list li + li { border-top: 1px solid var(--border); }
+.source-list .n { flex: none; width: 18px; color: var(--primary); font-weight: 600; }
+.source-list .src-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--s-2); }
+.source-list .src-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.source-list .src-loc { flex: none; color: var(--ink-muted); }
+
+.msg-actions { display: flex; gap: 2px; margin-left: -6px; }
+.dialog-field { margin-top: var(--s-3); }
+.dialog-field .input, .dialog-field .textarea { width: 100%; }
+.dialog-field + .dialog-list, .dialog-list + .dialog-note { margin-top: var(--s-3); }
+.dialog-list li .i { flex: none; align-self: center; color: var(--ink-muted); }
+.saved-line { display: flex; align-items: flex-start; gap: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+.saved-line .i { margin-top: 2px; color: var(--supported); }
+
+/* Making a note from selected text: the selection, its bar, the tag editor */
+.is-selected { position: relative; background: var(--primary-soft); box-shadow: 0 0 0 2px var(--primary-soft); border-radius: 2px; }
+.sel-bar {
+  position: absolute; z-index: 4; bottom: calc(100% + 6px); left: 0; display: flex; line-height: 1; gap: 2px; padding: 3px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-float);
+}
+.tag-edit {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 32px; padding: 3px var(--s-2);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--paper);
+}
+.tag-edit:focus-within { border-color: var(--primary); }
+.tag-edit .tag { gap: 2px; }
+.tag-x { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-muted); cursor: pointer; }
+.tag-x:hover { background: var(--border); color: var(--ink); }
+.tag-x .i { width: 10px; height: 10px; }
+.tag-input { flex: 1; min-width: 90px; height: 24px; border: 0; outline: none; background: transparent; font: inherit; color: var(--ink); }
+.tag-input::placeholder { color: var(--ink-muted); }
+.dialog-field .select { width: 100%; }
+.field-help { margin-top: 4px; font-size: var(--text-xs); color: var(--ink-muted); }
+/* Note tags: vocabulary = .tag-solid, free = plain, proposed by the agent = dashed in the agent colour, unresolved = struck */
+.tag-proposed { border-style: dashed; color: var(--agent); border-color: var(--agent); background: var(--agent-soft); }
+.tag-unresolved { color: var(--ink-muted); background: var(--paper); text-decoration: line-through; }
+.tag .i { width: 10px; height: 10px; margin-right: 3px; }
+.tag-solid { background: var(--sunken); }
+
+/* A note card in a graph (GraphView): real HTML moved with the graph; the left bar takes the group colour */
+.gv-card {
+  --c: var(--border-strong);
+  position: absolute; left: 0; top: 0; width: 240px; height: 84px; box-sizing: border-box; padding: 8px 10px 0 16px; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow-float); touch-action: none;
+}
+.gv-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+.gv-card b { font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gv-card .gv-o { font-size: 10.5px; color: var(--ink-muted); }
+.gv-card .gv-t { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.gv-card .tag { cursor: pointer; font-family: inherit; }
+.gv-card .tag[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.gv-card.is-sel { outline: 3px solid var(--primary); outline-offset: 0; }
+.gv-card.is-dim { filter: saturate(0.5); }

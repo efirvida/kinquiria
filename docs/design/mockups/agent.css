@@ -123,8 +123,6 @@
 .trace .end .run-badge { height: 20px; }
 .trace .end .mono { font-size: 11.5px; }
 
-.cite { color: var(--primary); text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.cite:hover { text-decoration-style: solid; }
 
 /* Equation, set simply */
 .eqn {
@@ -141,14 +139,6 @@
 .eqn-key { margin-top: 6px; font-size: var(--text-sm); color: var(--ink-muted); }
 .eqn-key code { font-size: 11.5px; color: var(--ink); }
 
-/* A gap the agent will not fill from memory: warning tokens, an icon and words */
-.gap {
-  display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--inconclusive); border-radius: var(--radius-control); background: var(--inconclusive-soft);
-  color: var(--ink); line-height: 1.5;
-}
-.gap .i { margin-top: 2px; color: var(--inconclusive); }
-.gap b { font-weight: 600; }
 
 /* Code excerpt */
 .codeblock { border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--sunken); overflow: hidden; }
@@ -182,3 +172,10 @@
 .composer-for .i { width: 12px; height: 12px; color: var(--ink-muted); }
 .s-composer .composer-hint { font-size: var(--text-sm); }
 .s-composer .composer-hint code { font-size: 11.5px; color: var(--ink); }
+
+/* ---------- Grounded session ---------- */
+.scope-list { margin-top: var(--s-2); display: flex; flex-direction: column; }
+.scope-list li { border-top: 1px solid var(--border); }
+.scope-list li:first-child { border-top: 0; }
+.scope-list label { display: flex; align-items: center; gap: var(--s-2); padding: 6px 0; cursor: pointer; }
+.scope-list .grow { flex: 1; min-width: 0; }

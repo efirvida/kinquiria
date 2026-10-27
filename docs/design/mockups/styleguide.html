@@ -131,6 +131,8 @@
     <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
     <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   </defs>
 </svg>
@@ -617,6 +619,85 @@
         <div class="item-bar is-agent-item" style="padding:6px var(--s-2)"><span class="mono">p. 9 · §5 · ¶1</span> <span class="tag tag-agent"><span class="adot" aria-hidden="true"></span>agent</span><p class="meta">Written by the agent: indigo bar and tag.</p></div>
         <div class="tree-row"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">literature-scan-summary</span><span class="trail"><span class="tag tag-agent"><span class="adot" aria-hidden="true"></span>agent</span></span></div>
         <button class="btn btn-ghost btn-ask" type="button" style="align-self:flex-start"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent about this</button>
+      </div>
+    </div>
+
+    <h3>Tags in notes <span class="meta">vocabulary, free, suggested and unresolved; told apart by a mark, never by colour alone (ADR-0030)</span></h3>
+    <div class="demo">
+      <div class="row">
+        <div class="cell"><span class="state-label">Vocabulary</span><span class="tag tag-solid" title="Vocabulary: concept 'fatigue'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</span></div>
+        <div class="cell"><span class="state-label">Free</span><span class="tag" title="Free tag">#block-order</span></div>
+        <div class="cell"><span class="state-label">Suggested by the agent</span><span class="tag tag-proposed" title="Suggested by the agent; confirm to keep"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>interface failure</span></div>
+        <div class="cell"><span class="state-label">No longer in the vocabulary</span><span class="tag tag-unresolved" title="No longer in the vocabulary">bond-line damage</span></div>
+      </div>
+      <div class="row">
+        <div class="cell" style="width:360px"><span class="state-label">Tag editor</span>
+          <div class="tag-edit" style="width:100%">
+            <span class="tag tag-solid"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue<button class="tag-x" type="button" aria-label="Remove tag fatigue"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+            <span class="tag tag-proposed"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>basquin<button class="tag-x" type="button" aria-label="Remove tag basquin"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+            <input class="tag-input" type="text" placeholder="Add a tag" aria-label="Add a tag">
+          </div>
+          <p class="field-help">Tags come from your vocabulary. A dashed tag is suggested; creating the note confirms it.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Citations in an answer <span class="meta">numbered; the card shows the stored passage; a located passage, not a verified one (ADR-0029)</span></h3>
+    <div class="demo">
+      <div class="cols-2">
+        <div>
+          <span class="state-label">In the answer, with its passage card</span>
+          <p class="msg-body">Okonkwo et al. report <code>b = −0.092</code> at R = 0.1<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="sg-cc">[1]</a></span>.</p>
+          <span class="cite-card" id="sg-cc" role="tooltip" style="display:flex;position:static;margin-top:var(--s-2)">
+            <span class="cite-src">Okonkwo et al. 2019 · p. 7 · §4.1</span>
+            <span class="cite-quote">“…Table 3 gives σ′f = 548 MPa and b = −0.092 for the quasi-isotropic laminate at R = 0.1…”</span>
+            <span class="cite-foot"><span>Passage located. Support not checked.</span><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note</button></span>
+          </span>
+        </div>
+        <div>
+          <span class="state-label">Cited in this answer, and what was not found</span>
+          <ol class="source-list">
+            <li><span class="n tnum">1</span><span class="src-main"><span class="src-title">Okonkwo et al. 2019</span><span class="src-loc">p. 7 · §4.1 · Table 3</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 1 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Make a note from the passage of source 1" title="Make a note from the passage"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button></li>
+            <li><span class="n tnum">2</span><span class="src-main"><span class="src-title">Reyes &amp; Lindqvist 2021</span><span class="src-loc">p. 4 · §3.2</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 2 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Make a note from the passage of source 2" title="Make a note from the passage"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button></li>
+          </ol>
+          <p class="gap" style="margin-top:var(--s-2)"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Not found in the selected sources:</b> the exponent under variable-amplitude loading — I will not assume one.</span></p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Making a note from selected text <span class="meta">the selection gets a bar; the answer's own actions stay below it (ADR-0029)</span></h3>
+    <div class="demo">
+      <p class="msg-body" style="position:relative;padding-top:44px">Two sources give a Basquin exponent. <span class="is-selected"><span class="sel-bar" role="toolbar" aria-label="Selected text"><button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note</button><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></span>Okonkwo et al. report b = −0.092 at R = 0.1</span>; the other fits a different layup.</p>
+      <div class="msg-actions" role="group" aria-label="Answer actions" style="margin-top:var(--s-2)">
+        <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+        <button class="btn btn-ghost btn-sm" type="button" title="Select text in the answer, then make a note from it"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note from selection</button>
+      </div>
+    </div>
+
+    <h3>Graph legend <span class="meta">one graph view for every network: <a href="keyword-map.html">keyword map</a> and <a href="notes.html#graph">notes graph</a> are drawn by the same component (ADR-0013 decision 15)</span></h3>
+    <div class="demo">
+      <div class="row" style="color:var(--ink-muted);font-size:var(--text-sm)">
+        <span class="row" style="gap:6px"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><circle cx="8" cy="7" r="3.5" fill="var(--ink-muted)"/><circle cx="24" cy="7" r="6" fill="var(--ink-muted)"/></svg>Size: count</span>
+        <span class="row" style="gap:6px"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><path d="M2 7H32" stroke="var(--ink-muted)" stroke-width="1.5" fill="none"/></svg>Link</span>
+        <span class="row" style="gap:6px"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><path d="M2 7H32" stroke="var(--ink-muted)" stroke-width="1.5" stroke-dasharray="6 5" fill="none"/></svg>Shared vocabulary</span>
+        <span class="row" style="gap:6px"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><path d="M2 7H32" stroke="var(--ink-muted)" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round" fill="none"/></svg>Shared free tag</span>
+        <span class="row" style="gap:6px"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><path d="M2 7H32" stroke="var(--ink-muted)" stroke-width="4" fill="none"/></svg>Same source or claim</span>
+        <span class="row" style="gap:6px"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--surface)" stroke="var(--primary)" stroke-width="2"/></svg>Selected</span>
+        <span class="row" style="gap:6px"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--series-1)"/></svg>Group 1</span>
+        <span class="row" style="gap:6px"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--series-2)"/></svg>Group 2</span>
+        <span class="row" style="gap:6px"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--series-3)"/></svg>Group 3</span>
+      </div>
+    </div>
+
+    <h3>Note card in a graph <span class="meta">real HTML laid over the canvas and moved with it; the left bar takes the group colour; tags are buttons that focus the graph (GraphView)</span></h3>
+    <div class="demo">
+      <div class="row" style="gap:var(--s-6);align-items:flex-start">
+        <div class="cell"><span class="state-label">Card</span>
+          <div class="gv-card" style="position:relative;--c:var(--series-2)"><b>spectrum-loading-hypotheses</b><span class="gv-o">Free</span><div class="gv-t"><button type="button" class="tag tag-solid" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue</button><button type="button" class="tag tag-solid" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>spectrum loading</button><button type="button" class="tag" aria-pressed="false">#block-order</button></div></div></div>
+        <div class="cell"><span class="state-label">Selected</span>
+          <div class="gv-card is-sel" style="position:relative;--c:var(--series-3)"><b>okonkwo-2019-p3-load-ratio</b><span class="gv-o">Source · written by the agent</span><div class="gv-t"><button type="button" class="tag tag-solid" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>S–N curve</button><button type="button" class="tag tag-proposed" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>basquin</button></div></div></div>
+        <div class="cell"><span class="state-label">Not in the focused tag</span>
+          <div class="gv-card is-dim" style="position:relative;opacity:.45;--c:var(--series-1)"><b>interface-failure-modes</b><span class="gv-o">Free</span><div class="gv-t"><button type="button" class="tag tag-solid" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>interface failure</button><button type="button" class="tag tag-unresolved" aria-pressed="false">bond-line damage</button></div></div></div>
       </div>
     </div>
 

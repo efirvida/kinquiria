@@ -56,6 +56,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
     <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
     <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
     <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
@@ -124,13 +125,19 @@
 
       <div class="panel-body">
         <div class="panel-section">
-          <div class="section-label"><svg class="i i-sm" aria-hidden="true"><use href="#i-flask"/></svg>Research<span class="count">3</span></div>
+          <div class="section-label"><svg class="i i-sm" aria-hidden="true"><use href="#i-flask"/></svg>Research<span class="count">4</span></div>
           <div class="sess-list" role="listbox" aria-label="Research sessions">
             <button class="sess" type="button" role="option" aria-selected="false" data-view="research">
               <svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>
               <span class="sess-title">Fatigue limit, GFRP laminate</span>
               <span class="sess-when">now</span>
               <span class="sess-sub"><span class="sess-run"><span class="adot" aria-hidden="true"></span>Running</span><span>1 confirmation waits</span></span>
+            </button>
+            <button class="sess" type="button" role="option" aria-selected="false" data-view="grounded">
+              <svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>
+              <span class="sess-title">What do my sources say about the Basquin exponent?</span>
+              <span class="sess-when">Wed</span>
+              <span class="sess-sub"><span>grounded · 3 sources cited</span></span>
             </button>
             <button class="sess" type="button" role="option" aria-selected="false">
               <svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>
@@ -196,14 +203,14 @@
                 <button class="chip pop-chip" type="button" aria-expanded="false" aria-controls="pop-grounding" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Grounding · Project knowledge: <span class="on">on</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
                 <div class="pop" id="pop-grounding" role="dialog" aria-label="Grounding tools" hidden>
                   <h2>Project knowledge: on</h2>
-                  <p class="pop-sub">Six read-only tools, answered by the server and never by reading the research directory.</p>
+                  <p class="pop-sub">Six read-only ways to look things up, answered by the app and never by reading the research folder.</p>
                   <ul class="pop-tools">
-                    <li><code>workspace_search</code><span>Notes, highlights, files</span></li>
-                    <li><code>workspace_read</code><span>One note or file, by id</span></li>
-                    <li><code>library_retrieve</code><span>Passages from the library</span></li>
-                    <li><code>ledger_lineage</code><span>Where a claim comes from</span></li>
-                    <li><code>ledger_findings</code><span>Check results and findings</span></li>
-                    <li><code>discovery search</code><span>OpenAlex, Crossref, arXiv</span></li>
+                    <li><b>Search notes</b><span>Notes, highlights, files</span></li>
+                    <li><b>Open a note or file</b><span>One note or file</span></li>
+                    <li><b>Search the library</b><span>Passages from the library</span></li>
+                    <li><b>Trace a claim</b><span>Where a claim comes from</span></li>
+                    <li><b>Read check results</b><span>Check results and findings</span></li>
+                    <li><b>Search online</b><span>OpenAlex, Crossref, arXiv</span></li>
                   </ul>
                   <div class="pop-note"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Read-only. A code session cannot change the ledger, library or notes; findings become proposals.</span></div>
                 </div>
@@ -236,15 +243,15 @@
               <div class="stack-6">
                 <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Grounding from the project<span class="rest"><svg class="i" style="vertical-align:-2px" aria-hidden="true"><use href="#i-lock"/></svg> read-only</span></div>
                 <details class="trace">
-                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="trunc"><code>workspace_search</code> · “Basquin” · <span class="tnum">4 hits</span></span><span class="end tnum">0.1 s</span></summary>
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-search"/></svg><span class="trunc">Searched notes and highlights for “Basquin” · <span class="tnum">4 found</span></span><span class="end tnum">0.1 s</span></summary>
                   <div class="detail"><p>3 notes and 1 highlight mention the Basquin relation. Opened: the note <i>S–N fit, what we use</i> and the highlight on p. 7.</p></div>
                 </details>
                 <details class="trace">
-                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · <span class="tnum">3 hits</span> · Okonkwo 2019 p. 7 §4.1</span><span class="end tnum">0.1 s</span></summary>
-                  <div class="detail"><p>Lexical search over the thesis library: <code>Basquin AND (S-N OR fatigue life)</code>. 3 passages from 2 sources; the best match is Okonkwo et al. 2019, p. 7, §4.1, with the parameters in Table 3.</p></div>
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc">Searched the thesis library · <span class="tnum">3 passages</span> · Okonkwo 2019 p. 7 §4.1</span><span class="end tnum">0.1 s</span></summary>
+                  <div class="detail"><p>Looked in the thesis library for Basquin together with S–N or fatigue life. 3 passages from 2 sources; the best match is Okonkwo et al. 2019, p. 7, §4.1, with the parameters in Table 3.</p></div>
                 </details>
                 <details class="trace">
-                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="trunc"><code>ledger_lineage</code> · C-004</span><span class="end tnum">0.0 s</span></summary>
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="trunc">Traced claim C-004</span><span class="end tnum">0.0 s</span></summary>
                   <div class="detail"><p>C-004 cites Okonkwo 2019, p. 7. Locator and semantic support are supported; execution and method have not been checked yet.</p></div>
                 </details>
               </div>
@@ -263,15 +270,15 @@
               <div class="stack-6">
                 <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg>Writing and testing code<span class="rest">in <code>code/sn-fit</code></span></div>
                 <details class="trace">
-                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span class="trunc"><code>write</code> <span class="path">src/sn_fit.py</span></span><span class="end tnum">new · 11 lines</span></summary>
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span class="trunc">Wrote <span class="path">src/sn_fit.py</span></span><span class="end tnum">new · 11 lines</span></summary>
                   <div class="detail"><p>Created <span class="path">src/sn_fit.py</span>. Docstring cites the source and locator; no fatigue limit is assumed.</p></div>
                 </details>
                 <details class="trace">
-                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span class="trunc"><code>write</code> <span class="path">tests/test_sn_fit.py</span></span><span class="end tnum">new · 34 lines</span></summary>
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-pencil"/></svg><span class="trunc">Wrote <span class="path">tests/test_sn_fit.py</span></span><span class="end tnum">new · 34 lines</span></summary>
                   <div class="detail"><p>Created <span class="path">tests/test_sn_fit.py</span>, written before the implementation: a round trip, monotonic life, the Table 3 point at 2<i>N</i><sub>f</sub> = 1, and input validation.</p></div>
                 </details>
                 <details class="trace">
-                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-terminal"/></svg><span class="trunc"><code>run</code> pytest · <span class="tnum">6 passed</span></span><span class="end"><span class="run-badge" title="Run in the environment fatigue-fe, lockfile 3f9c1a7e"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="env">fatigue-fe</span><span class="digest">3f9c1a7e</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>passed</span></span></span></summary>
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-terminal"/></svg><span class="trunc">Ran pytest · <span class="tnum">6 passed</span></span><span class="end"><span class="run-badge" title="Run in the environment fatigue-fe, lockfile 3f9c1a7e"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="env">fatigue-fe</span><span class="digest">3f9c1a7e</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>passed</span></span></span></summary>
                   <div class="detail"><p>6 passed in 0.4 s, in the sandbox. Recorded as a Run with its environment digest.</p></div>
                 </details>
                 <details class="trace">
@@ -385,8 +392,8 @@
 
               <div class="stack-6">
                 <details class="trace is-empty">
-                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc"><code>library_retrieve</code> · no evidence</span><span class="end tnum">0.1 s</span></summary>
-                  <div class="detail"><p>Lexical search over the thesis library and the ledger: <code>fatigue limit AND (GFRP OR glass)</code>. Nothing relevant.</p></div>
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc">Searched the thesis library and the ledger · nothing found</span><span class="end tnum">0.1 s</span></summary>
+                  <div class="detail"><p>Looked for the fatigue limit of GFRP or glass laminates in the thesis library and the ledger. Nothing relevant.</p></div>
                 </details>
                 <details class="trace is-subagent">
                   <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-bot"/></svg><span class="trunc">Literature search · background · <span class="tnum">0:41</span></span><span class="end"><svg class="i i-sm" aria-hidden="true"><use href="#i-clock"/></svg>running</span></summary>
@@ -494,12 +501,162 @@
           </div>
         </div>
       </section>
+
+      <!-- ================= Grounded research session ================= -->
+      <section class="session" id="session-grounded" aria-label="Grounded research session" hidden>
+        <header class="s-head">
+          <div class="col">
+            <div class="s-row">
+              <div class="s-title-wrap">
+                <h1 class="s-title">What do my sources say about the Basquin exponent?</h1>
+                <span class="kind-badge"><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Research session</span>
+              </div>
+              <div class="pop-anchor">
+                <button class="chip pop-chip" type="button" aria-expanded="false" aria-controls="pop-scope" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Answers from · <span class="on">2 libraries, notes</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+                <div class="pop" id="pop-scope" role="dialog" aria-label="Sources the agent answers from" hidden>
+                  <h2>Answers come only from these</h2>
+                  <p class="pop-sub">The agent retrieves passages from what is ticked and cites each one. With nothing found, it says so.</p>
+                  <ul class="scope-list">
+                    <li><label><input type="checkbox" checked><span class="grow">Library ‘thesis’</span><span class="muted tnum">37 sources</span></label></li>
+                    <li><label><input type="checkbox" checked><span class="grow">Library ‘fatigue-extra’</span><span class="muted tnum">12 sources</span></label></li>
+                    <li><label><input type="checkbox" checked><span class="grow">Notes · Blade fatigue study</span><span class="muted tnum">14 notes</span></label></li>
+                  </ul>
+                  <div class="pop-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>6 sources have no full text; only their abstract is searched, and a passage from one says so.</span></div>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+            </div>
+            <div class="s-meta s-row">
+              <span class="item"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>49 sources, 14 notes</span>
+              <span class="dotsep" aria-hidden="true"></span>
+              <span class="item"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Started Wed 09:14</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="s-mode">
+          <div class="col"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><p><b>Grounded.</b> The agent answers from the sources you selected and cites the passage behind each statement. What it cannot find there, it says; it does not fill the gap from memory.</p></div>
+        </div>
+
+        <div class="convo" id="convo-grounded" tabindex="0" aria-label="Conversation">
+          <div class="col">
+            <div class="msg msg-user">
+              <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">09:14</span></div>
+              <div class="msg-body"><p>What do my sources say about the Basquin exponent for GFRP?</p></div>
+            </div>
+
+            <div class="msg msg-agent">
+              <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">09:14</span></div>
+
+              <div class="stack-6">
+                <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>From your sources<span class="rest"><svg class="i" style="vertical-align:-2px" aria-hidden="true"><use href="#i-lock"/></svg> read-only</span></div>
+                <details class="trace">
+                  <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-library"/></svg><span class="trunc">Searched your libraries for “Basquin exponent, glass/epoxy” · <span class="tnum">5 passages</span></span><span class="end tnum">0.2 s</span></summary>
+                  <div class="detail"><p>Your question, turned into a search for the Basquin exponent in glass/epoxy laminates. 5 passages from 3 sources in Library ‘thesis’ and ‘fatigue-extra’, matched on the words of your question. They were found, not checked against any claim.</p></div>
+                </details>
+              </div>
+
+              <div class="msg-body">
+<p>Two sources in your libraries give a Basquin exponent for glass/epoxy laminates. <span class="is-selected"><span class="sel-bar" role="toolbar" aria-label="Selected text"><button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note</button><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button></span>Okonkwo et al. report <code>b = −0.092</code> at R = 0.1<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-1">[1]</a><span class="cite-card" id="cc-1" role="tooltip">
+                    <span class="cite-src">Okonkwo et al. 2019 · p. 7 · §4.1</span>
+                    <span class="cite-quote">“…Table 3 gives σ′f = 548 MPa and b = −0.092 for the quasi-isotropic laminate at R = 0.1…”</span>
+                    <span class="cite-foot"><span>Passage located. Support not checked.</span><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note</button></span>
+                  </span></span></span>;
+                  Reyes and Lindqvist fit <code>b = −0.087</code> on a different layup<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-2">[2]</a><span class="cite-card" id="cc-2" role="tooltip">
+                    <span class="cite-src">Reyes &amp; Lindqvist 2021 · p. 4 · §3.2</span>
+                    <span class="cite-quote">“…a Basquin exponent of −0.087 was obtained for the [0/90]s glass/epoxy coupons…”</span>
+                    <span class="cite-foot"><span>Passage located. Support not checked.</span><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note</button></span>
+                  </span></span>.
+                  The values are close, but they are not for the same laminate. Suresh defines the relation and gives no GFRP value<span class="cite-wrap"><a class="cite cite-n" href="reader.html" aria-describedby="cc-3">[3]</a><span class="cite-card" id="cc-3" role="tooltip">
+                    <span class="cite-src">Suresh 1998, Fatigue of Materials · ch. 4 · p. 135</span>
+                    <span class="cite-quote">“…the stress amplitude is related to the reversals to failure by a power law whose exponent b is a material constant…”</span>
+                    <span class="cite-foot"><span>Passage located. Support not checked.</span><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note</button></span>
+                  </span></span>.</p>
+              </div>
+
+              <p class="gap"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Not found in the selected sources:</b> the exponent under variable-amplitude loading — I will not assume one.</span></p>
+
+              <section class="sources" aria-label="Sources cited in this answer">
+                <div class="trace-label"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>Cited in this answer<span class="rest tnum">3 sources</span></div>
+                <ol class="source-list">
+                  <li><span class="n tnum">1</span><span class="src-main"><span class="src-title">Okonkwo et al. 2019</span><span class="src-loc">p. 7 · §4.1 · Table 3</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 1 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Make a note from the passage of source 1" title="Make a note from the passage"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button></li>
+                  <li><span class="n tnum">2</span><span class="src-main"><span class="src-title">Reyes &amp; Lindqvist 2021</span><span class="src-loc">p. 4 · §3.2</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 2 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Make a note from the passage of source 2" title="Make a note from the passage"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button></li>
+                  <li><span class="n tnum">3</span><span class="src-main"><span class="src-title">Suresh 1998, Fatigue of Materials</span><span class="src-loc">ch. 4 · p. 135</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Open source 3 at the passage" title="Open at the passage"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Make a note from the passage of source 3" title="Make a note from the passage"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button></li>
+                </ol>
+              </section>
+
+              <div class="msg-actions" role="group" aria-label="Answer actions">
+                <button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+                <button class="btn btn-ghost btn-sm" type="button" title="Select text in the answer, then make a note from it"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Make a note from selection</button>
+              </div>
+            </div>
+
+            <!-- Making a note is a person's act: a dialog the person fills, not a proposal -->
+            <section class="dialog is-inline" role="group" aria-labelledby="note-title">
+              <div class="dialog-head">
+                <svg class="i i-lg" aria-hidden="true"><use href="#i-pencil"/></svg>
+                <div>
+                  <h3 class="dialog-title" id="note-title">Make a note from the selected text</h3>
+                  <p class="dialog-note">The selection becomes the text of a new note in Notes · Blade fatigue study. Edit it freely; the citation stays a link to its passage.</p>
+                </div>
+              </div>
+              <div class="dialog-field">
+                <label class="field-label" for="note-name">Title</label>
+                <input class="input" id="note-name" value="Basquin exponent, Okonkwo 2019">
+              </div>
+              <div class="dialog-field">
+                <label class="field-label" for="note-text">Note</label>
+                <textarea class="textarea" id="note-text" rows="3">Okonkwo et al. report b = −0.092 at R = 0.1 [Okonkwo et al. 2019, p. 7].</textarea>
+              </div>
+              <div class="dialog-field">
+                <label class="field-label" for="note-tag-input">Tags</label>
+                <div class="tag-edit">
+                  <span class="tag tag-solid" title="Vocabulary: concept 'fatigue'"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>fatigue<button class="tag-x" type="button" aria-label="Remove tag fatigue"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+                  <span class="tag tag-proposed" title="Suggested from the passage. Creating the note confirms it."><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>basquin<button class="tag-x" type="button" aria-label="Remove tag basquin"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+                  <input class="tag-input" id="note-tag-input" placeholder="Add a tag" list="note-tag-list" autocomplete="off">
+                  <datalist id="note-tag-list"><option value="spectrum-loading"><option value="gfrp"><option value="s-n curve"></datalist>
+                </div>
+                <p class="field-help">Tags come from your vocabulary. A dashed tag is suggested; creating the note confirms it.</p>
+              </div>
+              <div class="dialog-field">
+                <label class="field-label" for="note-where">Where it lives</label>
+                <select class="select" id="note-where">
+                  <option selected>On a source passage · Okonkwo et al. 2019, p. 7 · §4.1</option>
+                  <option>Free note</option>
+                </select>
+              </div>
+              <p class="dialog-note">The note records that the agent wrote the text and in which session. Making it is not a claim: nothing is added to the ledger.</p>
+              <div class="dialog-actions">
+                <button class="btn" type="button">Cancel</button>
+                <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Create note</button>
+              </div>
+            </section>
+
+            <p class="saved-line" role="status"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span>Created <a class="cite" href="map.html">Basquin exponent, Okonkwo 2019</a> in Notes · Blade fatigue study.</span></p>
+          </div>
+        </div>
+
+        <div class="s-composer">
+          <div class="col">
+            <div class="composer-box">
+              <label class="sr-only" for="prompt-grounded">Ask your sources</label>
+              <textarea class="textarea" id="prompt-grounded" rows="2" placeholder="Ask your sources"></textarea>
+              <div class="composer-bar">
+                <span class="composer-for"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Grounded · Sonnet 5.5 · medium</span>
+                <span class="grow"></span>
+                <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+              </div>
+            </div>
+            <p class="composer-hint">Mention <code>@</code> a source or a note to narrow the answer to it.</p>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="Agent sessions"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>6 sessions · 1 running</button>
+      <button class="sb-item" type="button" title="Agent sessions"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>7 sessions · 1 running</button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
       <span class="sb-sep" aria-hidden="true"></span>
@@ -521,11 +678,13 @@
   var rows = document.querySelectorAll('.sess[data-view]');
 
   var literature = document.getElementById('session-literature');
-  var titles = { code: 'Code session', research: 'Research session', literature: 'Literature search' };
+  var grounded = document.getElementById('session-grounded');
+  var titles = { code: 'Code session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session' };
   function show(view) {
     code.hidden = view !== 'code';
     research.hidden = view !== 'research';
     literature.hidden = view !== 'literature';
+    grounded.hidden = view !== 'grounded';
     document.title = titles[view] + ' — Agent — Gentle Science';
     document.querySelectorAll('.sess').forEach(function (row) {
       row.setAttribute('aria-selected', row.getAttribute('data-view') === view ? 'true' : 'false');
@@ -533,7 +692,7 @@
   }
   function fromHash() {
     var hash = location.hash;
-    show(/literature/.test(hash) ? 'literature' : /research/.test(hash) ? 'research' : 'code');
+    show(/grounded/.test(hash) ? 'grounded' : /literature/.test(hash) ? 'literature' : /research/.test(hash) ? 'research' : 'code');
     if (/grounding/.test(hash)) toggle(document.querySelector('#session-code .pop-chip'), true);
     if (/end/.test(hash)) document.querySelectorAll('.convo').forEach(function (c) { c.scrollTop = c.scrollHeight; });
   }

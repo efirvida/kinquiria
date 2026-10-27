@@ -15,7 +15,24 @@
   - region "Start":
     - heading "Start" [level=2]
     - paragraph: Before a project has any content.
+    - paragraph:
+      - text: "Selected startup flow: a compact project list in a dialog over Welcome, with the restored project, recent projects, a new-project form and cancellable preparation."
+      - link "startup.html":
+        - /url: startup.html
+        - code: startup.html
+      - text: opens the selector;
+      - link "#new":
+        - /url: startup.html#new
+        - code: "#new"
+      - text: the form and
+      - link "#loading":
+        - /url: startup.html#loading
+        - code: "#loading"
+      - text: the preparation stages. Welcome and Start below remain its first-launch and empty-project surfaces.
     - list:
+      - listitem:
+        - 'link "Choose a project The compact project list: restored project, recent projects, new project and the preparation progress. startup.html"':
+          - /url: startup.html
       - listitem:
         - 'link "Welcome No project open: new or open a project, recent projects and the first-run checklist. welcome.html"':
           - /url: welcome.html
@@ -27,7 +44,7 @@
     - paragraph: The agent has its own activity, first in the activity bar.
     - list:
       - listitem:
-        - link "Agent The conversation fills the main area and the sessions are listed by kind. A code session, grounded read-only in the project’s knowledge, opens first. agent.html":
+        - link "Agent The conversation fills the main area and the sessions are listed by kind. A code session, grounded read-only in the project’s knowledge, opens first; a research session in grounded mode answers from the selected sources, cites each passage and turns selected text into a note. agent.html":
           - /url: agent.html
     - paragraph:
       - text: The page opens on a code session.
@@ -35,6 +52,10 @@
         - /url: agent.html#research
         - code: agent.html#research
       - text: shows a research session, where the agent plans first and asks before it acts.
+      - link "agent.html#grounded":
+        - /url: agent.html#grounded
+        - code: agent.html#grounded
+      - text: "shows a grounded research session: numbered citations with their passage, what was not found, and making a note from selected text."
   - region "Write":
     - heading "Write" [level=2]
     - paragraph: The manuscript and the agent’s proposals.
@@ -98,8 +119,16 @@
     - paragraph: Maps and notes.
     - list:
       - listitem:
-        - link "Maps and notes A canvas of nodes beside a markdown note, with agent-proposed nodes, anchored notes and backlinks. map.html":
+        - link "Maps and notes A canvas of nodes beside a markdown note, with agent-proposed nodes, anchored notes and backlinks. Its side panel has an All notes entry that opens the Notes view. map.html":
           - /url: map.html
+      - listitem:
+        - link "Notes Every note of the project, whatever made it, as a table or as the same graph view as the keyword map grouped by connections or by a classifier, with shared filters and the three kinds of tag. notes.html#graph opens the graph and notes.html#filter the tags filter. notes.html":
+          - /url: notes.html
+          - text: Notes Every note of the project, whatever made it, as a table or as the same graph view as the keyword map grouped by connections or by a classifier, with shared filters and the three kinds of tag.
+          - code: notes.html#graph
+          - text: opens the graph and
+          - code: notes.html#filter
+          - text: the tags filter. notes.html
   - region "Analyze":
     - heading "Analyze" [level=2]
     - paragraph: Data, notebooks and environments.

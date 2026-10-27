@@ -1,7 +1,7 @@
 /*
  * Gentle Science mockups — the keyword map (keyword-map.html).
  *
- * Mockup only. A derived view of vocabulary v3 drawn with Apache ECharts (ADR-0013 decision 15): a force graph
+ * Mockup only. A derived view of vocabulary v3 drawn by GraphView (ADR-0013 decision 15, Cytoscape): a force graph
  * of concepts, sized by source count, linked by co-occurrence. Every colour is read from the page's CSS
  * variables at runtime and re-read when the theme changes, so nothing is hard-coded here.
  * The data below is invented for the mockup; the app derives it from the library and the vocabulary.
@@ -11,7 +11,7 @@
 
   var host = document.getElementById('km-chart');
   if (!host) return;
-  if (!window.echarts) { host.textContent = 'The chart library did not load.'; return; }
+  if (!window.cytoscape || !window.GraphView) { host.textContent = 'The graph library did not load.'; return; }
 
   var root = document.documentElement;
   var VERSION = 'v3';
@@ -140,45 +140,9 @@
     sat: document.getElementById('sat-sec')
   };
 
-  var state = { min: 3, inferred: false, selected: SATELLITES, hidden: {}, pos: {} };
-  var chart = echarts.init(host, null, { renderer: 'canvas' });
-  var view = null;
+  var state = { min: 3, inferred: false, selected: SATELLITES, hidden: {} };
 
-  /* ---------- Colours: read from the page's variables, never written here ---------- */
-
-  var probe = document.createElement('canvas');
-  probe.width = 1;
-  probe.height = 1;
-  var pctx = probe.getContext('2d', { willReadFrequently: true });
-
-  function cssVar(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
-
-  function parse(css) {
-    pctx.clearRect(0, 0, 1, 1);
-    pctx.fillStyle = css;
-    pctx.fillRect(0, 0, 1, 1);
-    var d = pctx.getImageData(0, 0, 1, 1).data;
-    return [d[0], d[1], d[2], d[3] / 255];
-  }
-
-  function rgba(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a === undefined ? c[3] : a) + ')'; }
-
-  function mix(a, b, t) {
-    var x = parse(a);
-    var y = parse(b);
-    return rgba([x[0] * t + y[0] * (1 - t), x[1] * t + y[1] * (1 - t), x[2] * t + y[2] * (1 - t)], 1);
-  }
-
-  function alpha(css, a) { return rgba(parse(css), a); }
-
-  function palette() {
-    return {
-      ink: cssVar('--ink'), muted: cssVar('--ink-muted'), faint: cssVar('--ink-faint'),
-      surface: cssVar('--surface'), sunken: cssVar('--sunken'), border: cssVar('--border'), borderStrong: cssVar('--border-strong'),
-      primary: cssVar('--primary'), shadow: cssVar('--shadow-float'), font: cssVar('--font-sans'),
-      series: [cssVar('--series-1'), cssVar('--series-2'), cssVar('--series-3'), cssVar('--series-4')]
-    };
-  }
+  function esc(text) { return String(text).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
 
   /* ---------- Data: what the controls leave visible ---------- */
 
@@ -202,10 +166,7 @@
     return out;
   }
 
-  function size(c) { return Math.round(8 + Math.sqrt(c.sources) * 4.2); }
-  function labelSize(c) { return Math.round((10.5 + Math.sqrt(c.sources) * 0.55) * 10) / 10; }
-
-  /* Initial positions: a deterministic spiral per theme, so the force layout starts the same way every time. */
+  /* Initial positions: a deterministic spiral per theme, so the layout starts the same way every time. */
   function seed(name) {
     var c = byName[name];
     var i = CONCEPTS.indexOf(c);
@@ -215,141 +176,43 @@
     return [centre[0] * 300 + Math.cos(angle) * r * 160, centre[1] * 220 + Math.sin(angle) * r * 120];
   }
 
-  /* ---------- ECharts option ---------- */
+  /* ---------- The graph: GraphView draws it, this page only supplies data ---------- */
 
-  function option(mode, extent) {
-    var P = palette();
-    if (mode === 'export') P.font = P.font.replace(/"/g, '');
-    var data = visible();
-    var near = neighbours(state.selected);
-    var exporting = mode === 'export';
-    var shown = data.nodes.slice().sort(function (a, b) { return b.sources - a.sources; });
-    /* VOSviewer-style labelling: the selected concept, its neighbours and the largest concepts carry a label;
-       the rest show theirs on hover. The selected label is exempt from overlap hiding, because ECharts ranks
-       labels by node area and would otherwise drop it behind a larger neighbour. */
-    var labelled = {};
-    shown.forEach(function (c, i) { if (i < 12) labelled[c.name] = true; });
-    var selIdx = -1;
-    shown.forEach(function (c, i) { if (c.name === state.selected) selIdx = i; });
+  var gv = GraphView.create(host, {
+    sizing: { base: 8, k: 4.2 }, labelSizing: { base: 10.5, k: 0.55 }, labelled: 12, curve: true, repulsion: 6800, edgeLength: 110,
+    onSelect: function (name) { state.selected = name; updateDock(); },
+    onZoom: function (pct) { els.pct.textContent = pct + '%'; }
+  });
 
-    /* VOSviewer look: round nodes filled with their cluster colour, labels without boxes sized by weight,
-       curved links tinted by cluster, everything not adjacent to the selection faded. */
-    var hasSel = Object.keys(near).length > 0;
-    var nodes = shown.map(function (c) {
-      var hue = P.series[c.theme];
-      var isSel = c.name === state.selected;
-      var isNear = near[c.name] !== undefined;
-      var dim = hasSel && !isSel && !isNear;
-      var p = state.pos[c.name] || seed(c.name);
-      return {
-        name: c.name, value: c.sources, category: c.theme, x: p[0], y: p[1],
-        symbol: 'circle', symbolSize: size(c) + (isSel ? 4 : 0),
-        itemStyle: {
-          color: alpha(hue, dim ? 0.28 : 0.92), borderColor: isSel ? P.ink : P.surface, borderWidth: isSel ? 2.5 : 1.2,
-          shadowBlur: isSel ? 10 : 0, shadowColor: alpha(hue, 0.6)
-        },
-        label: {
-          show: exporting || isSel || isNear || (!dim && !!labelled[c.name]), position: isSel ? 'top' : 'right', distance: isSel ? 9 : 5,
-          color: dim ? P.faint : P.ink, fontWeight: isSel ? 700 : (isNear ? 500 : 400),
-          fontSize: isSel ? labelSize(c) + 2 : labelSize(c), fontFamily: P.font,
-          textBorderColor: P.surface, textBorderWidth: 3
-        },
-        emphasis: { label: { show: true } }
-      };
-    });
-
-    var themeOf = {};
-    shown.forEach(function (c) { themeOf[c.name] = c.theme; });
-    var links = data.links.map(function (l) {
-      var incident = l.a === state.selected || l.b === state.selected;
-      var hue = P.series[themeOf[l.a]];
-      return {
-        source: l.a, target: l.b, value: l.w, inferred: l.inferred,
-        lineStyle: {
-          width: Math.round((0.6 + Math.sqrt(l.w) * (incident ? 0.9 : 0.55)) * 10) / 10,
-          color: incident ? hue : alpha(hue, hasSel ? 0.12 : 0.35),
-          opacity: incident ? 0.75 : 1, type: l.inferred ? 'dashed' : 'solid', curveness: 0.22
-        }
-      };
-    });
-
-    var caption = exporting ? captionText(data) : null;
-    var series = {
-      type: 'graph', layout: exporting ? 'none' : 'force', roam: !exporting, draggable: !exporting, focusNodeAdjacency: false,
-      data: nodes, links: links,
-      categories: THEMES.map(function (t, i) {
-        return { name: t.name, symbol: 'circle', itemStyle: { color: P.series[i], borderColor: P.surface } };
+  function graphData() {
+    var d = visible();
+    return {
+      groups: THEMES.map(function (t) { return t.name; }),
+      nodes: d.nodes.map(function (c) {
+        return { id: c.name, label: c.name, value: c.sources, group: c.theme, pos: seed(c.name),
+          tip: '<b>' + esc(c.name) + '</b><br/>' + c.sources + ' of ' + TOTAL_SOURCES + ' sources · ' + esc(THEMES[c.theme].name.toLowerCase()) };
       }),
-      force: { repulsion: 420, gravity: 0.06, edgeLength: [50, 170], friction: 0.15, layoutAnimation: false },
-      /* Symbols keep their pixel size at any fit, so node size reads as the number of sources. */
-      nodeScaleRatio: 0,
-      scaleLimit: { min: 0.4, max: 5 },
-      edgeSymbol: ['none', 'none'],
-      labelLayout: function (p) { return { hideOverlap: p.dataIndex !== selIdx }; },
-      emphasis: { focus: 'adjacency', scale: 1.15, lineStyle: { opacity: 0.9 }, label: { fontWeight: 600 } },
-      lineStyle: { curveness: 0.06 }
+      edges: d.links.map(function (l) {
+        return { source: l.a, target: l.b, weight: l.w, kind: 'plain', inferred: l.inferred,
+          tip: esc(l.a) + ' and ' + esc(l.b) + '<br/><b>' + l.w + '</b> sources in common' + (l.inferred ? ' · inferred' : '') };
+      })
     };
-    /* Only a position is given, never both a width and a height (or all four edges): ECharts then keeps the
-       graph's aspect ratio (util/layout.js getLayoutRect) and scales x and y alike. Fixing all four edges
-       stretched the graph to the box with different x and y scales, which squashed every circle. */
-    if (exporting) { series.left = 'center'; series.top = 24; }
-    else { series.left = 'center'; series.top = 'middle'; }
-
-    var out = {
-      animation: !exporting, animationDuration: 280, animationDurationUpdate: 180,
-      backgroundColor: exporting ? P.surface : 'transparent',
-      textStyle: { fontFamily: P.font },
-      aria: { enabled: true },
-      tooltip: {
-        trigger: 'item', confine: true, backgroundColor: P.surface, borderColor: P.borderStrong, borderWidth: 1, padding: [6, 10],
-        textStyle: { color: P.ink, fontFamily: P.font, fontSize: 12 },
-        extraCssText: 'box-shadow:' + P.shadow + ';border-radius:10px;',
-        formatter: function (p) {
-          if (p.dataType === 'edge') return esc(p.data.source) + ' and ' + esc(p.data.target) + '<br/><b>' + p.data.value + '</b> sources in common' + (p.data.inferred ? ' · inferred' : '');
-          var c = byName[p.name];
-          return '<b>' + esc(p.name) + '</b><br/>' + c.sources + ' of ' + TOTAL_SOURCES + ' sources · ' + THEMES[c.theme].name.toLowerCase();
-        }
-      },
-      series: [series]
-    };
-    if (caption) {
-      out.title = {
-        text: caption.title, subtext: caption.sub, left: 24, bottom: 12, itemGap: 6,
-        textStyle: { color: P.ink, fontFamily: P.font, fontSize: 14, fontWeight: 600 },
-        subtextStyle: { color: P.muted, fontFamily: P.font, fontSize: 12, lineHeight: 17 }
-      };
-    }
-    return out;
   }
 
-  function esc(text) { return String(text).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
-
-  function captionText(data) {
-    return {
-      title: 'Keyword map · thesis library · vocabulary ' + VERSION,
-      sub: data.nodes.length + ' concepts shown of ' + TOTAL_CONCEPTS + ' · ' + TOTAL_SOURCES + ' sources · ' + NO_KEYWORDS + ' without keywords\n' +
-        data.links.length + ' links of at least ' + state.min + ' sources in common · ' + (state.inferred ? 'declared and inferred keywords' : 'declared keywords only') +
-        '\nSize: sources per concept. Line width: sources in common. Colour and shape: theme.'
-    };
+  function caption() {
+    var data = visible();
+    return { title: 'Keyword map · thesis library · vocabulary ' + VERSION,
+      lines: [data.nodes.length + ' concepts shown of ' + TOTAL_CONCEPTS + ' · ' + TOTAL_SOURCES + ' sources · ' + NO_KEYWORDS + ' without keywords',
+        data.links.length + ' links of at least ' + state.min + ' sources in common · ' + (state.inferred ? 'declared and inferred keywords' : 'declared keywords only'),
+        'Size: sources per concept. Line width: sources in common. Colour: theme.'] };
   }
 
   /* ---------- Rendering and the rest of the page ---------- */
 
-  function capture() {
-    try {
-      var data = chart.getModel().getSeriesByIndex(0).getData();
-      data.each(function (i) {
-        var l = data.getItemLayout(i);
-        if (l && isFinite(l[0]) && isFinite(l[1])) state.pos[data.getName(i)] = [l[0], l[1]];
-      });
-    } catch (err) { /* the chart has no layout yet */ }
-  }
-
   function render() {
-    capture();
-    chart.setOption(option('live'), { replaceMerge: ['series'] });
+    gv.setData(graphData());
+    gv.select(state.selected);
     updateText();
-    updateDock();
   }
 
   function updateText() {
@@ -383,26 +246,7 @@
 
   function select(name) {
     if (!byName[name]) return;
-    state.selected = name;
-    render();
-  }
-
-  function zoomPct() {
-    var z = chart.getOption().series[0].zoom || 1;
-    els.pct.textContent = Math.round(z * 100) + '%';
-  }
-
-  function zoomBy(factor) {
-    chart.dispatchAction({ type: 'graphRoam', seriesIndex: 0, zoom: factor, originX: host.clientWidth / 2, originY: host.clientHeight / 2 });
-    zoomPct();
-  }
-
-  /* Fit: drop the roam state (zoom and pan) and draw again, so the whole graph is back in view.
-     A graphRoam with zoom 1 multiplies the current zoom by 1 and changes nothing. */
-  function fit() {
-    chart.clear();
-    render();
-    zoomPct();
+    gv.select(name);
   }
 
   /* Expand: the map takes the side panel's and the dock's space; Esc or the same button returns. */
@@ -415,15 +259,12 @@
     maxBtn.setAttribute('aria-label', label);
     maxBtn.setAttribute('title', label);
     maxBtn.querySelector('use').setAttribute('href', on ? '#i-minimize' : '#i-maximize');
-    requestAnimationFrame(function () { chart.resize(); fit(); });
+    requestAnimationFrame(function () { gv.resize(); gv.fit(); });
   }
   maxBtn.addEventListener('click', function () { setMax(!workbench.classList.contains('is-chart-max')); });
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && workbench.classList.contains('is-chart-max') && !document.querySelector('[role="menu"]:not([hidden]), .nc:not([hidden])')) setMax(false);
   });
-
-  chart.on('click', function (p) { if (p.dataType === 'node') select(p.name); });
-  chart.on('graphRoam', zoomPct);
 
   els.min.addEventListener('input', function () { state.min = +els.min.value; render(); });
   els.inferred.addEventListener('click', function () {
@@ -436,9 +277,9 @@
     var a = ev.target.closest('a[data-concept]');
     if (a) { ev.preventDefault(); select(a.getAttribute('data-concept')); }
   });
-  document.getElementById('km-zoom-in').addEventListener('click', function () { zoomBy(1.25); });
-  document.getElementById('km-zoom-out').addEventListener('click', function () { zoomBy(0.8); });
-  document.getElementById('km-fit').addEventListener('click', fit);
+  document.getElementById('km-zoom-in').addEventListener('click', function () { gv.zoomBy(1.25); });
+  document.getElementById('km-zoom-out').addEventListener('click', function () { gv.zoomBy(0.8); });
+  document.getElementById('km-fit').addEventListener('click', function () { gv.fit(); });
   document.querySelectorAll('.lg-btn[data-theme-i]').forEach(function (b) {
     b.addEventListener('click', function () {
       var i = +b.getAttribute('data-theme-i');
@@ -449,17 +290,11 @@
     });
   });
 
-  /* ---------- Export: an SVG made by ECharts' SVG renderer, with the caption and denominators ---------- */
+  /* ---------- Export: an SVG written by GraphView, with the caption and denominators ---------- */
 
-  function exportSvg() {
-    capture();
-    var extent = { w: host.clientWidth, h: host.clientHeight, caption: 92 };
-    var ex = echarts.init(null, null, { renderer: 'svg', ssr: true, width: extent.w, height: extent.h + extent.caption });
-    ex.setOption(option('export', extent));
-    var svg = ex.renderToSVGString({ useViewBox: true });
-    ex.dispose();
-    var blob = new Blob([svg], { type: 'image/svg+xml' });
-    var url = URL.createObjectURL(blob);
+  document.getElementById('km-export').addEventListener('click', function () {
+    var svg = gv.exportSvg(caption());
+    var url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     var a = document.createElement('a');
     a.href = url;
     a.download = 'keyword-map-thesis-' + VERSION + '-min' + state.min + '.svg';
@@ -467,21 +302,8 @@
     a.click();
     a.remove();
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-  document.getElementById('km-export').addEventListener('click', exportSvg);
-
-  /* ---------- Theme and size ---------- */
-
-  var themeTimer = 0;
-  function retheme() {
-    window.clearTimeout(themeTimer);
-    themeTimer = window.setTimeout(render, 0);
-  }
-  new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
-
-  if ('ResizeObserver' in window) new ResizeObserver(function () { chart.resize(); }).observe(host);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { render(); });
+  });
 
   render();
+  updateDock();
 })();

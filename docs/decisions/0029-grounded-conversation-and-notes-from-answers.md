@@ -1,0 +1,112 @@
+# ADR-0029 — Grounded conversation: retrieve, then cite passages the server can resolve; a person turns selected text into a note
+
+**Date:** 2026-10-27
+**Status:** Proposed (design only; owner request, 2026-10-27)
+**Implementation:** none. The mockup is `docs/design/mockups/agent.html#grounded` (a Research session in grounded mode: scope chip, numbered citations with a passage card, "Cited in this answer", the gap line, "Make a note" on selected text, on a citation and on a cited source, and the dialog with title, text, tags and where the note lives). Nothing was run.
+**Supersedes:** —
+**Related:** [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) (tags and the one notes space); [ADR-0011](0011-authors-institutions-and-keywords.md) (keywords and concepts); [ADR-0007](0007-grounded-retrieval.md) (retrieval contract, derived index); [ADR-0018](0018-semantic-retrieval-accelerator.md) (embeddings gate); [ADR-0013](0013-desktop-workbench.md) decisions 4 and 8 (agent writes are proposals; one notes system, anchored notes); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0001](0001-scoped-versioned-checks.md) (retrieval is not support); [ADR-0006](0006-structural-locators.md); [ADR-0026](0026-knowledge-access-for-code-agents.md); [ADR-0027](0027-library-query-port.md)
+
+## Context
+
+The owner wants to talk to the agent and be answered from the library, as NotebookLM does: the answer comes from the person's sources and says which passage each statement rests on. Two things follow. The retrieval and the agent must be built for that interaction, and an answer worth keeping must be savable as a note.
+
+What exists (checked 2026-10-27):
+
+- `library_retrieve` returns hits with `sourceId`, `textAssetId`, a locator, a character range and the matched text; `no_evidence` and `degraded` exist (ADR-0007).
+- The agent is told to look in `library_retrieve` first for a literature question (`DEFAULT_KNOWLEDGE_SOURCES`), but nothing makes it do so, and nothing links a sentence of its answer to a hit. A citation is free text the model wrote; it can name a passage it never read.
+- `retrieveFromLibrary` re-extracts every stored PDF on each call, which is tolerable for a tool call and not for a conversation with several searches per turn.
+- Lexical retrieval was measured on 29 agent-written queries (ADR-0018): fixed to rank by any term, it finds 23 in the top 5; vectors added one query in five of the misses and helped the four Spanish-to-English ones. The owner's library mixes Spanish and English, and a conversation is written in natural language.
+- Notes are Markdown files under `notes/`, anchored notes carry an ADR-0006 selector, and `[[ref:…]]` links point at library entities without copying them (ADR-0013 decision 8). The agent cannot write a note; it proposes (decision 4). The mockup already draws `a.cite`, the claim chip and the "Not found in the project's sources" line.
+
+Load-bearing: retrieval is not support (ADR-0001), so a located passage must never read as a verified one; the index is derived and rebuildable (ADR-0007); nothing enters the person's notes or the ledger without a person's act.
+
+## Decision
+
+1. **Grounded is a mode of a Research session, not a new kind of session.** The session header names what the agent answers from (libraries, and the project's notes), as a list the person ticks; the default is the project's libraries. The scope is stored with the session and passed to every retrieval. A source with no full text is searched by its abstract and its passages say so (`degraded`, ADR-0007 decision 5).
+2. **Retrieve before answering, enforced by the harness.** In grounded mode every answer turn must contain at least one retrieval over the scope. A turn that answers with none is shown as ungrounded, not as an answer from the sources. This is a check in the code, not a line in the prompt.
+3. **Citations are handles the server resolves.** Each hit returned to the agent carries a handle (`sourceId` plus text asset and block range). The agent writes the handle where a statement rests on that passage. After the turn the server resolves every handle against the hits of the session; a handle that resolves to no hit is rendered as an unresolved citation and counted. The UI numbers citations by order of appearance. The quote on the citation card is the stored text of the hit, never the model's wording of it.
+4. **A citation says where text is, not that it supports.** The card reads "Passage located. Support not checked." Semantic support stays a separate check (ADR-0001); this ADR does not add one and no wording says "verified".
+5. **No evidence is said, not filled.** A search with `no_evidence`, or an aspect of the question the passages do not cover, produces the gap line ("Not found in the selected sources: …"). Anything the agent adds from its own knowledge is labelled as such and carries no citation.
+6. **Retrieval for a conversation.** The agent rewrites a follow-up into a self-contained query from the history and may run several queries in a turn; the trace shows the query it actually ran. A hit may return its neighbouring block as context. Results are capped per turn and not dominated by one source. All of it stays inside `library_retrieve` and `workspace_search` (ADR-0018 decision 5), so the contract is the same.
+7. **A persisted derived index.** Conversation makes the per-call rebuild too slow. The index is built from the stored text assets, keyed by the text asset hash, kept outside the records, and deleted and rebuilt on any doubt (ADR-0007 decision 7, "one derived index"). Whether it also holds vectors follows ADR-0018: this use is a new recorded case (Spanish questions over English papers), so the spike is repeated on conversational queries before anything is built.
+8. **A note is made from the text the person selects, never from a whole answer.** The person selects text in an answer; a small bar over the selection offers "Make a note", and the message's "Make a note from selection" does the same (it is unavailable while nothing is selected). Two shortcuts exist for a passage: "Make a note" on a citation card and the pencil on a row of "Cited in this answer". Each opens a dialog the person edits and confirms. It is not an agent proposal: ADR-0013 decision 4 asks a person to decide what the agent wrote; here the person already chose the text and edits it, so a proposal queue would add a step and a second place to look. The agent has no tool that writes a note.
+   - **The selection becomes the note's text, editable.** The text is copied as written, with each citation inside it kept as a link to its passage (shown by the source's name and page, stored as a `[[ref:…]]` wikilink); the title starts from the selection and is the person's to change.
+   - **Tags follow ADR-0030.** The tags field offers the project's accepted vocabulary (keywords, concepts, themes) as suggestions and also takes free tags. The agent may suggest tags from the passage; a suggested tag is shown dashed, as a proposal, and creating the note is the person's confirmation of it. A new tag the person types is a free tag. This ADR adds no tag rules of its own.
+   - **"Where it lives" is the note classification the Notes list already shows** (Free, Source, Claim, Cell). A selection that cites exactly one passage defaults to *On a source passage*, anchored with an ADR-0006 selector (page, structural address, quoted text); a selection that cites several, or none, defaults to *Free note* with its links. The person can change it among the choices that fit.
+   - **Origin is recorded.** Front matter carries `origin: agent:<session>#<message>`. The note stays marked as written by the agent after the person edits it, as decision 8 of ADR-0013 requires of an accepted agent note.
+   - **No duplicates.** Making a note from text already used in a note of the same message offers to open that note.
+   - **Not a claim.** Nothing is written to the ledger.
+9. **Notes in the scope are evidence of what the person thinks, not of the literature.** When notes are ticked, a note can be retrieved and cited, with its own label ("your note", or "agent-written note"). An agent-written note is never cited as evidence for a statement about the literature, so an answer cannot be laundered into a source by saving it.
+10. **Citations persist with the message.** The session log keeps, per message, each citation as ids and a hash of the quoted text. Reopening a session shows the same citations; a source whose text asset has changed shows the citation as stale and does not show a quote that no longer matches.
+11. **The conversation speaks in work, never in tool names.** What the agent shows while it works is the work in plain words, as ADR-0013 decision 17 already requires for agents: "Searched your libraries for 'Basquin exponent, glass/epoxy' · 5 passages", "Looked in the thesis library for…", "Traced claim C-004", "Wrote src/sn_fit.py". Tool identifiers (`library_retrieve`, `workspace_search`, `ledger_lineage`), query syntax (`AND`, `OR`), the name of the retrieval method and raw handles or wikilink ids do not appear in the trace, the citations, the grounding popover or the note dialog. A person who wants the exact call has it in the session's log, not in the transcript. The same wording applies to the other sessions in `agent.html`, which were changed with this ADR. File paths and the commands a person knows (`pytest`) stay, because they are the content of the work. A test scans the transcript's text, as the one for internal agent names already does.
+
+## Options considered
+
+### Option A — Instruct the agent to cite, and trust it
+
+- **Pros:** nothing to build.
+- **Cons:** citations remain free text; a model can cite a passage it never retrieved, which is the failure the owner wants removed.
+- **Rejected because:** ADR-0007 decision 3 makes every hit addressable so that this can be checked.
+
+### Option B — Check the model's quoted strings against the text
+
+- **Pros:** needs no handles in the tool result.
+- **Cons:** paraphrase and quotation differences make a fuzzy match both too strict and too loose; the quote shown is still the model's.
+- **Rejected because:** handles are exact and cheaper. A quote check can be added later on top of them.
+
+### Option C — A separate grounded session kind with its own agent
+
+- **Pros:** isolates the behaviour.
+- **Cons:** a second kind to maintain and explain; the owner would switch kinds to ask a follow-up that needs an import.
+- **Rejected because:** grounded is a constraint on how a turn answers, and the Research session already has the library in its header.
+
+### Option D — A note as a proposal the person accepts, or a note of the whole answer
+
+- **Pros:** one path for every write the agent's text makes.
+- **Cons:** the person already chose the text and edited it, so a proposal adds an inbox step. A whole answer mixes what is worth keeping with what is not, and gives one note many unrelated tags and anchors.
+- **Rejected because:** the rule behind proposals is that a person decides what the agent writes; creating the note after editing is that decision. The unit of a note is the passage the person picks.
+
+### Option E — Adopt a NotebookLM-like RAG framework
+
+- **Rejected because:** ADR-0007 option B holds: the index would become the store, and locators would belong to the framework.
+
+## Consequences
+
+### Positive
+
+- A citation the person sees can be opened at its passage, and a forged one cannot appear as a resolved one.
+- The part of an answer worth keeping becomes a note with its sources attached, tagged and classified like any other, usable in maps, the manuscript and later grounded searches.
+- No new session kind, and no new write path for the agent.
+
+### Negative
+
+- Handles resolve existence, not meaning: a real passage can be cited for something it does not say. The card's wording is the only protection until a support check exists.
+- A model may leave a statement uncited. The harness cannot tell a factual sentence from a connective one; how much of this occurs is unmeasured.
+- Passages in the context cost tokens on every turn, and several searches per turn cost time. Neither is measured.
+- Lexical recall still misses paraphrase and cross-language questions until ADR-0018's spike says otherwise; the person sees the gap line for answerable questions.
+- Persisting the index and the citations adds two derived stores to keep consistent with the records.
+
+### Neutral
+
+- The reader mockup (`reader.html`) has no highlighted passage that a citation could open to. The citation links to it as the existing `a.cite` does; a passage view is a separate mockup request if the owner wants it.
+
+## Acceptance spike (before this becomes Accepted)
+
+On the owner's real library, with their questions:
+
+1. A turn whose answer cites a handle not among its hits shows that citation as unresolved.
+2. A question with no passages in the scope yields the gap line and no citation, not a fluent answer.
+3. A follow-up ("and in the second one?") retrieves from the right source, and the trace shows the rewritten query.
+4. Reopening the session shows the same citations; changing a source's text asset marks them stale.
+5. Selecting a sentence with one citation yields a source-passage note whose anchor opens the passage, and a selection with two citations a free note with two links; making a note from the same text twice leaves one note; the note opens in the Notes view with its anchors and links; deleting the index and rebuilding it changes no answer.
+6. Reading time: a turn with three searches answers in a time the owner accepts, measured, with the persisted index.
+
+## Reconsideration triggers
+
+- Handles resolve but owners find real passages cited for things they do not say: add the support check (ADR-0001) per citation.
+- The spike on conversational queries shows lexical retrieval adequate: close the vector part of decision 7 as "not needed".
+- Owners want the agent to propose notes unprompted: that is ADR-0013 decision 4, a proposal, and does not change decision 8.
+
+## Compliance
+
+Complies with ADR-0007 (every hit addressable, `no_evidence` visible, index derived, retrieval is not support), ADR-0001 (no verified badge), ADR-0006 (anchors), ADR-0013 decisions 4 and 8 (the agent writes nothing; one notes system), and P2 (the index is not truth).
