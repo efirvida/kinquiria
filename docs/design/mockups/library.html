@@ -641,6 +641,13 @@
   document.getElementById('fta-cancel').addEventListener('click', function () { ftaShow(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !fta.hidden) ftaShow(false); });
   if (location.hash.indexOf('#get-full-texts') === 0) ftaShow(true);
+  /* #get-full-texts-waiting: a site asked for a check; the person passes it in the window the app opened. */
+  if (location.hash === '#get-full-texts-waiting') {
+    fta.querySelector('.counts').insertAdjacentHTML('beforebegin',
+      '<div class="notice is-warn fta-wait" role="status"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>' +
+      '<div><p><b>Waiting for you.</b> The site of <code>thesis:S-0017</code> asks you to confirm you are not a robot. Pass the check in the window that opened; this reference goes on by itself, and the others keep going meanwhile.</p>' +
+      '<button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Skip this one</button></div></div>');
+  }
   /* #get-full-texts-cancelled and #get-full-texts-failed: the pass stopped; a failure says why. */
   if (location.hash === '#get-full-texts-cancelled' || location.hash === '#get-full-texts-failed') {
     var failed = location.hash === '#get-full-texts-failed';
