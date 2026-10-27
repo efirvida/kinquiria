@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openApp, test } from "./library-app.ts";
+import { openApp, startLibraryApp, test } from "./library-app.ts";
 
 /**
  * Get full texts and the reference's Full text block (docs/design/mockups/library.html,
@@ -41,4 +41,41 @@ test("a reference's Full text shows a chip per attached file and the mockup's ac
   await expect(block.getByRole("link", { name: "Open PDF" })).toHaveAttribute("aria-disabled", "true");
   await expect(block.getByRole("button", { name: "Open DOI in browser" })).toBeVisible();
   await expect(block.getByRole("button", { name: "Replace file…" })).toBeVisible();
+});
+
+test("a site's robot check waits for the person, with Skip this site; skipping ends its references for them to open", async ({
+  page,
+}) => {
+  const page403 = { status: 403, headers: {}, body: "<title>Just a moment...</title>" };
+  const app = await startLibraryApp({
+    discoverHttp: {
+      async get(url) {
+        if (url.includes("europepmc")) return { status: 200, headers: {}, body: JSON.stringify({ resultList: { result: [] } }) };
+        if (url.includes("doi.org")) return page403;
+        return { status: 404, headers: {}, body: "" };
+      },
+      async getBytes() {
+        return { status: 404, headers: {}, body: "" };
+      },
+    },
+    browser: {
+      http: { get: async () => ({ status: 404, headers: {}, body: "" }) },
+      // The window stays open until the person skips the site.
+      challenge: (_url, signal) => new Promise((resolve) => signal.addEventListener("abort", () => resolve("skipped"))),
+    },
+  });
+  try {
+    await openApp(page, app);
+    await page.getByRole("button", { name: "Get full texts…" }).click();
+    const dialog = page.getByRole("dialog", { name: /^Get full texts for / });
+    const waiting = dialog.getByRole("status").filter({ hasText: "Waiting for you." });
+    await expect(waiting).toContainText("doi.org asks you to confirm you are not a robot");
+    await expect(waiting).toContainText("References on other sites keep going.");
+    await waiting.getByRole("button", { name: "Skip this site" }).click();
+    await expect(dialog.getByText("Finished", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: /^Open these yourself/ })).toBeVisible();
+    await expect(waiting).toHaveCount(0);
+  } finally {
+    await app.close();
+  }
 });

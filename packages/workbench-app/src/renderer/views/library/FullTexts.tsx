@@ -24,6 +24,7 @@ export function FullTextsDialog({
   attachError,
   onOpenUrl,
   onAttach,
+  onSkipSite,
   onCancel,
   onClose,
 }: {
@@ -36,6 +37,8 @@ export function FullTextsDialog({
   attachError: string | undefined;
   onOpenUrl(url: string): void;
   onAttach(item: Yours): void;
+  /** The person skips a site waiting for its robot check; its references end for them to open. */
+  onSkipSite(host: string): void;
   onCancel(): void;
   onClose(): void;
 }) {
@@ -130,6 +133,33 @@ export function FullTextsDialog({
             <Icon name="alert" />
             {task.error}
           </p>
+        )}
+        {!finished && task?.waiting !== undefined && (
+          <div className="notice is-warn fta-wait" role="status">
+            <Icon name="lock" />
+            <div>
+              <p>
+                <b>Waiting for you.</b> <code>{task.waiting.host}</code> asks you to confirm you are
+                not a robot. Pass the check in the window that opened;{" "}
+                {task.waiting.references === 1
+                  ? "its reference waits and then goes on by itself."
+                  : `its ${task.waiting.references} references wait and then go on by themselves.`}{" "}
+                References on other sites keep going.
+                {task.waiting.queued > 0 &&
+                  (task.waiting.queued === 1
+                    ? " 1 more site waits for its turn."
+                    : ` ${task.waiting.queued} more sites wait for their turn.`)}
+              </p>
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => onSkipSite(task.waiting?.host ?? "")}
+              >
+                <Icon name="x" />
+                Skip this site
+              </button>
+            </div>
+          </div>
         )}
         <dl className="counts" aria-label="Running counts">
           <div>
@@ -326,6 +356,10 @@ export function useFullTexts(libraryId: string | null) {
             } catch (failure) {
               setAttachError(messageOf(failure));
             }
+          },
+          onSkipSite: (host: string) => {
+            if (task !== undefined)
+              void bridge.request("library.fullTexts.skipSite", { taskId: task.id, host });
           },
           onCancel: () => {
             if (task !== undefined)

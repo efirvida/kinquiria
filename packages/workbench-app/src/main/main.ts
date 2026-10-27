@@ -12,6 +12,7 @@ import {
   shell,
   utilityProcess,
 } from "electron";
+import { connectBrowser } from "./browser.js";
 
 const flag = process.argv.indexOf("--project");
 const projectDir = resolve(
@@ -148,6 +149,8 @@ async function start(): Promise<void> {
   const { port1, port2 } = new MessageChannelMain();
   server.postMessage(null, [port1]);
   window.webContents.postMessage("workbench:port", null, [port2]);
+  // And a third port for the browser that gets full texts (ADR-0028 decision 4).
+  connectBrowser(server, window);
 }
 
 app.on("window-all-closed", () => app.quit());
