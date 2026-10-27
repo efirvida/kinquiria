@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { FullTextsDialog, useFullTexts } from "./FullTexts";
 import { LibraryTable } from "./LibraryTable";
 import { type Location, nameOf } from "./types";
 
@@ -31,21 +32,26 @@ export function LibraryContainer({
 
   const chosen = path.find((location) => location.id === libraryId);
   const title = chosen === undefined ? "all libraries in the path" : nameOf(chosen);
+  const fullTexts = useFullTexts(libraryId);
   return (
-    <LibraryTable
-      title={title}
-      rows={sources.data?.rows ?? []}
-      total={sources.data?.total ?? 0}
-      filter={filter}
-      selected={selected}
-      onFilter={(value) => {
-        setFilter(value);
-        setLimit(PAGE);
-      }}
-      onSelect={onSelect}
-      onOpen={onOpen}
-      onShowMore={() => setLimit((value) => value + PAGE)}
-      error={sources.error}
-    />
+    <>
+      <LibraryTable
+        title={title}
+        rows={sources.data?.rows ?? []}
+        total={sources.data?.total ?? 0}
+        filter={filter}
+        selected={selected}
+        onFilter={(value) => {
+          setFilter(value);
+          setLimit(PAGE);
+        }}
+        onSelect={onSelect}
+        onOpen={onOpen}
+        onShowMore={() => setLimit((value) => value + PAGE)}
+        onGetFullTexts={fullTexts.button.onClick}
+        error={sources.error ?? fullTexts.error}
+      />
+      {fullTexts.dialog !== undefined && <FullTextsDialog title={title} {...fullTexts.dialog} />}
+    </>
   );
 }

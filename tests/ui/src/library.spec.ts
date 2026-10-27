@@ -145,7 +145,8 @@ test("arrow keys move the selection and Enter opens the reference in the dock", 
   await expect(dock.getByRole("heading", { level: 2 })).toBeVisible();
   await expect(dock).not.toContainText("Select a reference");
   await expect(dock.getByRole("button", { name: /^Copy the qualified reference/ })).toBeVisible();
-  await expect(dock.getByText("Searchable")).toBeVisible();
+  // The Full text block as library.html draws it: a heading and a chip for what is attached.
+  await expect(dock.getByRole("heading", { name: "Full text", level: 3 })).toBeVisible();
 });
 
 test("choosing a library in the switcher filters the table", async ({ page, app }) => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 
@@ -49,7 +49,16 @@ function outcomeLines(result: Outcome): string[] {
  * Asks the open-access locations (never a paywall) for the full text of a reference that has none,
  * and says what each place answered. The server records every attempt in the library.
  */
-export function FullTextAction({ libraryId, sourceId }: { libraryId: string; sourceId: string }) {
+export function FullTextAction({
+  libraryId,
+  sourceId,
+  more,
+}: {
+  libraryId: string;
+  sourceId: string;
+  /** The block's other actions, on the next line of the same row (library.html, #no-fulltext). */
+  more?: ReactNode;
+}) {
   const bridge = useBridge();
   const [state, setState] = useState<
     | { state: "idle" }
@@ -83,6 +92,12 @@ export function FullTextAction({ libraryId, sourceId }: { libraryId: string; sou
           {state.state === "running" ? "Looking in open locations…" : "Get open full text"}
         </button>
         <span className="meta">Open-access copies only</span>
+        {more !== undefined && (
+          <>
+            <span className="row-break" />
+            {more}
+          </>
+        )}
       </div>
       {state.state === "failed" && (
         <p className="notice is-error" role="alert">

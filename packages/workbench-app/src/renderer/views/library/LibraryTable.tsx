@@ -22,6 +22,7 @@ export function LibraryTable({
   onSelect,
   onOpen,
   onShowMore,
+  onGetFullTexts,
   error,
 }: {
   title: string;
@@ -33,6 +34,8 @@ export function LibraryTable({
   onSelect(ref: string): void;
   onOpen(ref: string): void;
   onShowMore?: () => void;
+  /** Get full texts: look for the full text of every reference that has none (library.html). */
+  onGetFullTexts?: () => void;
   error?: string | undefined;
 }) {
   const body = useRef<HTMLTableSectionElement>(null);
@@ -81,6 +84,18 @@ export function LibraryTable({
         <span className="meta tnum" title={`${rows.length} of ${total} shown`}>
           {rows.length === total ? `${total}` : `${rows.length} of ${total}`}
         </span>
+        {onGetFullTexts !== undefined && (
+          <button
+            className="btn btn-sm btn-ghost btn-icon"
+            type="button"
+            aria-haspopup="dialog"
+            aria-label="Get full texts…"
+            title="Get full texts: look for the full text of every reference that has none"
+            onClick={onGetFullTexts}
+          >
+            <Icon name="download" />
+          </button>
+        )}
       </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
       <section className="table-scroll" aria-label="References" tabIndex={0}>

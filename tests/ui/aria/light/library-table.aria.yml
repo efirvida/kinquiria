@@ -61,6 +61,7 @@
     - toolbar "Library filters":
       - searchbox "Filter this library"
       - text: /\d+/
+      - button "Get full texts…"
     - region "References":
       - grid "References in all libraries in the path":
         - rowgroup:
@@ -219,11 +220,22 @@
         - definition: /\d+/
         - term: DOI
         - definition: /\d+\.\d+\/thesis\.1/
+      - region "Abstract":
+        - heading "Abstract" [level=3]
+        - list "Keywords":
+          - listitem:
+            - button "meshes"
+          - listitem:
+            - button "solvers"
+        - button "Add to project keywords" [disabled]
+        - text: Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.
       - region "Full text":
         - heading "Full text" [level=3]
-        - text: PDF attached
-        - paragraph: /Imported from papers\/thesis-1\.pdf · import attach-V-\d+ · \d+-\d+-\d+/
-        - text: /Searchable Full text sha256 \d+…3a3f 1 KB/
+        - text: /PDF attached sha256 \d+…3a3f 1 KB/
+        - link "Open PDF" [disabled]
+        - text: Opens in the reader, in this window
+        - button "Open DOI in browser" [disabled]
+        - button "Replace file…" [disabled]
       - region "Provenance":
         - heading "Provenance" [level=3]
         - term: Source

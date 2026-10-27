@@ -55,12 +55,17 @@ export function ImportContainer({
   const listed = useRequest("tasks.list", {});
   useEffect(() => {
     const fromServer = Object.fromEntries(
-      (listed.data?.tasks ?? []).map((task) => [task.id, task]),
+      (listed.data?.tasks ?? [])
+        .filter((task): task is Task => task.kind === "folder_import")
+        .map((task) => [task.id, task]),
     );
     // An event that already arrived is newer than the list that was asked for before it.
     setTasks((known) => ({ ...fromServer, ...known }));
   }, [listed.data]);
-  useEvent("task.updated", ({ task }) => setTasks((known) => ({ ...known, [task.id]: task })));
+  useEvent("task.updated", ({ task }) => {
+    // Other kinds of task (Get full texts) belong to other views.
+    if (task.kind === "folder_import") setTasks((known) => ({ ...known, [task.id]: task }));
+  });
 
   const latest = Object.values(tasks)
     .sort((a, b) => a.id.localeCompare(b.id))

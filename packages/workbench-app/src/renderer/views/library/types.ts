@@ -1,6 +1,12 @@
-import type { Methods, Task } from "@gentle-science/workbench-server/protocol";
+import type {
+  FolderImportTask,
+  FullTextsTask,
+  Methods,
+} from "@gentle-science/workbench-server/protocol";
 
-export type { Task };
+/** A folder import; the Import view shows only these. */
+export type Task = FolderImportTask;
+export type { FullTextsTask };
 export type Libraries = Methods["library.libraries"]["result"];
 export type Location = Libraries["path"][number];
 export type SourceRow = Methods["library.sources"]["result"]["rows"][number];
