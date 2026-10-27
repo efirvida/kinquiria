@@ -30,9 +30,10 @@ Load-bearing:
 2. **The landing page is read by published conventions, whatever the attribute order:** Highwire `citation_pdf_url` / `citation_xml_url`, `fulltext_pdf_url`, bepress, eprints, Dublin Core identifiers that are PDFs, `<link rel="alternate" type="application/pdf">`, and schema.org JSON-LD `encoding` with a PDF format. Redirect pages are followed, up to four hops: meta refresh, a literal `location` assignment in a script, and Elsevier's `redirectURL`.
 3. **A page that needs a browser is rendered by one, behind a port.** `PageRenderer.render(url)` returns the final address and the rendered HTML. The workbench supplies an offscreen Electron renderer; Node and tests use plain HTTP. The rendered HTML goes through the same reader as decision 2.
 4. **An anti-bot check, captcha or login wall is the person's to pass** (amended 2026-10-27, owner request).
-   - In the workbench, that work pauses and the app opens a visible browser window on the page, with its own lasting session; the other works go on. One such window at a time.
-   - The person passes the check themselves. When the window shows the article, it closes and that work goes on through the same browser session (its cookies and its user agent, to which such checks bind their pass); the rest of the pass uses that session for that site.
-   - If the person closes the window, the work is recorded as `blocked`, for them to open later.
+   - In the workbench, every work on that site pauses, not only the one that met the check: asking the site again would only meet it again. Works on other sites go on.
+   - The app opens a visible browser window on the page, with its own lasting session. One window at a time for the whole pass: sites waiting for a check queue, and each site is shown once, however many of its works wait.
+   - The person passes the check themselves. When the window shows the article, it closes and every paused work of that site goes on through the same browser session (its cookies and its user agent, to which such checks bind their pass); the rest of the pass uses that session for that site.
+   - If the person closes the window or skips the site, its paused works are recorded as `blocked`, for them to open later.
    - Without the workbench (plain HTTP), a check is recorded as `blocked` with its address, as before.
    - Never: the HTTP client or the renderer solving, waiting out or hiding from a check, or changing its user agent to pass as something else. The browser session identifies as itself.
 5. **Each work gets its share of the batch's budget.** A work that spends its share is recorded as such; the batch continues with the next work until the whole budget is spent.
