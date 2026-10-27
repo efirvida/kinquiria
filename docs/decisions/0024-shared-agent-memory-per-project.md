@@ -1,7 +1,7 @@
 # ADR-0024 — Agents share one conversation memory per project, backed by Engram
 
 **Date:** 2026-10-26
-**Status:** Proposed (architecture only; no spike run)
+**Status:** Accepted (intent; architecture only, no spike run)
 **Implementation:** none.
 **Supersedes:** [ADR-0013](0013-desktop-workbench.md) decision 8, the part that says Engram is only an optional bridge for notes. The rest of decision 8 stands: notes stay files in `notes/`.
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); ARCHITECTURE.md §14.1, §22

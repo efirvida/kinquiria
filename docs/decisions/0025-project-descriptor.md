@@ -1,7 +1,7 @@
 # ADR-0025 — A project descriptor in YAML tells the agent where everything is
 
 **Date:** 2026-10-26
-**Status:** Proposed (architecture only; no spike run)
+**Status:** Accepted (intent; architecture only, no spike run)
 **Implementation:** none. Observed symptom: asked to search the library, the agent asks the person where the library's JSON is.
 **Supersedes:** —
 **Related:** [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0013](0013-desktop-workbench.md); ARCHITECTURE.md §3.1

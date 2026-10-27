@@ -1,7 +1,7 @@
 # ADR-0026 — The orchestrator briefs the coding agent with exact access to the knowledge bases
 
 **Date:** 2026-10-26
-**Status:** Proposed (architecture only; no spike run)
+**Status:** Accepted (intent; architecture only, no spike run)
 **Implementation:** none. Library retrieval (`library_retrieve`, ADR-0007), online discovery (`discover_*`) and workspace tools (ADR-0014) exist in `packages/harness`; nothing yet gives them to a gentle-pi subprocess.
 **Supersedes:** —
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0007](0007-grounded-retrieval.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0024](0024-shared-agent-memory-per-project.md); [ADR-0025](0025-project-descriptor.md)
