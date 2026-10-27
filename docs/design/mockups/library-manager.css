@@ -80,3 +80,10 @@
 /* ---------- Reference excerpt: the Library column ---------- */
 .lib-chip { max-width: 100%; }
 .lib-chip .i { width: 12px; height: 12px; }
+
+/* Add an existing library: a modal dialog; the folder is chosen, not typed. */
+.scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 35%, transparent); z-index: 20; }
+.dialog.is-modal { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); z-index: 21; }
+.af-pick { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); margin-top: var(--s-4); }
+.af-chosen { display: flex; flex-direction: column; gap: 4px; min-height: 40px; width: 100%; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); overflow-wrap: anywhere; }
+.af-chosen .st { align-self: flex-start; white-space: normal; }
