@@ -9,7 +9,7 @@ interface Exchange {
 }
 
 /** Every method the Library view is allowed to use: library, import, tasks and app only. */
-const ALLOWED = /^((app|library|import|tasks)\.|discover\.(saved\.list|runs|providers)$)/;
+const ALLOWED = /^((app|library|import|tasks)\.|discover\.(saved\.list|runs|providers)$|keywords\.recognise$)/;
 
 test("every request the Library view makes honours the protocol, and none names an agent", async ({
   page,

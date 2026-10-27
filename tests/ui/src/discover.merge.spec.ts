@@ -24,7 +24,8 @@ test("Discover combines two providers into one row and one complete dock descrip
   await rows.nth(1).click();
   const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   await expect(dock.getByRole("heading", { name: "Details", exact: true })).toBeVisible();
-  await expect(dock.locator("#rs-dl")).toContainText("cohesive calibration");
+  // Keywords have their own section now, above Details: the choice of the project belongs there.
+  await expect(dock.getByRole("list", { name: "Keywords of this work" })).toContainText("cohesive calibration");
   await expect(dock).toContainText(abstract);
   expect(seen.errors).toEqual([]);
   expect(seen.forbidden).toEqual([]);
