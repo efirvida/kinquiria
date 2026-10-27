@@ -13,6 +13,10 @@
       "types": "./dist/protocol.d.ts",
       "default": "./dist/protocol.js"
     },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "default": "./dist/browser.js"
+    },
     "./utility-entry": {
       "types": "./dist/utility-entry.d.ts",
       "default": "./dist/utility-entry.js"

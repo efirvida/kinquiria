@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HttpClient } from "@gentle-science/discovery";
+import type { BrowserSession } from "@gentle-science/harness";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
 import type { PackagePort } from "./plugins.js";
 import {
@@ -70,7 +71,7 @@ let counter = 0;
 
 export async function withHarness(
   run: (harness: Harness) => Promise<void>,
-  options: { defaultLibraryRoot?: string; http?: HttpClient } = {},
+  options: { defaultLibraryRoot?: string; http?: HttpClient; browser?: BrowserSession } = {},
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -79,6 +80,7 @@ export async function withHarness(
     registry: fixture.registry,
     env: {},
     ...(options.http === undefined ? {} : { http: options.http }),
+    ...(options.browser === undefined ? {} : { browser: options.browser }),
     credentialsPath: join(dir, "user-secrets", "credentials.json"),
     now: () => NOW,
     packages: fakePackages(),

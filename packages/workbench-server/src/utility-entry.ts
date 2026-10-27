@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseAgentScript, scriptAgent } from "./agent.js";
+import { browserOverPort } from "./browser.js";
 import { liveDiscoveryHttp } from "./discover.js";
 import { fetchProviderNetwork } from "./providers.js";
 import { createWorkbenchServer } from "./server.js";
@@ -17,7 +18,7 @@ interface MessagePortMainLike {
 }
 
 interface ParentPortLike {
-  once(
+  on(
     event: "message",
     listener: (event: { data: unknown; ports: MessagePortMainLike[] }) => void,
   ): void;
@@ -42,7 +43,11 @@ const registry = optionOf("registry");
 const defaultLibraryRoot = optionOf("default-library-root");
 const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRIPT;
 
+// Main's browser arrives on its own port, after the server is made; requests wait for it.
+const browser = browserOverPort();
+
 const server = createWorkbenchServer({
+  browser: browser.session,
   projectDir,
   // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
   http: liveDiscoveryHttp(),
@@ -55,12 +60,20 @@ const server = createWorkbenchServer({
     : {}),
 });
 
-parentPort.once("message", (event) => {
+// The window's port comes first (no data); main's browser port says so in its data.
+let windowServed = false;
+parentPort.on("message", (event) => {
   const port = event.ports[0];
-  if (!port) throw new Error("the first parent message must carry a MessagePort");
-  servePort(server, {
-    postMessage: (message) => port.postMessage(message),
-    onMessage: (callback) => port.on("message", (portEvent) => callback(portEvent.data)),
-  });
+  if (!port) throw new Error("a parent message must carry a MessagePort");
+  const side = {
+    postMessage: (message: unknown) => port.postMessage(message),
+    onMessage: (callback: (message: unknown) => void) =>
+      port.on("message", (portEvent) => callback(portEvent.data)),
+  };
+  if ((event.data as { kind?: unknown } | null)?.kind === "browser") browser.attach(side);
+  else if (!windowServed) {
+    windowServed = true;
+    servePort(server, side);
+  }
   port.start();
 });

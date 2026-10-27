@@ -318,6 +318,7 @@ test("every method's real response and every emitted event pass the protocol val
     const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {
       taskId: string;
     };
+    await exercise("library.fullTexts.skipSite", { taskId: pass.taskId, host: "doi.org" });
     await exercise("library.fullTexts.cancel", { taskId: pass.taskId });
     await finished(pass.taskId, "full_texts");
     await exercise("library.attachFile", {

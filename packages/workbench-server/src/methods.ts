@@ -177,6 +177,8 @@ const fullTextsTask = object(
   },
   {
     progress: object({ done: int(), total: int(), counts: fullTextCounts, current: array(str()) }),
+    /** A site waiting for the person to pass its robot check in the window that opened. */
+    waiting: object({ host: nonEmpty(), url: nonEmpty(), references: int(), queued: int() }),
     /** References whose site asked for a check or a sign-in: for the person to open. */
     yours: array(
       object({ qualifiedRef: nonEmpty(), title: str(), url: nonEmpty(), reason: str() }),
@@ -915,6 +917,10 @@ export const METHODS = {
   },
   "library.fullTexts.start": {
     params: object({}, { libraryId }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "library.fullTexts.skipSite": {
+    params: object({ taskId: nonEmpty(), host: nonEmpty() }),
     result: object({ taskId: nonEmpty() }),
   },
   "library.fullTexts.cancel": {

@@ -4,7 +4,13 @@
  * The HTTP client is the one Discover uses, so an offline build says so and sends nothing.
  */
 import type { HttpClient } from "@gentle-science/discovery";
-import { acquireForSource, attachLocalFile, runAcquisition } from "@gentle-science/harness";
+import {
+  acquireForSource,
+  attachLocalFile,
+  type BrowserSession,
+  runAcquisition,
+  SiteGate,
+} from "@gentle-science/harness";
 import { LibraryCatalog, qualifyRef, sourceViews } from "@gentle-science/library";
 import { domain, domainAsync, MethodError, safeMessage } from "./errors.js";
 import type { FullTextsTask, Methods } from "./methods.js";
@@ -25,6 +31,8 @@ export function createFullTextService(options: {
   writable(): { id: string; root: string }[];
   changed(libraryId: string): void;
   emit(task: FullTextsTask): void;
+  /** The workbench's browser; absent outside Electron, where a robot check stays blocked. */
+  browser?: BrowserSession;
 }) {
   /** The libraries one request means: the named one, or every writable one on the path. */
   const librariesOf = (libraryId: string | undefined) => {
@@ -49,7 +57,7 @@ export function createFullTextService(options: {
   };
   const tasks = new Map<
     string,
-    { task: FullTextsTask; controller: AbortController; done: Promise<void> }
+    { task: FullTextsTask; controller: AbortController; done: Promise<void>; gate?: SiteGate }
   >();
   let counter = 0;
   const publish = (id: string, change: Partial<FullTextsTask>) => {
@@ -63,6 +71,31 @@ export function createFullTextService(options: {
     const entry = tasks.get(id);
     if (entry === undefined) return;
     publish(id, { state: "running" });
+    // A robot check is the person's to pass, one site's window at a time (ADR-0028 decision 4).
+    const gate =
+      options.browser === undefined
+        ? undefined
+        : new SiteGate(options.browser, (state) => {
+            const current = tasks.get(id)?.task;
+            if (current === undefined) return;
+            const { waiting: _gone, ...rest } = current;
+            entry.task = (
+              state.showing === undefined
+                ? rest
+                : {
+                    ...rest,
+                    waiting: {
+                      host: state.showing.host,
+                      url: state.showing.url,
+                      references: state.showing.waiting,
+                      queued: state.queued,
+                    },
+                  }
+            ) as FullTextsTask;
+            options.emit(entry.task);
+          });
+    if (gate !== undefined) entry.gate = gate;
+    entry.controller.signal.addEventListener("abort", () => gate?.close(), { once: true });
     const counts = { stored: 0, no_open_copy: 0, open_it_yourself: 0, failed: 0 };
     const yours: NonNullable<FullTextsTask["yours"]>[number][] = [];
     let done = 0;
@@ -107,6 +140,7 @@ export function createFullTextService(options: {
             http,
             now: options.now,
             signal: entry.controller.signal,
+            ...(gate ? { gate } : {}),
             onProgress: (progress) => {
               done = doneBefore + progress.done;
               publish(id, {
@@ -183,6 +217,13 @@ export function createFullTextService(options: {
         runTask(id, libraries),
       );
       return { taskId: id };
+    },
+
+    skipSite(params: { taskId: string; host: string }): { taskId: string } {
+      const entry = tasks.get(params.taskId);
+      if (entry === undefined) throw new MethodError("not_found", `unknown task: ${params.taskId}`);
+      entry.gate?.skip(params.host);
+      return { taskId: params.taskId };
     },
 
     cancel(params: { taskId: string }): { taskId: string; state: FullTextsTask["state"] } {

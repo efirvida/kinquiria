@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { HttpClient } from "@gentle-science/discovery";
 import type { CatalogEntry } from "@gentle-science/driver/catalog";
+import type { BrowserSession } from "@gentle-science/harness";
 import { LIBRARY_REGISTRY_ENV } from "@gentle-science/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createCredentialsStore } from "./credentials.js";
@@ -69,6 +70,8 @@ export interface WorkbenchServerOptions {
   credentialsPath?: string;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
+  /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
+  browser?: BrowserSession;
   /** Workspace-relative proposals directory. Default `proposals`, the one the harness uses. */
   proposalsRoot?: string;
   /** Reaches the model. Absent means the agent is unavailable (ADR-0013 decision 20). */
@@ -194,6 +197,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     writable: library.writableTargets,
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
+    ...(options.browser ? { browser: options.browser } : {}),
   });
   const discover = createDiscoverService({
     env: providerEnv,
@@ -399,6 +403,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.fullTexts.preview": (params) => fullText.preview(params),
     "library.fullTexts.start": (params) => fullText.start(params),
     "library.fullTexts.cancel": (params) => fullText.cancel(params),
+    "library.fullTexts.skipSite": (params) => fullText.skipSite(params),
     "agent.status": () => agent.status(),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
