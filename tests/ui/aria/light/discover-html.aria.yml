@@ -150,6 +150,17 @@
       - paragraph: /A\. Brandt, L\. Okafor, M\. Ito · Int\. J\. Fatigue · \d+/
       - paragraph: /The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading\. We calibrate a bilinear traction–separation law on block-spectrum tests of \d+ single-lap joints and compare the predicted crack growth with a Paris-type baseline\. The calibrated model reproduces the delay after overloads but not the acceleration after low–high block transitions\./
       - button "Show more"
+    - region "Keywords":
+      - heading "Keywords" [level=3]
+      - list "Keywords of this work":
+        - listitem:
+          - button "cohesive zone" [disabled]
+        - listitem:
+          - button "spectrum loading" [disabled]
+        - listitem:
+          - button "fatigue" [disabled]
+      - button "Add to project keywords" [disabled]
+      - text: Import the work to choose its keywords for the project.
     - region "Details":
       - heading "Details" [level=3]
       - term: DOI
@@ -170,8 +181,6 @@
       - definition: Elsevier
       - term: Cited by
       - definition: /\d+/
-      - term: Keywords
-      - definition: cohesive zone · spectrum loading · fatigue
     - region "Full text":
       - heading "Full text" [level=3]
       - paragraph: An open copy is known. Import the work to get it.

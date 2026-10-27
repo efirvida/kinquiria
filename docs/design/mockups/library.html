@@ -330,9 +330,14 @@
             <h3 class="ref-label" id="abs-label">Abstract</h3>
             <p class="abstract is-clamped" id="abstract-text">Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on 54 single-lap coupons tested under three spectrum shapes. Predicted residual stiffness agrees with measurement within 8 % up to 70 % of the fatigue life, and the model reduces the scatter of life predictions compared with linear damage accumulation. We discuss the limits of the calibration for thicker bond lines and for environmental conditioning.</p>
             <button class="btn btn-ghost btn-sm abstract-more" type="button" aria-expanded="false" aria-controls="abstract-text">Show more<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-            <ul class="keywords" aria-label="Keywords">
-              <li class="chip">adhesive joints</li><li class="chip">stiffness degradation</li><li class="chip">spectrum loading</li><li class="chip">glass fibre</li><li class="chip">fatigue</li>
+            <ul class="keywords kw-pick" id="kw-list" aria-label="Keywords">
+              <li><span class="chip chip-selected" title="In the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>fatigue</span></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>adhesive joints</button></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>stiffness degradation</button></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>spectrum loading</button></li>
+              <li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>glass fibre</button></li>
             </ul>
+            <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button><span class="meta">Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.</span></div>
           </section>
 
           <section class="ref-sec" aria-labelledby="ft-label">
@@ -563,6 +568,23 @@
         document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
       });
     });
+  });
+  /* Keywords: chips are chosen one by one, then added to the project's keywords together. */
+  var kwList = document.getElementById('kw-list'), kwAdd = document.getElementById('kw-add');
+  kwList.addEventListener('click', function (event) {
+    var chip = event.target.closest('button.chip');
+    if (!chip) return;
+    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    var n = kwList.querySelectorAll('button.chip[aria-pressed="true"]').length;
+    kwAdd.disabled = n === 0;
+    kwAdd.textContent = n === 0 ? 'Add to project keywords' : 'Add ' + n + ' to project keywords';
+  });
+  kwAdd.addEventListener('click', function () {
+    kwList.querySelectorAll('button.chip[aria-pressed="true"]').forEach(function (chip) {
+      var li = chip.closest('li'), text = chip.textContent.trim();
+      li.innerHTML = '<span class="chip chip-selected" title="In the project\u2019s keywords"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>' + text + '</span>';
+    });
+    kwAdd.disabled = true; kwAdd.textContent = 'Add to project keywords';
   });
   var more = document.querySelector('.abstract-more');
   if (more) more.addEventListener('click', function () {

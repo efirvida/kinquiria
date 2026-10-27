@@ -227,11 +227,17 @@
       - paragraph: /Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture\. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on \d+ single-lap coupons tested under three spectrum shapes\. Predicted residual stiffness agrees with measurement within 8 % up to \d+ % of the fatigue life, and the model reduces the scatter of life predictions compared with linear damage accumulation\. We discuss the limits of the calibration for thicker bond lines and for environmental conditioning\./
       - button "Show more"
       - list "Keywords":
-        - listitem: adhesive joints
-        - listitem: stiffness degradation
-        - listitem: spectrum loading
-        - listitem: glass fibre
         - listitem: fatigue
+        - listitem:
+          - button "adhesive joints"
+        - listitem:
+          - button "stiffness degradation"
+        - listitem:
+          - button "spectrum loading"
+        - listitem:
+          - button "glass fibre"
+      - button "Add to project keywords" [disabled]
+      - text: Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.
     - region "Full text":
       - heading "Full text" [level=3]
       - text: /PDF attached sha256 3f9a1c4e…7d21 2\.4 MB · \d+ pages/

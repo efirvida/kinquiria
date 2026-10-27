@@ -126,3 +126,9 @@
 .chart-caption .swatch.is-selected { background: var(--primary); }
 .chart-caption .swatch.is-partial { border: 1.5px dashed var(--ink-muted); }
 .chart-caption .legend-row { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); margin-top: 2px; }
+
+/* Keywords of a work as choices for the project: in the project's keywords (static), chosen now (pressed), or not chosen. */
+.kw-pick .chip { gap: 4px; }
+button.chip[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+button.chip:disabled { opacity: 0.6; cursor: default; }
+.kw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }

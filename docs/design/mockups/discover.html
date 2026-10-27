@@ -471,6 +471,11 @@
             <p class="abstract is-clamped" id="rs-abs" style="margin-top:8px">The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading. We calibrate a bilinear traction–separation law on block-spectrum tests of 38 single-lap joints and compare the predicted crack growth with a Paris-type baseline. The calibrated model reproduces the delay after overloads but not the acceleration after low–high block transitions.</p>
             <button class="btn btn-ghost btn-sm abstract-more" type="button" id="rs-more" aria-expanded="false" aria-controls="rs-abs">Show more<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
           </section>
+          <section class="ref-sec" aria-labelledby="kw-label">
+            <h3 class="ref-label" id="kw-label">Keywords</h3>
+            <ul class="keywords kw-pick" id="kw-list" aria-label="Keywords of this work"></ul>
+            <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button><span class="meta" id="kw-note"></span></div>
+          </section>
           <section class="ref-sec" aria-labelledby="rs-det">
             <h3 class="ref-label" id="rs-det">Details</h3>
             <dl class="ref-dl is-wide" id="rs-dl"></dl>
@@ -586,10 +591,10 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var DETAIL = {
-  "r1": {"t": "Cohesive-zone calibration under spectrum loading in joints", "y": 2023, "v": "Int. J. Fatigue", "au": "A. Brandt, L. Okafor, M. Ito", "rel": "Relevant", "by": "agent", "pk": "titles only", "why": "The title names cohesive-zone calibration and spectrum loading in joints, both in the question. Whether the model is validated cannot be told from the title.", "found": "Query 2 of 3 · OpenAlex; Query 1 of 3 · Crossref", "doi": "10.1016/j.ijfatigue.2023.107001", "link": "openalex.org", "pub": "Elsevier", "cit": 12, "kw": "cohesive zone · spectrum loading · fatigue", "oa": ["example-repository.org"], "lib": false, "ab": "The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading. We calibrate a bilinear traction–separation law on block-spectrum tests of 38 single-lap joints and compare the predicted crack growth with a Paris-type baseline. The calibrated model reproduces the delay after overloads but not the acceleration after low–high block transitions."},
+  "r1": {"t": "Cohesive-zone calibration under spectrum loading in joints", "y": 2023, "v": "Int. J. Fatigue", "au": "A. Brandt, L. Okafor, M. Ito", "rel": "Relevant", "by": "agent", "pk": "titles only", "why": "The title names cohesive-zone calibration and spectrum loading in joints, both in the question. Whether the model is validated cannot be told from the title.", "found": "Query 2 of 3 · OpenAlex; Query 1 of 3 · Crossref", "doi": "10.1016/j.ijfatigue.2023.107001", "link": "openalex.org", "pub": "Elsevier", "cit": 12, "kws": ["cohesive zone", "spectrum loading", "fatigue"], "oa": ["example-repository.org"], "lib": false, "ab": "The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading. We calibrate a bilinear traction–separation law on block-spectrum tests of 38 single-lap joints and compare the predicted crack growth with a Paris-type baseline. The calibrated model reproduces the delay after overloads but not the acceleration after low–high block transitions."},
   "r2": {"unv": true, "doi": "10.1016/j.engstruct.2023.115902", "t": "Nonlinear damage accumulation in adhesively bonded T-joints", "y": 2023, "v": "Eng. Struct.", "au": "H. Lindqvist, P. Sanz", "rel": "Relevant", "by": "agent", "pk": "with abstract", "why": "The abstract reports a damage-accumulation model checked against variable-amplitude T-joint tests.", "found": "Query 1 of 3 · Crossref", "lib": false, "ab": "A nonlinear damage-accumulation rule is proposed for adhesively bonded T-joints and checked against variable-amplitude tests on 24 specimens, with predictions within a factor of two of the measured lives."},
   "r3": {"t": "Mode-mixity effects on fatigue delamination in bonded laminates", "y": 2022, "v": "Compos. Part B", "au": "J. Moreau, K. Adeyemi", "rel": "Relevant", "by": "you", "pk": null, "why": "Mixed-mode data I need for the validation chapter.", "found": "Query 2 of 3 · Semantic Scholar", "lib": false, "ab": "Mixed-mode I/II fatigue delamination is measured on bonded carbon-epoxy laminates at three mode ratios, and the Paris-law constants are reported for each."},
-  "r4": {"t": "Rainflow counting versus cycle-block approaches for variable-amplitude joint tests", "y": 2018, "v": "Fatigue Fract. Eng. M.", "au": "S. Okonkwo, T. Berg", "rel": "Relevant", "by": "agent", "pk": "with abstract", "why": "Compares counting methods for variable-amplitude joint tests. Already in your library.", "found": "Query 3 of 3 · OpenAlex", "lib": true, "ab": "Rainflow counting and cycle-block approaches are compared for variable-amplitude tests of bonded joints, and the effect on damage sums is quantified."},
+  "r4": {"kws": ["rainflow counting", "variable amplitude", "fatigue"], "base": ["fatigue"], "t": "Rainflow counting versus cycle-block approaches for variable-amplitude joint tests", "y": 2018, "v": "Fatigue Fract. Eng. M.", "au": "S. Okonkwo, T. Berg", "rel": "Relevant", "by": "agent", "pk": "with abstract", "why": "Compares counting methods for variable-amplitude joint tests. Already in your library.", "found": "Query 3 of 3 · OpenAlex", "lib": true, "ab": "Rainflow counting and cycle-block approaches are compared for variable-amplitude tests of bonded joints, and the effect on damage sums is quantified."},
   "r5": {"t": "Residual strength of bonded repairs after block loading", "y": 2020, "v": "Int. J. Adhes. Adhes.", "au": "M. Varga, L. Chen", "rel": "Unclear", "by": "agent", "pk": "titles only", "why": "Block loading on bonded repairs, but about repair strength, not a fatigue model. The title is not enough.", "found": "Query 1 of 3 · Crossref", "lib": false, "ab": null},
   "r6": {"t": "Machine-learning surrogate for S–N curves of adhesive joints", "y": 2024, "v": "Comput. Mater. Sci.", "au": "R. Haddad, E. Novak", "rel": "Unclear", "by": "you", "pk": null, "why": "A surrogate, not a validated physical model. Leave open until I read it.", "found": "Query 2 of 3 · Semantic Scholar", "lib": false, "ab": null},
   "r7": {"t": "Spectrum fatigue testing of single-lap joints: round-robin results", "y": 2021, "v": "Exp. Mech.", "au": "D. Ferreira, N. Ito", "rel": "Not assessed", "by": "none", "pk": null, "why": null, "found": "Query 3 of 3 · OpenAlex", "lib": false, "ab": null},
@@ -656,8 +661,16 @@
     $('rs-q').textContent = seed ? 'Reached by' : 'Found by';
     $('rs-found').textContent = d.found + (seed ? ' · depth 1. Reaching it is not relevance.' : '');
     var open = function (label) { return '<a class="btn btn-ghost btn-icon btn-sm" href="#" aria-label="' + label + '" title="' + label + '">' + icon('external') + '</a>'; };
-    var rows = [['DOI', d.doi, open('Open DOI in browser')], ['Link', d.link, open('Open the provider\u2019s page')], ['Venue', d.v], ['Year', d.y], ['Publisher', d.pub], ['Cited by', d.cit], ['Keywords', d.kw]].filter(function (r) { return r[1]; });
+    var rows = [['DOI', d.doi, open('Open DOI in browser')], ['Link', d.link, open('Open the provider\u2019s page')], ['Venue', d.v], ['Year', d.y], ['Publisher', d.pub], ['Cited by', d.cit]].filter(function (r) { return r[1]; });
     $('rs-dl').innerHTML = rows.map(function (r) { return '<div class="ref-dl-row"><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + (r[2] || '') + '</dd></div>'; }).join('');
+    var kws = d.kws || [], inBase = d.base || [];
+    $('kw-list').innerHTML = kws.map(function (k) {
+      return inBase.indexOf(k) >= 0
+        ? '<li><span class="chip chip-selected" title="In the project\u2019s keywords">' + icon('check') + esc(k) + '</span></li>'
+        : '<li><button class="chip" type="button" aria-pressed="false"' + (d.lib ? ' title="Choose for the project\u2019s keywords"' : ' disabled') + '>' + icon('plus') + esc(k) + '</button></li>';
+    }).join('');
+    $('kw-note').textContent = kws.length === 0 ? 'The providers gave no keywords for this work.' : d.lib ? 'Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.' : 'Import the work to choose its keywords for the project.';
+    $('kw-add').disabled = true; $('kw-add').textContent = 'Add to project keywords';
     $('rs-doi-note').hidden = !d.unv;
     $('rs-access').innerHTML = d.oa ? icon('check') + 'An open copy is known' + (d.lib ? '' : '. Import the work to get it') + '.' : 'No open copy is known from the providers.';
     var lib = $('rs-lib');
@@ -760,6 +773,23 @@
   });
   $('loaded-back').addEventListener('click', function () { setMode('ask', true); openDetails(); });
   $('loaded-discard').addEventListener('click', restore);
+
+  /* Keywords: chips are chosen one by one, then added to the project's keywords together. */
+  $('kw-list').addEventListener('click', function (event) {
+    var chip = event.target.closest('button.chip');
+    if (!chip || chip.disabled) return;
+    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    var n = $('kw-list').querySelectorAll('button.chip[aria-pressed="true"]').length;
+    $('kw-add').disabled = n === 0;
+    $('kw-add').textContent = n === 0 ? 'Add to project keywords' : 'Add ' + n + ' to project keywords';
+  });
+  $('kw-add').addEventListener('click', function () {
+    $('kw-list').querySelectorAll('button.chip[aria-pressed="true"]').forEach(function (chip) {
+      var text = chip.textContent.trim();
+      chip.closest('li').innerHTML = '<span class="chip chip-selected" title="In the project\u2019s keywords">' + icon('check') + esc(text) + '</span>';
+    });
+    $('kw-add').disabled = true; $('kw-add').textContent = 'Add to project keywords';
+  });
 
   /* Show or hide the works whose DOI does not exist: hidden by default, listed on request. */
   $('show-hidden').addEventListener('click', function () {
