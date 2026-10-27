@@ -7,7 +7,7 @@ import { EventEmitter } from "node:events";
 import { nativeLoadoutBridge, PiSubagentsRuntime } from "../dist/delegation/pi-subagents.js";
 import { DelegationService } from "../dist/delegation/service.js";
 import { raiseThinking } from "../dist/delegation/thinking.js";
-import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
+import { CONVERSATION_PROMPT, ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 import * as contracts from "@gentle-science/core";
 import delegation from "./delegation.js";
 import thinkingExtension from "./raise-thinking.js";
@@ -291,7 +291,8 @@ test("orchestrator has exact always-visible tools and prompt invariants", () => 
   assert.deepEqual(tools.map(t => t.name), ["delegate", "delegate_wait", "delegate_reply", "review_panel", "code_delegate", "ledger_record_checks"]);
   assert.ok(tools.every(t => t.defaultActive !== false));
   const prompt = hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt;
-  assert.ok(prompt.startsWith("base")); assert.ok(prompt.includes(ORCHESTRATOR_PROMPT));
+  assert.ok(prompt.startsWith("base")); assert.ok(prompt.includes(ORCHESTRATOR_PROMPT)); assert.ok(prompt.includes(CONVERSATION_PROMPT));
+  assert.match(CONVERSATION_PROMPT, /never name tools/); assert.match(CONVERSATION_PROMPT, /never ask permission to read/);
   for (const s of ["scout", "worker", "writer", "verifier", "critic", "judge", "task kind", "conversation", "planning", "synthesis", "direct ledger queries", "no posture", "on demand", "final writing", "low", "medium", "high", "research_id", "question", "content_hash", "Never pass the author's rationale", "person"]) assert.ok(prompt.includes(s), s);
 });
 

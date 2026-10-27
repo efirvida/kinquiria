@@ -175,6 +175,25 @@ describe("capabilityExtension", () => {
     assert.equal(pi.getActiveTools().filter((n) => n === "lit_search").length, 1);
   });
 
+  it("capability_describe enables several at once and says to call them now, not later", async () => {
+    const pi = fakePi();
+    install(pi, [entry("lit.search"), entry("math.sympy")]);
+    const { details } = await run(pi, "capability_describe", {
+      capabilities: ["lit.search", "math.sympy"],
+    });
+    assert.deepEqual(
+      (details.capabilities as { tool: string }[]).map((c) => c.tool),
+      ["lit_search", "math_sympy"],
+    );
+    assert.match(
+      String(details.next),
+      /call lit_search, math_sympy in your next step; do not wait for the person/,
+    );
+    assert.ok(pi.getActiveTools().includes("math_sympy"));
+    const tool = pi.getAllTools().find((t) => t.name === "capability_describe");
+    assert.doesNotMatch(String(tool?.description), /next turn/);
+  });
+
   it("capability_describe rejects an unknown capability and exposes nothing", async () => {
     const pi = fakePi();
     install(pi, [entry("lit.search")]);

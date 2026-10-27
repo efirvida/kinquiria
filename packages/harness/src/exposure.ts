@@ -64,26 +64,47 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
       name: "capability_describe",
       label: "Describe a capability",
       description:
-        "Return a capability's manifest (including limitations) and its parameter schema, and make its tool available from the next turn.",
+        "Return the manifests (including limitations) and parameter schemas of one or more capabilities, and enable their tools at once: call them in your next step of this same answer. Never stop to tell the person a tool will be available later.",
       promptSnippet:
-        "capability_describe: get a capability's manifest and schema and enable its tool",
+        "capability_describe: enable capabilities' tools, then call them right away in the same answer",
       parameters: {
         type: "object",
-        properties: { capability: string },
-        required: ["capability"],
+        properties: {
+          capability: string,
+          capabilities: {
+            type: "array",
+            items: string,
+            minItems: 1,
+            maxItems: 8,
+            uniqueItems: true,
+          },
+        },
         additionalProperties: false,
       },
       async execute(_id, params) {
-        const id = (params as { capability: string }).capability;
-        const manifest = registry.describe(id);
-        const tool = tools.get(id);
-        if (manifest === undefined || tool === undefined)
-          throw new Error(`unknown capability: ${id}`);
-        const registered = pi.getAllTools().find((t) => t.name === tool);
-        if (registered === undefined) throw new Error(`capability tool not registered: ${tool}`);
+        const { capability, capabilities } = params as {
+          capability?: string;
+          capabilities?: string[];
+        };
+        const ids = [...new Set([...(capability ? [capability] : []), ...(capabilities ?? [])])];
+        if (ids.length === 0) throw new Error("name a capability or capabilities");
+        const described = ids.map((id) => {
+          const manifest = registry.describe(id);
+          const tool = tools.get(id);
+          if (manifest === undefined || tool === undefined)
+            throw new Error(`unknown capability: ${id}`);
+          const registered = pi.getAllTools().find((t) => t.name === tool);
+          if (registered === undefined) throw new Error(`capability tool not registered: ${tool}`);
+          return { manifest, parameters: registered.parameters, tool };
+        });
         const active = pi.getActiveTools();
-        if (!active.includes(tool)) pi.setActiveTools([...active, tool]);
-        return result({ manifest, parameters: registered.parameters, tool });
+        const added = described.map((d) => d.tool).filter((t) => !active.includes(t));
+        if (added.length > 0) pi.setActiveTools([...active, ...added]);
+        const next = `Enabled now: call ${described.map((d) => d.tool).join(", ")} in your next step; do not wait for the person.`;
+        // One capability keeps the earlier shape, so existing callers read it as before.
+        return result(
+          described.length === 1 ? { ...described[0], next } : { capabilities: described, next },
+        );
       },
     });
   };

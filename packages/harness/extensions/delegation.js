@@ -1,7 +1,7 @@
 import { DelegationService, thinkingCeiling } from "../dist/delegation/service.js";
 import { PiSubagentsRuntime, nativeLoadoutBridge } from "../dist/delegation/pi-subagents.js";
 import { codeDelegate } from "../dist/delegation/code.js";
-import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
+import { CONVERSATION_PROMPT, ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 import { CODE_MODE_PROMPT } from "../dist/delegation/grounding.js";
 import { parentModel, personOverride } from "../dist/delegation/override.js";
 import { recordChecks } from "../dist/write-tools.js";
@@ -26,7 +26,7 @@ export default function delegation(pi) {
   // The orchestrator prompt is for the parent only. Children have no delegate tool (their agents do not
   // declare it); in pi-subagents 0.82.1 they run in-process, so PI_SUBAGENT_CHILD alone does not reach them.
   const isChild = () => process.env.PI_SUBAGENT_CHILD === "1" || (typeof pi.getActiveTools === "function" && !pi.getActiveTools().includes("delegate"));
-  pi.on("before_agent_start", event => isChild() ? undefined : ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}${process.env.GS_SESSION_KIND === "code" ? `\n${CODE_MODE_PROMPT}` : ""}` }));
+  pi.on("before_agent_start", event => isChild() ? undefined : ({ systemPrompt: `${event.systemPrompt}\n${ORCHESTRATOR_PROMPT}${CONVERSATION_PROMPT}${process.env.GS_SESSION_KIND === "code" ? `\n${CODE_MODE_PROMPT}` : ""}` }));
   const register = (name, description, properties, required, execute) => pi.registerTool({
     name, label: name, description, executionMode: "sequential",
     prepareLoadout: bridge.prepareLoadout,
