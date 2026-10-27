@@ -132,3 +132,35 @@
 button.chip[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 button.chip:disabled { opacity: 0.6; cursor: default; }
 .kw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* Get full texts (owner request, 2026-10-27): the dialog reuses the folder import's progress pieces. */
+.dialog.is-modal.fta { top: 10%; width: min(640px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; display: flex; flex-direction: column; gap: var(--s-3); }
+.fta .precount { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--paper); font-size: var(--text-md); margin: 0; }
+.fta .precount b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fta-run { display: flex; flex-direction: column; gap: var(--s-2); }
+.fta .progress { flex: none; height: 8px; }
+.fta .prog-top { display: flex; align-items: baseline; gap: var(--s-3); }
+.fta .prog-top b { font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fta .prog-top .meta:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+.fta .current-file { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font-size: var(--text-md); color: var(--ink-muted); }
+.fta .current-file .i { width: 14px; height: 14px; flex: none; }
+.fta .current-file code { color: var(--ink); font-size: var(--text-sm); }
+.fta .counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-4); margin: 0; }
+.fta .counts > div { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.fta .counts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fta-sub { display: flex; align-items: baseline; gap: var(--s-2); margin: 0; font-size: var(--text-md); font-weight: 600; }
+.fta-yours .meta { margin: 2px 0 0; }
+.fta .dialog-list li { align-items: center; }
+.fta-ref { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.fta-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fta .note { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.45; }
+.fta .note .i { width: 14px; height: 14px; margin-top: 1px; flex: none; }
+.fta .dialog-actions { margin-top: 0; }
+.scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 35%, transparent); z-index: 20; }
+.dialog.is-modal { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); z-index: 21; }
+.ft-chips { display: inline-flex; flex-wrap: wrap; gap: var(--s-1); }
+.fta .dialog-list .meta { white-space: nowrap; }
+.fta [hidden] { display: none; }
+.fta-acts { display: flex; flex-direction: column; align-items: stretch; gap: 2px; flex: none; }
+
+.dialog.is-modal[hidden] { display: none; }

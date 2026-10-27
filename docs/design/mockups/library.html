@@ -50,6 +50,8 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
     <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
     <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
@@ -188,6 +190,7 @@
         <span class="grow"></span>
         <span class="meta tnum" title="8 of 214 shown">8 of 214</span>
         <button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="Sort: year" title="Sort: year"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button>
+        <button class="btn btn-sm btn-ghost btn-icon" type="button" id="fta-open" aria-haspopup="dialog" aria-label="Get full texts…" title="Get full texts: look for the full text of every reference that has none"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
       </div>
 
       <div class="table-scroll">
@@ -344,7 +347,7 @@
             <div class="ref-block">
               <div class="ref-block-head">
                 <h3 class="name" id="ft-label">Full text</h3>
-                <span class="chip" id="ft-chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span>
+                <span class="ft-chips" id="ft-chips"><span class="chip" id="ft-chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span></span>
               </div>
               <div class="ref-block-meta" id="ft-meta">
                 <span class="hash" title="sha256 3f9a1c4e7b20d85a96c1f0e43b7a2d18c5e60f9b1d34a7e8c2b05f6d9e07d21a">sha256 3f9a1c4e…7d21</span>
@@ -487,6 +490,42 @@
 
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" integrity="sha384-pPi0zxBAoDu6+JXW/C68UZLvBUUtU+7zonhif43rqj7pxsGyqyqzcian2Rj37Rss" crossorigin="anonymous"></script>
 <script src="viz.js"></script>
+<div class="scrim" id="fta-scrim" hidden></div>
+<div class="dialog is-modal fta" id="fta" role="dialog" aria-modal="true" aria-labelledby="fta-title" hidden>
+  <div class="dialog-head">
+    <svg class="i i-lg" aria-hidden="true"><use href="#i-download"/></svg>
+    <div>
+      <h2 class="dialog-title" id="fta-title">Get full texts for thesis</h2>
+      <p class="dialog-note">Looks for every reference without a full text: open-access copies, the publisher’s own page, and what your network can already open. It never goes around a paywall or a robot check.</p>
+    </div>
+  </div>
+  <p class="precount"><span><b>31</b> references have no full text</span><span><b>29</b> can be looked up by DOI or arXiv id</span><span><b>2</b> have no identifier and are skipped</span></p>
+  <div class="fta-run" id="fta-run">
+    <div class="prog-top"><b>Reference 12 of 29</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span><span class="meta">41 %</span></div>
+    <span class="progress" role="progressbar" aria-label="Getting full texts" aria-valuemin="0" aria-valuemax="29" aria-valuenow="12" aria-valuetext="Reference 12 of 29"><span style="width:41%"></span></span>
+    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Reading the publisher’s page for</span><code>thesis:S-0017</code><span class="meta">and 3 more at the same time</span></p>
+    <dl class="counts" aria-label="Running counts">
+      <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Stored</span></dt><dd>5</dd></div>
+      <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>No open copy</span></dt><dd>4</dd></div>
+      <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Open it yourself</span></dt><dd>2</dd></div>
+      <div><dt><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span></dt><dd>1</dd></div>
+    </dl>
+  </div>
+  <div class="fta-yours">
+    <h3 class="fta-sub" id="fta-yours-title">Open these yourself <span class="count">2</span></h3>
+    <p class="meta">Their sites asked for a robot check or a sign-in. Open the page in your browser; if it gives you the PDF, attach the file here.</p>
+    <ul class="dialog-list" aria-labelledby="fta-yours-title">
+      <li><span class="fta-ref"><code>thesis:S-0017</code><span class="fta-t">Modeling, Validation, and Control of the IEA-15 MW Reference Turbine</span></span><span class="meta">Robot check</span><span class="fta-acts"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open in browser</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button></span></li>
+      <li><span class="fta-ref"><code>thesis:S-0013</code><span class="fta-t">Multi-Objective Laminate Stacking Sequence Optimization</span></span><span class="meta">Sign-in page</span><span class="fta-acts"><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open in browser</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button></span></li>
+    </ul>
+  </div>
+  <p class="note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Several references are looked up at once, never more than two at the same site. <b>Close</b> keeps it running; the task lives in the server. <b>Cancel</b> stops after the references in progress; what was stored stays. Running it again skips what already has a full text.</span></p>
+  <div class="dialog-actions">
+    <button class="btn" type="button" id="fta-cancel"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Cancel</button>
+    <button class="btn btn-primary" type="button" id="fta-close">Close</button>
+  </div>
+</div>
+
 <script>
 /* Mockup only: the figures below are invented. The app derives them from the library. */
 (function () {
@@ -593,6 +632,29 @@
     more.setAttribute('aria-expanded', open ? 'false' : 'true');
     more.firstChild.nodeValue = open ? 'Show more' : 'Show less';
   });
+  /* Get full texts…: the dialog opens over the table. #get-full-texts opens it on load; #get-full-texts-done shows it finished. */
+  var fta = document.getElementById('fta');
+  var ftaScrim = document.getElementById('fta-scrim');
+  function ftaShow(on) { fta.hidden = !on; ftaScrim.hidden = !on; if (on) document.getElementById('fta-close').focus(); }
+  document.getElementById('fta-open').addEventListener('click', function () { ftaShow(true); });
+  document.getElementById('fta-close').addEventListener('click', function () { ftaShow(false); });
+  document.getElementById('fta-cancel').addEventListener('click', function () { ftaShow(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !fta.hidden) ftaShow(false); });
+  if (location.hash === '#get-full-texts' || location.hash === '#get-full-texts-done') ftaShow(true);
+  if (location.hash === '#get-full-texts-done') {
+    var top = fta.querySelector('.prog-top');
+    top.innerHTML = '<b>29 of 29 done</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Finished</span><span class="meta">100 %</span>';
+    var bar = fta.querySelector('.progress');
+    bar.setAttribute('aria-valuenow', '29'); bar.setAttribute('aria-valuetext', 'Reference 29 of 29'); bar.firstChild.style.width = '100%';
+    fta.querySelector('.current-file').hidden = true;
+    var dds = fta.querySelectorAll('.counts dd'); dds[0].textContent = '14'; dds[1].textContent = '9'; dds[2].textContent = '5'; dds[3].textContent = '1';
+    fta.querySelector('.fta-yours .count').textContent = '5';
+    document.getElementById('fta-cancel').hidden = true;
+  }
+  /* #two-files shows a reference with a PDF and the publisher's XML: one chip per attached file. */
+  if (location.hash === '#two-files') {
+    document.getElementById('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>XML attached</span>');
+  }
   /* #no-fulltext shows a reference with no PDF: the open-access lookup replaces Open PDF. */
   if (location.hash === '#no-fulltext') {
     var chip = document.getElementById('ft-chip');
