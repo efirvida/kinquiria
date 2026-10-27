@@ -10,8 +10,8 @@
  * that disagrees with the files is a bug in the projection.
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import {
   canonicalJson,
   FileLedger,
@@ -222,8 +222,57 @@ function effectiveConcepts(
   return out;
 }
 
-/** Read every committed library file. Invalid files are reported, not fatal. */
+/**
+ * What a library looks like on disk, cheaply: the name, size and modification time of every
+ * record file. A committed write (an atomic rename), a removal, and an edit made in place by a
+ * person or another tool all change it. It costs one stat per file, not a read and parse of
+ * every record.
+ */
+function diskSignature(root: string): string {
+  const parts: string[] = [];
+  for (const directory of Object.values(DIRECTORIES)) {
+    const path = join(root, directory);
+    let names: string[];
+    try {
+      names = readdirSync(path);
+    } catch {
+      parts.push(`${directory}:-`);
+      continue;
+    }
+    parts.push(directory);
+    for (const name of names.sort()) {
+      try {
+        const stat = statSync(join(path, name), { bigint: true });
+        parts.push(`${name}:${stat.size}:${stat.mtimeNs}`);
+      } catch {
+        // Removed between the listing and the stat: the next call sees the removal.
+      }
+    }
+  }
+  return parts.join("|");
+}
+
+/** One read per library until it changes on disk (ADR-0027): every read-only path shares it. */
+const loadedCache = new Map<string, { readonly signature: string; readonly loaded: Loaded }>();
+
+/**
+ * Every committed library file, read once and kept until the library changes on disk. The result
+ * is shared by every caller and must not be mutated (its types are read-only). Invalid files are
+ * reported, not fatal.
+ */
 export function loadCatalogState(root: string): Loaded {
+  const key = resolve(root);
+  // The signature is taken before reading: a write during the read changes it, so the next call
+  // reads again rather than keeping a half-old state.
+  const signature = diskSignature(key);
+  const cached = loadedCache.get(key);
+  if (cached !== undefined && cached.signature === signature) return cached.loaded;
+  const loaded = readCatalogState(key);
+  loadedCache.set(key, { signature, loaded });
+  return loaded;
+}
+
+function readCatalogState(root: string): Loaded {
   const problems: string[] = [];
   const take = <T>(
     directory: string,
@@ -413,6 +462,8 @@ export function federatedEquivalence(
 }
 
 /** Read-only queries over the committed library. */
+const catalogs = new WeakMap<Loaded, LibraryCatalog>();
+
 export class LibraryCatalog {
   readonly root: string;
   readonly state: Loaded["state"];
@@ -426,8 +477,13 @@ export class LibraryCatalog {
 
   /** Open the library at `root` and build the projection. */
   static open(root: string): LibraryCatalog {
-    const { state, problems } = loadCatalogState(root);
-    return new LibraryCatalog(root, state, problems);
+    const loaded = loadCatalogState(root);
+    // The projection is built once per loaded state, so an unchanged library costs nothing.
+    const built = catalogs.get(loaded);
+    if (built !== undefined && built.root === root) return built;
+    const catalog = new LibraryCatalog(root, loaded.state, loaded.problems);
+    catalogs.set(loaded, catalog);
+    return catalog;
   }
 
   source(id: string): SourceRecord | undefined {

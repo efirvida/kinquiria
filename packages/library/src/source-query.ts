@@ -363,10 +363,23 @@ export function sourceView(
   return projectSource(catalog, libraryId, source, assetsOf(catalog));
 }
 
-/** Project every source of a catalog into the flat row model the port queries. */
-export function sourceViews(catalog: LibraryCatalog, libraryId: string): SourceView[] {
+const viewCache = new WeakMap<object, Map<string, readonly SourceView[]>>();
+
+/**
+ * Project every source of a catalog into the flat row model the port queries. Computed once per
+ * loaded state and library id: an unchanged library is not projected again.
+ */
+export function sourceViews(catalog: LibraryCatalog, libraryId: string): readonly SourceView[] {
+  const byLibrary = viewCache.get(catalog.state) ?? new Map<string, readonly SourceView[]>();
+  viewCache.set(catalog.state, byLibrary);
+  const cached = byLibrary.get(libraryId);
+  if (cached !== undefined) return cached;
   const assets = assetsOf(catalog);
-  return catalog.state.sources.map((source) => projectSource(catalog, libraryId, source, assets));
+  const views = catalog.state.sources.map((source) =>
+    projectSource(catalog, libraryId, source, assets),
+  );
+  byLibrary.set(libraryId, views);
+  return views;
 }
 
 function assetsOf(catalog: LibraryCatalog): Map<string, AssetRecord[]> {
