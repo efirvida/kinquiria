@@ -331,7 +331,7 @@
 
       <div id="res-main">
         <div class="res-bar" role="status">
-          <span class="res-line"><span><b>64</b> found · <b>9</b> relevant · <b>14</b> not relevant (skipped on import, listed) · <b>8</b> unclear · <b>33</b> not assessed</span></span>
+          <span class="res-line"><span><b>64</b> found · <b>9</b> relevant · <b>14</b> not relevant (skipped on import, listed) · <b>8</b> unclear · <b>33</b> not assessed · <span class="res-hidden"><b>1</b> hidden, its DOI does not exist <button class="btn btn-ghost btn-sm lnk" type="button" id="show-hidden" aria-pressed="false">Show</button></span></span></span>
           <span class="res-line is-note"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span>Agent judgments are proposals. Nothing is imported until you choose.</span></span>
         </div>
         <div class="table-scroll">
@@ -383,6 +383,11 @@
               <td class="title-cell"><span class="cell-title clamp2" title="Thermal fatigue of solder joints in power electronics">Thermal fatigue of solder joints in power electronics</span><span class="meta-line">2022 · Microelectron. Reliab. · OpenAlex</span></td>
               <td><span class="rel-main" title="Proposed by the agent, titles only"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Not relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><span class="st st-sm is-off" title="Skipped on acquisition and listed"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Skipped</span></span></td>
+            </tr>
+            <tr data-id="r10" class="is-skipped is-invalid" tabindex="0" hidden>
+              <td class="title-cell"><span class="cell-title clamp2" title="Adaptive fatigue envelopes for bonded joints">Adaptive fatigue envelopes for bonded joints</span><span class="meta-line">2021 · J. Adhes. Sci. Technol. · OpenAlex · DOI 10.1000/not-registered</span></td>
+              <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
+              <td><span class="act-cell"><span class="st st-sm is-off" title="The DOI is not registered, so the work cannot be imported"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>DOI not found</span></span></td>
             </tr>
             </tbody>
           </table>
@@ -748,6 +753,14 @@
   });
   $('loaded-back').addEventListener('click', function () { setMode('ask', true); openDetails(); });
   $('loaded-discard').addEventListener('click', restore);
+
+  /* Show or hide the works whose DOI does not exist: hidden by default, listed on request. */
+  $('show-hidden').addEventListener('click', function () {
+    var on = $('show-hidden').getAttribute('aria-pressed') !== 'true';
+    $('show-hidden').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('show-hidden').textContent = on ? 'Hide' : 'Show';
+    document.querySelectorAll('#res-main tr.is-invalid').forEach(function (tr) { tr.hidden = !on; });
+  });
 
   /* Show more: the whole abstract, as in the Library dock. */
   $('rs-more').addEventListener('click', function () {
