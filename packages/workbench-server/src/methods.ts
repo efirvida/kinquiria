@@ -665,7 +665,32 @@ const registryPackage = object({
   installed: bool(),
 });
 
+const keywordLabel: Schema<string> = {
+  check(value, path, problems) {
+    if (typeof value !== "string" || value.trim().length < 1 || value.trim().length > 120)
+      problems.push(`${path}: label must contain 1 to 120 characters after trimming`);
+  },
+};
+const boundedKeywords = <T>(item: Schema<T>, max: number): Schema<readonly T[]> => ({
+  check(value, path, problems) {
+    array(item).check(value, path, problems);
+    if (Array.isArray(value) && (value.length < 1 || value.length > max))
+      problems.push(`${path}: expected 1 to ${max} entries`);
+  },
+});
+const projectKeyword = object({ id: nonEmpty(), label: str(), key: str(), addedBy: oneOf(["person", "agent"]), ts: str() });
+const projectKeywordList = object({ keywords: array(projectKeyword) });
+
 export const METHODS = {
+  "keywords.project.list": { params: empty, result: projectKeywordList },
+  "keywords.project.add": {
+    params: object({ labels: boundedKeywords(object({ label: keywordLabel }, { libraryId, sourceId: nonEmpty(), workKey: nonEmpty() }), 100) }),
+    result: object({ added: int(), existing: int(), keywords: array(projectKeyword) }),
+  },
+  "keywords.recognise": {
+    params: object({ labels: boundedKeywords(keywordLabel, 200) }),
+    result: object({ recognised: array(object({ label: str(), by: oneOf(["project", "concept"]) }, { concept: str() })) }),
+  },
   /** Plugins this machine could use: found without running anything (the program they drive is on PATH). */
   "plugins.detect": { params: empty, result: object({ detected: array(detectedPlugin) }) },
   /** The app's own plugins (Pi packages kept in its own environment), global to the user. Loading one runs its code. */
@@ -1063,6 +1088,7 @@ export const METHODS = {
 } as const satisfies Record<string, { params: Schema<unknown>; result: Schema<unknown> }>;
 
 export const EVENTS = {
+  "keywords.changed": object({}),
   "app.pinged": object({ at: str() }),
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),

@@ -266,7 +266,7 @@ export const test = base.extend<{
 });
 
 /** Stored through the same append-only helpers as the server, never a second fixture record shape. */
-export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"', withRejected = false) {
+export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"', withRejected = false, keywordChoices = false) {
   const titles = [
     "Cohesive-zone calibration under spectrum loading in joints",
     "Nonlinear damage accumulation in adhesively bonded T-joints",
@@ -282,7 +282,9 @@ export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR
   const years = [2023, 2023, 2022, 2018, 2020, 2024, 2021, 2021, 2022];
   const payload = JSON.stringify({ results: titles.map((title, i) => ({ id: `https://openalex.org/W${i + 1}`, doi: `https://doi.org/10.5555/discover.${i + 1}`, title, publication_year: years[i], authorships: [], primary_location: { source: { display_name: venues[i] }, ...(i === 0 ? { landing_page_url: "https://journals.example.org/ijf/107001" } : {}) }, ...(i === 0 ? { abstract_inverted_index: { The: [0], calibration: [1], of: [2], cohesive: [3], zone: [4], parameters: [5] } } : {}) })) });
   const parsed = ingestProviderJson(payload, { provider: "openalex" });
-  const works = parsed.entries.map((entry, index) => ({ ...(withRejected && index === 1 ? { doiStatus: "unverified" as const } : {}), ...(entry.fields.abstract ? { abstract: entry.fields.abstract } : {}), title: entry.fields.title as string, doi: entry.fields.doi as string, year: String(years[index]), venue: venues[index]!, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
+  const entries = parsed.entries.map((entry, index) => keywordChoices && [0, 3].includes(index)
+    ? { ...entry, fields: { ...entry.fields, keywords: ["fatigue", "C++", "café"] } } : entry);
+  const works = entries.map((entry, index) => ({ ...(withRejected && index === 1 ? { doiStatus: "unverified" as const } : {}), ...(entry.fields.abstract ? { abstract: entry.fields.abstract } : {}), title: entry.fields.title as string, doi: entry.fields.doi as string, year: String(years[index]), venue: venues[index]!, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
   const run = recordRun(app.fixture.projectDir, { ...(withRejected ? { rejected: [
     { title: "Adaptive fatigue envelopes for bonded joints", year: "2021", venue: "J. Adhes. Sci. Technol.", doi: "10.1000/not-registered", provider: "openalex", reason: "doi_not_found" as const },
     { title: "Fatigue limits of hybrid bonded joints", year: "2022", doi: "10.1000/also-not-registered", provider: "openalex", reason: "doi_not_found" as const },

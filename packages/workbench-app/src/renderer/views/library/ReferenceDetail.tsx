@@ -1,6 +1,7 @@
 import { Icon } from "../../ui/Icon";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { FullTextAction } from "./FullTextAction";
+import { KeywordPicker } from "./KeywordPicker";
 import { SEARCHABLE } from "./LibraryTable";
 import type { SourceDetail } from "./types";
 
@@ -118,23 +119,11 @@ export function ReferenceDetail({
         </dl>
       </section>
 
-      {metadata.abstract !== undefined && (
-        <section className="ref-sec" aria-labelledby="abs-label">
-          <h3 className="ref-label" id="abs-label">
-            Abstract
-          </h3>
-          <p className="abstract">{metadata.abstract}</p>
-          {metadata.keywords.length > 0 && (
-            <ul className="keywords" aria-label="Keywords">
-              {metadata.keywords.map((keyword) => (
-                <li className="chip" key={keyword}>
-                  {keyword}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      <section className="ref-sec" aria-labelledby="abs-label">
+        <h3 className="ref-label" id="abs-label">Abstract</h3>
+        {metadata.abstract !== undefined && <p className="abstract">{metadata.abstract}</p>}
+        <KeywordPicker key={detail.qualifiedRef} labels={metadata.keywords} libraryId={detail.libraryId} sourceId={detail.sourceId} />
+      </section>
 
       <section className="ref-sec" aria-labelledby="ft-label">
         <div className="ref-block">

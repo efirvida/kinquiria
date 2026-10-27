@@ -51,6 +51,7 @@ export * from "./discover-merge.js";
 export * from "./discover-screen.js";
 export * from "./discover-store.js";
 export * from "./discover-tools.js";
+export * from "./project-keywords.js";
 export type {
   CredentialContext,
   DetailedFoundWork,
@@ -87,6 +88,7 @@ export {
   DISCOVER_CAPABILITIES,
   DISCOVERY_CAPABILITIES,
   EVIDENCE_CAPABILITIES,
+  KEYWORD_CAPABILITIES,
   LEDGER_CAPABILITIES,
   LIBRARY_CAPABILITIES,
   PROPOSAL_CAPABILITIES,

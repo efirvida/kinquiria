@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
+import { KeywordPicker } from "../library/KeywordPicker";
 import type { DiscoverHandle } from "./DiscoverContainer";
 import { useDiscoverSelection } from "./selection";
 import { type Found, NO_LIBRARY } from "./types";
@@ -107,7 +108,6 @@ function Details({ work }: { work: Found }) {
   add("Cited by", d.citations === undefined ? undefined : String(d.citations));
   add("Length", d.pageCount === undefined ? undefined : `${d.pageCount} pages`);
   add("Retracted", d.retracted === true ? "Yes: this work was retracted" : undefined);
-  add("Keywords", d.keywords?.join(" · "));
   add("Subjects", d.subjects?.join(" · "));
   add("Fields", d.fieldsOfStudy?.join(" · "));
   add("Funders", d.funders?.join(" · "));
@@ -251,6 +251,20 @@ export function ResultPanel({
               <Icon name="chevron-down" size="sm" />
             </button>
           )}
+        </section>
+        <section className="ref-sec" aria-labelledby="kw-label">
+          <h3 className="ref-label" id="kw-label">
+            Keywords
+          </h3>
+          <KeywordPicker
+            key={work?.key ?? "empty"}
+            labels={work?.details?.keywords ?? []}
+            discover
+            {...(work?.library
+              ? { libraryId: work.library.libraryId, sourceId: work.library.sourceId }
+              : {})}
+            {...(work ? { workKey: work.key } : {})}
+          />
         </section>
         {work && <Details work={work} />}
         {work && <Access work={work} />}
