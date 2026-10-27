@@ -37,6 +37,8 @@ export * from "./records.js";
 export * from "./reference-tree.js";
 export * from "./resolve.js";
 export * from "./retrieve.js";
+export * from "./source-query.js";
+export * from "./source-query-conformance.js";
 export * from "./taxonomy.js";
 export * from "./text.js";
 export * from "./versions.js";

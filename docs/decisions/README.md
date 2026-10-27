@@ -32,6 +32,7 @@ These records capture accepted **design intent**, alternatives and costs—not i
 | [0024 — Shared agent memory per project](0024-shared-agent-memory-per-project.md) | Accepted (intent; no spike run) | Agent memory is separate from notes; Engram per project for every non-blind agent; no cross-project access; visible unavailability; supersedes ADR-0013 D8's bridge-only part |
 | [0025 — Project descriptor](0025-project-descriptor.md) | Accepted (intent; no spike run) | `project.yaml` with a versioned schema describes libraries, ledger, manuscript, conventions; a compact brief reaches the agent so it never asks where things are |
 | [0026 — Knowledge access for code agents](0026-knowledge-access-for-code-agents.md) | Accepted (intent; no spike run) | The orchestrator briefs gentle-pi with the grounding brief, the project's brief and an env-bound grounding extension: memory, library RAG, then online search, then own reasoning |
+| [0027 — Library query port](0027-library-query-port.md) | Accepted (intent) | One read-only `SourceStore` port, a closed MongoDB-subset JSON query language over a flat source view, engines (memory now, derived SQLite later) swappable by a shared conformance suite; NeDB rejected (ADR-0005) |
 
 The original decisions D1–D8 and principles P1–P11 are discussed in architecture §1.3 and §6. These ADRs record corrections to that proposal, not a second implementation specification. Architecture §7.4/§12/§24 concern checks and execution evidence; §11/§24 concern persistence; §20.1 and §21.5 concern defaults and sequencing.
 

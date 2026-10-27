@@ -188,6 +188,19 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   })),
   {
+    tool: "library_sources",
+    manifest: {
+      ...libraryRead,
+      capability: "lit.sources",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Query the project's sources with a MongoDB-style filter: list, count, sort and group by title, authors, year, venue, DOI, keywords, PDF and text stored (ADR-0027).",
+      limitations:
+        "Read-only. Metadata only: it does not search inside texts (library_retrieve does). Only as complete as the records; a missing year or DOI is missing, not zero. At most 200 rows a page.",
+    },
+  },
+  {
     tool: "library_import_folder",
     manifest: {
       ...libraryRead,

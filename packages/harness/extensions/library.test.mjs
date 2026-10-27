@@ -22,11 +22,12 @@ function host() {
 test("library tools are sequential and start inactive; only the additive library writes are not read-only, and only writes must name their library", () => {
   const { pi, tools } = host();
   library(pi);
-  assert.deepEqual([...tools.keys()], ["library_list_libraries", "library_search_across", "library_create", "library_register", "library_rename", "library_import_folder", "library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates"]);
+  assert.deepEqual([...tools.keys()], ["library_list_libraries", "library_search_across", "library_create", "library_register", "library_rename", "library_import_folder", "library_reference_tree", "library_keyword_groups", "library_author_proposals", "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates", "library_sources"]);
   const writes = ["library_create", "library_register", "library_rename", "library_import_folder"];
   const registryOnly = ["library_list_libraries", "library_search_across"];
   for (const tool of tools.values()) {
-    assert.equal(tool.defaultActive, false);
+    // library_sources answers the most common question, so it is active from the start (ADR-0027).
+    assert.equal(tool.defaultActive, tool.name === "library_sources", tool.name);
     assert.equal(tool.executionMode, "sequential");
     assert.equal(tool.annotations?.readOnlyHint, !writes.includes(tool.name), tool.name);
     // The session knows the project, the registry and, for reading, the library (ADR-0025).
@@ -34,7 +35,7 @@ test("library tools are sequential and start inactive; only the additive library
     if (!registryOnly.includes(tool.name))
       assert.equal(tool.parameters.required.includes("libraryRoot"), writes.includes(tool.name), `${tool.name} libraryRoot`);
   }
-  assert.deepEqual(pi.getActiveTools(), []);
+  assert.deepEqual(pi.getActiveTools(), ["library_sources"]);
 });
 
 for (const [capability, name, option, maximum] of [
@@ -51,7 +52,7 @@ for (const [capability, name, option, maximum] of [
   assert.equal(tool.parameters.properties[option].maximum, maximum);
   assert.match(tool.description, name === "library_keyword_candidates" ? /abstracts.*not stored/i : /counts.*denominators/i);
   await tools.get("capability_describe").execute("call", { capability });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", name]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_sources", name].sort());
 });
 
 for (const name of ["network", "network_export"]) test(`${name} is lazy and discoverable with counting and thresholds`, async () => {
@@ -63,7 +64,7 @@ for (const name of ["network", "network_export"]) test(`${name} is lazy and disc
   assert.deepEqual(tool.parameters.properties.counting.enum, ["full", "fractional"]);
   assert.equal(tool.parameters.properties.minOccurrences.minimum, 0);
   await tools.get("capability_describe").execute("call", { capability: `lit.${name}` });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", `library_${name}`]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_sources", `library_${name}`].sort());
 });
 
 test("they are listed under lit and activate only when described", async () => {
@@ -74,7 +75,7 @@ test("they are listed under lit and activate only when described", async () => {
   const ids = found.details.capabilities.map((c) => c.capability);
   for (const expected of ["lit.authors", "lit.expand", "lit.keywords", "lit.keyword_candidates", "lit.bibliometrics"]) assert.ok(ids.includes(expected), expected);
   await tools.get("capability_describe").execute("call", { capability: "lit.expand" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree", "library_sources"]);
 });
 
 test("with the registry outside the project, the agent lists and reads the library without naming any path", async () => {
@@ -109,6 +110,45 @@ test("with the registry outside the project, the agent lists and reads the libra
       tools.get("library_list_libraries").execute("c", {}, undefined, undefined, ctx),
       /no library registry: this session was not started by the workbench/,
     );
+  } finally {
+    for (const [key, value] of [["GENTLE_SCIENCE_LIBRARY_REGISTRY", saved.registry], ["GENTLE_SCIENCE_LIBRARY_ROOTS", saved.roots]])
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("library_sources answers plain questions over every library on the path, without any path from the agent", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "lib-sources-"));
+  const project = join(dir, "project");
+  const registry = join(dir, "user-data", "libraries.json");
+  const saved = { registry: process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY, roots: process.env.GENTLE_SCIENCE_LIBRARY_ROOTS };
+  try {
+    const { mkdirSync } = await import("node:fs");
+    const { admitImport, ingestBibtex } = await import("@gentle-science/library");
+    mkdirSync(project);
+    const make = async (id, bib) => {
+      const root = join(dir, "user-data", "libraries", id);
+      createLibrary({ root, id, name: id, ts: "2026-10-26T00:00:00Z" });
+      const ingested = ingestBibtex(bib);
+      await admitImport({ root, importId: "I-0001", format: "bibtex", adapterVersion: ingested.adapterVersion, payloadHash: ingested.payloadHash, entries: ingested.entries, state: { sources: [] }, actor: { id: "agent-1" }, ts: "2026-10-26T00:00:00.000Z" });
+      registerLibrary({ registry, root });
+    };
+    await make("thesis", "@article{a, title={Wake steering}, author={G\\'omez, Ana}, year={2024}, doi={10.1000/a}}\n@article{b, title={Floating}, author={Wei, Li}, year={2023}, doi={10.1000/b}}\n");
+    await make("lab", "@article{c, title={Blade fatigue}, author={Wei, Li}, year={2024}, doi={10.1000/c}}\n");
+    process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY = registry;
+    process.env.GENTLE_SCIENCE_LIBRARY_ROOTS = join(dir, "user-data", "libraries");
+    const { pi, tools } = host();
+    library(pi);
+    const ctx = { cwd: project };
+    const run = (params) => tools.get("library_sources").execute("c", params, undefined, undefined, ctx).then((r) => r.details);
+    const all = await run({});
+    assert.equal(all.total, 3);
+    assert.deepEqual(all.libraries.sort(), ["lab", "thesis"]);
+    assert.deepEqual((await run({ groupBy: "year" })).groups, [{ value: 2024, count: 2 }, { value: 2023, count: 1 }]);
+    assert.equal((await run({ where: { hasPdf: true }, limit: 1 })).total, 0);
+    const byWei = await run({ where: { authors: { $contains: "wei" } }, sort: [{ field: "year", order: "desc" }], fields: ["qualifiedRef", "title"] });
+    assert.deepEqual(byWei.rows.map((r) => r.title), ["Blade fatigue", "Floating"]);
+    await assert.rejects(run({ where: { colour: "red" } }), /unknown field colour.*Fields: qualifiedRef/);
   } finally {
     for (const [key, value] of [["GENTLE_SCIENCE_LIBRARY_REGISTRY", saved.registry], ["GENTLE_SCIENCE_LIBRARY_ROOTS", saved.roots]])
       if (value === undefined) delete process.env[key]; else process.env[key] = value;

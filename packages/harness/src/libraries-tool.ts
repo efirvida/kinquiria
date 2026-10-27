@@ -8,13 +8,16 @@ import {
   LibraryCatalog,
   type LibraryLocation,
   listLibraries,
+  memorySourceStore,
   normalizeIdentifier,
   qualifyRef,
   type RetrievalHit,
+  readLibraryManifest,
   readLibraryRegistry,
   registerLibrary,
   renameLibrary,
   resolveLibraryPath,
+  type SourceQuery,
 } from "@gentle-science/library";
 import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
 import { retrieveFromLibrary } from "./retrieve-tool.js";
@@ -262,4 +265,39 @@ export function sessionLibraryDefaults<T extends Record<string, unknown>>(
     filled.libraryRoot = choices[0]?.root;
   }
   return filled as T & { workspace: string };
+}
+
+/**
+ * Questions about the project's sources (ADR-0027): every usable library on the project's path,
+ * or the one named, behind the validating query port. Missing libraries are reported, not hidden.
+ */
+export function querySourcesTool(request: {
+  workspace: string;
+  registry?: string;
+  libraryRoot?: string;
+  query: SourceQuery;
+}) {
+  let libraries: { id: string; root: string }[];
+  const problems: string[] = [];
+  if (request.libraryRoot !== undefined) {
+    const root = confined(request.workspace, request.libraryRoot);
+    libraries = [{ id: readLibraryManifest(root)?.id ?? "library", root }];
+  } else {
+    const registry = registryPath(request.workspace, request.registry);
+    const path = resolveLibraryPath({ projectDir: request.workspace, registry });
+    const all = path.length > 0 ? path : listLibraries(registry);
+    libraries = [];
+    for (const library of all)
+      if (library.root === undefined || library.status === "missing")
+        problems.push(`${library.id}: ${library.status}`);
+      else libraries.push({ id: library.id, root: confined(request.workspace, library.root) });
+  }
+  const store = memorySourceStore(
+    libraries.map((library) => ({ id: library.id, catalog: LibraryCatalog.open(library.root) })),
+  );
+  return {
+    ...store.query(request.query),
+    libraries: libraries.map((library) => library.id),
+    ...(problems.length > 0 ? { problems } : {}),
+  };
 }

@@ -279,7 +279,7 @@ export function renderProjectBrief(descriptor: ProjectDescriptor, note?: string)
   const libraries = descriptor.libraries ?? [];
   if (libraries.length > 0) {
     lines.push(
-      "Libraries (search them with library_retrieve; do not ask the person where they are):",
+      "Libraries (list, count or filter what they hold with library_sources; find passages with library_retrieve; never ask the person where they are):",
     );
     for (const entry of libraries) {
       const label = [entry.name, entry.role].filter(Boolean).join(", ");

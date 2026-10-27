@@ -1,4 +1,5 @@
-import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, retrieveFromLibrary, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
+import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibrary, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
+import { SOURCE_FIELDS } from "@gentle-science/library";
 
 const string = { type: "string", minLength: 1 };
 const location = {
@@ -12,9 +13,10 @@ const SESSION_KNOWN = new Set(["workspace", "registry", "projectDir"]);
  * those arguments become optional and are filled here, so the agent never asks the person for a path.
  * Writes still name their library: a write is never aimed by default.
  */
-function withSession(spec) {
+function withSession({ allLibraries, ...spec }) {
   const props = spec.parameters.properties;
-  const readRoot = "libraryRoot" in props && spec.annotations?.readOnlyHint === true;
+  // A tool that reads every library on the path (allLibraries) gets no single default library.
+  const readRoot = "libraryRoot" in props && spec.annotations?.readOnlyHint === true && !allLibraries;
   const execute = spec.execute;
   return {
     ...spec,
@@ -167,6 +169,43 @@ export default function library(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await listCandidates(params);
+      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+    },
+  });
+  host.registerTool({
+    name: "library_sources",
+    label: "Query the library",
+    allLibraries: true,
+    description:
+      "List, count, sort or group the sources of the project's libraries (all on the project's path, or one libraryRoot). " +
+      "`where` is a MongoDB-style filter: a bare value means equal; operators $eq $ne $in $nin $gt $gte $lt $lte $exists $contains (case- and accent-insensitive; on a list, any element) and $not on a field; $and $or $nor over filters. " +
+      `Fields: ${Object.entries(SOURCE_FIELDS).map(([name, type]) => `${name} (${type})`).join(", ")}. ` +
+      'Examples: how many have a PDF: {"where":{"hasPdf":true},"limit":1} and read total; by year: {"groupBy":"year"}; ' +
+      'newest by an author: {"where":{"authors":{"$contains":"gomez"}},"sort":[{"field":"year","order":"desc"}]}. ' +
+      "Rows are short (use fields to pick); total is the count before paging. Metadata only: to search inside texts use library_retrieve.",
+    executionMode: "sequential",
+    // The most common question about a library; active from the start so no lookup precedes it.
+    defaultActive: true,
+    annotations,
+    parameters: {
+      type: "object",
+      properties: {
+        workspace: location.workspace,
+        libraryRoot: { ...string, description: "One library directory; every library on the project's path when omitted" },
+        where: { type: "object", description: "MongoDB-style filter over the fields above" },
+        sort: { type: "array", maxItems: 4, items: { type: "object", properties: { field: { type: "string", enum: Object.keys(SOURCE_FIELDS) }, order: { type: "string", enum: ["asc", "desc"] } }, required: ["field"], additionalProperties: false } },
+        limit: { type: "integer", minimum: 1, maximum: 200, description: "Rows per page, 20 by default" },
+        offset: { type: "integer", minimum: 0 },
+        fields: { type: "array", items: { type: "string", enum: Object.keys(SOURCE_FIELDS) }, minItems: 1, uniqueItems: true },
+        groupBy: { type: "string", enum: Object.keys(SOURCE_FIELDS), description: "Count per value instead of rows" },
+      },
+      required: [],
+      additionalProperties: false,
+    },
+    async execute(_id, params, signal) {
+      signal?.throwIfAborted();
+      const { workspace, libraryRoot, registry, ...query } = params;
+      const details = querySourcesTool({ workspace, ...(libraryRoot ? { libraryRoot } : {}), ...(registry ? { registry } : {}), query });
       return { content: [{ type: "text", text: JSON.stringify(details) }], details };
     },
   });
