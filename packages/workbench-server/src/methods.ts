@@ -828,7 +828,8 @@ export const METHODS = {
     params: object({ path: nonEmpty(), libraryId }, { format: importFormat }),
     result: object({
       importIds: array(nonEmpty()),
-      format: importFormat,
+      /** A `.pdf` is imported as a single document, read for its identity (decision 19). */
+      format: oneOf(["bibtex", "ris", "csl-json", "pdf"]),
       entries: int(),
       /** Source ids made by this import. */
       admitted: array(nonEmpty()),

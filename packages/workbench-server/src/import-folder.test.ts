@@ -236,3 +236,38 @@ test("a folder that cannot be imported ends as a failed task with a generic erro
     assert.equal(failed.result, undefined);
     assert.doesNotMatch(JSON.stringify(failed), /\/tmp|ENOENT|wb-library/);
   }));
+
+test("library.importFile takes one PDF alone: the other PDFs of its folder are not touched", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    const sources = () => loadCatalogState(fixture.thesisRoot).state.sources.length;
+    const before = sources();
+    const first = await call("library.importFile", {
+      path: "papers/new-a.pdf",
+      libraryId: "thesis",
+    });
+    assert.equal(first.format, "pdf");
+    assert.equal(first.entries, 1);
+    assert.equal(first.admitted.length + first.problems.length, 1, JSON.stringify(first));
+    // Only that file: new-b.pdf and the rest of the folder stayed where they were.
+    assert.ok(sources() - before <= 1);
+    // The same file again is recognised, not admitted twice.
+    const again = await call("library.importFile", {
+      path: "papers/new-a.pdf",
+      libraryId: "thesis",
+    });
+    assert.deepEqual(again.admitted, []);
+    assert.ok(sources() - before <= 1);
+    // A read-only library refuses it, as it does for a reference file.
+    assert.equal(
+      errorOf(
+        await raw("library.importFile", { path: "papers/new-a.pdf", libraryId: "lab-shared" }),
+      ).code,
+      "read_only_library",
+    );
+    // A path outside the project is refused.
+    assert.equal(
+      errorOf(await raw("library.importFile", { path: "../outside.pdf", libraryId: "thesis" }))
+        .code,
+      "rejected",
+    );
+  }));

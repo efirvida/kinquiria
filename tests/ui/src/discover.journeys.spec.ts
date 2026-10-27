@@ -179,4 +179,20 @@ test.describe("Discover journeys", () => {
     await expect(page.getByRole("button", { name: "Importing…" })).toHaveCount(0);
     expect(new Set(asked).size).toBe(3);
   });
+
+  test("a single PDF is imported from From sources with its own report, without touching the rest of its folder", async ({ page, app }) => {
+    await openApp(page, app, "#/discover/sources");
+    const before = ((await app.call("library.libraries", {})) as { path: { id: string; sourceCount?: number }[] }).path.find((x) => x.id === "thesis")?.sourceCount ?? 0;
+    await page.getByRole("group", { name: "Add sources", exact: true }).evaluate((element) => {
+      const dataTransfer = new DataTransfer(); dataTransfer.setData("text/plain", "papers/new-a.pdf");
+      element.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer }));
+    });
+    // The same report a reference file gets, and no jump to the folder import.
+    await expect(page.locator(".report-head")).toContainText("new-a.pdf");
+    await expect(page).toHaveURL(/#\/discover/);
+    await expect(page.locator(".report-line")).toContainText("1 entries");
+    const after = ((await app.call("library.libraries", {})) as { path: { id: string; sourceCount?: number }[] }).path.find((x) => x.id === "thesis")?.sourceCount ?? 0;
+    // new-b.pdf and the rest of papers/ were not imported with it.
+    expect(after - before).toBeLessThanOrEqual(1);
+  });
 });

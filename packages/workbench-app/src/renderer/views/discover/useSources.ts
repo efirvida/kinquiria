@@ -67,12 +67,8 @@ export function useSources(path: readonly Location[]) {
       setState({ state: "failed", error: "No library in the path accepts imports." });
       return;
     }
-    if (/\.pdf$/i.test(file)) {
-      const parent = file.replace(/[/\\][^/\\]+$/, "");
-      goImport(parent === file ? "." : parent || "/");
-      return;
-    }
-    if (!/\.(bib|ris|json)$/i.test(file)) {
+    // A reference file or a single PDF is imported here, with its own report; anything else is a folder.
+    if (!/\.(bib|ris|json|pdf)$/i.test(file)) {
       goImport(file);
       return;
     }

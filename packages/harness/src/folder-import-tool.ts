@@ -25,6 +25,8 @@ export interface ImportFolderRequest {
   readonly workspace: string;
   readonly libraryRoot: string;
   readonly folder: string;
+  /** One file of the folder (its path relative to it): import that PDF alone, not the whole folder. */
+  readonly only?: string;
   /** Zero disables Crossref (offline); at most 300 lookups for the whole folder. */
   readonly requestBudget: number;
 }
@@ -79,7 +81,14 @@ export async function importFolder(
   }
   const root = workspacePath(request.workspace, request.libraryRoot);
   assertLedgerTree(request.workspace, root);
-  const { folder, files } = listImportFolder(request.workspace, request.folder);
+  const listed = listImportFolder(request.workspace, request.folder);
+  const folder = listed.folder;
+  const files =
+    request.only === undefined
+      ? listed.files
+      : listed.files.filter((file) => file === request.only);
+  if (request.only !== undefined && files.length === 0)
+    throw new Error("the file is not in the folder");
   const http = budgeted(
     context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
     Math.max(1, request.requestBudget),

@@ -4,11 +4,12 @@
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
 import { existsSync, lstatSync, readFileSync } from "node:fs";
-import { delimiter, extname, join, resolve } from "node:path";
+import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
 import {
   type AcrossHit,
   catalogAcrossLibraries,
   createLibraryTool,
+  importFolder,
   LIBRARY_ROOTS_ENV,
   renameLibraryTool,
   retrieveFromLibrary,
@@ -168,6 +169,68 @@ export function createLibraryService(options: LibraryServiceOptions) {
 
   const registered = (): readonly LibraryLocation[] =>
     readLibraryRegistry(options.registry).map((entry) => confined(inspectLibrary(entry)));
+
+  /**
+   * One PDF, read for its identity and admitted like a folder's: offline, so the local reader is used
+   * and no provider is asked. The answer has the shape of a reference file's report.
+   */
+  async function importPdf(
+    params: Methods["library.importFile"]["params"],
+    root: string,
+  ): Promise<Methods["library.importFile"]["result"]> {
+    return domainAsync(async () => {
+      const file = workspacePath(options.projectDir, params.path);
+      const stat = lstatSync(file);
+      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+      const folder = dirname(file);
+      const report = await importFolder(
+        {
+          workspace: options.projectDir,
+          libraryRoot: root,
+          folder,
+          only: basename(file),
+          requestBudget: 0,
+        },
+        {
+          now: options.now,
+          // No network grant: GROBID is declared unavailable and every request is refused.
+          post: async () => ({ status: 503, body: "" }),
+          http: {
+            get: async () => {
+              throw new Error("network not granted");
+            },
+          },
+        },
+      );
+      const outcome = report.files[0];
+      const admitted: string[] = [];
+      const matched: string[] = [];
+      const problems: string[] = [];
+      if (outcome === undefined) problems.push("the file could not be read");
+      else if (outcome.status === "skipped_known")
+        matched.push(...(outcome.sourceId === undefined ? [] : [outcome.sourceId]));
+      else if (outcome.sourceId !== undefined) admitted.push(outcome.sourceId);
+      if (
+        outcome !== undefined &&
+        outcome.sourceId === undefined &&
+        outcome.status !== "skipped_known"
+      )
+        problems.push(`${basename(file)}: ${outcome.reason}`);
+      if (outcome?.status === "skipped_known" && outcome.sourceId === undefined)
+        problems.push(`${basename(file)}: ${outcome.reason}`);
+      if (admitted.length > 0) options.changed(params.libraryId);
+      return {
+        importIds: [],
+        format: "pdf" as const,
+        entries: 1,
+        admitted,
+        matched,
+        degraded: [],
+        conflicts: [],
+        problems,
+      };
+    });
+  }
 
   function find(libraryId: string): LibraryLocation {
     const found =
@@ -564,6 +627,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (location.policy?.read_only === true)
         throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
       const root = location.root;
+      if (extname(params.path).toLowerCase() === ".pdf") return importPdf(params, root);
       return domainAsync(async () => {
         const file = workspacePath(options.projectDir, params.path);
         const format = params.format ?? FORMAT_OF_EXTENSION[extname(file).toLowerCase()];
