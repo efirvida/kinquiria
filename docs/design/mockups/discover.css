@@ -166,3 +166,7 @@
 .rel-block.is-you .rel-verdict .i { color: var(--primary); }
 .rel-block.is-none { border-left-color: var(--border-strong); }
 .pop-row .input.num { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The dock's Details list: a row is a term and its value, values wrap instead of clipping. */
+.ref-dl-row { display: contents; }
+#rs-dl dd { display: block; overflow-wrap: anywhere; min-height: 0; }

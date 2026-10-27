@@ -84,52 +84,52 @@
         - columnheader "Relevance"
         - columnheader "Actions"
     - rowgroup:
-      - row /Cohesive-zone calibration under spectrum loading in joints \d+ · Int\. J\. Fatigue Relevant proposed by agent Import Skip/ [selected]:
-        - cell /Cohesive-zone calibration under spectrum loading in joints \d+ · Int\. J\. Fatigue/
+      - row /Cohesive-zone calibration under spectrum loading in joints \d+ · Int\. J\. Fatigue · OpenAlex, Crossref Relevant proposed by agent Import Skip/ [selected]:
+        - cell /Cohesive-zone calibration under spectrum loading in joints \d+ · Int\. J\. Fatigue · OpenAlex, Crossref/
         - cell "Relevant proposed by agent"
         - cell "Import Skip":
           - button "Import"
           - button "Skip"
-      - row /Nonlinear damage accumulation in adhesively bonded T-joints \d+ · Eng\. Struct\. Relevant proposed by agent Import Skip/:
-        - cell /Nonlinear damage accumulation in adhesively bonded T-joints \d+ · Eng\. Struct\./
+      - row /Nonlinear damage accumulation in adhesively bonded T-joints \d+ · Eng\. Struct\. · Crossref Relevant proposed by agent Import Skip/:
+        - cell /Nonlinear damage accumulation in adhesively bonded T-joints \d+ · Eng\. Struct\. · Crossref/
         - cell "Relevant proposed by agent"
         - cell "Import Skip":
           - button "Import"
           - button "Skip"
-      - row /Mode-mixity effects on fatigue delamination in bonded laminates \d+ · Compos\. Part B Relevant you Import Skip/:
-        - cell /Mode-mixity effects on fatigue delamination in bonded laminates \d+ · Compos\. Part B/
+      - row /Mode-mixity effects on fatigue delamination in bonded laminates \d+ · Compos\. Part B · Semantic Scholar Relevant you Import Skip/:
+        - cell /Mode-mixity effects on fatigue delamination in bonded laminates \d+ · Compos\. Part B · Semantic Scholar/
         - cell "Relevant you"
         - cell "Import Skip":
           - button "Import"
           - button "Skip"
-      - row /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests \d+ · Fatigue Fract\. Eng\. M\. Relevant proposed by agent In library/:
-        - cell /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests \d+ · Fatigue Fract\. Eng\. M\./
+      - row /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests \d+ · Fatigue Fract\. Eng\. M\. · OpenAlex Relevant proposed by agent In library/:
+        - cell /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests \d+ · Fatigue Fract\. Eng\. M\. · OpenAlex/
         - cell "Relevant proposed by agent"
         - cell "In library"
-      - row /Residual strength of bonded repairs after block loading \d+ · Int\. J\. Adhes\. Adhes\. Unclear proposed by agent Import Skip/:
-        - cell /Residual strength of bonded repairs after block loading \d+ · Int\. J\. Adhes\. Adhes\./
+      - row /Residual strength of bonded repairs after block loading \d+ · Int\. J\. Adhes\. Adhes\. · Crossref Unclear proposed by agent Import Skip/:
+        - cell /Residual strength of bonded repairs after block loading \d+ · Int\. J\. Adhes\. Adhes\. · Crossref/
         - cell "Unclear proposed by agent"
         - cell "Import Skip":
           - button "Import"
           - button "Skip"
-      - row /Machine-learning surrogate for S–N curves of adhesive joints \d+ · Comput\. Mater\. Sci\. Unclear you Import Skip/:
-        - cell /Machine-learning surrogate for S–N curves of adhesive joints \d+ · Comput\. Mater\. Sci\./
+      - row /Machine-learning surrogate for S–N curves of adhesive joints \d+ · Comput\. Mater\. Sci\. · Semantic Scholar Unclear you Import Skip/:
+        - cell /Machine-learning surrogate for S–N curves of adhesive joints \d+ · Comput\. Mater\. Sci\. · Semantic Scholar/
         - cell "Unclear you"
         - cell "Import Skip":
           - button "Import"
           - button "Skip"
-      - 'row /Spectrum fatigue testing of single-lap joints: round-robin results \d+ · Exp\. Mech\. Not assessed Import Skip/':
-        - 'cell /Spectrum fatigue testing of single-lap joints: round-robin results \d+ · Exp\. Mech\./'
+      - 'row /Spectrum fatigue testing of single-lap joints: round-robin results \d+ · Exp\. Mech\. · OpenAlex Not assessed Import Skip/':
+        - 'cell /Spectrum fatigue testing of single-lap joints: round-robin results \d+ · Exp\. Mech\. · OpenAlex/'
         - cell "Not assessed"
         - cell "Import Skip":
           - button "Import"
           - button "Skip"
-      - row /Fatigue of bolted composite joints under random loading \d+ · Compos\. Struct\. Not relevant you Skipped/:
-        - cell /Fatigue of bolted composite joints under random loading \d+ · Compos\. Struct\./
+      - row /Fatigue of bolted composite joints under random loading \d+ · Compos\. Struct\. · Crossref Not relevant you Skipped/:
+        - cell /Fatigue of bolted composite joints under random loading \d+ · Compos\. Struct\. · Crossref/
         - cell "Not relevant you"
         - cell "Skipped"
-      - row /Thermal fatigue of solder joints in power electronics \d+ · Microelectron\. Reliab\. Not relevant proposed by agent Skipped/:
-        - cell /Thermal fatigue of solder joints in power electronics \d+ · Microelectron\. Reliab\./
+      - row /Thermal fatigue of solder joints in power electronics \d+ · Microelectron\. Reliab\. · OpenAlex Not relevant proposed by agent Skipped/:
+        - cell /Thermal fatigue of solder joints in power electronics \d+ · Microelectron\. Reliab\. · OpenAlex/
         - cell "Not relevant proposed by agent"
         - cell "Skipped"
 - complementary "Dock":
@@ -146,10 +146,19 @@
       - heading "Cohesive-zone calibration under spectrum loading in joints" [level=3]
       - paragraph: /A\. Brandt, L\. Okafor, M\. Ito · Int\. J\. Fatigue · \d+/
       - paragraph: /The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading\. We calibrate a bilinear traction–separation law on block-spectrum tests of \d+ single-lap joints and compare the predicted crack growth with a Paris-type baseline\. The calibrated model reproduces the delay after overloads but not the acceleration after low–high block transitions\./
+      - button "Show more"
     - region "Details":
       - heading "Details" [level=3]
       - term: DOI
-      - definition: /\d+\.\d+\/j\.ijfatigue\.\d+\.\d+/
+      - definition:
+        - text: /\d+\.\d+\/j\.ijfatigue\.\d+\.\d+/
+        - link "Open DOI in browser":
+          - /url: "#"
+      - term: Link
+      - definition:
+        - text: openalex.org
+        - link "Open the provider’s page":
+          - /url: "#"
       - term: Venue
       - definition: Int. J. Fatigue
       - term: Year

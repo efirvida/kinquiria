@@ -234,7 +234,7 @@ export function ResultPanel({
                 ? "No abstract from the providers; the agent saw the title only."
                 : "No abstract from the providers.")}
           </p>
-          {work?.abstract && work.abstract.length > 320 && (
+          {work?.abstract && (
             <button
               className="btn btn-ghost btn-sm abstract-more"
               type="button"

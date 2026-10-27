@@ -30,6 +30,4 @@
 .discover-dock .agent-unavailable { padding: 0; }
 
 
-/* The dock's Details: values can be long (keywords, funders, links) and wrap instead of clipping. */
-#rs-dl dd { display: block; overflow-wrap: anywhere; min-height: 0; }
 .authors-detail { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
