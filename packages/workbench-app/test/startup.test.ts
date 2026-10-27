@@ -115,3 +115,17 @@ test("ordinary restored startup prepares visibly then leaves the compact selecto
   assert.equal(f.controller.getSnapshot().view, "selector");
   assert.equal(f.controller.getSnapshot().session?.active?.name, "A");
 });
+
+test("a project main opens on its own shows its progress, then the workspace, never a blank window", async () => {
+  const f = fixture();
+  await f.controller.start();
+  assert.equal(f.controller.getSnapshot().view, "selector");
+  f.event("project.preparing", { projectPath: "/demo/project", stage: { stage: "libraries", status: "loading" } });
+  assert.equal(f.controller.getSnapshot().view, "loading");
+  assert.equal(f.controller.getSnapshot().target?.name, "project");
+  f.event("project.preparing", { projectPath: "/demo/project", stage: { stage: "libraries", status: "loaded" } });
+  assert.equal(f.controller.getSnapshot().stages[0]?.status, "loaded");
+  f.event("project.changed", session("project"));
+  assert.equal(f.controller.getSnapshot().view, "closed");
+  assert.equal(f.controller.getSnapshot().session?.active?.name, "project");
+});

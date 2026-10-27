@@ -28,7 +28,11 @@ interface Options {
   registry: string;
   /** Resolves with a connected candidate, not yet the active project. Must dispose on abort. */
   start(path: string, signal: AbortSignal): Promise<ProjectBackend>;
+  /** An explicit project that main will open through `restore(path)`: the last project is not offered meanwhile. */
+  explicit?: boolean;
 }
+/** Preparations of one open that may be repeated because the project changed under them. */
+const MAX_PREPARE_ATTEMPTS = 3;
 class ProjectError extends Error {
   readonly code: string;
   constructor(code: string, message: string) { super(message); this.code = code; }
@@ -108,7 +112,9 @@ export function createProjectLifecycle(options: Options) {
   let closed = false;
   let queue = Promise.resolve();
   const listeners = new Set<(event: WorkbenchEvent) => void>();
-  const session = (): Session => ({ active, recent: [...history.recent], last: history.last, error,
+  // While an explicit project opens, the last project is not offered for restoring: two opens would race.
+  let explicitOpening = options.explicit === true;
+  const session = (): Session => ({ active, recent: [...history.recent], last: explicitOpening && !active ? null : history.last, error,
     ...(prepared ? { prepared } : {}) });
   const emit = (event: WorkbenchEvent) => {
     for (const listener of [...listeners]) {
@@ -130,6 +136,8 @@ export function createProjectLifecycle(options: Options) {
       canonical = realpathSync(path);
       if (!statSync(canonical).isDirectory()) throw new Error();
     } catch { throw new ProjectError("invalid_project", "Project folder does not exist or is not a directory"); }
+    // The server takes seconds to start on a large project: say at once that this project is being prepared.
+    emit({ event: "project.preparing", data: { projectPath: canonical, stage: { stage: "libraries", status: "loading" } } });
     const descriptor = join(canonical, "project.yaml");
     const prior = existsSync(descriptor) ? readFileSync(descriptor, "utf8") : null;
     try {
@@ -163,19 +171,31 @@ export function createProjectLifecycle(options: Options) {
           (event.data as Methods["project.prepare"]["result"]).projectPath === canonical) emit(event);
       });
       unsubscribe = () => { listening = false; disconnect(); };
-      const snapshotRevision = candidateRevision;
-      const snapshot = await abortable(next.request("project.prepare", {}), signal);
-      const snapshotProblems = validateResult("project.prepare", snapshot);
-      if (snapshotProblems.length) throw new Error(`Project preparation: ${snapshotProblems[0]}`);
-      const ready = snapshot as Methods["project.prepare"]["result"];
-      if (ready.projectPath !== canonical) throw new Error("Project preparation: workspace mismatch");
-      const info = await abortable(next.request("app.info", {}), signal);
-      const problems = validateResult("app.info", info);
-      if (problems.length) throw new Error(`Project readiness: ${problems[0]}`);
+      // A big project changes under its own preparation (its files are watched, its descriptor was just
+      // written): prepare again, a few times, before giving up.
+      let ready!: Methods["project.prepare"]["result"];
+      let info: unknown;
+      for (let attempt = 0; ; attempt++) {
+        const snapshotRevision = candidateRevision;
+        try {
+          const snapshot = await abortable(next.request("project.prepare", {}), signal);
+          const snapshotProblems = validateResult("project.prepare", snapshot);
+          if (snapshotProblems.length) throw new Error(`Project preparation: ${snapshotProblems[0]}`);
+          ready = snapshot as Methods["project.prepare"]["result"];
+          if (ready.projectPath !== canonical) throw new Error("Project preparation: workspace mismatch");
+          info = await abortable(next.request("app.info", {}), signal);
+          const problems = validateResult("app.info", info);
+          if (problems.length) throw new Error(`Project readiness: ${problems[0]}`);
+          if (signal.aborted || closed) throw cancelled();
+          if (candidateRevision === snapshotRevision) break;
+        } catch (failure) {
+          if ((failure as { code?: string }).code !== "project_changed" || attempt >= MAX_PREPARE_ATTEMPTS) throw failure;
+          continue;
+        }
+        if (attempt >= MAX_PREPARE_ATTEMPTS)
+          throw new ProjectError("project_changed", "Project changed during preparation; prepare again");
+      }
       const project = { path: canonical, name: (info as Methods["app.info"]["result"]).projectName };
-      if (signal.aborted || closed) throw cancelled();
-      if (candidateRevision !== snapshotRevision)
-        throw new ProjectError("project_changed", "Project changed during preparation; prepare again");
       const updated: History = { version: 1, last: project,
         recent: [project, ...history.recent.filter((p) => p.path !== canonical)] };
       // Disk commit precedes the no-await in-memory handover. Failure retains the old backend.
@@ -296,8 +316,10 @@ export function createProjectLifecycle(options: Options) {
     async restore(path?: string): Promise<void> {
       const target = path ?? history.last?.path;
       if (!target || historyError) return;
+      explicitOpening = path !== undefined;
       try { await enqueue((signal) => open(target, signal)); }
-      catch (failure) { error = (failure as Error).message; changed(); }
+      catch (failure) { explicitOpening = false; error = (failure as Error).message; changed(); }
+      finally { explicitOpening = false; }
     },
     async close() {
       if (closed) return;

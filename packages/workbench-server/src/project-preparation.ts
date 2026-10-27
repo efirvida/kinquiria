@@ -3,6 +3,10 @@ import { MethodError } from "./errors.js";
 import type { Methods, WorkbenchEvent } from "./protocol.js";
 import type { PreparedRecord } from "./methods/project-preparation.js";
 
+/** Keyword sets recognised ahead of time; the rest are recognised when a view asks. */
+const MAX_KEYWORD_CHOICES = 100;
+/** Time the optional reads (details, comparisons, recognised keywords) may take in all; the lists are always read. */
+const OPTIONAL_BUDGET_MS = 8000;
 type Snapshot = Methods["project.prepare"]["result"];
 type Stage = Snapshot["stages"][number];
 /** Only public, local, nonbinary projections. Every invocation reads current data anew. */
@@ -14,6 +18,9 @@ export function createProjectPreparation(options: {
 }) {
   return async (): Promise<Snapshot> => {
     readProject(options.projectDir); // A damaged descriptor is never replaced or reported ready.
+    const deadline = Date.now() + OPTIONAL_BUDGET_MS;
+    // On a large project each read takes seconds: what does not fit the budget is read when a view asks.
+    const hasTime = () => Date.now() < deadline;
     const revision = options.revision();
     const records: PreparedRecord[] = [];
     const stages: Stage[] = [];
@@ -33,20 +40,20 @@ export function createProjectPreparation(options: {
     await load("libraries", async () => {
       const libraries = await read("library.libraries", {});
       // Match the table's first-page request, for the aggregate and each switcher choice.
+      // The first page of each choice, and the detail of its rows, is what a view opens on. Later pages
+      // and the other details are read when asked for: a large library must not hold the project closed.
+      const detailed = new Set<string>();
       for (const libraryId of [undefined, ...libraries.path.filter((l) => l.status === "ok" || l.status === "unnamed").map((l) => l.id)]) {
         const scope = libraryId === undefined ? {} : { libraryId };
-        let offset = 0;
-        while (true) {
-          const page = await read("library.sources", { ...scope, ...(offset ? { offset } : {}), limit: 100 });
-          for (const row of page.rows) {
-            if (!records.some((r) => r.method === "library.source" && (r.params as { qualifiedRef: string }).qualifiedRef === row.qualifiedRef))
-              await read("library.source", { qualifiedRef: row.qualifiedRef });
-          }
-          offset += page.rows.length;
-          if (offset >= page.total || page.rows.length === 0) break;
+        const page = await read("library.sources", { ...scope, limit: 100 });
+        for (const row of page.rows) {
+          // Each read of a large library costs seconds: details are prefetched only while the budget lasts.
+          if (detailed.has(row.qualifiedRef) || !hasTime()) continue;
+          detailed.add(row.qualifiedRef);
+          await read("library.source", { qualifiedRef: row.qualifiedRef });
         }
       }
-      await read("library.sameWork", {});
+      if (hasTime()) await read("library.sameWork", {});
     });
     await load("saved-search-results", async () => {
       await read("discover.providers", {});
@@ -54,9 +61,9 @@ export function createProjectPreparation(options: {
       const runs = await read("discover.runs", {});
       const runIds = new Set([...runs.runs.map((run) => run.id),
         ...saved.saved.flatMap((search) => search.lastRunId ? [search.lastRunId] : [])]);
-      for (const runId of runIds) await read("discover.run", { runId });
+      for (const runId of runIds) if (hasTime()) await read("discover.run", { runId });
       const expansions = await read("discover.expansions", {});
-      for (const expansion of expansions.expansions) await read("discover.expansion", { expansionId: expansion.id });
+      for (const expansion of expansions.expansions) if (hasTime()) await read("discover.expansion", { expansionId: expansion.id });
     });
     // Neither manuscript proposals nor source metadata are comment/annotation threads.
     const unavailable: Stage = { stage: "comments", status: "unavailable", reason: "Comments and annotations have no server read API." };
@@ -64,7 +71,7 @@ export function createProjectPreparation(options: {
     announce(unavailable);
     await load("keywords", async () => {
       await read("keywords.project.list", {});
-      await read("discover.concepts", {});
+      if (hasTime()) await read("discover.concepts", {});
       const choices = new Map<string, readonly string[]>();
       const remember = (labels: readonly string[]) => {
         if (labels.length && labels.length <= 200) choices.set(JSON.stringify(labels), labels);
@@ -76,7 +83,7 @@ export function createProjectPreparation(options: {
         if (record.method === "discover.expansion")
           for (const work of (record.result as Methods["discover.expansion"]["result"]).candidates) remember(work.details?.keywords ?? []);
       }
-      for (const labels of choices.values()) await read("keywords.recognise", { labels });
+      for (const labels of [...choices.values()].slice(0, MAX_KEYWORD_CHOICES)) if (hasTime()) await read("keywords.recognise", { labels });
     });
     if (revision !== options.revision()) throw new MethodError("project_changed", "Project changed during preparation; prepare again");
     return { projectPath: options.projectDir, stages, records };

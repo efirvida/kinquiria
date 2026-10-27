@@ -231,3 +231,27 @@ test("project.changed is emitted before the previous project finishes closing", 
   assert.equal(announced, true);
   assert.equal((await opening).ok, true);
 });
+
+test("a project that changes while it is prepared is prepared again, a few times, before the open fails", async (t) => {
+  const f = await fixture(t);
+  const path = f.folder("Busy");
+  let prepares = 0;
+  f.respond(async (method, projectPath) => {
+    if (method === "project.prepare") {
+      // The first two preparations are interrupted by a change in the project's own files.
+      if (++prepares <= 2) f.listeners.get(projectPath)?.({ event: "files.changed", data: { paths: ["x"] } });
+      return { projectPath, stages: [], records: [] };
+    }
+    return method === "app.info" ? { protocol: 1, projectName: "Busy", serverPid: 1 } : { path: projectPath };
+  });
+  const opened = await f.ok("project.open", { path });
+  assert.equal(opened.active.name, "Busy");
+  assert.equal(prepares, 3);
+
+  const other = f.folder("Never");
+  prepares = -100;
+  const failed = await f.call("project.open", { path: other });
+  assert.equal(failed.ok, false);
+  assert.match((failed as { error: { message: string } }).error.message, /changed during preparation/);
+  assert.equal((await f.ok("project.session")).active.name, "Busy");
+});

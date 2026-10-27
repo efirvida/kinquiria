@@ -130,6 +130,7 @@ async function start(): Promise<void> {
     history: projectHistoryPath(process.env, app.getPath("userData")),
     registry: registryPath(),
     start: (path, signal) => startProjectServer(path, signal, window),
+    explicit: projectDir !== undefined,
   });
   let flushed = false;
   let quitting = false;
@@ -156,15 +157,21 @@ async function start(): Promise<void> {
     }
     if (!window.isDestroyed()) port1.postMessage(event);
   });
+  // An explicit project starts opening once the window has asked for the session: it is subscribed by then,
+  // so every step of the preparation reaches it.
+  let explicitOpened = false;
   port1.on("message", (event) => {
     void projects.handle(event.data).then((response) => {
       if (!window.isDestroyed()) port1.postMessage(response);
+      if (projectDir && !explicitOpened && (event.data as { method?: unknown } | null)?.method === "project.session") {
+        explicitOpened = true;
+        void projects.restore(projectDir).catch((error: unknown) => {
+          console.error(`Could not open ${projectDir}:`, error);
+        });
+      }
     });
   });
   port1.start();
-  // Explicit automation keeps the historical direct-start contract. Ordinary startup is
-  // restored by the renderer through project.open so real preparation is visible/cancellable.
-  if (projectDir) await projects.restore(projectDir);
   await window.loadFile(rendererIndex);
   window.webContents.postMessage("workbench:port", null, [port2]);
   window.on("closed", () => port1.close());
