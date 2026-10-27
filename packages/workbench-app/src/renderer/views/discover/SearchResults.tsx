@@ -129,7 +129,7 @@ export function Results({
   onSelect(key: string): void;
   onImport(work: Found): void;
   onSkip(work: Found): void;
-  busy: string | undefined;
+  busy: ReadonlySet<string>;
   sources?: boolean;
   destination: string;
   providerNames: ReadonlyMap<string, string>;
@@ -230,8 +230,8 @@ export function Results({
                           className={`btn btn-sm${work.relevance.verdict === "relevant" ? " btn-primary" : ""}`}
                           type="button"
                           {...(!destination ? unavailable(NO_LIBRARY) : {})}
-                          disabled={busy === work.key}
-                          aria-busy={busy === work.key}
+                          disabled={busy.has(work.key)}
+                          aria-busy={busy.has(work.key)}
                           title={
                             !destination
                               ? `${NO_LIBRARY}: not yet available`
@@ -244,9 +244,9 @@ export function Results({
                           }}
                         >
                           <Icon
-                            name={busy === work.key ? "refresh" : sources ? "check" : "download"}
+                            name={busy.has(work.key) ? "refresh" : sources ? "check" : "download"}
                           />
-                          {busy === work.key
+                          {busy.has(work.key)
                             ? sources
                               ? "Accepting…"
                               : "Importing…"
@@ -259,7 +259,7 @@ export function Results({
                           type="button"
                           aria-label="Skip"
                           title="Skip"
-                          disabled={busy === work.key}
+                          disabled={busy.has(work.key)}
                           onClick={() => onSkip(work)}
                         >
                           <Icon name="x" />

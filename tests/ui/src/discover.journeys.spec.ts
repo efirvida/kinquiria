@@ -151,4 +151,32 @@ test.describe("Discover journeys", () => {
     await expect(dock.getByText("In library")).toBeVisible();
     await expect(page.getByRole("button", { name: "Importing…" })).toHaveCount(0);
   });
+
+  test("several works can be imported by clicking through the list without waiting for each", async ({ page, app }) => {
+    seedDiscover(app);
+    await openApp(page, app, "#/discover");
+    const rows = page.getByRole("table", { name: "Search results", exact: true }).getByRole("row");
+    const asked: string[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/rpc", async (route) => {
+      const request = route.request().postDataJSON();
+      if (request.method === "discover.import") {
+        asked.push(request.params.keys[0]);
+        await held;
+      }
+      await route.continue();
+    });
+    // Three clicks in a row, the first import still running.
+    for (const index of [1, 2, 3]) await rows.nth(index).getByRole("button", { name: "Import", exact: true }).click();
+    for (const index of [1, 2, 3]) await expect(rows.nth(index).getByRole("button", { name: "Importing…" })).toBeDisabled();
+    await expect.poll(() => asked.length).toBe(3);
+    // A row that was not clicked is not touched.
+    await expect(rows.nth(5).getByRole("button", { name: "Import", exact: true })).toBeEnabled();
+    release();
+    // The server takes them one after another, so the last answers a little after the first.
+    for (const index of [1, 2, 3]) await expect(rows.nth(index).getByText("In library")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "Importing…" })).toHaveCount(0);
+    expect(new Set(asked).size).toBe(3);
+  });
 });

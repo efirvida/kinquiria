@@ -1115,3 +1115,49 @@ test("a work carries everything its provider said about it and whether an open f
     const bare = shown.results.length;
     assert.equal(bare, 1);
   }));
+
+test("many imports asked at once into one library all land, one after another, none lost", () =>
+  withDiscover(async (context) => {
+    const bib = Array.from(
+      { length: 8 },
+      (_, i) => `@article{k${i}, title={Concurrent paper ${i}}, doi={10.5555/concurrent-${i}}}`,
+    ).join("\n");
+    const ingested = ingestBibtex(bib);
+    const run = recordRun(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      origin: "person",
+      queries: [
+        {
+          query: "paper",
+          providers: ["crossref"],
+          coverage: [],
+          works: ingested.entries.map((entry) => ({
+            ...entry.fields,
+            provider: "crossref",
+            entry,
+            format: ingested.format,
+            adapterVersion: ingested.adapterVersion,
+            payloadHash: ingested.payloadHash,
+          })),
+        },
+      ],
+    });
+    const before = (await context.call("library.libraries", {})).path.find(
+      (x) => x.id === "thesis",
+    );
+    // A person clicking through a list: every request goes out before the first answers.
+    const answers = await Promise.all(
+      run.keys.map((key) =>
+        discoverCall(context, "discover.import", { keys: [key], libraryId: "thesis" }),
+      ),
+    );
+    assert.deepEqual(
+      answers.map((answer) => answer.imported[0]?.action),
+      Array(8).fill("admitted"),
+    );
+    assert.equal(new Set(answers.map((answer) => answer.imported[0]?.sourceId)).size, 8);
+    const after = (await context.call("library.libraries", {})).path.find((x) => x.id === "thesis");
+    assert.equal((after?.sourceCount ?? 0) - (before?.sourceCount ?? 0), 8);
+    const shown = await context.call("discover.run", { runId: run.id });
+    assert.ok(shown.results.every((work) => work.library?.libraryId === "thesis"));
+  }));

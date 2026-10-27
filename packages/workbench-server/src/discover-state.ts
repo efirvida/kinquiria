@@ -292,7 +292,22 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     };
   };
 
-  async function importSelected(keys: readonly string[], libraryId: string) {
+  /**
+   * Imports into one library run one after another, in the order asked: each takes the next import id
+   * from what the one before wrote, so two at once would collide. A person may click several works
+   * quickly; they queue here, not in the page.
+   */
+  const importQueues = new Map<string, Promise<unknown>>();
+  function importSelected(keys: readonly string[], libraryId: string) {
+    const run = () => importNow(keys, libraryId);
+    const next = (importQueues.get(libraryId) ?? Promise.resolve()).then(run, run);
+    importQueues.set(
+      libraryId,
+      next.catch(() => undefined),
+    );
+    return next;
+  }
+  async function importNow(keys: readonly string[], libraryId: string) {
     const target = writable(libraryId);
     return domainAsync(async () => {
       checkDiscoverWorkspace(workspace);

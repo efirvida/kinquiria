@@ -46,7 +46,7 @@ export function DiscoverContainer({
   selected: string | undefined;
   onSelect(key: string): void;
   onWorksChange(works: readonly Found[]): void;
-  onBusyChange?(key: string | undefined): void;
+  onBusyChange?(keys: ReadonlySet<string>): void;
   onOpenDetails?(): void;
   onSession?(id: string): void;
   ref?: Ref<DiscoverHandle>;
@@ -128,12 +128,13 @@ export function DiscoverContainer({
     }
     // The run id, not polling refreshes, determines which plan a hash loads.
   }, [hash, lastAgent?.id, loadHash]);
-  const [busy, setBusy] = useState<string>();
+  // Several works can be at work at once: a person may click through a list; the server queues them.
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
   const [error, setError] = useState<string>();
   const action = async (work: Found, skip: boolean) => {
-    if (busy) return;
-    setBusy(work.key);
+    if (busy.has(work.key)) return;
+    setBusy((current) => new Set(current).add(work.key));
     setError(undefined);
     try {
       if (skip)
@@ -157,7 +158,11 @@ export function DiscoverContainer({
     } catch (failure) {
       setError(messageOf(failure));
     } finally {
-      setBusy(undefined);
+      setBusy((current) => {
+        const next = new Set(current);
+        next.delete(work.key);
+        return next;
+      });
     }
   };
   return (

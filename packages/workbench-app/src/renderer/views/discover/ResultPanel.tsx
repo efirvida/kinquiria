@@ -203,7 +203,7 @@ export function ResultPanel({
   const inLibrary = !!work?.library;
   const found = work?.foundBy[0];
   const [more, setMore] = useState(false);
-  const working = selection.busy !== undefined && selection.busy === work?.key;
+  const working = work !== undefined && selection.busy.has(work.key);
   return (
     <>
       <div className="dock-head">
@@ -312,7 +312,7 @@ export function ResultPanel({
           className="btn btn-primary"
           type="button"
           id="rs-import"
-          disabled={!work || inLibrary || selection.busy !== undefined}
+          disabled={!work || inLibrary || working}
           aria-busy={working}
           {...(!canImport ? unavailable(NO_LIBRARY) : {})}
           onClick={() => {
@@ -331,7 +331,7 @@ export function ResultPanel({
         <button
           className="btn"
           type="button"
-          disabled={!work || selection.busy !== undefined}
+          disabled={!work || working}
           onClick={() => work && void handle?.judge(work.key, "not_relevant")}
         >
           Skip

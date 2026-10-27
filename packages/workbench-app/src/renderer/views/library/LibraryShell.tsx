@@ -46,7 +46,7 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   const [libraryId, setLibraryId] = useState<string | null>(null);
   // A reference another view sent here (a wikilink on a map) is opened and selected from the start.
   const [asked] = useState(takePendingReference);
-  const [discoverBusy, setDiscoverBusy] = useState<string>();
+  const [discoverBusy, setDiscoverBusy] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | undefined>(asked);
   const [opened, setOpened] = useState<string | undefined>(asked);
   const [discoverSelected, setDiscoverSelected] = useState<string>();
