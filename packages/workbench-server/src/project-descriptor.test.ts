@@ -8,7 +8,7 @@ import { createDescriptorKeeper } from "./project-descriptor.js";
 
 const setup = () => {
   const dir = mkdtempSync(join(tmpdir(), "descriptor-"));
-  const registry = join(dir, "libraries.json");
+  const registry = join(dir, "user-data", "libraries.json"); // never the project's own libraries.json
   return { dir, registry, keeper: createDescriptorKeeper({ projectDir: dir, registry }) };
 };
 
