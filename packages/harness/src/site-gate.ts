@@ -5,7 +5,12 @@
  * of its works wait. Once the person passed it, that site is reached through the browser session
  * they passed it in; if they skipped it, its works end as blocked, for them to open later.
  */
-import { type HttpClient, type HttpResponse, SiteBlockedError } from "@gentle-science/discovery";
+import {
+  type HttpClient,
+  type HttpResponse,
+  readLandingPage,
+  SiteBlockedError,
+} from "@gentle-science/discovery";
 
 /** The workbench's browser: its own lasting session, and a visible window for a check. */
 export interface BrowserSession {
@@ -50,9 +55,14 @@ const hostOf = (url: string) => {
   }
 };
 
+/**
+ * One check window at a time in the whole process, whatever pass asked for it: two passes, or two
+ * libraries, never stack windows on top of each other.
+ */
+let windows: Promise<unknown> = Promise.resolve();
+
 export class SiteGate {
   readonly #sites = new Map<string, Site>();
-  #chain: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly browser: BrowserSession,
@@ -81,18 +91,36 @@ export class SiteGate {
     if (known !== undefined) return known;
     const abort = new AbortController();
     let site!: Site;
-    const done = this.#chain.then(async (): Promise<Status> => {
-      if (abort.signal.aborted) return "skipped";
-      site.shown = true;
-      this.#changed();
+    // The browser's session may already pass: its cookies last from an earlier check. Ask it
+    // quietly first, and show a window only when it too meets the check.
+    const quietly = async (): Promise<boolean> => {
       try {
-        return await this.browser.challenge(url, abort.signal);
+        const answer = await this.browser.http.get(url, { signal: abort.signal });
+        return (
+          answer.status < 400 &&
+          readLandingPage(answer.body, answer.url ?? url).blocked === undefined
+        );
       } catch {
-        return "skipped";
+        return false;
       }
+    };
+    const done = quietly().then((passes): Status | Promise<Status> => {
+      if (passes) return "passed";
+      const turn = windows.then(async (): Promise<Status> => {
+        if (abort.signal.aborted) return "skipped";
+        site.shown = true;
+        this.#changed();
+        try {
+          return await this.browser.challenge(url, abort.signal);
+        } catch {
+          return "skipped";
+        }
+      });
+      windows = turn.catch(() => undefined);
+      return turn;
     });
     site = { status: "waiting", url, done, abort, shown: false, waiting: 0 };
-    this.#chain = done.then(
+    void done.then(
       (status) => {
         site.status = status;
         this.#changed();

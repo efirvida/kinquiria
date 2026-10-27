@@ -333,7 +333,7 @@ test("a work held up by a robot check goes on once the person passes it, through
     },
   });
   const pdf = Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n");
-  const browserHttp = recordedHttp({
+  const page = recordedHttp({
     "doi.org/10.1000/doi": {
       status: 200,
       headers: {},
@@ -341,11 +341,22 @@ test("a work held up by a robot check goes on once the person passes it, through
     },
     "doi.org/pdf": { status: 200, headers: {}, body: "", bytes: pdf },
   });
+  // The browser meets the check too until the person passed it in the window.
+  let passed = false;
+  const check = { status: 403, headers: {}, body: "<title>Just a moment...</title>" };
+  const browserHttp: typeof page = {
+    get: (url, init) => (passed ? page.get(url, init) : Promise.resolve(check)),
+    getBytes: (url, init) =>
+      passed
+        ? (page.getBytes as NonNullable<typeof page.getBytes>)(url, init)
+        : Promise.resolve(check),
+  };
   const shown: string[] = [];
   const gate = new SiteGate({
     http: browserHttp,
     async challenge(url) {
       shown.push(url);
+      passed = true;
       return "passed";
     },
   });

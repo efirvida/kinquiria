@@ -62,15 +62,24 @@ function absolute(url: string, base: string): string | undefined {
   }
 }
 
+/**
+ * Pages that are a check and nothing else. Only markers that appear on the check page itself:
+ * Cloudflare also loads its `challenge-platform` script on ordinary pages (a bot beacon), so that
+ * alone is not a check; neither is a captcha widget on a large page (a comment form).
+ */
 const BLOCKS: readonly [RegExp, string][] = [
-  [/cf-chl|challenge-platform|_cf_chl_opt|cf-turnstile/i, "an anti-bot check (Cloudflare)"],
   [/<title>\s*Just a moment\.\.\.\s*<\/title>/i, "an anti-bot check (Cloudflare)"],
-  [/g-recaptcha|h-captcha|hcaptcha\.com|captcha-delivery|perimeterx|px-captcha/i, "a captcha"],
+  [/_cf_chl_opt|id=["']challenge-form["']|cf-chl-widget/i, "an anti-bot check (Cloudflare)"],
+  [/<title>[^<]*Attention Required[^<]*Cloudflare/i, "an anti-bot check (Cloudflare)"],
+  [/captcha-delivery\.com|px-captcha|perimeterx/i, "a captcha"],
   [
-    /<title>[^<]*(?:access denied|are you a robot|bot verification)[^<]*<\/title>/i,
+    /<title>[^<]*(?:access denied|are you a robot|bot verification|access to this page has been denied)[^<]*<\/title>/i,
     "an access check",
   ],
 ];
+/** A captcha or Turnstile widget counts only on a small page, which is then the check itself. */
+const SMALL_PAGE = 30_000;
+const WIDGETS = /g-recaptcha|h-captcha|hcaptcha\.com|cf-turnstile/i;
 
 /** Read a page. `base` is the address the page came from, for relative links. */
 export function readLandingPage(html: string, base: string): LandingPage {
@@ -111,7 +120,9 @@ export function readLandingPage(html: string, base: string): LandingPage {
     }
   }
 
-  const blocked = BLOCKS.find(([pattern]) => pattern.test(html))?.[1];
+  const blocked =
+    BLOCKS.find(([pattern]) => pattern.test(html))?.[1] ??
+    (html.length < SMALL_PAGE && WIDGETS.test(html) ? "a captcha" : undefined);
   const refresh = metas.find((m) => (m["http-equiv"] ?? "").toLowerCase() === "refresh")?.content;
   const refreshUrl =
     refresh === undefined ? undefined : /url\s*=\s*['"]?([^'";]+)/i.exec(refresh)?.[1];

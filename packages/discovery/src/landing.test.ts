@@ -68,6 +68,20 @@ describe("reading a landing page by published conventions (ADR-0028)", () => {
     assert.match(readLandingPage(`<div class="g-recaptcha"></div>`, BASE).blocked ?? "", /captcha/);
   });
 
+  it("Cloudflare's bot beacon on an ordinary page is no check; its challenge page is", () => {
+    const beacon = `<html><head><title>Wake steering</title></head><body>${"article text ".repeat(4000)}<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></body></html>`;
+    assert.equal(readLandingPage(beacon, BASE).blocked, undefined);
+    assert.match(
+      readLandingPage(`<script>window._cf_chl_opt={cvId:'3'}</script>`, BASE).blocked ?? "",
+      /Cloudflare/,
+    );
+    // A captcha widget on a large page is a form, not a check.
+    assert.equal(
+      readLandingPage(`<div class="g-recaptcha"></div>${"x".repeat(40_000)}`, BASE).blocked,
+      undefined,
+    );
+  });
+
   it("a page with its own PDF is the article page, not a redirect or a block", () => {
     const page = readLandingPage(
       `<meta name="citation_pdf_url" content="a.pdf"><script>if (x) location.href = "/elsewhere";</script><div class="g-recaptcha"></div>`,

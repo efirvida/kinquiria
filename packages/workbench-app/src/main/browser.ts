@@ -15,7 +15,8 @@ import { type BaseWindow, BrowserWindow, MessageChannelMain, session } from "ele
 
 const PARTITION = "persist:fulltexts";
 /** How often the window looks whether the check is passed; it reads the page, it does not touch it. */
-const LOOK_EVERY_MS = 1500;
+const LOOK_EVERY_MS = 1000;
+let windows: Promise<unknown> = Promise.resolve();
 
 function host(parent: BaseWindow): BrowserHost {
   const browserSession = session.fromPartition(PARTITION);
@@ -39,57 +40,69 @@ function host(parent: BaseWindow): BrowserHost {
     },
 
     challenge(url, signal) {
-      return new Promise((resolve) => {
-        let settled = false;
-        let site = url;
-        try {
-          site = new URL(url).host;
-        } catch {
-          // The address is shown as given.
-        }
-        const window = new BrowserWindow({
-          parent,
-          width: 1100,
-          height: 820,
-          title: `Confirm you are not a robot — ${site}`,
-          autoHideMenuBar: true,
-          webPreferences: {
-            session: browserSession,
-            sandbox: true,
-            contextIsolation: true,
-            nodeIntegration: false,
-          },
-        });
-        // The page may not open more windows; it may navigate (a check redirects to the article).
-        window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-        const settle = (result: "passed" | "skipped") => {
-          if (settled) return;
-          settled = true;
-          clearInterval(look);
-          resolve(result);
-          if (!window.isDestroyed()) window.close();
-        };
-        window.on("closed", () => settle("skipped"));
-        // A blank window before the page arrives shows no check either: look only after a page loaded.
-        let loaded = false;
-        window.webContents.on("did-finish-load", () => {
-          if (/^https?:/.test(window.webContents.getURL())) loaded = true;
-        });
-        signal.addEventListener("abort", () => settle("skipped"), { once: true });
-        const look = setInterval(() => {
-          if (window.isDestroyed() || !loaded || window.webContents.isLoading()) return;
-          void window.webContents
-            .executeJavaScript("document.documentElement.outerHTML", true)
-            .then((html: unknown) => {
-              if (typeof html === "string" && !showsCheck(html, window.webContents.getURL()))
-                settle("passed");
-            })
-            .catch(() => undefined);
-        }, LOOK_EVERY_MS);
-        void window.loadURL(url).catch(() => undefined);
-      });
+      // One window at a time, whoever asks: the server's queue already holds this, main does too.
+      const turn = windows.then(() => showCheck(url, signal));
+      windows = turn.catch(() => undefined);
+      return turn;
     },
   };
+
+  function showCheck(url: string, signal: AbortSignal): Promise<"passed" | "skipped"> {
+    if (signal.aborted) return Promise.resolve("skipped");
+    return new Promise((resolve) => {
+      let settled = false;
+      let site = url;
+      try {
+        site = new URL(url).host;
+      } catch {
+        // The address is shown as given.
+      }
+      const window = new BrowserWindow({
+        parent,
+        width: 1100,
+        height: 820,
+        title: `Confirm you are not a robot — ${site}`,
+        autoHideMenuBar: true,
+        webPreferences: {
+          session: browserSession,
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+        },
+      });
+      // The page may not open more windows; it may navigate (a check redirects to the article).
+      window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      const settle = (result: "passed" | "skipped") => {
+        if (settled) return;
+        settled = true;
+        clearInterval(look);
+        resolve(result);
+        if (!window.isDestroyed()) window.close();
+      };
+      window.on("closed", () => settle("skipped"));
+      // A blank window before the page arrives shows no check either: look only after a page loaded.
+      let loaded = false;
+      window.webContents.on("dom-ready", () => {
+        if (/^https?:/.test(window.webContents.getURL())) loaded = true;
+      });
+      signal.addEventListener("abort", () => settle("skipped"), { once: true });
+      // Pages with adverts may never finish loading: look whenever a page is there, and take the
+      // check as passed after two looks in a row that show none (not a flash between pages).
+      let clear = 0;
+      const look = setInterval(() => {
+        if (window.isDestroyed() || !loaded) return;
+        void window.webContents
+          .executeJavaScript("document.documentElement.outerHTML", true)
+          .then((html: unknown) => {
+            if (typeof html !== "string") return;
+            clear = showsCheck(html, window.webContents.getURL()) ? 0 : clear + 1;
+            if (clear >= 2) settle("passed");
+          })
+          .catch(() => undefined);
+      }, LOOK_EVERY_MS);
+      void window.loadURL(url).catch(() => undefined);
+    });
+  }
 }
 
 /** Give the server its browser: one more port, marked as the browser's. */

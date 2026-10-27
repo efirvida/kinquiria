@@ -13,10 +13,15 @@ function fakeBrowser() {
   let open = 0;
   let mostOpen = 0;
   const fetched: string[] = [];
+  // Like a real browser: a site shows its check until the person passed it in a window.
+  const passed = new Set<string>();
   const http: HttpClient = {
     async get(url) {
       fetched.push(url);
-      return ok(`browser:${url}`);
+      const host = new URL(url).host;
+      return passed.has(host)
+        ? ok(`browser:${url}`)
+        : { status: 403, headers: {}, body: "<title>Just a moment...</title>" };
     },
   };
   const browser: BrowserSession = {
@@ -30,6 +35,7 @@ function fakeBrowser() {
           aborted: false,
           settle(result: "passed" | "skipped") {
             open--;
+            if (result === "passed") passed.add(new URL(url).host);
             resolve(result);
           },
         };
@@ -41,7 +47,7 @@ function fakeBrowser() {
       });
     },
   };
-  return { browser, windows, fetched, mostOpen: () => mostOpen };
+  return { browser, windows, fetched, passed, mostOpen: () => mostOpen };
 }
 
 const plain: HttpClient = { get: async (url) => ok(`plain:${url}`) };
@@ -109,6 +115,18 @@ describe("a robot check is the person's to pass (ADR-0028 decision 4)", () => {
     fake.windows[0]?.settle("passed");
     assert.deepEqual(await Promise.all([a, b]), [true, false]);
     assert.equal(fake.windows.length, 1);
+  });
+
+  it("a session that already passes, from an earlier check, needs no window", async () => {
+    const fake = fakeBrowser();
+    fake.passed.add("journal.example");
+    const gate = new SiteGate(fake.browser);
+    assert.equal(await gate.blocked("https://journal.example/a"), true);
+    assert.equal(fake.windows.length, 0);
+    assert.equal(
+      (await gate.client(plain).get("https://journal.example/b")).body,
+      "browser:https://journal.example/b",
+    );
   });
 
   it("a work's time limit stops counting while it waits", async () => {
