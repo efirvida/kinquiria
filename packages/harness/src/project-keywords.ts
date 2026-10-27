@@ -1,6 +1,14 @@
 /** The project's chosen labels, not a vocabulary: identity never stems or removes punctuation. */
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync, openSync, closeSync } from "node:fs";
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { workspacePath } from "./pdf.js";
@@ -22,7 +30,12 @@ export function projectKeywordKey(label: string): string {
   return label.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim();
 }
 export function validateProjectKeywordLabel(label: string): void {
-  if (typeof label !== "string" || label.trim().length === 0 || label.trim().length > 120 || projectKeywordKey(label) === "")
+  if (
+    typeof label !== "string" ||
+    label.trim().length === 0 ||
+    label.trim().length > 120 ||
+    projectKeywordKey(label) === ""
+  )
     throw new Error("label must contain 1 to 120 characters after trimming");
 }
 const pathOf = (workspace: string) => workspacePath(workspace, ".workbench/keywords/base.json");
@@ -45,7 +58,8 @@ export async function addProjectKeywords(
   by: "person" | "agent",
   ts: string,
 ): Promise<{ added: number; existing: number; keywords: ProjectKeyword[] }> {
-  if (labels.length < 1 || labels.length > 100) throw new Error("labels must contain 1 to 100 entries");
+  if (labels.length < 1 || labels.length > 100)
+    throw new Error("labels must contain 1 to 100 entries");
   for (const { label } of labels) validateProjectKeywordLabel(label);
   const path = pathOf(workspace);
   mkdirSync(join(path, ".."), { recursive: true });
@@ -53,8 +67,10 @@ export async function addProjectKeywords(
   const deadline = Date.now() + 10_000;
   let fd: number;
   for (;;) {
-    try { fd = openSync(lock, "wx", 0o600); break; }
-    catch (error) {
+    try {
+      fd = openSync(lock, "wx", 0o600);
+      break;
+    } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       if (Date.now() >= deadline) throw new Error("project keywords are busy; try again");
       await setTimeout(10);
@@ -74,11 +90,26 @@ export async function addProjectKeywords(
         const entry = keywords[index]!;
         const merged = [...entry.from];
         for (const origin of from)
-          if (!merged.some((known) => known.library === origin.library && known.sourceId === origin.sourceId && known.workKey === origin.workKey)) merged.push(origin);
+          if (
+            !merged.some(
+              (known) =>
+                known.library === origin.library &&
+                known.sourceId === origin.sourceId &&
+                known.workKey === origin.workKey,
+            )
+          )
+            merged.push(origin);
         keywords[index] = { ...entry, from: merged };
       } else {
         added++;
-        keywords.push({ id: `K-${String(++highest).padStart(4, "0")}`, label: input.label.trim(), key, addedBy: by, ts, from });
+        keywords.push({
+          id: `K-${String(++highest).padStart(4, "0")}`,
+          label: input.label.trim(),
+          key,
+          addedBy: by,
+          ts,
+          from,
+        });
       }
     }
     const temp = workspacePath(workspace, `.workbench/keywords/base.${randomUUID()}.tmp`);
@@ -86,7 +117,11 @@ export async function addProjectKeywords(
       writeFileSync(temp, `${JSON.stringify(keywords, null, 2)}\n`, { flag: "wx", mode: 0o600 });
       renameSync(temp, pathOf(workspace));
     } catch (error) {
-      try { unlinkSync(temp); } catch { /* no temporary file was created */ }
+      try {
+        unlinkSync(temp);
+      } catch {
+        /* no temporary file was created */
+      }
       throw error;
     }
     return { added, existing, keywords };

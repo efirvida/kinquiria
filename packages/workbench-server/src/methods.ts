@@ -678,18 +678,33 @@ const boundedKeywords = <T>(item: Schema<T>, max: number): Schema<readonly T[]> 
       problems.push(`${path}: expected 1 to ${max} entries`);
   },
 });
-const projectKeyword = object({ id: nonEmpty(), label: str(), key: str(), addedBy: oneOf(["person", "agent"]), ts: str() });
+const projectKeyword = object({
+  id: nonEmpty(),
+  label: str(),
+  key: str(),
+  addedBy: oneOf(["person", "agent"]),
+  ts: str(),
+});
 const projectKeywordList = object({ keywords: array(projectKeyword) });
 
 export const METHODS = {
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
-    params: object({ labels: boundedKeywords(object({ label: keywordLabel }, { libraryId, sourceId: nonEmpty(), workKey: nonEmpty() }), 100) }),
+    params: object({
+      labels: boundedKeywords(
+        object({ label: keywordLabel }, { libraryId, sourceId: nonEmpty(), workKey: nonEmpty() }),
+        100,
+      ),
+    }),
     result: object({ added: int(), existing: int(), keywords: array(projectKeyword) }),
   },
   "keywords.recognise": {
     params: object({ labels: boundedKeywords(keywordLabel, 200) }),
-    result: object({ recognised: array(object({ label: str(), by: oneOf(["project", "concept"]) }, { concept: str() })) }),
+    result: object({
+      recognised: array(
+        object({ label: str(), by: oneOf(["project", "concept"]) }, { concept: str() }),
+      ),
+    }),
   },
   /** Plugins this machine could use: found without running anything (the program they drive is on PATH). */
   "plugins.detect": { params: empty, result: object({ detected: array(detectedPlugin) }) },

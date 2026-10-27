@@ -120,9 +120,16 @@ export function ReferenceDetail({
       </section>
 
       <section className="ref-sec" aria-labelledby="abs-label">
-        <h3 className="ref-label" id="abs-label">Abstract</h3>
+        <h3 className="ref-label" id="abs-label">
+          Abstract
+        </h3>
         {metadata.abstract !== undefined && <p className="abstract">{metadata.abstract}</p>}
-        <KeywordPicker key={detail.qualifiedRef} labels={metadata.keywords} libraryId={detail.libraryId} sourceId={detail.sourceId} />
+        <KeywordPicker
+          key={detail.qualifiedRef}
+          labels={metadata.keywords}
+          libraryId={detail.libraryId}
+          sourceId={detail.sourceId}
+        />
       </section>
 
       <section className="ref-sec" aria-labelledby="ft-label">

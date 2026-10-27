@@ -51,7 +51,6 @@ export * from "./discover-merge.js";
 export * from "./discover-screen.js";
 export * from "./discover-store.js";
 export * from "./discover-tools.js";
-export * from "./project-keywords.js";
 export type {
   CredentialContext,
   DetailedFoundWork,
@@ -136,6 +135,7 @@ export {
   validateProject,
   writeProject,
 } from "./project.js";
+export * from "./project-keywords.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";

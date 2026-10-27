@@ -112,7 +112,9 @@ test("every method's real response and every emitted event pass the protocol val
     };
     for (const [method, params] of readCalls) await exercise(method, params);
     await exercise("keywords.project.list", {});
-    await exercise("keywords.project.add", { labels: [{ label: "Fatigue", libraryId: "thesis", sourceId: "S-0001" }] });
+    await exercise("keywords.project.add", {
+      labels: [{ label: "Fatigue", libraryId: "thesis", sourceId: "S-0001" }],
+    });
     await exercise("keywords.recognise", { labels: ["fatigue", "unknown"] });
     // Settings methods are declared once with all other protocol methods. Credentials have
     // no scope field: both their values and environment names are user-global only.
