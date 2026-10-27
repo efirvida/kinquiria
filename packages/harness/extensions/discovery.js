@@ -113,19 +113,19 @@ export default function discovery(pi) {
   pi.registerTool({
     name: "library_run_acquisition",
     label: "Acquire a batch of open full texts",
-    description: "After showing library_plan_acquisition to the person, acquire the queued open full texts in order. Uses one shared requestBudget (1 to 300) and attempts at most maxSources (1 to 100). Writes acquisition records and attaches stored content and extracted text. Open locations only; sources without a PDF address or open-access evidence are tried only with includeUnknown (arXiv itself provides an open location). Returns summaries only, never content or request queries. Re-run to resume a budget interruption; recent negative lookups are not retried until retryAfterDays.",
+    description: "After showing library_plan_acquisition to the person, acquire the queued open full texts, several at a time and never more than two requests at once to one site. Each work has its own request cap and time limit; requestBudget (1 to 300) is optional and only lowers the total. Attempts at most maxSources (1 to 100). Works whose site asks for a robot check or a sign-in come back as open_it_yourself with the address, for the person to open. Writes acquisition records and attaches stored content and extracted text. Open locations only; sources without a PDF address or open-access evidence are tried only with includeUnknown (arXiv itself provides an open location). Returns summaries only, never content or request queries. Re-run to resume a budget interruption; recent negative lookups are not retried until retryAfterDays.",
     executionMode: "sequential",
     defaultActive: false,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     parameters: {
       type: "object",
       properties: { ...batchProperties, requestBudget: { type: "integer", minimum: 1, maximum: 300 }, maxSources: { type: "integer", minimum: 1, maximum: 100 } },
-      required: ["workspace", "libraryRoot", "requestBudget", "maxSources"],
+      required: ["workspace", "libraryRoot", "maxSources"],
       additionalProperties: false,
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      return result(await runAcquisition(params, { env: process.env, credentialsPath: credentialsPath(process.env) }));
+      return result(await runAcquisition(params, { env: process.env, credentialsPath: credentialsPath(process.env), ...(signal ? { signal } : {}) }));
     },
   });
   pi.registerTool({

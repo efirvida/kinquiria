@@ -80,7 +80,8 @@ test("batch acquisition tools are bounded, inactive and exposed only by descript
   assert.equal(plan.annotations.openWorldHint, false);
   assert.equal(run.annotations.readOnlyHint, false);
   assert.equal(run.annotations.openWorldHint, true);
-  assert.ok(run.parameters.required.includes("requestBudget"));
+  // The model no longer chooses the budget: each work has its own cap; requestBudget only lowers the total.
+  assert.ok(!run.parameters.required.includes("requestBudget"));
   assert.ok(run.parameters.required.includes("maxSources"));
   assert.equal(run.parameters.properties.requestBudget.maximum, 300);
   assert.equal(run.parameters.properties.maxSources.maximum, 100);

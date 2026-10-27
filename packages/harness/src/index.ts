@@ -28,6 +28,7 @@ export { planAcquisition, runAcquisition } from "./acquire-batch.js";
 export type { AcquireContext, AcquireRequest, AcquireResult } from "./acquire-tools.js";
 export {
   acquireForSource,
+  attachLocalFile,
   extractPdfText,
   PDF_EXTRACTOR_ID,
   registerPdfExtractor,

@@ -229,18 +229,92 @@ test("invalid bounds and unknown sources reject without changes", async () => {
     { retryAfterDays: 366 },
     { retryAfterDays: 0.5 },
     { limit: 0 },
-    { limit: 201 },
+    { limit: 1001 },
     { sourceIds: ["S-9999"] },
   ])
     await assert.rejects(planAcquisition({ ...options(), ...patch }, context()));
   for (const patch of [
+    // A whole library is one pass from the app (ADR-0028); the agent's tool keeps its own bounds.
     { requestBudget: 0 },
-    { requestBudget: 301 },
+    { requestBudget: 20_001 },
     { maxSources: 0 },
-    { maxSources: 101 },
+    { maxSources: 1001 },
+    { concurrency: 0 },
+    { concurrency: 9 },
   ])
     await assert.rejects(
       runAcquisition({ ...options(), requestBudget: 10, maxSources: 1, ...patch }, context()),
     );
   assert.deepEqual(snapshot(), before);
+});
+
+test("works run in parallel, their writes never collide, and progress is reported (ADR-0028)", async () => {
+  const seen: { done: number; total: number; stored: number; current: number }[] = [];
+  const result = await runAcquisition(
+    { ...options(), includeUnknown: true, maxSources: 100, concurrency: 4 },
+    {
+      ...context(recordings()),
+      onProgress: (p) =>
+        seen.push({
+          done: p.done,
+          total: p.total,
+          stored: p.counts.stored,
+          current: p.current.length,
+        }),
+    },
+  );
+  assert.equal(result.attempted, 4, JSON.stringify(result));
+  // The arXiv-only work has no recorded open copy; the three with a DOI get Europe PMC's text.
+  assert.deepEqual(result.results.map((r) => [r.sourceId, r.outcome]).sort(), [
+    ["S-0003", "no_open_copy"],
+    ["S-0004", "stored"],
+    ["S-0005", "stored"],
+    ["S-0008", "stored"],
+  ]);
+  const ids = loadCatalogState(root).state.acquisitions.map((r) => r.id);
+  assert.equal(new Set(ids).size, ids.length, `acquisition ids are unique: ${ids.join(", ")}`);
+  assert.ok(
+    seen.some((p) => p.current > 1),
+    "more than one work was looked up at once",
+  );
+  const last = seen.at(-1);
+  assert.deepEqual(last, {
+    done: result.attempted,
+    total: result.attempted,
+    stored: result.stored,
+    current: 0,
+  });
+});
+
+test("a work whose site shows a robot check comes back as open it yourself, with the address", async () => {
+  const http = recordedHttp({
+    "www.ebi.ac.uk/europepmc/webservices/rest/search": {
+      status: 200,
+      headers: {},
+      body: JSON.stringify({ resultList: { result: [] } }),
+    },
+    "doi.org": {
+      status: 403,
+      headers: {},
+      body: "<title>Just a moment...</title><script src='/cdn-cgi/challenge-platform/x'></script>",
+    },
+  });
+  const result = await runAcquisition(
+    { ...options(), sourceIds: ["S-0005"], includeUnknown: true, maxSources: 1 },
+    context(http),
+  );
+  assert.equal(result.results[0]?.outcome, "open_it_yourself");
+  assert.equal(result.results[0]?.blocked?.url, "https://doi.org/10.1000/doi");
+  assert.match(result.results[0]?.blocked?.reason ?? "", /anti-bot check/);
+});
+
+test("cancelling stops before the next work and says so", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const result = await runAcquisition(
+    { ...options(), includeUnknown: true, maxSources: 100 },
+    { ...context(recordings()), signal: controller.signal },
+  );
+  assert.equal(result.attempted, 0);
+  assert.equal(result.cancelled, true);
 });

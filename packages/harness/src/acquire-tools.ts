@@ -7,8 +7,8 @@
  * Results are summaries: attempts, ids and statuses, never the bytes.
  */
 
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { basename, join } from "node:path";
 import {
   acquireFullText,
   budgeted,
@@ -21,12 +21,16 @@ import {
   resolveCredentials,
 } from "@gentle-science/discovery";
 import {
+  ASSET_MEDIA_TYPE,
   attachFullText,
   describeSource,
+  detectMediaType,
   type ExtractedText,
   loadCatalogState,
+  MAX_ASSET_BYTES,
   recordAcquisition,
   registerTextExtractor,
+  storeAsset,
   type TextBlock,
   type VersionKind,
 } from "@gentle-science/library";
@@ -67,6 +71,36 @@ export function registerPdfExtractor(): () => void {
     id: PDF_EXTRACTOR_ID,
     extract: extractPdfText,
   });
+}
+
+// Works are acquired in parallel (ADR-0028): the reader is registered once while any of them
+// needs it, so one finishing never takes it from another still running.
+let pdfUsers = 0;
+let pdfRestore: (() => void) | undefined;
+function holdPdfExtractor(): () => void {
+  if (pdfUsers++ === 0) pdfRestore = registerPdfExtractor();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--pdfUsers === 0) {
+      pdfRestore?.();
+      pdfRestore = undefined;
+    }
+  };
+}
+
+// Record ids are allocated from what is on disk, so two writes to one library at once could take
+// the same id: writes to a library run one after another, while the network work runs in parallel.
+const libraryWrites = new Map<string, Promise<unknown>>();
+export function withLibraryWrite<T>(root: string, write: () => Promise<T>): Promise<T> {
+  const previous = libraryWrites.get(root) ?? Promise.resolve();
+  const next = previous.then(write, write);
+  libraryWrites.set(
+    root,
+    next.catch(() => undefined),
+  );
+  return next;
 }
 
 export interface AcquireRequest {
@@ -135,7 +169,7 @@ export function acquisitionLibrary(request: { workspace: string; libraryRoot: st
 /** Acquire, attach and record one source; never creates a per-source budget. */
 export async function acquireSourceCore(
   request: Omit<AcquireRequest, "requestBudget">,
-  context: AcquireContext & { readonly http: HttpClient },
+  context: AcquireContext & { readonly http: HttpClient; readonly signal?: AbortSignal },
 ): Promise<AcquireResult> {
   const { root, state } = acquisitionLibrary(request);
   const source = state.sources.find((candidate) => candidate.id === request.sourceId);
@@ -151,7 +185,7 @@ export async function acquireSourceCore(
   }
 
   const now = context.now ?? (() => new Date());
-  const restore = registerPdfExtractor();
+  const restore = holdPdfExtractor();
   try {
     const mailto = context.env.GENTLE_SCIENCE_MAILTO;
     const found = await acquireFullText({
@@ -173,62 +207,136 @@ export async function acquireSourceCore(
         CREDENTIAL_NAMES,
       ).values,
       now,
+      ...(context.signal ? { signal: context.signal } : {}),
     });
-    const remember = async (result: AcquireResult): Promise<AcquireResult> => {
-      const recorded = await recordAcquisition({
+    // Attaching and recording write records with ids taken from disk: one writer per library.
+    return await withLibraryWrite(root, async () => {
+      const remember = async (result: AcquireResult): Promise<AcquireResult> => {
+        const recorded = await recordAcquisition({
+          root,
+          sourceId: request.sourceId,
+          ts: now().toISOString(),
+          status:
+            result.status === "attached"
+              ? "stored"
+              : result.status === "rejected"
+                ? "error"
+                : result.status,
+          attempts: result.attempts,
+          ...(result.versionId ? { versionId: result.versionId } : {}),
+          ...(result.assetIds ? { assetIds: result.assetIds } : {}),
+          actor: { id: "harness:acquire" },
+        });
+        if (!recorded.accepted) throw new Error(recorded.problems.join("; "));
+        return result;
+      };
+      // recordAcquisition strips request queries; batch results expose only the count.
+      const attempts = found.attempts;
+      if (found.asset === undefined) {
+        return await remember({
+          status: found.status === "budget_exhausted" ? "budget_exhausted" : "not_found",
+          sourceId: request.sourceId,
+          attempts,
+          text: { status: "not_extracted", reason: "no full text was acquired" },
+          problems: [],
+        });
+      }
+      const attached = await attachFullText({
         root,
         sourceId: request.sourceId,
-        ts: now().toISOString(),
-        status:
-          result.status === "attached"
-            ? "stored"
-            : result.status === "rejected"
-              ? "error"
-              : result.status,
-        attempts: result.attempts,
-        ...(result.versionId ? { versionId: result.versionId } : {}),
-        ...(result.assetIds ? { assetIds: result.assetIds } : {}),
+        versionKind: request.versionKind ?? "publication",
+        acquired: found.asset,
+        ...(found.companions ? { companions: found.companions } : {}),
         actor: { id: "harness:acquire" },
+        ts: now().toISOString(),
       });
-      if (!recorded.accepted) throw new Error(recorded.problems.join("; "));
-      return result;
-    };
-    // recordAcquisition strips request queries; batch results expose only the count.
-    const attempts = found.attempts;
-    if (found.asset === undefined) {
+      const text =
+        attached.text.status === "extracted"
+          ? {
+              status: "extracted" as const,
+              extractor: attached.text.extractor,
+              blocks: attached.text.blocks.length,
+            }
+          : { status: "not_extracted" as const, reason: attached.text.reason };
       return await remember({
-        status: found.status === "budget_exhausted" ? "budget_exhausted" : "not_found",
+        status: attached.accepted ? "attached" : "rejected",
         sourceId: request.sourceId,
         attempts,
-        text: { status: "not_extracted", reason: "no full text was acquired" },
-        problems: [],
+        ...(attached.versionId ? { versionId: attached.versionId } : {}),
+        ...(attached.assetIds ? { assetIds: attached.assetIds } : {}),
+        text,
+        problems: attached.problems,
       });
-    }
-    const attached = await attachFullText({
-      root,
-      sourceId: request.sourceId,
-      versionKind: request.versionKind ?? "publication",
-      acquired: found.asset,
-      ...(found.companions ? { companions: found.companions } : {}),
-      actor: { id: "harness:acquire" },
-      ts: now().toISOString(),
     });
-    const text =
-      attached.text.status === "extracted"
-        ? {
-            status: "extracted" as const,
-            extractor: attached.text.extractor,
-            blocks: attached.text.blocks.length,
-          }
-        : { status: "not_extracted" as const, reason: attached.text.reason };
-    return await remember({
-      status: attached.accepted ? "attached" : "rejected",
-      sourceId: request.sourceId,
-      attempts,
-      ...(attached.versionId ? { versionId: attached.versionId } : {}),
-      ...(attached.assetIds ? { assetIds: attached.assetIds } : {}),
-      text,
-      problems: attached.problems,
+  } finally {
+    restore();
+  }
+}
+
+/** What a person may attach by hand: a full text the library can read. */
+const ATTACHABLE = new Set<string>([
+  ASSET_MEDIA_TYPE.pdf,
+  ASSET_MEDIA_TYPE.jats,
+  ASSET_MEDIA_TYPE.html,
+  ASSET_MEDIA_TYPE.elsevierXml,
+  ASSET_MEDIA_TYPE.tei,
+]);
+
+/**
+ * Attach a file the person chose to a source (ADR-0028: when no open copy was found, or to replace
+ * one). The file is accepted by its bytes, stored by content hash and attached as a new version of
+ * kind `other`, a copy the person holds rather than one the library asserts; its text is extracted
+ * like any other. Writes wait their turn with the other writes to the library.
+ */
+export async function attachLocalFile(
+  request: { readonly root: string; readonly sourceId: string; readonly path: string },
+  context: { readonly now?: () => Date } = {},
+): Promise<{
+  readonly accepted: boolean;
+  readonly mediaType?: string;
+  readonly textStatus: ExtractedText["status"];
+  readonly problems: readonly string[];
+}> {
+  const size = statSync(request.path).size;
+  if (size > MAX_ASSET_BYTES)
+    return {
+      accepted: false,
+      textStatus: "not_extracted",
+      problems: [`the file is larger than ${MAX_ASSET_BYTES} bytes`],
+    };
+  const bytes = readFileSync(request.path);
+  const mediaType = detectMediaType(bytes);
+  if (!ATTACHABLE.has(mediaType))
+    return {
+      accepted: false,
+      textStatus: "not_extracted",
+      problems: ["the file is not a PDF, an article XML or an HTML page"],
+    };
+  const now = (context.now ?? (() => new Date()))().toISOString();
+  const restore = holdPdfExtractor();
+  try {
+    return await withLibraryWrite(request.root, async () => {
+      const stored = storeAsset(request.root, bytes);
+      const attached = await attachFullText({
+        root: request.root,
+        sourceId: request.sourceId,
+        versionKind: "other",
+        acquired: {
+          byteHash: stored.byteHash,
+          mediaType,
+          bytes: stored.bytes,
+          retrievedFrom: basename(request.path),
+          retrievedAt: now,
+        },
+        actor: { id: "person" },
+        ts: now,
+      });
+      return {
+        accepted: attached.accepted,
+        mediaType,
+        textStatus: attached.text.status,
+        problems: attached.problems,
+      };
     });
   } finally {
     restore();

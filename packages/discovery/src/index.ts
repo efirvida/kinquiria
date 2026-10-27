@@ -34,6 +34,7 @@ export { runDiscovery } from "./discover.js";
 export type { GrobidForm, GrobidFulltextResult, GrobidOptions, GrobidResult } from "./grobid.js";
 export { grobidFulltext, grobidReferences, parseGrobidReferences } from "./grobid.js";
 export type { HttpClient, HttpResponse } from "./http.js";
+export { hostLimited } from "./host-limit.js";
 export { BudgetExceededError, budgeted, fetchHttp, recordedHttp } from "./http.js";
 export type { LandingPage } from "./landing.js";
 export { readLandingPage } from "./landing.js";

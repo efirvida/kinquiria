@@ -1,4 +1,4 @@
-import { budgeted, type HttpClient } from "@gentle-science/discovery";
+import { budgeted, type HttpClient, hostLimited } from "@gentle-science/discovery";
 import { acquisitionState, describeSource } from "@gentle-science/library";
 import {
   type AcquireContext,
@@ -17,8 +17,22 @@ export interface PlanAcquisitionRequest {
   readonly limit?: number;
 }
 export interface RunAcquisitionRequest extends PlanAcquisitionRequest {
-  readonly requestBudget: number;
+  /** Most requests the whole pass may make; by default enough for every work's full chain. */
+  readonly requestBudget?: number;
   readonly maxSources: number;
+  /** Works looked up at the same time, 1 to 8; 4 by default. */
+  readonly concurrency?: number;
+}
+
+/** How a work ended, in the words the person sees (ADR-0028). */
+export type WorkOutcome = "stored" | "no_open_copy" | "open_it_yourself" | "failed";
+
+export interface AcquisitionProgress {
+  readonly done: number;
+  readonly total: number;
+  readonly counts: Readonly<Record<WorkOutcome, number>>;
+  /** Works being looked up now. */
+  readonly current: readonly string[];
 }
 type Reason = "open_access_known" | "arxiv" | "doi_only";
 export interface AcquisitionQueueItem {
@@ -48,11 +62,16 @@ export interface BatchAcquisitionResult {
   errors: number;
   budgetExhausted: boolean;
   remainingQueue: number;
+  cancelled?: boolean;
   results: {
     sourceId: string;
-    status: AcquireResult["status"];
+    status: AcquireResult["status"] | "timed_out" | "error";
+    outcome: WorkOutcome;
     textStatus: AcquireResult["text"]["status"];
     attemptedLocations: number;
+    /** Where a check or a sign-in stopped the lookup: for the person to open. */
+    blocked?: { url: string; reason: string };
+    error?: string;
   }[];
 }
 function integer(value: number, name: string, minimum: number, maximum: number) {
@@ -69,7 +88,7 @@ export async function planAcquisition(
   const retryAfterDays = request.retryAfterDays ?? 30;
   const limit = request.limit ?? 100;
   integer(retryAfterDays, "retryAfterDays", 0, 365);
-  integer(limit, "limit", 1, 200);
+  integer(limit, "limit", 1, 1000);
   const { state } = acquisitionLibrary(request);
   const selected = request.sourceIds === undefined ? undefined : new Set(request.sourceIds);
   for (const id of selected ?? []) {
@@ -145,21 +164,48 @@ export async function planAcquisition(
   };
 }
 
-/** A full chain of locations needs about this many requests; a work gets at least this, when left. */
-const SHARE_FLOOR = 12;
+/** A full chain of locations needs about this many requests; a work gets at most this. */
+const PER_WORK = 16;
+/** A work that is still looking after this long is stopped and reported. */
+const PER_WORK_MS = 120_000;
+
+const outcomeOf = (
+  status: string,
+  attempts: AcquireResult["attempts"],
+): { outcome: WorkOutcome; blocked?: { url: string; reason: string } } => {
+  if (status === "attached") return { outcome: "stored" };
+  const block = attempts.find((a) => a.outcome === "blocked");
+  if (status === "not_found" && block !== undefined)
+    return {
+      outcome: "open_it_yourself",
+      blocked: { url: block.url, reason: block.detail ?? "the site asked for a check" },
+    };
+  if (status === "not_found") return { outcome: "no_open_copy" };
+  return { outcome: "failed" };
+};
 
 /**
- * One bounded, sequential pass. The batch's budget is shared out: each work gets its part
- * (at least SHARE_FLOOR while that much is left), so one work cannot starve the rest
- * (ADR-0028 decision 5). A work that spends its part is recorded and the pass goes on.
+ * One pass over the queue, several works at a time (ADR-0028 decision 5). The network work runs
+ * in parallel, never more than two requests at once to one host; writes to the library run one
+ * after another. Each work has its own request cap and time limit, so one slow or greedy work
+ * cannot starve the others; the pass also stops at its total budget, or when cancelled.
  */
 export async function runAcquisition(
   request: RunAcquisitionRequest,
-  context: AcquireContext,
+  context: AcquireContext & {
+    readonly signal?: AbortSignal;
+    readonly onProgress?: (progress: AcquisitionProgress) => void;
+    /** Each work as it ends, so a caller can show what needs the person while the pass runs. */
+    readonly onWork?: (row: BatchAcquisitionResult["results"][number]) => void;
+  },
 ): Promise<BatchAcquisitionResult> {
-  integer(request.requestBudget, "requestBudget", 1, 300);
-  integer(request.maxSources, "maxSources", 1, 100);
+  integer(request.maxSources, "maxSources", 1, 1000);
+  const concurrency = request.concurrency ?? 4;
+  integer(concurrency, "concurrency", 1, 8);
   const plan = await planAcquisition(request, context);
+  const works = plan.queue.slice(0, request.maxSources);
+  const total = request.requestBudget ?? works.length * PER_WORK;
+  integer(total, "requestBudget", 1, 20_000);
   let spent = 0;
   const base = acquisitionHttp(context);
   const counting: HttpClient = {
@@ -176,6 +222,8 @@ export async function runAcquisition(
           },
         }),
   };
+  // The total holds across works running at once; each work also has its own cap below.
+  const shared = hostLimited(budgeted(counting, total), 2);
   const result: BatchAcquisitionResult = {
     attempted: 0,
     stored: 0,
@@ -185,34 +233,84 @@ export async function runAcquisition(
     remainingQueue: plan.queue.length + plan.omitted,
     results: [],
   };
-  const works = plan.queue.slice(0, request.maxSources);
-  for (const [index, item] of works.entries()) {
-    const left = request.requestBudget - spent;
-    if (left <= 0) {
-      result.budgetExhausted = true;
-      break;
-    }
-    const share = Math.min(left, Math.max(SHARE_FLOOR, Math.ceil(left / (works.length - index))));
-    const acquired = await acquireSourceCore(
-      { ...request, sourceId: item.sourceId },
-      { ...context, http: budgeted(counting, share) },
-    );
-    result.attempted++;
-    result.results.push({
-      sourceId: item.sourceId,
-      status: acquired.status,
-      textStatus: acquired.text.status,
-      attemptedLocations: acquired.attempts.length,
+  const counts: Record<WorkOutcome, number> = {
+    stored: 0,
+    no_open_copy: 0,
+    open_it_yourself: 0,
+    failed: 0,
+  };
+  const current = new Set<string>();
+  const report = () =>
+    context.onProgress?.({
+      done: result.attempted,
+      total: works.length,
+      counts: { ...counts },
+      current: [...current],
     });
-    if (acquired.status === "attached") result.stored++;
-    else if (acquired.status === "not_found") result.notFound++;
-    else if (acquired.status === "rejected") result.errors++;
-    else {
-      // This work spent its part; it stays in the queue for the next pass.
-      if (request.requestBudget - spent <= 0) result.budgetExhausted = true;
-      continue;
+  report();
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      if (context.signal?.aborted) return;
+      if (request.requestBudget !== undefined && spent >= total) {
+        result.budgetExhausted = true;
+        return;
+      }
+      const item = works[next++];
+      if (item === undefined) return;
+      current.add(item.sourceId);
+      report();
+      const limit = AbortSignal.any([
+        AbortSignal.timeout(PER_WORK_MS),
+        ...(context.signal ? [context.signal] : []),
+      ]);
+      let row: BatchAcquisitionResult["results"][number];
+      try {
+        const acquired = await acquireSourceCore(
+          { ...request, sourceId: item.sourceId },
+          { ...context, http: budgeted(shared, PER_WORK), signal: limit },
+        );
+        const { outcome, blocked } = outcomeOf(acquired.status, acquired.attempts);
+        row = {
+          sourceId: item.sourceId,
+          status: acquired.status,
+          outcome,
+          textStatus: acquired.text.status,
+          attemptedLocations: acquired.attempts.length,
+          ...(blocked ? { blocked } : {}),
+        };
+      } catch (error) {
+        const timedOut = limit.aborted && !context.signal?.aborted;
+        row = {
+          sourceId: item.sourceId,
+          status: timedOut ? "timed_out" : "error",
+          outcome: "failed",
+          textStatus: "not_extracted",
+          attemptedLocations: 0,
+          error: timedOut
+            ? `still looking after ${PER_WORK_MS / 1000} s`
+            : (error as Error).message,
+        };
+      }
+      current.delete(item.sourceId);
+      if (context.signal?.aborted && row.status === "error") {
+        report();
+        return;
+      }
+      result.attempted++;
+      result.results.push(row);
+      counts[row.outcome]++;
+      context.onWork?.(row);
+      if (row.status === "budget_exhausted" && spent >= total) result.budgetExhausted = true;
+      if (row.status === "attached") result.stored++;
+      else if (row.status === "not_found") result.notFound++;
+      else result.errors++;
+      // A work that spent its share stays in the queue for the next pass.
+      if (row.status !== "budget_exhausted") result.remainingQueue--;
+      report();
     }
-    result.remainingQueue--;
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, works.length) }, worker));
+  if (context.signal?.aborted) result.cancelled = true;
   return result;
 }
