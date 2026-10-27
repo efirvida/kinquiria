@@ -59,6 +59,9 @@ a.btn { text-decoration: none; }
 .modal .dialog-title { margin-bottom: var(--s-2); }
 .dialog-field { margin-top: var(--s-3); }
 .dialog-field .input { width: 100%; }
+/* The Add Folder mockup supplies its own scrim tint and fixed dialog placement. */
+.af-scrim { z-index: 20; }
+.af-scrim::before { content: none; }
 
 /* Native <progress>, drawn as the app's own (teal) bar. */
 progress.bar {

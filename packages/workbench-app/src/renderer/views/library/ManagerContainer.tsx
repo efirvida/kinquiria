@@ -37,7 +37,7 @@ export function ManagerContainer({ libraries, reload }: { libraries: Libraries; 
     setDraft(change([...rows]));
   };
 
-  const run = async (action: () => Promise<unknown>, done: string) => {
+  const run = async (action: () => Promise<unknown>, done: string, ownError = false) => {
     try {
       await action();
       setDialog(null);
@@ -45,6 +45,7 @@ export function ManagerContainer({ libraries, reload }: { libraries: Libraries; 
       setNotice({ text: done, error: false });
       reload();
     } catch (error) {
+      if (ownError) throw error;
       if (dialog === null) setNotice({ text: messageOf(error), error: true });
       else setDialogError(messageOf(error));
     }
@@ -175,10 +176,13 @@ export function ManagerContainer({ libraries, reload }: { libraries: Libraries; 
       )}
       {dialog?.kind === "add" && (
         <AddFolderDialog
-          error={dialogError}
           onCancel={close}
           onAdd={(root) =>
-            run(() => bridge.request("library.register", { root }), "Library added to the list")
+            run(
+              () => bridge.request("library.register", { root }),
+              "Library added to the list",
+              true,
+            )
           }
         />
       )}

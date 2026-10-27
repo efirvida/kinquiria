@@ -12,11 +12,14 @@ export function Modal({
   alert,
   onCancel,
   children,
+  header,
 }: {
   title: string;
   alert?: boolean;
   onCancel(): void;
   children: ReactNode;
+  /** A mockup-shaped header and placement, retaining the shared focus and Escape behavior. */
+  header?: { icon: ReactNode; note: string };
 }) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -55,20 +58,32 @@ export function Modal({
   };
 
   return (
-    <div className="scrim">
+    <div className={header ? "scrim af-scrim" : "scrim"}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a dialog traps focus and closes on Escape */}
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is alertdialog or dialog, both support aria-modal */}
       <div
-        className="dialog modal"
+        className={header ? "dialog is-modal" : "dialog modal"}
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-labelledby={titleId}
         ref={box}
         onKeyDown={onKeyDown}
       >
-        <h2 className="dialog-title" id={titleId}>
-          {title}
-        </h2>
+        {header ? (
+          <div className="dialog-head">
+            {header.icon}
+            <div>
+              <h2 className="dialog-title" id={titleId}>
+                {title}
+              </h2>
+              <p className="dialog-note">{header.note}</p>
+            </div>
+          </div>
+        ) : (
+          <h2 className="dialog-title" id={titleId}>
+            {title}
+          </h2>
+        )}
         {children}
       </div>
     </div>
