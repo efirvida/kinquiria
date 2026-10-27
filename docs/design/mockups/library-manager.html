@@ -134,7 +134,7 @@
             </button></li>
             <li><button class="lib-row" type="button">
               <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-name">personal</span><span class="lib-count" title="The folder is missing, so the sources cannot be counted">—</span></span>
-              <span class="lib-sub"><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></span>
+              <span class="lib-sub"><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></span>
             </button></li>
           </ul>
           <div class="panel-actions"><button class="btn btn-sm" type="button" id="manage-libraries"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Manage libraries…</button></div>
@@ -193,7 +193,7 @@
                 </tr>
                 <tr>
                   <td class="cell-title">personal</td><td class="cell-mono">personal-notes</td><td class="cell-mono" title="~/notes/personal-library">~/notes/personal-library</td><td class="r"><span title="The folder is missing, so the sources cannot be counted">—</span></td>
-                  <td><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></td>
+                  <td><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></td>
                   <td><span class="pos-cell">3</span></td>
                   <td><span class="cell-actions">
                     <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Rename personal…" title="Rename…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button>
@@ -459,6 +459,25 @@
   </footer>
 </div>
 
+<div class="scrim" id="af-scrim" hidden></div>
+<div class="dialog is-modal" id="add-folder" role="dialog" aria-modal="true" aria-labelledby="af-title" hidden>
+  <div class="dialog-head">
+    <svg class="i i-lg" aria-hidden="true"><use href="#i-folder-open"/></svg>
+    <div>
+      <h2 class="dialog-title" id="af-title">Add an existing library</h2>
+      <p class="dialog-note">Choose the folder of a library you already have. It can be anywhere on this computer, and any project can read it.</p>
+    </div>
+  </div>
+  <div class="af-pick">
+    <button class="btn" type="button" id="af-choose"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Choose folder…</button>
+    <div class="af-chosen" id="af-chosen" role="status"><span class="meta">No folder chosen.</span></div>
+  </div>
+  <div class="dialog-actions">
+    <button class="btn" type="button" id="af-cancel">Cancel</button>
+    <button class="btn btn-primary" type="button" id="af-add" disabled>Add library</button>
+  </div>
+</div>
+
 <script>
 /* Mockup only: switch the main and dock tabs. The page opens on the Same work tab with #same-work. */
 (function () {
@@ -479,6 +498,26 @@
   wire(main);
   wire(dock);
   document.getElementById('manage-libraries').addEventListener('click', function () { select(main, main[0]); });
+  /* Add an existing folder…: the folder is chosen with the system chooser, never typed. #folder-ok and #folder-bad show the two outcomes. */
+  var dlg = document.getElementById('add-folder'), scrim = document.getElementById('af-scrim');
+  var chosen = document.getElementById('af-chosen'), addButton = document.getElementById('af-add');
+  function icon(name) { return '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
+  function openDialog() { dlg.hidden = false; scrim.hidden = false; document.getElementById('af-choose').focus(); }
+  function closeDialog() { dlg.hidden = true; scrim.hidden = true; chosen.innerHTML = '<span class="meta">No folder chosen.</span>'; addButton.disabled = true; }
+  function choose(ok) {
+    chosen.innerHTML = '<b class="mono">thesis-2019</b><span class="meta mono">/home/ada/Research/libraries/thesis-2019</span>' + (ok
+      ? '<span class="st st-sm is-on">' + icon('check-circle') + 'Library · 214 sources</span>'
+      : '<span class="st st-sm is-error">' + icon('alert') + 'This folder is not a library: an existing named library is required.</span>');
+    addButton.disabled = !ok;
+  }
+  document.querySelector('.mgr-head .btn:not(.btn-primary)').addEventListener('click', openDialog);
+  document.getElementById('af-choose').addEventListener('click', function () { choose(true); });
+  document.getElementById('af-cancel').addEventListener('click', closeDialog);
+  addButton.addEventListener('click', closeDialog);
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !dlg.hidden) closeDialog(); });
+  if (location.hash === '#folder-ok') { openDialog(); choose(true); }
+  if (location.hash === '#folder-bad') { openDialog(); choose(false); }
+  if (location.hash === '#folder') openDialog();
   if (location.hash === '#same-work') select(main, main[1]);
 })();
 </script>
