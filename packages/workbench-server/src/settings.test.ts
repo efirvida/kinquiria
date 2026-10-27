@@ -16,8 +16,8 @@ import { CREDENTIAL_NAMES } from "@gentle-science/discovery";
 import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@gentle-science/driver";
 import { METHODS } from "./methods.js";
 import { validateResult } from "./protocol.js";
-import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
 import { fakePackages } from "./test-support.js";
+import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
 
 const SECRET = "test-secret-never-expose-0123456789";
 const ENV_SECRET = "environment-secret-never-expose-0123456789";
@@ -396,14 +396,7 @@ test("providers: sign-in with a subscription account returns the page to open an
           baseUrl: undefined,
           models: [{ id: "gpt-test", name: "GPT test", contextWindow: 1000 }],
         },
-        {
-          id: "google",
-          name: "Google",
-          apiKey: true,
-          signIn: undefined,
-          baseUrl: undefined,
-          models: [],
-        },
+        { id: "google", name: "Google", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] },
       ],
       subscriptions: {
         signIn: (_p, _path, onUrl, _signal, _plugins) =>
@@ -449,7 +442,10 @@ test("plugins: only the app's own packages count; a plugin's providers join the 
         installed.plugins.map((p: { name: string }) => p.name),
         ["acme", "pi-acme-provider"],
       );
-      assert.equal((await call("plugins.search", { query: "acme" })).results[0].installed, true);
+      assert.equal(
+        (await call("plugins.search", { query: "acme" })).results[0].installed,
+        true,
+      );
       await call("plugins.remove", { id: "npm:pi-acme-provider" });
       assert.deepEqual((await call("plugins.remove", { id: path })).plugins, []);
       assert.equal(
@@ -513,10 +509,7 @@ test("providers: a plugin provider already signed in on this machine connects wi
       assert.equal(answer.authUrl, undefined);
       assert.match(answer.reason, /Claude Code login/);
       assert.equal((await row()).status, "Connected");
-      assert.equal(
-        (await call("providers.refreshModels", { id: "bridge" })).provider.modelCount,
-        1,
-      );
+      assert.equal((await call("providers.refreshModels", { id: "bridge" })).provider.modelCount, 1);
     },
     {
       providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },

@@ -15,8 +15,7 @@ export function driverPackagePort(dataDir: string): PackagePort {
       const file = join(environment.agentDir, "settings.json");
       if (!existsSync(file)) return false;
       try {
-        const packages = (JSON.parse(readFileSync(file, "utf8")) as { packages?: unknown })
-          .packages;
+        const packages = (JSON.parse(readFileSync(file, "utf8")) as { packages?: unknown }).packages;
         return Array.isArray(packages) && packages.length > 0;
       } catch {
         return false;

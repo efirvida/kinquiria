@@ -35,9 +35,8 @@ export function pluginName(source: string, installedPath: string | undefined): s
   }
   for (let depth = 0; depth < 6; depth++) {
     try {
-      const name = (
-        JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { name?: unknown }
-      ).name;
+      const name = (JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { name?: unknown })
+        .name;
       if (typeof name === "string" && name) return name;
     } catch {
       /* no package.json here */
@@ -64,8 +63,7 @@ export function createPluginsService(options: {
   let paths: string[] = [];
   const loadOne = async (source: string, installedPath: string | undefined) => {
     const name = pluginName(source, installedPath);
-    if (!installedPath)
-      return { row: { id: source, name, providers: [], error: "Not installed." }, entries: [] };
+    if (!installedPath) return { row: { id: source, name, providers: [], error: "Not installed." }, entries: [] };
     try {
       const loaded = await options.port.load([installedPath]);
       const error = loaded.errors[0]?.message;
@@ -113,7 +111,9 @@ export function createPluginsService(options: {
     if (!row || row.error || !row.providers.length) {
       await options.port.remove(source).catch(() => undefined);
       await refresh();
-      throw new InvalidParams(row?.error ?? "This plugin does not add any model provider.");
+      throw new InvalidParams(
+        row?.error ?? "This plugin does not add any model provider.",
+      );
     }
   };
   return {
@@ -125,9 +125,7 @@ export function createPluginsService(options: {
     detect: async (): Promise<Methods["plugins.detect"]["result"]> => ({
       detected: detectPlugins(options.env, await installedNames()),
     }),
-    async search({
-      query,
-    }: Methods["plugins.search"]["params"]): Promise<Methods["plugins.search"]["result"]> {
+    async search({ query }: Methods["plugins.search"]["params"]): Promise<Methods["plugins.search"]["result"]> {
       requireOnline();
       let found: Awaited<ReturnType<PackagePort["search"]>>;
       try {

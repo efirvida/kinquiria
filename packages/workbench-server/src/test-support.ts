@@ -3,7 +3,6 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
-import type { PackagePort } from "./plugins.js";
 import {
   type MethodName,
   type Methods,
@@ -13,6 +12,7 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
+import type { PackagePort } from "./plugins.js";
 import { createWorkbenchServer, type WorkbenchServer } from "./server.js";
 
 /** An in-memory plugin environment: nothing is installed, downloaded or run. Every package adds the "Acme AI" provider. */
@@ -31,14 +31,7 @@ export function fakePackages(): PackagePort {
     search: async () => [{ name: "pi-acme-provider", version: "1.0.0", description: "Acme AI" }],
     load: async () => ({
       entries: [
-        {
-          id: "acme",
-          name: "Acme AI",
-          apiKey: true,
-          signIn: undefined,
-          baseUrl: undefined,
-          models: [],
-        },
+        { id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] },
       ],
       errors: [],
     }),

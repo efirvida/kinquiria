@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
-import type { CatalogEntry } from "@gentle-science/driver/catalog";
 import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError } from "./errors.js";
+import type { CatalogEntry } from "@gentle-science/driver/catalog";
 import { ENDPOINT_PROVIDERS, type Methods, providerModelSchema } from "./methods.js";
 import { validate } from "./schema.js";
 import { safeEndpoint } from "./settings.js";
@@ -40,13 +40,7 @@ const spec = (authPath: string, paths: readonly string[]) => ({
 export const driverSubscriptions: SubscriptionPort = {
   async signIn(provider, authPath, onUrl, signal, plugins) {
     const { subscriptionSignIn } = await import("@gentle-science/driver");
-    await subscriptionSignIn({
-      authPath,
-      provider,
-      onUrl,
-      signal,
-      plugins: spec(authPath, plugins),
-    });
+    await subscriptionSignIn({ authPath, provider, onUrl, signal, plugins: spec(authPath, plugins) });
   },
   async signedIn(provider, authPath, plugins) {
     const { subscriptionSignedIn } = await import("@gentle-science/driver");
@@ -214,10 +208,7 @@ export function createProvidersService(options: {
     if (!found) throw new InvalidParams("Unknown provider.");
     // A plugin provider already signed in on this machine is connected with one press, no key.
     if (found.ambient) return ["subscription"];
-    return [
-      ...(found.apiKey ? (["api_key"] as const) : []),
-      ...(found.signIn ? (["subscription"] as const) : []),
-    ];
+    return [...(found.apiKey ? (["api_key"] as const) : []), ...(found.signIn ? (["subscription"] as const) : [])];
   };
   const transient = new Map<Id, { status: Row["status"]; reason?: string }>();
   const generations = new Map<Id, number>();
@@ -364,9 +355,10 @@ export function createProvidersService(options: {
           throw new ProviderRequestError(false, "Not signed in; sign in again.");
       }
       if (refresh) {
-        const models = !live
-          ? (entry(id)?.models ?? []).map((m) => ({ ...m, family: modelFamily(m.id) }))
-          : await options.network!.models(config, credential);
+        const models =
+          !live
+            ? (entry(id)?.models ?? []).map((m) => ({ ...m, family: modelFamily(m.id) }))
+            : await options.network!.models(config, credential);
         if (stale()) return changed();
         if (models.some((m) => validate(providerModelSchema, m).length)) throw new Error("invalid");
         const serialized = JSON.stringify(models);
@@ -414,15 +406,9 @@ export function createProvidersService(options: {
       const data = read();
       pending.get(id)?.abort();
       if (data[id]?.authMethod === "subscription")
-        await subscriptions
-          .signOut(id, options.subscriptionsPath, pluginsFor(id))
-          .catch(() => undefined);
+        await subscriptions.signOut(id, options.subscriptionsPath, pluginsFor(id)).catch(() => undefined);
       options.credentials.clear(key(id));
-      data[id] = {
-        ...(data[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key")),
-        connected: false,
-        models: [],
-      };
+      data[id] = { ...(data[id] ?? defaults(id, methodsOf(id)[0] ?? "api_key")), connected: false, models: [] };
       writeConfiguration(options.path, data);
       bump(id);
       transient.delete(id);
@@ -449,10 +435,7 @@ export function createProvidersService(options: {
       const controller = new AbortController();
       pending.set(id, controller);
       const generation = bump(id);
-      transient.set(id, {
-        status: "Checking",
-        reason: "Waiting for you to sign in in the browser.",
-      });
+      transient.set(id, { status: "Checking", reason: "Waiting for you to sign in in the browser." });
       const url = new Promise<string>((resolve, reject) => {
         const timer = setTimeout(
           () => reject(new Error("The sign-in page did not start.")),
