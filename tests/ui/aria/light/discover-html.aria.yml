@@ -77,7 +77,7 @@
       - text: /Last run · 3 queries · 4 providers · \d+ found · \d+ screened · 2 min ago/
       - button "Details"
   - status:
-    - text: /\d+ found · 9 relevant · \d+ not relevant \(skipped on import, listed\) · 8 unclear · \d+ not assessed · 1 hidden, its DOI does not exist/
+    - text: /\d+ found · 9 relevant · \d+ not relevant \(skipped on import, listed\) · 8 unclear · \d+ not assessed · 2 hidden, their DOI does not exist/
     - button "Show"
     - text: Agent judgments are proposals. Nothing is imported until you choose.
   - table "Search results":

@@ -331,7 +331,7 @@
 
       <div id="res-main">
         <div class="res-bar" role="status">
-          <span class="res-line"><span><b>64</b> found · <b>9</b> relevant · <b>14</b> not relevant (skipped on import, listed) · <b>8</b> unclear · <b>33</b> not assessed · <span class="res-hidden"><b>1</b> hidden, its DOI does not exist <button class="btn btn-ghost btn-sm lnk" type="button" id="show-hidden" aria-pressed="false">Show</button></span></span></span>
+          <span class="res-line"><span><b>64</b> found · <b>9</b> relevant · <b>14</b> not relevant (skipped on import, listed) · <b>8</b> unclear · <b>33</b> not assessed · <span class="res-hidden"><b>2</b> hidden, their DOI does not exist <button class="btn btn-ghost btn-sm lnk" type="button" id="show-hidden" aria-pressed="false">Show</button></span></span></span>
           <span class="res-line is-note"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span>Agent judgments are proposals. Nothing is imported until you choose.</span></span>
         </div>
         <div class="table-scroll">
@@ -386,6 +386,11 @@
             </tr>
             <tr data-id="r10" class="is-skipped is-invalid" tabindex="0" hidden>
               <td class="title-cell"><span class="cell-title clamp2" title="Adaptive fatigue envelopes for bonded joints">Adaptive fatigue envelopes for bonded joints</span><span class="meta-line">2021 · J. Adhes. Sci. Technol. · OpenAlex · DOI 10.1000/not-registered</span></td>
+              <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
+              <td><span class="act-cell"><span class="st st-sm is-off" title="The DOI is not registered, so the work cannot be imported"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>DOI not found</span></span></td>
+            </tr>
+            <tr data-id="r11" class="is-skipped is-invalid" tabindex="0" hidden>
+              <td class="title-cell"><span class="cell-title clamp2" title="Stiffness degradation of adhesive joints under spectrum loading">Stiffness degradation of adhesive joints under spectrum loading</span><span class="meta-line">2020 · Compos. Struct. · OpenAlex · DOI 10.1000/no-such-doi</span></td>
               <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
               <td><span class="act-cell"><span class="st st-sm is-off" title="The DOI is not registered, so the work cannot be imported"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>DOI not found</span></span></td>
             </tr>
@@ -469,6 +474,7 @@
           <section class="ref-sec" aria-labelledby="rs-det">
             <h3 class="ref-label" id="rs-det">Details</h3>
             <dl class="ref-dl is-wide" id="rs-dl"></dl>
+            <p class="meta" id="rs-doi-note" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>The DOI registry did not answer: its DOI is not verified.</p>
           </section>
           <section class="ref-sec" aria-labelledby="rs-ft">
             <h3 class="ref-label" id="rs-ft">Full text</h3>
@@ -581,7 +587,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var DETAIL = {
   "r1": {"t": "Cohesive-zone calibration under spectrum loading in joints", "y": 2023, "v": "Int. J. Fatigue", "au": "A. Brandt, L. Okafor, M. Ito", "rel": "Relevant", "by": "agent", "pk": "titles only", "why": "The title names cohesive-zone calibration and spectrum loading in joints, both in the question. Whether the model is validated cannot be told from the title.", "found": "Query 2 of 3 · OpenAlex; Query 1 of 3 · Crossref", "doi": "10.1016/j.ijfatigue.2023.107001", "link": "openalex.org", "pub": "Elsevier", "cit": 12, "kw": "cohesive zone · spectrum loading · fatigue", "oa": ["example-repository.org"], "lib": false, "ab": "The calibration of cohesive-zone parameters for fatigue crack growth is usually done under constant-amplitude loading. We calibrate a bilinear traction–separation law on block-spectrum tests of 38 single-lap joints and compare the predicted crack growth with a Paris-type baseline. The calibrated model reproduces the delay after overloads but not the acceleration after low–high block transitions."},
-  "r2": {"t": "Nonlinear damage accumulation in adhesively bonded T-joints", "y": 2023, "v": "Eng. Struct.", "au": "H. Lindqvist, P. Sanz", "rel": "Relevant", "by": "agent", "pk": "with abstract", "why": "The abstract reports a damage-accumulation model checked against variable-amplitude T-joint tests.", "found": "Query 1 of 3 · Crossref", "lib": false, "ab": "A nonlinear damage-accumulation rule is proposed for adhesively bonded T-joints and checked against variable-amplitude tests on 24 specimens, with predictions within a factor of two of the measured lives."},
+  "r2": {"unv": true, "doi": "10.1016/j.engstruct.2023.115902", "t": "Nonlinear damage accumulation in adhesively bonded T-joints", "y": 2023, "v": "Eng. Struct.", "au": "H. Lindqvist, P. Sanz", "rel": "Relevant", "by": "agent", "pk": "with abstract", "why": "The abstract reports a damage-accumulation model checked against variable-amplitude T-joint tests.", "found": "Query 1 of 3 · Crossref", "lib": false, "ab": "A nonlinear damage-accumulation rule is proposed for adhesively bonded T-joints and checked against variable-amplitude tests on 24 specimens, with predictions within a factor of two of the measured lives."},
   "r3": {"t": "Mode-mixity effects on fatigue delamination in bonded laminates", "y": 2022, "v": "Compos. Part B", "au": "J. Moreau, K. Adeyemi", "rel": "Relevant", "by": "you", "pk": null, "why": "Mixed-mode data I need for the validation chapter.", "found": "Query 2 of 3 · Semantic Scholar", "lib": false, "ab": "Mixed-mode I/II fatigue delamination is measured on bonded carbon-epoxy laminates at three mode ratios, and the Paris-law constants are reported for each."},
   "r4": {"t": "Rainflow counting versus cycle-block approaches for variable-amplitude joint tests", "y": 2018, "v": "Fatigue Fract. Eng. M.", "au": "S. Okonkwo, T. Berg", "rel": "Relevant", "by": "agent", "pk": "with abstract", "why": "Compares counting methods for variable-amplitude joint tests. Already in your library.", "found": "Query 3 of 3 · OpenAlex", "lib": true, "ab": "Rainflow counting and cycle-block approaches are compared for variable-amplitude tests of bonded joints, and the effect on damage sums is quantified."},
   "r5": {"t": "Residual strength of bonded repairs after block loading", "y": 2020, "v": "Int. J. Adhes. Adhes.", "au": "M. Varga, L. Chen", "rel": "Unclear", "by": "agent", "pk": "titles only", "why": "Block loading on bonded repairs, but about repair strength, not a fatigue model. The title is not enough.", "found": "Query 1 of 3 · Crossref", "lib": false, "ab": null},
@@ -652,6 +658,7 @@
     var open = function (label) { return '<a class="btn btn-ghost btn-icon btn-sm" href="#" aria-label="' + label + '" title="' + label + '">' + icon('external') + '</a>'; };
     var rows = [['DOI', d.doi, open('Open DOI in browser')], ['Link', d.link, open('Open the provider\u2019s page')], ['Venue', d.v], ['Year', d.y], ['Publisher', d.pub], ['Cited by', d.cit], ['Keywords', d.kw]].filter(function (r) { return r[1]; });
     $('rs-dl').innerHTML = rows.map(function (r) { return '<div class="ref-dl-row"><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + (r[2] || '') + '</dd></div>'; }).join('');
+    $('rs-doi-note').hidden = !d.unv;
     $('rs-access').innerHTML = d.oa ? icon('check') + 'An open copy is known' + (d.lib ? '' : '. Import the work to get it') + '.' : 'No open copy is known from the providers.';
     var lib = $('rs-lib');
     lib.className = 'st st-sm ' + (d.lib ? 'is-on' : 'is-off');
