@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   closeSync,
+  type Dirent,
   constants,
   existsSync,
   fstatSync,
@@ -12,6 +13,7 @@ import {
   readSync,
   realpathSync,
 } from "node:fs";
+import { treeMark, type TreeMark, unchanged } from "./tree-watch.js";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   decideLocatorValidity,
@@ -111,9 +113,68 @@ export function workspacePath(workspace: string, path: string): string {
   }
   throw new Error("path must remain inside caller workspace");
 }
+/**
+ * What a ledger tree looks like to the check below, without touching its files one by one: every
+ * directory (its modification time moves when an entry is added, removed or replaced, so a file
+ * swapped for a symlink shows) and every retained journal (read by the check, and editable in place).
+ * `undefined` means the tree is not simple enough to vouch for: a symlink, or too many entries.
+ */
+function treeSignature(top: string): string | undefined {
+  const hash = createHash("sha256");
+  const pending = [top];
+  let count = 0;
+  while (pending.length) {
+    const path = pending.pop();
+    if (path === undefined) break;
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(path, { withFileTypes: true });
+      hash.update(`${path}\0${lstatSync(path).mtimeMs}\0${entries.length}\n`);
+    } catch {
+      return undefined;
+    }
+    for (const entry of entries) {
+      if (++count > 10_000 || entry.isSymbolicLink()) return undefined;
+      const child = join(path, entry.name);
+      if (entry.isDirectory()) pending.push(child);
+      else if (entry.name.endsWith(".prepare.json")) {
+        const stat = lstatSync(child);
+        hash.update(`${child}\0${stat.size}\0${stat.mtimeMs}\0${stat.ino}\n`);
+      }
+    }
+  }
+  return hash.digest("hex");
+}
+/** Trees that passed the check, by workspace and root, with the signature and mark they had then. */
+const validatedTrees = new Map<string, { signature: string; mark: TreeMark | undefined }>();
+
 /** Ledger traversal itself follows paths: reject symlinks before constructing FileLedger. */
-export function assertLedgerTree(workspace: string, root: string): void {
-  const pending = [workspacePath(workspace, root)];
+export function assertLedgerTree(
+  workspace: string,
+  root: string,
+  options: { readonly reading?: boolean } = {},
+): void {
+  const top = workspacePath(workspace, root);
+  // A tree that looks exactly as it did when it last passed passes again without a stat per file.
+  const key = `${realpathSync(workspace)}\0${top}`;
+  const known = validatedTrees.get(key);
+  // A read may rely on the watcher: nothing under the folder moved since it passed, so no directory is
+  // read either. A change made by another program is seen when its event arrives (milliseconds) and in
+  // any case within TRUST_MS. A write never relies on it: it checks the tree as it is.
+  if (options.reading === true && known !== undefined && unchanged(known.mark)) return;
+  // The mark comes first: a change during the walk makes the next call walk again.
+  const mark = existsSync(top) ? treeMark(top) : undefined;
+  const signature = existsSync(top) ? treeSignature(top) : undefined;
+  if (signature !== undefined && known?.signature === signature) {
+    validatedTrees.set(key, { signature, mark });
+    return;
+  }
+  validatedTrees.delete(key);
+  assertLedgerTreeFully(workspace, top);
+  if (signature !== undefined) validatedTrees.set(key, { signature, mark });
+}
+function assertLedgerTreeFully(workspace: string, root: string): void {
+  const pending = [root];
   let count = 0;
   while (pending.length) {
     const path = pending.pop();

@@ -23,9 +23,9 @@ import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js"
 import { retrieveFromLibrary } from "./retrieve-tool.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
-function confined(workspace: string, path: string): string {
+function confined(workspace: string, path: string, reading = false): string {
   const root = workspacePath(workspace, path);
-  assertLedgerTree(workspace, root);
+  assertLedgerTree(workspace, root, { reading });
   return root;
 }
 function registryPath(workspace: string, path?: string): string {
@@ -41,7 +41,7 @@ function registryPath(workspace: string, path?: string): string {
       ? resolve(shared)
       : workspacePath(workspace, wanted);
   // Inspect metadata first; never traverse a registry-supplied root before checking containment.
-  for (const entry of readLibraryRegistry(registry)) confined(workspace, entry.root);
+  for (const entry of readLibraryRegistry(registry)) confined(workspace, entry.root, true);
   return registry;
 }
 export function listLibrariesTool(request: { workspace: string; registry?: string }) {
@@ -102,7 +102,7 @@ interface AcrossRequest {
 function checkedLibraries(request: AcrossRequest): readonly LibraryLocation[] {
   // Validate all boundaries before any catalog reads, even for entries reported as missing.
   const roots = request.libraries.map((x) =>
-    x.root === undefined ? undefined : confined(request.workspace, x.root),
+    x.root === undefined ? undefined : confined(request.workspace, x.root, true),
   );
   return request.libraries.map((library, index) => {
     const root = roots[index];
