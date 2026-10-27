@@ -248,8 +248,9 @@ test("imports matching works without a discovery mark, reports rejected entries,
   const result = await h.importWorks({ workspace, libraryRoot: "lib", keys: run.keys, actor: "app:workbench", now });
   assert.deepEqual(result.imported, [{ key: run.keys[0], sourceId: admission.entries[0].sourceId, action: "matched" }]);
   assert.equal(LibraryCatalog.open(root).state.sources.length, 1);
-  const bad = record(workspace, [work(3)]);
-  h.saveWork(workspace, { ...h.readWork(workspace, bad.keys[0]), payloadHash: "invalid" });
+  // Invalid provenance must be present on the first save: later providers cannot replace it.
+  const invalid = ingestProviderJson(page([work(3)]), { provider: "openalex" });
+  const bad = h.recordRun(workspace, { ts, origin: "agent", queries: [{ query: "mesh", providers: ["openalex"], coverage: [], works: invalid.entries.map(entry => ({ ...entry.fields, entry, format: invalid.format, adapterVersion: invalid.adapterVersion, payloadHash: "invalid", provider: "openalex" })) }] });
   const before = LibraryCatalog.open(root).snapshot();
   const rejected = await h.importWorks({ workspace, libraryRoot: "lib", keys: bad.keys, now });
   assert.equal(rejected.imported.length, 0);

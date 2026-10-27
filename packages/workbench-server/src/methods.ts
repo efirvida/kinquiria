@@ -324,7 +324,8 @@ export const discoverWork = object(
     doi: str(),
     arxiv: str(),
     abstract: str(),
-    /** Everything else the provider said about the work, as it said it. */
+    providers: array(str()),
+    /** Everything else the providers said about the work, combined. */
     details: object(
       {},
       {

@@ -148,7 +148,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   }
   /** The provider's own description of the work, without the fields that already have a place. */
   function detailsOf(work: StoredWork): NonNullable<DiscoverWork["details"]> {
-    const f = work.entry.fields;
+    const f = work.fields ?? work.entry.fields;
     const list = (value: readonly string[] | undefined) =>
       value === undefined || value.length === 0 ? undefined : [...value];
     const authors = (f.authors ?? []).map((name, index) => {
@@ -184,7 +184,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     ) as NonNullable<DiscoverWork["details"]>;
   }
   function accessOf(work: StoredWork): DiscoverWork["access"] {
-    const f = work.entry.fields;
+    const f = work.fields ?? work.entry.fields;
     const urls = [
       ...new Set(
         [
@@ -199,6 +199,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   function workOf(key: string, index: LibraryIndex, expansion?: ExpansionRecord): DiscoverWork {
     const work = readWork(workspace, key);
     if (!work) throw new MethodError("not_found", "work not found");
+    const f = work.fields ?? work.entry.fields;
     const record = readJudgment(workspace, key);
     const judgment = effective(record);
     const proposal =
@@ -207,6 +208,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     return {
       key,
       foundBy: work.foundBy,
+      providers: work.providers ?? [work.provider],
       library: inLibrary(work, index),
       access: accessOf(work),
       details: detailsOf(work),
@@ -217,13 +219,13 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           ? { proposal: proposal as NonNullable<DiscoverWork["relevance"]["proposal"]> }
           : {}),
       },
-      ...(work.title === undefined ? {} : { title: work.title }),
-      ...(work.authors === undefined ? {} : { authors: work.authors }),
-      ...(work.year === undefined ? {} : { year: work.year }),
-      ...(work.venue === undefined ? {} : { venue: work.venue }),
-      ...(work.doi === undefined ? {} : { doi: work.doi }),
-      ...(work.arxiv === undefined ? {} : { arxiv: work.arxiv }),
-      ...(work.abstract === undefined ? {} : { abstract: work.abstract }),
+      ...(f.title === undefined ? {} : { title: f.title }),
+      ...(f.authors === undefined ? {} : { authors: f.authors }),
+      ...(f.year === undefined ? {} : { year: f.year }),
+      ...(f.container === undefined ? {} : { venue: f.container }),
+      ...(f.doi === undefined ? {} : { doi: f.doi }),
+      ...(f.arxiv === undefined ? {} : { arxiv: f.arxiv }),
+      ...(f.abstract === undefined ? {} : { abstract: f.abstract }),
       ...(candidate && expansion
         ? {
             reached: {

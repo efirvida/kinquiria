@@ -16,7 +16,8 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ImportFormat, IngestedEntry } from "@gentle-science/library";
+import type { ImportFormat, IngestedEntry, IngestedFields } from "@gentle-science/library";
+import { mergeFields } from "./discover-merge.js";
 import { workspacePath } from "./pdf.js";
 
 export const DISCOVER_DIRECTORY = ".workbench/discover";
@@ -52,6 +53,9 @@ export interface FoundBy {
 
 export interface StoredWork {
   readonly key: string;
+  /** Combined description; optional only for records written before provider merging. */
+  readonly fields?: IngestedFields;
+  readonly providers?: readonly string[];
   readonly title?: string;
   readonly authors?: readonly string[];
   readonly year?: string;
@@ -156,12 +160,17 @@ export function workKey(fields: {
     .replace(/^arxiv:/, "")
     .replace(/v\d+$/, "");
   if (arxiv !== undefined && arxiv !== "") return `arxiv:${arxiv}`;
-  const title = (fields.title ?? "")
+  const title = normalizedTitle(fields.title);
+  return `title:${title}|${fields.year ?? ""}`;
+}
+
+function normalizedTitle(title: string | undefined): string {
+  return (title ?? "")
     .toLowerCase()
     .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-  return `title:${title}|${fields.year ?? ""}`;
 }
 
 const fileOf = (key: string): string =>
@@ -222,40 +231,141 @@ export function readWork(workspace: string, key: string): StoredWork | undefined
   return readJson<StoredWork>(join(root(workspace), "works", fileOf(key)));
 }
 
-/** Save a work, keeping what an earlier save knew: where it was found and whether it was imported. */
+/** Older callers supplied summary fields separately from an incomplete ingested description. */
+function fieldsOf(work: Omit<StoredWork, "key" | "foundBy">): IngestedFields {
+  return mergeFields(work.fields ?? work.entry.fields, {
+    ...Object.fromEntries(
+      (["title", "authors", "year", "doi", "arxiv", "abstract", "providerId"] as const).flatMap(
+        (field) => (work[field] === undefined ? [] : [[field, work[field]]]),
+      ),
+    ),
+    ...(work.venue === undefined ? {} : { container: work.venue }),
+  });
+}
+
+/** Alias buckets retain collisions: a shared title must never redirect a conflicting DOI. */
+function identifiers(fields: IngestedFields): string[] {
+  const keys: string[] = [];
+  if (fields.doi?.trim()) keys.push(workKey({ doi: fields.doi }));
+  if (fields.arxiv?.trim()) keys.push(workKey({ arxiv: fields.arxiv }));
+  const title = normalizedTitle(fields.title);
+  if (title.length >= 12) {
+    keys.push(`title:${title}|${fields.year?.trim() ?? ""}`);
+    // Broad title index is queried even for dated works, but compatibility below checks the year.
+    keys.push(`title:${title}|`);
+  }
+  return [...new Set(keys)];
+}
+function aliasKeys(workspace: string, alias: string): string[] {
+  return readJson<{ keys: string[] }>(join(root(workspace), "aliases", fileOf(alias)))?.keys ?? [];
+}
+function rememberAliases(workspace: string, key: string, fields: IngestedFields): void {
+  for (const alias of identifiers(fields)) {
+    const keys = aliasKeys(workspace, alias);
+    if (!keys.includes(key))
+      writeJson(join(root(workspace), "aliases", fileOf(alias)), { alias, keys: [...keys, key] });
+  }
+}
+function compatibleDoi(a: IngestedFields, b: IngestedFields): boolean {
+  return !a.doi?.trim() || !b.doi?.trim() || workKey({ doi: a.doi }) === workKey({ doi: b.doi });
+}
+/** Resolve identifiers first; use a title only when it identifies exactly one compatible work. */
+function resolveWork(workspace: string, fields: IngestedFields): StoredWork | undefined {
+  const aliases = identifiers(fields);
+  const candidates = new Map<string, StoredWork>();
+  for (const alias of aliases) {
+    for (const key of [alias, ...aliasKeys(workspace, alias)]) {
+      const work = readWork(workspace, key);
+      if (work) candidates.set(key, work);
+    }
+  }
+  // Legacy stores have no alias index. Index their existing records without changing canonical keys.
+  if (candidates.size === 0) {
+    for (const work of listJson<StoredWork>(join(root(workspace), "works"))) {
+      const known = fieldsOf(work);
+      rememberAliases(workspace, work.key, known);
+      if (identifiers(known).some((alias) => aliases.includes(alias)))
+        candidates.set(work.key, work);
+    }
+  }
+  const eligible = [...candidates.values()].filter((work) => compatibleDoi(fields, fieldsOf(work)));
+  for (const alias of aliases.filter((key) => !key.startsWith("title:"))) {
+    const matches = eligible.filter(
+      (work) =>
+        identifiers(fieldsOf(work)).includes(alias) ||
+        aliasKeys(workspace, alias).includes(work.key),
+    );
+    if (matches.length === 1) return matches[0];
+    if (matches.length > 1) return undefined;
+  }
+  const title = normalizedTitle(fields.title);
+  if (title.length < 12) return undefined;
+  const matches = eligible.filter((work) => {
+    const known = fieldsOf(work);
+    return (
+      normalizedTitle(known.title) === title &&
+      (!fields.year?.trim() || !known.year?.trim() || fields.year.trim() === known.year.trim())
+    );
+  });
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/** Save merged descriptions beside the first immutable entry and provenance. */
 export function saveWork(workspace: string, work: StoredWork): StoredWork {
-  const earlier = readWork(workspace, work.key);
-  const merged: StoredWork =
-    earlier === undefined
-      ? work
-      : {
-          ...earlier,
-          ...work,
-          ...((work.abstract ?? earlier.abstract) === undefined
-            ? {}
-            : { abstract: (work.abstract ?? earlier.abstract) as string }),
-          foundBy: [
-            ...earlier.foundBy,
-            ...work.foundBy.filter(
-              (item) =>
-                !earlier.foundBy.some(
-                  (known) =>
-                    known.runId === item.runId &&
-                    known.query === item.query &&
-                    known.provider === item.provider,
-                ),
-            ),
-          ],
-          reachedBy: [
-            ...(earlier.reachedBy ?? []),
-            ...(work.reachedBy ?? []).filter(
-              (item) => !(earlier.reachedBy ?? []).some((k) => k.expansionId === item.expansionId),
-            ),
-          ],
-          ...(earlier.imported === undefined ? {} : { imported: earlier.imported }),
-          ...(earlier.importedTo === undefined ? {} : { importedTo: earlier.importedTo }),
-        };
-  writeJson(join(root(workspace), "works", fileOf(work.key)), merged);
+  const incoming = fieldsOf(work);
+  const direct = readWork(workspace, work.key);
+  const sameEntry =
+    direct?.provider === work.provider &&
+    direct.entry.rawHash === work.entry.rawHash &&
+    compatibleDoi(incoming, fieldsOf(direct));
+  const earlier = resolveWork(workspace, incoming) ?? (sameEntry ? direct : undefined);
+  let key = earlier?.key ?? work.key;
+  // Empty/short/ambiguous titles cannot identify a work, even if workKey collides.
+  if (earlier === undefined) {
+    let suffix = 2;
+    while (readWork(workspace, key) !== undefined) key = `${work.key}#${suffix++}`;
+  }
+  const fields =
+    earlier === undefined ? mergeFields({}, incoming) : mergeFields(fieldsOf(earlier), incoming);
+  const merged: StoredWork = {
+    ...(earlier ?? work),
+    key,
+    fields,
+    providers: [
+      ...new Set([
+        ...(earlier?.providers ?? (earlier ? [earlier.provider] : [])),
+        ...(work.providers ?? []),
+        work.provider,
+      ]),
+    ],
+    ...Object.fromEntries(
+      (["title", "authors", "year", "doi", "arxiv", "abstract", "providerId"] as const).flatMap(
+        (field) => (fields[field] === undefined ? [] : [[field, fields[field]]]),
+      ),
+    ),
+    ...(fields.container === undefined ? {} : { venue: fields.container }),
+    foundBy: [
+      ...(earlier?.foundBy ?? []),
+      ...work.foundBy.filter(
+        (item) =>
+          !earlier?.foundBy.some(
+            (known) =>
+              known.runId === item.runId &&
+              known.query === item.query &&
+              known.provider === item.provider,
+          ),
+      ),
+    ],
+    reachedBy: [
+      ...(earlier?.reachedBy ?? []),
+      ...(work.reachedBy ?? []).filter(
+        (item) => !earlier?.reachedBy?.some((known) => known.expansionId === item.expansionId),
+      ),
+    ],
+  };
+  writeJson(join(root(workspace), "works", fileOf(key)), merged);
+  rememberAliases(workspace, key, incoming);
+  rememberAliases(workspace, key, fields);
   return merged;
 }
 
@@ -302,15 +412,9 @@ export function recordRun(workspace: string, input: NewRun): RunRecord {
     const keys: string[] = [];
     for (const found of query.works) {
       hits += 1;
-      const key = workKey({
-        doi: found.doi,
-        arxiv: found.arxiv,
-        title: found.title,
-        year: found.year,
-      });
-      saveWork(workspace, {
+      const { key } = saveWork(workspace, {
         ...found,
-        key,
+        key: workKey(fieldsOf(found)),
         foundBy: [{ runId: id, query: index + 1, provider: found.provider }],
       });
       if (!keys.includes(key)) keys.push(key);

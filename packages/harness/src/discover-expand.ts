@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { budgeted, type HttpClient, type HttpResponse } from "@gentle-science/discovery";
 import { ingestProviderJson, LibraryCatalog, readLibraryManifest } from "@gentle-science/library";
+import { mergeFields } from "./discover-merge.js";
 import {
   DISCOVER_DIRECTORY,
   type ExpansionRecord,
@@ -182,6 +183,14 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
           cites: new Set<string>(),
           depth,
         };
+        if (earlier)
+          candidate.work = {
+            ...candidate.work,
+            fields: mergeFields(
+              candidate.work.fields ?? candidate.work.entry.fields,
+              work.fields ?? work.entry.fields,
+            ),
+          };
         if (request.direction !== "citations") {
           for (const origin of referrers.get(id) ?? []) candidate.citedBy.add(origin);
         }
@@ -213,7 +222,16 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     }
   }
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
-  const ranked = [...candidates.values()].sort(rank);
+  const canonical = new Map<string, Candidate>();
+  for (const candidate of [...candidates.values()].sort(rank)) {
+    const work = saveWork(request.workspace, candidate.work);
+    const known = canonical.get(work.key);
+    if (known) {
+      for (const seed of candidate.citedBy) known.citedBy.add(seed);
+      for (const seed of candidate.cites) known.cites.add(seed);
+    } else canonical.set(work.key, { ...candidate, work });
+  }
+  const ranked = [...canonical.values()].sort(rank);
   const record = recordExpansion(request.workspace, {
     ts: (request.now ?? (() => new Date()))().toISOString(),
     ...(libraryId === undefined ? {} : { libraryId }),
