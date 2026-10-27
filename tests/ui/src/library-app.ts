@@ -120,7 +120,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { agent?: AgentScript; kernel?: Kernel; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean } = {},
+  options: { agent?: AgentScript; kernel?: Kernel; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -182,6 +182,7 @@ export async function startLibraryApp(
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),
+    ...(options.discoverHttp ? { http: options.discoverHttp } : {}),
     ...(fakeOrigin ? { providerNetwork: {
       online: () => true,
       test: (config, key) => network.test({ ...config, id: "compatible", baseUrl: `${fakeOrigin}${config.id === "ollama" ? "/unreachable" : ""}` }, key),
