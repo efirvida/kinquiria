@@ -256,7 +256,7 @@ export const test = base.extend<{
       ...(kernel ? { kernel } : {}),
     });
     try {
-      if (info.title === "parity discover") seedDiscover(app);
+      if (info.title === "parity discover") seedDiscover(app, undefined, true);
       await use(app);
     } finally {
       await app.close();
@@ -265,7 +265,7 @@ export const test = base.extend<{
 });
 
 /** Stored through the same append-only helpers as the server, never a second fixture record shape. */
-export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"') {
+export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR "CZM" OR "S–N curve") AND "variable amplitude loading" AND ("adhesive joint" OR "bonded joint") NOT "bolted joint"', withRejected = false) {
   const titles = [
     "Cohesive-zone calibration under spectrum loading in joints",
     "Nonlinear damage accumulation in adhesively bonded T-joints",
@@ -281,8 +281,11 @@ export function seedDiscover(app: LibraryApp, query = '("cohesive zone model" OR
   const years = [2023, 2023, 2022, 2018, 2020, 2024, 2021, 2021, 2022];
   const payload = JSON.stringify({ results: titles.map((title, i) => ({ id: `https://openalex.org/W${i + 1}`, doi: `https://doi.org/10.5555/discover.${i + 1}`, title, publication_year: years[i], authorships: [], primary_location: { source: { display_name: venues[i] } }, ...(i === 0 ? { abstract_inverted_index: { The: [0], calibration: [1], of: [2], cohesive: [3], zone: [4], parameters: [5] } } : {}) })) });
   const parsed = ingestProviderJson(payload, { provider: "openalex" });
-  const works = parsed.entries.map((entry, index) => ({ ...(entry.fields.abstract ? { abstract: entry.fields.abstract } : {}), title: entry.fields.title as string, doi: entry.fields.doi as string, year: String(years[index]), venue: venues[index]!, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
-  const run = recordRun(app.fixture.projectDir, { ts: new Date().toISOString(), origin: "agent", question: "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?", model: "test-model", queries: ["\"fatigue model\"", query, '"rainflow counting"'].map((text, i) => ({ query: text, yearFrom: 2015, yearTo: 2026, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: i === 1 ? works.length : 0 }], works: i === 1 ? works : [] })) });
+  const works = parsed.entries.map((entry, index) => ({ ...(withRejected && index === 1 ? { doiStatus: "unverified" as const } : {}), ...(entry.fields.abstract ? { abstract: entry.fields.abstract } : {}), title: entry.fields.title as string, doi: entry.fields.doi as string, year: String(years[index]), venue: venues[index]!, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
+  const run = recordRun(app.fixture.projectDir, { ...(withRejected ? { rejected: [
+    { title: "Adaptive fatigue envelopes for bonded joints", year: "2021", venue: "J. Adhes. Sci. Technol.", doi: "10.1000/not-registered", provider: "openalex", reason: "doi_not_found" as const },
+    { title: "Fatigue limits of hybrid bonded joints", year: "2022", doi: "10.1000/also-not-registered", provider: "openalex", reason: "doi_not_found" as const },
+  ] } : {}), ts: new Date().toISOString(), origin: "agent", question: "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?", model: "test-model", queries: ["\"fatigue model\"", query, '"rainflow counting"'].map((text, i) => ({ query: text, yearFrom: 2015, yearTo: 2026, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: i === 1 ? works.length : 0 }], works: i === 1 ? works : [] })) });
   run.keys.forEach((key, index) => {
     if (index === 6) return;
     const verdict = index < 4 ? "relevant" : index < 6 ? "unclear" : "not_relevant";

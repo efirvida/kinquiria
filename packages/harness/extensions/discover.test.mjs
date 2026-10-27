@@ -88,6 +88,7 @@ test("expansion uses real OpenAlex filter URLs, ranks distinct links, excludes l
   await library(workspace, [work(1), work(2)]);
   const urls = [];
   const http = { get: async url => {
+    if (new URL(url).hostname === "doi.org") return { status: 200, headers: {}, body: '{"responseCode":1}' };
     urls.push(url);
     const u = new URL(url);
     assert.equal(u.origin + u.pathname, "https://api.openalex.org/works");
@@ -114,6 +115,30 @@ test("expansion uses real OpenAlex filter URLs, ranks distinct links, excludes l
   assert.equal(LibraryCatalog.open(join(workspace, "lib")).state.sources.length, 2);
 });
 
+test("expansion verifies every candidate outside its provider budget and never saves a missing DOI", async t => {
+  const workspace = scratch(t);
+  await library(workspace);
+  let checks = 0;
+  const http = { get: async url => {
+    const parsed = new URL(url);
+    if (parsed.hostname === "doi.org") {
+      checks++;
+      return url.endsWith("w2") ? { status: 404, headers: {}, body: '{"responseCode":100}' } : { status: 503, headers: {}, body: "" };
+    }
+    const filter = parsed.searchParams.get("filter");
+    return filter.startsWith("doi:") ? ok([work(1, [2, 3, 4])]) : ok([work(2), work(3), work(4, [], { doi: null })]);
+  } };
+  const result = await h.expandFromSeeds({ workspace, libraryRoot: "lib", direction: "references", depth: 1, budget: 2, http, now });
+  assert.equal(result.used, 2);
+  assert.equal(result.stoppedBy, "done");
+  assert.equal(checks, 2);
+  assert.equal(result.candidates.length, 2);
+  assert.deepEqual(result.rejected.map(w => [w.doi, w.reason]), [["10.1000/w2", "doi_not_found"]]);
+  assert.equal(h.readWork(workspace, "doi:10.1000/w2"), undefined);
+  assert.equal(h.readWork(workspace, "doi:10.1000/w3").doiStatus, "unverified");
+  assert.deepEqual(h.readExpansion(workspace, result.id), result);
+});
+
 test("expansion distinguishes its exhausted budget from injected offline failures and retains completed work", async t => {
   const workspace = scratch(t);
   await library(workspace);
@@ -133,6 +158,7 @@ test("expansion walks the top frontier at depth two and validates bounds before 
   await library(workspace);
   const filters = [];
   const http = { get: async url => {
+    if (new URL(url).hostname === "doi.org") return { status: 200, headers: {}, body: '{"responseCode":1}' };
     const f = new URL(url).searchParams.get("filter"); filters.push(f);
     if (f.startsWith("doi:")) return ok([work(1, [2])]);
     if (f === "openalex:W2") return ok([work(2, [3])]);
@@ -172,6 +198,7 @@ test("expansion retains completed pages on interruption and pages citation reque
   await library(workspace);
   const seen = [];
   const http = { get: async url => {
+    if (new URL(url).hostname === "doi.org") return { status: 200, headers: {}, body: '{"responseCode":1}' };
     const parsed = new URL(url); seen.push(parsed);
     const filter = parsed.searchParams.get("filter");
     if (filter.startsWith("doi:")) return ok([work(1)]);
@@ -196,6 +223,7 @@ test("expansion bounds batches to 50 ids and the next frontier to 50 candidates"
   await library(workspace);
   const seen = [];
   const http = { get: async url => {
+    if (new URL(url).hostname === "doi.org") return { status: 200, headers: {}, body: '{"responseCode":1}' };
     const f = new URL(url).searchParams.get("filter"); seen.push(f);
     if (f.startsWith("doi:")) return ok([work(1, Array.from({ length: 60 }, (_, i) => i + 2))]);
     const ids = f.slice("openalex:".length).split("|");
@@ -296,7 +324,7 @@ test("discover search tools are on from the start, import and expansion are lazy
 
 test("run shares one request budget, merges queries once, omits abstracts; get paginates and judgments remain proposals", async t => {
   const workspace = scratch(t); let requests = 0;
-  const registered = await tools(workspace, { get: async () => { requests++; return ok([work(2), work(2)]); } });
+  const registered = await tools(workspace, { get: async url => { if (new URL(url).hostname === "doi.org") return { status: 200, headers: {}, body: '{"responseCode":1}' }; requests++; return ok([work(2), work(2)]); } });
   const result = await execute(registered, "discover_run", { workspace, question: "Does mesh help?", queries: [{ query: "mesh", providers: ["openalex"] }, { query: "grid", providers: ["openalex"] }], requestBudget: 1 }, { model: { id: "fixture-model" } });
   assert.equal(requests, 1);
   assert.equal(result.merged, 1);
@@ -315,6 +343,44 @@ test("run shares one request budget, merges queries once, omits abstracts; get p
   const status = await execute(registered, "discover_status", { workspace });
   assert.equal(status.runs.length, 1);
   assert.equal(status.relevanceCounts.byPerson, 1);
+});
+
+test("discover_run hides missing OpenAlex DOIs, keeps unverified and DOI-less works and reports bounded counts", async t => {
+  const workspace = scratch(t); let checks = 0;
+  const registered = await tools(workspace, { get: async url => {
+    if (new URL(url).hostname !== "doi.org") return ok([work(1), work(2), work(3, [], { doi: null })]);
+    checks++;
+    return url.endsWith("w1") ? { status: 404, headers: {}, body: '{"responseCode":100}' } : { status: 503, headers: {}, body: "" };
+  } });
+  const result = await execute(registered, "discover_run", { workspace, question: "Which?", queries: [{ query: "paper", providers: ["openalex"] }], requestBudget: 1 });
+  assert.equal(checks, 2);
+  assert.equal(result.hiddenDoiNotFound, 1);
+  assert.equal(result.doiUnverified, 1);
+  assert.equal(result.merged, 2);
+  const stored = h.readRun(workspace, result.runId);
+  assert.deepEqual(stored.rejected.map(w => [w.doi, w.reason]), [["10.1000/w1", "doi_not_found"]]);
+  assert.equal(h.readWork(workspace, "doi:10.1000/w1"), undefined);
+  assert.equal(h.readWork(workspace, "doi:10.1000/w2").doiStatus, "unverified");
+  assert.equal(JSON.stringify(result).includes("10.1000/w1"), false);
+});
+
+test("Crossref-only and OpenAlex plus Crossref works need no registry request", async t => {
+  for (const providers of [["crossref"], ["openalex", "crossref"]]) {
+    const workspace = scratch(t); let checks = 0;
+    const prior = record(workspace, [work(1)]);
+    h.saveWork(workspace, { ...h.readWork(workspace, prior.keys[0]), doiStatus: "unverified" });
+    const registered = await tools(workspace, { get: async url => {
+      const host = new URL(url).hostname;
+      if (host === "doi.org") { checks++; throw Error("unexpected registry request"); }
+      return host === "api.openalex.org" ? ok([work(1)]) : { status: 200, headers: {}, body: JSON.stringify({ message: { items: [{ DOI: "10.1000/w1", title: ["Paper 1"] }] } }) };
+    } });
+    const result = await execute(registered, "discover_run", { workspace, question: "Which?", queries: [{ query: "paper", providers }], requestBudget: 2 });
+    assert.equal(checks, 0);
+    assert.equal(result.merged, 1);
+    assert.equal(result.hiddenDoiNotFound, 0);
+    assert.equal(result.doiUnverified, 0);
+    assert.equal(h.readWork(workspace, result.works[0].key).doiStatus, undefined);
+  }
 });
 
 test("import refuses without a person, shows titles, respects effective exclusions and explicit overrides", async t => {
@@ -344,6 +410,7 @@ test("expand tool returns only the top 25 summaries and get reads its screening 
   const workspace = scratch(t);
   await library(workspace);
   const registered = await tools(workspace, { get: async url => {
+    if (new URL(url).hostname === "doi.org") return { status: 200, headers: {}, body: '{"responseCode":1}' };
     const filter = new URL(url).searchParams.get("filter");
     return filter.startsWith("doi:") ? ok([work(1, Array.from({ length: 30 }, (_, i) => i + 2))]) : ok(Array.from({ length: 30 }, (_, i) => work(i + 2)));
   } });

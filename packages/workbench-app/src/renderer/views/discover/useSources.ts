@@ -147,6 +147,7 @@ export function useSources(path: readonly Location[]) {
     expanding,
     expansion: detail.data?.expansion ?? latest,
     candidates: detail.data?.candidates ?? [],
+    hidden: detail.data?.hidden ?? [],
     error: expandError ?? expansions.error ?? detail.error,
     reloadExpansion: detail.reload,
   };

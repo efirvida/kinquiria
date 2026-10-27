@@ -167,6 +167,14 @@ test("every method's real response and every emitted event pass the protocol val
     const run = recordRun(fixture.projectDir, {
       ts: NOW.toISOString(),
       origin: "person",
+      rejected: [
+        {
+          title: "Missing DOI",
+          doi: "10.5555/missing",
+          provider: "openalex",
+          reason: "doi_not_found",
+        },
+      ],
       queries: [
         {
           query: "contract",
@@ -175,6 +183,7 @@ test("every method's real response and every emitted event pass the protocol val
           works: ingested.entries.map((entry) => ({
             title: entry.fields.title as string,
             doi: entry.fields.doi as string,
+            doiStatus: "unverified" as const,
             provider: "openalex",
             entry,
             format: ingested.format,

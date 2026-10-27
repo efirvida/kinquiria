@@ -61,6 +61,7 @@ export interface StoredWork {
   readonly year?: string;
   readonly venue?: string;
   readonly doi?: string;
+  readonly doiStatus?: "unverified";
   readonly arxiv?: string;
   readonly abstract?: string;
   readonly providerId?: string;
@@ -100,7 +101,17 @@ export interface RunQuery {
   readonly keys: readonly string[];
 }
 
+export interface RejectedWork {
+  readonly title?: string;
+  readonly year?: string;
+  readonly venue?: string;
+  readonly doi: string;
+  readonly provider: string;
+  readonly reason: "doi_not_found";
+}
+
 export interface RunRecord {
+  readonly rejected?: readonly RejectedWork[];
   readonly id: string;
   readonly ts: string;
   readonly origin: "person" | "agent";
@@ -120,6 +131,7 @@ export interface ExpansionDeclaration {
 }
 
 export interface ExpansionRecord {
+  readonly rejected?: readonly RejectedWork[];
   readonly id: string;
   readonly ts: string;
   readonly libraryId?: string;
@@ -223,6 +235,18 @@ function nextId(directory: string, prefix: string): string {
     // an empty store has no directory yet
   }
   return `${prefix}-${String(highest + 1).padStart(4, "0")}`;
+}
+
+// The DOI verifier uses the store's ordinary confined paths and atomic JSON writes.
+export interface DoiCache {
+  readonly status: "valid" | "not_found";
+  readonly ts: number;
+}
+export function readDoiCache(workspace: string, doi: string): DoiCache | undefined {
+  return readJson<DoiCache>(join(root(workspace), "doi", fileOf(doi)));
+}
+export function writeDoiCache(workspace: string, doi: string, cache: DoiCache): void {
+  writeJson(join(root(workspace), "doi", fileOf(doi)), cache);
 }
 
 // ---- works ----
@@ -363,6 +387,9 @@ export function saveWork(workspace: string, work: StoredWork): StoredWork {
       ),
     ],
   };
+  // A fresh registry or Crossref answer supersedes an earlier unverified status.
+  if (work.doiStatus === undefined) delete (merged as { doiStatus?: unknown }).doiStatus;
+  else (merged as { doiStatus?: unknown }).doiStatus = work.doiStatus;
   writeJson(join(root(workspace), "works", fileOf(key)), merged);
   rememberAliases(workspace, key, incoming);
   rememberAliases(workspace, key, fields);
@@ -392,6 +419,7 @@ export function markImported(
 // ---- runs ----
 
 export interface NewRun {
+  readonly rejected?: readonly RejectedWork[];
   readonly ts: string;
   readonly origin: "person" | "agent";
   readonly question?: string;
@@ -427,6 +455,7 @@ export function recordRun(workspace: string, input: NewRun): RunRecord {
     id,
     ts: input.ts,
     origin: input.origin,
+    ...(input.rejected === undefined ? {} : { rejected: input.rejected }),
     ...(input.question === undefined ? {} : { question: input.question }),
     queries,
     keys: unique,

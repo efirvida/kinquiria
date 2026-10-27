@@ -32,6 +32,7 @@ import {
   type FoundWork,
   type SearchContext,
   searchProvidersDetailed,
+  verifyDiscoverWorks,
 } from "@gentle-science/harness";
 import {
   createDiscoverState,
@@ -300,10 +301,16 @@ export function createDiscoverService(options: DiscoverOptions) {
       const reached = perProvider.some(
         (entry) => entry.status === "ok" || entry.status === "error",
       );
-      if (!reached) return { status: "offline", perProvider, results: [], hits: 0, unique: 0 };
+      if (!reached)
+        return { status: "offline", perProvider, results: [], hidden: [], hits: 0, unique: 0 };
+      const verified = await verifyDiscoverWorks(
+        run.found.map(({ work, ...provenance }) => ({ ...work, ...provenance })),
+        { workspace: options.projectDir, http: options.http, now: options.now },
+      );
       const stored = state.record({
         ts: options.now().toISOString(),
         origin: "person",
+        rejected: verified.rejected,
         ...(params.question === undefined ? {} : { question: params.question }),
         ...(params.expansion === undefined ? {} : { expansion: { mode: params.expansion } }),
         queries: [
@@ -313,7 +320,7 @@ export function createDiscoverService(options: DiscoverOptions) {
             coverage: run.coverage,
             ...(params.yearFrom === undefined ? {} : { yearFrom: params.yearFrom }),
             ...(params.yearTo === undefined ? {} : { yearTo: params.yearTo }),
-            works: run.found.map(({ work, ...provenance }) => ({ ...work, ...provenance })),
+            works: verified.works,
           },
         ],
       });

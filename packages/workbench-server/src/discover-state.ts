@@ -224,6 +224,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       ...(f.year === undefined ? {} : { year: f.year }),
       ...(f.container === undefined ? {} : { venue: f.container }),
       ...(f.doi === undefined ? {} : { doi: f.doi }),
+      ...(work.doiStatus === undefined ? {} : { doiStatus: work.doiStatus }),
       ...(f.arxiv === undefined ? {} : { arxiv: f.arxiv }),
       ...(f.abstract === undefined ? {} : { abstract: f.abstract }),
       ...(candidate && expansion
@@ -262,6 +263,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         count: keys.length,
       })),
       found: run.keys.length,
+      hidden: run.rejected?.length ?? 0,
       hits: run.hits,
       screened,
       relevant,
@@ -291,6 +293,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     return {
       expansion: expansionSummary(expansion),
       candidates: expansion.candidates.map((candidate) => workOf(candidate.key, index, expansion)),
+      hidden: [...(expansion.rejected ?? [])],
     };
   };
 
@@ -341,6 +344,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         const index = libraryIndex();
         return {
           runId: run.id,
+          hidden: [...(run.rejected ?? [])],
           hits: run.hits,
           unique: run.keys.length,
           results: run.keys.map((key) => workOf(key, index)),
@@ -356,7 +360,11 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       checked(() => {
         const run = runOf(runId);
         const index = libraryIndex();
-        return { run: runSummary(run), results: run.keys.map((key) => workOf(key, index)) };
+        return {
+          run: runSummary(run),
+          results: run.keys.map((key) => workOf(key, index)),
+          hidden: [...(run.rejected ?? [])],
+        };
       }),
     judge: (params: Methods["discover.judge"]["params"]) =>
       checked(() => {

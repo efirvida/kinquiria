@@ -343,6 +343,34 @@ test("discover search persists detailed works and saved reruns count only newly 
     { http: online },
   ));
 
+test("discover.search and discover.run expose rejected DOIs but never list them as importable works", () =>
+  withDiscover(
+    async (context) => {
+      const search = await context.call("discover.search", {
+        query: "paper",
+        providers: ["openalex"],
+      });
+      assert.deepEqual(
+        search.hidden.map((w) => [w.doi, w.provider, w.reason]),
+        [["10.5555/discovered", "openalex", "doi_not_found"]],
+      );
+      assert.deepEqual(search.results, []);
+      assert.equal(search.unique, 0);
+      const run = await context.call("discover.run", { runId: search.runId as string });
+      assert.equal(run.run.hidden, 1);
+      assert.deepEqual(run.hidden, search.hidden);
+      assert.deepEqual(run.results, []);
+    },
+    {
+      http: {
+        get: async (url) =>
+          new URL(url).hostname === "doi.org"
+            ? { status: 404, headers: {}, body: '{"responseCode":100}' }
+            : online.get(),
+      },
+    },
+  ));
+
 test("discover import is attributed, idempotent, and refuses read-only or unavailable libraries", () =>
   withDiscover(async (context) => {
     const run = seedRun(context.fixture.projectDir);
@@ -788,6 +816,8 @@ test("Discover expands canned OpenAlex seeds into ranked candidates with reached
     {
       http: {
         async get(url) {
+          if (new URL(url).hostname === "doi.org")
+            return { status: 200, headers: {}, body: '{"responseCode":1}' };
           requests.push(url);
           const filter = new URL(url).searchParams.get("filter") ?? "";
           const results = filter.startsWith("doi:")
@@ -830,7 +860,9 @@ test("saved reruns count distinct new keys against only their previous run", () 
     },
     {
       http: {
-        async get() {
+        async get(url) {
+          if (new URL(url).hostname === "doi.org")
+            return { status: 200, headers: {}, body: '{"responseCode":1}' };
           const results = (responses[round++] ?? []).map((id) => ({
             id: `https://openalex.org/W${id.charCodeAt(0)}`,
             doi: `https://doi.org/10.5555/new.${id}`,

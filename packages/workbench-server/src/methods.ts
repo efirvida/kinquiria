@@ -322,6 +322,7 @@ export const discoverWork = object(
     year: str(),
     venue: str(),
     doi: str(),
+    doiStatus: lit("unverified"),
     arxiv: str(),
     abstract: str(),
     providers: array(str()),
@@ -377,6 +378,7 @@ const discoverRun = object(
       ),
     ),
     found: int(),
+    hidden: int(),
     hits: int(),
     screened: int(),
     relevant: int(),
@@ -404,7 +406,17 @@ const expansionFields = {
   stoppedBy: oneOf(["done", "budget", "offline", "error"]),
 };
 const expansionSummary = object(expansionFields, { detail: str() });
-const expansionResult = object({ expansion: expansionSummary, candidates: array(discoverWork) });
+const hiddenWorks = array(
+  object(
+    { doi: str(), provider: str(), reason: lit("doi_not_found") },
+    { title: str(), year: str(), venue: str() },
+  ),
+);
+const expansionResult = object({
+  expansion: expansionSummary,
+  candidates: array(discoverWork),
+  hidden: hiddenWorks,
+});
 const savedFields = { name: nonEmpty(), query: nonEmpty(), providers: array(providerId) };
 const years = { yearFrom: int(), yearTo: int() };
 const savedSearch = object(
@@ -421,6 +433,7 @@ const searchResult = object(
       ),
     ),
     results: array(discoverWork),
+    hidden: hiddenWorks,
     hits: int(),
     unique: int(),
   },
@@ -879,7 +892,7 @@ export const METHODS = {
   },
   "discover.run": {
     params: object({ runId: nonEmpty() }),
-    result: object({ run: discoverRun, results: array(discoverWork) }),
+    result: object({ run: discoverRun, results: array(discoverWork), hidden: hiddenWorks }),
   },
   "discover.judge": {
     params: object({ keys: array(nonEmpty()), verdict }, { reason: str() }),

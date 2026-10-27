@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { budgeted, type HttpClient, type HttpResponse } from "@gentle-science/discovery";
 import { ingestProviderJson, LibraryCatalog, readLibraryManifest } from "@gentle-science/library";
+import { verifyDiscoverWorks } from "./discover-doi.js";
 import { mergeFields } from "./discover-merge.js";
 import {
   DISCOVER_DIRECTORY,
@@ -24,6 +25,7 @@ export interface ExpandFromSeedsRequest {
   readonly http: HttpClient;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly now?: () => Date;
+  readonly signal?: AbortSignal;
 }
 
 interface OpenAlexWork {
@@ -222,9 +224,25 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     }
   }
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
+  // A work whose DOI is confirmed missing is never listed; the rest are merged by identity.
+  const verified = await verifyDiscoverWorks(
+    [...candidates.values()].map((candidate) => candidate.work),
+    {
+      workspace: request.workspace,
+      http: request.http,
+      ...(request.signal ? { signal: request.signal } : {}),
+      ...(request.now ? { now: request.now } : {}),
+    },
+  );
+  const byEntry = new Map(verified.works.map((work) => [work.entry, work]));
   const canonical = new Map<string, Candidate>();
-  for (const candidate of [...candidates.values()].sort(rank)) {
-    const work = saveWork(request.workspace, candidate.work);
+  for (const candidate of [...candidates.values()]
+    .filter((item) => byEntry.has(item.work.entry))
+    .sort(rank)) {
+    const work = saveWork(request.workspace, {
+      ...candidate.work,
+      ...byEntry.get(candidate.work.entry),
+    });
     const known = canonical.get(work.key);
     if (known) {
       for (const seed of candidate.citedBy) known.citedBy.add(seed);
@@ -241,6 +259,7 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     used,
     seeds: seeds.length,
     stoppedBy,
+    rejected: verified.rejected,
     ...(detail === undefined ? {} : { detail }),
     candidates: ranked.map((candidate) => ({
       key: candidate.work.key,

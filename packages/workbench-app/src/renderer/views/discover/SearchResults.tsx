@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
 import { unavailable } from "../../ui/Unavailable";
-import { type Found, NO_LIBRARY, type Outcome, type Provider } from "./types";
+import { type Found, NO_LIBRARY, type Outcome, type Provider, type Search } from "./types";
 
 const OUTCOME: Record<Outcome["status"], { tone: Tone; icon: IconName; words: string }> = {
   ok: { tone: "on", icon: "check-circle", words: "Answered" },
@@ -123,7 +123,11 @@ export function Results({
   sources = false,
   destination,
   providerNames,
+  hidden = [],
+  showHidden = false,
 }: {
+  hidden?: Search["hidden"];
+  showHidden?: boolean;
   works: readonly Found[];
   selected: string | undefined;
   onSelect(key: string): void;
@@ -271,6 +275,48 @@ export function Results({
               </tr>
             );
           })}
+          {hidden.map((work) => (
+            <tr
+              key={`${work.provider}:${work.doi}`}
+              className="is-skipped is-invalid"
+              tabIndex={0}
+              hidden={!showHidden}
+            >
+              <td className="title-cell">
+                <span className="cell-title clamp2" title={work.title}>
+                  {work.title ?? "Untitled"}
+                </span>
+                <span className="meta-line">
+                  {[
+                    work.year,
+                    work.venue,
+                    providerNames.get(work.provider) ?? work.provider,
+                    `DOI ${work.doi}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </td>
+              {sources && <td />}
+              <td>
+                <span className="rel-main is-neutral">
+                  <Icon name="circle-dashed" />
+                  Not assessed
+                </span>
+              </td>
+              <td>
+                <span className="act-cell">
+                  <span
+                    className="st st-sm is-off"
+                    title="The DOI is not registered, so the work cannot be imported"
+                  >
+                    <Icon name="alert" />
+                    DOI not found
+                  </span>
+                </span>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
