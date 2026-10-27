@@ -134,7 +134,11 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .kw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 
 /* Get full texts (owner request, 2026-10-27): the dialog reuses the folder import's progress pieces. */
-.dialog.is-modal.fta { top: 10%; width: min(640px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; display: flex; flex-direction: column; gap: var(--s-3); }
+.dialog.is-modal.fta { top: 10%; width: min(640px, calc(100vw - 32px)); max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; gap: var(--s-3); }
+/* Only the list of references scrolls: the head, progress, counts and actions stay in view (owner request). */
+.fta > * { flex: none; }
+.fta > .fta-yours { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.fta-yours .dialog-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .fta .precount { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--paper); font-size: var(--text-md); margin: 0; }
 .fta .precount b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .fta-run { display: flex; flex-direction: column; gap: var(--s-2); }
