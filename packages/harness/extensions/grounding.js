@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { memoryTools } from "./memory.js";
 import { proposeChange, queryLedger, retrieveFromLibrary, searchProviders, workspaceRead, workspaceSearch, WORKSPACE_KINDS } from "../dist/index.js";
 
 /**
@@ -49,4 +50,6 @@ export default function grounding(pi) {
     { target: string, change: { type: "object" }, rationale: { type: "string", maxLength: 2000 } }, ["target", "change"],
     (p) => proposeChange({ workspace, proposalsRoot, ...p }, { author: "agent:code-session" }),
     { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false });
+  // The research project's memory (ADR-0024), bound to the same workspace, never to the code repo.
+  memoryTools(pi, () => workspace);
 }

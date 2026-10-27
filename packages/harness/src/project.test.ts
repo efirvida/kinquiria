@@ -43,7 +43,10 @@ describe("project descriptor (ADR-0025)", () => {
       [["thesis", "libs/thesis"]],
     );
     assert.deepEqual(Object.keys(d.locations ?? {}), ["notes"]);
-    assert.equal(d.knowledge_sources?.[0]?.tool, "library_retrieve");
+    assert.deepEqual(
+      d.knowledge_sources?.map((k) => k.tool),
+      ["memory_search", "library_retrieve", "workspace_search", "discovery_search"],
+    );
   });
 
   it("rejects an unknown major version and a malformed library, naming the problem", () => {
@@ -105,7 +108,7 @@ describe("project descriptor (ADR-0025)", () => {
     const d = deriveProject({ workspace, registry, title: "Fatigue" });
     const brief = renderProjectBrief(d);
     assert.match(brief, /thesis.*libs\/thesis/);
-    assert.match(brief, /1\. library_retrieve/);
+    assert.match(brief, /1\. memory_search.*\n2\. library_retrieve/);
     const big = {
       ...d,
       libraries: Array.from({ length: 200 }, (_, i) => ({

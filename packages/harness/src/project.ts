@@ -5,6 +5,7 @@
  * this code does not know are kept when it rewrites the file.
  */
 
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { listLibraries, resolveLibraryPath } from "@gentle-science/library";
@@ -59,12 +60,16 @@ export type ProjectSection = (typeof PROJECT_SECTIONS)[number];
 /** Where the agent looks, in order (ADR-0026 decision 1). Tools are named, never described at length. */
 export const DEFAULT_KNOWLEDGE_SOURCES = Object.freeze([
   {
+    tool: "memory_search",
+    use: "What the person already said in this project's conversations. A reminder, not evidence.",
+  },
+  {
     tool: "library_retrieve",
     use: "Evidence from the project's libraries. Try first for any literature question.",
   },
   { tool: "workspace_search", use: "Notes, proposals, claims and references of this project." },
   {
-    tool: "discover_search",
+    tool: "discovery_search",
     use: "Online bibliographic search, only when the above have no evidence.",
   },
 ]);
@@ -182,7 +187,8 @@ export function deriveProject(options: DeriveOptions): ProjectDescriptor {
     if (existsSync(join(workspace, path))) locations[name] = { path, description };
   return {
     schema: PROJECT_SCHEMA,
-    project: { id: slug(title), title },
+    // Stable once written: the id names the project's memory (ADR-0024), so a rename keeps it.
+    project: { id: `${slug(title)}-${randomBytes(4).toString("hex")}`, title },
     ...(libraries.length > 0 ? { libraries } : {}),
     locations,
     knowledge_sources: DEFAULT_KNOWLEDGE_SOURCES.map((entry) => ({ ...entry })),
@@ -209,6 +215,11 @@ export function syncProject(options: DeriveOptions): ProjectDescriptor {
   const locations = { ...(derived.locations ?? {}), ...(current.locations ?? {}) };
   const merged: ProjectDescriptor = {
     ...current,
+    // A file written by hand without an id gets one, so the project can have a memory.
+    project:
+      current.project.id || !derived.project.id
+        ? current.project
+        : { ...current.project, id: derived.project.id },
     ...(options.registry !== undefined ? { libraries } : {}),
     locations,
   };

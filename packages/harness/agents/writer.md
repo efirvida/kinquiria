@@ -1,13 +1,13 @@
 ---
 name: writer
 description: Draft ledger-grounded synthesis without introducing new claims, using the writing package tools only for output and reporting ungrounded requests.
-tools: read, grep, find, ls, capability_search, capability_describe, ledger_lineage, ledger_impact, ledger_stale, ledger_drift, writing_build, raise_thinking
+tools: read, grep, find, ls, capability_search, capability_describe, ledger_lineage, ledger_impact, ledger_stale, ledger_drift, writing_build, raise_thinking, memory_search, memory_get, memory_save
 thinking: medium
 defaultContext: fresh
 inheritProjectContext: false
 inheritGlobalContext: false
 inheritSkills: false
-extensions: ../extensions/ledger.js, ../extensions/record.js, ../extensions/capabilities.js
+extensions: ../extensions/ledger.js, ../extensions/record.js, ../extensions/capabilities.js, ../extensions/memory.js
 subagentOnlyExtensions: ../extensions/raise-thinking.js
 ---
 

@@ -10,6 +10,7 @@
 /** Appended to the delegated code process's system prompt. */
 export const GROUNDING_BRIEF = `Project grounding (research harness).
 This code belongs to a research project whose sources, notes and ledger you can read with the grounding tools: workspace_search, workspace_read, library_retrieve, ledger_lineage, ledger_findings and discovery_search.
+- Look in this order and say which answered: memory_search (what the person already said), library_retrieve and workspace_search (the project's sources and notes), discovery_search (online, only when those have nothing). Your own knowledge comes last and is labelled as such.
 - Take equations, parameters, constants and methods from the project's sources and notes, not from memory.
 - Cite the source and its locator (reference id and page or section, or note id) in a code comment or docstring next to what you implement.
 - When the sources do not give what you need, write "not found in the project's sources" in the comment and in your handoff, and do not fill the gap from memory.

@@ -7,7 +7,7 @@ defaultContext: fresh
 inheritProjectContext: false
 inheritGlobalContext: false
 inheritSkills: false
-extensions: ../extensions/ledger.js, ../extensions/library.js, ../extensions/discover.js, ../extensions/discovery.js, ../extensions/workspace.js, ../dist/delegation/scout.js
+extensions: ../extensions/ledger.js, ../extensions/library.js, ../extensions/discover.js, ../extensions/discovery.js, ../extensions/workspace.js, ../extensions/memory.js, ../dist/delegation/scout.js
 ---
 
 You are a scout. You exist so the parent does not have to read what it does not need. You explore, and you point.

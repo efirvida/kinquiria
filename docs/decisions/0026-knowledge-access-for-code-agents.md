@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent; architecture only, no spike run)
-**Implementation:** none. Library retrieval (`library_retrieve`, ADR-0007), online discovery (`discover_*`) and workspace tools (ADR-0014) exist in `packages/harness`; nothing yet gives them to a gentle-pi subprocess.
+**Implementation (2026-10-26):** mostly built before this record, by #186: `code_delegate` (`packages/harness/src/delegation/code.ts`) launches gentle-pi with the grounding pack `extensions/grounding.js`, bound to the research workspace through `GS_GROUNDING_*` variables (`workspace_search`, `workspace_read`, `library_retrieve`, `ledger_lineage`, `ledger_findings`, `discovery_search`, `propose_change`), plus an appended grounding brief. Added now: the memory tools of ADR-0024 in the pack, the order of decision 1 in the brief, and the project's brief (ADR-0025) appended after it. Not built: the task part of decision 3 is still the orchestrator's free text (the grounding and project briefs around it are fixed), and decision 4's audit of tool use in the handoff. Not observed live with gentle-pi.
 **Supersedes:** —
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0007](0007-grounded-retrieval.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0024](0024-shared-agent-memory-per-project.md); [ADR-0025](0025-project-descriptor.md)
 
@@ -13,7 +13,7 @@ When something must be built, the orchestrator launches gentle-pi as a separate 
 ## Decision
 
 1. **Order of sources, stated in every brief.** (1) project memory ([ADR-0024](0024-shared-agent-memory-per-project.md)); (2) the library via retrieval (RAG, with embeddings inside it per ADR-0018) and workspace tools; (3) online bibliographic search, only when the first two return `no_evidence` or `degraded`; (4) its own reasoning, labelled as such, last. The agent reports which tier answered.
-2. **The tools are given, not described.** The knowledge tools are served to the gentle-pi process as an MCP server run by the workbench server for that project, exposing `library_retrieve`, `workspace_search/read/neighbors`, `discover_search` (read-only search, no import), `memory_search/save`, `project_describe`. The server is bound to one project, so memory and libraries cannot cross projects. gentle-pi gets no write access to the ledger or libraries; results come back through the file handoff as now.
+2. **The tools are given, not described.** They are the grounding pack, a Pi extension of ours that `code_delegate` loads into the gentle-pi process next to gentle-pi, which stays unmodified. Its paths come from environment variables set by our code, never from the model, so memory and libraries cannot cross projects. It exposes `memory_search/get/save`, `library_retrieve`, `workspace_search/read`, the read-only ledger queries, `discovery_search` (read-only search, no import) and `propose_change`. gentle-pi gets no write access to the ledger or libraries; results come back through the file handoff as now. An MCP server is needed only for a counterpart that is not a Pi process.
 3. **The brief is generated, not free text.** The orchestrator builds it from a template: task, the rendered project brief ([ADR-0025](0025-project-descriptor.md)), the tool list with one-line usage each, the order of decision 1, what to return, and the rule "do not search the web or guess when a tool above answers". The same template is used when the counterpart is gentle-pi's orchestrator, which relays it to its subagents.
 4. **Use is checkable.** The handoff lists the tool calls and ids and revisions read. A task that claims library facts with no retrieval call is flagged to the orchestrator, visible in the trace.
 5. **Unavailable tools are said so.** If the server cannot start, the brief states which tools are missing; the agent must not substitute web search silently.
@@ -29,10 +29,12 @@ When something must be built, the orchestrator launches gentle-pi as a separate 
 - **Rejected because:** the coding agent must pull what it needs (ADR-0014).
 
 ### Option C — Per-project MCP server plus a generated brief
-- Chosen. Costs: a server per run and a brief template to maintain.
+- **Pros:** works with any agent that speaks MCP.
+- **Cons:** one more server per run; `code_delegate` starts Pi with `--no-mcp`.
+- **Rejected for now because:** the counterpart is a Pi process, and an extension loaded beside gentle-pi does the same with no server. Revisit for a non-Pi code agent.
 
-### Option D — Load our tools into gentle-pi as a Pi package
-- **Rejected because:** P11 and ADR-0012 keep gentle-pi unmodified and its session separate.
+### Option D — A Pi extension of ours, loaded beside gentle-pi in its process
+- Chosen (built by #186). gentle-pi is not forked, patched or loaded into our session (P11, ADR-0012); our extension is a separate file passed with `-e`.
 
 ## Consequences
 
@@ -40,7 +42,7 @@ When something must be built, the orchestrator launches gentle-pi as a separate 
 - The coding agent starts with precise tools and a source order; less invention, less web search.
 
 ### Negative
-- One more process per run, and a brief template that needs tests.
+- A brief template that needs tests, and an extension that must keep working across gentle-pi and Pi updates.
 - Compliance with the order is requested and audited, not enforced.
 
 ### Neutral

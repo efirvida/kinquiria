@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
+import { memoryProject } from "../memory.js";
+import { readProject, renderProjectBrief } from "../project.js";
 import { GROUNDING_BRIEF, GROUNDING_EXTENSION } from "./grounding.js";
 import type { Thinking } from "./runtime.js";
 import { capThinking, thinkingCeiling } from "./service.js";
@@ -64,6 +66,16 @@ const contains = (parent: string, child: string) => {
   const rel = relative(parent, child);
   return rel === "" || (!isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`));
 };
+
+/** The grounding brief plus the research project's own brief, so the code agent knows where things are. */
+function projectGrounding(research: string): string {
+  try {
+    const descriptor = readProject(research);
+    return descriptor ? `${GROUNDING_BRIEF}\n\n${renderProjectBrief(descriptor)}` : GROUNDING_BRIEF;
+  } catch (error) {
+    return `${GROUNDING_BRIEF}\n\nproject.yaml could not be read: ${(error as Error).message}.`;
+  }
+}
 
 /** Runs only in an explicitly selected code subject, never in/above the research directory. */
 export async function codeDelegate(
@@ -129,7 +141,7 @@ export async function codeDelegate(
     "-e",
     GROUNDING_EXTENSION,
     "--append-system-prompt",
-    GROUNDING_BRIEF,
+    projectGrounding(research),
     "--model",
     model,
     "--thinking",
@@ -137,9 +149,12 @@ export async function codeDelegate(
     `${request.brief}\nWrite a file handoff at ${handoffPath}, including changed paths, tests, remaining risks and any review receipt path. Never stage, commit, push or publish.`,
   ];
   const g = request.grounding ?? {};
+  const memory = memoryProject(research);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     GS_GROUNDING_WORKSPACE: research,
+    // gentle-pi's own Engram memory joins the research project's (ADR-0024 decision 2).
+    ...("project" in memory ? { ENGRAM_PROJECT: memory.project } : {}),
     ...(g.ledgerRoot ? { GS_GROUNDING_LEDGER: g.ledgerRoot } : {}),
     ...(g.libraryRoot ? { GS_GROUNDING_LIBRARY: g.libraryRoot } : {}),
     ...(g.notesDir ? { GS_GROUNDING_NOTES: g.notesDir } : {}),

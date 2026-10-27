@@ -12,8 +12,8 @@ function load(workspace, registry) {
 }
 
 /**
- * The agent knows the project (ADR-0025). The rendered brief joins each turn when the workbench
- * names the workspace in GS_UI_STATE; project_describe returns a section on demand.
+ * The agent knows the project (ADR-0025). The rendered brief joins each turn, for the session's
+ * project directory (or the workspace GS_UI_STATE names); project_describe returns a section.
  */
 export default function project(pi) {
   pi.registerTool({
@@ -25,26 +25,31 @@ export default function project(pi) {
     parameters: {
       type: "object",
       properties: {
-        workspace: { ...string, description: "Explicit authorized local workspace root" },
+        workspace: { ...string, description: "Workspace root; the session's project when omitted" },
         section: { type: "string", enum: PROJECT_SECTIONS, description: "One section; the whole descriptor when omitted" },
       },
-      required: ["workspace"], additionalProperties: false,
+      required: [], additionalProperties: false,
     },
-    async execute(_id, params, signal) {
+    async execute(_id, params, signal, _onUpdate, ctx) {
       signal?.throwIfAborted();
-      const { descriptor, derived } = load(params.workspace);
-      return result({ derived, problems: checkProject(params.workspace, descriptor), project: describeProject(descriptor, params.section) });
+      const workspace = params.workspace ?? ctx?.cwd;
+      const { descriptor, derived } = load(workspace);
+      return result({ derived, problems: checkProject(workspace, descriptor), project: describeProject(descriptor, params.section) });
     },
   });
-  pi.on("before_agent_start", (event) => {
+  pi.on("before_agent_start", (event, ctx) => {
+    // The workbench runs the agent in the project directory; GS_UI_STATE, when written, names it too.
     const file = process.env.GS_UI_STATE;
-    if (!file) return undefined;
-    const state = JSON.parse(readFileSync(file, "utf8"));
-    if (typeof state?.workspace !== "string") return undefined;
+    const state = file ? JSON.parse(readFileSync(file, "utf8")) : undefined;
+    const workspace = typeof state?.workspace === "string" ? state.workspace : ctx?.cwd;
+    if (typeof workspace !== "string") return undefined;
     let brief;
     try {
-      const { descriptor, derived } = load(state.workspace);
+      const { descriptor, derived } = load(workspace);
       brief = renderProjectBrief(descriptor, derived ? "derived from the folder, no project.yaml" : undefined);
+      // Entries that point to nothing are said every turn, not discovered by surprise (ADR-0025 decision 5).
+      const problems = checkProject(workspace, descriptor);
+      if (problems.length > 0) brief += `\nMissing on disk: ${problems.map((p) => `${p.where} (${p.path})`).join(", ")}. Tell the person.`;
     } catch (error) {
       // A broken file is said, not hidden and not fatal to the turn.
       brief = `project.yaml could not be read: ${error instanceof Error ? error.message : error}. Tell the person.`;

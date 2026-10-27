@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { codeDelegate } from "../dist/delegation/code.js";
 import { CODE_MODE_PROMPT, GROUNDING_BRIEF } from "../dist/delegation/grounding.js";
+import { syncProject } from "../dist/index.js";
 import delegation from "./delegation.js";
 import grounding from "./grounding.js";
 
-const PACK = ["workspace_search", "workspace_read", "library_retrieve", "ledger_lineage", "ledger_findings", "discovery_search", "propose_change"];
+const PACK = ["workspace_search", "workspace_read", "library_retrieve", "ledger_lineage", "ledger_findings", "discovery_search", "propose_change", "memory_search", "memory_get", "memory_save"];
 
 function host() {
   const tools = new Map(); const hooks = {};
@@ -26,6 +27,23 @@ test("the grounding brief makes the code process take methods from the sources a
   assert.match(GROUNDING_BRIEF, /source and its locator/);
   assert.match(GROUNDING_BRIEF, /not found in the project's sources/);
   assert.match(GROUNDING_BRIEF, /propose_change/);
+  assert.match(GROUNDING_BRIEF, /memory_search.*library_retrieve.*discovery_search \(online, only when those have nothing\)/);
+});
+
+test("with a project.yaml, gentle-pi gets the project's brief and the project's memory (ADR-0024, ADR-0025)", async () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-grounding-"));
+  try {
+    const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
+    const descriptor = syncProject({ workspace: research, title: "Fatigue" });
+    const calls = [];
+    const deps = { git: async (cwd, args) => args.includes("--show-toplevel") ? cwd : args.includes("--is-inside-work-tree") ? "true" : "", run: async (command, args, options) => { calls.push({ args, options }); return { exitCode: 0, timedOut: false }; } };
+    await codeDelegate({ researchDir: research, repo, brief: "implement eq. 3", gentlePi: "/installed/gentle-pi" }, deps);
+    const { args, options } = calls[0];
+    const appended = args[args.indexOf("--append-system-prompt") + 1];
+    assert.ok(appended.startsWith(GROUNDING_BRIEF));
+    assert.match(appended, /Project: Fatigue/);
+    assert.equal(options.env.ENGRAM_PROJECT, `gs-${descriptor.project.id}`);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("code_delegate loads the grounding pack into gentle-pi, bound to the research workspace, with the brief appended", async () => {
@@ -44,7 +62,7 @@ test("code_delegate loads the grounding pack into gentle-pi, bound to the resear
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("the grounding pack is exactly the read-only tools plus propose_change, bound to the research workspace", async () => {
+test("the grounding pack is exactly the read-only tools plus propose_change and the project memory, bound to the research workspace", async () => {
   const research = mkdtempSync(join(tmpdir(), "gs-grounding-ws-"));
   try {
     mkdirSync(join(research, "notes"));
@@ -53,7 +71,7 @@ test("the grounding pack is exactly the read-only tools plus propose_change, bou
       const { pi, tools } = host();
       grounding(pi);
       assert.deepEqual([...tools.keys()].sort(), [...PACK].sort());
-      for (const name of PACK.filter((n) => n !== "propose_change")) assert.equal(tools.get(name).annotations.readOnlyHint, true, name);
+      for (const name of PACK.filter((n) => n !== "propose_change" && n !== "memory_save")) assert.equal(tools.get(name).annotations.readOnlyHint, true, name);
       for (const tool of tools.values()) assert.equal(tool.parameters.properties.workspace, undefined, `${tool.name} takes no workspace: it is bound`);
       const hits = await tools.get("workspace_search").execute("c", { query: "Paris law" });
       assert.equal(hits.details.hits[0].id, "note:method");

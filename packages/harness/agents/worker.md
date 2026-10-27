@@ -1,13 +1,13 @@
 ---
 name: worker
 description: Bounded extraction or computation on explicitly declared files and resources; returns artifact and derivation ids, not a scientific verdict.
-tools: read, grep, find, ls, bash, raise_thinking
+tools: read, grep, find, ls, bash, raise_thinking, memory_search, memory_get, memory_save
 thinking: low
 defaultContext: fresh
 inheritProjectContext: false
 inheritGlobalContext: false
 inheritSkills: false
-extensions:
+extensions: ../extensions/memory.js
 subagentOnlyExtensions: ../extensions/raise-thinking.js
 ---
 

@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import memoryExtension from "./memory.js";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const MEMORY = ["memory_search", "memory_get", "memory_save"];
+const front = (posture, key) => (readFileSync(join(root, "agents", `${posture}.md`), "utf8").match(new RegExp(`^${key}:(.*)$`, "m"))?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const toolsOf = (posture) => front(posture, "tools");
+
+function host() {
+  const tools = new Map();
+  const hooks = {};
+  return { pi: { registerTool: (t) => tools.set(t.name, t), on: (n, fn) => { hooks[n] = fn; } }, tools, hooks };
+}
+
+test("blind postures never get memory; the others list it and load the extension that provides it (ADR-0024 decision 4)", () => {
+  for (const blind of ["verifier", "critic", "judge"]) {
+    for (const name of MEMORY) assert.ok(!toolsOf(blind).includes(name), `${blind} lists ${name}`);
+    assert.ok(!front(blind, "extensions").includes("../extensions/memory.js"), `${blind} loads memory`);
+  }
+  // The scout's charter is read-only (ADR-0012): it reads memory and never saves.
+  const expected = { scout: ["memory_search", "memory_get"], worker: MEMORY, writer: MEMORY };
+  for (const [posture, names] of Object.entries(expected)) {
+    assert.deepEqual(toolsOf(posture).filter((n) => n.startsWith("memory_")), names, posture);
+    assert.ok(front(posture, "extensions").includes("../extensions/memory.js"), `${posture} does not load memory`);
+  }
+});
+
+test("the tools take no project or workspace argument: the session's directory decides", () => {
+  const { pi, tools } = host();
+  memoryExtension(pi);
+  for (const name of MEMORY) {
+    const props = Object.keys(tools.get(name).parameters.properties);
+    assert.ok(!props.includes("project") && !props.includes("workspace"), name);
+  }
+  assert.equal(tools.get("memory_search").annotations.readOnlyHint, true);
+  assert.equal(tools.get("memory_save").annotations.readOnlyHint, false);
+});
+
+test("without project.yaml the tool and the turn both say memory is unavailable", async () => {
+  const { pi, tools, hooks } = host();
+  memoryExtension(pi);
+  const cwd = mkdtempSync(join(tmpdir(), "mem-ext-"));
+  try {
+    const out = await tools.get("memory_search").execute("c", { query: "x" }, undefined, undefined, { cwd });
+    assert.equal(out.details.status, "unavailable");
+    const turn = await hooks.before_agent_start({ systemPrompt: "base" }, { cwd });
+    assert.match(turn.systemPrompt, /^base\nProject memory: unavailable \(the project has no project.yaml/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

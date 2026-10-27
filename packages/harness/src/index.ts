@@ -92,6 +92,15 @@ export {
   WORKSPACE_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
+export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
+export {
+  EngramMemory,
+  MEMORY_LIMITS,
+  MEMORY_TYPES,
+  memoryLine,
+  memoryProject,
+  openMemory,
+} from "./memory.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
 export { lookupOrcid } from "./orcid-tool.js";
 export type {
