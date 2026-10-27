@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { type Location, nameOf } from "./types";
@@ -118,47 +119,102 @@ export function NewLibraryDialog({
 }
 
 export function AddFolderDialog({
-  error,
   onAdd,
   onCancel,
 }: {
-  error: string | undefined;
-  onAdd(root: string): void;
+  onAdd(root: string): Promise<void>;
   onCancel(): void;
 }) {
+  const bridge = useBridge();
   const [root, setRoot] = useState("");
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (root.trim() !== "") onAdd(root.trim());
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const choose = async () => {
+    setBusy(true);
+    try {
+      // Native dialogs live in main, not in the server's method catalogue. The HTTP tests
+      // answer this same request through their dialog stand-in.
+      const chosen = await (
+        bridge as unknown as {
+          request(method: "dialog.chooseFolder", params: object): Promise<string | null>;
+        }
+      ).request("dialog.chooseFolder", {});
+      if (chosen !== null) {
+        setRoot(chosen);
+        setError(undefined);
+      }
+    } catch (failure) {
+      setError(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const add = async () => {
+    setBusy(true);
+    try {
+      // There is no read-only inspectFolder method. Do not register while choosing,
+      // or claim a library/source count before the server has validated the folder.
+      await onAdd(root);
+    } catch (failure) {
+      const reason = messageOf(failure);
+      setError(
+        reason === "an existing named library is required"
+          ? "This folder is not a library: an existing named library is required."
+          : reason,
+      );
+    } finally {
+      setBusy(false);
+    }
   };
   return (
-    <Modal title="Add an existing folder" onCancel={onCancel}>
-      <form onSubmit={submit}>
-        <p className="dialog-note">
-          The folder must already hold a library. Nothing in it is changed.
-        </p>
-        <div className="dialog-field">
-          <label className="field-label" htmlFor="add-root">
-            Folder, inside the project
-          </label>
-          <input
-            className="input"
-            id="add-root"
-            data-autofocus
-            value={root}
-            onChange={(e) => setRoot(e.target.value)}
-          />
+    <Modal
+      title="Add an existing library"
+      header={{
+        icon: <Icon name="folder-open" size="lg" />,
+        note: "Choose the folder of a library you already have. It can be anywhere on this computer, and any project can read it.",
+      }}
+      onCancel={onCancel}
+    >
+      <div className="af-pick">
+        <button className="btn" type="button" data-autofocus disabled={busy} onClick={choose}>
+          <Icon name="folder-open" />
+          Choose folder…
+        </button>
+        <div className="af-chosen" role="status">
+          {root === "" ? (
+            <span className="meta">No folder chosen.</span>
+          ) : (
+            <>
+              <b className="mono">
+                {root
+                  .replace(/[\\/]+$/, "")
+                  .split(/[\\/]/)
+                  .at(-1) || root}
+              </b>
+              <span className="meta mono">{root}</span>
+            </>
+          )}
+          {error !== undefined && (
+            <span className="st st-sm is-error">
+              <Icon name="alert" />
+              {error}
+            </span>
+          )}
         </div>
-        <Failure error={error} />
-        <div className="dialog-actions">
-          <button className="btn" type="button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" type="submit" disabled={root.trim() === ""}>
-            Add folder
-          </button>
-        </div>
-      </form>
+      </div>
+      <div className="dialog-actions">
+        <button className="btn" type="button" onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          className="btn btn-primary"
+          type="button"
+          disabled={root === "" || busy || error !== undefined}
+          onClick={add}
+        >
+          Add library
+        </button>
+      </div>
     </Modal>
   );
 }
