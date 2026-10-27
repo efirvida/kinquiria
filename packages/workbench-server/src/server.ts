@@ -19,6 +19,7 @@ import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import { ENDPOINT_PROVIDERS } from "./methods.js";
+import type { PROJECT_METHODS } from "./methods/project.js";
 import { createNotebookService, type Kernel } from "./notebook.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
@@ -279,7 +280,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     emit,
   });
 
-  type Table = { [M in keyof Methods]: (params: Methods[M]["params"]) => unknown };
+  type Table = { [M in Exclude<keyof Methods, keyof typeof PROJECT_METHODS>]: (params: Methods[M]["params"]) => unknown };
   const table: Table = {
     "keywords.project.list": () => keywords.list(),
     "keywords.project.add": (params) => keywords.add(params),

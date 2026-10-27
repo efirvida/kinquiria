@@ -3,8 +3,9 @@
  * hand-written validators for what crosses a process boundary. The renderer
  * imports types from here and nothing else.
  */
-import { EVENTS, METHODS, type Methods } from "./methods.js";
+import { BRIDGE_EVENTS as EVENTS, BRIDGE_METHODS as METHODS, type Methods } from "./methods.js";
 import { validate } from "./schema.js";
+import { PROJECT_METHODS } from "./methods/project.js";
 
 export {
   type AppInfo,
@@ -20,6 +21,12 @@ export {
 } from "./methods.js";
 
 export type MethodName = keyof Methods;
+export type HostProjectMethod = keyof typeof PROJECT_METHODS;
+
+/** Only these methods belong to desktop main; future project RPCs stay server-owned. */
+export function isHostProjectMethod(method: string): method is HostProjectMethod {
+  return Object.hasOwn(PROJECT_METHODS, method);
+}
 
 export interface WorkbenchRequest<M extends string = string, P = unknown> {
   id: string;

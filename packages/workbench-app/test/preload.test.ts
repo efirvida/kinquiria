@@ -62,10 +62,28 @@ function loadPreload() {
       (failure: unknown) => failure as { message: string; code?: string; data?: unknown },
     );
   };
-  return { bridge, exposed, required, refused };
+  return { bridge, exposed, required, refused, port };
 }
 
 describe("the preload bridge", () => {
+  it("carries host project requests and project changes through the same request/subscribe port", async () => {
+    const { bridge, port } = loadPreload();
+    const events: unknown[] = [];
+    const stop = bridge.subscribe((event) => events.push(event));
+    const request = bridge.request("project.open", { path: "/chosen" });
+    const message = port.sent.at(-1) as { id: string };
+    assert.equal((message as any).method, "project.open");
+    assert.equal(JSON.stringify((message as any).params), JSON.stringify({ path: "/chosen" }));
+    const state = { active: { path: "/chosen", name: "Chosen" }, recent: [], last: null, error: null };
+    port.onmessage?.({ data: { id: message.id, ok: true, result: state } });
+    assert.equal(JSON.stringify(await request), JSON.stringify(state));
+    port.onmessage?.({ data: { event: "project.changed", data: state } });
+    assert.equal(JSON.stringify(events), JSON.stringify([{ event: "project.changed", data: state }]));
+    stop();
+    port.onmessage?.({ data: { event: "project.changed", data: state } });
+    assert.equal(events.length, 1);
+  });
+
   it("exposes exactly request and subscribe, and requires nothing but electron", () => {
     const { exposed, required } = loadPreload();
     assert.deepEqual(Object.keys(exposed), ["workbench"]);

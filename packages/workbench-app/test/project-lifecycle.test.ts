@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { createProjectLifecycle, explicitProject, projectHistoryPath } from "../src/main/project-lifecycle.ts";
+
+async function fixture(t: import("node:test").TestContext) {
+  const root = mkdtempSync(join(tmpdir(), "gs-project-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const history = join(root, "user", "projects.json");
+  const registry = join(root, "user", "libraries.json");
+  const closed: string[] = [];
+  const started: string[] = [];
+  const listeners = new Map<string, (event: { event: string; data: unknown }) => void>();
+  let prepare: (path: string, signal: AbortSignal) => Promise<void> = async () => {};
+  let respond: (method: string, path: string) => Promise<unknown> = async (method, path) =>
+    method === "app.info" ? { protocol: 1, projectName: path, serverPid: 123 } : { path };
+  const service = createProjectLifecycle({
+    history, registry,
+    start: async (path, signal) => {
+      started.push(path);
+      await prepare(path, signal);
+      return {
+        request: (method: string) => respond(method, path),
+        subscribe: (listener) => { listeners.set(path, listener); return () => listeners.delete(path); },
+        close: () => { closed.push(path); },
+      };
+    },
+  });
+  t.after(() => service.close());
+  let id = 0;
+  const call = (method: string, params: unknown = {}) => service.handle({ id: String(++id), method, params });
+  const ok = async (method: string, params: unknown = {}) => {
+    const response = await call(method, params);
+    assert.equal(response.ok, true, JSON.stringify(response));
+    return (response as { result: any }).result;
+  };
+  const folder = (name: string) => { const path = join(root, name); mkdirSync(path); return path; };
+  return { root, history, registry, service, call, ok, folder, closed, started, listeners,
+    prepare: (fn: typeof prepare) => { prepare = fn; },
+    respond: (fn: typeof respond) => { respond = fn; } };
+}
+
+const failure = (response: unknown, code: string, message: string) => {
+  const { id: _id, ...rest } = response as any;
+  assert.deepEqual(rest, { ok: false, error: { code, message } });
+};
+
+test("first launch has no cwd project; explicit flags/env and isolated history locations remain supported", async (t) => {
+  const f = await fixture(t);
+  assert.deepEqual(await f.ok("project.session"), { active: null, recent: [], last: null, error: null });
+  assert.deepEqual(f.started, []);
+  assert.equal(explicitProject([], {}), undefined);
+  assert.equal(explicitProject(["--project", f.root], { WORKBENCH_PROJECT: "/other" }), f.root);
+  assert.equal(explicitProject([], { WORKBENCH_PROJECT: f.root }), f.root);
+  assert.throws(() => explicitProject(["--project"], {}), /--project needs a folder/);
+  assert.equal(projectHistoryPath({ WORKBENCH_REGISTRY: f.registry }, "/unused"), f.history);
+  assert.equal(projectHistoryPath({ GENTLE_SCIENCE_HOME: f.root }, "/unused"), join(f.root, "projects.json"));
+  assert.equal(projectHistoryPath({}, f.root), join(f.root, "projects.json"));
+  failure(await f.call("app.info"), "no_project", "Open or create a project first");
+});
+
+test("create writes a validated descriptor, open syncs locations, history restores last without duplicating recent", async (t) => {
+  const f = await fixture(t);
+  const created = await f.ok("project.create", { parent: f.root, name: "Research" });
+  const path = join(f.root, "Research");
+  assert.equal(created.active.path, path);
+  const descriptor = readFileSync(join(path, "project.yaml"), "utf8");
+  assert.match(descriptor, /schema: gentle-science.project\/1/);
+  assert.match(descriptor, /title: Research/);
+  mkdirSync(join(path, "notes"));
+  await f.ok("project.open", { path });
+  assert.match(readFileSync(join(path, "project.yaml"), "utf8"), /notes:/);
+  assert.equal((await f.ok("project.session")).recent.length, 1);
+  const other = createProjectLifecycle({ history: f.history, registry: f.registry, start: async () => {
+    return { request: async () => ({ protocol: 1, projectName: "Research", serverPid: 12 }), subscribe: () => () => {}, close() {} };
+  } });
+  t.after(() => other.close());
+  await other.restore();
+  const restored = await other.handle({ id: "s", method: "project.session", params: {} });
+  assert.equal((restored as any).result.active.path, path);
+  assert.equal((restored as any).result.recent.length, 1);
+  assert.deepEqual((await f.ok("files.tree")), { path });
+  await f.ok("project.clearRecent");
+  assert.deepEqual((await f.ok("project.session")).recent, []);
+  assert.equal((await f.ok("project.session")).last.path, path);
+});
+
+test("invalid IPC params, traversal names, existing folders and broken descriptors preserve history and active workspace", async (t) => {
+  const f = await fixture(t);
+  await f.ok("project.create", { parent: f.root, name: "Good" });
+  const before = await f.ok("project.session");
+  const history = readFileSync(f.history, "utf8");
+  const good = readFileSync(join(f.root, "Good", "project.yaml"), "utf8");
+  failure(await f.call("project.open", { path: 1 }), "invalid_params", "params.path: expected a non-empty string");
+  failure(await f.call("project.session", { extra: true }), "invalid_params", "params.extra: unknown field");
+  for (const name of ["../escape", ".", "..", "a/b", "a\\b", " ", "bad\u0000name"]) {
+    failure(await f.call("project.create", { parent: f.root, name }), "invalid_params",
+      name.trim() ? "name must be a single folder name" : "params.name: expected a non-empty string");
+  }
+  failure(await f.call("project.create", { parent: f.root, name: "Good" }), "project_exists", "Project folder already exists");
+  const bad = f.folder("Bad");
+  const broken = "schema: gentle-science.project/99\nproject:\n  title: Future\n";
+  writeFileSync(join(bad, "project.yaml"), broken);
+  failure(await f.call("project.open", { path: bad }), "invalid_project", "project.yaml schema gentle-science.project/99 is not supported (this app reads gentle-science.project/1)");
+  assert.equal(readFileSync(join(bad, "project.yaml"), "utf8"), broken);
+  assert.equal(readFileSync(join(f.root, "Good", "project.yaml"), "utf8"), good);
+  assert.equal(readFileSync(f.history, "utf8"), history);
+  assert.deepEqual(await f.ok("project.session"), before);
+  assert.deepEqual(await f.ok("files.tree"), { path: join(f.root, "Good") });
+  assert.equal(f.started.length, 1);
+});
+
+test("failed readiness closes only candidate; cancel discards stale readiness and queued opens", async (t) => {
+  const f = await fixture(t);
+  const old = f.folder("Old");
+  await f.ok("project.open", { path: old });
+  const history = readFileSync(f.history, "utf8");
+  const candidate = f.folder("Candidate");
+  f.prepare(async () => { throw new Error("startup failed"); });
+  failure(await f.call("project.open", { path: candidate }), "project_failed", "startup failed");
+  assert.deepEqual(await f.ok("files.tree"), { path: old });
+  assert.equal(readFileSync(f.history, "utf8"), history);
+  let release!: () => void;
+  let entered!: () => void;
+  const ready = new Promise<void>((resolve) => { entered = resolve; });
+  f.prepare(async () => { entered(); await new Promise<void>((resolve) => { release = resolve; }); });
+  const opening = f.call("project.open", { path: candidate });
+  await ready;
+  const queued = f.call("project.open", { path: candidate });
+  await f.ok("project.cancel");
+  failure(await opening, "cancelled", "Project opening cancelled");
+  failure(await queued, "cancelled", "Project opening cancelled");
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(f.closed.includes(candidate));
+  assert.ok(!f.closed.includes(old));
+  assert.equal(readFileSync(f.history, "utf8"), history);
+  assert.deepEqual(await f.ok("files.tree"), { path: old });
+});
+
+test("concurrent opens serialize; committed switch rejects old replies and stops old events", async (t) => {
+  const f = await fixture(t);
+  const first = f.folder("First");
+  const second = f.folder("Second");
+  const events: unknown[] = [];
+  f.service.subscribe((event) => events.push(event));
+  await Promise.all([f.ok("project.open", { path: first }), f.ok("project.open", { path: second })]);
+  assert.deepEqual(f.started, [first, second]);
+  assert.deepEqual(f.closed, [first]);
+  assert.deepEqual((await f.ok("project.session")).recent.map((p: any) => p.path), [second, first]);
+  assert.equal(f.listeners.has(first), false);
+  f.listeners.get(second)?.({ event: "files.changed", data: { paths: ["x"] } });
+  assert.deepEqual(events.at(-1), { event: "files.changed", data: { paths: ["x"] } });
+});
+
+test("malformed history is visible and never overwritten", async (t) => {
+  const f = await fixture(t);
+  mkdirSync(join(f.root, "user"));
+  writeFileSync(f.history, "{broken");
+  const s = createProjectLifecycle({ history: f.history, registry: f.registry, start: async () => { throw new Error("must not start"); } });
+  t.after(() => s.close());
+  await s.restore();
+  const result = await s.handle({ id: "s", method: "project.session", params: {} });
+  assert.equal((result as any).result.active, null);
+  assert.equal((result as any).result.error, "Project history is invalid");
+  failure(await s.handle({ id: "o", method: "project.open", params: { path: f.folder("Valid") } }), "invalid_history", "Project history is invalid");
+  assert.equal(readFileSync(f.history, "utf8"), "{broken");
+});

@@ -18,6 +18,7 @@ interface MessagePortMainLike {
 }
 
 interface ParentPortLike {
+  postMessage(message: unknown): void;
   on(
     event: "message",
     listener: (event: { data: unknown; ports: MessagePortMainLike[] }) => void,
@@ -62,7 +63,19 @@ const server = createWorkbenchServer({
 
 // The window's port comes first (no data); main's browser port says so in its data.
 let windowServed = false;
+let shutdown: Promise<void> | undefined;
 parentPort.on("message", (event) => {
+  // Main owns this channel. Flush the existing project-local services before acknowledging;
+  // main then terminates the utility, or reports an explicit failure/timeout to the person.
+  if ((event.data as { kind?: unknown } | null)?.kind === "workbench:shutdown") {
+    shutdown ??= server.close();
+    void shutdown.then(
+      () => parentPort.postMessage({ kind: "workbench:closed", ok: true }),
+      () => parentPort.postMessage({ kind: "workbench:closed", ok: false }),
+    );
+    return;
+  }
+  if (shutdown) return;
   const port = event.ports[0];
   if (!port) throw new Error("a parent message must carry a MessagePort");
   const side = {

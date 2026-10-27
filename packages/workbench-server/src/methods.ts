@@ -4,6 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
+import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
 import { type Canvas, validateCanvas } from "./json-canvas.js";
 import {
@@ -1183,14 +1184,18 @@ export const EVENTS = {
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),
 } as const satisfies Record<string, Schema<unknown>>;
 
+/** Server-only registries above stay enumerable by server contracts; bridge schemas add host APIs. */
+export const BRIDGE_METHODS = { ...METHODS, ...PROJECT_METHODS };
+export const BRIDGE_EVENTS = { ...EVENTS, "project.changed": projectSession };
+
 export type Methods = {
-  [M in keyof typeof METHODS]: {
-    params: Infer<(typeof METHODS)[M]["params"]>;
-    result: Infer<(typeof METHODS)[M]["result"]>;
+  [M in keyof typeof BRIDGE_METHODS]: {
+    params: Infer<(typeof BRIDGE_METHODS)[M]["params"]>;
+    result: Infer<(typeof BRIDGE_METHODS)[M]["result"]>;
   };
 };
-export type EventName = keyof typeof EVENTS;
-export type Events = { [E in EventName]: Infer<(typeof EVENTS)[E]> };
+export type EventName = keyof typeof BRIDGE_EVENTS;
+export type Events = { [E in EventName]: Infer<(typeof BRIDGE_EVENTS)[E]> };
 export type AgentItem = Events["agent.item"]["item"];
 export type AgentSession = Methods["agent.sessions"]["result"]["sessions"][number];
 export type AppInfo = Methods["app.info"]["result"];

@@ -47,14 +47,70 @@ WORKBENCH_PROJECT=/path/to/project pnpm --filter @gentle-science/workbench-app s
 
 | Variable | Meaning |
 | --- | --- |
-| `WORKBENCH_PROJECT` | The project folder. Also `--project <dir>`. Default: the current directory. |
-| `WORKBENCH_REGISTRY` | The libraries file. Default: `libraries.json` in Electron's user data folder. |
+| `WORKBENCH_PROJECT` | Explicit startup project. `--project <dir>` takes precedence. Without either, restore the last successful project, or start with no active project; never use cwd implicitly. |
+| `WORKBENCH_REGISTRY` | The libraries file. Default: `~/.gentle-science/libraries.json`, or `libraries.json` under `GENTLE_SCIENCE_HOME`. Its parent directory also isolates project history when explicitly supplied. |
+| `GENTLE_SCIENCE_HOME` | Optional user-global application data location. Also isolates project history when no explicit registry is supplied. |
 | `WORKBENCH_AGENT_SCRIPT` | A recorded agent script to replay. Without it the agent is unavailable. |
 | `WORKBENCH_TEST` | `1` keeps the window hidden. Used by the tests. |
 
 For a demo agent, point `WORKBENCH_AGENT_SCRIPT` at `packages/workbench-server/src/fixtures/agent-demo.json`. The script is replayed, not a model.
 
 Without a display, add `--ozone-platform=headless` on Linux.
+
+## Desktop project lifecycle (host API)
+
+This is the backend contract for the project selector; the selector UI is a separate work unit.
+`window.workbench` still exposes **only `request` and `subscribe`**. Its existing MessagePort stays
+connected to main, which validates host requests and relays workspace requests to the active utility
+process. No TCP endpoint, Node access or additional preload capability is exposed.
+
+The shared `Methods` types and runtime validators declare these desktop-only requests:
+
+| Request | Params | Result/effect |
+| --- | --- | --- |
+| `project.session` | `{}` | Current project session, including restoration errors. |
+| `project.open` | `{ path: string }` | Validate/open an existing directory and synchronize `project.yaml` through the harness helpers (ADR-0025). A folder without a descriptor receives one; an invalid/unsupported descriptor is never overwritten. |
+| `project.create` | `{ parent: string, name: string }` | Exclusively create one child folder, then open it. Parent must exist. Name must be a single nonblank folder component, without surrounding whitespace, separators or control characters; `.` and `..` are rejected. An existing folder is never reused or overwritten. |
+| `project.clearRecent` | `{}` | Clear the recent list, retaining last/active project for restoration. |
+| `project.cancel` | `{}` | Cancel the pending open and all opens queued before this request; retain the old active workspace. |
+
+All five return `{ active, recent, last, error }`. `active` and `last` are either `null` or
+`{ path, name }`; `recent` is an ordered, canonical-path-deduplicated array of those entries;
+`error` is `null` or a restoration/shutdown/history failure message. Successful changes also emit
+`project.changed` with that same session object. Subscribe before requesting changes, and use
+`project.session` to obtain the initial/restored state. The selector can remain visible with an
+active restored project; there is no backend navigation or implicit selector dismissal.
+
+History is user-global, **never in `project.yaml`**. `projects.json` lives beside an explicit
+`WORKBENCH_REGISTRY`, otherwise under `GENTLE_SCIENCE_HOME`, otherwise Electron's `userData`.
+It uses a validated version-1 JSON document and atomic file replacement. Invalid history is reported
+and left untouched; no new project is opened until it is repaired externally. Missing last-project
+folders report an error without falling back to cwd or discarding the recent list.
+
+Opens are serialized. A candidate must answer a validated `app.info` before last/recent is committed
+and the active backend changes. **This means server connectivity, not staged data preparation.**
+T2 should replace the marked readiness probe in `src/main/project-lifecycle.ts` with `project.prepare`.
+Only `isHostProjectMethod`'s exact five names are main-owned; server-side project RPCs must not be
+added to that host-only map. T3 should invalidate its project-scoped renderer caches on
+`project.changed`; old pending requests reject with `project_changed`, and old events/replies are
+not relayed into the new workspace.
+
+A failed/cancelled candidate leaves the previous server and committed history active. Preparing a
+valid candidate can already create/synchronize its descriptor; cancellation/startup failure does not
+delete the newly created project folder. After activation, main awaits the previous utility's
+shutdown acknowledgement **after `server.close()` flushes existing project-local services**. A/B/A
+switches therefore recover independent agent sessions from each project's `.workbench/sessions`;
+production driver cwd and conversation context are also project-scoped. Shutdown has a 30-second
+deadline. A negative acknowledgement, unexpected exit or timeout triggers forced cleanup and an
+explicit warning that conversation flush is unconfirmed; a post-commit failure appears in session
+`error`, not as a false rollback. App quit also awaits this handshake.
+
+Host refusals retain their `code` and `message` through the existing preload error transport:
+`invalid_params`, `invalid_project`, `project_exists`, `invalid_history`, `cancelled`,
+`no_project`, `project_changed`, or a startup/backend failure (`project_failed`, `server_closed`,
+`server_timeout`). Malformed request envelopes return `invalid_request`. Workspace methods remain
+unavailable with `no_project` until a project is active. The standalone browser/HTTP server remains
+bound to its explicit startup project and does not implement a separate project manager.
 
 ## Building a view: the mockup is the specification
 

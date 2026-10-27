@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isEvent, isResponse, PROTOCOL_VERSION, parseRequest } from "./protocol.js";
+import { isEvent, isResponse, PROTOCOL_VERSION, parseRequest, validateEvent, validateParams, validateResult } from "./protocol.js";
+
+test("desktop project contracts validate strict params, session results and changes", () => {
+  const state = { active: null, recent: [], last: null, error: null };
+  for (const method of ["project.session", "project.cancel", "project.clearRecent"]) {
+    assert.deepEqual(validateParams(method, {}), []);
+    assert.deepEqual(validateParams(method, { extra: true }), ["params.extra: unknown field"]);
+    assert.deepEqual(validateResult(method, state), []);
+  }
+  assert.deepEqual(validateParams("project.open", { path: "/chosen" }), []);
+  assert.deepEqual(validateParams("project.open", { path: 42 }), ["params.path: expected a non-empty string"]);
+  assert.deepEqual(validateParams("project.create", { parent: "/chosen", name: "Research" }), []);
+  assert.deepEqual(validateParams("project.create", { parent: "/chosen" }), ["params.name: required"]);
+  assert.deepEqual(validateEvent({ event: "project.changed", data: state }), []);
+  assert.deepEqual(validateResult("app.ping", { pong: true }), []);
+  assert.deepEqual(validateParams("app.ping", { path: "/chosen" }), ["params.path: unknown field"]);
+});
 
 test("the protocol version is 1", () => {
   assert.equal(PROTOCOL_VERSION, 1);

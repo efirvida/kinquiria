@@ -13,13 +13,10 @@ import {
   utilityProcess,
 } from "electron";
 import { connectBrowser } from "./browser.js";
+import { createProjectLifecycle, explicitProject, projectHistoryPath, type ProjectBackend } from "./project-lifecycle.js";
+import { createProjectProcess } from "./project-process.js";
 
-const flag = process.argv.indexOf("--project");
-const projectDir = resolve(
-  (flag >= 0 ? process.argv[flag + 1] : undefined) ??
-    process.env.WORKBENCH_PROJECT ??
-    process.cwd(),
-);
+const projectDir = explicitProject(process.argv, process.env);
 const testMode = process.env.WORKBENCH_TEST === "1";
 // Tests point at a registry of their own; otherwise it lives in the app's own hidden folder, ~/.gentle-science.
 const registryPath = (): string =>
@@ -45,21 +42,6 @@ async function start(): Promise<void> {
   );
   session.defaultSession.setPermissionCheckHandler(() => false);
 
-  // Without a script the agent is unavailable (ADR-0013 decision 20); tests and demos replay one.
-  const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
-  const server = utilityProcess.fork(
-    serverEntry,
-    [
-      "--project",
-      projectDir,
-      "--registry",
-      registryPath(),
-      ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
-    ],
-    { serviceName: "workbench-server" },
-  );
-  app.on("will-quit", () => server.kill());
-
   // The window has no native menu bar; the app draws its own chrome. macOS keeps its menu, which
   // is where copy and paste live there.
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);
@@ -77,12 +59,13 @@ async function start(): Promise<void> {
     const url = new URL(target);
     return url.protocol === home.protocol && url.pathname === home.pathname;
   };
+  let dialogProjectDir = projectDir;
   // The native folder dialog is main's: the window asks, and receives a path or null.
   ipcMain.handle("dialog.chooseFolder", async (event) => {
     if (event.sender !== window.webContents) return null;
     const chosen = await dialog.showOpenDialog(window, {
       properties: ["openDirectory"],
-      defaultPath: projectDir,
+      ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
     });
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
@@ -92,7 +75,7 @@ async function start(): Promise<void> {
     if (event.sender !== window.webContents) return null;
     const chosen = await dialog.showOpenDialog(window, {
       properties: ["openFile"],
-      defaultPath: projectDir,
+      ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
       filters: [
         { name: "References", extensions: ["bib", "ris", "json"] },
         { name: "All files", extensions: ["*"] },
@@ -143,18 +126,70 @@ async function start(): Promise<void> {
     if (!isHome(url)) event.preventDefault();
   });
 
-  await window.loadFile(rendererIndex);
+  const projects = createProjectLifecycle({
+    history: projectHistoryPath(process.env, app.getPath("userData")),
+    registry: registryPath(),
+    start: (path, signal) => startProjectServer(path, signal, window),
+  });
+  let flushed = false;
+  let quitting = false;
+  app.on("before-quit", (event) => {
+    if (flushed) return;
+    event.preventDefault();
+    if (quitting) return;
+    quitting = true;
+    void projects.close().catch((error: unknown) => {
+      console.error("Project shutdown failed", error);
+      process.exitCode = 1;
+    }).finally(() => {
+      flushed = true;
+      if (process.exitCode) app.exit(Number(process.exitCode));
+      else app.quit();
+    });
+  });
 
-  // One end to the server, the other to the window. No TCP port is opened.
+  // Keep the renderer port stable; main owns the replaceable server connection.
   const { port1, port2 } = new MessageChannelMain();
-  server.postMessage(null, [port1]);
+  projects.subscribe((event) => {
+    if (event.event === "project.changed") {
+      dialogProjectDir = (event.data as { active: { path: string } | null }).active?.path;
+    }
+    if (!window.isDestroyed()) port1.postMessage(event);
+  });
+  port1.on("message", (event) => {
+    void projects.handle(event.data).then((response) => {
+      if (!window.isDestroyed()) port1.postMessage(response);
+    });
+  });
+  port1.start();
+  await projects.restore(projectDir);
+  await window.loadFile(rendererIndex);
   window.webContents.postMessage("workbench:port", null, [port2]);
-  // And a third port for the browser that gets full texts (ADR-0028 decision 4).
-  connectBrowser(server, window);
+  window.on("closed", () => port1.close());
+}
+
+/** Candidate server and its browser remain private to main; the renderer port is never rebound. */
+async function startProjectServer(path: string, signal: AbortSignal, window: BrowserWindow): Promise<ProjectBackend> {
+  const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
+  const server = utilityProcess.fork(serverEntry, [
+    "--project", path, "--registry", registryPath(),
+    ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
+  ], { serviceName: "workbench-server" });
+  const { port1, port2 } = new MessageChannelMain();
+  const backend = createProjectProcess({ server, port: port2, signal });
+  try {
+    server.postMessage(null, [port1]);
+    connectBrowser(server, window);
+    return backend;
+  } catch (error) {
+    await backend.close();
+    throw error;
+  }
 }
 
 app.on("window-all-closed", () => app.quit());
 start().catch((error: unknown) => {
   console.error(error);
-  app.exit(1);
+  process.exitCode = 1;
+  app.quit();
 });

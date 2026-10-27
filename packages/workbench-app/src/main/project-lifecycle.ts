@@ -1,0 +1,260 @@
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+// Resolve the server's existing harness dependency through its public package export. The app
+// does not declare a direct harness dependency, and must not depend on workspace/dist layout.
+const serverRequire = createRequire(import.meta.resolve("@gentle-science/workbench-server"));
+const { readProject, syncProject }: {
+  readProject(workspace: string): unknown;
+  syncProject(options: { workspace: string; registry: string }): unknown;
+} = await import(pathToFileURL(serverRequire.resolve("@gentle-science/harness")).href);
+import {
+  isHostProjectMethod, parseRequest, validateParams, validateResult,
+  type Methods, type WorkbenchEvent, type WorkbenchResponse,
+} from "@gentle-science/workbench-server/protocol";
+
+type Project = NonNullable<Methods["project.session"]["result"]["active"]>;
+type Session = Methods["project.session"]["result"];
+interface History { version: 1; recent: Project[]; last: Project | null }
+export interface ProjectBackend {
+  request(method: string, params: unknown): Promise<unknown>;
+  subscribe(listener: (event: WorkbenchEvent) => void): () => void;
+  close(): void | Promise<void>;
+}
+interface Options {
+  history: string;
+  registry: string;
+  /** Resolves with a connected candidate, not yet the active project. Must dispose on abort. */
+  start(path: string, signal: AbortSignal): Promise<ProjectBackend>;
+}
+class ProjectError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) { super(message); this.code = code; }
+}
+const cancelled = () => new ProjectError("cancelled", "Project opening cancelled");
+const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const keys = (v: Record<string, unknown>, names: string[]) => Object.keys(v).every((key) => names.includes(key));
+const isProject = (v: unknown): v is Project => record(v) && keys(v, ["path", "name"]) &&
+  typeof v.path === "string" && isAbsolute(v.path) && resolve(v.path) === v.path && typeof v.name === "string";
+
+function readHistory(path: string): History {
+  if (!existsSync(path)) return { version: 1, recent: [], last: null };
+  try {
+    const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+    if (!record(value) || !keys(value, ["version", "recent", "last"]) || value.version !== 1 ||
+      !Array.isArray(value.recent) || !value.recent.every(isProject) ||
+      new Set(value.recent.map((p) => p.path)).size !== value.recent.length ||
+      !(value.last === null || isProject(value.last))) throw new Error();
+    return value as unknown as History;
+  } catch { throw new ProjectError("invalid_history", "Project history is invalid"); }
+}
+function writeHistory(path: string, history: History): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const temp = `${path}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temp, `${JSON.stringify(history, null, 2)}\n`, { flag: "wx", mode: 0o600 });
+    renameSync(temp, path);
+  } finally {
+    if (existsSync(temp)) unlinkSync(temp);
+  }
+}
+
+export function projectHistoryPath(env: NodeJS.ProcessEnv, userData: string): string {
+  return join(env.WORKBENCH_REGISTRY ? dirname(resolve(env.WORKBENCH_REGISTRY)) :
+    env.GENTLE_SCIENCE_HOME ?? userData, "projects.json");
+}
+export function explicitProject(argv: string[], env: NodeJS.ProcessEnv): string | undefined {
+  const at = argv.indexOf("--project");
+  if (at >= 0 && (!argv[at + 1] || argv[at + 1]?.startsWith("--")))
+    throw new Error("--project needs a folder");
+  const path = at >= 0 ? argv[at + 1] : env.WORKBENCH_PROJECT;
+  return path ? resolve(path) : undefined;
+}
+
+/** Abort also settles an uncooperative backend's promise. Late candidates are disposed separately. */
+function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(cancelled());
+    // Always consume the underlying rejection, even when already aborted.
+    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
+/** A single host request interface for both native IPC and the stable renderer port relay. */
+export function createProjectLifecycle(options: Options) {
+  let history: History = { version: 1, recent: [], last: null };
+  let historyError: string | null = null;
+  try { history = readHistory(options.history); } catch (error) { historyError = (error as Error).message; }
+  let error: string | null = historyError;
+  let active: Project | null = null;
+  let backend: ProjectBackend | undefined;
+  let stop: (() => void) | undefined;
+  let activeRequests = new AbortController();
+  let candidate: AbortController | undefined;
+  let generation = 0;
+  let closed = false;
+  let queue = Promise.resolve();
+  const listeners = new Set<(event: WorkbenchEvent) => void>();
+  const session = (): Session => ({ active, recent: [...history.recent], last: history.last, error });
+  const emit = (event: WorkbenchEvent) => {
+    for (const listener of [...listeners]) {
+      try { listener(event); } catch { /* A broken subscriber cannot fail the transaction. */ }
+    }
+  };
+  const changed = () => emit({ event: "project.changed", data: session() });
+  const writable = () => {
+    if (historyError) throw new ProjectError("invalid_history", historyError);
+    // A history file damaged by another writer is never silently replaced by our cached state.
+    readHistory(options.history);
+  };
+
+  async function open(path: string, signal: AbortSignal): Promise<Session> {
+    writable();
+    if (signal.aborted || closed) throw cancelled();
+    let canonical: string;
+    try {
+      canonical = realpathSync(path);
+      if (!statSync(canonical).isDirectory()) throw new Error();
+    } catch { throw new ProjectError("invalid_project", "Project folder does not exist or is not a directory"); }
+    try {
+      // Validate before either the server or synchronization can write anything.
+      readProject(canonical);
+      syncProject({ workspace: canonical, registry: options.registry });
+    } catch (failure) { throw new ProjectError("invalid_project", (failure as Error).message); }
+    if (active?.path === canonical) return session();
+    let next: ProjectBackend | undefined;
+    try {
+      const starting = options.start(canonical, signal);
+      void starting.then(async (late) => { if (signal.aborted) await late.close(); }).catch(() => {});
+      next = await abortable(starting, signal);
+      // T2 seam: replace this probe with project.prepare; do not claim staged data is ready yet.
+      const info = await abortable(next.request("app.info", {}), signal);
+      const problems = validateResult("app.info", info);
+      if (problems.length) throw new Error(`Project readiness: ${problems[0]}`);
+      const project = { path: canonical, name: (info as Methods["app.info"]["result"]).projectName };
+      if (signal.aborted || closed) throw cancelled();
+      const updated: History = { version: 1, last: project,
+        recent: [project, ...history.recent.filter((p) => p.path !== canonical)] };
+      // Disk commit precedes the no-await in-memory handover. Failure retains the old backend.
+      writeHistory(options.history, updated);
+      const previous = backend;
+      // The candidate has committed: cancellation must not abort the now-active server while
+      // the previous server is still flushing. Queued opens still wait for that flush.
+      if (candidate?.signal === signal) candidate = undefined;
+      stop?.();
+      activeRequests.abort();
+      activeRequests = new AbortController();
+      backend = next;
+      active = project;
+      history = updated;
+      error = null;
+      const committed = next;
+      stop = next.subscribe((event) => { if (backend === committed) emit(event); });
+      next = undefined;
+      try { await previous?.close(); }
+      catch (failure) { error = `Previous project shutdown failed: ${(failure as Error).message}`; }
+      changed();
+      return session();
+    } finally { await next?.close(); }
+  }
+
+  function enqueue(operation: (signal: AbortSignal) => Promise<Session>): Promise<Session> {
+    const epoch = generation;
+    const result = queue.then(async () => {
+      if (epoch !== generation || closed) throw cancelled();
+      const control = new AbortController();
+      candidate = control;
+      try { return await operation(control.signal); }
+      finally { if (candidate === control) candidate = undefined; }
+    });
+    queue = result.then(() => {}, () => {});
+    return result;
+  }
+
+  async function host(method: string, params: Record<string, string>): Promise<Session> {
+    switch (method) {
+      case "project.session": return session();
+      case "project.cancel": generation++; candidate?.abort(); return session();
+      case "project.clearRecent":
+        return enqueue(async () => {
+          writable();
+          const updated = { ...history, recent: [] };
+          writeHistory(options.history, updated);
+          history = updated;
+          changed();
+          return session();
+        });
+      case "project.open": return enqueue((signal) => open(params.path!, signal));
+      case "project.create": return enqueue(async (signal) => {
+        writable();
+        const name = params.name!;
+        if (name.trim() !== name || !name.trim() || name === "." || name === ".." || /[\\/\x00-\x1f]/.test(name))
+          throw new ProjectError("invalid_params", "name must be a single folder name");
+        let parent: string;
+        try {
+          parent = realpathSync(params.parent!);
+          if (!statSync(parent).isDirectory()) throw new Error();
+        } catch { throw new ProjectError("invalid_project", "Parent folder does not exist or is not a directory"); }
+        const path = join(parent, name);
+        try { mkdirSync(path); } catch (failure) {
+          if ((failure as NodeJS.ErrnoException).code === "EEXIST")
+            throw new ProjectError("project_exists", "Project folder already exists");
+          throw failure;
+        }
+        return open(path, signal);
+      });
+      default: throw new ProjectError("unknown_method", `unknown method: ${method}`);
+    }
+  }
+  return {
+    async handle(message: unknown): Promise<WorkbenchResponse> {
+      const parsed = parseRequest(message);
+      if (!parsed.ok) return { id: parsed.id, ok: false, error: { code: "invalid_request", message: parsed.message } };
+      const { id, method, params } = parsed.request;
+      try {
+        let result: unknown;
+        if (isHostProjectMethod(method)) {
+          const problems = validateParams(method, params);
+          if (problems.length) throw new ProjectError("invalid_params", problems[0]!);
+          result = await host(method, params as Record<string, string>);
+        } else {
+          if (!backend) throw new ProjectError("no_project", "Open or create a project first");
+          const signal = activeRequests.signal;
+          try { result = await abortable(backend.request(method, params), signal); }
+          catch (failure) {
+            if (signal.aborted) throw new ProjectError("project_changed", "The active project changed");
+            throw failure;
+          }
+        }
+        return { id, ok: true, result };
+      } catch (failure) {
+        const e = failure as { code?: string; message?: string; data?: { revision: string } };
+        return { id, ok: false, error: { code: e.code ?? "project_failed", message: e.message ?? String(failure),
+          ...(e.data ? { data: e.data } : {}) } };
+      }
+    },
+    subscribe(listener: (event: WorkbenchEvent) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    async restore(path?: string): Promise<void> {
+      const target = path ?? history.last?.path;
+      if (!target || historyError) return;
+      try { await enqueue((signal) => open(target, signal)); }
+      catch (failure) { error = (failure as Error).message; changed(); }
+    },
+    async close() {
+      if (closed) return;
+      closed = true;
+      generation++;
+      candidate?.abort();
+      activeRequests.abort();
+      stop?.();
+      await queue;
+      await backend?.close();
+      backend = undefined;
+      listeners.clear();
+    },
+  };
+}
