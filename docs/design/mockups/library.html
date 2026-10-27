@@ -503,7 +503,7 @@
   <div class="fta-run" id="fta-run">
     <div class="prog-top"><b>Reference 12 of 29</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Running in the background</span><span class="meta">41 %</span></div>
     <span class="progress" role="progressbar" aria-label="Getting full texts" aria-valuemin="0" aria-valuemax="29" aria-valuenow="12" aria-valuetext="Reference 12 of 29"><span style="width:41%"></span></span>
-    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Reading the publisher’s page for</span><code>thesis:S-0017</code><span class="meta">and 3 more at the same time</span></p>
+    <p class="current-file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Looking up</span><code>thesis:S-0017</code><span class="meta">and 3 more at the same time</span></p>
     <dl class="counts" aria-label="Running counts">
       <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Stored</span></dt><dd>5</dd></div>
       <div><dt><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>No open copy</span></dt><dd>4</dd></div>
@@ -640,7 +640,22 @@
   document.getElementById('fta-close').addEventListener('click', function () { ftaShow(false); });
   document.getElementById('fta-cancel').addEventListener('click', function () { ftaShow(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !fta.hidden) ftaShow(false); });
-  if (location.hash === '#get-full-texts' || location.hash === '#get-full-texts-done') ftaShow(true);
+  if (location.hash.indexOf('#get-full-texts') === 0) ftaShow(true);
+  /* #get-full-texts-cancelled and #get-full-texts-failed: the pass stopped; a failure says why. */
+  if (location.hash === '#get-full-texts-cancelled' || location.hash === '#get-full-texts-failed') {
+    var failed = location.hash === '#get-full-texts-failed';
+    fta.querySelector('.prog-top').innerHTML = failed
+      ? '<b>0 of 29 done</b><span class="st st-sm is-error meta"><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Failed</span><span class="meta">0 %</span>'
+      : '<b>12 of 29 done</b><span class="st st-sm is-off meta"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Cancelled</span><span class="meta">41 %</span>';
+    fta.querySelector('.current-file').hidden = true;
+    document.getElementById('fta-cancel').hidden = true;
+    if (failed) {
+      fta.querySelector('.progress').firstChild.style.width = '0%';
+      fta.querySelector('.counts').insertAdjacentHTML('beforebegin', '<p class="notice is-error" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>This build cannot reach the network, so nothing was looked up.</p>');
+      fta.querySelectorAll('.counts dd').forEach(function (dd) { dd.textContent = '0'; });
+      fta.querySelector('.fta-yours').hidden = true;
+    }
+  }
   if (location.hash === '#get-full-texts-done') {
     var top = fta.querySelector('.prog-top');
     top.innerHTML = '<b>29 of 29 done</b><span class="st st-sm is-on meta"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Finished</span><span class="meta">100 %</span>';
