@@ -24,6 +24,31 @@ import { errorOf, NOW, withHarness } from "./test-support.js";
 // The servers read provider keys from the environment and this file; never the person's own.
 process.env.GENTLE_SCIENCE_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
 
+test("session run summaries accept only complete integer counts, and remain optional", () => {
+  const session = {
+    id: "s1",
+    kind: "literature",
+    title: "Question",
+    state: "idle",
+    createdAt: "2026-10-25",
+  };
+  const result = (run?: unknown) => ({
+    sessions: [{ ...session, ...(run === undefined ? {} : { run }) }],
+  });
+  assert.deepEqual(validateResult("agent.sessions", result()), []);
+  assert.deepEqual(
+    validateResult("agent.sessions", result({ queries: 3, found: 64, screened: 31 })),
+    [],
+  );
+  for (const run of [
+    { queries: 3, found: 64 },
+    { queries: "3", found: 64, screened: 31 },
+    { queries: 1.5, found: 64, screened: 31 },
+    { queries: 3, found: 64, screened: 31, extra: 1 },
+  ])
+    assert.notDeepEqual(validateResult("agent.sessions", result(run)), []);
+});
+
 const isAgent = (name: string) => name.startsWith("agent.") || name === "discover.ask";
 // What only a kernel can produce: the first test has none, the notebook test below has one.
 const needsKernel = (name: string) =>

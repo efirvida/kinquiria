@@ -3,13 +3,18 @@ import { test } from "node:test";
 import { buildAskPrompt } from "./discover-ask.js";
 
 test("Ask prompt declares workspace, options, lazy capabilities and the person-only import rule", () => {
-  const prompt = buildAskPrompt("/tmp/research-project", {
-    question: "Which fatigue models?",
-    yearFrom: 2015,
-    yearTo: 2024,
-    providers: ["openalex", "crossref"],
-    concepts: true,
-  });
+  const prompt = buildAskPrompt(
+    "/tmp/research-project",
+    {
+      question: "Which fatigue models?",
+      yearFrom: 2015,
+      yearTo: 2024,
+      providers: ["openalex", "crossref"],
+      concepts: true,
+    },
+    "s42",
+  );
+  assert.ok(prompt.includes('Pass sessionId: "s42" to every discover_run call'));
   for (const text of [
     "/tmp/research-project",
     "workspace",
@@ -41,13 +46,13 @@ test("Ask prompt declares workspace, options, lazy capabilities and the person-o
 });
 
 test("screening has no limit unless the person sets one", () => {
-  const free = buildAskPrompt("/p", { question: "q" });
+  const free = buildAskPrompt("/p", { question: "q" }, "s1");
   assert.match(free, /screen EVERY work of the run/);
   assert.ok(!/limit \d/.test(free));
   assert.ok(!free.includes("at most 40"));
-  const zero = buildAskPrompt("/p", { question: "q", screenLimit: 0 });
+  const zero = buildAskPrompt("/p", { question: "q", screenLimit: 0 }, "s1");
   assert.match(zero, /screen EVERY work/);
-  const capped = buildAskPrompt("/p", { question: "q", screenLimit: 75 });
+  const capped = buildAskPrompt("/p", { question: "q", screenLimit: 75 }, "s1");
   assert.match(capped, /limit 75/);
   assert.match(capped, /at most 75 works/);
   // Nobody reads abstracts by hand any more: one reader would see many works.

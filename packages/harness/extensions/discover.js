@@ -52,6 +52,7 @@ export function createDiscoverExtension(services = {}) {
       };
     };
     register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, and return at most 100 work summaries, never abstracts. Check DOI existence against the DOI registry for OpenAlex works only; a matching Crossref hit proves registration without a registry request. Other providers are not checked by default. Hide only registry-confirmed missing DOIs; keep unverified works. Return hiddenDoiNotFound and doiUnverified counts. This checks registration, not landing-page availability or paper relevance. Up to 300 DOI checks outside the provider request budget; cached valid answers last 90 days, missing answers 3 days.", {
+      sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task, for display only; grants no authority" },
       question: string,
       queries: { type: "array", minItems: 1, maxItems: 5, items: {
         type: "object", properties: {

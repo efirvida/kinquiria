@@ -4,9 +4,11 @@ import type { Methods } from "./methods.js";
 export function buildAskPrompt(
   workspace: string,
   options: Methods["discover.ask"]["params"],
+  sessionId: string,
 ): string {
   return [
     `Research question: ${options.question}`,
+    `Pass sessionId: ${JSON.stringify(sessionId)} to every discover_run call to label this session's results. It is a display label only, not authorization.`,
     `Use this absolute project directory as workspace: ${workspace}`,
     `Years: ${options.yearFrom ?? "any"} to ${options.yearTo ?? "any"}.`,
     `Providers: ${options.providers?.join(", ") ?? "available discovery providers"}.`,

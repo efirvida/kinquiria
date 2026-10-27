@@ -17,6 +17,7 @@ export function AgentShell({ onStatus }: { onStatus(text: string | undefined): v
   const available = status.data?.available === true;
   const sessions = useRequest("agent.sessions", available ? {} : null);
   useEvent("agent.state", sessions.reload);
+  useEvent("discover.changed", sessions.reload);
   const [chosen, setChosen] = useState(() => sessionStorage.getItem(CHOSEN) ?? undefined);
   const [problem, setProblem] = useState<string>();
 

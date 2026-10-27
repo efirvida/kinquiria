@@ -279,6 +279,7 @@ export function createAgentService(options: {
   emit: (event: WorkbenchEvent) => void;
   /** Where conversations are kept between runs; without it they live only as long as the server. */
   sessionsDir?: string;
+  sessionRun?(sessionId: string): AgentSession["run"];
 }): AgentService {
   const sessions = new Map<string, Session>();
   let created = 0;
@@ -482,14 +483,18 @@ export function createAgentService(options: {
     sessions: () => {
       available();
       return {
-        sessions: [...sessions.values()].map((session) => ({
-          id: session.id,
-          kind: session.kind,
-          title: session.title,
-          state: session.state,
-          createdAt: session.createdAt,
-          ...(session.message === undefined ? {} : { message: session.message }),
-        })),
+        sessions: [...sessions.values()].map((session) => {
+          const run = session.kind === "literature" ? options.sessionRun?.(session.id) : undefined;
+          return {
+            id: session.id,
+            kind: session.kind,
+            title: session.title,
+            state: session.state,
+            createdAt: session.createdAt,
+            ...(session.message === undefined ? {} : { message: session.message }),
+            ...(run === undefined ? {} : { run }),
+          };
+        }),
       };
     },
     async create({ kind }) {

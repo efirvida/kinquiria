@@ -16,6 +16,7 @@ import {
   type StoredWork,
   VERDICTS,
   type Verdict,
+  validateRunSessionId,
   workKey,
 } from "./discover-store.js";
 import {
@@ -43,6 +44,7 @@ export function discoverSummary(work: StoredWork) {
   };
 }
 export interface DiscoverRunRequest {
+  readonly sessionId?: string;
   readonly workspace: string;
   readonly question: string;
   readonly queries: readonly {
@@ -61,6 +63,7 @@ export async function runDiscover(
   context: SearchContext & { readonly model?: string; readonly signal?: AbortSignal },
 ) {
   checkDiscoverWorkspace(request.workspace);
+  validateRunSessionId(request.sessionId);
   bound(request.requestBudget, "requestBudget", 1, 50);
   bound(request.queries.length, "queries", 1, 5);
   if (typeof request.question !== "string" || !request.question.trim())
@@ -112,6 +115,7 @@ export async function runDiscover(
     ts: (context.now ?? (() => new Date()))().toISOString(),
     origin: "agent",
     question: request.question,
+    ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }),
     ...(context.model === undefined ? {} : { model: context.model }),
     queries: queries.map((query) => ({
       ...query,

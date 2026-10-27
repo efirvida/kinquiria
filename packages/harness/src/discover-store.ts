@@ -112,6 +112,8 @@ export interface RejectedWork {
 
 export interface RunRecord {
   readonly rejected?: readonly RejectedWork[];
+  /** Untrusted presentation label, never authorization or a filesystem path. */
+  readonly sessionId?: string;
   readonly id: string;
   readonly ts: string;
   readonly origin: "person" | "agent";
@@ -421,6 +423,7 @@ export function markImported(
 export interface NewRun {
   readonly rejected?: readonly RejectedWork[];
   readonly ts: string;
+  readonly sessionId?: string;
   readonly origin: "person" | "agent";
   readonly question?: string;
   readonly model?: string;
@@ -430,8 +433,18 @@ export interface NewRun {
   })[];
 }
 
+/** Validate a presentation label before any network request or store mutation. */
+export function validateRunSessionId(sessionId: unknown): void {
+  if (
+    sessionId !== undefined &&
+    (typeof sessionId !== "string" || !/^s\d+$/.test(sessionId) || sessionId.trim() !== sessionId)
+  )
+    throw new Error("sessionId must match /^s\\d+$/");
+}
+
 /** Record a run and its works. Works found by several providers or queries are merged. */
 export function recordRun(workspace: string, input: NewRun): RunRecord {
+  validateRunSessionId(input.sessionId);
   const directory = join(root(workspace), "runs");
   const id = nextId(directory, "D");
   const unique: string[] = [];
@@ -456,6 +469,7 @@ export function recordRun(workspace: string, input: NewRun): RunRecord {
     ts: input.ts,
     origin: input.origin,
     ...(input.rejected === undefined ? {} : { rejected: input.rejected }),
+    ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
     ...(input.question === undefined ? {} : { question: input.question }),
     queries,
     keys: unique,

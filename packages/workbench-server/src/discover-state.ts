@@ -337,6 +337,20 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   }
 
   return {
+    sessionRun(sessionId: string) {
+      return checked(() => {
+        const run = listRuns(workspace).find(
+          (run) => run.origin === "agent" && run.sessionId === sessionId,
+        );
+        if (run === undefined) return undefined;
+        const summary = runSummary(run);
+        return {
+          queries: summary.queries.length,
+          found: summary.found,
+          screened: summary.screened,
+        };
+      });
+    },
     record(input: NewRun) {
       return checked(() => {
         const run = recordRun(workspace, input);

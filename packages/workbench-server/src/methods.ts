@@ -483,7 +483,7 @@ const sessionSummary = object(
     state: sessionState,
     createdAt: str(),
   },
-  { message: str() },
+  { message: str(), run: object({ queries: int(), found: int(), screened: int() }) },
 );
 const runState = oneOf(["running", "done", "error"]);
 /** A trace element. Items are upserts: the same `id` again replaces the earlier item. */

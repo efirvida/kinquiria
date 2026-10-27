@@ -246,6 +246,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const agent = createAgentService({
+    sessionRun: discover.sessionRun,
     ...(options.keepSessions
       ? { sessionsDir: join(options.projectDir, ".workbench", "sessions") }
       : {}),
@@ -354,7 +355,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const created = await agent.create({ kind: "literature" });
       agent.prompt({
         sessionId: created.sessionId,
-        text: buildAskPrompt(resolve(options.projectDir), params),
+        text: buildAskPrompt(resolve(options.projectDir), params, created.sessionId),
         // The conversation shows the question, not our instructions to the agent.
         shown: params.question,
       });
