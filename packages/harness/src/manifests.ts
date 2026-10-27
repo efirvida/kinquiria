@@ -804,6 +804,19 @@ export const WORKSPACE_CAPABILITIES: readonly CapabilityEntry[] = [
         "Only explicit links ([[wikilinks]] and proposal targets); no inferred relations.",
     },
   },
+  {
+    tool: "project_describe",
+    manifest: {
+      ...workspaceBase,
+      capability: "doc.project_describe",
+      namespace: "doc",
+      version: "0.0.0",
+      description:
+        "Read the project descriptor: where the libraries, ledger, manuscript, notes and data are, and the conventions.",
+      limitations:
+        "Paths, names and descriptions only, from project.yaml (or derived from the folder when it has none). It says where things are, not what they contain.",
+    },
+  },
 ];
 
 /** Manifests of the tools registered by `extensions/write.js`. */

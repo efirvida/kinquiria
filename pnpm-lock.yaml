@@ -70,6 +70,9 @@ importers:
       '@gentle-science/writing':
         specifier: workspace:*
         version: link:../writing
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
 
   packages/ledger:
     dependencies:

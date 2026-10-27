@@ -19,6 +19,7 @@ import { ENDPOINT_PROVIDERS } from "./methods.js";
 import { createNotebookService, type Kernel } from "./notebook.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
+import { createDescriptorKeeper } from "./project-descriptor.js";
 import {
   type AppInfo,
   type Methods,
@@ -103,16 +104,25 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }
   };
 
-  const changed = (libraryId: string) => emit({ event: "library.changed", data: { libraryId } });
   const env = options.env ?? process.env;
   const dataDir =
     options.dataDir ??
     (options.registry
       ? dirname(options.registry)
       : (env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science")));
+  const registryPath = options.registry ?? join(options.projectDir, ".workbench", "libraries.json");
+  const descriptor = createDescriptorKeeper({
+    projectDir: options.projectDir,
+    registry: registryPath,
+  });
+  const changed = (libraryId: string) => {
+    descriptor.sync();
+    emit({ event: "library.changed", data: { libraryId } });
+  };
+  descriptor.sync();
   const library = createLibraryService({
     projectDir: options.projectDir,
-    registry: options.registry ?? join(options.projectDir, ".workbench", "libraries.json"),
+    registry: registryPath,
     defaultLibraryRoot: options.defaultLibraryRoot ?? join(options.projectDir, "library"),
     libraryHome: join(dataDir, "libraries"),
     now,

@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { createLibrary, registerLibrary } from "@gentle-science/library";
+import { createDescriptorKeeper } from "./project-descriptor.js";
+
+const setup = () => {
+  const dir = mkdtempSync(join(tmpdir(), "descriptor-"));
+  const registry = join(dir, "libraries.json");
+  return { dir, registry, keeper: createDescriptorKeeper({ projectDir: dir, registry }) };
+};
+
+test("the file appears on first sync and follows a library registered later", () => {
+  const { dir, registry, keeper } = setup();
+  try {
+    assert.equal(keeper.sync(), undefined);
+    assert.doesNotMatch(readFileSync(join(dir, "project.yaml"), "utf8"), /thesis/);
+    const root = join(dir, "libs", "thesis");
+    createLibrary({ root, id: "thesis", name: "Thesis", ts: "2026-10-26T00:00:00Z" });
+    registerLibrary({ registry, root });
+    assert.equal(keeper.sync(), undefined);
+    assert.match(
+      readFileSync(join(dir, "project.yaml"), "utf8"),
+      /id: thesis\n\s+name: Thesis\n\s+root: libs\/thesis/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a file the person broke is left untouched and the error comes back", () => {
+  const { dir, keeper } = setup();
+  try {
+    const bad = "schema: gentle-science.project/9\nproject:\n  title: x\n";
+    writeFileSync(join(dir, "project.yaml"), bad);
+    assert.match(keeper.sync() ?? "", /not supported/);
+    assert.equal(readFileSync(join(dir, "project.yaml"), "utf8"), bad);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

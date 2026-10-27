@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "keywords": ["pi-package"],
-  "files": ["dist", "extensions", "prompts", "skills", "agents", "lenses", "!dist/**/*.test.*", "!extensions/*.test.mjs"],
+  "files": ["dist", "schemas", "extensions", "prompts", "skills", "agents", "lenses", "!dist/**/*.test.*", "!extensions/*.test.mjs"],
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "scripts": {
     "typecheck": "tsc --build",
@@ -17,7 +17,8 @@
     "@gentle-science/discovery": "workspace:*",
     "@gentle-science/ledger": "workspace:*",
     "@gentle-science/library": "workspace:*",
-    "@gentle-science/writing": "workspace:*"
+    "@gentle-science/writing": "workspace:*",
+    "yaml": "^2.9.0"
   },
   "peerDependencies": {
     "pi-subagents": "0.82.1",
@@ -33,7 +34,7 @@
     "@earendil-works/pi-tui": { "optional": true }
   },
   "pi": {
-    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/discovery.js", "./extensions/discover.js", "./extensions/write.js", "./extensions/record.js", "./extensions/capabilities.js", "./extensions/delegation.js", "./extensions/proposals.js", "./extensions/taxonomy.js", "./extensions/curation.js", "./extensions/workspace.js", "./extensions/compute.js"],
+    "extensions": ["./extensions/evidence.js", "./extensions/ledger.js", "./extensions/library.js", "./extensions/discovery.js", "./extensions/discover.js", "./extensions/write.js", "./extensions/record.js", "./extensions/capabilities.js", "./extensions/delegation.js", "./extensions/proposals.js", "./extensions/taxonomy.js", "./extensions/curation.js", "./extensions/workspace.js", "./extensions/project.js", "./extensions/compute.js"],
     "prompts": ["./prompts"],
     "skills": ["./skills"],
     "subagents": {

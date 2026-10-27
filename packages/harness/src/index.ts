@@ -100,6 +100,28 @@ export type {
   PdfReferencesResult,
 } from "./pdf-references.js";
 export { extractPdfReferences } from "./pdf-references.js";
+export type {
+  DeriveOptions,
+  ProjectDescriptor,
+  ProjectLibrary,
+  ProjectLocation,
+  ProjectProblem,
+  ProjectSection,
+} from "./project.js";
+export {
+  checkProject,
+  DEFAULT_KNOWLEDGE_SOURCES,
+  deriveProject,
+  describeProject,
+  PROJECT_FILE,
+  PROJECT_SCHEMA,
+  PROJECT_SECTIONS,
+  readProject,
+  renderProjectBrief,
+  syncProject,
+  validateProject,
+  writeProject,
+} from "./project.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";

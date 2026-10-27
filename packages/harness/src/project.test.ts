@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { createLibrary, registerLibrary } from "@gentle-science/library";
+import {
+  checkProject,
+  deriveProject,
+  describeProject,
+  PROJECT_FILE,
+  PROJECT_SCHEMA,
+  readProject,
+  renderProjectBrief,
+  syncProject,
+  validateProject,
+  writeProject,
+} from "./index.js";
+
+let workspace: string;
+let registry: string;
+
+beforeEach(() => {
+  workspace = mkdtempSync(join(tmpdir(), "project-"));
+  registry = join(workspace, ".workbench", "libraries.json");
+  mkdirSync(join(workspace, "notes"));
+  createLibrary({
+    root: join(workspace, "libs", "thesis"),
+    id: "thesis",
+    name: "Thesis",
+    ts: "2026-10-26T00:00:00Z",
+  });
+  registerLibrary({ registry, root: join(workspace, "libs", "thesis") });
+});
+afterEach(() => rmSync(workspace, { recursive: true, force: true }));
+
+describe("project descriptor (ADR-0025)", () => {
+  it("derives libraries and the folders that exist, with project-relative paths", () => {
+    const d = deriveProject({ workspace, registry, title: "Fatigue" });
+    assert.equal(d.schema, PROJECT_SCHEMA);
+    assert.deepEqual(
+      d.libraries?.map((l) => [l.id, l.root]),
+      [["thesis", "libs/thesis"]],
+    );
+    assert.deepEqual(Object.keys(d.locations ?? {}), ["notes"]);
+    assert.equal(d.knowledge_sources?.[0]?.tool, "library_retrieve");
+  });
+
+  it("rejects an unknown major version and a malformed library, naming the problem", () => {
+    assert.throws(
+      () => validateProject({ schema: "gentle-science.project/2", project: { title: "x" } }),
+      /not supported/,
+    );
+    assert.throws(() => validateProject({ schema: PROJECT_SCHEMA, project: {} }), /project.title/);
+    assert.throws(
+      () =>
+        validateProject({
+          schema: PROJECT_SCHEMA,
+          project: { title: "x" },
+          libraries: [{ id: "a" }],
+        }),
+      /id and a root/,
+    );
+  });
+
+  it("round-trips through the file and keeps keys it does not know", () => {
+    writeFileSync(
+      join(workspace, PROJECT_FILE),
+      `schema: ${PROJECT_SCHEMA}\nproject:\n  title: Fatigue\nfuture_thing:\n  keep: me\nlocations:\n  notes:\n    path: notes\n    description: Mine\n`,
+    );
+    const synced = syncProject({ workspace, registry });
+    assert.deepEqual(synced.future_thing, { keep: "me" });
+    assert.equal(synced.locations?.notes?.description, "Mine"); // the person's wording wins
+    assert.equal(readProject(workspace)?.libraries?.[0]?.id, "thesis");
+    assert.match(readFileSync(join(workspace, PROJECT_FILE), "utf8"), /future_thing/);
+  });
+
+  it("sync keeps a library's role and drops one that left the registry", () => {
+    const first = syncProject({ workspace, registry });
+    writeProject(workspace, {
+      ...first,
+      libraries: [
+        { id: "thesis", root: "libs/thesis", role: "own papers" },
+        { id: "gone", root: "libs/gone" },
+      ],
+    });
+    const next = syncProject({ workspace, registry });
+    assert.deepEqual(
+      next.libraries?.map((l) => [l.id, l.role]),
+      [["thesis", "own papers"]],
+    );
+  });
+
+  it("reports entries that point to nothing instead of throwing", () => {
+    const d = validateProject({
+      schema: PROJECT_SCHEMA,
+      project: { title: "x" },
+      libraries: [{ id: "a", root: "libs/nope" }],
+      locations: { notes: { path: "notes" } },
+    });
+    assert.deepEqual(checkProject(workspace, d), [{ where: "libraries.a", path: "libs/nope" }]);
+  });
+
+  it("renders a brief under the cap that names the libraries and the order of tools", () => {
+    const d = deriveProject({ workspace, registry, title: "Fatigue" });
+    const brief = renderProjectBrief(d);
+    assert.match(brief, /thesis.*libs\/thesis/);
+    assert.match(brief, /1\. library_retrieve/);
+    const big = {
+      ...d,
+      libraries: Array.from({ length: 200 }, (_, i) => ({
+        id: `lib${i}`,
+        root: `libs/lib${i}`,
+        description: "x".repeat(40),
+      })),
+    };
+    assert.ok(renderProjectBrief(big).length <= 2000);
+  });
+
+  it("describes one section and refuses an unknown one", () => {
+    const d = deriveProject({ workspace, registry });
+    assert.ok(describeProject(d, "libraries"));
+    assert.throws(() => describeProject(d, "nope"), /unknown section/);
+  });
+});

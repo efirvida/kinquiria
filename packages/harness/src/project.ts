@@ -1,0 +1,286 @@
+/**
+ * The project descriptor — ADR-0025. `project.yaml` at the project root tells the agent where
+ * everything is, so it never has to ask. Paths, names and descriptions only: no secrets and no
+ * research content. A file with an unknown major version is rejected, not interpreted, and keys
+ * this code does not know are kept when it rewrites the file.
+ */
+
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
+import { listLibraries, resolveLibraryPath } from "@gentle-science/library";
+import { parse, stringify } from "yaml";
+
+export const PROJECT_FILE = "project.yaml";
+export const PROJECT_SCHEMA = "gentle-science.project/1";
+const SCHEMA_FAMILY = "gentle-science.project/";
+
+export interface ProjectLibrary {
+  readonly id: string;
+  readonly name?: string;
+  /** Relative to the project when inside it, absolute otherwise. */
+  readonly root: string;
+  readonly role?: string;
+  readonly description?: string;
+}
+
+export interface ProjectLocation {
+  readonly path: string;
+  readonly description?: string;
+}
+
+export interface ProjectDescriptor {
+  readonly schema: typeof PROJECT_SCHEMA;
+  readonly project: {
+    readonly id?: string;
+    readonly title: string;
+    readonly field?: string;
+    readonly languages?: readonly string[];
+    readonly description?: string;
+  };
+  readonly libraries?: readonly ProjectLibrary[];
+  readonly locations?: Readonly<Record<string, ProjectLocation>>;
+  readonly conventions?: {
+    readonly citation_style?: string;
+    readonly notes?: readonly string[];
+  };
+  readonly knowledge_sources?: readonly { readonly tool: string; readonly use: string }[];
+  readonly [unknown: string]: unknown;
+}
+
+export const PROJECT_SECTIONS = [
+  "project",
+  "libraries",
+  "locations",
+  "conventions",
+  "knowledge_sources",
+] as const;
+export type ProjectSection = (typeof PROJECT_SECTIONS)[number];
+
+/** Where the agent looks, in order (ADR-0026 decision 1). Tools are named, never described at length. */
+export const DEFAULT_KNOWLEDGE_SOURCES = Object.freeze([
+  {
+    tool: "library_retrieve",
+    use: "Evidence from the project's libraries. Try first for any literature question.",
+  },
+  { tool: "workspace_search", use: "Notes, proposals, claims and references of this project." },
+  {
+    tool: "discover_search",
+    use: "Online bibliographic search, only when the above have no evidence.",
+  },
+]);
+
+/** What `deriveProject` looks for, as workspace-relative directories or files. */
+const KNOWN_LOCATIONS: readonly (readonly [string, string, string])[] = [
+  ["ledger", "ledger", "Research record: claims, evidence links, checks and runs."],
+  ["notes", "notes", "The person's notes (Markdown)."],
+  ["maps", "maps", "Concept maps (JSON Canvas)."],
+  ["notebooks", "analysis", "Analysis notebooks."],
+  ["data", "data", "Data files."],
+  ["proposals", "proposals", "Changes proposed by the agent, awaiting a decision."],
+  ["manuscript", "manuscript", "The manuscript sources."],
+];
+
+const object = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const text = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+/** Validate a parsed document. Throws a message naming the first problem. */
+export function validateProject(value: unknown): ProjectDescriptor {
+  if (!object(value)) throw new Error("project.yaml must be a mapping");
+  const schema = value.schema;
+  if (typeof schema !== "string" || !schema.startsWith(SCHEMA_FAMILY))
+    throw new Error(`project.yaml needs schema: ${PROJECT_SCHEMA}`);
+  if (schema !== PROJECT_SCHEMA)
+    throw new Error(
+      `project.yaml schema ${schema} is not supported (this app reads ${PROJECT_SCHEMA})`,
+    );
+  if (!object(value.project) || !text(value.project.title))
+    throw new Error("project.yaml: project.title is required");
+  if (value.libraries !== undefined) {
+    if (!Array.isArray(value.libraries)) throw new Error("project.yaml: libraries must be a list");
+    const seen = new Set<string>();
+    for (const entry of value.libraries) {
+      if (!object(entry) || !text(entry.id) || !text(entry.root))
+        throw new Error("project.yaml: each library needs an id and a root");
+      if (seen.has(entry.id)) throw new Error(`project.yaml: duplicate library ${entry.id}`);
+      seen.add(entry.id);
+    }
+  }
+  if (value.locations !== undefined) {
+    if (!object(value.locations)) throw new Error("project.yaml: locations must be a mapping");
+    for (const [name, entry] of Object.entries(value.locations))
+      if (!object(entry) || !text(entry.path))
+        throw new Error(`project.yaml: location ${name} needs a path`);
+  }
+  if (value.knowledge_sources !== undefined) {
+    if (!Array.isArray(value.knowledge_sources))
+      throw new Error("project.yaml: knowledge_sources must be a list");
+    for (const entry of value.knowledge_sources)
+      if (!object(entry) || !text(entry.tool) || !text(entry.use))
+        throw new Error("project.yaml: each knowledge source needs a tool and a use");
+  }
+  return value as ProjectDescriptor;
+}
+
+/** The descriptor on disk, or undefined when the project has none. A bad file throws. */
+export function readProject(workspace: string): ProjectDescriptor | undefined {
+  const file = join(workspace, PROJECT_FILE);
+  if (!existsSync(file)) return undefined;
+  return validateProject(parse(readFileSync(file, "utf8")));
+}
+
+function writeAtomic(workspace: string, descriptor: ProjectDescriptor): void {
+  const file = join(workspace, PROJECT_FILE);
+  const body = stringify(descriptor, { lineWidth: 100 });
+  if (existsSync(file) && readFileSync(file, "utf8") === body) return; // imports fire often; no churn
+  const scratch = `${file}.tmp`;
+  writeFileSync(scratch, body);
+  renameSync(scratch, file);
+}
+
+export function writeProject(workspace: string, descriptor: ProjectDescriptor): void {
+  writeAtomic(workspace, validateProject(descriptor));
+}
+
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "project";
+
+const projectPath = (workspace: string, path: string) => {
+  const rel = relative(workspace, path);
+  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel) ? rel : path;
+};
+
+export interface DeriveOptions {
+  readonly workspace: string;
+  /** The user-level library registry, when the host has one. */
+  readonly registry?: string;
+  readonly title?: string;
+}
+
+/** Build a descriptor from what exists in the project now. Nothing is written. */
+export function deriveProject(options: DeriveOptions): ProjectDescriptor {
+  const { workspace } = options;
+  const title = options.title ?? workspace.split(/[\\/]/).filter(Boolean).pop() ?? "Project";
+  const libraries: ProjectLibrary[] = [];
+  if (options.registry !== undefined) {
+    const known = listLibraries(options.registry);
+    const path = resolveLibraryPath({ projectDir: workspace, registry: options.registry });
+    const ordered = path.length > 0 ? path : known;
+    for (const location of ordered)
+      if (location.root !== undefined)
+        libraries.push({
+          id: location.id,
+          ...(location.name ? { name: location.name } : {}),
+          root: projectPath(workspace, location.root),
+        });
+  }
+  const locations: Record<string, ProjectLocation> = {};
+  for (const [name, path, description] of KNOWN_LOCATIONS)
+    if (existsSync(join(workspace, path))) locations[name] = { path, description };
+  return {
+    schema: PROJECT_SCHEMA,
+    project: { id: slug(title), title },
+    ...(libraries.length > 0 ? { libraries } : {}),
+    locations,
+    knowledge_sources: DEFAULT_KNOWLEDGE_SOURCES.map((entry) => ({ ...entry })),
+  };
+}
+
+/**
+ * Bring the file up to date with what exists. What a person wrote stays: roles, descriptions,
+ * conventions and unknown keys. Libraries and locations that exist are added or refreshed; a
+ * library the person removed from the registry is dropped.
+ */
+export function syncProject(options: DeriveOptions): ProjectDescriptor {
+  const derived = deriveProject(options);
+  const current = readProject(options.workspace);
+  if (current === undefined) {
+    writeAtomic(options.workspace, derived);
+    return derived;
+  }
+  const before = new Map((current.libraries ?? []).map((entry) => [entry.id, entry]));
+  const libraries = (derived.libraries ?? []).map((entry) => ({
+    ...before.get(entry.id),
+    ...entry,
+  }));
+  const locations = { ...(derived.locations ?? {}), ...(current.locations ?? {}) };
+  const merged: ProjectDescriptor = {
+    ...current,
+    ...(options.registry !== undefined ? { libraries } : {}),
+    locations,
+  };
+  writeAtomic(options.workspace, merged);
+  return merged;
+}
+
+export interface ProjectProblem {
+  readonly where: string;
+  readonly path: string;
+}
+
+/** Entries that point to nothing. Returned, never thrown: the person decides what to fix. */
+export function checkProject(workspace: string, descriptor: ProjectDescriptor): ProjectProblem[] {
+  const problems: ProjectProblem[] = [];
+  const missing = (where: string, path: string) => {
+    const absolute = isAbsolute(path) ? path : resolve(workspace, path);
+    if (!existsSync(absolute)) problems.push({ where, path });
+  };
+  for (const entry of descriptor.libraries ?? []) missing(`libraries.${entry.id}`, entry.root);
+  for (const [name, entry] of Object.entries(descriptor.locations ?? {}))
+    missing(`locations.${name}`, entry.path);
+  return problems;
+}
+
+const BRIEF_CHARS = 2000; // about 500 tokens
+
+/** The compact text the orchestrator receives each turn. Paths and descriptions only. */
+export function renderProjectBrief(descriptor: ProjectDescriptor, note?: string): string {
+  const lines: string[] = [`Project: ${descriptor.project.title}${note ? ` (${note})` : ""}`];
+  if (descriptor.project.field) lines.push(`Field: ${descriptor.project.field}`);
+  if (descriptor.project.languages?.length)
+    lines.push(`Languages: ${descriptor.project.languages.join(", ")}`);
+  if (descriptor.project.description) lines.push(descriptor.project.description);
+  const libraries = descriptor.libraries ?? [];
+  if (libraries.length > 0) {
+    lines.push(
+      "Libraries (search them with library_retrieve; do not ask the person where they are):",
+    );
+    for (const entry of libraries) {
+      const label = [entry.name, entry.role].filter(Boolean).join(", ");
+      lines.push(
+        `- ${entry.id}${label ? ` (${label})` : ""}: ${entry.root}${entry.description ? ` — ${entry.description}` : ""}`,
+      );
+    }
+  }
+  const locations = Object.entries(descriptor.locations ?? {});
+  if (locations.length > 0) {
+    lines.push("Locations:");
+    for (const [name, entry] of locations)
+      lines.push(`- ${name}: ${entry.path}${entry.description ? ` — ${entry.description}` : ""}`);
+  }
+  if (descriptor.conventions?.citation_style)
+    lines.push(`Citation style: ${descriptor.conventions.citation_style}`);
+  for (const note of descriptor.conventions?.notes ?? []) lines.push(`Convention: ${note}`);
+  const sources = descriptor.knowledge_sources ?? [];
+  if (sources.length > 0) {
+    lines.push("Where to look, in order:");
+    for (const [index, entry] of sources.entries())
+      lines.push(`${index + 1}. ${entry.tool}: ${entry.use}`);
+  }
+  lines.push("More detail: project_describe.");
+  const brief = lines.join("\n");
+  return brief.length <= BRIEF_CHARS
+    ? brief
+    : `${brief.slice(0, BRIEF_CHARS - 40)}\n… (cut; use project_describe)`;
+}
+
+/** A whole section, or the whole descriptor, as the tool returns it. */
+export function describeProject(descriptor: ProjectDescriptor, section?: string): unknown {
+  if (section === undefined) return descriptor;
+  if (!PROJECT_SECTIONS.includes(section as ProjectSection) && !(section in descriptor))
+    throw new Error(`unknown section ${section}; sections: ${PROJECT_SECTIONS.join(", ")}`);
+  return descriptor[section];
+}

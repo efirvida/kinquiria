@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent; architecture only, no spike run)
-**Implementation:** none. Observed symptom: asked to search the library, the agent asks the person where the library's JSON is.
+**Implementation (2026-10-26):** built without the UI. `packages/harness/src/project.ts` (schema `gentle-science.project/1`, validator, read/write/derive/sync, `checkProject`, brief capped at about 500 tokens), `schemas/project.schema.json`, tool `project_describe` and the per-turn brief in `extensions/project.js`; `packages/workbench-server/src/project-descriptor.ts` writes the file when the project opens and refreshes it when a library is created, registered, renamed or unregistered. Not built: the editing surface (needs a mockup), and the unnamed default library `library/` is not listed because it has no id. Not observed live: the agent answering "search my library" without asking.
 **Supersedes:** —
 **Related:** [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0013](0013-desktop-workbench.md); ARCHITECTURE.md §3.1
 

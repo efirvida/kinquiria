@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gentle-science.invalid/schemas/project/1.json",
+  "title": "gentle-science project descriptor",
+  "type": "object",
+  "required": ["schema", "project"],
+  "properties": {
+    "schema": { "const": "gentle-science.project/1" },
+    "project": {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "minLength": 1 },
+        "field": { "type": "string" },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" }
+      }
+    },
+    "libraries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "root"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "root": { "type": "string", "minLength": 1, "description": "Project-relative path, or absolute outside the project" },
+          "role": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "locations": {
+      "type": "object",
+      "description": "ledger, manuscript, notes, maps, notebooks, data, proposals: each a path and a description",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "conventions": {
+      "type": "object",
+      "properties": {
+        "citation_style": { "type": "string" },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "knowledge_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool", "use"],
+        "properties": { "tool": { "type": "string" }, "use": { "type": "string" } }
+      }
+    }
+  }
+}
