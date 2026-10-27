@@ -170,3 +170,7 @@
 /* The dock's Details list: a row is a term and its value, values wrap instead of clipping. */
 .ref-dl-row { display: contents; }
 #rs-dl dd { display: block; overflow-wrap: anywhere; min-height: 0; }
+
+/* A button that is working: its icon turns (not with reduced motion). */
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn[aria-busy="true"] .i { animation: spin 1s linear infinite; }

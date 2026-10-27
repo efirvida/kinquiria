@@ -757,6 +757,29 @@
     $('rs-more').firstChild.nodeValue = open ? 'Show more' : 'Show less';
   });
 
+  /* Import and Accept: while it runs the button says so, then the work is in the library. */
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('button');
+    if (!button || button.getAttribute('aria-busy') === 'true') return;
+    var label = button.textContent.trim();
+    if (!/^(Import|Accept|Accept as seed)$/.test(label)) return;
+    var accepting = label !== 'Import';
+    var cell = button.closest('.act-cell');
+    var was = button.innerHTML;
+    button.setAttribute('aria-busy', 'true');
+    button.disabled = true;
+    button.innerHTML = icon('refresh') + (accepting ? 'Accepting…' : 'Importing…');
+    setTimeout(function () {
+      button.removeAttribute('aria-busy');
+      if (cell) {
+        cell.innerHTML = '<span class="st st-sm is-on">' + icon(accepting ? 'check-circle' : 'check') + (accepting ? 'Accepted' : 'In library') + '</span>';
+      } else {
+        button.innerHTML = was;
+        var lib = $('rs-lib'); lib.className = 'st st-sm is-on'; lib.innerHTML = icon('check') + 'In library';
+      }
+    }, 1400);
+  });
+
   /* Run search: while it runs the button and the summary line say so. */
   var runButton = $('run-search');
   if (runButton) runButton.addEventListener('click', function () {

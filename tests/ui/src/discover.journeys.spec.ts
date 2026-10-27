@@ -122,4 +122,33 @@ test.describe("Discover journeys", () => {
     const fullText = dock.getByRole("region", { name: "Full text" });
     await expect(fullText).toContainText("No open copy is known from the providers.");
   });
+
+  test("while a work is being imported its buttons say so, in the table and in the dock, and nothing else can be started", async ({ page, app }) => {
+    seedDiscover(app);
+    await openApp(page, app, "#/discover");
+    const rows = page.getByRole("table", { name: "Search results", exact: true }).getByRole("row");
+    await rows.nth(1).click();
+    const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+    // Hold the import so the working state can be seen.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/rpc", async (route) => {
+      if (route.request().postDataJSON().method === "discover.import") await held;
+      await route.continue();
+    });
+    await rows.nth(1).getByRole("button", { name: "Import", exact: true }).click();
+    const inTable = rows.nth(1).getByRole("button", { name: "Importing…" });
+    const inDock = dock.getByRole("button", { name: "Importing…" });
+    await expect(inTable).toHaveAttribute("aria-busy", "true");
+    await expect(inTable).toBeDisabled();
+    await expect(inDock).toHaveAttribute("aria-busy", "true");
+    await expect(inDock).toBeDisabled();
+    // One thing at a time: the other rows' buttons and Skip wait.
+    await expect(rows.nth(2).getByRole("button", { name: "Skip" })).toBeEnabled();
+    await expect(dock.getByRole("button", { name: "Skip", exact: true })).toBeDisabled();
+    release();
+    await expect(rows.nth(1).getByText("In library")).toBeVisible();
+    await expect(dock.getByText("In library")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Importing…" })).toHaveCount(0);
+  });
 });

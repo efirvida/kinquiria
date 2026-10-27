@@ -4,6 +4,8 @@ import type { Found } from "./types";
 export interface DiscoverSelection {
   selected: string | undefined;
   works: readonly Found[];
+  /** The work an import, acceptance or skip is running for: the table and the dock both show it. */
+  busy: string | undefined;
   onSelect(key: string): void;
 }
 const Context = createContext<DiscoverSelection | null>(null);

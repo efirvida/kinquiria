@@ -37,6 +37,7 @@ export function DiscoverContainer({
   selected,
   onSelect,
   onWorksChange,
+  onBusyChange,
   onOpenDetails,
   onSession,
   ref,
@@ -45,6 +46,7 @@ export function DiscoverContainer({
   selected: string | undefined;
   onSelect(key: string): void;
   onWorksChange(works: readonly Found[]): void;
+  onBusyChange?(key: string | undefined): void;
   onOpenDetails?(): void;
   onSession?(id: string): void;
   ref?: Ref<DiscoverHandle>;
@@ -127,6 +129,7 @@ export function DiscoverContainer({
     // The run id, not polling refreshes, determines which plan a hash loads.
   }, [hash, lastAgent?.id, loadHash]);
   const [busy, setBusy] = useState<string>();
+  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
   const [error, setError] = useState<string>();
   const action = async (work: Found, skip: boolean) => {
     if (busy) return;

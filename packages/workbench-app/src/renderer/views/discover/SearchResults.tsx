@@ -231,6 +231,7 @@ export function Results({
                           type="button"
                           {...(!destination ? unavailable(NO_LIBRARY) : {})}
                           disabled={busy === work.key}
+                          aria-busy={busy === work.key}
                           title={
                             !destination
                               ? `${NO_LIBRARY}: not yet available`
@@ -242,8 +243,16 @@ export function Results({
                             if (destination) onImport(work);
                           }}
                         >
-                          <Icon name={sources ? "check" : "download"} />
-                          {sources ? "Accept" : "Import"}
+                          <Icon
+                            name={busy === work.key ? "refresh" : sources ? "check" : "download"}
+                          />
+                          {busy === work.key
+                            ? sources
+                              ? "Accepting…"
+                              : "Importing…"
+                            : sources
+                              ? "Accept"
+                              : "Import"}
                         </button>
                         <button
                           className="btn btn-ghost btn-icon btn-sm"

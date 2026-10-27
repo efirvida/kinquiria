@@ -203,6 +203,7 @@ export function ResultPanel({
   const inLibrary = !!work?.library;
   const found = work?.foundBy[0];
   const [more, setMore] = useState(false);
+  const working = selection.busy !== undefined && selection.busy === work?.key;
   return (
     <>
       <div className="dock-head">
@@ -311,19 +312,26 @@ export function ResultPanel({
           className="btn btn-primary"
           type="button"
           id="rs-import"
-          disabled={!work || inLibrary}
+          disabled={!work || inLibrary || selection.busy !== undefined}
+          aria-busy={working}
           {...(!canImport ? unavailable(NO_LIBRARY) : {})}
           onClick={() => {
             if (work && canImport) void handle?.importWork(work.key);
           }}
         >
-          <Icon name={work?.reached ? "check" : "download"} />
-          {work?.reached ? "Accept as seed" : "Import"}
+          <Icon name={working ? "refresh" : work?.reached ? "check" : "download"} />
+          {working
+            ? work?.reached
+              ? "Accepting…"
+              : "Importing…"
+            : work?.reached
+              ? "Accept as seed"
+              : "Import"}
         </button>
         <button
           className="btn"
           type="button"
-          disabled={!work}
+          disabled={!work || selection.busy !== undefined}
           onClick={() => work && void handle?.judge(work.key, "not_relevant")}
         >
           Skip

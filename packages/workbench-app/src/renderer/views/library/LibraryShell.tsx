@@ -46,6 +46,7 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   const [libraryId, setLibraryId] = useState<string | null>(null);
   // A reference another view sent here (a wikilink on a map) is opened and selected from the start.
   const [asked] = useState(takePendingReference);
+  const [discoverBusy, setDiscoverBusy] = useState<string>();
   const [selected, setSelected] = useState<string | undefined>(asked);
   const [opened, setOpened] = useState<string | undefined>(asked);
   const [discoverSelected, setDiscoverSelected] = useState<string>();
@@ -178,6 +179,7 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
             ref={discoverRef}
             onSelect={selectDiscover}
             onWorksChange={setDiscoverWorks}
+            onBusyChange={setDiscoverBusy}
             onOpenDetails={openDetails}
             onSession={setSessionId}
           />
@@ -188,7 +190,12 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
 
   return (
     <DiscoverSelectionProvider
-      value={{ selected: discoverSelected, works: discoverWorks, onSelect: setDiscoverSelected }}
+      value={{
+        selected: discoverSelected,
+        works: discoverWorks,
+        busy: discoverBusy,
+        onSelect: setDiscoverSelected,
+      }}
     >
       <aside className="sidepanel" aria-label="Library side panel">
         <LibrarySwitcher
