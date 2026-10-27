@@ -13,6 +13,7 @@ import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createFullTextService } from "./fulltext.js";
 import { createImportTasks } from "./import-tasks.js";
+import { createKeywordsService } from "./keywords.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
@@ -204,6 +205,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (data) => emit({ event: "discover.changed", data }),
   });
 
+  const keywords = createKeywordsService({
+    workspace: options.projectDir,
+    now,
+    concepts: () => discover.concepts({}),
+    changed: () => emit({ event: "keywords.changed", data: {} }),
+  });
+
   const manuscript = createManuscriptService({
     projectDir: options.projectDir,
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
@@ -267,6 +275,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   type Table = { [M in keyof Methods]: (params: Methods[M]["params"]) => unknown };
   const table: Table = {
+    "keywords.project.list": () => keywords.list(),
+    "keywords.project.add": (params) => keywords.add(params),
+    "keywords.recognise": (params) => keywords.recognise(params),
     "settings.get": (params) => settings.get(params),
     "settings.set": (params) => settings.set(params),
     "routing.get": (params) => routing.get(params),

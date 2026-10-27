@@ -1,0 +1,113 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
+import { bindConcept, loadCatalogState } from "../../../packages/library/dist/index.js";
+import { openApp, seedDiscover, test } from "./library-app.ts";
+import { startServer } from "./server.ts";
+import { guardNetwork } from "./network.ts";
+
+const chooseNote = "Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.";
+
+test("keywords choices import gate, keyboard, persistence and cross-work recognition", async ({ page, app }) => {
+  const run = seedDiscover(app, undefined, false, true);
+  await openApp(page, app, "#/discover");
+  const list = page.locator("#kw-list");
+  await expect(list.getByRole("button")).toHaveCount(3);
+  for (const chip of await list.getByRole("button").all()) await expect(chip).toBeDisabled();
+  await expect(page.locator("#kw-note")).toHaveText("Import the work to choose its keywords for the project.");
+  await page.locator("#rs-import").click();
+  await expect(list.getByRole("button", { name: "fatigue", exact: true })).toBeEnabled();
+  await expect(page.locator("#kw-note")).toHaveText(chooseNote);
+  // Tab reaches the native button, then both activation keys toggle aria-pressed.
+  await page.locator(".abstract-more").focus();
+  await page.keyboard.press("Tab");
+  const fatigue = list.getByRole("button", { name: "fatigue", exact: true });
+  await expect(fatigue).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(fatigue).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Enter");
+  await expect(fatigue).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Enter");
+  await list.getByRole("button", { name: "C++", exact: true }).click();
+  await expect(page.locator("#kw-add")).toHaveText("Add 2 to project keywords");
+  await page.locator("#kw-add").click();
+  await expect(list.locator("span.chip-selected")).toHaveCount(2);
+  await expect(page.locator("#kw-add")).toBeDisabled();
+  await expect(page.locator("#kw-add")).toHaveText("Add to project keywords");
+  await page.reload();
+  await expect(list.locator("span.chip-selected")).toHaveCount(2, { timeout: 20_000 });
+  await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(4).click();
+  await expect(list.locator("span.chip-selected")).toHaveCount(2);
+  await expect(list.getByText("fatigue", { exact: true })).toHaveAttribute("title", "In the project’s keywords");
+  const stored = await app.call("keywords.project.list", {}) as { keywords: { label: string }[] };
+  expect(stored.keywords.map((item) => item.label)).toEqual(["fatigue", "C++"]);
+  await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(2).click();
+  await expect(page.locator("#kw-note")).toHaveText("The providers gave no keywords for this work.");
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  expect(run.keys.length).toBe(9);
+});
+
+test("library keywords choices recognise approved concepts without canonicalisation", async ({ page, app }) => {
+  await writeFile(join(app.fixture.projectDir, "choices.bib"), "@article{choice, title={Project keyword choices}, doi={10.5555/keywordchoices}, abstract={A fixture abstract.}, keywords={fatigue; fatigue-alias; C++; café; models}}\n");
+  const result = await app.call("library.importFile", { path: "choices.bib", libraryId: "thesis" }) as { admitted: string[] };
+  const labels = loadCatalogState(app.fixture.thesisRoot).state.keywordLabels;
+  const fatigue = labels.find((label) => label.label === "fatigue")!;
+  const binding = await bindConcept({ root: app.fixture.thesisRoot, preferredLabel: "Fatigue study", labelIds: [fatigue.id, labels.find((label) => label.label === "fatigue-alias")!.id], approvedBy: "human:test", actor: { id: "test" }, ts: "2026-10-25" });
+  expect(binding.accepted).toBe(true);
+  const recognition = await app.call("keywords.recognise", { labels: [" FATIGUE ", "fatigues", "cafe", "C"] });
+  expect(recognition).toEqual({ recognised: [{ label: " FATIGUE ", by: "concept", concept: "Fatigue study" }] });
+  await openApp(page, app);
+  await page.getByRole("searchbox", { name: "Filter this library" }).fill("Project keyword choices");
+  await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+  const list = page.locator("#kw-list");
+  await expect(list.getByText("fatigue", { exact: true })).toHaveAttribute("title", "A concept of the vocabulary: Fatigue study");
+  await list.getByRole("button", { name: "C++", exact: true }).click();
+  await list.getByRole("button", { name: "café", exact: true }).click();
+  await expect(page.locator("#kw-add")).toHaveText("Add 2 to project keywords");
+  await page.locator("#kw-add").click();
+  await expect(list.locator("span.chip-selected")).toHaveCount(4);
+  await page.reload();
+  await page.getByRole("searchbox", { name: "Filter this library" }).fill("Project keyword choices");
+  await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+  await expect(list.locator("span.chip-selected")).toHaveCount(4);
+  // A change from elsewhere refreshes this mounted picker through keywords.changed.
+  await app.call("keywords.project.add", { labels: [{ label: "models", libraryId: "thesis", sourceId: result.admitted[0] }] });
+  await expect(list.locator("span.chip-selected")).toHaveCount(5);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+});
+
+test("keywords visual evidence app and mockup in both themes", async ({ page, app, browser }, info) => {
+  const run = seedDiscover(app, undefined, false, true);
+  await app.call("discover.import", { keys: [run.keys[3]], libraryId: "thesis" });
+  await app.call("keywords.project.add", { labels: [{ label: "fatigue" }] });
+  const server = await startServer();
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: info.project.name === "dark" ? "dark" : "light" });
+  await guardNetwork(context, server.origin, []);
+  const mockup = await context.newPage();
+  try {
+    await page.addInitScript((theme) => localStorage.setItem("gs-theme", theme), info.project.name);
+    await openApp(page, app, "#/discover");
+    await mockup.goto(`${server.origin}/mockups/discover.html?theme=${info.project.name}`);
+    await expect(page.locator("#kw-list button").first()).toBeDisabled();
+    await page.evaluate(() => document.fonts.ready);
+    await mockup.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath("discover-disabled-app.png") });
+    await mockup.screenshot({ path: info.outputPath("discover-disabled-mockup.png") });
+    await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(4).click();
+    await mockup.locator('tr[data-id="r4"]').click();
+    await expect(page.locator("#kw-list button").first()).toBeEnabled();
+    await page.screenshot({ path: info.outputPath("discover-library-app.png") });
+    await mockup.screenshot({ path: info.outputPath("discover-library-mockup.png") });
+    await page.evaluate(() => { location.hash = "#/library"; });
+    await page.getByRole("searchbox", { name: "Filter this library" }).fill("Rainflow counting");
+    await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+    await expect(page.locator("#kw-list")).toBeVisible();
+    await mockup.goto(`${server.origin}/mockups/library.html?theme=${info.project.name}`);
+    await mockup.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath("library-app.png") });
+    await mockup.screenshot({ path: info.outputPath("library-mockup.png") });
+  } finally { await context.close(); await server.close(); }
+});

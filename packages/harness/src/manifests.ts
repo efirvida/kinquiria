@@ -154,6 +154,28 @@ export const LEDGER_CAPABILITIES: readonly CapabilityEntry[] = [
   },
 ];
 
+export const KEYWORD_CAPABILITIES: readonly CapabilityEntry[] = [
+  {
+    tool: "keywords_propose",
+    manifest: {
+      capability: "lit.project_keywords",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose labels for the project's keyword base; add them only after a person confirms.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Requires an interactive person. Agent-attributed, additive and idempotent by compatibility, case and whitespace only. Does not canonicalise or bind concepts.",
+    },
+  },
+];
+
 const libraryRead = {
   kind: "primitive",
   consumes: [],
