@@ -1,10 +1,15 @@
-import { type FSWatcher, watch } from "node:fs";
+import { existsSync, type FSWatcher, watch } from "node:fs";
+import { resolve } from "node:path";
 
 /**
  * Whether a folder has had changes under it, without looking at its files: one recursive watcher
  * per folder counts the events it sees. A caller takes a mark before it does its expensive work and
  * may trust that work again while `unchanged(mark)` holds. Trust also ends after `TRUST_MS` whatever
  * the watcher says (events can be dropped), and a folder that cannot be watched is never trusted.
+ *
+ * A writer in this process calls `touchTree` after it changed the folder: the change counts at once,
+ * not when the watcher's event arrives on a later turn, so a read that follows a write always sees it.
+ * Only changes made by other programs wait for their event.
  */
 export const TRUST_MS = 30_000;
 const MAX_WATCHED = 8;
@@ -22,9 +27,12 @@ export interface TreeMark {
 }
 
 /** The mark of a folder now, starting to watch it if it is not yet. `undefined`: it cannot be watched. */
-export function treeMark(root: string): TreeMark | undefined {
+export function treeMark(rootPath: string): TreeMark | undefined {
+  const root = resolve(rootPath);
   let entry = watched.get(root);
   if (entry === undefined) {
+    // A folder that is not there cannot be watched (the platform may only report that later).
+    if (!existsSync(root)) return undefined;
     try {
       const fresh: Watched = {
         // `persistent: false`: the watcher never keeps the process alive.
@@ -52,6 +60,12 @@ export function treeMark(root: string): TreeMark | undefined {
 export function unchanged(mark: TreeMark | undefined): boolean {
   if (mark === undefined || Date.now() - mark.at >= TRUST_MS) return false;
   return watched.get(mark.root)?.version === mark.version;
+}
+
+/** A change this process just made under the folder; counts immediately. */
+export function touchTree(rootPath: string): void {
+  const entry = watched.get(resolve(rootPath));
+  if (entry !== undefined) entry.version++;
 }
 
 function forget(root: string): void {

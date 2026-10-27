@@ -78,6 +78,8 @@ describe("one read per library until it changes on disk (ADR-0027)", () => {
     assert.equal(loadCatalogState(root).state.sources.length, 2);
     const dir = join(root, "library", "sources");
     rmSync(join(dir, readdirSync(dir)[0] as string));
+    // Another program's change is seen when the watcher's event arrives, a few milliseconds later.
+    await new Promise((done) => setTimeout(done, 300));
     assert.equal(loadCatalogState(root).state.sources.length, 1);
   });
 

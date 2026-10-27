@@ -10,6 +10,7 @@
  * that disagrees with the files is a bug in the projection.
  */
 
+import { type TreeMark, treeMark, unchanged } from "@gentle-science/core/tree-watch";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -253,7 +254,10 @@ function diskSignature(root: string): string {
 }
 
 /** One read per library until it changes on disk (ADR-0027): every read-only path shares it. */
-const loadedCache = new Map<string, { readonly signature: string; readonly loaded: Loaded }>();
+const loadedCache = new Map<
+  string,
+  { readonly signature: string; readonly mark: TreeMark | undefined; readonly loaded: Loaded }
+>();
 
 /**
  * Every committed library file, read once and kept until the library changes on disk. The result
@@ -262,13 +266,20 @@ const loadedCache = new Map<string, { readonly signature: string; readonly loade
  */
 export function loadCatalogState(root: string): Loaded {
   const key = resolve(root);
-  // The signature is taken before reading: a write during the read changes it, so the next call
-  // reads again rather than keeping a half-old state.
-  const signature = diskSignature(key);
   const cached = loadedCache.get(key);
-  if (cached !== undefined && cached.signature === signature) return cached.loaded;
+  // Nothing moved under the library since it was last checked (this process's own writes count at
+  // once, another program's when its event arrives, and trust ends after TRUST_MS): no file is stat'ed.
+  if (cached !== undefined && unchanged(cached.mark)) return cached.loaded;
+  // The mark and the signature are taken before reading: a write during the read changes them, so
+  // the next call reads again rather than keeping a half-old state.
+  const mark = treeMark(key);
+  const signature = diskSignature(key);
+  if (cached !== undefined && cached.signature === signature) {
+    loadedCache.set(key, { ...cached, mark });
+    return cached.loaded;
+  }
   const loaded = readCatalogState(key);
-  loadedCache.set(key, { signature, loaded });
+  loadedCache.set(key, { signature, mark, loaded });
   return loaded;
 }
 

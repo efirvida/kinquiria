@@ -13,7 +13,7 @@ import {
   readSync,
   realpathSync,
 } from "node:fs";
-import { treeMark, type TreeMark, unchanged } from "./tree-watch.js";
+import { treeMark, type TreeMark, unchanged } from "@gentle-science/core/tree-watch";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   decideLocatorValidity,

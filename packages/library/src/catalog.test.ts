@@ -202,6 +202,8 @@ describe("catalog projection", () => {
     assert.equal(first.snapshot(), second.snapshot());
 
     writeFileSync(join(root, "library", "sources", "S-0002.json"), "{ not json");
+    // An edit by another program is seen when the watcher's event arrives.
+    await new Promise((done) => setTimeout(done, 300));
     const third = LibraryCatalog.open(root);
     assert.equal(third.problems.length, 1);
     assert.match(third.problems[0] ?? "", /S-0002\.json/);

@@ -66,6 +66,7 @@ import {
   validateCheck,
   validateEvent,
 } from "@gentle-science/core";
+import { touchTree } from "@gentle-science/core/tree-watch";
 import { isClaimDraft } from "./drafts.js";
 import type {
   CheckCoverage,
@@ -686,6 +687,17 @@ export class FileLedger {
     _staged: Readonly<Record<string, string>>,
   ): readonly string[] {
     const problems: string[] = [];
+    try {
+      this.publishChanges(txId, changes, problems);
+    } finally {
+      // Readers that cache what is on disk (the library catalog) must see this change at once.
+      touchTree(this.root);
+    }
+    this.fsyncDirOf(join(this.root, "ledger", "x").slice(0, -2));
+    return problems;
+  }
+
+  private publishChanges(txId: string, changes: readonly FileChange[], problems: string[]): void {
     for (const change of changes) {
       const livePath = this.entityPath(change.path);
       if (change.operation === "delete") {
@@ -712,8 +724,6 @@ export class FileLedger {
       mkdirSync(livePath.slice(0, livePath.lastIndexOf("/")), { recursive: true });
       renameSync(join(this.stagingDir(txId), basename(change.path)), livePath);
     }
-    this.fsyncDirOf(join(this.root, "ledger", "x").slice(0, -2));
-    return problems;
   }
 
   /**
