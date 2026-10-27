@@ -57,6 +57,18 @@ for (const [engine, make] of Object.entries(ENGINES))
       assert.equal(many.query({ limit: 1000 }).rows?.length, SOURCE_QUERY_LIMITS.maxLimit);
       assert.equal(many.query({}).rows?.length, SOURCE_QUERY_LIMITS.defaultLimit);
     });
+    it("a caller with a paged screen may allow a bigger page than the agent", () => {
+      const many = new MemorySourceStore(
+        Array.from({ length: 600 }, (_, i) => ({
+          ...(CONFORMANCE_VIEWS[0] as SourceView),
+          sourceId: `S-${i}`,
+        })),
+      );
+      assert.equal(
+        guardedSourceStore(many, { maxLimit: 500 }).query({ limit: 1000 }).rows?.length,
+        500,
+      );
+    });
     it("projects only the fields asked for", () => {
       assert.deepEqual(
         make().query({ where: { sourceId: "S-2" }, fields: ["title", "year"] }).rows,
@@ -94,6 +106,7 @@ describe("the source view is computed from the records", () => {
       assert.equal(wake.doi, "10.1000/xyz");
       assert.equal(wake.hasPdf, false);
       assert.equal(wake.searchable, "not_indexed");
+      assert.equal(wake.importedFrom, "<inline>"); // the import record's input name
       const store = guardedSourceStore(new MemorySourceStore(views));
       assert.equal(store.query({ where: { authors: { $contains: "wei" } } }).total, 2);
     } finally {

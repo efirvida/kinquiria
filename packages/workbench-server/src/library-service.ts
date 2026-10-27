@@ -17,22 +17,27 @@ import {
   workspacePath,
 } from "@gentle-science/harness";
 import {
-  ASSET_MEDIA_TYPE,
-  type AssetRecord,
   admitImport,
+  guardedSourceStore,
   ingest,
   inspectLibrary,
   LibraryCatalog,
   type LibraryLocation,
   loadCatalogState,
   loadLibraryState,
+  MemorySourceStore,
+  originalAsset,
   parseQualifiedRef,
   qualifyRef,
   readLibraryManifest,
   readLibraryRegistry,
   registerLibrary,
   resolveLibraryPath,
+  type SourceFilter,
   type SourceRecord,
+  type SourceView,
+  sourceView,
+  sourceViews,
   unregisterLibrary,
   writeLibraryPath,
 } from "@gentle-science/library";
@@ -250,56 +255,23 @@ export function createLibraryService(options: LibraryServiceOptions) {
     });
 
   /** Everything the Library view shows about one source, derived from the catalogue. */
+  /** The detail of one source. Shared fields come from the library's source view (ADR-0027). */
   function describe({ location, catalog }: Opened, source: SourceRecord) {
-    const state = catalog.state;
-    const provenance = catalog.provenance(source.id);
-    const versions = catalog.versionsOf(source.id);
-    const versionIds = new Set(versions.map((v) => v.id));
-    const authorVersion = versions.find((v) =>
-      provenance?.authorships.some((a) => a.versionId === v.id),
-    );
-    const authors = (provenance?.authorships ?? [])
-      .filter((a) => a.versionId === authorVersion?.id)
-      .map((a) => a.displayName);
-    const issued = versions.find((v) => v.issued !== undefined)?.issued;
-    const year = issued === undefined ? undefined : /^\d{4}/.exec(issued)?.[0];
-    const assets = state.assets.filter((asset) => versionIds.has(asset.sourceVersionId));
-    const isOriginal = (asset: AssetRecord) =>
-      asset.derivedFrom === undefined && asset.mediaType !== ASSET_MEDIA_TYPE.text;
-    const hasText = assets.some(
-      (asset) =>
-        asset.mediaType === ASSET_MEDIA_TYPE.text &&
-        asset.derivedFrom !== undefined &&
-        assets.some((original) => original.byteHash === asset.derivedFrom),
-    );
-    const abstract = versions.find((v) => v.abstract !== undefined)?.abstract;
-    const searchable: Searchable = hasText
-      ? "full_text"
-      : abstract !== undefined
-        ? "abstract_only"
-        : "not_indexed";
-    const original = [...assets].reverse().find(isOriginal);
-    const imported = state.imports.find((record) => record.id === original?.provenance.importId);
-    const importedFrom = state.imports.find(
-      (record) => record.id === source.provenance.importId,
-    )?.inputName;
+    const view = sourceView(catalog, location.id, source);
     return {
       location,
       source,
-      provenance,
-      authors,
-      venue: versions.find((v) => v.container !== undefined)?.container,
-      year: year === undefined ? undefined : Number(year),
-      abstract,
-      searchable,
-      hasPdf: assets.some((asset) => asset.mediaType === ASSET_MEDIA_TYPE.pdf),
-      importedFrom,
-      original,
-      importedAt: original?.retrievedAt ?? imported?.admittedAt,
-      keywords: source.keywordLabels.flatMap((id) => {
-        const label = state.keywordLabels.find((x) => x.id === id)?.label;
-        return label === undefined ? [] : [label];
-      }),
+      provenance: catalog.provenance(source.id),
+      authors: view.authors,
+      venue: view.venue,
+      year: view.year,
+      abstract: catalog.versionsOf(source.id).find((v) => v.abstract !== undefined)?.abstract,
+      searchable: view.searchable as Searchable,
+      hasPdf: view.hasPdf,
+      importedFrom: view.importedFrom,
+      original: originalAsset(catalog, source.id),
+      importedAt: view.importedAt,
+      keywords: view.keywords,
     };
   }
 
@@ -316,21 +288,34 @@ export function createLibraryService(options: LibraryServiceOptions) {
     ...(d.venue === undefined ? {} : { venue: d.venue }),
   });
 
-  const sourceRows = (opened: readonly Opened[], filter: string): { row: Row; d: Described }[] =>
-    opened.flatMap((library) =>
-      library.catalog.state.sources.flatMap((source) => {
-        const d = describe(library, source);
-        const haystack = [source.id, source.title, d.venue, d.year, ...d.authors].map(normal);
-        if (filter !== "" && !haystack.some((text) => text.includes(filter))) return [];
-        const row: Row = {
-          ...brief(d),
-          pdf: d.hasPdf ? "attached" : "none",
-          searchable: d.searchable,
-          ...(d.importedFrom === undefined ? {} : { importedFrom: d.importedFrom }),
-        };
-        return [{ row, d }];
-      }),
-    );
+  /** The table's free-text filter, in the library's query language: any of these fields contains it. */
+  const filterQuery = (filter: string | undefined): SourceFilter | undefined => {
+    const text = filter?.trim() ?? "";
+    if (text === "") return undefined;
+    return {
+      $or: [
+        { sourceId: { $contains: text } },
+        { title: { $contains: text } },
+        { venue: { $contains: text } },
+        { authors: { $contains: text } },
+        ...(/^\d{4}$/.test(text) ? [{ year: Number(text) }] : []),
+      ],
+    };
+  };
+
+  const toRow = (view: SourceView, libraryName: string): Row => ({
+    qualifiedRef: view.qualifiedRef,
+    libraryId: view.libraryId,
+    libraryName,
+    sourceId: view.sourceId,
+    title: view.title,
+    ...(view.firstAuthor === undefined ? {} : { firstAuthor: view.firstAuthor }),
+    ...(view.year === undefined ? {} : { year: view.year }),
+    ...(view.venue === undefined ? {} : { venue: view.venue }),
+    pdf: view.hasPdf ? "attached" : "none",
+    searchable: view.searchable,
+    ...(view.importedFrom === undefined ? {} : { importedFrom: view.importedFrom }),
+  });
 
   function target(libraryId: string): { location: LibraryLocation & { root: string } } {
     const location = find(libraryId);
@@ -382,8 +367,22 @@ export function createLibraryService(options: LibraryServiceOptions) {
         params.libraryId === undefined
           ? openPath()
           : [open(find(params.libraryId))].flatMap((x) => (x === undefined ? [] : [x]));
-      const rows = sourceRows(libraries, normal(params.filter));
-      return { total: rows.length, rows: rows.slice(offset, offset + limit).map((x) => x.row) };
+      // The table goes through the same query port as the agent, with a page sized for a screen.
+      const names = new Map(
+        libraries.map((l) => [l.location.id, l.location.name ?? l.location.id]),
+      );
+      const store = guardedSourceStore(
+        new MemorySourceStore(libraries.flatMap((l) => sourceViews(l.catalog, l.location.id))),
+        { maxLimit: MAX_PAGE },
+      );
+      const where = filterQuery(params.filter);
+      const result = store.query({ ...(where === undefined ? {} : { where }), offset, limit });
+      return {
+        total: result.total,
+        rows: (result.rows ?? []).map((view) =>
+          toRow(view as SourceView, names.get(view.libraryId ?? "") ?? ""),
+        ),
+      };
     },
 
     source(params: Methods["library.source"]["params"]): Detail {

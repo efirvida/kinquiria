@@ -28,6 +28,7 @@ export const SOURCE_FIELDS = Object.freeze({
   retracted: "boolean",
   citations: "number",
   importedAt: "string",
+  importedFrom: "string",
 } as const);
 export type SourceField = keyof typeof SOURCE_FIELDS;
 type FieldType = (typeof SOURCE_FIELDS)[SourceField];
@@ -50,6 +51,8 @@ export interface SourceView {
   readonly retracted?: boolean;
   readonly citations?: number;
   readonly importedAt?: string;
+  /** The file the source was first imported from, as the person named it. */
+  readonly importedFrom?: string;
 }
 
 export type SourceFilter = Readonly<Record<string, unknown>>;
@@ -218,14 +221,16 @@ export function validateSourceQuery(query: unknown): SourceQuery {
  * The validating proxy every caller goes through: it checks the query, caps the page, and only
  * then hands it to the engine. Swapping the engine never changes what a caller may ask.
  */
-export function guardedSourceStore(engine: SourceStore): SourceStore {
+export function guardedSourceStore(
+  engine: SourceStore,
+  caps: { readonly maxLimit?: number } = {},
+): SourceStore {
+  // The agent's context is the default budget; a caller with a paged screen may allow more.
+  const maxLimit = caps.maxLimit ?? SOURCE_QUERY_LIMITS.maxLimit;
   return {
     query(query) {
       const valid = validateSourceQuery(query);
-      const limit = Math.min(
-        valid.limit ?? SOURCE_QUERY_LIMITS.defaultLimit,
-        SOURCE_QUERY_LIMITS.maxLimit,
-      );
+      const limit = Math.min(valid.limit ?? SOURCE_QUERY_LIMITS.defaultLimit, maxLimit);
       return engine.query({ ...valid, limit });
     },
   };
@@ -349,77 +354,109 @@ export class MemorySourceStore implements SourceStore {
 
 // ---- The source view ------------------------------------------------------------------------
 
+/** Project one source into the flat row model the port queries. */
+export function sourceView(
+  catalog: LibraryCatalog,
+  libraryId: string,
+  source: SourceRecord,
+): SourceView {
+  return projectSource(catalog, libraryId, source, assetsOf(catalog));
+}
+
 /** Project every source of a catalog into the flat row model the port queries. */
 export function sourceViews(catalog: LibraryCatalog, libraryId: string): SourceView[] {
-  const state = catalog.state;
-  const assetsByVersion = new Map<string, AssetRecord[]>();
-  for (const asset of state.assets) {
-    const list = assetsByVersion.get(asset.sourceVersionId) ?? [];
+  const assets = assetsOf(catalog);
+  return catalog.state.sources.map((source) => projectSource(catalog, libraryId, source, assets));
+}
+
+function assetsOf(catalog: LibraryCatalog): Map<string, AssetRecord[]> {
+  const byVersion = new Map<string, AssetRecord[]>();
+  for (const asset of catalog.state.assets) {
+    const list = byVersion.get(asset.sourceVersionId) ?? [];
     list.push(asset);
-    assetsByVersion.set(asset.sourceVersionId, list);
+    byVersion.set(asset.sourceVersionId, list);
   }
-  const labels = new Map(state.keywordLabels.map((x) => [x.id, x.label]));
-  return state.sources.map((source: SourceRecord) => {
-    const provenance = catalog.provenance(source.id);
-    const versions = catalog.versionsOf(source.id);
-    const authorVersion = versions.find((v) =>
-      provenance?.authorships.some((a) => a.versionId === v.id),
-    );
-    const authors = (provenance?.authorships ?? [])
-      .filter((a) => a.versionId === authorVersion?.id)
-      .sort((a, b) => a.position - b.position)
-      .map((a) => a.displayName);
-    const issued = versions.find((v) => v.issued !== undefined)?.issued;
-    const year = issued === undefined ? undefined : /^\d{4}/.exec(issued)?.[0];
-    const assets = versions.flatMap((v) => assetsByVersion.get(v.id) ?? []);
-    const hasText = assets.some(
-      (asset) =>
-        asset.mediaType === ASSET_MEDIA_TYPE.text &&
-        asset.derivedFrom !== undefined &&
-        assets.some((original) => original.byteHash === asset.derivedFrom),
-    );
-    const abstract = versions.some((v) => v.abstract !== undefined);
-    const original = [...assets]
+  return byVersion;
+}
+
+/** The newest file-of-record of a source: the bytes a person would open, never derived text. */
+export function originalAsset(catalog: LibraryCatalog, sourceId: string): AssetRecord | undefined {
+  const versionIds = new Set(catalog.versionsOf(sourceId).map((v) => v.id));
+  return [...catalog.state.assets]
+    .filter((asset) => versionIds.has(asset.sourceVersionId))
+    .reverse()
+    .find((asset) => asset.derivedFrom === undefined && asset.mediaType !== ASSET_MEDIA_TYPE.text);
+}
+
+function projectSource(
+  catalog: LibraryCatalog,
+  libraryId: string,
+  source: SourceRecord,
+  assetsByVersion: ReadonlyMap<string, readonly AssetRecord[]>,
+): SourceView {
+  const state = catalog.state;
+  const provenance = catalog.provenance(source.id);
+  const versions = catalog.versionsOf(source.id);
+  const authorVersion = versions.find((v) =>
+    provenance?.authorships.some((a) => a.versionId === v.id),
+  );
+  const authors = (provenance?.authorships ?? [])
+    .filter((a) => a.versionId === authorVersion?.id)
+    .sort((a, b) => a.position - b.position)
+    .map((a) => a.displayName);
+  const issued = versions.find((v) => v.issued !== undefined)?.issued;
+  const year = issued === undefined ? undefined : /^\d{4}/.exec(issued)?.[0];
+  const assets = versions.flatMap((v) => assetsByVersion.get(v.id) ?? []);
+  const hasText = assets.some(
+    (asset) =>
+      asset.mediaType === ASSET_MEDIA_TYPE.text &&
+      asset.derivedFrom !== undefined &&
+      assets.some((original) => original.byteHash === asset.derivedFrom),
+  );
+  const abstract = versions.some((v) => v.abstract !== undefined);
+  const original = [...assets]
+    .reverse()
+    .find((asset) => asset.derivedFrom === undefined && asset.mediaType !== ASSET_MEDIA_TYPE.text);
+  const imported = state.imports.find((record) => record.id === original?.provenance.importId);
+  const importedFrom = state.imports.find(
+    (record) => record.id === source.provenance.importId,
+  )?.inputName;
+  const descriptors = state.descriptors.filter((d) => d.sourceId === source.id);
+  const latest = <K extends "openAccess" | "retracted" | "citations">(key: K) =>
+    [...descriptors]
+      .sort((a, b) => a.asOf.localeCompare(b.asOf))
       .reverse()
-      .find(
-        (asset) => asset.derivedFrom === undefined && asset.mediaType !== ASSET_MEDIA_TYPE.text,
-      );
-    const imported = state.imports.find((record) => record.id === original?.provenance.importId);
-    const descriptors = state.descriptors.filter((d) => d.sourceId === source.id);
-    const latest = <K extends "openAccess" | "retracted" | "citations">(key: K) =>
-      [...descriptors]
-        .sort((a, b) => a.asOf.localeCompare(b.asOf))
-        .reverse()
-        .find((d) => d.fields[key] !== undefined)?.fields[key];
-    const doi = source.externalIds.find((id) => id.scheme === "doi")?.value;
-    const venue = versions.find((v) => v.container !== undefined)?.container;
-    const importedAt = original?.retrievedAt ?? imported?.admittedAt;
-    const openAccess = latest("openAccess");
-    const retracted = latest("retracted");
-    const citations = latest("citations");
-    return {
-      qualifiedRef: qualifyRef(libraryId, source.id),
-      libraryId,
-      sourceId: source.id,
-      title: source.title,
-      authors,
-      ...(authors[0] === undefined ? {} : { firstAuthor: authors[0] }),
-      ...(year === undefined ? {} : { year: Number(year) }),
-      ...(venue === undefined ? {} : { venue }),
-      ...(doi === undefined ? {} : { doi }),
-      ...(source.workKind === undefined ? {} : { workKind: source.workKind }),
-      keywords: source.keywordLabels.flatMap((id) => {
-        const label = labels.get(id);
-        return label === undefined ? [] : [label];
-      }),
-      hasPdf: assets.some((asset) => asset.mediaType === ASSET_MEDIA_TYPE.pdf),
-      searchable: hasText ? "full_text" : abstract ? "abstract_only" : "not_indexed",
-      ...(openAccess === undefined ? {} : { openAccess }),
-      ...(retracted === undefined ? {} : { retracted }),
-      ...(citations === undefined ? {} : { citations }),
-      ...(importedAt === undefined ? {} : { importedAt }),
-    };
-  });
+      .find((d) => d.fields[key] !== undefined)?.fields[key];
+  const labels = new Map(state.keywordLabels.map((x) => [x.id, x.label]));
+  const doi = source.externalIds.find((id) => id.scheme === "doi")?.value;
+  const venue = versions.find((v) => v.container !== undefined)?.container;
+  const importedAt = original?.retrievedAt ?? imported?.admittedAt;
+  const openAccess = latest("openAccess");
+  const retracted = latest("retracted");
+  const citations = latest("citations");
+  return {
+    qualifiedRef: qualifyRef(libraryId, source.id),
+    libraryId,
+    sourceId: source.id,
+    title: source.title,
+    authors,
+    ...(authors[0] === undefined ? {} : { firstAuthor: authors[0] }),
+    ...(year === undefined ? {} : { year: Number(year) }),
+    ...(venue === undefined ? {} : { venue }),
+    ...(doi === undefined ? {} : { doi }),
+    ...(source.workKind === undefined ? {} : { workKind: source.workKind }),
+    keywords: source.keywordLabels.flatMap((id) => {
+      const label = labels.get(id);
+      return label === undefined ? [] : [label];
+    }),
+    hasPdf: assets.some((asset) => asset.mediaType === ASSET_MEDIA_TYPE.pdf),
+    searchable: hasText ? "full_text" : abstract ? "abstract_only" : "not_indexed",
+    ...(openAccess === undefined ? {} : { openAccess }),
+    ...(retracted === undefined ? {} : { retracted }),
+    ...(citations === undefined ? {} : { citations }),
+    ...(importedAt === undefined ? {} : { importedAt }),
+    ...(importedFrom === undefined ? {} : { importedFrom }),
+  };
 }
 
 /** The port over several libraries, in memory, behind the validating proxy. */

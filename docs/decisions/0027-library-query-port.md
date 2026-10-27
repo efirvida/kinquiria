@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent; owner, 2026-10-26)
-**Implementation (2026-10-26):** `packages/library/src/source-query.ts` (port `SourceStore`, the validating proxy `guardedSourceStore`, the engine `MemorySourceStore`, the source view `sourceViews`) and `source-query-conformance.ts` (the shared cases, run by `source-query.test.ts` for every engine); the agent tool `library_sources` in `packages/harness/extensions/library.js`, active from the start, over every library on the project's path. Not built: a SQLite engine (none measured as needed), and the server's `library.sources` list still computes its own rows (the file is being changed elsewhere; moving it onto the port is the follow-up). Not observed live.
+**Implementation (2026-10-26):** `packages/library/src/source-query.ts` (port `SourceStore`, the validating proxy `guardedSourceStore`, the engine `MemorySourceStore`, the source view `sourceViews`) and `source-query-conformance.ts` (the shared cases, run by `source-query.test.ts` for every engine); the agent tool `library_sources` in `packages/harness/extensions/library.js`, active from the start, over every library on the project's path. The workbench's `library.sources` (the References table) goes through the same proxy with a 500-row page, its free-text filter written as a `$or` of `$contains` (plus an exact four-digit year); the source detail takes its shared fields from `sourceView`. Two visible changes in the table's filter: it now ignores accents, and part of a year ("202") no longer matches. Not built: a SQLite engine (none measured as needed). Not observed live.
 **Supersedes:** —
 **Related:** [ADR-0005](0005-canonical-bibliographic-ingestion.md) (JSON records are the truth; SQLite only derived); [ADR-0009](0009-named-libraries-with-resolution-path.md); [ADR-0025](0025-project-descriptor.md); [ADR-0007](0007-grounded-retrieval.md)
 
@@ -56,7 +56,6 @@ Load-bearing:
 - Moving to SQLite is a new adapter that passes the suite; the tool and its callers do not change.
 
 ### Negative
-- The source view is computed in two places until the server's list moves onto the port (the server's copy is being edited elsewhere).
 - In-memory evaluation rebuilds the views on each call; fine for thousands of sources, measured before anything bigger.
 - A Mongo subset is still a language to document and keep closed.
 
