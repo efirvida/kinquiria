@@ -46,6 +46,7 @@ export {
 } from "./curation-tools.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";
+export * from "./discover-merge.js";
 export * from "./discover-screen.js";
 export * from "./discover-store.js";
 export * from "./discover-tools.js";

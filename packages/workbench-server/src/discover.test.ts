@@ -1116,6 +1116,74 @@ test("a work carries everything its provider said about it and whether an open f
     assert.equal(bare, 1);
   }));
 
+test("discover.run presents one combined row from two providers and imports its merged keywords", () =>
+  withDiscover(async (context) => {
+    const parsed = ingestBibtex(
+      "@article{merged, title={A merged discovery paper}, doi={10.5555/server-merge}, keywords={alpha}}",
+    );
+    const first = parsed.entries[0];
+    assert.ok(first);
+    const run = recordRun(context.fixture.projectDir, {
+      ts: NOW.toISOString(),
+      origin: "person",
+      queries: [
+        {
+          query: "paper",
+          providers: ["openalex", "crossref"],
+          coverage: [],
+          works: [
+            {
+              ...first.fields,
+              provider: "openalex",
+              entry: first,
+              format: parsed.format,
+              adapterVersion: parsed.adapterVersion,
+              payloadHash: parsed.payloadHash,
+            },
+            {
+              title: "A merged discovery paper",
+              provider: "crossref",
+              entry: {
+                ...first,
+                fields: {
+                  title: "A merged discovery paper",
+                  keywords: ["beta"],
+                  abstract: "An abstract from the other provider",
+                  retracted: true,
+                  pdfUrl: "https://example.org/merged.pdf",
+                },
+              },
+              format: parsed.format,
+              adapterVersion: parsed.adapterVersion,
+              payloadHash: parsed.payloadHash,
+            },
+          ],
+        },
+      ],
+    });
+    const shown = await context.call("discover.run", { runId: run.id });
+    assert.equal(shown.run.hits, 2);
+    assert.equal(shown.run.found, 1);
+    assert.equal(shown.results.length, 1);
+    const work = shown.results[0];
+    assert.ok(work);
+    assert.deepEqual(work.providers, ["openalex", "crossref"]);
+    assert.deepEqual(work.details?.keywords, ["alpha", "beta"]);
+    assert.equal(work.abstract, "An abstract from the other provider");
+    assert.equal(work.details?.retracted, true);
+    assert.deepEqual(work.access, { open: true, pdfUrls: ["https://example.org/merged.pdf"] });
+    assert.deepEqual(
+      work.foundBy.map((f) => f.provider),
+      ["openalex", "crossref"],
+    );
+    const imported = await context.call("discover.import", { keys: run.keys, libraryId: "thesis" });
+    assert.equal(imported.imported[0]?.action, "admitted");
+    const labels = loadCatalogState(context.fixture.thesisRoot).state.keywordLabels.map(
+      (k) => k.label,
+    );
+    assert.ok(labels.includes("alpha") && labels.includes("beta"));
+  }));
+
 test("many imports asked at once into one library all land, one after another, none lost", () =>
   withDiscover(async (context) => {
     const bib = Array.from(

@@ -70,7 +70,7 @@ export async function importWorks(
       root,
       importId: `I-${String(next).padStart(4, "0")}`,
       inputName: `discover:${origin}`,
-      entries: [work.entry],
+      entries: [{ ...work.entry, fields: work.fields ?? work.entry.fields }],
       format: work.format,
       adapterVersion: work.adapterVersion,
       payloadHash: work.payloadHash,
