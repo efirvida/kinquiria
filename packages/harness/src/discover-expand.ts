@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { budgeted, type HttpClient, type HttpResponse } from "@gentle-science/discovery";
 import { ingestProviderJson, LibraryCatalog, readLibraryManifest } from "@gentle-science/library";
+import { verifyDiscoverWorks } from "./discover-doi.js";
 import {
   DISCOVER_DIRECTORY,
   type ExpansionRecord,
@@ -23,6 +24,7 @@ export interface ExpandFromSeedsRequest {
   readonly http: HttpClient;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly now?: () => Date;
+  readonly signal?: AbortSignal;
 }
 
 interface OpenAlexWork {
@@ -213,7 +215,21 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     }
   }
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
-  const ranked = [...candidates.values()].sort(rank);
+  const verified = await verifyDiscoverWorks(
+    [...candidates.values()].map((candidate) => candidate.work),
+    {
+      workspace: request.workspace,
+      http: request.http,
+      ...(request.signal ? { signal: request.signal } : {}),
+      ...(request.now ? { now: request.now } : {}),
+    },
+  );
+  const byEntry = new Map(verified.works.map((work) => [work.entry, work]));
+  const ranked = [...candidates.values()]
+    .filter((candidate) => byEntry.has(candidate.work.entry))
+    .sort(rank);
+  for (const candidate of ranked)
+    candidate.work = { ...candidate.work, ...byEntry.get(candidate.work.entry) };
   const record = recordExpansion(request.workspace, {
     ts: (request.now ?? (() => new Date()))().toISOString(),
     ...(libraryId === undefined ? {} : { libraryId }),
@@ -223,6 +239,7 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
     used,
     seeds: seeds.length,
     stoppedBy,
+    rejected: verified.rejected,
     ...(detail === undefined ? {} : { detail }),
     candidates: ranked.map((candidate) => ({
       key: candidate.work.key,

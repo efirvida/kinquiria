@@ -125,6 +125,10 @@ function Details({ work }: { work: Found }) {
           </div>
         ))}
       </dl>
+      <p className="meta" id="rs-doi-note" hidden={work.doiStatus !== "unverified"}>
+        <Icon name="alert" />
+        The DOI registry did not answer: its DOI is not verified.
+      </p>
       {d.authors !== undefined && (
         <ul className="meta authors-detail" aria-label="Authors with their ORCID and affiliations">
           {d.authors.map((author) => (

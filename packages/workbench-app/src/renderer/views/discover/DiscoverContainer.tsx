@@ -78,6 +78,15 @@ export function DiscoverContainer({
         : detail.data && detail.data.run.id === runId
           ? detail.data.results
           : (search?.results ?? []);
+  const hidden =
+    mode === "sources"
+      ? sources.hidden
+      : mode === "build" && search?.status === "offline"
+        ? search.hidden
+        : detail.data && detail.data.run.id === runId
+          ? detail.data.hidden
+          : (search?.hidden ?? []);
+  const [showHidden, setShowHidden] = useState(false);
   // Stable server arrays avoid publishing a fresh empty selection on every render.
   const worksKey = JSON.stringify(works);
   // biome-ignore lint/correctness/useExhaustiveDependencies: serialized server data is the equality boundary
@@ -218,6 +227,24 @@ export function DiscoverContainer({
                   seeds={sources.expansion?.seeds ?? sources.seeds}
                 />
               )}
+              {hidden.length > 0 && (
+                <>
+                  {" · "}
+                  <span className="res-hidden">
+                    <b>{hidden.length}</b> hidden, {hidden.length === 1 ? "its" : "their"} DOI does
+                    not exist{" "}
+                    <button
+                      className="btn btn-ghost btn-sm lnk"
+                      type="button"
+                      id="show-hidden"
+                      aria-pressed={showHidden}
+                      onClick={() => setShowHidden(!showHidden)}
+                    >
+                      {showHidden ? "Hide" : "Show"}
+                    </button>
+                  </span>
+                </>
+              )}
             </span>
             {mode === "sources" ? (
               <button
@@ -258,6 +285,8 @@ export function DiscoverContainer({
           </p>
         )}
         <Results
+          hidden={hidden}
+          showHidden={showHidden}
           works={works}
           selected={selected}
           onSelect={onSelect}

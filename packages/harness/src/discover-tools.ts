@@ -1,5 +1,6 @@
 /** Agent discovery operations: bounded summaries, explicit screening packets and a human import gate. */
 import { budgeted, fetchHttp, parseQuery } from "@gentle-science/discovery";
+import { verifyDiscoverWorks } from "./discover-doi.js";
 import { importWorks } from "./discover-import.js";
 import {
   DISCOVER_DIRECTORY,
@@ -15,6 +16,7 @@ import {
   type StoredWork,
   VERDICTS,
   type Verdict,
+  workKey,
 } from "./discover-store.js";
 import {
   DISCOVERY_PROVIDERS,
@@ -56,7 +58,7 @@ export interface DiscoverRunRequest {
 /** All queries share a single HTTP budget, and publish one visible run. No abstracts in the result. */
 export async function runDiscover(
   request: DiscoverRunRequest,
-  context: SearchContext & { readonly model?: string },
+  context: SearchContext & { readonly model?: string; readonly signal?: AbortSignal },
 ) {
   checkDiscoverWorkspace(request.workspace);
   bound(request.requestBudget, "requestBudget", 1, 50);
@@ -74,10 +76,8 @@ export async function runDiscover(
     if (query.yearFrom !== undefined && query.yearTo !== undefined && query.yearFrom > query.yearTo)
       throw new Error("yearFrom must not exceed yearTo");
   }
-  const http = budgeted(
-    context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
-    request.requestBudget,
-  );
+  const registryHttp = context.http ?? fetchHttp({ userAgent: "gentle-science research harness" });
+  const http = budgeted(registryHttp, request.requestBudget);
   const queries: NewRun["queries"][number][] = [];
   for (const query of request.queries) {
     const result = await searchProvidersDetailed(
@@ -96,16 +96,37 @@ export async function runDiscover(
       works: result.found.map(({ work, ...provenance }) => ({ ...work, ...provenance })),
     });
   }
+  const verified = await verifyDiscoverWorks(
+    queries.flatMap((query) => query.works),
+    {
+      workspace: request.workspace,
+      http: registryHttp,
+      ...(context.signal ? { signal: context.signal } : {}),
+      ...(context.now ? { now: context.now } : {}),
+    },
+  );
+  const kept = new Set(verified.works.map((work) => work.entry));
+  const byEntry = new Map(verified.works.map((work) => [work.entry, work]));
   checkDiscoverWorkspace(request.workspace);
   const run = recordRun(request.workspace, {
     ts: (context.now ?? (() => new Date()))().toISOString(),
     origin: "agent",
     question: request.question,
     ...(context.model === undefined ? {} : { model: context.model }),
-    queries,
+    queries: queries.map((query) => ({
+      ...query,
+      works: query.works
+        .filter((work) => kept.has(work.entry))
+        .map((work) => byEntry.get(work.entry) as typeof work),
+    })),
+    rejected: verified.rejected,
   });
   return {
     runId: run.id,
+    hiddenDoiNotFound: verified.rejected.length,
+    doiUnverified: new Set(
+      verified.works.filter((work) => work.doiStatus === "unverified").map(workKey),
+    ).size,
     queries: run.queries.map((query, index) => ({
       n: index + 1,
       query: query.query,

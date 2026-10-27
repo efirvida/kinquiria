@@ -43,6 +43,7 @@ export {
   resolveAffiliation,
   unbindKeywordConcept,
 } from "./curation-tools.js";
+export * from "./discover-doi.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";
 export * from "./discover-screen.js";
