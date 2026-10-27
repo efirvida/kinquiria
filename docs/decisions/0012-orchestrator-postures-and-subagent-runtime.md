@@ -56,6 +56,25 @@ OpenScience (an OpenCode fork, Apache-2.0, reviewed 2026-10-25) adds one load-be
 7. **gentle-pi runs as a separate Pi process.** For a code subject, the orchestrator launches `pi` with gentle-pi inside that subject's repository, with a brief, and receives a file handoff plus gentle's review receipt, which enters the ledger as part of a `Run`. gentle-pi is never loaded into our session, so its orchestrator prompt, its updates and any future TUI of ours do not interfere.
 8. **pi-subagents as a pinned dependency behind a thin adapter.** Our code calls our adapter (launch, background, wait, notify, child-to-parent query, per-agent model, fresh context), never pi-subagents directly. If pi-subagents is abandoned, blocks us, or the project outgrows it, the adapter is reimplemented by our own minimal runtime (option C) without touching the postures or the tools.
 
+## Scout child tool boundary
+
+A child is a separate Pi session, not a view of the parent's tools. Its agent `tools` is a complete allowlist and its explicit `extensions` list supplies the implementations. The former scout definition loaded no discovery extension, named no discovery tools and forbade database searches. Loading the parent's harness could not supply those missing child tools.
+
+The scout now loads discovery, library, ledger and workspace extensions plus the scout-only capability extension (`src/delegation/scout.ts`). Its closed tool-name allowlist is mirrored in `agents/scout.md` and checked for drift in the offline delegation tests. Library and workspace tools are explicitly active at child startup, including tools registered with `defaultActive: false`: the Claude bridge snapshots declarations when its session opens, so activation on a later `capability_describe` turn is not sufficient. `capability_search` and `capability_describe` use only the scout's permitted catalog; they cannot enable imports, expansion, document acquisition or library writes. A child-side `tool_call` gate also rejects tools outside the charter, including the Claude bridge's `mcp__custom-tools__<name>` spelling.
+
+“Read-only literature exploration” permits provider requests and retention of discovery runs and independent screening proposals through `discover_screen`. It does not permit admission of sources, manual relevance judgments through `discover_judge`, changes to a person's judgments, ledger/library writes or document downloads. Search results are pointers, not established support. The scout still returns the existing pointer-based ScoutReport.
+
+| Posture | Declared tool loadout |
+| --- | --- |
+| scout | `read`, `grep`, `find`, `ls`; `capability_search`, `capability_describe` over the closed catalog; `ledger_lineage`, `ledger_impact`, `ledger_stale`, `ledger_drift`; `discover_run`, `discover_get`, `discover_screen`, `discover_status`, `discovery_search`; library listing, cross-library search, reference tree, keyword groups/candidates, author proposals, bibliometrics, networks/export, retrieval, candidates and acquisition **planning only**; `workspace_search`, `workspace_read`, `workspace_neighbors`. No shell, edits, file writes, import, expansion or download. |
+| worker (unchanged) | `read`, `grep`, `find`, `ls`, `bash`, `raise_thinking`; computation remains limited by the brief. |
+| writer (unchanged) | File reads/searches, capability discovery, the four ledger reads above, `writing_build`, `raise_thinking`. |
+| verifier (unchanged) | File reads/searches, capability discovery, the four ledger reads above, `evidence_verify_locator`, `raise_thinking`. |
+| critic (unchanged) | File reads/searches, capability discovery, the four ledger reads above, `raise_thinking`. |
+| judge (unchanged) | `read` of the supplied panel reports. |
+
+The runtime may supply `structured_output` for report submission and `contact_supervisor` for upward questions; neither grants research-record write authority. Siblings retain their existing lazy capability activation over their registered extensions; the table lists their declared tools, not a new enforcement boundary. This scout-specific policy does not narrow or broaden sibling capability catalogs or the parent's native-tool bridge.
+
 ## Options considered
 
 ### Option A — Fork pi-subagents now

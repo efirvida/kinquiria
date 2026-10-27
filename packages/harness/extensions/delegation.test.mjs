@@ -11,6 +11,129 @@ import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 import * as contracts from "@gentle-science/core";
 import delegation from "./delegation.js";
 import thinkingExtension from "./raise-thinking.js";
+import { createDiscoverExtension } from "./discover.js";
+import { createLibrary, LibraryCatalog } from "@gentle-science/library";
+
+// Model the peer's complete child allowlist, not the parent's registered/default-active tools.
+async function scoutHost(services) {
+  const text = readFileSync(new URL("../agents/scout.md", import.meta.url), "utf8");
+  const names = text.match(/^tools: (.*)$/m)[1].split(",").map(s => s.trim());
+  const extensions = text.match(/^extensions: (.*)$/m)[1].split(",").map(s => s.trim());
+  const tools = new Map(); const hooks = new Map(); let active = [];
+  const pi = {
+    registerTool: tool => tools.set(tool.name, tool),
+    on: (event, fn) => { const list = hooks.get(event) ?? []; list.push(fn); hooks.set(event, list); },
+    getAllTools: () => [...tools.values()], getActiveTools: () => active,
+    setActiveTools: names => { active = names.filter(name => tools.has(name)); },
+  };
+  for (const path of extensions) {
+    const extension = path.endsWith("/discover.js") && services ? createDiscoverExtension(services) : (await import(new URL(path, new URL("../agents/scout.md", import.meta.url)))).default;
+    extension(pi);
+  }
+  pi.setActiveTools(names);
+  const invoke = async (name, args, ctx) => {
+    for (const hook of hooks.get("tool_call") ?? []) {
+      const decision = hook({ toolName: name });
+      if (decision?.block) throw Error(decision.reason);
+    }
+    assert.ok(active.includes(name), `${name} is executable in this child`);
+    return (await tools.get(name).execute("child-call", args, undefined, undefined, ctx)).details;
+  };
+  return { pi, tools, hooks, names, invoke };
+}
+
+const scoutReads = [
+  "capability_search", "capability_describe", "discover_run", "discover_get", "discover_screen", "discover_status", "discovery_search",
+  "library_list_libraries", "library_search_across", "library_reference_tree", "library_keyword_groups", "library_author_proposals",
+  "library_keyword_candidates", "library_bibliometrics", "library_network", "library_network_export", "library_retrieve", "library_candidates", "library_plan_acquisition",
+  "workspace_search", "workspace_read", "workspace_neighbors",
+];
+
+test("scout child starts with literature and read-only library/workspace tools, including lazy tools", async () => {
+  const { pi, tools } = await scoutHost();
+  for (const name of scoutReads) {
+    assert.ok(tools.has(name), `${name} is registered in the child, not merely in the parent`);
+    assert.ok(pi.getActiveTools().includes(name), `${name} is declared before the bridge opens`);
+  }
+});
+
+test("scout capability discovery cannot enable imports, expansion, downloads or library writes", async () => {
+  const { pi, tools } = await scoutHost();
+  const search = await tools.get("capability_search").execute("t", { namespace: "lit" });
+  const listed = search.details.capabilities;
+  for (const tool of ["discover_import", "discover_expand", "library_create", "library_import_folder", "discovery_acquire_fulltext", "library_run_acquisition"]) {
+    assert.ok(!listed.some(c => c.tool === tool), tool);
+  }
+  const before = [...pi.getActiveTools()];
+  for (const capability of ["lit.discover_import", "lit.discover_expand", "lit.create", "lit.import_folder", "doc.fetch", "doc.fetch_batch"]) {
+    await assert.rejects(tools.get("capability_describe").execute("t", { capability }), /unknown capability/);
+    assert.deepEqual(pi.getActiveTools(), before, "rejection cannot widen the child loadout");
+  }
+  const described = await tools.get("capability_describe").execute("t", { capability: "lit.corpus_search" });
+  assert.equal(described.details.tool, "library_retrieve");
+  assert.deepEqual(pi.getActiveTools(), before);
+});
+
+test("scout startup eagerly activates its closed loadout and rejects widened or Claude-prefixed writes", async () => {
+  const { pi, tools, hooks, names } = await scoutHost();
+  const { SCOUT_TOOLS } = await import("../dist/delegation/scout.js");
+  assert.deepEqual(names, SCOUT_TOOLS, "frontmatter and executable policy must not drift");
+  pi.setActiveTools(["capability_search", "capability_describe", "discover_import", "library_create"]);
+  for (const hook of hooks.get("session_start") ?? []) hook();
+  for (const name of scoutReads) assert.ok(pi.getActiveTools().includes(name), name);
+  for (const name of pi.getActiveTools()) assert.ok(SCOUT_TOOLS.includes(name), name);
+  let executions = 0;
+  for (const tool of tools.values()) {
+    if (SCOUT_TOOLS.includes(tool.name)) continue;
+    tool.execute = async () => { executions++; };
+    for (const name of [tool.name, `mcp__custom-tools__${tool.name}`]) {
+      const blocked = hooks.get("tool_call").map(hook => hook({ toolName: name })).find(Boolean);
+      assert.deepEqual(blocked, { block: true, reason: "Tool is outside the scout's read-only literature charter." }, name);
+    }
+  }
+  for (const name of ["bash", "edit", "write", "delegate", "ledger_record_checks", "future_library_write"]) {
+    assert.equal(hooks.get("tool_call")[0]({ toolName: name }).block, true, name);
+  }
+  assert.equal(executions, 0);
+  assert.equal(hooks.get("tool_call")[0]({ toolName: "mcp__custom-tools__discover_run" }), undefined);
+  assert.equal(hooks.get("tool_call")[0]({ toolName: "structured_output" }), undefined);
+});
+
+test("offline scout child searches, reads packets, independently screens and reads the library without admission", async t => {
+  const workspace = mkdtempSync(join(tmpdir(), "gs-scout-search-"));
+  t.after(() => rmSync(workspace, { recursive: true, force: true }));
+  createLibrary({ root: join(workspace, "lib"), id: "papers", name: "Papers", ts: "2026-10-24T12:00:00.000Z" });
+  const before = LibraryCatalog.open(join(workspace, "lib")).snapshot();
+  let requests = 0; let screenings = 0;
+  const host = await scoutHost({ env: {}, credentialsPath: join(workspace, "absent-credentials.json"), http: { get: async () => {
+    requests++;
+    return { status: 200, headers: {}, body: JSON.stringify({ meta: { count: 1 }, results: [{ id: "https://openalex.org/W1", doi: "https://doi.org/10.1000/w1", title: "Mesh evidence", display_name: "Mesh evidence", publication_year: 2020, authorships: [], abstract_inverted_index: { Mesh: [0], evidence: [1] } }] }) };
+  } } });
+  const run = await host.invoke("discover_run", { workspace, question: "mesh", queries: [{ query: "mesh", providers: ["openalex"] }], requestBudget: 1 });
+  assert.equal(requests, 1); assert.equal(run.works.length, 1);
+  const packet = await host.invoke("discover_get", { workspace, runId: run.runId });
+  assert.equal(packet.works[0].abstract, "Mesh evidence");
+  await host.invoke("discover_screen", { workspace, runId: run.runId, question: "mesh" }, {
+    model: { id: "offline", provider: "fixture", maxTokens: 1000 },
+    modelRegistry: { streamSimple: () => ({ result: async () => {
+      screenings++;
+      return { stopReason: "stop", content: [{ type: "text", text: JSON.stringify({ verdict: "relevant", reason: "mesh evidence" }) }] };
+    } }) },
+  });
+  assert.equal(screenings, 1);
+  const screened = await host.invoke("discover_get", { workspace, runId: run.runId });
+  assert.equal(screened.works[0].judgments.agent.verdict, "relevant");
+  const status = await host.invoke("discover_status", { workspace });
+  assert.equal(status.runs.length, 1);
+  await host.invoke("library_keyword_groups", { workspace, libraryRoot: "lib" });
+  await host.invoke("workspace_search", { workspace, query: "mesh" });
+  for (const name of ["discover_import", "discover_expand", "library_create", "discovery_acquire_fulltext"]) {
+    await assert.rejects(host.invoke(name, { workspace, libraryRoot: "lib", keys: run.works.map(w => w.key) }), /outside the scout/);
+  }
+  assert.equal(requests, 1); assert.equal(screenings, 1);
+  assert.equal(LibraryCatalog.open(join(workspace, "lib")).snapshot(), before, "search and rejected writes never admit or change a library source");
+  assert.deepEqual(await host.invoke("discover_get", { workspace, runId: run.runId }), screened, "rejection changes no discovery data or counters");
+});
 
 const base = () => ({ ok: true, artifactIds: [], claimIds: [], derivationIds: [], checksRun: [], checksFailed: [] });
 const review = () => ({ ...base(), judgements: [{ subject: { kind: "claim", id: "C-1", revision: "sha256:a" }, dimension: "semantic-support", outcome: "pass", reason: "quote", limitations: [] }], separation: { exposure: "blind", contextSeparated: true, sameModelFamily: "unknown" } });
