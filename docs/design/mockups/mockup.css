@@ -664,7 +664,7 @@ del.tc { text-decoration-line: line-through; }
 .dialog-head { display: flex; align-items: flex-start; gap: var(--s-2); }
 .dialog-head .i { margin-top: 1px; color: var(--primary); }
 .dialog-title { font-size: var(--text-lg); font-weight: 600; }
-.dialog-note { margin-top: 2px; font-size: var(--text-sm); color: var(--ink-muted); }
+.dialog-note { margin-top: 6px; font-size: var(--text-sm); line-height: 1.45; color: var(--ink-muted); }
 .dialog-list { margin: var(--s-3) 0 0; border: 1px solid var(--border); border-radius: var(--radius-control); }
 .dialog-list li { display: flex; align-items: baseline; gap: var(--s-2); padding: 6px var(--s-2); font-size: var(--text-sm); }
 .dialog-list li + li { border-top: 1px solid var(--border); }
