@@ -152,13 +152,13 @@ export function inspectLibrary(entry: RegistryEntry): LibraryLocation {
 export function listLibraries(registry: string): readonly LibraryLocation[] {
   return readLibraryRegistry(registry).map(inspectLibrary);
 }
-export function resolveLibraryPath(request: {
-  projectDir: string;
-  registry: string;
-}): readonly LibraryLocation[] {
-  const path = join(request.projectDir, "libraries.json");
-  if (!existsSync(path)) return [];
-  const value = json(path);
+export interface LibrarySelection {
+  readonly resolution: readonly string[];
+  readonly policies?: Readonly<Record<string, LibraryPolicy>>;
+}
+
+/** Shared validation for legacy JSON and the project descriptor's boundary adapter. */
+export function validateLibrarySelection(value: unknown): LibrarySelection {
   if (!object(value) || !Array.isArray(value.resolution))
     throw new Error("invalid library resolution path");
   if (value.policies !== undefined && !object(value.policies))
@@ -169,28 +169,52 @@ export function resolveLibraryPath(request: {
     if (
       !object(policy) ||
       (policy.share !== undefined &&
-        !["never", "group", "user", "public"].includes(String(policy.share))) ||
+        (typeof policy.share !== "string" || !["never", "group", "user", "public"].includes(policy.share))) ||
       (policy.read_only !== undefined && typeof policy.read_only !== "boolean")
     )
       throw new Error("invalid library policy");
   }
-  const entries = new Map(readLibraryRegistry(request.registry).map((x) => [x.id, x]));
   const seen = new Set<string>();
-  return value.resolution.map((id: unknown) => {
+  for (const id of value.resolution) {
     validId(id);
     if (seen.has(id)) throw new Error("duplicate library in resolution path");
     seen.add(id);
+  }
+  return value as unknown as LibrarySelection;
+}
+
+/** Explicit compatibility reader, not an ongoing project configuration authority. */
+export function readLegacyLibrarySelection(projectDir: string): LibrarySelection | undefined {
+  const path = join(projectDir, "libraries.json");
+  return existsSync(path) ? validateLibrarySelection(json(path)) : undefined;
+}
+
+/** Resolve already-validated selection metadata through the user registry. */
+export function resolveLibrarySelection(request: LibrarySelection & {
+  registry: string;
+}): readonly LibraryLocation[] {
+  const selection = validateLibrarySelection(request);
+  const entries = new Map(readLibraryRegistry(request.registry).map((x) => [x.id, x]));
+  return selection.resolution.map((id) => {
     const entry = entries.get(id);
     const library: LibraryLocation =
       entry === undefined ? { id, status: "missing" } : inspectLibrary(entry);
     return {
       ...library,
-      ...(policies[id] === undefined ? {} : { policy: policies[id] as LibraryPolicy }),
+      ...(selection.policies?.[id] === undefined ? {} : { policy: selection.policies[id] }),
     };
   });
 }
+/** Legacy compatibility API. Live project consumers use the harness's YAML adapter. */
+export function resolveLibraryPath(request: {
+  projectDir: string;
+  registry: string;
+}): readonly LibraryLocation[] {
+  const selection = readLegacyLibrarySelection(request.projectDir);
+  return selection === undefined ? [] : resolveLibrarySelection({ ...selection, registry: request.registry });
+}
 /**
- * Replace the project's `libraries.json` atomically. The candidate is written to a scratch
+ * Legacy compatibility writer: replace the project's `libraries.json` atomically. The candidate is written to a scratch
  * directory beside the target and read back through `resolveLibraryPath`, so a path that
  * does not validate never replaces a good one. Returns the resolved path.
  */

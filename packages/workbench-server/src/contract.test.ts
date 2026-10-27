@@ -66,7 +66,7 @@ const readCalls: Calls = [
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
-  ["files.read", { path: "libraries.json", maxBytes: 4096 }],
+  ["files.read", { path: "project.yaml", maxBytes: 4096 }],
   ["manuscript.list", {}],
   ["manuscript.read", { path: "manuscript/main.tex" }],
   ["manuscript.proposals", { path: "manuscript/main.tex" }],

@@ -3,7 +3,7 @@
  * library and harness APIs only: no network, no GROBID, no model. Layout under `dir`:
  *
  *   user-data/libraries.json        the registry (outside the project, like the app's userData)
- *   project/libraries.json          the resolution path: thesis, then lab-shared (read-only)
+ *   project/project.yaml            the resolution path: thesis, then lab-shared (read-only)
  *   project/libs/thesis             12 sources; 1-4 hold a PDF with full text, 5-8 only an abstract
  *   project/libs/lab-shared         6 sources; S-0001 and S-0002 share a DOI with thesis, with a differing field
  *   project/papers                  6 PDFs and one text file for the folder import
@@ -16,7 +16,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { proposeChange, registerPdfExtractor } from "@gentle-science/harness";
+import { proposeChange, registerPdfExtractor, writeProjectLibraryPath } from "@gentle-science/harness";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -26,7 +26,6 @@ import {
   loadLibraryState,
   registerLibrary,
   storeAsset,
-  writeLibraryPath,
 } from "@gentle-science/library";
 import { serializeNotebook } from "./ipynb.js";
 import { serializeCanvas } from "./json-canvas.js";
@@ -436,7 +435,7 @@ export async function createFixtureProject(
 
   registerLibrary({ registry, root: thesisRoot });
   registerLibrary({ registry, root: labRoot });
-  writeLibraryPath({
+  writeProjectLibraryPath({
     projectDir,
     registry,
     resolution: ["thesis", "lab-shared"],

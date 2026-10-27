@@ -20,15 +20,16 @@ The load-bearing constraint is the objection to fallbacks: two places that can b
 
 ## Decision
 
-Libraries are **named**. Each research declares a **resolution path** and the precedence among the libraries it reads, for example in `<research>/library.yaml`:
+Libraries are **named**. Each research declares an ordered **resolution path** in
+`<research>/project.yaml` ([ADR-0025](0025-project-descriptor.md)):
 
 ```yaml
-resolution: [research-private, lab-shared, personal, global-public]
-policies:
-  research-private: { share: never,  retention: forever }
-  lab-shared:       { share: group,  retention: 5y }
-  personal:         { share: user,   retention: forever }
-  global-public:    { share: public, read_only: true }
+library_configuration: project-yaml/1
+libraries:
+  - { id: research-private, root: libs/private, share: never }
+  - { id: lab-shared, root: /shared/lab, share: group }
+  - { id: personal, root: /shared/personal, share: user }
+  - { id: global-public, root: /shared/public, share: public, read_only: true }
 ```
 
 **The library is part of the reference identity.** This is what dissolves the two-sources-of-truth objection:
@@ -57,19 +58,17 @@ This is not the per-project database that the predecessor's `ADR-009` rejected. 
 Issue #191 supplies the demonstrated demand and **supersedes the single-library-until-demand default** above. This is a backend-only slice, not delivery of that issue's UI scope. No UI or mockups were built.
 
 - `packages/library/src/libraries.ts` implements create/read/rename for `<root>/library.json` (`id`, `name`, injected `createdAt`), an explicit-path JSON registry, ordered resolution, and qualified references. An unnamed library is still a directory with `library/` and no manifest; all existing `libraryRoot` APIs keep their behavior. Manifest ids are immutable lowercase slugs; display names can change. Registering another root with the same id fails; unregistering never deletes library files. Registry roots are stored absolute; relative roots in an existing registry resolve against that registry's directory. Missing roots, id mismatches and unnamed roots stay visible.
-- **Serialization deviation:** project resolution uses `<project>/libraries.json`, not the proposed `library.yaml`. YAML is present only transitively in the lockfile, not as a declared dependency of the library or harness. JSON avoids a new dependency and distinguishes project resolution from a library's own `library.json` manifest. No dependency was added. Example:
-
-  ```json
-  {
-    "resolution": ["research-private", "lab-shared"],
-    "policies": {
-      "research-private": { "share": "never" },
-      "lab-shared": { "share": "group", "read_only": true }
-    }
-  }
-  ```
-
-  Absent project configuration returns an empty path, not an implicit global fallback. Policies are validated declarative metadata, **not enforced permissions**; reading grants no write. Existing write tools still target one explicit `libraryRoot`.
+- **Project configuration (supersedes the original JSON serialization deviation):** selection,
+  order and optional `share`/`read_only` fields live only in `project.yaml`. The harness reuses its
+  declared YAML dependency and descriptor validator; the library package owns reusable selection
+  validation and registry resolution, not YAML parsing. The old JSON reader/writer remain explicit
+  compatibility APIs, not live project routing. ADR-0025 defines one-time, atomic conversion with
+  `library_configuration: project-yaml/1`: preserve legacy policies missing from projected YAML,
+  reject explicit order/policy conflicts without mutation, and never consult retained legacy JSON
+  after stamping. An empty YAML selection never falls back to the registry. Missing IDs remain
+  visible. Server imports and writable targets, plus discovery admission, honor `read_only`;
+  `share` remains declarative metadata, not a sharing/access-control implementation. Existing write
+  tools still target one explicit `libraryRoot`; this change does not introduce universal permissions.
 - `packages/harness/src/libraries-tool.ts` provides `searchAcrossLibraries` and `catalogAcrossLibraries`: the former reuses unchanged `retrieveFromLibrary`, rebuilding one derived lexical index per library, merging scores descending and retaining path order on ties. Scores are corpus-local BM25 values, not calibrated probabilities across corpora. Missing/degraded coverage is reported. The catalog returns qualified sources and provenance with view-only `{doi, members: [{libraryId, sourceId}]}` equivalence candidates. Neither operation writes or persists a merge.
 - Qualification is `<libraryId>:<sourceId>`, split at the first colon. The same DOI remains two records; existing ids, evidence locators and files are not rewritten or migrated.
 - Five lazy harness tools: READ `library_list_libraries` (`workspace`, `registry`) and `library_search_across` (`workspace`, `registry`, `projectDir`, `query`, optional `limit` 1–100 and `match` any/all); WRITE `library_create` (`workspace`, `libraryRoot`, `id`, `name`), `library_register` (`workspace`, `libraryRoot`, `registry`), `library_rename` (`workspace`, `libraryRoot`, `name`). All paths, including registry-supplied roots, are workspace-confined and symlinks refused. Creation/registration are additive without confirmation; rename uses the existing person-confirmation gate. Write results identify `agent:harness`; manifest/registry metadata has no new audit ledger.

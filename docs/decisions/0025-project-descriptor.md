@@ -18,13 +18,51 @@ Load-bearing: the description must be read by code (to build prompts, to validat
 2. **It has a versioned schema.** `schema: gentle-science.project/1`, a published JSON Schema, and a validator in code. A file with an unknown major version is rejected with a visible error, not interpreted (ARCHITECTURE.md golden rule). Unknown keys are kept on write.
 3. **Contents, each with a short `description` field a model can read:**
    - `project`: id, title, field, languages;
-   - `libraries`: id, name, root path, role (e.g. "own papers", "background"), resolved through the registry of ADR-0009;
+   - `libraries`: an ordered selection of ids, optional name, root path, role (e.g. "own papers", "background"), description, and optional `share` (`never`, `group`, `user`, `public`) and boolean `read_only`. IDs resolve through the user registry of ADR-0009; an unavailable ID remains selected and reported missing, and may omit its root. An explicit empty list selects nothing, not all registered libraries;
    - `ledger`, `manuscript` (main file, sections), `notes`, `maps`, `notebooks`, `data` locations;
    - `conventions`: citation style, naming, anything the person wants every agent to respect;
    - `knowledge_sources`: which retrieval and online-discovery tools exist and their order of use (see ADR-0026).
 4. **The harness derives a compact brief from it.** The orchestrator's prompt receives a rendered summary (paths and descriptions only, capped, about 500 tokens), added next to the context card through `before_agent_start`. Anything larger is read with a `project_describe(section)` tool, so the file is not pasted whole.
-5. **The workbench keeps it true.** Creating a library, adding a section or moving a folder updates the file; a check on start reports entries that point to nothing, visibly.
+5. **The workbench keeps it true without replacing authored library selection.** Sync preserves library order, policies, authored names, roots, roles, descriptions and unrelated keys. Registration changes the user registry, not this project's selection. Saving the resolution path changes this YAML list atomically, not a project-root JSON file; a check on start reports entries that point to nothing.
 6. **Never contains secrets or research content.** Paths, names and descriptions only.
+
+## Project library authority and legacy conversion (S5)
+
+`project.yaml` is the sole ongoing authority for selection, order and policies. The user-global
+registry still maps immutable IDs to roots; each library's `library.json` retains its identity.
+YAML parsing and descriptor validation stay in the harness; the library package has no harness
+or YAML dependency. Live server, discovery and agent-tool consumers use that YAML boundary.
+
+Successful conversion sets exactly one descriptor field, `library_configuration: project-yaml/1`.
+Before that field exists, an existing project-root `libraries.json` is validated once. If YAML has
+no libraries list, its legacy order and policies are imported (including unavailable IDs). If YAML
+already lists libraries, IDs and order must match: missing YAML policy fields inherit the legacy
+values, while explicit disagreements reject with `conflicting library configuration` and leave
+all configuration unchanged. Policies for unselected legacy IDs also reject rather than disappearing.
+An unstamped descriptor without either selection can initially seed from the user registry.
+Resolution reads only prepare that candidate in memory: queries, policy guards and rejected imports
+never create, stamp or rewrite project configuration. Until an explicit path save or lifecycle
+preparation persists the selection, an unspecified project continues to see registry changes;
+an explicit empty YAML list always stays empty.
+
+Conversion and the discriminator are written together by atomic YAML replacement during successful
+explicit configuration mutation (path save) or lifecycle preparation (`syncProject`), not resolution reads. Legacy JSON is
+retained untouched. Once stamped, stale or malformed legacy JSON is never consulted, so later YAML
+or path-save edits cannot be blocked by it. Unsupported discriminator values and invalid policies
+reject without overwriting YAML. An unnamed default remains usable when there is no libraries list.
+
+```yaml
+library_configuration: project-yaml/1
+libraries:
+  - id: research-private
+    root: libs/research-private
+    role: own papers
+    share: never
+  - id: lab-shared
+    root: /shared/libraries/lab
+    share: group
+    read_only: true
+```
 
 ## Options considered
 

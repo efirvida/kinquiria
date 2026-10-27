@@ -16,10 +16,10 @@ import {
   readLibraryRegistry,
   registerLibrary,
   renameLibrary,
-  resolveLibraryPath,
   type SourceQuery,
 } from "@gentle-science/library";
 import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
+import { resolveProjectLibraryPath } from "./project-libraries.js";
 import { retrieveFromLibrary } from "./retrieve-tool.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
@@ -121,7 +121,7 @@ export async function searchAcrossLibrariesTool(request: {
 }) {
   const registry = registryPath(request.workspace, request.registry);
   const projectDir = confined(request.workspace, request.projectDir);
-  const libraries = resolveLibraryPath({ projectDir, registry });
+  const libraries = resolveProjectLibraryPath({ projectDir, registry });
   return searchAcrossLibraries({ ...request, libraries });
 }
 export interface AcrossHit extends RetrievalHit {
@@ -250,8 +250,8 @@ export function sessionLibraryDefaults<T extends Record<string, unknown>>(
   const filled: Record<string, unknown> = { ...params, workspace };
   if (needs.libraryRoot && typeof params.libraryRoot !== "string") {
     const registry = registryPath(workspace, params.registry as string | undefined);
-    const path = resolveLibraryPath({ projectDir: workspace, registry });
-    const choices = (path.length > 0 ? path : listLibraries(registry)).filter(
+    const path = resolveProjectLibraryPath({ projectDir: workspace, registry });
+    const choices = path.filter(
       (library) => library.root !== undefined && library.status !== "missing",
     );
     if (choices.length === 0)
@@ -284,8 +284,7 @@ export function querySourcesTool(request: {
     libraries = [{ id: readLibraryManifest(root)?.id ?? "library", root }];
   } else {
     const registry = registryPath(request.workspace, request.registry);
-    const path = resolveLibraryPath({ projectDir: request.workspace, registry });
-    const all = path.length > 0 ? path : listLibraries(registry);
+    const all = resolveProjectLibraryPath({ projectDir: request.workspace, registry });
     libraries = [];
     for (const library of all)
       if (library.root === undefined || library.status === "missing")

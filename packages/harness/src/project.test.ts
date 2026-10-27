@@ -61,9 +61,9 @@ describe("project descriptor (ADR-0025)", () => {
         validateProject({
           schema: PROJECT_SCHEMA,
           project: { title: "x" },
-          libraries: [{ id: "a" }],
+          libraries: [{ id: "a", root: 42 }],
         }),
-      /id and a root/,
+      /id and a valid optional root/,
     );
   });
 
@@ -106,7 +106,7 @@ describe("project descriptor (ADR-0025)", () => {
     assert.deepEqual(syncProject({ workspace, registry }).knowledge_sources, mine);
   });
 
-  it("sync keeps a library's role and drops one that left the registry", () => {
+  it("sync keeps authored selection and roles even when an ID left the registry", () => {
     const first = syncProject({ workspace, registry });
     writeProject(workspace, {
       ...first,
@@ -118,7 +118,7 @@ describe("project descriptor (ADR-0025)", () => {
     const next = syncProject({ workspace, registry });
     assert.deepEqual(
       next.libraries?.map((l) => [l.id, l.role]),
-      [["thesis", "own papers"]],
+      [["thesis", "own papers"], ["gone", undefined]],
     );
   });
 

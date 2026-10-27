@@ -7,19 +7,20 @@
 
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import { listLibraries, resolveLibraryPath } from "@gentle-science/library";
+import { isAbsolute, join, resolve } from "node:path";
+import { type LibraryPolicy } from "@gentle-science/library";
+import { migrateProjectLibraries, projectLibrarySelection, PROJECT_LIBRARY_CONFIGURATION } from "./project-libraries.js";
 import { parse, stringify } from "yaml";
 
 export const PROJECT_FILE = "project.yaml";
 export const PROJECT_SCHEMA = "gentle-science.project/1";
 const SCHEMA_FAMILY = "gentle-science.project/";
 
-export interface ProjectLibrary {
+export interface ProjectLibrary extends LibraryPolicy {
   readonly id: string;
   readonly name?: string;
   /** Relative to the project when inside it, absolute otherwise. */
-  readonly root: string;
+  readonly root?: string;
   readonly role?: string;
   readonly description?: string;
 }
@@ -39,6 +40,7 @@ export interface ProjectDescriptor {
     readonly description?: string;
   };
   readonly libraries?: readonly ProjectLibrary[];
+  readonly library_configuration?: typeof PROJECT_LIBRARY_CONFIGURATION;
   readonly locations?: Readonly<Record<string, ProjectLocation>>;
   readonly conventions?: {
     readonly citation_style?: string;
@@ -115,12 +117,14 @@ export function validateProject(value: unknown): ProjectDescriptor {
     );
   if (!object(value.project) || !text(value.project.title))
     throw new Error("project.yaml: project.title is required");
+  if (value.library_configuration !== undefined && value.library_configuration !== PROJECT_LIBRARY_CONFIGURATION)
+    throw new Error("project.yaml: unsupported library_configuration");
   if (value.libraries !== undefined) {
     if (!Array.isArray(value.libraries)) throw new Error("project.yaml: libraries must be a list");
     const seen = new Set<string>();
     for (const entry of value.libraries) {
-      if (!object(entry) || !text(entry.id) || !text(entry.root))
-        throw new Error("project.yaml: each library needs an id and a root");
+      if (!object(entry) || !text(entry.id) || (entry.root !== undefined && !text(entry.root)))
+        throw new Error("project.yaml: each library needs an id and a valid optional root");
       if (seen.has(entry.id)) throw new Error(`project.yaml: duplicate library ${entry.id}`);
       seen.add(entry.id);
     }
@@ -138,6 +142,7 @@ export function validateProject(value: unknown): ProjectDescriptor {
       if (!object(entry) || !text(entry.tool) || !text(entry.use))
         throw new Error("project.yaml: each knowledge source needs a tool and a use");
   }
+  projectLibrarySelection(value as ProjectDescriptor);
   return value as ProjectDescriptor;
 }
 
@@ -167,11 +172,6 @@ const slug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "project";
 
-const projectPath = (workspace: string, path: string) => {
-  const rel = relative(workspace, path);
-  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel) ? rel : path;
-};
-
 export interface DeriveOptions {
   readonly workspace: string;
   /** The user-level library registry, when the host has one. */
@@ -181,21 +181,12 @@ export interface DeriveOptions {
 
 /** Build a descriptor from what exists in the project now. Nothing is written. */
 export function deriveProject(options: DeriveOptions): ProjectDescriptor {
+  return migrateProjectLibraries(options, deriveStructure(options));
+}
+
+function deriveStructure(options: DeriveOptions): ProjectDescriptor {
   const { workspace } = options;
   const title = options.title ?? workspace.split(/[\\/]/).filter(Boolean).pop() ?? "Project";
-  const libraries: ProjectLibrary[] = [];
-  if (options.registry !== undefined) {
-    const known = listLibraries(options.registry);
-    const path = resolveLibraryPath({ projectDir: workspace, registry: options.registry });
-    const ordered = path.length > 0 ? path : known;
-    for (const location of ordered)
-      if (location.root !== undefined)
-        libraries.push({
-          id: location.id,
-          ...(location.name ? { name: location.name } : {}),
-          root: projectPath(workspace, location.root),
-        });
-  }
   const locations: Record<string, ProjectLocation> = {};
   for (const [name, path, description] of KNOWN_LOCATIONS)
     if (existsSync(join(workspace, path))) locations[name] = { path, description };
@@ -203,29 +194,22 @@ export function deriveProject(options: DeriveOptions): ProjectDescriptor {
     schema: PROJECT_SCHEMA,
     // Stable once written: the id names the project's memory (ADR-0024), so a rename keeps it.
     project: { id: `${slug(title)}-${randomBytes(4).toString("hex")}`, title },
-    ...(libraries.length > 0 ? { libraries } : {}),
     // knowledge_sources is left out: the app's default applies until a person writes their own.
     locations,
   };
 }
 
-/**
- * Bring the file up to date with what exists. What a person wrote stays: roles, descriptions,
- * conventions and unknown keys. Libraries and locations that exist are added or refreshed; a
- * library the person removed from the registry is dropped.
- */
+/** Refresh locations and missing project identity, never replace authored library selection. */
 export function syncProject(options: DeriveOptions): ProjectDescriptor {
-  const derived = deriveProject(options);
-  const current = readProject(options.workspace);
+  const existing = readProject(options.workspace);
+  // Convert before deriving anything; conflicts leave all configuration untouched.
+  const current = existing === undefined ? undefined : migrateProjectLibraries(options, existing);
+  const derived = deriveStructure(options);
   if (current === undefined) {
-    writeAtomic(options.workspace, derived);
-    return derived;
+    const initial = deriveProject(options);
+    writeProject(options.workspace, initial);
+    return initial;
   }
-  const before = new Map((current.libraries ?? []).map((entry) => [entry.id, entry]));
-  const libraries = (derived.libraries ?? []).map((entry) => ({
-    ...before.get(entry.id),
-    ...entry,
-  }));
   const locations = { ...(derived.locations ?? {}), ...(current.locations ?? {}) };
   const merged: ProjectDescriptor = {
     ...current,
@@ -234,7 +218,6 @@ export function syncProject(options: DeriveOptions): ProjectDescriptor {
       current.project.id || !derived.project.id
         ? current.project
         : { ...current.project, id: derived.project.id },
-    ...(options.registry !== undefined ? { libraries } : {}),
     locations,
   };
   // An app-written default is not the person's choice: drop it so the current default applies.
@@ -245,7 +228,7 @@ export function syncProject(options: DeriveOptions): ProjectDescriptor {
     (same(sources, LEGACY_KNOWLEDGE_SOURCES) || same(sources, DEFAULT_KNOWLEDGE_SOURCES))
       ? rest
       : merged;
-  writeAtomic(options.workspace, final);
+  writeProject(options.workspace, final);
   return final;
 }
 
@@ -261,7 +244,8 @@ export function checkProject(workspace: string, descriptor: ProjectDescriptor): 
     const absolute = isAbsolute(path) ? path : resolve(workspace, path);
     if (!existsSync(absolute)) problems.push({ where, path });
   };
-  for (const entry of descriptor.libraries ?? []) missing(`libraries.${entry.id}`, entry.root);
+  for (const entry of descriptor.libraries ?? [])
+    if (entry.root !== undefined) missing(`libraries.${entry.id}`, entry.root);
   for (const [name, entry] of Object.entries(descriptor.locations ?? {}))
     missing(`locations.${name}`, entry.path);
   return problems;
@@ -284,7 +268,7 @@ export function renderProjectBrief(descriptor: ProjectDescriptor, note?: string)
     for (const entry of libraries) {
       const label = [entry.name, entry.role].filter(Boolean).join(", ");
       lines.push(
-        `- ${entry.id}${label ? ` (${label})` : ""}: ${entry.root}${entry.description ? ` — ${entry.description}` : ""}`,
+        `- ${entry.id}${label ? ` (${label})` : ""}: ${entry.root ?? "unregistered"}${entry.description ? ` — ${entry.description}` : ""}`,
       );
     }
   }

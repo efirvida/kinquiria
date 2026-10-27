@@ -12,6 +12,9 @@ import {
   importFolder,
   LIBRARY_ROOTS_ENV,
   renameLibraryTool,
+  readProjectLibraries,
+  resolveProjectLibraryPath,
+  writeProjectLibraryPath,
   retrieveFromLibrary,
   searchAcrossLibraries,
   workspacePath,
@@ -34,14 +37,12 @@ import {
   readLibraryManifest,
   readLibraryRegistry,
   registerLibrary,
-  resolveLibraryPath,
   type SourceFilter,
   type SourceRecord,
   type SourceView,
   sourceView,
   sourceViews,
   unregisterLibrary,
-  writeLibraryPath,
 } from "@gentle-science/library";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
@@ -188,14 +189,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
   }
 
   function pathState(): { path: readonly LibraryLocation[]; defaultUnnamed: boolean } {
-    if (existsSync(join(workspace, "libraries.json"))) {
-      // A name in the project's list that no registered library answers to is a leftover, not a
-      // library: it is not shown, and the next save of the path drops it.
-      const known = new Set(readLibraryRegistry(options.registry).map((entry) => entry.id));
+    const descriptor = readProjectLibraries({ projectDir: workspace, registry: options.registry });
+    if (descriptor.libraries !== undefined) {
       return {
-        path: resolveLibraryPath({ projectDir: workspace, registry: options.registry })
-          .filter((location) => known.has(location.id))
-          .map(confined),
+        path: resolveProjectLibraryPath({ projectDir: workspace, registry: options.registry }).map(confined),
         defaultUnnamed: false,
       };
     }
@@ -505,7 +502,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
 
     savePath: (params: Methods["library.path.save"]["params"]) =>
       domain(() => {
-        const path = writeLibraryPath({
+        const path = writeProjectLibraryPath({
           projectDir: workspace,
           registry: options.registry,
           resolution: params.resolution,

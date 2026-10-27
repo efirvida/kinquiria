@@ -63,7 +63,12 @@ test("new snapshots reflect mutations and descriptor path saves preserve unknown
     assert.doesNotMatch(yaml, /Unique research content/);
     const broken = "schema: [broken\n";
     writeFileSync(file, broken);
-    await call("library.path.save", { resolution: ["thesis", "lab-shared"] });
+    const rejectedSave = await raw("library.path.save", { resolution: ["thesis", "lab-shared"] });
+    assert.deepEqual(rejectedSave, {
+      id: rejectedSave.id,
+      ok: false,
+      error: { code: "internal", message: "internal error" },
+    });
     assert.equal(readFileSync(file, "utf8"), broken);
     const failed = await raw("project.prepare", {});
     assert.equal(failed.ok, false);

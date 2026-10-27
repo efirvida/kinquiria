@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -98,6 +98,7 @@ test("with the registry outside the project, the agent lists and reads the libra
     assert.deepEqual(listed.details.map((l) => [l.id, l.status]), [["thesis", "ok"]]);
     const read = await tools.get("library_retrieve").execute("c", { query: "fatigue" }, undefined, undefined, ctx);
     assert.ok(read.details, "retrieve ran against the only library");
+    assert.equal(existsSync(join(project, "project.yaml")), false, "reading must not freeze an unspecified selection");
     const other = join(dir, "user-data", "libraries", "lab");
     createLibrary({ root: other, id: "lab", name: "Lab", ts: "2026-10-26T00:00:00Z" });
     registerLibrary({ registry, root: other });
@@ -105,6 +106,7 @@ test("with the registry outside the project, the agent lists and reads the libra
       tools.get("library_retrieve").execute("c", { query: "fatigue" }, undefined, undefined, ctx),
       /several libraries; pass libraryRoot, or use library_search_across\. Libraries: thesis \(Thesis\) at .*; lab \(Lab\)/,
     );
+    assert.equal(existsSync(join(project, "project.yaml")), false, "a rejected read must not persist a selection");
     delete process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY;
     await assert.rejects(
       tools.get("library_list_libraries").execute("c", {}, undefined, undefined, ctx),

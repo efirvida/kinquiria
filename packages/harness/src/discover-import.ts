@@ -1,5 +1,5 @@
 /** Admission of selected discovery works through the library's ordinary, attributed path. */
-import { accessSync, constants, existsSync, readFileSync } from "node:fs";
+import { accessSync, constants, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   admitImport,
@@ -9,6 +9,7 @@ import {
 } from "@gentle-science/library";
 import { DISCOVER_DIRECTORY, markImported, readWork } from "./discover-store.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
+import { readProjectLibraries } from "./project-libraries.js";
 import { WRITE_ACTOR } from "./write-tools.js";
 
 export interface ImportWorksRequest {
@@ -35,14 +36,9 @@ export async function importWorks(
   accessSync(root, constants.W_OK);
   accessSync(join(root, "library"), constants.W_OK);
   const libraryId = readLibraryManifest(root)?.id ?? root;
-  const policyPath = workspacePath(request.workspace, "libraries.json");
-  if (existsSync(policyPath)) {
-    const project = JSON.parse(readFileSync(policyPath, "utf8")) as {
-      policies?: Record<string, { read_only?: boolean }>;
-    };
-    if (project.policies?.[libraryId]?.read_only === true)
-      throw new Error(`library ${libraryId} is read-only`);
-  }
+  const project = readProjectLibraries({ projectDir: request.workspace });
+  if (project.libraries?.find((library) => library.id === libraryId)?.read_only === true)
+    throw new Error(`library ${libraryId} is read-only`);
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
   const imported: ImportedWork[] = [];
   const problems: string[] = [];

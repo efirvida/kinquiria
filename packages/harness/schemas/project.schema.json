@@ -17,13 +17,16 @@
         "description": { "type": "string" }
       }
     },
+    "library_configuration": { "const": "project-yaml/1", "description": "One-time legacy conversion completed; project.yaml alone controls library selection and policies" },
     "libraries": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "root"],
+        "required": ["id"],
         "properties": {
-          "id": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" },
+          "share": { "enum": ["never", "group", "user", "public"] },
+          "read_only": { "type": "boolean" },
           "name": { "type": "string" },
           "root": { "type": "string", "minLength": 1, "description": "Project-relative path, or absolute outside the project" },
           "role": { "type": "string" },

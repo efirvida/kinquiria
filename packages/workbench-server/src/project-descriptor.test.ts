@@ -12,7 +12,7 @@ const setup = () => {
   return { dir, registry, keeper: createDescriptorKeeper({ projectDir: dir, registry }) };
 };
 
-test("the file appears on first sync and follows a library registered later", () => {
+test("the file appears on first sync and registration never overrides authored selection", () => {
   const { dir, registry, keeper } = setup();
   try {
     assert.equal(keeper.sync(), undefined);
@@ -21,10 +21,8 @@ test("the file appears on first sync and follows a library registered later", ()
     createLibrary({ root, id: "thesis", name: "Thesis", ts: "2026-10-26T00:00:00Z" });
     registerLibrary({ registry, root });
     assert.equal(keeper.sync(), undefined);
-    assert.match(
-      readFileSync(join(dir, "project.yaml"), "utf8"),
-      /id: thesis\n\s+name: Thesis\n\s+root: libs\/thesis/,
-    );
+    assert.doesNotMatch(readFileSync(join(dir, "project.yaml"), "utf8"), /id: thesis/);
+    assert.match(readFileSync(join(dir, "project.yaml"), "utf8"), /library_configuration: project-yaml\/1/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
