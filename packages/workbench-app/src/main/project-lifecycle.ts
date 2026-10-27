@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -73,6 +73,14 @@ export function explicitProject(argv: string[], env: NodeJS.ProcessEnv): string 
   return path ? resolve(path) : undefined;
 }
 
+/** Put a project descriptor back as it was before an open that did not commit: absent, or its old text. */
+function restoreDescriptor(path: string, prior: string | null): void {
+  try {
+    if (prior === null) { if (existsSync(path)) unlinkSync(path); }
+    else if (readFileSync(path, "utf8") !== prior) writeFileSync(path, prior);
+  } catch { /* Best effort: the original failure is the one to report. */ }
+}
+
 /** Abort also settles an uncooperative backend's promise. Late candidates are disposed separately. */
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -122,12 +130,18 @@ export function createProjectLifecycle(options: Options) {
       canonical = realpathSync(path);
       if (!statSync(canonical).isDirectory()) throw new Error();
     } catch { throw new ProjectError("invalid_project", "Project folder does not exist or is not a directory"); }
+    const descriptor = join(canonical, "project.yaml");
+    const prior = existsSync(descriptor) ? readFileSync(descriptor, "utf8") : null;
     try {
       // Validate before either the server or synchronization can write anything.
       readProject(canonical);
       syncProject({ workspace: canonical, registry: options.registry });
-    } catch (failure) { throw new ProjectError("invalid_project", (failure as Error).message); }
+    } catch (failure) {
+      restoreDescriptor(descriptor, prior);
+      throw new ProjectError("invalid_project", (failure as Error).message);
+    }
     if (active?.path === canonical) return session();
+    let committed = false;
     let next: ProjectBackend | undefined;
     let unsubscribe: (() => void) | undefined;
     let listening = true;
@@ -137,7 +151,6 @@ export function createProjectLifecycle(options: Options) {
       void starting.then(async (late) => { if (signal.aborted) await late.close(); }).catch(() => {});
       next = await abortable(starting, signal);
       const connected = next;
-      let committed = false;
       const disconnect = next.subscribe((event) => {
         if (!listening || signal.aborted || closed) return;
         const dataChanged = event.event.endsWith(".changed") || event.event === "agent.state" || event.event === "agent.item";
@@ -183,11 +196,20 @@ export function createProjectLifecycle(options: Options) {
       stop = unsubscribe;
       unsubscribe = undefined;
       next = undefined;
-      try { await previous?.close(); }
-      catch (failure) { error = `Previous project shutdown failed: ${(failure as Error).message}`; }
+      // Announce the switch at once: the renderer cache must not serve the old project while it closes.
       changed();
+      try { await previous?.close(); }
+      catch (failure) {
+        error = `Previous project shutdown failed: ${(failure as Error).message}`;
+        changed();
+      }
       return session();
-    } finally { unsubscribe?.(); await next?.close(); }
+    } finally {
+      unsubscribe?.();
+      await next?.close();
+      // A descriptor this call wrote must not outlive an open that did not commit.
+      if (!committed) restoreDescriptor(descriptor, prior);
+    }
   }
 
   function enqueue(operation: (signal: AbortSignal) => Promise<Session>): Promise<Session> {
@@ -233,7 +255,12 @@ export function createProjectLifecycle(options: Options) {
             throw new ProjectError("project_exists", "Project folder already exists");
           throw failure;
         }
-        return open(path, signal);
+        try { return await open(path, signal); }
+        catch (failure) {
+          // This call made the folder (open removed its descriptor); leave nothing for Retry to trip on.
+          try { rmdirSync(path); } catch { /* Not empty or already gone: never remove anything else. */ }
+          throw failure;
+        }
       });
       default: throw new ProjectError("unknown_method", `unknown method: ${method}`);
     }

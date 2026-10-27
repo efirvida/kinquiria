@@ -62,6 +62,12 @@ export function useRequest<M extends MethodName>(
   const [version, setVersion] = useState(0);
   const retries = useRef(0);
 
+  // A different question starts with a fresh allowance of retries.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`
+  useEffect(() => {
+    retries.current = 0;
+  }, [method, key]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`; `version` is the reload trigger
   useEffect(() => {
     if (params === null) {
@@ -82,10 +88,12 @@ export function useRequest<M extends MethodName>(
       (failure: unknown) => {
         if (!current) return;
         // The data changed while this read was in flight (the cache drops such an answer): ask again.
-        if ((failure as { code?: unknown } | null)?.code === "project_changed" && retries.current++ < 3) {
+        if ((failure as { code?: unknown } | null)?.code === "project_changed" && retries.current < 3) {
+          retries.current++;
           setVersion((value) => value + 1);
           return;
         }
+        retries.current = 0;
         setError(messageOf(failure));
         setLoading(false);
       },
@@ -97,6 +105,7 @@ export function useRequest<M extends MethodName>(
 
   useEffect(() => bridge.subscribe((event) => {
     if (event.event !== "project.changed") return;
+    retries.current = 0;
     setData(undefined);
     setError(undefined);
     setLoading(params !== null);

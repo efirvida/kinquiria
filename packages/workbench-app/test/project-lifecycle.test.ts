@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -17,6 +17,7 @@ async function fixture(t: import("node:test").TestContext) {
   let respond: (method: string, path: string) => Promise<unknown> = async (method, path) =>
     method === "project.prepare" ? { projectPath: path, stages: [], records: [] } :
     method === "app.info" ? { protocol: 1, projectName: path, serverPid: 123 } : { path };
+  let closing: (path: string) => Promise<void> | void = () => {};
   const service = createProjectLifecycle({
     history, registry,
     start: async (path, signal) => {
@@ -25,7 +26,7 @@ async function fixture(t: import("node:test").TestContext) {
       return {
         request: (method: string) => respond(method, path),
         subscribe: (listener) => { listeners.set(path, listener); return () => listeners.delete(path); },
-        close: () => { closed.push(path); },
+        close: () => { closed.push(path); return closing(path); },
       };
     },
   });
@@ -40,6 +41,7 @@ async function fixture(t: import("node:test").TestContext) {
   const folder = (name: string) => { const path = join(root, name); mkdirSync(path); return path; };
   return { root, history, registry, service, call, ok, folder, closed, started, listeners,
     prepare: (fn: typeof prepare) => { prepare = fn; },
+    closing: (fn: typeof closing) => { closing = fn; },
     respond: (fn: typeof respond) => { respond = fn; } };
 }
 
@@ -168,4 +170,64 @@ test("malformed history is visible and never overwritten", async (t) => {
   assert.equal((result as any).result.error, "Project history is invalid");
   failure(await s.handle({ id: "o", method: "project.open", params: { path: f.folder("Valid") } }), "invalid_history", "Project history is invalid");
   assert.equal(readFileSync(f.history, "utf8"), "{broken");
+});
+
+test("a create whose open fails or is cancelled removes only what it made, so Retry works", async (t) => {
+  const f = await fixture(t);
+  f.prepare(async () => { throw new Error("startup failed"); });
+  failure(await f.call("project.create", { parent: f.root, name: "Fresh" }), "project_failed", "startup failed");
+  assert.equal(existsSync(join(f.root, "Fresh")), false);
+  f.prepare(async () => {});
+  assert.equal((await f.ok("project.create", { parent: f.root, name: "Fresh" })).active.path, join(f.root, "Fresh"));
+
+  let entered!: () => void;
+  const ready = new Promise<void>((resolve) => { entered = resolve; });
+  f.prepare(async (_path, signal) => { entered(); await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve())); });
+  const creating = f.call("project.create", { parent: f.root, name: "Gone" });
+  await ready;
+  await f.ok("project.cancel");
+  failure(await creating, "cancelled", "Project opening cancelled");
+  assert.equal(existsSync(join(f.root, "Gone")), false);
+  f.prepare(async () => {});
+  await f.ok("project.create", { parent: f.root, name: "Gone" });
+  // A folder that already existed is never removed.
+  failure(await f.call("project.create", { parent: f.root, name: "Gone" }), "project_exists", "Project folder already exists");
+  assert.equal(existsSync(join(f.root, "Gone", "project.yaml")), true);
+});
+
+test("a failed or cancelled open leaves no descriptor it created and restores one it changed", async (t) => {
+  const f = await fixture(t);
+  const plain = f.folder("Plain");
+  f.prepare(async () => { throw new Error("startup failed"); });
+  failure(await f.call("project.open", { path: plain }), "project_failed", "startup failed");
+  assert.equal(existsSync(join(plain, "project.yaml")), false);
+
+  f.prepare(async () => {});
+  await f.ok("project.open", { path: plain });
+  const described = f.folder("Described");
+  const original = "schema: gentle-science.project/1\nproject:\n  title: Mine\n";
+  writeFileSync(join(described, "project.yaml"), original);
+  mkdirSync(join(described, "notes"));
+  f.prepare(async () => { throw new Error("startup failed"); });
+  failure(await f.call("project.open", { path: described }), "project_failed", "startup failed");
+  assert.equal(readFileSync(join(described, "project.yaml"), "utf8"), original);
+  assert.equal(existsSync(join(plain, "project.yaml")), true);
+});
+
+test("project.changed is emitted before the previous project finishes closing", async (t) => {
+  const f = await fixture(t);
+  const first = f.folder("First");
+  const second = f.folder("Second");
+  await f.ok("project.open", { path: first });
+  const events: { event: string; data: { active?: { path: string } } }[] = [];
+  f.service.subscribe((event) => events.push(event));
+  let release!: () => void;
+  f.closing(() => new Promise<void>((resolve) => { release = resolve; }));
+  const opening = f.call("project.open", { path: second });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const announced = events.some((e) => e.event === "project.changed" && e.data.active.path === second);
+  release();
+  f.closing(() => {});
+  assert.equal(announced, true);
+  assert.equal((await opening).ok, true);
 });
