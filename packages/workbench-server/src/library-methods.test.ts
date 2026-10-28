@@ -509,4 +509,9 @@ test("settings.index reports coverage of the searched library and rebuild derive
       12,
     );
     assert.equal(rebuilt.backend, "lexical");
+    // No vectors yet, and the model is not on this machine (a test's data directory is empty).
+    assert.equal(rebuilt.embedding?.state, "none");
+    assert.equal(rebuilt.embedding?.embedded, 0);
+    assert.equal(rebuilt.embedding?.chunks, rebuilt.chunks);
+    assert.equal(rebuilt.embedding?.modelInstalled, false);
   }));

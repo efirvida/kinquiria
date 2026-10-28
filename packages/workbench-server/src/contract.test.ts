@@ -19,7 +19,7 @@ import {
   validateResult,
 } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
-import { errorOf, NOW, withHarness } from "./test-support.js";
+import { errorOf, fakeEmbedding, NOW, withHarness } from "./test-support.js";
 
 // The servers read provider keys from the environment and this file; never the person's own.
 process.env.GENTLE_SCIENCE_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
@@ -82,6 +82,8 @@ const readCalls: Calls = [
   ["tasks.list", {}],
   ["discover.providers", {}],
 ];
+
+const embedding = fakeEmbedding(false);
 
 test("every method's real response and every emitted event pass the protocol validators", () =>
   withHarness(async ({ raw, call, finished, events, fixture }) => {
@@ -157,6 +159,22 @@ test("every method's real response and every emitted event pass the protocol val
     await exercise("settings.tools", {});
     await exercise("settings.index", {});
     await exercise("settings.index.rebuild", {});
+    // The model is absent: nothing starts, nothing downloads. Then it is fetched with consent and embedding runs.
+    assert.equal(
+      ((await exercise("settings.index.embed", {})) as { status: string }).status,
+      "model_missing",
+    );
+    const download = (await exercise("settings.index.model.download", { consent: true })) as {
+      taskId: string;
+    };
+    await finished(download.taskId, "embedding");
+    const embed = (await exercise("settings.index.embed", { libraryId: "thesis" })) as {
+      status: string;
+      taskId: string;
+    };
+    assert.equal(embed.status, "started");
+    await exercise("settings.index.embed.cancel", { taskId: embed.taskId });
+    await finished(embed.taskId, "embedding");
     // Every kind of file.read result, and a write the watcher turns into files.changed.
     const root = fixture.projectDir;
     await writeFile(join(root, "table.csv"), "a,b\n1,x\n2,\n");
@@ -379,7 +397,7 @@ test("every method's real response and every emitted event pass the protocol val
       [...names].sort(),
     );
     for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
-  }));
+  }, { embedding: { support: embedding.support, autoDelayMs: 60_000 } }));
 
 test("every agent method's real response and every agent event pass the protocol validators", async () => {
   const demo = JSON.parse(
@@ -625,4 +643,31 @@ test("the validators refuse results and events that break the contract", () => {
     }),
     [],
   );
+});
+
+test("the embedding task and the model download's consent are validated", () => {
+  const task = (change: object) => ({
+    event: "task.updated",
+    data: {
+      task: {
+        id: "E-0001",
+        kind: "embedding",
+        owner: "app",
+        state: "running",
+        libraryId: "thesis",
+        phase: "embedding",
+        progress: { done: 3, total: 10 },
+        ...change,
+      },
+    },
+  });
+  assert.deepEqual(validateEvent(task({})), []);
+  assert.deepEqual(validateEvent(task({ phase: "downloading_model", libraryId: "" })), []);
+  assert.notDeepEqual(validateEvent(task({ phase: "warming_up" })), []);
+  assert.notDeepEqual(validateEvent(task({ owner: "user" })), []);
+  assert.notDeepEqual(validateEvent(task({ progress: { done: 3 } })), []);
+  assert.deepEqual(validateParams("settings.index.model.download", { consent: true }), []);
+  for (const consent of [false, "true", 1, undefined])
+    assert.notDeepEqual(validateParams("settings.index.model.download", { consent }), []);
+  assert.notDeepEqual(validateParams("settings.index.model.download", {}), []);
 });

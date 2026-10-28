@@ -189,7 +189,29 @@ const fullTextsTask = object(
     error: str(),
   },
 );
-const task = tagged("kind", { folder_import: folderImportTask, full_texts: fullTextsTask });
+/** Vectors for a library's search index (settings.index.embed): the model download and the embedding run. */
+export const EMBEDDING_PHASES = ["downloading_model", "embedding"] as const;
+const embeddingTask = object(
+  {
+    id: nonEmpty(),
+    kind: lit("embedding"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+    /** Empty for the model download, which belongs to the app and not to a library. */
+    libraryId: str(),
+  },
+  {
+    /** Chunks embedded of chunks in the index; bytes fetched of bytes expected while the phase is `downloading_model`. */
+    progress: object({ done: int(), total: int() }),
+    phase: oneOf(EMBEDDING_PHASES),
+    error: str(),
+  },
+);
+const task = tagged("kind", {
+  folder_import: folderImportTask,
+  full_texts: fullTextsTask,
+  embedding: embeddingTask,
+});
 
 const pair: Schema<readonly [string, number]> = {
   check: (value, path, problems) => {
@@ -699,7 +721,20 @@ const searchIndex = object(
     notIndexed: int(),
     chunks: int(),
     backend: oneOf(["lexical", "hybrid"]),
+    embedding: object({
+      model: nonEmpty(),
+      state: oneOf(["none", "stale", "partial", "ready"]),
+      embedded: int(),
+      chunks: int(),
+      modelInstalled: bool(),
+      runtimeAvailable: bool(),
+    }),
   },
+);
+/** `model_missing`: the model is not on this machine; nothing was downloaded. */
+const embedStart = object(
+  { status: oneOf(["started", "running", "model_missing", "runtime_missing", "nothing_to_embed"]) },
+  { taskId: nonEmpty(), reason: nonEmpty() },
 );
 const subscriptionAvailability = object(
   { status: oneOf(["available", "not_available"]) },
@@ -832,6 +867,16 @@ export const METHODS = {
   "settings.tools": { params: empty, result: notAvailable },
   "settings.index": { params: empty, result: searchIndex },
   "settings.index.rebuild": { params: empty, result: searchIndex },
+  "settings.index.embed": { params: object({}, { libraryId }), result: embedStart },
+  "settings.index.embed.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  /** Downloads the model (about 118 MB) from the network; `consent` must be the literal `true`. */
+  "settings.index.model.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
 
   "app.info": { params: empty, result: appInfo },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },
@@ -1224,3 +1269,4 @@ export type AppInfo = Methods["app.info"]["result"];
 export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
+export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;

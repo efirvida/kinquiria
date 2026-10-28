@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HttpClient } from "@gentle-science/discovery";
 import type { BrowserSession } from "@gentle-science/harness";
+import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
 import type { PackagePort } from "./plugins.js";
 import {
@@ -48,6 +49,70 @@ export function fakePackages(): PackagePort {
   };
 }
 
+const DIMENSION = 8;
+const bagOfWords = (text: string): Float32Array => {
+  const vector = new Float32Array(DIMENSION);
+  for (const word of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+    const at = [...word].reduce((n, c) => n + c.charCodeAt(0), 0) % DIMENSION;
+    vector[at] = (vector[at] ?? 0) + 1;
+  }
+  return vector;
+};
+
+/** An embedding model that exists only in memory: no runtime, no disk, no network. */
+export interface FakeEmbedding {
+  readonly support: EmbeddingSupport;
+  installed: boolean;
+  runtimeAvailable: boolean;
+  /** Times the model was "downloaded". */
+  downloads: number;
+  /** Texts embedded so far, across calls. */
+  embeddedTexts: number;
+  /** When set, `embedPassages` waits for it before each call after the first `free` calls. */
+  gate: { free: number; release: Promise<void> } | undefined;
+}
+
+export function fakeEmbedding(installed = false): FakeEmbedding {
+  const fake: FakeEmbedding = {
+    installed,
+    runtimeAvailable: true,
+    downloads: 0,
+    embeddedTexts: 0,
+    gate: undefined,
+    support: {
+      model: "fake/bag-of-words",
+      directory: "/fake/models/embeddings",
+      provider: () => {
+        let calls = 0;
+        return {
+          id: "fake",
+          model: "fake/bag-of-words",
+          dimension: DIMENSION,
+          embedPassages: async (texts: string[]) => {
+            if (fake.gate !== undefined && calls++ >= fake.gate.free) await fake.gate.release;
+            fake.embeddedTexts += texts.length;
+            return texts.map(bagOfWords);
+          },
+          embedQueries: async (texts: string[]) => texts.map(bagOfWords),
+        };
+      },
+      installed: () => fake.installed,
+      runtime: async () =>
+        fake.runtimeAvailable
+          ? { available: true }
+          : { available: false, reason: "runtime is not installed" },
+      download: async ({ onProgress, signal }) => {
+        fake.downloads++;
+        onProgress({ phase: "downloading", file: "model.onnx", loaded: 5, total: 10 });
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        if (signal.aborted) throw new Error("the model download was cancelled");
+        fake.installed = true;
+      },
+    },
+  };
+  return fake;
+}
+
 export const NOW = new Date("2026-10-25T12:00:00.000Z");
 
 export interface Harness {
@@ -71,7 +136,12 @@ let counter = 0;
 
 export async function withHarness(
   run: (harness: Harness) => Promise<void>,
-  options: { defaultLibraryRoot?: string; http?: HttpClient; browser?: BrowserSession } = {},
+  options: {
+    defaultLibraryRoot?: string;
+    http?: HttpClient;
+    browser?: BrowserSession;
+    embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
+  } = {},
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -81,6 +151,7 @@ export async function withHarness(
     env: {},
     ...(options.http === undefined ? {} : { http: options.http }),
     ...(options.browser === undefined ? {} : { browser: options.browser }),
+    ...(options.embedding === undefined ? {} : { embedding: options.embedding }),
     credentialsPath: join(dir, "user-secrets", "credentials.json"),
     now: () => NOW,
     packages: fakePackages(),

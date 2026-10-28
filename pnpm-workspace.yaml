@@ -7,6 +7,7 @@ allowBuilds:
   electron: true
   "@google/genai": false
   protobufjs: false
+  onnxruntime-node: false
 
 # Pi supplies its own packages to extensions and skills at runtime, so the
 # peerDependencies declared by the harness package must NOT be installed here.

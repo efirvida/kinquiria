@@ -50,9 +50,16 @@ import {
   rebuildRetrievalIndex,
   retrieveFromIndex,
   syncRetrievalIndex,
+  type VectorStatus,
+  vectorStatus,
 } from "@gentle-science/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
-import { createTransformersEmbedder, type EmbedderAvailability } from "./embedding-provider.js";
+import {
+  createTransformersEmbedder,
+  DEFAULT_EMBEDDING_MODEL,
+  type EmbedderAvailability,
+  embeddingDimension,
+} from "./embedding-provider.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const RETRIEVAL_DIRECTORY = ".workbench/retrieval";
@@ -128,7 +135,8 @@ export function resolveEmbeddingsDirectory(
 }
 
 const configured = new Map<string, ReturnType<typeof createTransformersEmbedder>>();
-function defaultProvider(
+/** The embedder the retrieval tools use for a model directory, shared so one process loads the model once. */
+export function configuredEmbedder(
   location: EmbeddingsLocation,
 ): ReturnType<typeof createTransformersEmbedder> | undefined {
   const cacheDir = location.dir;
@@ -361,7 +369,7 @@ export async function retrieveFromLibraryIndexed(
   let provider: EmbeddingProvider | undefined;
   const location = options.provider === undefined ? resolveEmbeddingsDirectory() : undefined;
   const candidate =
-    location === undefined ? (options.provider ?? undefined) : defaultProvider(location);
+    location === undefined ? (options.provider ?? undefined) : configuredEmbedder(location);
   if (candidate === undefined) {
     notes.push({
       reason:
@@ -443,6 +451,8 @@ export interface LibraryIndexStatus {
   readonly notIndexed: number;
   readonly chunks: number;
   readonly backend: "lexical" | "hybrid";
+  /** The vectors held for the provider's model (default: the default embedding model); `none` when not built. */
+  readonly vectors: { readonly model: string; readonly state: VectorStatus["state"]; readonly embedded: number };
 }
 
 /**
@@ -456,8 +466,11 @@ export async function libraryIndexStatus(
   const root = checkedRoot(request);
   const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
   const total = loadCatalogState(root).state.sources.length;
+  const model = options.provider?.model ?? DEFAULT_EMBEDDING_MODEL;
+  const dimension = options.provider?.dimension ?? embeddingDimension(model);
   if (!existsSync(path)) {
     return {
+      vectors: { model, state: "none", embedded: 0 },
       state: "not_built",
       sizeBytes: 0,
       sources: total,
@@ -480,6 +493,7 @@ export async function libraryIndexStatus(
         count(
           `SELECT count(*) AS n FROM sources s WHERE s.abstract_only = ${flag} AND EXISTS (SELECT 1 FROM chunks c WHERE c.source_id = s.source_id)`,
         );
+      const vectors = vectorStatus(index, model, dimension);
       const fullText = indexed(0);
       const abstractOnly = indexed(1);
       return {
@@ -495,6 +509,7 @@ export async function libraryIndexStatus(
           count("SELECT count(*) AS n FROM vectors") > 0
             ? ("hybrid" as const)
             : ("lexical" as const),
+        vectors: { model, state: vectors.state, embedded: vectors.embedded },
       };
     } finally {
       index.close();

@@ -51,6 +51,7 @@ import {
   unregisterLibrary,
 } from "@gentle-science/library";
 import { createBibliometricsService } from "./bibliometrics.js";
+import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 
@@ -110,6 +111,8 @@ export interface LibraryServiceOptions {
   readonly libraryHome: string;
   readonly now: () => Date;
   readonly changed: (libraryId: string) => void;
+  /** The embedding model and runtime, for the search index's vectors. Absent: no model, no runtime. */
+  readonly embedding?: EmbeddingSupport;
 }
 
 interface Opened {
@@ -202,9 +205,26 @@ export function createLibraryService(options: LibraryServiceOptions) {
     const request = { workspace, libraryRoot: only.root };
     return domainAsync(async () => {
       if (rebuild) await rebuildLibraryIndex(request);
-      const status = await libraryIndexStatus(request);
+      const support = options.embedding;
+      const { vectors, ...status } = await libraryIndexStatus(
+        request,
+        support === undefined ? {} : { provider: support.provider() },
+      );
       if (rebuild) options.changed(only.id);
-      return { status: "available" as const, libraryId: only.id, ...status };
+      const runtime = support === undefined ? undefined : await support.runtime();
+      return {
+        status: "available" as const,
+        libraryId: only.id,
+        ...status,
+        embedding: {
+          model: vectors.model,
+          state: vectors.state,
+          embedded: vectors.embedded,
+          chunks: status.chunks,
+          modelInstalled: support?.installed() ?? false,
+          runtimeAvailable: runtime?.available ?? false,
+        },
+      };
     });
   }
 
@@ -757,6 +777,13 @@ export function createLibraryService(options: LibraryServiceOptions) {
           problems,
         };
       });
+    },
+
+    /** The libraries on the project's path that can be searched, in path order. */
+    searchTargets(): { id: string; root: string }[] {
+      return pathState()
+        .path.filter(usable)
+        .map((location) => ({ id: location.id, root: location.root }));
     },
 
     /** The library a folder import targets, and whether it may be written. */

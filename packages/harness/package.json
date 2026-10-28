@@ -18,6 +18,7 @@
     "@gentle-science/ledger": "workspace:*",
     "@gentle-science/library": "workspace:*",
     "@gentle-science/writing": "workspace:*",
+    "@huggingface/transformers": "^4.3.1",
     "pdfjs-dist": "6.4.299",
     "yaml": "^2.9.0"
   },

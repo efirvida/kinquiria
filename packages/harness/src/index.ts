@@ -74,7 +74,21 @@ export type {
   TransformersEmbedder,
   TransformersEmbedderOptions,
 } from "./embedding-provider.js";
-export { createTransformersEmbedder, DEFAULT_EMBEDDING_MODEL } from "./embedding-provider.js";
+export {
+  createTransformersEmbedder,
+  DEFAULT_EMBEDDING_MODEL,
+  isEmbeddingModelInstalled,
+} from "./embedding-provider.js";
+export type {
+  ProvisionOptions,
+  ProvisionProgress,
+  ProvisionReport,
+} from "./embedding-provision.js";
+export {
+  embeddingModelDirectory,
+  embeddingRuntimeAvailable,
+  provisionEmbeddingModel,
+} from "./embedding-provision.js";
 export type { EnrichContext, EnrichRequest, EnrichResult } from "./enrich-tool.js";
 export { enrichReferences } from "./enrich-tool.js";
 export type { PiLike, ToolContext, ToolSpec } from "./exposure.js";
@@ -170,6 +184,8 @@ export type {
   RetrievalServiceOptions,
 } from "./retrieval-service.js";
 export {
+  appHome,
+  configuredEmbedder,
   EMBEDDINGS_DIR_ENV,
   embedLibraryIndex,
   libraryIndexStatus,

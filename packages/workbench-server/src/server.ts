@@ -13,6 +13,7 @@ import { validateYears } from "./discover-state.js";
 import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createFullTextService } from "./fulltext.js";
+import { createEmbeddingTasks, type EmbeddingSupport, transformersSupport } from "./embedding-tasks.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createKeywordsService } from "./keywords.js";
 import { createLibraryService } from "./library-service.js";
@@ -72,6 +73,8 @@ export interface WorkbenchServerOptions {
   credentialsPath?: string;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
+  /** The embedding model and runtime for the search index's vectors. Default: `@huggingface/transformers` and the model under the app's data directory. */
+  embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
   browser?: BrowserSession;
   /** Workspace-relative proposals directory. Default `proposals`, the one the harness uses. */
@@ -131,7 +134,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   process.env[LIBRARY_REGISTRY_ENV] = registryPath;
   const changed = (libraryId: string) => {
     emit({ event: "library.changed", data: { libraryId } });
+    // New text to embed, once the model is here; a no-op otherwise.
+    embeddings.schedule(libraryId);
   };
+  const embeddingSupport =
+    options.embedding?.support ?? transformersSupport(options.env ?? process.env, dataDir);
   descriptor.sync();
   const library = createLibraryService({
     projectDir: options.projectDir,
@@ -140,6 +147,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     libraryHome: join(dataDir, "libraries"),
     now,
     changed,
+    embedding: embeddingSupport,
+  });
+  const embeddings = createEmbeddingTasks({
+    projectDir: options.projectDir,
+    support: embeddingSupport,
+    emit: (task) => emit({ event: "task.updated", data: { task } }),
+    target: library.importTarget,
+    libraries: library.searchTargets,
+    ...(options.embedding?.autoDelayMs === undefined
+      ? {}
+      : { autoDelayMs: options.embedding.autoDelayMs }),
+    ...(options.embedding?.batchSize === undefined
+      ? {}
+      : { batchSize: options.embedding.batchSize }),
   });
   const imports = createImportTasks({
     projectDir: options.projectDir,
@@ -329,6 +350,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }),
     "settings.index": () => library.indexStatus(),
     "settings.index.rebuild": () => library.indexRebuild(),
+    "settings.index.embed": (params) => embeddings.start(params),
+    "settings.index.embed.cancel": (params) => embeddings.cancel(params),
+    "settings.index.model.download": () => embeddings.download(),
     "app.info": (): AppInfo => ({
       protocol: PROTOCOL_VERSION,
       projectName: basename(options.projectDir),
@@ -406,7 +430,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.save": (params) => notebook.save(params),
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
-    "tasks.list": () => ({ tasks: [...imports.list().tasks, ...fullText.list()] }),
+    "tasks.list": () => ({ tasks: [...imports.list().tasks, ...fullText.list(), ...embeddings.list()] }),
     "library.attachFile": (params) => fullText.attachFile(params),
     "library.fullTexts.preview": (params) => fullText.preview(params),
     "library.fullTexts.start": (params) => fullText.start(params),
@@ -421,6 +445,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.transcript": (params) => agent.transcript(params),
   };
   const handlers: Record<string, Handler> = table as unknown as Record<string, Handler>;
+  // At start, catch up on libraries whose vectors are behind (nothing happens without the model).
+  embeddings.scheduleAll();
 
   return {
     async handle(raw) {
@@ -453,6 +479,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await files.close();
       await imports.close();
       await fullText.close();
+      await embeddings.close();
       await agent.close();
       listeners.clear();
     },

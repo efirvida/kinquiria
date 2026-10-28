@@ -22,6 +22,9 @@ const KNOWN_DIMENSIONS: Readonly<Record<string, number>> = {
   "Xenova/multilingual-e5-large": 1024,
 };
 
+/** The vector width of a model this processor knows, or undefined. */
+export const embeddingDimension = (model: string): number | undefined => KNOWN_DIMENSIONS[model];
+
 /** What this file needs of `@huggingface/transformers`; a test passes a fake. */
 export interface TransformersModule {
   readonly env: {
@@ -68,14 +71,24 @@ export interface TransformersEmbedder extends EmbeddingProvider {
   availability(): Promise<EmbedderAvailability>;
 }
 
-const defaultLoad = async (): Promise<TransformersModule> => {
+export const defaultLoad = async (): Promise<TransformersModule> => {
   // A variable specifier: the runtime is optional and may be absent.
   const name = "@huggingface/transformers";
   return (await import(name)) as TransformersModule;
 };
 
-const errorText = (error: unknown): string =>
+export const errorText = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
+
+/** The quantised weights the processor reads (`dtype: q8`) next to the model's config. */
+const WEIGHTS = join("onnx", "model_quantized.onnx");
+
+/** Whether the model's files are in `cacheDir`: a cheap look at the disk, no runtime loaded, no network. */
+export const isEmbeddingModelInstalled = (
+  cacheDir: string,
+  model: string = DEFAULT_EMBEDDING_MODEL,
+): boolean =>
+  existsSync(join(cacheDir, model, "config.json")) && existsSync(join(cacheDir, model, WEIGHTS));
 
 export function createTransformersEmbedder(
   options: TransformersEmbedderOptions,
