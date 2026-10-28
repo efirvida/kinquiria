@@ -2,6 +2,7 @@
 
 **Date:** 2026-10-23
 **Status:** Proposed (design intent only; nothing implemented or measured)
+**Update (2026-10-28):** the persisted derived index, multi-formulation queries, optional vectors and the no-evidence signal are decided in [ADR-0018](0018-semantic-retrieval-accelerator.md) decisions 8 to 11 from a measurement on the app's test library; the engine question "one derived index, engine undecided" is answered: one SQLite file with FTS5 and BLOB vectors, `sqlite-vec` as an accelerator.
 **Implementation (2026-10-24):** Lexical signal only: `packages/library/src/retrieve.ts` (FTS5 via `node:sqlite`) and the tool `library_retrieve`. No fusion, no embeddings, no persisted index.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §11.5, §14.1, §22.5; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0006](0006-structural-locators.md)

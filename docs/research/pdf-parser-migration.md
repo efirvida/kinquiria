@@ -1,0 +1,186 @@
+# Replacing GROBID: evaluation of PDF structure engines
+
+**Date:** 2026-10-27. **Status:** analysis for the owner's decision; nothing here is benchmarked on our library except GROBID. Claims about the alternatives come from their public documentation and issue trackers (cited at the end) and are marked *unmeasured*.
+
+## 1. What GROBID does for us today
+
+GROBID is used for three different jobs. A replacement must cover each one or declare it unavailable.
+
+| Job | Code | Consumer |
+| --- | --- | --- |
+| **Full-text structure**: sections, paragraphs, figures, tables, formulas, each with PDF pages and coordinates | `harness/src/structure-tool.ts` → asset `application/tei+xml` (derived from the PDF) → `library/src/text.ts` `grobid-tei@1` → `ExtractedText.blocks` | retrieval index (`library/src/retrieve.ts`), locators (ADR-0006), the Reader |
+| **Header metadata** (title, DOI, authors, year) of an unknown PDF | `harness/src/folder-import-tool.ts` (`grobidFulltext` + `parseGrobidReferences` on `<teiHeader>`) | folder import, admission of a PDF as a source |
+| **Reference list** of a PDF when the publisher deposited none | `harness/src/pdf-references.ts`, `discovery/src/grobid.ts` (`grobidReferences`, `parseGrobidReferences`) | "Follow the references" (ADR-0010) |
+
+Other touch points: `workbench-server` (`library-service.ts`, `import-tasks.ts`: network grant makes GROBID `unavailable`), Settings → Tools and Sources (a `GROBID` row, `Unavailable` install action), `core/src/locator.ts` (extractor id `grobid@0.9.1`), README and ADR-0006/0010/0013 text.
+
+### The seam already exists, one level too low
+
+The downstream code does **not** read TEI. It reads `ExtractedText`: `text` plus `blocks` (`kind`, `section`, `start`, `end`, `pages`, `coords`), registered by media type in `library/src/text.ts` (`registerTextExtractor`). The PDF-side `pdf-poppler@1` and the TEI-side `grobid-tei@1` already produce the same shape.
+
+The coupling to GROBID is in three places that bypass that seam:
+
+1. `structure-tool` and `folder-import-tool` call `grobidFulltext` directly and store TEI as the intermediate asset.
+2. Header and reference parsing read TEI XML (`parseGrobidReferences`).
+3. Status names (`grobid_unavailable`), tool ids and UI rows carry the engine's name.
+
+A new engine therefore needs one new port (below), not a rewrite of retrieval, locators or the Reader.
+
+## 2. Proposed architecture
+
+```
+                      ┌────────────────────────────────────────────┐
+ library_import_folder │            PdfStructureProvider (port)     │
+ structure_tool        │  id, version, availability()               │
+ pdf_references   ───▶ │  structure(pdf) → StructureResult          │
+                       │  header(pdf)    → Header | unsupported     │
+                       │  references(pdf)→ Reference[] | unsupported│
+                       └───────┬──────────────┬──────────────┬──────┘
+                               │              │              │
+                       GrobidProvider   PdfjsProvider   DoclingProvider
+                       (Java/REST)      (Node, in-proc) (Python sidecar,
+                                                         optional tool)
+                               │              │              │
+                       TEI asset        JSON asset      DoclingDocument JSON asset
+                               ▼              ▼              ▼
+                       TextExtractor per media type  (grobid-tei@1 | pdfjs-layout@1 | docling-json@1)
+                                              │
+                                  ExtractedText { text, blocks[kind, section, start, end, pages, coords] }
+                                              │
+                       retrieval index · locators (ADR-0006) · Reader · library_retrieve
+```
+
+Rules that keep the rest unchanged:
+
+- **The raw engine output is stored as an asset** `derivedFrom` the PDF with the engine and version as `extractor` (as now with TEI). The text asset is derived from it. Offsets are never read against another extraction (already an invariant in `text.ts`).
+- **Capabilities are declared, not assumed.** A provider that cannot read references returns `unsupported`, and the caller says so (the app already degrades honestly: *"without DOIs they are kept as text"*). Nothing is guessed.
+- **Block geometry is mandatory** for structure providers (ADR-0006: *"a plain-text dump is not sufficient"*). A provider that cannot give `pages` and `coords` may supply text but is not a structure provider.
+- **Status and ids are engine-neutral** (`engine_unavailable`, `structure@<engine>-<version>`); the engine's name appears only where a person chooses or reads provenance (Settings → Tools, trace).
+- **UI is untouched** until the owner supplies a mockup change: the Tools and Sources pages carry a `GROBID` row, and CLAUDE.md rule 1 forbids changing it on our own.
+
+## 3. Candidates
+
+| | GROBID (today) | MarkItDown | Marker | Docling (not on the list; already named in ADR-0004/0006) | pdfjs-dist (Node) |
+| --- | --- | --- | --- | --- | --- |
+| Runtime | Java, REST, container | Python | Python + PyTorch | Python + PyTorch | none (JS, runs in the Electron utility process) |
+| Licence | Apache-2.0 (calls GPL `pdfalto` as a process) | MIT | Weights: modified OpenRAIL-M, free for research/personal/small organisations, paid above a revenue threshold; **code licence is reported inconsistently (GPL in one place, Apache-2.0 in another): verify before any decision** | MIT code; layout/table models MIT; formula model `cdla-permissive-2.0` | Apache-2.0 |
+| Geometry (pages, boxes) | Yes, TEI `coords`, CropBox-relative | **No** | Yes (blocks, JSON) | Yes, provenance with page and bounding box per item | Yes, per text item (position/size), no structure |
+| Sections/headings | Yes | Weak: its PDF path is `pdfminer`, text only | Yes | Yes (layout model) | **No**, must be rebuilt by heuristics |
+| Tables | Rows/columns as text (seen in our run: caption plus tab-separated rows) | Reported absent for PDFs (open issue) | Yes | Yes, TableFormer: cells, spans, headers | **No** |
+| Formulas | Linear text (our run: `m( u -vr + wq) = ∑ i X i , (1)`), numbered | Unicode symbols only, no LaTeX | LaTeX | Optional LaTeX through a formula model, off by default | **No** (glyph text) |
+| Two-column reading order | Good (in our M0 work on two-column journals) | Poor, reported garbling on academic PDFs | Good | Good | Content-stream order; columns must be re-ordered by us |
+| Header metadata / references parsing | **Yes, its core strength** | No | No | No (reference *text* only) | No |
+| Speed | Our run: 4–22 s per paper warm (first calls 110–120 s while the JVM warmed up); M0 round 2 measured 2.7–29 s | Fast (text only) | Slow on CPU, wants a GPU *(unmeasured)* | Reported much slower than GROBID on CPU in a public comparison *(unmeasured here)* | Fast (milliseconds per page) *(unmeasured)* |
+| Size to ship | Image 1.2 GB (Java + models) | tens of MB | multi-GB (torch + weights) | multi-GB (torch + models); a lightweight install is an open request upstream | ~10 MB |
+| Packaging | Container, not embeddable | PyInstaller works, but the output is not usable here | Heavy | Heavy; PyInstaller specs exist in the wild with torch and OCR collected by hand | Trivial |
+| Maintenance for us | Low code, heavy runtime | Low code, wrong output | High (licence, GPU) | Medium: adapter plus a sidecar lifecycle | **High**: we own a layout engine |
+
+### Verdicts
+
+- **MarkItDown: rejected for scientific PDFs.** Its PDF path discards geometry, so it cannot satisfy ADR-0006, and the reported table and formula limits go against ADR-0004's own tables-are-not-Markdown rule. It remains useful for Office formats, where it has no geometry requirement.
+- **Marker: rejected as a bundled engine.** Model weights cannot be redistributed freely and our users are individuals and institutions of any size; the code licence needs verification; the install is the heaviest of all.
+- **Docling: the only candidate that matches GROBID's structure output** (sections, boxes, tables with cells, optional LaTeX). It does not do bibliographic header or reference parsing.
+- **pdfjs-dist: not a structure engine**, but a good *floor*. It gives text with positions, runs in Node, and could replace Poppler (`pdftotext`, `pdfinfo`) too, which is a native binary the user would also have to ship.
+
+## 4. Deployment in Electron
+
+**Python as a sidecar**
+
+- Installer: adding torch and models puts the installer in the gigabytes, with one build per OS and CPU architecture. Not bundling and provisioning on first use (as Settings → Tools already designs it for TeX, kernels and GROBID) keeps the installer small and moves the weight to an explicit, consented download.
+- IPC: a local HTTP or stdio JSON-RPC sidecar fits our server-in-a-utility-process design. `child_process` per file pays model load on every call (seconds), so a long-lived sidecar with a queue is needed; that adds lifecycle, crash recovery and port confinement to maintain. gRPC buys nothing over JSON over a loopback socket for file-sized requests.
+- Cross-platform: PyInstaller/Nuitka with torch need hand-collected native libraries and are brittle across macOS Intel/ARM, Windows and Linux. A managed environment created at provisioning time (a pinned `uv` environment under `~/.gentle-science`) avoids freezing at all.
+
+**Node.js in-process**
+
+- Zero installer impact, no IPC, works offline and in CI.
+- Precision limits (this is where it fails the ADR-0006 and ADR-0004 bar by itself): no semantic structure (headings, captions, figure/table/formula zones), no table cell recovery, no formula transcription, column reading order by our own heuristics (the coordinate bug from M0 round 2, CropBox against MediaBox, would be ours to keep fixing), and no header or reference parsing.
+
+## 5. Recommendation
+
+1. **Do not replace GROBID with one engine.** Define the `PdfStructureProvider` port and ship two tiers behind it:
+   - **Floor, always available, in Node:** `pdfjs-dist` producing text blocks with `pages` and `coords`, flagged `degraded: structure-limited` (no tables, no formula text, no section tree beyond font-size heuristics). This also removes the dependency on Poppler binaries.
+   - **High fidelity, optional, provisioned:** Docling as a Python sidecar in a managed environment, offered in Settings → Tools like TeX and kernels (ADR-0013 lists GROBID among the system-wide tools provisioned there). GROBID stays as a second provider for users who already run it, and as the reference for header and references until something replaces it.
+2. **Header and reference parsing:** these stay GROBID-only for now. For end users without it, rely on what already exists: publisher/Crossref/OpenAlex references first, then the explicit *unavailable* state. Replacing this job needs its own spike (a CRF/regex reference parser in Node, or a Docling-text plus Crossref reference lookup); it is not covered by any candidate above.
+3. **Reasons:** it matches the stack we already designed (local-first escalation, tools provisioned on consent, honest degradation) and the invariants (geometry, provenance, no silent substitution); it removes Java and Docker from the *default* installation without giving up table and formula fidelity for people who want it.
+
+## 6. Migration plan (each step shippable, behaviour unchanged until the last)
+
+1. **Fix first:** `retrieve-tool.ts:62` picks the TEI as the text asset in a GROBID version and then skips it (found on 2026-10-27), so GROBID text never reaches retrieval. Select `mediaType === "text/plain"`. Without this no engine comparison through the app is valid.
+2. **Port and neutral names:** introduce `PdfStructureProvider` in `packages/library` (types only); wrap the existing code as `GrobidProvider` with no behaviour change; rename statuses to `engine_unavailable`; keep `grobid-tei@1` and stored TEI assets readable forever (old libraries must still open).
+3. **Move direct callers behind the port:** `structure-tool`, `folder-import-tool`, `pdf-references` take a provider; header and reference capabilities declared separately.
+4. **Evaluation harness (the spike):** run `pdfjs`, Docling and GROBID over the same 24 PDFs of the `test` library and compare, per paper: blocks by kind, pages covered, tables with cell structure, formulas, reading order on the two-column papers, seconds per page, locator round-trip (ADR-0006), and retrieval recall on `queries-library.json`. Decide on numbers, not on this document.
+5. **Implement `PdfjsProvider`** (floor) and make it the default when no other provider is available; replace Poppler in `pdf.ts` only if the locator round-trip holds.
+6. **Implement `DoclingProvider`** as a sidecar behind Settings → Tools provisioning. The mockup (`settings-tools.html`) needs the owner's change for a Docling row; until then the row cannot be added.
+7. **Retire the Docker/GROBID default** from README and the devcontainer's default path once the floor tier passes step 4; GROBID remains supported, not required.
+
+## 7. Open questions for the owner
+
+- Is a degraded floor acceptable for end users who never install the optional tool, given that tables and formulas would then be only caption and glyph text?
+- Marker's code licence and Docling's formula-model terms need a first-hand read before anyone bundles them.
+- A mockup change is needed for the Tools and Sources rows; I will not edit them.
+
+## Sources checked on 2026-10-27
+
+- Marker: `github.com/datalab-to/marker` README and `MODEL_LICENSE` (modified OpenRAIL-M; code licence stated differently in two retrieved versions).
+- MarkItDown: issues #1419 (tables in PDFs absent), #293, #1845 (academic PDF output), discussion #1305 (math), PR #139 (pdfminer text only).
+- Docling: PyPI `docling` (MIT), `docling-ibm-models` (MIT), model catalog and enrichments pages, CodeFormula model card (`cdla-permissive-2.0`), discussion #622 (GROBID vs Docling timing), issues #425 and #2393 (ONNX and lightweight install requests).
+- pdf.js: issues on `getTextContent` word and reading-order limits.
+- Local evidence: `experiments/m0-r2/report.md`, the 2026-10-27 GROBID run over the `test` library, `experiments/rag-spike/`.
+
+## pdfjs-text@1 against pdf-poppler@1
+
+**Date:** 2026-10-28. `pdfjs-text@1` (`packages/harness/src/pdfjs-text.ts`, `pdfjs-dist` 6.4.299, Node only, no binary) is now the default reader of `application/pdf` for new extractions. `pdf-poppler@1` stays registered under its id so text assets it made are still reproduced; every reproduction goes through `extractTextWithAsync(asset.extractor, …)`, so an asset is read by the extractor it names, never by whatever is the default (a missing extractor gives `not_extracted` naming it). Measured over the 24 PDFs in `/tmp/oxide-pdfs` (the `test` library), one process, one paper after another, the machine not idle; read-only. The scripts are throwaway (`/tmp/pdfjs-trial`), not in the repository.
+
+**Text.**
+
+| | pdfjs-text@1 | pdf-poppler@1 |
+| --- | ---: | ---: |
+| Papers read | 23 of 24 | 23 of 24 |
+| Failures | S-0002: 100-page limit (`PDF_LIMITS.maxPages`) | the same paper, the same limit |
+| Baseline words found (distinct, length ≥ 4, line-end hyphens joined; 23 papers) | mean 98.8%, median 99.4%, minimum 90.4% (S-0035) | reference |
+| Word volume against poppler | median 1.000 | 1.000 |
+| Seconds per paper | median 1.14, maximum 4.26, 32 s for the 23 | median 2.58, maximum 6.48 |
+| Blocks | 6601 (419 headings) | one per page |
+
+Four papers are under 98.3%: S-0035 90.4%, S-0012 95.3%, S-0026 98.1%, S-0014 98.2%. For S-0035 the words poppler has and pdfjs lacks are mostly poppler's own run-together words (`thethese`, `tionsystem`, `athe`), so a share of the gap is the reference's error, not a loss; this was read on one paper, not measured. The earlier figures (98.6% coverage, 0.79 s median) came from `experiments/pdf-eval`, a different run and machine load: the same order, not the same number. Time is comparable only in order of magnitude: pdfjs runs in this process (the fake worker blocks the event loop while it parses), poppler in child processes.
+
+**Retrieval** (lexical only, no vectors, `retrieveFromIndex` over an index built from each engine's texts of the same 24 PDFs; the 42 queries of `/tmp/rag-eval-ws/e2e-results.json`, counting the 24 positive base queries, of which 20 have a gold source among the 24 PDFs; `limit` 30, top-5 counted in distinct sources):
+
+| | pdfjs-text@1 | pdf-poppler@1 | stored library texts (`experiments/rag-eval/e2e-report.md`) |
+| --- | ---: | ---: | ---: |
+| Spanish question only, top-5 | 7 of 24 (top-1 5, MRR 0.240) | 7 of 24 (top-1 5, MRR 0.240) | 6 of 24 |
+| `queries` = [Spanish, English], top-5 | **18 of 24** (top-1 12, top-3 16, MRR 0.594) | 20 of 24 (top-1 14, top-3 18, MRR 0.665) | 20 of 24 |
+
+pdfjs misses Q02 and E01, which poppler finds (both engines miss Q09, Q14, M01, M02). Cause, tested: the pdfjs blocks are small (median 73 characters, tenth percentile 4) and `chunkExtracted` makes one chunk per block, so the terms of a question are split over several chunks and BM25 ranks the paper lower; poppler gives one block per page, which the chunker cuts in windows of 1200 characters. Merging consecutive paragraph blocks to about 600 to 1000 characters before chunking (a throwaway experiment, not code in the repository) gives 20 of 24 (top-1 13 to 14). Consequence: the chunker (`packages/library/src/retrieval-chunks.ts`, not touched here) should join adjacent paragraphs of a section up to its cap, and the extractor's paragraph splitting is worth tightening (the tiny blocks are mostly running headers, table cells and formula pieces). Until then retrieval over a fresh pdfjs import is two queries worse of 24 than over a poppler one, in this lexical test. Spanish-only is within noise (7 and 7 against the stored 6).
+
+**What this does not show.** Reading order, headings and regions have unit tests on hand-written PDFs (one and two columns, a numbered heading, a CropBox offset, a page rotated 90°, offsets, corrupt and oversized files) but were not compared with a gold standard on the 24 papers: coverage counts words, not order. Section paths are heuristic (a numbered heading sits at the depth of its number, any other heading restarts the path), and front matter such as the author line can be taken as a heading. Tables, figures and formulas are paragraphs; captions are kind `caption`. No standard-font or CMap path is given to pdf.js, so a PDF that relies on a predefined CJK CMap may lose text; not tested.
+
+**Remaining binary dependencies (not changed here).**
+
+- `packages/harness/src/pdf.ts`: `poppler()` runs `/usr/bin/pdfinfo` and `/usr/bin/pdftotext` for `readPdf` (the page tools and locator verification: `-layout`, selected pages, `checkPdfLocator`, `PDF_FRAGMENT` checks) and for `pdfPagesText`.
+- `packages/harness/src/acquire-tools.ts`: `extractPdfText` (the `pdf-poppler@1` reader, now legacy but still the only reader of text it made) calls `pdfPagesText`.
+- `packages/harness/src/evidence.ts`: `readPdf` for evidence candidates and the check procedure `poppler-page-text-nfkc-whitespace@1`, which names poppler in the recorded check.
+- Reproducing old `pdf-poppler@1` assets needs `pdftotext` while any library holds such text.
+- Not poppler: `packages/workbench-server/src/files.ts` runs `git`; GROBID (`grobid-provider.ts`) is a network service. `folder-import-tool.ts` no longer depends on poppler's `page N` sections (it reads `block.pages`; one edit the owner approved).
+
+Re-extracting a library with `pdfjs-text@1` makes a new text asset with other offsets; evidence already recorded against a poppler text keeps pointing at that asset, which stays readable while `pdf-poppler@1` is registered.
+
+## Chunk merging (`chunks@2`, measured)
+
+**Date:** 2026-10-28. `chunkExtracted` now merges consecutive small paragraphs (under 400 characters) of one section into one chunk up to a soft target of 600 characters (hard cap still 1,200); `CHUNKER_VERSION` is `chunks@2`, so existing indexes rebuild by themselves. A merged chunk takes `start` of its first block and `end` of its last (the stored text of that range, so a block skipped as too short inside it stays in the range), the regions of its blocks in order (the first 12; the rest are dropped so a chunk does not carry hundreds), kind `paragraph`. Tables, formulas, figures, captions and abstracts are never merged; a heading starts a chunk and joins the paragraph after it; paragraphs of 400 characters or more stand alone, as before.
+
+**Measured** with `tests/live/chunk-merge-eval.mjs` (a throwaway script kept in `tests/live`, not product code): lexical only, top-5 of the 24 base positives in distinct sources, `limit` 30; (a) the pdfjs texts of the 23 readable PDFs in `/tmp/oxide-pdfs` in a temporary index, (b) the GROBID texts (23 `grobid-tei@1`, 3 `jats-text@1`, 5 abstracts) of a copy of `/tmp/rag-eval-ws/test`. "Before" is the same build with the merge switched off (`targetChars` 0).
+
+| | pdfjs before | pdfjs target 800 | pdfjs target 600 | GROBID before | GROBID target 800 | GROBID target 600 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chunks | 4285 | 2235 | 2384 | 2481 | 2321 | 2351 |
+| Spanish only, top-5 | 7 | 7 | 7 | 6 | 6 | 6 |
+| `queries`, top-5 | 18 | 19 | 19 | 20 | **19** (loses Q02) | 20 |
+| `queries`, top-1 | 12 | 14 | 14 | 10 | 11 | 10 |
+
+The first try (target 800) regressed GROBID by one (Q02), so the target was lowered once to 600, as agreed, and not tuned further. At 600: GROBID unchanged (20 with `queries`, 6 Spanish-only, the same misses Q14, E01, M01, M02), pdfjs 19 of 24 (misses Q02, Q09, Q14, M01, M02), **not the 20 aimed at**: Q02 stays missed, E01 is recovered. The earlier throwaway experiment that reached 20 merged all paragraph blocks to 600 to 1000 characters without the 400-character rule; that rule is what keeps GROBID-sized paragraphs as they were. One run per configuration over a single 24-query set: one query is the resolution, so 18 to 19 is a small gain, not a proof.
+
+## `@napi-rs/canvas` not installed
+
+`pdfjs-dist` lists `@napi-rs/canvas` (a native Skia addon, for rendering only) as an optional dependency. `ignoredOptionalDependencies: ["@napi-rs/canvas"]` in `pnpm-workspace.yaml` (pnpm 11.1.1) tells pnpm never to resolve it; `pnpm install --lockfile-only --offline` ran offline and removed the addon's entries from `pnpm-lock.yaml` (the lockfile's uncommitted diff against `HEAD` went from 190 added lines to 68; all that remains is the pdfjs-dist entry). With the lockfile current, `pnpm install --offline --frozen-lockfile` did not delete the already installed copy from the virtual store (`node_modules/.pnpm/@napi-rs+canvas*`, still linked from `pdfjs-dist`'s directory; I did not remove it by hand); a fresh checkout does not install it. To prove text extraction does not need it, two PDFs (S-0001, S-0004) were extracted with `pdfjsTextExtractor` under a Node resolve hook that throws on any import of `@napi-rs/canvas`: both extracted (33,797 and 35,305 characters), the hook was never hit and pdf.js printed no warning, so there was nothing to silence. `pdfjs-text`'s own 16 tests pass.
+

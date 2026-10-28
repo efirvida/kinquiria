@@ -98,3 +98,8 @@ libraries:
 ## Compliance
 
 Complies with ADR-0009 (libraries by registry), ADR-0014 (pull, bounded context). Needs a mockup page before any UI editing surface (CLAUDE.md rule 1). Acceptance needs a spike: "search my library" answered with no question back to the person.
+
+## Update (2026-10-28): the brief must reach the model by a message
+
+With the Claude bridge (`pi-claude-bridge`) none of the system prompt the harness assembles reaches the model, so the rendered brief of this ADR did not either: asked to quote it, the model answered that it was not present. The brief therefore also joins the session as a hidden message (`customType: 'project-brief'`) once per session (the session branch is read for the last copy; a changed brief is resent once; a resumed session is not doubled), in addition to the system prompt copy that providers which forward it still use (`extensions/project.js`, issue #245). The 2,000-character cap applies to the brief as before; a short grounding rule (`GROUNDING_RULE`) is sent first, outside the cap. A brief derived from the folder when there is no `project.yaml` is sent the same way. Evidence: `tests/live/retrieval-agent.mjs --reach`.
+
