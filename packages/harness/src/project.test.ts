@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { createLibrary, registerLibrary } from "@gentle-science/library";
+import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 import {
   checkProject,
   deriveProject,
@@ -118,7 +119,10 @@ describe("project descriptor (ADR-0025)", () => {
     const next = syncProject({ workspace, registry });
     assert.deepEqual(
       next.libraries?.map((l) => [l.id, l.role]),
-      [["thesis", "own papers"], ["gone", undefined]],
+      [
+        ["thesis", "own papers"],
+        ["gone", undefined],
+      ],
     );
   });
 
@@ -146,6 +150,34 @@ describe("project descriptor (ADR-0025)", () => {
       })),
     };
     assert.ok(renderProjectBrief(big).length <= 2000);
+  });
+
+  it("keeps the passage-search guidance in the brief, within the cap", () => {
+    const d = deriveProject({ workspace, registry, title: "Fatigue" });
+    const brief = renderProjectBrief(d);
+    assert.ok(brief.includes("library_retrieve"));
+    assert.ok(brief.includes(RETRIEVAL_ADVICE), "the queries guidance is whole");
+    assert.match(RETRIEVAL_ADVICE, /queries/);
+    assert.ok(brief.length <= 2000);
+
+    const realistic = {
+      ...d,
+      project: {
+        ...d.project,
+        field: "Computational fluid dynamics and fatigue of offshore structures",
+        description: "x".repeat(300),
+      },
+      libraries: ["thesis", "papers", "standards", "reports"].map((id) => ({
+        id,
+        name: id,
+        role: "own papers",
+        root: `libs/${id}`,
+        description: "d".repeat(80),
+      })),
+    };
+    const crowded = renderProjectBrief(realistic);
+    assert.ok(crowded.length <= 2000);
+    assert.ok(crowded.includes(RETRIEVAL_ADVICE), "the guidance survives a crowded descriptor");
   });
 
   it("describes one section and refuses an unknown one", () => {

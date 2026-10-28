@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
+import { GROUNDING_RULE } from "../dist/delegation/grounding.js";
 import { checkProject, deriveProject, describeProject, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
 const string = { type: "string", minLength: 1 };
+const BRIEF_TYPE = "project-brief";
+const BRIEF_HEAD = "The research project (do not ask the person where things are; use these):";
 
 /** The descriptor on disk, or one derived from the folder, said to be derived. */
 function load(workspace, registry) {
@@ -12,7 +15,7 @@ function load(workspace, registry) {
 }
 
 /**
- * The agent knows the project (ADR-0025). The rendered brief joins each turn, for the session's
+ * The agent knows the project (ADR-0025). The rendered brief joins the system prompt each turn and the session once as a message, for the session's
  * project directory (or the workspace GS_UI_STATE names); project_describe returns a section.
  */
 export default function project(pi) {
@@ -37,15 +40,19 @@ export default function project(pi) {
       return result({ derived, problems: checkProject(workspace, descriptor), project: describeProject(descriptor, params.section) });
     },
   });
-  pi.on("before_agent_start", (event, ctx) => {
+  /** What this turn knows of the project: the grounding rule (when there are libraries) and the brief. */
+  function turn(ctx) {
     // The workbench runs the agent in the project directory; GS_UI_STATE, when written, names it too.
     const file = process.env.GS_UI_STATE;
     const state = file ? JSON.parse(readFileSync(file, "utf8")) : undefined;
     const workspace = typeof state?.workspace === "string" ? state.workspace : ctx?.cwd;
     if (typeof workspace !== "string") return undefined;
     let brief;
+    let rule = "";
     try {
       const { descriptor, derived } = load(workspace);
+      // The rule leads the whole prompt, outside the brief and its cap, so nothing can cut it or push it down.
+      if ((descriptor.libraries ?? []).length > 0) rule = `${GROUNDING_RULE}\n`;
       brief = renderProjectBrief(descriptor, derived ? "derived from the folder, no project.yaml" : undefined);
       // Entries that point to nothing are said every turn, not discovered by surprise (ADR-0025 decision 5).
       const problems = checkProject(workspace, descriptor);
@@ -54,6 +61,24 @@ export default function project(pi) {
       // A broken file is said, not hidden and not fatal to the turn.
       brief = `project.yaml could not be read: ${error instanceof Error ? error.message : error}. Tell the person.`;
     }
-    return { systemPrompt: `${event.systemPrompt}\nThe research project (do not ask the person where things are; use these):\n${brief}` };
+    return { rule, text: `${BRIEF_HEAD}\n${brief}` };
+  }
+  pi.on("before_agent_start", (event, ctx) => {
+    const t = turn(ctx);
+    if (!t) return undefined;
+    // A provider may forward only part of the system prompt (the Claude bridge forwards none of it, tests/live/retrieval-agent.mjs
+    // --reach), so the rule also joins the turn as a message, which every provider sends. Uncapped, first-hand, one line.
+    const message = t.rule === "" ? undefined : { customType: "grounding-rule", content: GROUNDING_RULE, display: false };
+    return { ...(message ? { message } : {}), systemPrompt: `${t.rule}${event.systemPrompt}\n${t.text}` };
+  });
+  // The brief joins the session as a message too, once, not each turn (issue #245): the history would grow by the brief every turn.
+  // Pi keeps one message per handler result, so this is its own handler. The session itself says whether the brief is already
+  // there (a resumed session holds it); a changed brief is sent again, an unchanged one never.
+  pi.on("before_agent_start", (_event, ctx) => {
+    const t = turn(ctx);
+    if (!t) return undefined;
+    const sent = (ctx?.sessionManager?.getBranch?.() ?? []).filter((e) => e.type === "custom_message" && e.customType === BRIEF_TYPE);
+    if (sent.at(-1)?.content === t.text) return undefined;
+    return { message: { customType: BRIEF_TYPE, content: t.text, display: false } };
   });
 }

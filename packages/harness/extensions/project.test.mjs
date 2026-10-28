@@ -9,15 +9,16 @@ import projectExtension from "./project.js";
 function host() {
   const tools = new Map();
   const hooks = {};
+  const all = {};
   let active = new Set();
   const pi = {
     registerTool(tool) { tools.set(tool.name, tool); if (tool.defaultActive !== false) active.add(tool.name); },
-    on(name, fn) { hooks[name] = fn; },
+    on(name, fn) { hooks[name] ??= fn; (all[name] ??= []).push(fn); },
     getAllTools: () => [...tools.values()].map(({ name, description, parameters }) => ({ name, description, parameters })),
     getActiveTools: () => [...active],
     setActiveTools(names) { active = new Set(names.filter((n) => tools.has(n))); },
   };
-  return { pi, tools, hooks };
+  return { pi, tools, hooks, all };
 }
 
 test("project_describe is read-only, starts inactive and is found under doc", async () => {
@@ -63,6 +64,99 @@ test("a broken project.yaml is said in the brief and does not fail the turn", as
     process.env.GS_UI_STATE = join(workspace, "state.json");
     const hook = await hooks.before_agent_start({ systemPrompt: "base" });
     assert.match(hook.systemPrompt, /project.yaml could not be read: .*not supported/);
+  } finally {
+    delete process.env.GS_UI_STATE;
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("the grounding rule is the first thing the turn receives, whole, however crowded the brief", async () => {
+  const { GROUNDING_RULE } = await import("../dist/delegation/grounding.js");
+  assert.ok(GROUNDING_RULE.length <= 300, `the rule is short (${GROUNDING_RULE.length})`);
+  const { pi, hooks } = host();
+  projectExtension(pi);
+  const workspace = mkdtempSync(join(tmpdir(), "project-rule-"));
+  try {
+    const libraries = Array.from({ length: 30 }, (_, i) => `  - id: lib${i}\n    root: libs/lib${i}\n    description: ${"d".repeat(120)}`).join("\n");
+    writeFileSync(join(workspace, "project.yaml"), `schema: gentle-science.project/1\nproject:\n  title: Crowded\n  description: ${"x".repeat(1500)}\nlibraries:\n${libraries}\n`);
+    writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
+    process.env.GS_UI_STATE = join(workspace, "state.json");
+    const { systemPrompt, message } = await hooks.before_agent_start({ systemPrompt: "base" });
+    assert.deepEqual(message, { customType: "grounding-rule", content: GROUNDING_RULE, display: false }, "and it joins the turn as a message, for providers that forward no system prompt");
+    assert.ok(systemPrompt.startsWith(`${GROUNDING_RULE}\nbase\n`), "the rule precedes the base prompt and the project title");
+    assert.equal(systemPrompt.split(GROUNDING_RULE).length, 2, "present once, uncut");
+    assert.match(systemPrompt, /… \(cut; use project_describe\)/, "the brief itself was crowded enough to be cut");
+  } finally {
+    delete process.env.GS_UI_STATE;
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("without libraries there is nothing to consult, so no rule", async () => {
+  const { GROUNDING_RULE } = await import("../dist/delegation/grounding.js");
+  const { pi, hooks } = host();
+  projectExtension(pi);
+  const workspace = mkdtempSync(join(tmpdir(), "project-norule-"));
+  try {
+    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: Bare\n");
+    writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
+    process.env.GS_UI_STATE = join(workspace, "state.json");
+    const result = await hooks.before_agent_start({ systemPrompt: "base" });
+    assert.ok(!result.systemPrompt.includes(GROUNDING_RULE));
+    assert.equal(result.message, undefined);
+  } finally {
+    delete process.env.GS_UI_STATE;
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("the brief joins the session once as a message, again only when it changes, never twice in a resumed session (issue #245)", async () => {
+  const { pi, all } = host();
+  projectExtension(pi);
+  const briefHook = all.before_agent_start[1];
+  const workspace = mkdtempSync(join(tmpdir(), "project-brief-"));
+  const entries = [];
+  const ctx = { sessionManager: { getBranch: () => entries } };
+  const turn = async () => {
+    const out = await briefHook({ systemPrompt: "base" }, ctx);
+    if (out?.message) entries.push({ type: "custom_message", ...out.message });
+    return out;
+  };
+  try {
+    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: Brief\n  description: wind turbines\nlibraries:\n  - id: a\n    root: libs/a\n");
+    writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
+    process.env.GS_UI_STATE = join(workspace, "state.json");
+    const first = await turn();
+    assert.equal(first.message.customType, "project-brief");
+    assert.equal(first.message.display, false);
+    assert.match(first.message.content, /^The research project/);
+    assert.match(first.message.content, /wind turbines/);
+    assert.equal(await turn(), undefined, "the second turn adds nothing");
+    assert.equal(await turn(), undefined);
+    const resumed = [...entries];
+    assert.equal(await briefHook({ systemPrompt: "base" }, { sessionManager: { getBranch: () => resumed } }), undefined, "a resumed session already holds it");
+    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: Brief\n  description: wind turbines\nlibraries:\n  - id: a\n    root: libs/a\n  - id: b\n    root: libs/b\n");
+    const changed = await turn();
+    assert.match(changed.message.content, /\bb\b/);
+    assert.equal(await turn(), undefined, "the changed brief is sent once");
+    assert.equal(entries.length, 2);
+  } finally {
+    delete process.env.GS_UI_STATE;
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("with no workspace the brief message is not sent, and the grounding rule still goes every turn", async () => {
+  const { GROUNDING_RULE } = await import("../dist/delegation/grounding.js");
+  const { pi, all } = host();
+  projectExtension(pi);
+  assert.equal(await all.before_agent_start[1]({ systemPrompt: "base" }, {}), undefined);
+  const workspace = mkdtempSync(join(tmpdir(), "project-rule-turns-"));
+  try {
+    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: T\nlibraries:\n  - id: a\n    root: libs/a\n");
+    writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
+    process.env.GS_UI_STATE = join(workspace, "state.json");
+    for (let i = 0; i < 3; i++) assert.equal((await all.before_agent_start[0]({ systemPrompt: "base" }, {})).message.content, GROUNDING_RULE);
   } finally {
     delete process.env.GS_UI_STATE;
     rmSync(workspace, { recursive: true, force: true });

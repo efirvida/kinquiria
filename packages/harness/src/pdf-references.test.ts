@@ -139,7 +139,7 @@ describe("extractPdfReferences", () => {
           return { status: 503, body: "" };
         },
       });
-      assert.equal(result.status, "grobid_unavailable");
+      assert.equal(result.status, "engine_unavailable");
       assert.match(result.note, /GROBID=1 docker\/devcontainer.sh shell/);
       assert.match(result.note, /Nothing was changed/);
       assert.equal(JSON.stringify(result).includes("private transport detail"), false);

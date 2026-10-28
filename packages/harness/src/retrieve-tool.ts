@@ -11,9 +11,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+  ASSET_MEDIA_TYPE,
   type AssetRecord,
   buildRetrievalIndex,
-  extractTextAsync,
+  extractTextWithAsync,
   type IndexInput,
   loadCatalogState,
   type RetrievalResult,
@@ -59,14 +60,19 @@ export async function retrieveFromLibrary(request: RetrieveRequest): Promise<Ret
       const versions = (versionsBySource.get(source.id) ?? []).sort().reverse();
       let input: IndexInput = { sourceId: source.id };
       for (const versionId of versions) {
-        const text = assetsOf(versionId).find((asset) => asset.derivedFrom !== undefined);
-        const original = assetsOf(versionId).find((asset) => asset.byteHash === text?.derivedFrom);
+        // A version may also hold an intermediate (GROBID's TEI is derived from a PDF kept in an
+        // older version): the text asset is the derived text/plain, its original is found anywhere.
+        const text = assetsOf(versionId).find(
+          (asset) => asset.mediaType === ASSET_MEDIA_TYPE.text && asset.derivedFrom !== undefined,
+        );
+        const original = state.assets.find((asset) => asset.byteHash === text?.derivedFrom);
         if (text === undefined || original === undefined) continue;
-        const extracted = await extractTextAsync(
+        const extracted = await extractTextWithAsync(
+          text.extractor,
           original.mediaType,
           readAsset(root, original.byteHash),
         );
-        // The stored text asset is what hits point into; an extraction that no longer reproduces it is not used.
+        // The stored text asset is what hits point into; it is reproduced by the extractor it names, and one that no longer reproduces it is not used.
         if (extracted.status !== "extracted" || extracted.textHash !== text.byteHash) continue;
         input = { sourceId: source.id, extracted };
         break;

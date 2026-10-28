@@ -1,13 +1,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { grobidReferences } from "@gentle-science/discovery";
+import type { grobidReferences } from "@gentle-science/discovery";
 import {
   admitReferences,
   ingestExtractedReferences,
   loadCatalogState,
   loadLibraryState,
+  type PdfStructureProvider,
   readAsset,
 } from "@gentle-science/library";
+import { GrobidProvider } from "./grobid-provider.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR } from "./write-tools.js";
 
@@ -21,10 +23,12 @@ export interface PdfReferencesRequest {
 export interface PdfReferencesContext {
   readonly post?: NonNullable<Parameters<typeof grobidReferences>[1]>["post"];
   readonly now?: () => Date;
+  /** The engine that reads the references; a local GROBID (at `grobidUrl`, through `post`) when absent. */
+  readonly provider?: PdfStructureProvider;
 }
 
 export interface PdfReferencesResult {
-  readonly status: "extracted" | "no_pdf" | "grobid_unavailable" | "failed" | "no_references";
+  readonly status: "extracted" | "no_pdf" | "engine_unavailable" | "failed" | "no_references";
   readonly sourceId: string;
   readonly references: number;
   /** Edges already present or added for the selected PDF version. */
@@ -83,14 +87,26 @@ export async function extractPdfReferences(
       note: "The stored PDF could not be read or failed its hash check. Nothing was changed.",
     };
   }
-  const found = await grobidReferences(bytes, {
-    baseUrl: request.grobidUrl ?? "http://127.0.0.1:8070",
-    ...(context.post === undefined ? {} : { post: context.post }),
-  });
+  const provider =
+    context.provider ??
+    new GrobidProvider({
+      ...(request.grobidUrl === undefined ? {} : { baseUrl: request.grobidUrl }),
+      ...(context.post === undefined ? {} : { post: context.post }),
+    });
+  const found = provider.references
+    ? await provider.references(bytes)
+    : ({ status: "unsupported" } as const);
+  if (found.status === "unsupported") {
+    return {
+      ...base,
+      status: "failed",
+      note: `${provider.id} cannot read the references of a PDF. Nothing was changed.`,
+    };
+  }
   if (found.status !== "ok") {
     return {
       ...base,
-      status: found.status === "unavailable" ? "grobid_unavailable" : "failed",
+      status: found.status === "unavailable" ? "engine_unavailable" : "failed",
       note:
         found.status === "unavailable"
           ? "GROBID runs locally; start it with GROBID=1 docker/devcontainer.sh shell. Nothing was changed."

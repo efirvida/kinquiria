@@ -11,6 +11,7 @@ import { isAbsolute, join, resolve } from "node:path";
 import { type LibraryPolicy } from "@gentle-science/library";
 import { migrateProjectLibraries, projectLibrarySelection, PROJECT_LIBRARY_CONFIGURATION } from "./project-libraries.js";
 import { parse, stringify } from "yaml";
+import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 
 export const PROJECT_FILE = "project.yaml";
 export const PROJECT_SCHEMA = "gentle-science.project/1";
@@ -263,7 +264,8 @@ export function renderProjectBrief(descriptor: ProjectDescriptor, note?: string)
   const libraries = descriptor.libraries ?? [];
   if (libraries.length > 0) {
     lines.push(
-      "Libraries (list, count or filter what they hold with library_sources; find passages with library_retrieve; never ask the person where they are):",
+      "Libraries (list, count or filter what they hold with library_sources; find passages with library_retrieve or library_search_across; never ask the person where they are):",
+      `Passage search: ${RETRIEVAL_ADVICE}`,
     );
     for (const entry of libraries) {
       const label = [entry.name, entry.role].filter(Boolean).join(", ");

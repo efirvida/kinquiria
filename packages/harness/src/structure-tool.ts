@@ -8,19 +8,21 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { grobidFulltext } from "@gentle-science/discovery";
+import type { grobidFulltext } from "@gentle-science/discovery";
 import {
   ASSET_MEDIA_TYPE,
   attachFullText,
   loadCatalogState,
+  type PdfStructureProvider,
   readAsset,
   storeAsset,
 } from "@gentle-science/library";
+import { GrobidProvider } from "./grobid-provider.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR } from "./write-tools.js";
 
 export interface StructureResult {
-  readonly status: "extracted" | "no_pdf" | "grobid_unavailable" | "failed";
+  readonly status: "extracted" | "no_pdf" | "engine_unavailable" | "failed";
   readonly sourceId: string;
   readonly versionId?: string;
   readonly consolidated?: boolean;
@@ -42,6 +44,8 @@ export async function extractStructure(
   context: {
     readonly post?: NonNullable<Parameters<typeof grobidFulltext>[1]>["post"];
     readonly now?: () => Date;
+    /** The engine that reads the PDF; a local GROBID (at `grobidUrl`, through `post`) when absent. */
+    readonly provider?: PdfStructureProvider;
   } = {},
 ): Promise<StructureResult> {
   const root = workspacePath(request.workspace, request.libraryRoot);
@@ -59,15 +63,18 @@ export async function extractStructure(
     )
     .sort((a, b) => (a.sourceVersionId < b.sourceVersionId ? 1 : -1))[0];
   if (!pdf) return { ...base, status: "no_pdf" };
-  const answer = await grobidFulltext(readAsset(root, pdf.byteHash), {
-    ...(request.grobidUrl ? { baseUrl: request.grobidUrl } : {}),
-    ...(request.consolidate ? { consolidate: true } : {}),
-    ...(context.post ? { post: context.post } : {}),
-  });
+  const provider =
+    context.provider ??
+    new GrobidProvider({
+      ...(request.grobidUrl ? { baseUrl: request.grobidUrl } : {}),
+      ...(request.consolidate ? { consolidate: true } : {}),
+      ...(context.post ? { post: context.post } : {}),
+    });
+  const answer = await provider.structure(readAsset(root, pdf.byteHash));
   if (answer.status === "unavailable")
-    return { ...base, status: "grobid_unavailable", problems: [answer.detail] };
+    return { ...base, status: "engine_unavailable", problems: [answer.detail] };
   if (answer.status !== "ok") return { ...base, status: "failed", problems: [answer.detail] };
-  const stored = storeAsset(root, Buffer.from(answer.tei, "utf8"));
+  const stored = storeAsset(root, answer.raw.bytes);
   const now = (context.now ?? (() => new Date()))().toISOString();
   const attached = await attachFullText({
     root,
@@ -75,10 +82,10 @@ export async function extractStructure(
     versionKind: "publication",
     acquired: {
       byteHash: stored.byteHash,
-      mediaType: ASSET_MEDIA_TYPE.tei,
+      mediaType: answer.raw.mediaType,
       bytes: stored.bytes,
       derivedFrom: pdf.byteHash,
-      extractor: `grobid-0.9.1+processFulltextDocument${answer.consolidated ? "+consolidated" : ""}`,
+      extractor: answer.raw.extractor,
       retrievedAt: now,
     },
     actor: { id: WRITE_ACTOR },
@@ -96,7 +103,7 @@ export async function extractStructure(
     status: attached.text.status === "extracted" ? "extracted" : "failed",
     sourceId: request.sourceId,
     ...(attached.versionId ? { versionId: attached.versionId } : {}),
-    consolidated: answer.consolidated,
+    consolidated: answer.raw.consolidated ?? false,
     blocks,
     pages: [...pages].sort((a, b) => a - b),
     problems: attached.text.status === "extracted" ? [] : [attached.text.reason],

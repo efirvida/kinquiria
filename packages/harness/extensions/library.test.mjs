@@ -26,8 +26,9 @@ test("library tools are sequential and start inactive; only the additive library
   const writes = ["library_create", "library_register", "library_rename", "library_import_folder"];
   const registryOnly = ["library_list_libraries", "library_search_across"];
   for (const tool of tools.values()) {
-    // library_sources answers the most common question, so it is active from the start (ADR-0027).
-    assert.equal(tool.defaultActive, tool.name === "library_sources", tool.name);
+    // library_sources answers the most common question and library_retrieve is the first tier of
+    // grounded answers (ADR-0026), so both are active from the start (ADR-0027).
+    assert.equal(tool.defaultActive, ["library_sources", "library_retrieve"].includes(tool.name), tool.name);
     assert.equal(tool.executionMode, "sequential");
     assert.equal(tool.annotations?.readOnlyHint, !writes.includes(tool.name), tool.name);
     // The session knows the project, the registry and, for reading, the library (ADR-0025).
@@ -35,7 +36,26 @@ test("library tools are sequential and start inactive; only the additive library
     if (!registryOnly.includes(tool.name))
       assert.equal(tool.parameters.required.includes("libraryRoot"), writes.includes(tool.name), `${tool.name} libraryRoot`);
   }
-  assert.deepEqual(pi.getActiveTools(), ["library_sources"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["library_retrieve", "library_sources"]);
+});
+
+test("library_retrieve takes other formulations and briefs the agent to translate and to read weak, no_evidence and degraded as the contract says", () => {
+  const { pi, tools } = host();
+  library(pi);
+  const tool = tools.get("library_retrieve");
+  const { queries, query } = tool.parameters.properties;
+  assert.equal(queries.type, "array");
+  assert.equal(queries.items.type, "string");
+  assert.deepEqual(tool.parameters.required, ["query"], "queries is optional");
+  assert.match(query.description, /as asked/);
+  assert.match(queries.description, /English translation or a paraphrase/);
+  assert.match(tool.description, /not in English.*`query`.*English translation or paraphrase.*`queries`/s);
+  assert.match(tool.description, /Never drop the question as asked/);
+  assert.match(tool.description, /weak: true is a lead to check.*not support/s);
+  assert.match(tool.description, /no_evidence.*do not invent an answer.*next source tier/s);
+  assert.match(tool.description, /degraded lists/);
+  assert.match(tool.description, /abstract-only/);
+  assert.doesNotMatch(tool.description, /rebuilds a lexical index on each call/i);
 });
 
 for (const [capability, name, option, maximum] of [
@@ -52,7 +72,7 @@ for (const [capability, name, option, maximum] of [
   assert.equal(tool.parameters.properties[option].maximum, maximum);
   assert.match(tool.description, name === "library_keyword_candidates" ? /abstracts.*not stored/i : /counts.*denominators/i);
   await tools.get("capability_describe").execute("call", { capability });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_sources", name].sort());
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_retrieve", "library_sources", name].sort());
 });
 
 for (const name of ["network", "network_export"]) test(`${name} is lazy and discoverable with counting and thresholds`, async () => {
@@ -64,7 +84,7 @@ for (const name of ["network", "network_export"]) test(`${name} is lazy and disc
   assert.deepEqual(tool.parameters.properties.counting.enum, ["full", "fractional"]);
   assert.equal(tool.parameters.properties.minOccurrences.minimum, 0);
   await tools.get("capability_describe").execute("call", { capability: `lit.${name}` });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_sources", `library_${name}`].sort());
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_retrieve", "library_sources", `library_${name}`].sort());
 });
 
 test("they are listed under lit and activate only when described", async () => {
@@ -75,7 +95,7 @@ test("they are listed under lit and activate only when described", async () => {
   const ids = found.details.capabilities.map((c) => c.capability);
   for (const expected of ["lit.authors", "lit.expand", "lit.keywords", "lit.keyword_candidates", "lit.bibliometrics"]) assert.ok(ids.includes(expected), expected);
   await tools.get("capability_describe").execute("call", { capability: "lit.expand" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree", "library_sources"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree", "library_retrieve", "library_sources"]);
 });
 
 test("with the registry outside the project, the agent lists and reads the library without naming any path", async () => {

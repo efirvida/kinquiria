@@ -1,4 +1,4 @@
-import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibrary, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
+import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibraryIndexed, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
 import { SOURCE_FIELDS } from "@gentle-science/library";
 
 const string = { type: "string", minLength: 1 };
@@ -57,7 +57,7 @@ export default function library(pi) {
   const registry = { ...string, description: "Registry JSON file; the one the workbench keeps for this person when omitted" };
   const management = [
     ["list_libraries", "List known libraries", "READ: list registered libraries, names, roots, status and source counts; missing or mismatched libraries remain visible. Never writes.", { ...workspace, registry }, ["registry"], true, (p) => listLibrariesTool(p)],
-    ["search_across", "Search a resolution path", "READ: search stored full texts in project libraries.json resolution order. Hits carry libraryId and qualifiedRef; equal scores retain path precedence. Reports missing and degraded libraries. Never merges or writes; a hit is not support.", { ...workspace, registry, projectDir: { ...string, description: "Project directory containing libraries.json; the workspace when omitted" }, query: string, limit: { type: "integer", minimum: 1, maximum: 100 }, match: { type: "string", enum: ["any", "all"] } }, ["registry", "projectDir", "query"], true, (p) => searchAcrossLibrariesTool(p)],
+    ["search_across", "Search a resolution path", "READ: search stored full texts in project libraries.json resolution order. Each library is searched through its own persisted index, by words and by meaning when the embedding model is installed. Hits carry libraryId, qualifiedRef, signals, weak and regions; equal scores retain path precedence. Reports missing and degraded libraries and each one's vectorEngine. Matching is by words: when the question is not in English, pass it as asked in query and an English translation or paraphrase in queries. A hit with weak: true is a lead to check, not support; no_evidence means say so and go to the next source tier. Never merges or writes.", { ...workspace, registry, projectDir: { ...string, description: "Project directory containing libraries.json; the workspace when omitted" }, query: string, queries: { type: "array", items: string, maxItems: 5, description: "Other formulations of the same question, merged with query: for a question not in English, its English translation or a paraphrase" }, limit: { type: "integer", minimum: 1, maximum: 100 }, match: { type: "string", enum: ["any", "all"] } }, ["registry", "projectDir", "query"], true, (p) => searchAcrossLibrariesTool(p)],
     ["create", "Create a named library", "WRITE: create library/ and library.json with an immutable lowercase slug id and display name. Refuses an existing manifest. Additive, attributed to agent:harness; no confirmation. Does not register it automatically.", { ...location, id: { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, name: string }, ["libraryRoot", "id", "name"], false, (p) => createLibraryTool(p, {})],
     ["register", "Register a named library", "WRITE: add an existing named library to a workspace registry. Ids are unique; a second root for the same id is refused. Additive, attributed to agent:harness; no confirmation. Never moves library files.", { ...location, registry }, ["libraryRoot", "registry"], false, (p) => registerLibraryTool(p)],
     ["rename", "Rename a library", "WRITE: change only a library display name, never its immutable id. A person must confirm; refuses without an interactive session. Attributed to agent:harness.", { ...location, name: string }, ["libraryRoot", "name"], false, (p, ctx, signal) => renameLibraryTool(p, { ui: { hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) } })],
@@ -130,15 +130,23 @@ export default function library(pi) {
     name: "library_retrieve",
     label: "Retrieve passages",
     description:
-      "Find passages in the full texts stored in a library (HTML, JATS or PDF text), ranked by how well the words of the query match (stop words are ignored; a hit may contain only some of the words, and reports how many it matched out of how many). Every hit names its source, the stored text asset and a character range into it, and is the verbatim block that matched. No match is no_evidence, never a guess; sources with no stored text are listed as degraded. A hit shows that text exists and where; it does not show the text supports anything. Read-only; rebuilds a lexical index on each call.",
+      "Find passages in the texts stored in a library (HTML, JATS or PDF full text; for a source with no full text, its abstract, flagged abstract-only), ranked by how well the words of the query match and, when the person has installed the embedding model, by meaning too. " +
+      "Matching is by WORDS and does not cross languages: when the question is not in English, put it as asked in `query` and put an English translation or paraphrase of it in `queries` (several if the wording is ambiguous), because most papers are in English; without it a Spanish question finds little by words alone. Never drop the question as asked. Stop words are ignored; a hit may contain only some of the words and reports how many it matched out of how many. " +
+      "Every hit names its source, the stored text asset and a character range into it, and is the verbatim block that matched; `signals` says whether words, meaning or both found it. " +
+      "Read the result as a contract: a hit with weak: true is a lead to check by reading the source, not support for anything. status no_evidence means nothing relevant was found: say so, do not invent an answer, and fall to the next source tier (online search, then your own knowledge, labelled as such); no_evidence is not proof that the library lacks the topic. " +
+      "degraded lists what limits the answer: sources with no text (not searched), abstract-only sources (shallow), no vector index or an unavailable embedding model (words only). A hit shows that text exists and where; it does not show the text supports anything. Read-only; keeps a derived index in the project's .workbench and updates it when the library changes.",
     executionMode: "sequential",
-    defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    // Active from the start, like library_sources: a provider bridge that snapshots its tools when the
+    // session opens (pi-claude) never sees a tool activated later, and an agent that cannot reach the
+    // retrieval answered 'no sources' from a title filter (agent test, 2026-10-28).
+    defaultActive: true,
     annotations,
     parameters: {
       type: "object",
       properties: {
         ...location,
-        query: { ...string, description: "Words to find; punctuation is not search syntax" },
+        query: { ...string, description: "The question as asked, or the words to find; punctuation is not search syntax" },
+        queries: { type: "array", items: string, maxItems: 5, description: "Other formulations of the same question, merged with query: for a question not in English, its English translation or a paraphrase" },
         sourceIds: { type: "array", items: string, uniqueItems: true, description: "Restrict to these sources" },
         limit: { type: "integer", minimum: 1, maximum: 100 },
         match: { type: "string", enum: ["any", "all"], description: "any (default): rank blocks with at least one query word. all: every word in the same block." },
@@ -148,7 +156,7 @@ export default function library(pi) {
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      const details = await retrieveFromLibrary(params);
+      const details = await retrieveFromLibraryIndexed(params);
       return { content: [{ type: "text", text: JSON.stringify(details) }], details };
     },
   });

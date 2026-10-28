@@ -205,7 +205,7 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
       }[name],
       limitations:
         name === "list_libraries" || name === "search_across"
-          ? "Read-only, workspace confined, no symlinks. Cross-library deduplication is a view, never a merge. Search rebuilds one lexical index per library; scores are corpus-local, not calibrated across libraries. Policies are declarative only, not access control. No UI."
+          ? "Read-only, workspace confined, no symlinks. Cross-library deduplication is a view, never a merge. Search uses one persisted index per library, by words and, when the embedding model is installed, by meaning; without it matching is by words and misses other languages unless the caller supplies a translation in queries. Weak hits are leads. Scores are corpus-local, not calibrated across libraries. Policies are declarative only, not access control. No UI."
           : "WRITE, workspace confined, no symlinks, attributed to agent:harness. Creation and registration are additive and need no confirmation; rename needs an interactive person. Metadata operations do not alter source records, grant access or copy sources. No UI.",
     },
   })),
@@ -327,10 +327,10 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
       namespace: "lit",
       version: "0.0.0",
       description:
-        "Find passages in the full texts stored in a library; each hit has its source, the stored text asset and a character range.",
+        "Find passages in the texts stored in a library, by words and, when the embedding model is installed, by meaning; each hit has its source, the stored text asset and a character range.",
       consumes: ["source", "asset"],
       limitations:
-        "Lexical matching only: it misses paraphrase and other languages. A hit shows where text exists, not that it supports a claim. Sources with no stored text are degraded and listed. Abstract-only text is shallow.",
+        "Without the embedding model matching is by words: it misses paraphrase and other languages unless the caller supplies a translation in queries. A hit shows where text exists, not that it supports a claim; weak hits are leads. Sources with no stored text are degraded and listed. Abstract-only text is shallow.",
     },
   },
   {

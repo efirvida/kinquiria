@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -49,8 +49,15 @@ async function seed(id: string, named = true) {
     ts,
   });
   assert.equal(out.accepted, true);
+  // Several sections, so "adaptive" is rare among the chunks and BM25 gives it weight.
+  const filler = [
+    "Spectral bases converge exponentially",
+    "Tidal turbines extract energy",
+    "Wavelets compress signals",
+    "Krylov solvers iterate",
+  ];
   const bytes = Buffer.from(
-    "<article><body><sec><p>Adaptive meshes reduce error.</p></sec></body></article>",
+    `<article><body><sec><title>Intro</title><p>Adaptive meshes reduce error ${"near sharp corners of the domain ".repeat(20)}.</p></sec>${filler.map((t, k) => `<sec><title>Part ${k}</title><p>${t} ${"in long practical settings ".repeat(40)}.</p></sec>`).join("")}</body></article>`,
   );
   const stored = storeAsset(root, bytes);
   assert.equal(
@@ -102,9 +109,17 @@ test("cross-library search tags hits, preserves tie precedence and reports missi
       ["private", "degraded"],
     ],
   );
-  assert.deepEqual(result.libraries[0]?.degraded, [
-    { reason: "no extracted text", sourceIds: ["S-0002"] },
-  ]);
+  // The note names where the embedding model was looked for, so only its start is fixed.
+  assert.deepEqual(
+    result.libraries[0]?.degraded.map((x) => ({
+      ...x,
+      reason: x.reason.startsWith("no vector index") ? "no vector index" : x.reason,
+    })),
+    [
+      { reason: "no extracted text", sourceIds: ["S-0002"] },
+      { reason: "no vector index", sourceIds: [] },
+    ],
+  );
   const reversed = await searchAcrossLibraries({
     workspace: dir,
     libraries: [...libraries].reverse(),
@@ -122,6 +137,30 @@ test("cross-library search tags hits, preserves tie precedence and reports missi
       })
     ).status,
     "no_evidence",
+  );
+});
+
+test("cross-library search uses each library's persisted index, accepts queries and reports the new fields", async () => {
+  const libraries = [await seed("shared"), await seed("private")];
+  const result = await searchAcrossLibraries({
+    workspace: dir,
+    libraries,
+    query: "mallas adaptativas",
+    queries: ["adaptive meshes"],
+  });
+  assert.equal(result.status, "ok");
+  assert.deepEqual(result.hits.map((x) => x.qualifiedRef).sort(), [
+    "private:S-0001",
+    "shared:S-0001",
+  ]);
+  for (const hit of result.hits) {
+    assert.ok(hit.signals.includes("lexical"));
+    assert.equal(typeof hit.weak, "boolean");
+  }
+  for (const report of result.libraries) assert.equal(report.vectorEngine, "none");
+  assert.ok(
+    readdirSync(join(dir, ".workbench", "retrieval")).filter((f) => f.endsWith(".sqlite")).length >=
+      2,
   );
 });
 

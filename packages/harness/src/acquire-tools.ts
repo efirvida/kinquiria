@@ -29,12 +29,14 @@ import {
   loadCatalogState,
   MAX_ASSET_BYTES,
   recordAcquisition,
+  registerLegacyTextExtractor,
   registerTextExtractor,
   storeAsset,
   type TextBlock,
   type VersionKind,
 } from "@gentle-science/library";
 import { assertLedgerTree, pdfPagesText, workspacePath } from "./pdf.js";
+import { pdfjsTextExtractor } from "./pdfjs-text.js";
 
 const SEPARATOR = "\n\n";
 
@@ -65,12 +67,21 @@ export async function extractPdfText(
   return { text, blocks };
 }
 
-/** Register the PDF reader for `application/pdf`. Returns a function that undoes it. */
+/**
+ * Register the PDF readers. `pdfjs-text@1` (Node only) reads every new PDF; `pdf-poppler@1` stays
+ * registered under its id, not as the default, so the text assets it made can still be reproduced
+ * (it needs `pdftotext`). Returns a function that undoes both.
+ */
 export function registerPdfExtractor(): () => void {
-  return registerTextExtractor("application/pdf", {
+  const legacy = registerLegacyTextExtractor("application/pdf", {
     id: PDF_EXTRACTOR_ID,
     extract: extractPdfText,
   });
+  const current = registerTextExtractor("application/pdf", pdfjsTextExtractor);
+  return () => {
+    current();
+    legacy();
+  };
 }
 
 // Works are acquired in parallel (ADR-0028): the reader is registered once while any of them

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   createLibrary,
   type DegradedNote,
+  type IndexedHit,
   inspectLibrary,
   LibraryCatalog,
   type LibraryLocation,
@@ -11,16 +12,16 @@ import {
   memorySourceStore,
   normalizeIdentifier,
   qualifyRef,
-  type RetrievalHit,
   readLibraryManifest,
   readLibraryRegistry,
   registerLibrary,
   renameLibrary,
   type SourceQuery,
+  type VectorEngine,
 } from "@gentle-science/library";
 import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
 import { resolveProjectLibraryPath } from "./project-libraries.js";
-import { retrieveFromLibrary } from "./retrieve-tool.js";
+import { retrieveFromLibraryIndexed } from "./retrieval-service.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
 function confined(workspace: string, path: string, reading = false): string {
@@ -116,6 +117,7 @@ export async function searchAcrossLibrariesTool(request: {
   registry?: string;
   projectDir: string;
   query: string;
+  queries?: readonly string[];
   limit?: number;
   match?: "any" | "all";
 }) {
@@ -124,7 +126,7 @@ export async function searchAcrossLibrariesTool(request: {
   const libraries = resolveProjectLibraryPath({ projectDir, registry });
   return searchAcrossLibraries({ ...request, libraries });
 }
-export interface AcrossHit extends RetrievalHit {
+export interface AcrossHit extends IndexedHit {
   readonly libraryId: string;
   readonly qualifiedRef: string;
 }
@@ -133,10 +135,13 @@ export interface AcrossLibraryReport {
   readonly status: LibraryLocation["status"] | "degraded";
   readonly degraded: readonly DegradedNote[];
   readonly problems: readonly string[];
+  /** How the library was searched; absent when it was not (missing, or failed). */
+  readonly vectorEngine?: VectorEngine;
 }
 export async function searchAcrossLibraries(
   request: AcrossRequest & {
     readonly query: string;
+    readonly queries?: readonly string[];
     readonly limit?: number;
     readonly match?: "any" | "all";
   },
@@ -164,11 +169,12 @@ export async function searchAcrossLibraries(
       continue;
     }
     try {
-      // Reuse the existing stored-full-text extraction/index path without moving or changing it.
-      const result = await retrieveFromLibrary({
+      // Each library has its own persisted index (retrieval-service keys it by library id and root).
+      const result = await retrieveFromLibraryIndexed({
         workspace: request.workspace,
         libraryRoot: library.root,
         query: request.query,
+        ...(request.queries === undefined ? {} : { queries: request.queries }),
         ...(request.limit === undefined ? {} : { limit: request.limit }),
         ...(request.match === undefined ? {} : { match: request.match }),
       });
@@ -177,6 +183,7 @@ export async function searchAcrossLibraries(
         status: result.degraded.length || library.problems?.length ? "degraded" : "ok",
         degraded: result.degraded,
         problems: library.problems ?? [],
+        vectorEngine: result.vectorEngine,
       });
       hits.push(
         ...result.hits.map((hit) => ({

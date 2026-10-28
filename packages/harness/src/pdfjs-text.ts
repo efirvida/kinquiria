@@ -1,0 +1,405 @@
+/**
+ * The PDF text extractor that needs no binary: `pdfjs-dist` in Node (ADR-0032 decision 6, measured in
+ * `experiments/pdf-eval`). pdf.js reports text items, not structure, so everything here is a heuristic
+ * on top of them: lines by baseline, columns by a gap in the page's horizontal coverage, paragraphs by
+ * line spacing, headings by font size against the document's body size and by short numbered lines.
+ *
+ * Every block carries the page it lies on and its `BlockRegion` (PDF points, origin at the top-left of
+ * the page's CropBox as displayed, `docs/research/pdf-block-regions.md`). Tables, figures and formulas
+ * are not detected: their text comes out as paragraphs. Text rotated on the page (a margin stamp) is
+ * left out. Limits are those of `pdf.ts`; a PDF over them, a corrupt one or a scan gives a `reason`.
+ */
+
+import type { BlockRegion, TextBlock, TextExtractor } from "@gentle-science/library";
+import { PDF_LIMITS } from "./pdf.js";
+
+export const PDFJS_EXTRACTOR_ID = "pdfjs-text@1";
+
+const SEPARATOR = "\n\n";
+const CAPTION = /^(fig(ure)?\.?|table)\s*[A-Z]?\.?\d+/i;
+const NUMBERED = /^\d{1,2}(\.\d{1,2})*\.?\s+\p{Lu}/u;
+/** The font size that makes a line a heading when it is this many times the body size. */
+const HEADING_RATIO = 1.15;
+
+/** An upright run of text with its box in the displayed page: x from the left, `baseline` from the bottom. */
+interface Run {
+  readonly font: string;
+  readonly str: string;
+  readonly x: number;
+  readonly baseline: number;
+  readonly width: number;
+  readonly size: number;
+  group?: string;
+}
+
+interface Line {
+  readonly firstFont: string;
+  readonly lastFont: string;
+  readonly group: string;
+  readonly text: string;
+  readonly x: number;
+  readonly x1: number;
+  readonly baseline: number;
+  readonly size: number;
+  readonly chars: number;
+  headingLine?: boolean;
+}
+
+interface Page {
+  readonly page: number;
+  readonly width: number;
+  readonly height: number;
+  readonly lines: Line[];
+}
+
+interface PdfjsItem {
+  readonly str?: string;
+  readonly transform?: readonly number[];
+  readonly width?: number;
+  readonly fontName?: string;
+}
+
+const median = (values: readonly number[]): number =>
+  [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+
+/** Matrix product `a · b` of two PDF 2×3 affine matrices. */
+function multiply(a: readonly number[], b: readonly number[]): number[] {
+  const [a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0] = a;
+  const [b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0] = b;
+  return [
+    a0 * b0 + a2 * b1,
+    a1 * b0 + a3 * b1,
+    a0 * b2 + a2 * b3,
+    a1 * b2 + a3 * b3,
+    a0 * b4 + a2 * b5 + a4,
+    a1 * b4 + a3 * b5 + a5,
+  ];
+}
+
+/** Items of one page as upright runs in the displayed page (CropBox origin, rotation applied). */
+function runsOf(
+  items: readonly PdfjsItem[],
+  viewport: { readonly transform: readonly number[]; readonly height: number },
+): Run[] {
+  const runs: Run[] = [];
+  for (const item of items) {
+    if (!item.str?.trim() || !item.transform) continue;
+    const [a = 0, b = 0, , d = 0, e = 0, f = 0] = multiply(viewport.transform, item.transform);
+    // Rotated or mirrored text (a stamp in the margin) does not belong to the reading order.
+    if (a <= 0 || Math.abs(b) > 0.02 * Math.abs(a)) continue;
+    runs.push({
+      font: item.fontName ?? "",
+      str: item.str,
+      x: e,
+      baseline: viewport.height - f,
+      width: Math.abs(item.width ?? 0),
+      size: Math.abs(d),
+    });
+  }
+  return runs;
+}
+
+/** A gutter between two columns, if the narrow runs leave a clear vertical gap near the middle of the page. */
+function gutter(runs: readonly Run[], pageWidth: number): number | null {
+  const narrow = runs.filter((run) => run.width < 0.5 * pageWidth);
+  const cover = new Uint16Array(Math.ceil(pageWidth) + 1);
+  // A few centred runs (page number, label) may cross the gutter.
+  const tolerance = Math.max(1, Math.floor(0.01 * narrow.length));
+  for (const run of narrow) {
+    const from = Math.max(0, Math.floor(run.x));
+    const to = Math.min(cover.length - 1, Math.ceil(run.x + run.width));
+    for (let x = from; x <= to; x++) cover[x] = (cover[x] ?? 0) + 1;
+  }
+  let best: { len: number; at: number } | undefined;
+  let start: number | undefined;
+  const last = Math.ceil(0.7 * pageWidth);
+  for (let x = Math.floor(0.3 * pageWidth); x <= last; x++) {
+    const covered = (cover[x] ?? 0) > tolerance;
+    if (!covered && start === undefined) start = x;
+    if ((covered || x === last) && start !== undefined) {
+      if (x - start >= 10 && (best === undefined || x - start > best.len))
+        best = { len: x - start, at: (start + x) / 2 };
+      start = undefined;
+    }
+  }
+  if (best === undefined) return null;
+  const chars = (side: readonly Run[]) => side.reduce((n, run) => n + run.str.length, 0);
+  const left = narrow.filter((run) => run.x + run.width / 2 < best.at);
+  const right = narrow.filter((run) => run.x + run.width / 2 >= best.at);
+  const [leftChars, rightChars] = [chars(left), chars(right)];
+  return Math.min(left.length, right.length) >= 3 &&
+    Math.min(leftChars, rightChars) >= 0.05 * (leftChars + rightChars)
+    ? best.at
+    : null;
+}
+
+/**
+ * Reading order: a group per run, `"band:column"`. Runs that cross the gutter are spanning lines; the
+ * runs between two spanning lines form a band, read left column then right. Bands go down the page.
+ */
+function order(runs: readonly Run[], gutterAt: number | null): void {
+  if (gutterAt === null) {
+    for (const run of runs) run.group = "0:0";
+    return;
+  }
+  const crosses = (run: Run) => run.x < gutterAt - 2 && run.x + run.width > gutterAt + 2;
+  const spanning = runs.filter(crosses).map((run) => run.baseline);
+  for (const run of runs) {
+    const above = spanning.filter((y) => y > run.baseline + 1).length;
+    run.group = crosses(run)
+      ? `${above * 2 + 1}:0`
+      : `${above * 2}:${run.x + run.width / 2 < gutterAt ? 0 : 1}`;
+  }
+}
+
+function toLines(runs: readonly Run[]): Line[] {
+  const groups = new Map<string, Run[]>();
+  for (const run of runs) {
+    const key = run.group ?? "0:0";
+    const members = groups.get(key);
+    if (members === undefined) groups.set(key, [run]);
+    else members.push(run);
+  }
+  const rank = (key: string) => key.split(":").map(Number) as [number, number];
+  const keys = [...groups.keys()].sort((p, q) => {
+    const [bandP, columnP] = rank(p);
+    const [bandQ, columnQ] = rank(q);
+    return bandP - bandQ || columnP - columnQ;
+  });
+  const lines: Line[] = [];
+  for (const key of keys) {
+    const members = (groups.get(key) ?? []).sort((p, q) => q.baseline - p.baseline || p.x - q.x);
+    let current: Run[] = [];
+    const flush = () => {
+      const first = current[0];
+      if (first === undefined) return;
+      current.sort((p, q) => p.x - q.x);
+      let text = "";
+      let end: number | undefined;
+      for (const run of current) {
+        if (
+          end !== undefined &&
+          run.x - end > 0.15 * run.size &&
+          !text.endsWith(" ") &&
+          !run.str.startsWith(" ")
+        )
+          text += " ";
+        text += run.str;
+        end = run.x + run.width;
+      }
+      const clean = text.replace(/\s+/g, " ").trim();
+      if (clean !== "")
+        lines.push({
+          firstFont: current[0]?.font ?? "",
+          lastFont: current.at(-1)?.font ?? "",
+          group: key,
+          text: clean,
+          x: Math.min(...current.map((run) => run.x)),
+          x1: Math.max(...current.map((run) => run.x + run.width)),
+          baseline: first.baseline,
+          size: median(current.map((run) => run.size)),
+          chars: text.length,
+        });
+      current = [];
+    };
+    for (const run of members) {
+      const head = current[0];
+      if (
+        head !== undefined &&
+        Math.abs(head.baseline - run.baseline) > 0.5 * Math.min(head.size, run.size)
+      )
+        flush();
+      current.push(run);
+    }
+    flush();
+  }
+  return lines;
+}
+
+interface Pending {
+  kind: string;
+  section: string;
+  text: string;
+  page: number;
+  region: BlockRegion;
+}
+
+/** The enclosing headings: a numbered one sits at the depth of its number, any other restarts the path. */
+function sectionPath(path: readonly string[], heading: string): string[] {
+  const number = /^\d{1,2}(?:\.\d{1,2})*/.exec(heading)?.[0];
+  if (number === undefined || !NUMBERED.test(heading)) return [heading];
+  const depth = number.split(".").length;
+  return [...path.slice(0, depth - 1), heading];
+}
+
+function blocksOf(pages: readonly Page[]): Pending[] {
+  // The body size: the font size carrying the most characters in the document.
+  const bySize = new Map<number, number>();
+  for (const page of pages)
+    for (const line of page.lines) {
+      const key = Math.round(line.size * 10) / 10;
+      bySize.set(key, (bySize.get(key) ?? 0) + line.chars);
+    }
+  const body = [...bySize].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 10;
+  const pending: Pending[] = [];
+  let path: string[] = [];
+  for (const page of pages) {
+    const box = (lines: readonly Line[]): BlockRegion => {
+      const left = Math.min(...lines.map((line) => line.x));
+      const right = Math.max(...lines.map((line) => line.x1));
+      const top = Math.max(...lines.map((line) => line.baseline + line.size * 0.8));
+      const bottom = Math.min(...lines.map((line) => line.baseline - line.size * 0.2));
+      // `bottom` and `top` count from the bottom of the page; the region counts from the top.
+      return {
+        page: page.page,
+        x: left,
+        y: page.height - top,
+        width: right - left,
+        height: top - bottom,
+      };
+    };
+    let paragraph: Line[] = [];
+    const flush = () => {
+      if (paragraph.length === 0) return;
+      const text = paragraph.reduce(
+        (acc, line) =>
+          acc === ""
+            ? line.text
+            : /\p{L}-$/u.test(acc) && /^\p{Ll}/u.test(line.text)
+              ? acc.slice(0, -1) + line.text
+              : `${acc} ${line.text}`,
+        "",
+      );
+      const size = median(paragraph.map((line) => line.size));
+      const standalone = paragraph.length === 1 && text.length < 100;
+      const sized = size >= HEADING_RATIO * body && text.length < 200;
+      const heading =
+        sized ||
+        (standalone &&
+          NUMBERED.test(text) &&
+          size >= body - 0.3 &&
+          !/[.,;:]$/.test(text.replace(/^\d[\d.]*\s/, "")));
+      let section = path.join(" > ");
+      let kind = "paragraph";
+      if (heading) {
+        kind = "heading";
+        path = sectionPath(path, text);
+        section = path.join(" > ");
+      } else if (CAPTION.test(text)) kind = "caption";
+      pending.push({ kind, section, text, page: page.page, region: box(paragraph) });
+      paragraph = [];
+    };
+    // A short numbered line whose font differs from the next line's is a body-size heading.
+    page.lines.forEach((line, i) => {
+      const next = page.lines[i + 1];
+      line.headingLine =
+        next !== undefined &&
+        next.group === line.group &&
+        NUMBERED.test(line.text) &&
+        line.text.length < 90 &&
+        line.lastFont !== next.firstFont &&
+        !/[.,;:]$/.test(line.text.replace(/^\d[\d.]*\s/, ""));
+    });
+    let previous: Line | undefined;
+    for (const line of page.lines) {
+      if (previous !== undefined) {
+        const gap = previous.baseline - line.baseline;
+        const split =
+          line.headingLine === true ||
+          previous.headingLine === true ||
+          line.group !== previous.group ||
+          gap > 1.6 * Math.max(previous.size, line.size) ||
+          gap < -2 ||
+          Math.abs(line.size - previous.size) > 0.8 ||
+          previous.size >= HEADING_RATIO * body !== line.size >= HEADING_RATIO * body;
+        if (split) flush();
+      }
+      paragraph.push(line);
+      previous = line;
+    }
+    flush();
+  }
+  return pending;
+}
+
+function assemble(pending: readonly Pending[]): { text: string; blocks: TextBlock[] } {
+  const blocks: TextBlock[] = [];
+  let text = "";
+  for (const block of pending) {
+    if (text !== "") text += SEPARATOR;
+    const start = text.length;
+    text += block.text;
+    blocks.push({
+      kind: block.kind,
+      section: block.section,
+      text: block.text,
+      start,
+      end: text.length,
+      pages: [block.page],
+      regions: [block.region],
+    });
+  }
+  return { text, blocks };
+}
+
+type PdfjsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+let pdfjs: Promise<PdfjsModule> | undefined;
+/** Loaded on first use: the library is large and most sessions never read a PDF. */
+function loadPdfjs(): Promise<PdfjsModule> {
+  pdfjs ??= import("pdfjs-dist/legacy/build/pdf.mjs");
+  return pdfjs;
+}
+
+async function extractPdfjsText(
+  data: Buffer,
+): Promise<{ text: string; blocks: readonly TextBlock[] } | { reason: string }> {
+  if (data.byteLength > PDF_LIMITS.maxPdfBytes) return { reason: "PDF byte limit exceeded" };
+  if (data.subarray(0, 5).toString("latin1") !== "%PDF-") return { reason: "not a PDF" };
+  const deadline = Date.now() + PDF_LIMITS.timeoutMs * 6;
+  const lib = await loadPdfjs();
+  // A copy: pdf.js takes ownership of the array it is given. `isEvalSupported` no longer exists in
+  // v6 (it never evaluates generated code), so there is nothing to switch off.
+  const task = lib.getDocument({
+    data: new Uint8Array(data),
+    verbosity: 0,
+    useSystemFonts: false,
+    disableFontFace: true,
+    stopAtErrors: false,
+  });
+  const timer = setTimeout(() => void task.destroy().catch(() => {}), PDF_LIMITS.timeoutMs * 6);
+  try {
+    const doc = await task.promise;
+    if (doc.numPages < 1 || doc.numPages > PDF_LIMITS.maxPages)
+      return { reason: "PDF page count limit exceeded" };
+    const pages: Page[] = [];
+    let total = 0;
+    for (let number = 1; number <= doc.numPages; number++) {
+      if (Date.now() > deadline) return { reason: "PDF time limit exceeded" };
+      const page = await doc.getPage(number);
+      const viewport = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      const runs = runsOf(content.items as PdfjsItem[], viewport);
+      order(runs, gutter(runs, viewport.width));
+      const lines = toLines(runs);
+      total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
+      if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
+      pages.push({ page: number, width: viewport.width, height: viewport.height, lines });
+      page.cleanup();
+    }
+    const pending = blocksOf(pages);
+    if (pending.length === 0)
+      return { reason: "the PDF has no extractable text (a scan would need OCR)" };
+    return assemble(pending);
+  } catch (error) {
+    return { reason: `could not read the PDF: ${(error as Error).message}` };
+  } finally {
+    clearTimeout(timer);
+    await task.destroy().catch(() => {});
+  }
+}
+
+/** `pdfjs-text@1`: PDF text with pages, reading order, headings and regions, and no binary. */
+export const pdfjsTextExtractor: TextExtractor = {
+  id: PDFJS_EXTRACTOR_ID,
+  extract: extractPdfjsText,
+};

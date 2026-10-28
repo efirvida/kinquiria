@@ -10,6 +10,7 @@ import {
   admitImport,
   extractText,
   extractTextAsync,
+  extractTextWithAsync,
   ingestBibtex,
   LibraryCatalog,
   loadCatalogState,
@@ -72,10 +73,19 @@ describe("extractPdfText", () => {
     try {
       const text = await extractTextAsync(ASSET_MEDIA_TYPE.pdf, pdf(["Hello extractor"]));
       assert.equal(text.status, "extracted");
-      assert.equal((text as { extractor: string }).extractor, "pdf-poppler@1");
+      assert.equal((text as { extractor: string }).extractor, "pdfjs-text@1");
+      // The poppler reader stays registered by its id, so text it made can be reproduced.
+      const old = await extractTextWithAsync(
+        "pdf-poppler@1",
+        ASSET_MEDIA_TYPE.pdf,
+        pdf(["Hello extractor"]),
+      );
+      assert.equal(old.status === "extracted" && old.extractor, "pdf-poppler@1");
     } finally {
       restore();
     }
+    const gone = await extractTextWithAsync("pdf-poppler@1", ASSET_MEDIA_TYPE.pdf, pdf(["x"]));
+    assert.equal(gone.status, "not_extracted");
     assert.match(
       (await extractTextAsync(ASSET_MEDIA_TYPE.pdf, pdf(["x"]))).status,
       /not_extracted/,

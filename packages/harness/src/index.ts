@@ -68,6 +68,12 @@ export {
   searchProviders,
   searchProvidersDetailed,
 } from "./discovery-tools.js";
+export type {
+  EmbedderAvailability,
+  TransformersEmbedder,
+  TransformersEmbedderOptions,
+} from "./embedding-provider.js";
+export { createTransformersEmbedder, DEFAULT_EMBEDDING_MODEL } from "./embedding-provider.js";
 export type { EnrichContext, EnrichRequest, EnrichResult } from "./enrich-tool.js";
 export { enrichReferences } from "./enrich-tool.js";
 export type { PiLike, ToolSpec } from "./exposure.js";
@@ -114,6 +120,7 @@ export type {
   PdfReferencesResult,
 } from "./pdf-references.js";
 export { extractPdfReferences } from "./pdf-references.js";
+export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
 export type {
   DeriveOptions,
   ProjectDescriptor,
@@ -144,6 +151,18 @@ export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
 export { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./record-tools.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";
+export type {
+  AvailableProvider,
+  IndexedRetrievalResult,
+  IndexedRetrieveRequest,
+  RetrievalServiceOptions,
+} from "./retrieval-service.js";
+export {
+  EMBEDDINGS_DIR_ENV,
+  embedLibraryIndex,
+  retrievalIndexPath,
+  retrieveFromLibraryIndexed,
+} from "./retrieval-service.js";
 export type { RetrieveRequest } from "./retrieve-tool.js";
 export { retrieveFromLibrary } from "./retrieve-tool.js";
 export type { CheckedFinding, RefStatus } from "./scout-check.js";

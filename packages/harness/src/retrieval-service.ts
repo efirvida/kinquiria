@@ -1,0 +1,421 @@
+/**
+ * Grounded retrieval over a library through the persisted index — ADR-0007, ADR-0018 decisions 8 to 11.
+ *
+ * `retrieveFromLibraryIndexed` is what the agent's tools call. It keeps one derived SQLite index per library
+ * (`openRetrievalIndex`), brings it up to date incrementally (`syncRetrievalIndex`) and answers from it,
+ * lexically or, when an embedding provider is available and the index holds vectors, vector-first.
+ *
+ * WHERE THE FILE LIVES: `<workspace>/.workbench/retrieval/<library id>-<first 12 hex of sha256(library root)>.sqlite`.
+ * `.workbench/` is the project's derived-data area (discover, keywords and sessions already live there); it
+ * is neither inside the ledger tree (assertLedgerTree walks the ledger, and a SQLite file with its journal
+ * is not something to vouch for) nor in the library root, which holds only records and assets. A library
+ * shared by two projects has one index per project: no cross-project lock and no write to a shared place. The
+ * id is the library's `library.json` id (a readable name for a person looking in the folder) and the root hash
+ * keeps two libraries with the same id apart. The file is never the truth: deleting it costs a rebuild (and the
+ * embeddings, which are the expensive part: `embedLibraryIndex` fills them).
+ *
+ * CHEAP WHEN NOTHING CHANGED: `loadCatalogState` returns the same object until the watcher sees the library
+ * change (ADR-0027), so a call whose catalogue is the object the index was last synced from does no sync at
+ * all. After a change, only sources whose stored text asset differs are extracted again; the rest are given to
+ * the sync as a key-only stub whose signature equals the stored one, so they are skipped without a read.
+ *
+ * CONCURRENCY: calls on one file are serialised by an in-process lock; across processes SQLite's busy
+ * timeout (5 s, set by `openRetrievalIndex`) waits for the other writer.
+ *
+ * A missing, unavailable or failing embedding provider is not an error: the answer is lexical and `degraded`
+ * says why. An index holds the whole library; `sourceIds` only scopes the query.
+ */
+
+import { createHash } from "node:crypto";
+import { existsSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import {
+  ASSET_MEDIA_TYPE,
+  type AssetRecord,
+  type DegradedNote,
+  type EmbeddingProvider,
+  type EmbedOptions,
+  type EmbedReport,
+  embedMissing,
+  extractTextWithAsync,
+  type IndexInput,
+  type IndexRetrievalResult,
+  loadCatalogState,
+  openRetrievalIndex,
+  type PersistedRetrievalIndex,
+  readAsset,
+  readLibraryManifest,
+  retrieveFromIndex,
+  syncRetrievalIndex,
+} from "@gentle-science/library";
+import { registerPdfExtractor } from "./acquire-tools.js";
+import { createTransformersEmbedder, type EmbedderAvailability } from "./embedding-provider.js";
+import { assertLedgerTree, workspacePath } from "./pdf.js";
+
+export const RETRIEVAL_DIRECTORY = ".workbench/retrieval";
+/** Overrides where the embedding model is (`<dir>/<model id>/...`); unset: `<app home>/models/embeddings` if it exists, else lexical retrieval. */
+export const EMBEDDINGS_DIR_ENV = "GENTLE_SCIENCE_EMBEDDINGS_DIR";
+/** Formulations of one question that are used; more are ignored. */
+export const MAX_FORMULATIONS = 6;
+const ABSTRACT_EXTRACTOR = "abstract@1";
+
+export interface IndexedRetrieveRequest {
+  readonly workspace: string;
+  readonly libraryRoot: string;
+  /** The question as asked. */
+  readonly query: string;
+  /** Other formulations of the same question (for example its English translation), merged with `query`. */
+  readonly queries?: readonly string[];
+  readonly sourceIds?: readonly string[];
+  readonly limit?: number;
+  /** `all`: the lexical query is the AND of a formulation's terms (vector-only hits lacking terms are dropped). Default `any`. */
+  readonly match?: "any" | "all";
+}
+
+/** A provider that can say whether it can run now (`createTransformersEmbedder` does); one that cannot is taken as available. */
+export interface AvailableProvider extends EmbeddingProvider {
+  availability?(): Promise<EmbedderAvailability>;
+}
+
+export interface RetrievalServiceOptions {
+  /** `null`: lexical only. Default: the provider configured by `EMBEDDINGS_DIR_ENV`, if any. */
+  readonly provider?: AvailableProvider | null;
+  /** Test seam: where the index file lives. */
+  readonly indexPath?: string;
+  /** `false`: never try sqlite-vec. */
+  readonly sqliteVec?: boolean;
+}
+
+/** Where the app keeps the embedding model, under its home: `<home>/models/embeddings/<model id>/...`. */
+export const APP_EMBEDDINGS_SUBDIRECTORY = join("models", "embeddings");
+
+/** The app's home: `GENTLE_SCIENCE_HOME` or `~/.gentle-science`, the rule the server uses. */
+export function appHome(env: NodeJS.ProcessEnv = process.env): string {
+  const set = env.GENTLE_SCIENCE_HOME;
+  return set === undefined || set === "" ? join(homedir(), ".gentle-science") : set;
+}
+
+export interface EmbeddingsLocation {
+  /** The directory to read the model from; absent when neither place has it. */
+  readonly dir?: string;
+  /** Every place that was looked at, in order, for the degraded note. */
+  readonly looked: readonly string[];
+}
+
+/**
+ * `GENTLE_SCIENCE_EMBEDDINGS_DIR`, else `<app home>/models/embeddings` when it exists. It never creates a
+ * directory and never downloads: `scripts/provision-embeddings.mjs --allow-download` is the only way a model arrives.
+ */
+export function resolveEmbeddingsDirectory(
+  env: NodeJS.ProcessEnv = process.env,
+): EmbeddingsLocation {
+  const explicit = env[EMBEDDINGS_DIR_ENV];
+  const appDir = join(appHome(env), APP_EMBEDDINGS_SUBDIRECTORY);
+  const looked: string[] = [];
+  if (explicit !== undefined && explicit !== "") {
+    looked.push(`${EMBEDDINGS_DIR_ENV}=${explicit}`);
+    return { dir: explicit, looked };
+  }
+  looked.push(`${EMBEDDINGS_DIR_ENV} (unset)`);
+  if (existsSync(appDir)) return { dir: appDir, looked: [...looked, appDir] };
+  looked.push(`${appDir} (absent)`);
+  return { looked };
+}
+
+const configured = new Map<string, ReturnType<typeof createTransformersEmbedder>>();
+function defaultProvider(
+  location: EmbeddingsLocation,
+): ReturnType<typeof createTransformersEmbedder> | undefined {
+  const cacheDir = location.dir;
+  if (cacheDir === undefined) return undefined;
+  let embedder = configured.get(cacheDir);
+  if (embedder === undefined) {
+    embedder = createTransformersEmbedder({ cacheDir });
+    configured.set(cacheDir, embedder);
+  }
+  return embedder;
+}
+
+/** The path of the index of one library, inside the workspace's derived-data area. */
+export function retrievalIndexPath(workspace: string, libraryRoot: string): string {
+  const root = realpathSync(workspacePath(workspace, libraryRoot));
+  const id = (readLibraryManifest(root)?.id ?? "library").replace(/[^a-z0-9-]/gi, "_");
+  const hash = createHash("sha256").update(root).digest("hex").slice(0, 12);
+  return workspacePath(workspace, `${RETRIEVAL_DIRECTORY}/${id}-${hash}.sqlite`);
+}
+
+const locks = new Map<string, Promise<unknown>>();
+/** One caller at a time per file in this process; a failure of one does not block the next. */
+function exclusive<T>(path: string, run: () => Promise<T>): Promise<T> {
+  const turn = (locks.get(path) ?? Promise.resolve()).then(run, run);
+  const tail = turn.catch(() => undefined);
+  locks.set(path, tail);
+  tail.then(() => {
+    if (locks.get(path) === tail) locks.delete(path);
+  });
+  return turn;
+}
+
+type Catalog = ReturnType<typeof loadCatalogState>;
+/** The catalogue (by identity) each file was last synced from, with the counts that tell the file is still that one. */
+const synced = new Map<string, { catalog: Catalog; sources: number; chunks: number }>();
+
+function fingerprint(index: PersistedRetrievalIndex): { sources: number; chunks: number } {
+  const db = index.database;
+  const sources = (db.prepare("SELECT count(*) AS n FROM sources").get() as { n: number }).n;
+  const chunks = (db.prepare("SELECT coalesce(max(id), 0) AS n FROM chunks").get() as { n: number })
+    .n;
+  return { sources, chunks };
+}
+
+type Extracted = NonNullable<IndexInput["extracted"]>;
+const sha256 = (text: string): string =>
+  `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
+
+/** The abstract as one block of text: what an abstract-only source is searched through. */
+function abstractText(abstract: string): Extracted {
+  const text = abstract.trim();
+  return {
+    status: "extracted",
+    extractor: ABSTRACT_EXTRACTOR,
+    text,
+    textHash: sha256(text),
+    blocks: [{ kind: "abstract", section: "Abstract", text, start: 0, end: text.length }],
+  };
+}
+
+/** A key-only stand-in for a source whose stored key is current: the sync skips it without reading anything. */
+const stub = (textHash: string, extractor: string): Extracted => ({
+  status: "extracted",
+  extractor,
+  text: "",
+  textHash,
+  blocks: [],
+});
+
+/**
+ * The inputs for the whole library: for each source the newest version whose derived text/plain asset can be
+ * reproduced from its original (as `retrieveFromLibrary` always did), else the newest abstract, else nothing.
+ */
+async function libraryInputs(
+  root: string,
+  state: Catalog["state"],
+  index: PersistedRetrievalIndex,
+): Promise<IndexInput[]> {
+  const stored = new Map(
+    (
+      index.database
+        .prepare("SELECT source_id, text_asset, extractor, abstract_only FROM sources")
+        .all() as {
+        source_id: string;
+        text_asset: string;
+        extractor: string;
+        abstract_only: number;
+      }[]
+    ).map((row) => [row.source_id, row]),
+  );
+  const versionsBySource = new Map<string, typeof state.versions>();
+  for (const version of state.versions) {
+    versionsBySource.set(version.sourceId, [
+      ...(versionsBySource.get(version.sourceId) ?? []),
+      version,
+    ]);
+  }
+  const assetsOf = (versionId: string): AssetRecord[] =>
+    state.assets.filter((asset) => asset.sourceVersionId === versionId);
+
+  const restore = registerPdfExtractor();
+  try {
+    const inputs: IndexInput[] = [];
+    for (const source of state.sources) {
+      const versions = [...(versionsBySource.get(source.id) ?? [])].sort((a, b) =>
+        a.id < b.id ? 1 : a.id > b.id ? -1 : 0,
+      );
+      const known = stored.get(source.id);
+      let input: IndexInput | undefined;
+      for (const version of versions) {
+        // A version may also hold an intermediate (GROBID's TEI is derived from a PDF kept in an older
+        // version): the text asset is the derived text/plain, its original is found anywhere.
+        const text = assetsOf(version.id).find(
+          (asset) => asset.mediaType === ASSET_MEDIA_TYPE.text && asset.derivedFrom !== undefined,
+        );
+        const original = state.assets.find((asset) => asset.byteHash === text?.derivedFrom);
+        if (text === undefined || original === undefined) continue;
+        if (
+          known !== undefined &&
+          known.abstract_only === 0 &&
+          known.text_asset === text.byteHash
+        ) {
+          input = { sourceId: source.id, extracted: stub(known.text_asset, known.extractor) };
+          break;
+        }
+        const extracted = await extractTextWithAsync(
+          text.extractor,
+          original.mediaType,
+          readAsset(root, original.byteHash),
+        );
+        // The stored text asset is what hits point into; it is reproduced by the extractor it names, and one that no longer reproduces it is not used.
+        if (extracted.status !== "extracted" || extracted.textHash !== text.byteHash) continue;
+        input = { sourceId: source.id, extracted };
+        break;
+      }
+      if (input === undefined) {
+        const abstract = versions.find((v) => (v.abstract ?? "").trim() !== "")?.abstract;
+        if (abstract !== undefined) {
+          const extracted = abstractText(abstract);
+          input = {
+            sourceId: source.id,
+            abstractOnly: true,
+            extracted:
+              known?.abstract_only === 1 && known.text_asset === extracted.textHash
+                ? stub(known.text_asset, known.extractor)
+                : extracted,
+          };
+        }
+      }
+      inputs.push(input ?? { sourceId: source.id });
+    }
+    return inputs;
+  } finally {
+    restore();
+  }
+}
+
+/** Open the library's index and bring it up to date; the caller holds the lock and closes it. */
+async function openCurrent(
+  options: RetrievalServiceOptions,
+  path: string,
+  root: string,
+): Promise<PersistedRetrievalIndex> {
+  const index = await openRetrievalIndex(path, {
+    ...(options.sqliteVec === undefined ? {} : { sqliteVec: options.sqliteVec }),
+  });
+  try {
+    const catalog = loadCatalogState(root);
+    const last = synced.get(path);
+    const now = fingerprint(index);
+    if (
+      last !== undefined &&
+      last.catalog === catalog &&
+      last.sources === now.sources &&
+      last.chunks === now.chunks
+    ) {
+      return index;
+    }
+    syncRetrievalIndex(index, await libraryInputs(root, catalog.state, index));
+    synced.set(path, { catalog, ...fingerprint(index) });
+    return index;
+  } catch (error) {
+    index.close();
+    throw error;
+  }
+}
+
+function checkedRoot(request: { workspace: string; libraryRoot: string }): string {
+  const root = workspacePath(request.workspace, request.libraryRoot);
+  assertLedgerTree(request.workspace, root, { reading: true });
+  if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
+  return root;
+}
+
+export interface IndexedRetrievalResult extends IndexRetrievalResult {
+  /** The model whose vectors took part, when they did. */
+  readonly vectorModel?: string;
+}
+
+/** The formulations of one question: as asked first, then the others, without blanks or repeats. */
+export function formulationsOf(
+  request: Pick<IndexedRetrieveRequest, "query" | "queries">,
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const text of [request.query, ...(request.queries ?? [])]) {
+    const trimmed = text.trim();
+    if (trimmed === "" || seen.has(trimmed.toLowerCase())) continue;
+    seen.add(trimmed.toLowerCase());
+    out.push(trimmed);
+  }
+  return out.slice(0, MAX_FORMULATIONS);
+}
+
+export async function retrieveFromLibraryIndexed(
+  request: IndexedRetrieveRequest,
+  options: RetrievalServiceOptions = {},
+): Promise<IndexedRetrievalResult> {
+  if (request.query.trim() === "") throw new Error("query is required");
+  const queries = formulationsOf(request);
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+
+  // The provider: explicit, else configured; an unavailable one is a degraded note, never an error.
+  const notes: DegradedNote[] = [];
+  let provider: EmbeddingProvider | undefined;
+  const location = options.provider === undefined ? resolveEmbeddingsDirectory() : undefined;
+  const candidate =
+    location === undefined ? (options.provider ?? undefined) : defaultProvider(location);
+  if (candidate === undefined) {
+    notes.push({
+      reason:
+        location === undefined
+          ? "no vector index"
+          : `no vector index: no embedding model found (looked at ${location.looked.join(", ")})`,
+      sourceIds: [],
+    });
+  } else {
+    const state: EmbedderAvailability = (await candidate.availability?.()) ?? { available: true };
+    if (state.available) provider = candidate;
+    else notes.push({ reason: `embedding unavailable: ${state.reason}`, sourceIds: [] });
+  }
+
+  const limit = Math.max(1, Math.min(request.limit ?? 10, 100));
+  return exclusive(path, async () => {
+    const index = await openCurrent(options, path, root);
+    try {
+      const result = await retrieveFromIndex(index, {
+        queries,
+        limit,
+        ...(request.match === undefined ? {} : { match: request.match }),
+        ...(request.sourceIds === undefined ? {} : { sourceIds: request.sourceIds }),
+        ...(provider === undefined ? {} : { provider }),
+      });
+      const hits = result.hits;
+      const status = result.status === "ok" && hits.length > 0 ? "ok" : "no_evidence";
+      return {
+        ...result,
+        status,
+        hits: status === "ok" ? hits : [],
+        degraded: [...result.degraded, ...notes],
+        ...(provider !== undefined && result.vectorEngine !== "none"
+          ? { vectorModel: provider.model }
+          : {}),
+      };
+    } finally {
+      index.close();
+    }
+  });
+}
+
+/**
+ * Bring the library's index up to date and embed the chunks that lack a vector (resumable, cancellable): the
+ * expensive step, run by a person's action or a background job, never by a retrieval call.
+ */
+export async function embedLibraryIndex(
+  request: { workspace: string; libraryRoot: string },
+  provider: EmbeddingProvider,
+  options: RetrievalServiceOptions & EmbedOptions = {},
+): Promise<EmbedReport> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  // The sync holds the lock; the embedding does not, so retrieval calls are not stalled for minutes. It writes
+  // one short transaction per batch and SQLite's busy timeout serialises it with the others.
+  await exclusive(path, async () => (await openCurrent(options, path, root)).close());
+  const index = await openRetrievalIndex(path, {
+    ...(options.sqliteVec === undefined ? {} : { sqliteVec: options.sqliteVec }),
+  });
+  try {
+    return await embedMissing(index, provider, options);
+  } finally {
+    index.close();
+  }
+}

@@ -27,7 +27,11 @@ test("the grounding brief makes the code process take methods from the sources a
   assert.match(GROUNDING_BRIEF, /source and its locator/);
   assert.match(GROUNDING_BRIEF, /not found in the project's sources/);
   assert.match(GROUNDING_BRIEF, /propose_change/);
+  assert.match(GROUNDING_BRIEF, /not in English, pass it as asked in query and an English translation or paraphrase in queries/);
+  assert.match(GROUNDING_BRIEF, /weak: true is a lead to read the source and check, not support/);
+  assert.match(GROUNDING_BRIEF, /no_evidence or degraded means go to the next tier/);
   assert.match(GROUNDING_BRIEF, /memory_search.*library_retrieve.*discovery_search \(online, only when those have nothing\)/);
+  assert.match(GROUNDING_BRIEF, /library_retrieve and library_search_across: They match words/);
 });
 
 test("with a project.yaml, gentle-pi gets the project's brief and the project's memory (ADR-0024, ADR-0025)", async () => {
@@ -72,6 +76,9 @@ test("the grounding pack is exactly the read-only tools plus propose_change and 
       grounding(pi);
       assert.deepEqual([...tools.keys()].sort(), [...PACK].sort());
       for (const name of PACK.filter((n) => n !== "propose_change" && n !== "memory_save")) assert.equal(tools.get(name).annotations.readOnlyHint, true, name);
+      assert.equal(tools.get("library_retrieve").parameters.properties.queries.type, "array");
+      assert.deepEqual(tools.get("library_retrieve").parameters.required, ["query"]);
+      assert.match(tools.get("library_retrieve").description, /queries.*weak: true is a lead.*no_evidence/s);
       for (const tool of tools.values()) assert.equal(tool.parameters.properties.workspace, undefined, `${tool.name} takes no workspace: it is bound`);
       const hits = await tools.get("workspace_search").execute("c", { query: "Paris law" });
       assert.equal(hits.details.hits[0].id, "note:method");

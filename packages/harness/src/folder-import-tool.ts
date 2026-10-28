@@ -4,10 +4,9 @@ import { join } from "node:path";
 import {
   budgeted,
   fetchHttp,
-  grobidFulltext,
+  type grobidFulltext,
   type HttpClient,
   lookupCrossrefWork,
-  parseGrobidReferences,
 } from "@gentle-science/discovery";
 import {
   extractTextAsync,
@@ -16,8 +15,10 @@ import {
   type FolderImportStartEvent,
   importPdfFolder,
   MAX_ASSET_BYTES,
+  type PdfStructureProvider,
 } from "@gentle-science/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
+import { GrobidProvider } from "./grobid-provider.js";
 import { assertLedgerTree, pdfBytes, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR } from "./write-tools.js";
 
@@ -34,6 +35,8 @@ export interface ImportFolderContext {
   readonly http?: HttpClient;
   readonly post?: NonNullable<Parameters<typeof grobidFulltext>[1]>["post"];
   readonly now?: () => Date;
+  /** The engine that reads each PDF's header and first pages; a local GROBID (through `post`) when absent. */
+  readonly provider?: PdfStructureProvider;
   /** Progress and cancel, passed to importPdfFolder unchanged. */
   readonly onStart?: (event: FolderImportStartEvent) => void;
   readonly onFile?: (event: FolderImportFileEvent) => void;
@@ -93,22 +96,22 @@ export async function importFolder(
     context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
     Math.max(1, request.requestBudget),
   );
+  const provider =
+    context.provider ?? new GrobidProvider(context.post ? { post: context.post } : {});
   const restore = registerPdfExtractor();
   try {
     const deps: FolderImportDeps = {
       listFiles: async () => files,
       readFile: async (path) => pdfBytes(request.workspace, path, MAX_ASSET_BYTES),
       pdfText: async (bytes) => {
-        const answer = await grobidFulltext(bytes, {
-          ...(context.post ? { post: context.post } : {}),
-        });
+        const pdf = Buffer.from(bytes);
+        const answer = await provider.structure(pdf);
         if (answer.status === "ok") {
-          // Restrict the existing non-resolving TEI reader to the header, never reference DOIs.
-          const headerXml = answer.tei.match(/<teiHeader[\s>][\s\S]*?<\/teiHeader>/)?.[0];
-          const header = headerXml
-            ? parseGrobidReferences(`<TEI>${headerXml}</TEI>`)[0]
-            : undefined;
-          const text = await extractTextAsync("application/tei+xml", Buffer.from(answer.tei));
+          const read = provider.header
+            ? await provider.header(pdf, answer.raw)
+            : ({ status: "unsupported" } as const);
+          const header = read.status === "ok" ? read.header : undefined;
+          const text = await extractTextAsync(answer.raw.mediaType, answer.raw.bytes);
           return {
             firstPagesText:
               text.status === "extracted"
@@ -122,7 +125,7 @@ export async function importFolder(
                   header: {
                     ...(header.title ? { title: header.title } : {}),
                     ...(header.doi ? { doi: header.doi } : {}),
-                    ...(header.authors ? { authors: header.authors.split(" and ") } : {}),
+                    ...(header.authors ? { authors: [...header.authors] } : {}),
                     ...(header.year ? { year: header.year } : {}),
                   },
                 }
@@ -134,7 +137,10 @@ export async function importFolder(
           firstPagesText:
             text.status === "extracted"
               ? text.blocks
-                  .filter((block) => /^page [12]$/.test(block.section))
+                  .filter(
+                    (block) =>
+                      block.pages?.some((page) => page <= 2) || /^page [12]$/.test(block.section),
+                  )
                   .map((block) => block.text)
                   .join("\n")
               : "",

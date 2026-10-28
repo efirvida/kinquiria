@@ -7,10 +7,19 @@
  * to the research workspace, and this brief appended to its system prompt.
  */
 
+/** How to ask library_retrieve and library_search_across, and what to do with the answer; shared by every brief. */
+export const RETRIEVAL_ADVICE =
+  "They match words, not languages: when the question is not in English, pass it as asked in query and an English translation or paraphrase in queries. A hit with weak: true is a lead to read the source and check, not support. no_evidence or degraded means go to the next tier, and say so.";
+
+/** First line of the orchestrator's system prompt each turn (extensions/project.js), outside the brief's cap. */
+export const GROUNDING_RULE =
+  "GROUNDING RULE: before answering any question about this project's field or its sources, call library_retrieve first (the question as asked in query, an English form in queries). If nothing relevant comes back, say so. If you did not consult the library, say your answer is from general knowledge.";
+
 /** Appended to the delegated code process's system prompt. */
 export const GROUNDING_BRIEF = `Project grounding (research harness).
 This code belongs to a research project whose sources, notes and ledger you can read with the grounding tools: workspace_search, workspace_read, library_retrieve, ledger_lineage, ledger_findings and discovery_search.
 - Look in this order and say which answered: memory_search (what the person already said), library_retrieve and workspace_search (the project's sources and notes), discovery_search (online, only when those have nothing). Your own knowledge comes last and is labelled as such.
+- library_retrieve and library_search_across: ${RETRIEVAL_ADVICE}
 - Take equations, parameters, constants and methods from the project's sources and notes, not from memory.
 - Cite the source and its locator (reference id and page or section, or note id) in a code comment or docstring next to what you implement.
 - When the sources do not give what you need, write "not found in the project's sources" in the comment and in your handoff, and do not fill the gap from memory.

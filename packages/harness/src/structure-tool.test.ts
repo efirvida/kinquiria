@@ -79,6 +79,35 @@ describe("extractStructure (#30, #153)", () => {
     assert.equal(text?.extractor, "grobid-tei@1");
   });
 
+  it("takes the engine from its context: any provider's raw output is stored as an asset derived from the PDF", async () => {
+    const pdfHash = await withPdf();
+    const out = await extractStructure(
+      { workspace, libraryRoot: "lib", sourceId: "S-0001" },
+      {
+        now: () => new Date(TS),
+        provider: {
+          id: "fake",
+          version: "1",
+          availability: async () => ({ status: "available" }),
+          structure: async () => ({
+            status: "ok",
+            raw: {
+              bytes: Buffer.from(TEI),
+              mediaType: ASSET_MEDIA_TYPE.tei,
+              extractor: "fake-1",
+            },
+          }),
+        },
+      },
+    );
+    assert.equal(out.status, "extracted", JSON.stringify(out));
+    const tei = loadCatalogState(root()).state.assets.find(
+      (a) => a.mediaType === ASSET_MEDIA_TYPE.tei,
+    );
+    assert.equal(tei?.derivedFrom, pdfHash);
+    assert.equal(tei?.extractor, "fake-1");
+  });
+
   it("reports a missing PDF or an unavailable GROBID and writes nothing", async () => {
     const before = loadCatalogState(root()).state.versions.length;
     assert.equal(
@@ -95,7 +124,7 @@ describe("extractStructure (#30, #153)", () => {
       { workspace, libraryRoot: "lib", sourceId: "S-0001" },
       { post: async () => ({ status: 503, body: "" }) },
     );
-    assert.equal(down.status, "grobid_unavailable");
+    assert.equal(down.status, "engine_unavailable");
     assert.equal(
       loadCatalogState(root()).state.versions.length,
       before + 1,
