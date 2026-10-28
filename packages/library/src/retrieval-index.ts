@@ -40,9 +40,10 @@ import {
   snippet,
   toMatch,
 } from "./retrieve.js";
+import { detectLanguage } from "./language.js";
 import type { BlockRegion } from "./text.js";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /**
  * Top-1 cosine under which a query with no lexical support is `no_evidence`, per embedding model id (ADR-0018
@@ -127,7 +128,8 @@ function createSchema(db: SqlDatabase): void {
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
     CREATE TABLE sources (
       source_id TEXT PRIMARY KEY, text_asset TEXT NOT NULL, extractor TEXT NOT NULL,
-      chunker_version TEXT NOT NULL, abstract_only INTEGER NOT NULL
+      chunker_version TEXT NOT NULL, abstract_only INTEGER NOT NULL,
+      language TEXT NOT NULL DEFAULT 'und'
     ) WITHOUT ROWID;
     CREATE TABLE chunks (
       id INTEGER PRIMARY KEY, chunk_id TEXT NOT NULL UNIQUE, source_id TEXT NOT NULL,
@@ -280,13 +282,14 @@ function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk
   const extracted = input.extracted;
   if (extracted === undefined) return;
   db.prepare(
-    "INSERT INTO sources (source_id, text_asset, extractor, chunker_version, abstract_only) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO sources (source_id, text_asset, extractor, chunker_version, abstract_only, language) VALUES (?, ?, ?, ?, ?, ?)",
   ).run(
     input.sourceId,
     extracted.textHash,
     extracted.extractor,
     CHUNKER_VERSION,
     input.abstractOnly === true ? 1 : 0,
+    detectLanguage(chunks.map((chunk) => chunk.text).join(" ")),
   );
   const insertChunk = db.prepare(
     `INSERT INTO chunks (chunk_id, source_id, text_asset, extractor, start, finish, section, kind, abstract_only, regions)
@@ -484,11 +487,26 @@ export function noEvidenceFloor(index: PersistedRetrievalIndex, model: string): 
 
 // ---- retrieval
 
+/** The languages the index holds, most sources first: what the calling agent needs to know to ask in them. */
+export function languageCounts(
+  index: PersistedRetrievalIndex,
+): { language: string; sources: number }[] {
+  return (
+    index.database
+      .prepare(
+        "SELECT language, count(*) AS sources FROM sources GROUP BY language ORDER BY sources DESC, language",
+      )
+      .all() as { language: string; sources: number }[]
+  ).map((row) => ({ language: row.language, sources: row.sources }));
+}
+
 export interface IndexRetrievalRequest {
   /** One or several formulations of the same question (as asked, a translation): merged by reciprocal rank fusion. */
   readonly queries: readonly string[];
   readonly limit?: number;
   readonly sourceIds?: readonly string[];
+  /** Only sources whose detected language is one of these (codes as `languageCounts` reports them). */
+  readonly languages?: readonly string[];
   /** Embeds the queries; vectors are used only if the index holds vectors for `provider.model`. */
   readonly provider?: EmbeddingProvider;
   /** Most chunks of one source in the answer. Default 3. */
@@ -601,7 +619,20 @@ export async function retrieveFromIndex(
   const db = index.database;
   const limit = Math.max(1, Math.min(request.limit ?? 10, 100));
   const perSource = Math.max(1, request.perSource ?? 3);
-  const scope = request.sourceIds === undefined ? undefined : [...new Set(request.sourceIds)];
+  const byLanguage =
+    request.languages === undefined
+      ? undefined
+      : (
+          db
+            .prepare(
+              "SELECT source_id FROM sources WHERE language IN (SELECT value FROM json_each(?))",
+            )
+            .all(JSON.stringify(request.languages)) as { source_id: string }[]
+        ).map((row) => row.source_id);
+  const scope =
+    request.sourceIds === undefined
+      ? byLanguage
+      : [...new Set(request.sourceIds)].filter((id) => byLanguage?.includes(id) ?? true);
   const queries = [
     ...new Set(request.queries.map((query) => query.trim()).filter((query) => query !== "")),
   ];

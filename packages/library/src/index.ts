@@ -41,6 +41,7 @@ export * from "./reference-tree.js";
 export * from "./resolve.js";
 export * from "./retrieval-chunks.js";
 export * from "./retrieval-index.js";
+export * from "./language.js";
 export * from "./retrieval-vectors.js";
 export * from "./retrieve.js";
 export * from "./source-query.js";

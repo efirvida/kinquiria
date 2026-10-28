@@ -20,7 +20,8 @@
   },
   "dependencies": {
     "@gentle-science/core": "workspace:*",
-    "@gentle-science/ledger": "workspace:*"
+    "@gentle-science/ledger": "workspace:*",
+    "franc-min": "^6.2.0"
   },
   "engines": {
     "node": ">=22.19.0"

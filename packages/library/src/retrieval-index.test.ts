@@ -7,10 +7,12 @@ import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, it } from "node:test";
 import { type EmbeddingProvider, embedMissing } from "./embedding.js";
 import {
+  languageCounts,
   NO_EVIDENCE_FLOORS,
   openRetrievalIndex,
   type PersistedRetrievalIndex,
   rebuildRetrievalIndex,
+  SCHEMA_VERSION,
   retrieveFromIndex,
   syncRetrievalIndex,
   WEAK_BELOW,
@@ -280,7 +282,7 @@ describe("persisted index: rebuild and recovery", () => {
             value: string;
           }
         ).value,
-        "1",
+        String(SCHEMA_VERSION),
       );
       syncRetrievalIndex(index, docs());
     } finally {
@@ -909,5 +911,40 @@ describe("persisted index: match all in the lexical query", () => {
     } finally {
       index.close();
     }
+  });
+});
+
+describe("language per source", () => {
+  const spanish =
+    "Los generadores de mallas adaptativas reducen el error cerca de las singularidades en problemas elípticos.";
+  const english =
+    "Adaptive mesh generators reduce the error near singularities in elliptic problems with smooth data.";
+  it("stores the detected language, counts it and narrows a retrieval to the languages asked", async () => {
+    const index = await openRetrievalIndex(freshPath(), { sqliteVec: false });
+    syncRetrievalIndex(index, [
+      inputOf("S-1", [english]),
+      inputOf("S-2", [spanish]),
+      inputOf("S-3", [spanish]),
+    ]);
+    assert.deepEqual(languageCounts(index), [
+      { language: "es", sources: 2 },
+      { language: "en", sources: 1 },
+    ]);
+    const both = await retrieveFromIndex(index, {
+      queries: ["mallas adaptativas error", "adaptive mesh error"],
+    });
+    assert.deepEqual([...new Set(both.hits.map((h) => h.sourceId))].sort(), ["S-1", "S-2", "S-3"]);
+    const onlyEnglish = await retrieveFromIndex(index, {
+      queries: ["adaptive mesh error"],
+      languages: ["en"],
+    });
+    assert.deepEqual([...new Set(onlyEnglish.hits.map((h) => h.sourceId))], ["S-1"]);
+    const narrowed = await retrieveFromIndex(index, {
+      queries: ["mallas error"],
+      languages: ["es"],
+      sourceIds: ["S-2", "S-1"],
+    });
+    assert.deepEqual([...new Set(narrowed.hits.map((h) => h.sourceId))], ["S-2"]);
+    index.close();
   });
 });
