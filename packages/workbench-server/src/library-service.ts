@@ -22,6 +22,10 @@ import {
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
+  dashboard,
+  dashboardNetwork,
+  dashboardWorks,
+  selectDashboard,
   guardedSourceStore,
   ingest,
   inspectLibrary,
@@ -44,6 +48,7 @@ import {
   sourceViews,
   unregisterLibrary,
 } from "@gentle-science/library";
+import { createBibliometricsService } from "./bibliometrics.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 
@@ -374,7 +379,16 @@ export function createLibraryService(options: LibraryServiceOptions) {
       .map(([field]) => field);
   }
 
+  const analytics = createBibliometricsService((libraryId) => {
+    const opened = open(find(libraryId));
+    if (opened === undefined) throw new MethodError("rejected", "the library is not available");
+    return { state: opened.catalog.state, invalidRecords: opened.catalog.problems.length };
+  }, { dashboard, dashboardNetwork, dashboardWorks, selectDashboard, qualifyRef });
+
   return {
+    bibliometrics: analytics.bibliometrics,
+    bibliometricWorks: analytics.works,
+    network: analytics.network,
     libraries: (): Methods["library.libraries"]["result"] => {
       const { path, defaultUnnamed } = pathState();
       return {

@@ -4,6 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
+import { BIBLIOMETRIC_METHODS } from "./bibliometrics.js";
 import { SERVER_PROJECT_METHODS, preparationProgress } from "./methods/project-preparation.js";
 import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
@@ -725,6 +726,7 @@ const projectKeywordList = object({ keywords: array(projectKeyword) });
 
 export const METHODS = {
   ...SERVER_PROJECT_METHODS,
+  ...BIBLIOMETRIC_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({

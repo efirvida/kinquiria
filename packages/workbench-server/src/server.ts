@@ -345,6 +345,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       emit({ event: "app.pinged", data: { at: now().toISOString() } });
       return { pong: true };
     },
+    "library.bibliometrics": (params) => library.bibliometrics(params),
+    "library.bibliometrics.works": (params) => library.bibliometricWorks(params),
+    "library.network": (params) => library.network(params),
     "library.libraries": () => library.libraries(),
     "library.sources": (params) => library.sources(params),
     "library.source": (params) => library.source(params),

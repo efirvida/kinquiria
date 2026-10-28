@@ -38,6 +38,41 @@ ADR-0005 already fixes two rules this ADR keeps: the same name never implies the
 10. **Citation structure is stored as edges; trees and networks are views.** A tree of references or citations from a Source (depth, direction) is computed from `CitationEdge`; it is not stored. Expansion beyond what is stored is ADR-0010 §8.
 11. **Bibliometrics comes last and stores nothing new.** Counts and networks by author, institution, country, concept and year are derived queries. Each reports its **denominator**: how many records were counted, how many lacked the field (no ORCID, unresolved affiliation, no references), and which providers were incomplete. A table without its denominator is not produced.
 
+## Read-only dashboard data contract (literature completion T4)
+
+`packages/library/src/dashboard.ts` derives the approved dashboard's data; the workbench RPC
+adapter reads one explicitly selected library through the existing confined library service.
+This is a data/RPC implementation, not a completed React screen or a production parity claim.
+No catalog schema, record, identity decision, provider assertion or project configuration is written.
+
+| Data | Unit and policy |
+|---|---|
+| Selection | Distinct source ids; optional collection, inclusive earliest-issued year bounds and work kind. Without year bounds, undated sources remain selected. `unknown` is explicit, not `other`. |
+| Years | Earliest parsable issued version, using `normalizeYear` and the existing bibliometrics ordering; one year per source. |
+| Authors | Represented identities are distinct author ids, never merged by display name. Productive-author rows count all selected version-level authorships, including repeated versions. |
+| Affiliations | Existing `bibliometrics` tables and affiliation decisions: once per institution key/country per authorship; raw unresolved institution text remains distinct from ROR-resolved keys. Missing-affiliation and missing-country denominators are authorships, not works. |
+| Venues | Once per unique declared container per source across all its versions. A work can appear in several venue rows; rows overlap. Coverage counts works with any container; missing is selected works with none. Distinct-venue KPI includes all rows, not just displayed rankings. |
+| Keywords | Existing `groupKeywordLabels` normal forms, once per source/form. No concept expansion, project keywords or taxonomy substitution. |
+| Citation snapshots | Latest **valid citation-bearing assertion per source/provider**, ordered by actual ISO date/time and deterministic descriptor-id tie-break. A later descriptor without a citation count does not erase an earlier count. Safe non-negative integers only; zero is present, missing is not zero. Providers are never summed. Omitted provider chooses the first available provider id in lexical order, or `null` if none exist. |
+| Snapshot dates | Every ranked/exported work carries its own `asOf` and descriptor id. The date range spans actual assertions; it is not a single fabricated observation date, trend, h-index or normalized impact. Invalid ISO calendar dates are not observations. |
+| Choices | Collection membership ids, earliest years, represented work kinds and valid snapshot providers from the requested real library, before analytical filters. The catalog has no projected collection-name records: ids are returned honestly, not sample names. |
+| Coverage | Year/kind/venue/keywords/references/snapshot coverage uses selected works. Authorship tables keep their separate units. Invalid catalog records are reported as a count, not silently presented as a complete library. |
+
+The summary returns complete year/kind distributions and at most 100 venue, author, institution,
+country, keyword and citation ranking rows; untruncated denominators remain explicit. The bounded
+work-page query below supplies all matching works for drill-down and selection export, rather than
+embedding an unbounded catalog in every summary. Consumers must preserve filters and provider while
+paging; concurrent library changes require restarting an export, not combining inconsistent pages.
+
+All five networks delegate accumulation, full/fractional weights and coverage to `networks.ts`.
+Selection restricts citing sources and their versions/authorships/keywords, but **does not delete
+references to unselected targets**: stored outdegree and co-citation denominators include those
+references, and bibliographic coupling can join selected works through an unselected reference.
+Only selected endpoint entities are shown. Threshold drops differ from visualization omissions.
+The response's `network` is the full retained model for JSON export; `visualization` contains up to
+20 highest-occurrence nodes by default (maximum 200) and only their retained links. Neither contains
+invented layout, clusters or provider completeness. Provider completeness stays `unknown`.
+
 ## Options considered
 
 ### Option A — Resolve everything with a model or fuzzy matching, automatically

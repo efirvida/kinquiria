@@ -69,6 +69,56 @@ What the comparable products do, as checked on 2026-10-25:
 3. **The UI talks to the orchestrator only (ADR-0012).** The agent view renders the session's event stream as a trace: turns, tool calls, subagents and handoffs. The driver supplies an `ExtensionUIContext` that forwards each dialog to the UI and its answer back. That covers the existing human-confirmation rule (promoting a draft, retracting a source, binding a concept, accepting a candidate) and key entry, which is typed by a person and never passed as a tool argument.
 4. **The agent acts on the other views through tools, and its writes are proposals.** `workbench-tools` is an inline extension factory that the driver passes to every session it creates. Its tools call the server's own objects directly, with no back channel: read the open file and the selection, open a view, propose a manuscript change, add a node to a map, propose a note, run a notebook cell. The agent sees UI state only through these tools. Every agent change to a manuscript, a map or a note arrives as a pending proposal that a person accepts or rejects. Running a cell or a build goes through the compute grants (§15.3.1).
 
+### Read-only bibliometrics RPC (literature completion T4)
+
+The approved dashboard's data layer is additive. React integration and visual/parity acceptance
+remain T8/T5 work; these methods do not change existing views or navigation.
+
+| Method | Params | Result |
+|---|---|---|
+| `library.bibliometrics` | Required `libraryId`; optional selection fields below | `libraryId`, `invalidRecords`, selected-work/period/author/authorship/venue KPIs, `undatedExcluded`, real-library `choices`, year/kind/venue/author/institution/country/keyword tables, provider citation ranking/distribution/date range and work-level `coverage`. `rankingLimit` is 100; table coverage is untruncated. Citation rows carry `qualifiedRef`, actual `asOf` and descriptor id. |
+| `library.bibliometrics.works` | Same selection; optional paired `dimension` + `key`, `offset` (default 0), `limit` (default 100, maximum 500) | Stable source-id page: `total`, `offset`, `limit`, nullable `nextOffset`, and actual work rows with qualified refs, year when known, kind, declared venues, author ids, institution/country keys, keyword normal forms, collection ids, version/authorship/reference counts and chosen-provider citation assertion or `null`. Without a dimension this is selection-export data; with one it is ranking drill-down, never a cross-library search. |
+| `library.network` | Same selection; required `kind`; optional applicable `entity`, `counting`, `minOccurrences`, `minLinkStrength`, `displayLimit` | `libraryId`, `invalidRecords`, full retained `network` (existing builder contract) and separately limited `visualization` with `omittedItems`/`omittedLinks`. Export the full `network`, not the visualization subset. Document node ids are local to `libraryId`. |
+
+Selection fields are `collectionId`, `yearFrom`, `yearTo` (inclusive integers 0–9999), `workKind`
+(`article`, `preprint`, `book`, `chapter`, `dataset`, `software`, `other`, `unknown`) and `provider`.
+Provider changes snapshot data, not source membership. Choices come from the selected library,
+not open tabs or synthetic constants. Unknown but well-formed collection/provider selections return
+honest empty matches/missing snapshots. The summary's omitted provider is the first real available
+provider id lexically; no snapshots means `null`. See [ADR-0011](0011-authors-institutions-and-keywords.md#read-only-dashboard-data-contract-literature-completion-t4)
+for units, multi-container coverage and mixed snapshot dates.
+
+Drill dimensions: `venue`, `author`, `institution`, `country`, `keyword`, `kind`; use the exact row
+`key`, not its display label. For example:
+
+```json
+{"method":"library.bibliometrics.works","params":{"libraryId":"thesis","yearFrom":2019,"dimension":"author","key":"P-0001","limit":100}}
+```
+
+Network kinds: `coauthorship`, `keyword-cooccurrence`, `citation`, `cocitation`,
+`bibliographic-coupling`. Coauthorship entities are `author` (default), `organisation`, `country`;
+citation-family entities are `document` (default), `source` (declared container), `author`.
+Keyword co-occurrence always uses metadata normal forms and accepts no entity override.
+Counting defaults to `full` or accepts `fractional`. Thresholds default to 0 and are finite
+non-negative numbers up to 1,000,000. Display limit defaults to 20, integer 1–200.
+
+All three methods are read-only, work offline, accept no renderer root/path, and validate strict
+params before invoking the existing confined `find`/`open` boundary. Malformed options, ids,
+reversed years or inapplicable entities return `invalid_params`; unknown libraries return
+`not_found` (`unknown library: {id}`), unavailable ones `rejected` (`the library is not available`).
+Read-only library policies do not forbid reads. Direct library-service calls apply the same
+validation. No library/config writes, change events, imports, provider requests or counter increments
+are performed. Existing methods retain their prior scope and semantics.
+
+Interactive capacity limits are explicit rejections, never silent sample truncation: libraries above
+50,000 sources / 250,000 versions / 1,000,000 authorships or edges, network selections above 1,000
+works, or serialized results above 8 MiB. For size rejection, narrow selection/page size. A work page
+can be requested up to offset 1,000,000. Ranking keys are bounded to 2,000 printable characters;
+library ids follow the existing lowercase 63-character grammar, provider ids are bounded to 100
+printable characters without surrounding whitespace (their text is never a path), and collection ids
+use internal record-id syntax. These are
+interactive guards, not a new storage constraint or background network-computation service.
+
 ### Writing
 
 5. **LaTeX is the canonical manuscript format, and Markdown is for notes.**
