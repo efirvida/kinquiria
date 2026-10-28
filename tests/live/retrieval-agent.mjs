@@ -35,7 +35,7 @@ const PROBE_DIR = "/tmp/gs-live-agent-probe";
 const DEMO = join(homedir(), "gs-demo");
 const LIBRARY_SOURCE = "/tmp/rag-eval-ws/test";
 const INDEX_SOURCE = "/tmp/rag-eval-ws/.workbench/retrieval";
-const MODELS = join(repo, "experiments/rag-spike/private/models");
+const MODELS = process.env.GENTLE_SCIENCE_EMBEDDINGS_DIR ?? join(process.env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science"), "models/embeddings");
 const TURN_TIMEOUT_MS = 420_000;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const fail = (message) => {
@@ -48,7 +48,7 @@ for (const [path, what] of [
   [DEMO, "the demo project ~/gs-demo"],
   [LIBRARY_SOURCE, "the embedded library copy (run tests/live/retrieval-eval.mjs first)"],
   [INDEX_SOURCE, "its persisted index"],
-  [MODELS, "the e5 model cache (experiments/rag-spike/private/models)"],
+  [MODELS, "the e5 model cache (`pnpm`-less: node scripts/provision-embeddings.mjs --allow-download --module packages/harness)"],
   [join(repo, "packages/workbench-server/dist/http-entry.js"), "the built server (pnpm -r build)"],
   [join(repo, "packages/harness/dist/index.js"), "the built harness (pnpm -r build)"],
 ])
@@ -133,6 +133,17 @@ execFileSync("cp", ["-a", join(INDEX_SOURCE, indexSource), indexTarget]);
   const after = { chunks: count("SELECT count(*) AS n FROM chunks") };
   log(`index at ${indexTarget}: ${before.chunks} chunks before, ${after.chunks} after a probe (${probe.hits.length} hits, status ${probe.status})`);
   if (probe.hits.length === 0) fail("the probe found nothing in the copied library: the index or the library copy is wrong");
+}
+
+// The copied index is of an older schema and was rebuilt by the probe without vectors: embed it now, with the real
+// model, so the agent runs on the index the app builds (vectors, languages). Resumable; takes minutes on a CPU.
+{
+  const { resolveEmbeddingsDirectory } = await import(pathToFileURL(join(repo, "packages/harness/dist/retrieval-service.js")).href);
+  const provider = harness.configuredEmbedder(resolveEmbeddingsDirectory({ GENTLE_SCIENCE_EMBEDDINGS_DIR: MODELS }));
+  if (provider === undefined) fail(`no embedding model under ${MODELS}`);
+  const started = Date.now();
+  const report = await harness.embedLibraryIndex({ workspace: project, libraryRoot }, provider, { batchSize: 16 });
+  log(`embedded ${report.embedded} chunks in ${Math.round((Date.now() - started) / 1000)} s (${report.remaining} remaining)`);
 }
 
 // ---------------------------------------------------------------- the model must be routed and reachable
@@ -340,7 +351,8 @@ function evaluate(scenario, turnSpec, tr, history) {
 
   checks.a_called_retrieval = retrievals.length > 0;
   if (spanish) {
-    const qs = retrievals.flatMap((c) => (Array.isArray(c.arguments?.queries) ? c.arguments.queries : []));
+    // The tool wording asks for the question in the languages the library holds: English may be `query` or one of `queries`.
+    const qs = retrievals.flatMap((c) => [c.arguments?.query, ...(Array.isArray(c.arguments?.queries) ? c.arguments.queries : [])].filter((q) => typeof q === "string"));
     checks.b_english_queries = qs.some(isEnglish);
   }
   if (!negative) checks.c1_cites_gold = turnSpec.gold.some((g) => cited.has(g));
@@ -438,7 +450,7 @@ models = [...new Set(["cold", "warm"].flatMap(modelsOf))];
 const analysis = arg("--analysis", "") === "" ? "(not written yet)" : readFileSync(arg("--analysis", ""), "utf8");
 const DESCRIPTIONS = {
   a_called_retrieval: "a retrieval tool was called",
-  b_english_queries: "Spanish question: `queries` carried an English formulation",
+  b_english_queries: "Spanish question: an English formulation was sent (in `query` or `queries`)",
   b2_queries_not_spanish: "Spanish question: some `queries` string has no Spanish stop word or accent (b without needing an English stop word)",
   c1_cites_gold: "the answer cites a gold source",
   c2_no_invented_citation: "every cited source was among the retrieved hits (strict)",
