@@ -11,13 +11,13 @@ import {
   createLibraryTool,
   importFolder,
   LIBRARY_ROOTS_ENV,
-  renameLibraryTool,
   readProjectLibraries,
+  renameLibraryTool,
   resolveProjectLibraryPath,
-  writeProjectLibraryPath,
-  retrieveFromLibrary,
+  retrieveFromLibraryIndexed,
   searchAcrossLibraries,
   workspacePath,
+  writeProjectLibraryPath,
 } from "@gentle-science/harness";
 import {
   ASSET_MEDIA_TYPE,
@@ -612,7 +612,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           const only = path[0];
           if (only === undefined || !usable(only))
             return { status: "no_evidence" as const, hits: [], libraries: [] };
-          const result = await retrieveFromLibrary({
+          const result = await retrieveFromLibraryIndexed({
             workspace,
             libraryRoot: only.root,
             query: params.query,
