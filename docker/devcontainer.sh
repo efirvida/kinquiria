@@ -3,6 +3,7 @@
 #   docker/devcontainer.sh build     build the image
 #   docker/devcontainer.sh init      clone the repo into the volume and install (needs network once)
 #   docker/devcontainer.sh shell     interactive shell in the container
+#   docker/devcontainer.sh exec CMD  run one command in the container (GROBID=1 starts GROBID first)
 #   docker/devcontainer.sh test      pnpm test, typecheck and lint inside the container
 #   docker/devcontainer.sh pi        run `pi -e ./packages/harness` and `pi list` (#13)
 #   docker/devcontainer.sh grobid    check GROBID 0.9.1 inside the container (starts it, processes a PDF)
@@ -34,9 +35,10 @@ case "${1:-shell}" in
   build) docker build --network host -f "$here/docker/Dockerfile" --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" -t "$image" "$here/docker" ;;
   init)  run "$image" bash -ec 'git config --global --add safe.directory /src; test -d .git || git clone --no-hardlinks /src .; pnpm install --frozen-lockfile && pnpm typecheck' ;;
   shell) run -i "$image" bash ;;
+  exec)  shift; run "$image" bash -ec "$*" ;;
   test)  run "$image" bash -ec 'pnpm test && pnpm typecheck && pnpm lint' ;;
   pi)    run "$image" bash -ec 'command -v pi && pi --version; pi -e ./packages/harness --list-models 2>&1 | head -3; pi list' ;;
   grobid) GROBID=1 run "$image" bash -ec 'curl -s http://127.0.0.1:8070/api/version; echo; p=$(ls /src/_tmp_/papers/*Jost*.pdf); curl -sS -m 120 --fail -F "input=@$p" -F segmentSentences=1 -F teiCoordinates=s http://127.0.0.1:8070/api/processFulltextDocument | wc -c' ;;
   reset) docker volume rm "$vol" "$vol-tectonic"; docker network rm "$net" 2>/dev/null || true ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
