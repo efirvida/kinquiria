@@ -22,3 +22,8 @@ ignoredBuiltDependencies:
   - "@google/genai"
   - esbuild
   - protobufjs
+
+# pdfjs-dist lists @napi-rs/canvas (a native Skia addon) as an optional dependency. It only renders pages; text
+# extraction (pdfjs-text@1) does not need it, and the product ships no binary dependency.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"
