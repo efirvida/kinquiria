@@ -1,0 +1,13 @@
+{
+  "name": "pdf-eval",
+  "private": true,
+  "type": "module",
+  "description": "Disposable evaluation harness: the same PDFs through several PDF processors, compared per purpose (ADR-0032 decision 10).",
+  "dependencies": {
+    "@firecrawl/pdf-inspector": "^1.25.2",
+    "@llamaindex/liteparse": "^2.17.0",
+    "pdf-oxide-wasm": "0.3.77",
+    "pdfjs-dist": "^6.4.299",
+    "unpdf": "^1.9.1"
+  }
+}

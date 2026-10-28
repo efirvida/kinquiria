@@ -1,0 +1,5 @@
+cache/
+node_modules/
+docling-out/
+package-lock.json
+.docling-run.*

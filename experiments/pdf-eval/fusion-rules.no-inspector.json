@@ -1,0 +1,43 @@
+{
+  "_about": "Leave-one-out: fusion-rules.json without pdf-inspector (same rankings minus that member; a purpose left with no source is not served by this variant). The marginal value of pdf-inspector is the four-member ensemble minus this one.",
+  "members": [
+    "liteparse",
+    "pdfjs",
+    "pdf-oxide"
+  ],
+  "referenceEngines": [
+    "grobid",
+    "docling"
+  ],
+  "rules": {
+    "text": "pdfjs",
+    "textFallback": [
+      "liteparse",
+      "pdf-oxide"
+    ]
+  },
+  "align": {
+    "iou": 0.3,
+    "centreInside": true,
+    "textJaccard": 0.8,
+    "dedupIou": 0.5
+  },
+  "purposes": {
+    "regions": [
+      "liteparse",
+      "pdfjs"
+    ],
+    "tables": [
+      "liteparse"
+    ],
+    "headings": [
+      "liteparse",
+      "pdfjs"
+    ],
+    "figures": [],
+    "formulas": [],
+    "references": []
+  },
+  "captionProximityLines": 1.5,
+  "id": "ensemble-no-inspector"
+}
