@@ -184,3 +184,47 @@ The first try (target 800) regressed GROBID by one (Q02), so the target was lowe
 
 `pdfjs-dist` lists `@napi-rs/canvas` (a native Skia addon, for rendering only) as an optional dependency. `ignoredOptionalDependencies: ["@napi-rs/canvas"]` in `pnpm-workspace.yaml` (pnpm 11.1.1) tells pnpm never to resolve it; `pnpm install --lockfile-only --offline` ran offline and removed the addon's entries from `pnpm-lock.yaml` (the lockfile's uncommitted diff against `HEAD` went from 190 added lines to 68; all that remains is the pdfjs-dist entry). With the lockfile current, `pnpm install --offline --frozen-lockfile` did not delete the already installed copy from the virtual store (`node_modules/.pnpm/@napi-rs+canvas*`, still linked from `pdfjs-dist`'s directory; I did not remove it by hand); a fresh checkout does not install it. To prove text extraction does not need it, two PDFs (S-0001, S-0004) were extracted with `pdfjsTextExtractor` under a Node resolve hook that throws on any import of `@napi-rs/canvas`: both extracted (33,797 and 35,305 characters), the hook was never hit and pdf.js printed no warning, so there was nothing to silence. `pdfjs-text`'s own 16 tests pass.
 
+
+## Low-fidelity layout provider (slice 1)
+
+**Date:** 2026-10-28. Slice 1 of the bundled composite reader (ADR-0032 decision 6), with no change of any default import path. `lowFidelityProvider` (`packages/harness/src/lowfi-provider.ts`, id `lowfi`) is a `PdfStructureProvider`: a per-purpose router with the rules as data (`lowfi-rules.ts`): text, headings and embedded-image boxes from `pdfjs-dist`; tables (cells and boxes) and layout blocks from `@llamaindex/liteparse` 2.17.0 (an optional dependency, OCR off, no network); an image is a figure only with a `Fig. N` / `Figure N` caption within 1.5 text lines, otherwise it is kept as a low-confidence `image` entry that is not a figure; formulas and references are not served. A captioned table or figure takes the place of its caption block, so the text stays pdf.js's and nothing is said twice.
+
+Its raw output is a stored asset, `pdf-layout@1` JSON (media type `ASSET_MEDIA_TYPE.pdfLayout`): per page the blocks with `source`, `confidence`, section path and regions, table cells, the members and versions, `degraded` and `notServed`. The text extractor `pdf-layout-json@1` (`lowfi-layout.ts`) only parses that JSON, with no engine import (tested in a child process in which `pdfjs-dist` and `@llamaindex/liteparse` cannot be resolved), so a stored text is reproducible on a machine where the native addon is missing. When liteparse cannot load or fails on a document, the provider answers with the pdf.js part and `degraded: ["tables", "regions"]`.
+
+**Measured** with the pdf-eval harness (`adapters/lowfi.mjs` runs the provider, then parses its STORED raw output with the product parser; same `report.mjs` code and proxies as the ensemble rows; section "Low-fidelity layout provider (slice 1)" of `experiments/pdf-eval/report.md`), and with `tests/live/lowfi-eval.mjs` for retrieval. **23 of the 24 papers**: S-0002 has 179 pages and the product's 100-page limit (`PDF_LIMITS.maxPages`, the same one `pdfjs-text@1` has) stops it; the baseline columns are given on the same 23 papers.
+
+| | lowfi | lowfi, liteparse missing | ensemble-router | ensemble-tuned | pdfjs alone | liteparse alone |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tables, caption-proximity recall | 60.6% (66/109) | n/a (no table regions) | 60.6% | 60.6% | n/a | 60.6% |
+| Tables kept / beyond expected | 159 / 54 | 0 / 0 | 161 / 55 | 160 / 55 | 0 | 160 / 55 |
+| Figures, caption-proximity recall | 61.3% (160/261) | 61.3% | 61.3% | 61.3% | n/a | 33.0% |
+| Figures kept / beyond expected | 189 / 17 | 189 / 17 | 496 / 272 | 199 / 27 | 0 | 112 / 11 |
+| Figures, count recall | 64.4% | 64.4% | 83.9% | 64.4% | 0% | 37.8% |
+| Word coverage without the reference list | 98.7% | 98.6% | 98.6% | 98.6% | 98.6% | 97.9% |
+| Blocks with an inside-page region | 99.3% | 99.3% | 99.2% | 99.2% | 99.2% | 100% |
+| Median seconds per paper | 4.4 to 4.6 | 4.2 | 5.0 (sum of members) | 5.0 | 0.8 | 0.4 |
+
+(The 24-paper figures of the earlier sections are the same for the baselines to the digit: router and tuned 60.6% tables, 61.3% figures, 98.7% coverage, about 5 s. The seconds were taken while other jobs ran; the same paper took 4.1 s and 8.0 s in two runs.)
+
+Lexical retrieval, top 5 of the 24 base queries (`tests/live/lowfi-eval.mjs`, same method as the chunk-merge evaluation, `chunks@2`):
+
+| | pdfjs (23 papers) | lowfi (23 papers) | GROBID |
+| --- | ---: | ---: | ---: |
+| `queries` = Spanish + English, top 5 | 19 | 19 | 20 |
+| `queries`, top 1 | 14 | 14 | 10 |
+| Spanish only, top 5 | 7 | 7 | 6 |
+| Chunks | 2384 | 2527 | 2351 |
+| Misses | Q02, Q09, Q14, M01, M02 | Q02, Q09, Q14, M01, M02 | Q14, E01, M01, M02 |
+
+**Where it falls short of the router results, plainly:**
+
+- It does not fall short on any of the proxies: tables, figures, coverage and regions equal the router and the tuned ensemble (the router's higher figure count recall, 83.9% against 64.4%, is the 272 extra images it keeps; the caption filter is the point). It does not *beat* them either, as the held-out comparison predicted.
+- Retrieval is no better than the pdf.js text: 19 of 24, the same five misses. The layout text makes 143 more chunks (2527 against 2384: table and figure blocks) and gains no query. GROBID still has one more (20).
+- Cost is 4.4 to 4.6 s per paper, not the 0.8 s of the pdf.js adapter: the product reader (`pdfjs-text@1`) takes 0.9 to 2.7 s, the image pass (`getOperatorList`, which decodes the images) as much again, liteparse 0.3 to 1.0 s. The text pass and the image pass each open the document (the text pass is `pdfjsTextExtractor`, reused as is); one shared pass would need a change in `pdfjs-text.ts`.
+- Table noise stays: 159 tables kept, 54 beyond the expected count; 95 have no `Table N` caption in reach (low confidence, appended at the end of their page and kept in the text, as the ensemble kept them; `tables.keepUnlinked` in the rules). Their cell words are also in the pdf.js paragraphs, so numbers are said twice in the text. Not tested: dropping them, or dropping the covered paragraphs.
+- Without liteparse the answer has no tables at all (`degraded: ["tables", "regions"]`). The 4.6% table caption-proximity of the "pure" pair in the earlier report came from pdf_oxide's tables, which is not a member here. Figures still come from the images (61.3%).
+- 23 of 24 papers: a 179-page document is refused by the pdf.js text pass, exactly as today.
+- Headings are pdf.js's, unchanged (rankings beyond first place were unstable on 12 papers). Nothing is measured on table *correctness*: the proxy counts captions near a detected region.
+- Packaging: `@llamaindex/liteparse` 2.17.0 is 34.5 MB unpacked (its own package ships the linux-x64 binary), plus one platform package of 23 to 41 MB; published for linux-x64-gnu (32.6 MB), linux-x64-musl (40.5), linux-arm64-gnu (30.3), darwin-x64 (28.6), darwin-arm64 (26.3), win32-x64-msvc (26.4), win32-arm64-msvc (23.2). On disk here (pnpm, hardlinked) `du` is 33 MB for the main package and 24 MB for the linux-x64-gnu one.
+
+**For slice 2 to decide:** how an import chooses the provider and where `registerPdfLayoutExtractor()` is called (it must run wherever a stored `pdf-layout@1` text can be read, before any `extractTextWith` by id); what happens to PDFs already imported with `pdfjs-text@1` (keep, or add a new version with other offsets, evidence stays on the old asset); a re-extraction path (`extractStructure` with `provider`); whether the page limit applies; whether the two pdf.js passes are merged; the footprint per platform above and what the installer does for a platform without the addon (the `degraded` answer is the fallback).

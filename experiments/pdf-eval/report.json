@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-10-28T02:53:09.893Z",
+ "generatedAt": "2026-10-28T10:28:54.775Z",
  "baseline": "poppler",
  "engines": {
   "poppler": {
@@ -12065,6 +12065,244 @@
     "top5": 7,
     "positives": 20
    }
+  }
+ },
+ "lowfi": {
+  "papers": [
+   "S-0001",
+   "S-0004",
+   "S-0005",
+   "S-0007",
+   "S-0008",
+   "S-0009",
+   "S-0010",
+   "S-0011",
+   "S-0012",
+   "S-0014",
+   "S-0018",
+   "S-0019",
+   "S-0022",
+   "S-0023",
+   "S-0024",
+   "S-0026",
+   "S-0028",
+   "S-0029",
+   "S-0030",
+   "S-0035",
+   "S-0036",
+   "S-0037",
+   "S-0040"
+  ],
+  "notRead": [
+   "S-0002"
+  ],
+  "columns": [
+   "lowfi",
+   "lowfi-pdfjs-only",
+   "ensemble-router",
+   "ensemble-tuned",
+   "ensemble",
+   "pdfjs",
+   "liteparse"
+  ],
+  "refColumns": [
+   "ensemble-router",
+   "ensemble-tuned",
+   "ensemble",
+   "pdfjs",
+   "liteparse"
+  ],
+  "onLowfiPapers": {
+   "lowfi": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "tableCaptionNear": 66,
+    "tableCaptionLocated": 109,
+    "tableCountRecall": 0.9545454545454546,
+    "tables": 159,
+    "tablesBeyondExpected": 54,
+    "figureCaptionRecall": 0.6130268199233716,
+    "figureCaptionNear": 160,
+    "figureCaptionLocated": 261,
+    "figures": 189,
+    "figuresBeyondExpected": 17,
+    "coverBody": 0.9868668022666454,
+    "coverAll": 0.9880809786135487,
+    "regionsInside": 0.992831541218638,
+    "medianSeconds": 4.6286590650000035,
+    "top5": 7,
+    "top1": 5,
+    "positives": 20
+   },
+   "lowfi-pdfjs-only": {
+    "tableCaptionRecall": null,
+    "tableCaptionNear": 0,
+    "tableCaptionLocated": 109,
+    "tableCountRecall": 0,
+    "tables": 0,
+    "tablesBeyondExpected": 0,
+    "figureCaptionRecall": 0.6130268199233716,
+    "figureCaptionNear": 160,
+    "figureCaptionLocated": 261,
+    "figures": 189,
+    "figuresBeyondExpected": 17,
+    "coverBody": 0.9864073185188214,
+    "coverAll": 0.9876534697839316,
+    "regionsInside": 0.9927283744887139,
+    "medianSeconds": 4.166217624000001,
+    "top5": 7,
+    "top1": 5,
+    "positives": 20
+   },
+   "ensemble-router": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "tableCaptionNear": 66,
+    "tableCaptionLocated": 109,
+    "tableCountRecall": 0.9636363636363636,
+    "tables": 161,
+    "tablesBeyondExpected": 55,
+    "figureCaptionRecall": 0.6130268199233716,
+    "figureCaptionNear": 160,
+    "figureCaptionLocated": 261,
+    "figures": 496,
+    "figuresBeyondExpected": 272,
+    "coverBody": 0.9864374281177615,
+    "coverAll": 0.9876791509775933,
+    "regionsInside": 0.9923850137069753,
+    "medianSeconds": 5.0185980799999985,
+    "top5": 7,
+    "top1": 5,
+    "positives": 20
+   },
+   "ensemble-tuned": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "tableCaptionNear": 66,
+    "tableCaptionLocated": 109,
+    "tableCountRecall": 0.9545454545454546,
+    "tables": 160,
+    "tablesBeyondExpected": 55,
+    "figureCaptionRecall": 0.6130268199233716,
+    "figureCaptionNear": 160,
+    "figureCaptionLocated": 261,
+    "figures": 199,
+    "figuresBeyondExpected": 27,
+    "coverBody": 0.9864374281177615,
+    "coverAll": 0.9876791509775933,
+    "regionsInside": 0.9923850137069753,
+    "medianSeconds": 5.0185980799999985,
+    "top5": 7,
+    "top1": 5,
+    "positives": 20
+   },
+   "ensemble": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "tableCaptionNear": 66,
+    "tableCaptionLocated": 109,
+    "tableCountRecall": 0.9545454545454546,
+    "tables": 160,
+    "tablesBeyondExpected": 55,
+    "figureCaptionRecall": 0.6130268199233716,
+    "figureCaptionNear": 160,
+    "figureCaptionLocated": 261,
+    "figures": 198,
+    "figuresBeyondExpected": 27,
+    "coverBody": 0.9864374281177615,
+    "coverAll": 0.9876791509775933,
+    "regionsInside": 0.9923850137069753,
+    "medianSeconds": 5.0185980799999985,
+    "top5": 7,
+    "top1": 5,
+    "positives": 20
+   },
+   "pdfjs": {
+    "tableCaptionRecall": null,
+    "tableCaptionNear": 0,
+    "tableCaptionLocated": 109,
+    "tableCountRecall": 0,
+    "tables": 0,
+    "tablesBeyondExpected": 0,
+    "figureCaptionRecall": null,
+    "figureCaptionNear": 0,
+    "figureCaptionLocated": 261,
+    "figures": 0,
+    "figuresBeyondExpected": 0,
+    "coverBody": 0.9864374281177615,
+    "coverAll": 0.9876791509775933,
+    "regionsInside": 0.9923850137069753,
+    "medianSeconds": 0.7902053259999994,
+    "top5": 7,
+    "top1": 5,
+    "positives": 20
+   },
+   "liteparse": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "tableCaptionNear": 66,
+    "tableCaptionLocated": 109,
+    "tableCountRecall": 0.9545454545454546,
+    "tables": 160,
+    "tablesBeyondExpected": 55,
+    "figureCaptionRecall": 0.32950191570881227,
+    "figureCaptionNear": 86,
+    "figureCaptionLocated": 261,
+    "figures": 112,
+    "figuresBeyondExpected": 11,
+    "coverBody": 0.9785269031029861,
+    "coverAll": 0.9790683390076275,
+    "regionsInside": 1,
+    "medianSeconds": 0.42467504800000094,
+    "top5": 7,
+    "top1": 5,
+    "positives": 20
+   }
+  },
+  "on24": {
+   "ensemble-router": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "figureCaptionRecall": 0.6130268199233716,
+    "coverBody": 0.9868126137804075,
+    "medianSeconds": 5.070070555500003,
+    "top5": 7,
+    "top1": 5
+   },
+   "ensemble-tuned": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "figureCaptionRecall": 0.6130268199233716,
+    "coverBody": 0.9868126137804075,
+    "medianSeconds": 5.070070555500003,
+    "top5": 7,
+    "top1": 5
+   },
+   "ensemble": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "figureCaptionRecall": 0.6130268199233716,
+    "coverBody": 0.9868126137804075,
+    "medianSeconds": 5.070070555500003,
+    "top5": 7,
+    "top1": 5
+   },
+   "pdfjs": {
+    "tableCaptionRecall": null,
+    "figureCaptionRecall": null,
+    "coverBody": 0.9868126137804075,
+    "medianSeconds": 0.814548516499999,
+    "top5": 7,
+    "top1": 5
+   },
+   "liteparse": {
+    "tableCaptionRecall": 0.6055045871559633,
+    "figureCaptionRecall": 0.32950191570881227,
+    "coverBody": 0.9790417724754676,
+    "medianSeconds": 0.4342454680000001,
+    "top5": 7,
+    "top1": 5
+   }
+  },
+  "lowfiOnly": {
+   "tablesHigh": 64,
+   "tablesLow": 95,
+   "imagesNotFigures": 284,
+   "papersDegraded": 0,
+   "medianRawBytes": 98779,
+   "maxRawBytes": 388229
   }
  }
 }

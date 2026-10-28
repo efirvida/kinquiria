@@ -90,6 +90,8 @@ export const ASSET_MEDIA_TYPE = {
   elsevierXml: "application/x-elsevier-fulltext+xml",
   /** GROBID's TEI rendering of a PDF: structure with page coordinates (#30, #153). */
   tei: "application/tei+xml",
+  /** The low-fidelity layout reader's raw output, `pdf-layout@1`: JSON blocks, tables and figures with regions. */
+  pdfLayout: "application/vnd.gentle-science.pdf-layout+json",
   tex: "application/x-tex",
   text: "text/plain",
   csv: "text/csv",

@@ -87,6 +87,15 @@ export { LENS_DIRECTORY, lensBrief, loadLenses } from "./lenses.js";
 export * from "./libraries-tool.js";
 export type { LibraryQuery, LibraryQueryRequest } from "./library-tools.js";
 export { LIBRARY_QUERIES, LIBRARY_RESULT_LIMIT, queryLibrary } from "./library-tools.js";
+export type { LayoutBlock, LayoutPage, PdfLayout } from "./lowfi-layout.js";
+export {
+  PDF_LAYOUT_EXTRACTOR_ID,
+  PDF_LAYOUT_FORMAT,
+  pdfLayoutExtractor,
+  registerPdfLayoutExtractor,
+} from "./lowfi-layout.js";
+export type { LiteLoader, LiteMember, LowfiOptions } from "./lowfi-provider.js";
+export { LowFidelityProvider, loadLiteparse, lowFidelityProvider } from "./lowfi-provider.js";
 export type { CapabilityEntry } from "./manifests.js";
 export {
   COMPUTE_CAPABILITIES,

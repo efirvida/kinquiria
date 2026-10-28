@@ -28,7 +28,8 @@ for (const e of existsSync(cacheDir) ? readdirSync(cacheDir) : []) {
 }
 if (!data[BASELINE]) { console.error(`no ${BASELINE} results in cache/: run \`node run.mjs ${BASELINE}\` first (it is the coverage reference)`); process.exit(1); }
 const AUX = ["ensemble-no-liteparse", "ensemble-no-inspector", "ensemble-tuned", "ensemble-router"]; // shown only in their own sections
-const engines = Object.keys(data).filter((e) => !AUX.includes(e)).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+const OWN = ["lowfi", "lowfi-pdfjs-only"]; // the bundled provider run for real (packages/harness): its own section at the end, outside the shared-paper scopes
+const engines = Object.keys(data).filter((e) => !AUX.includes(e) && !OWN.includes(e)).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
 
 // ---------- text helpers ----------
 const norm = (s) => s.normalize("NFKC").toLowerCase().replace(/\u00ad/g, "");
@@ -696,6 +697,52 @@ if (existsSync(tunedPath) && existsSync(routerPath)) {
   w("- Regions: the ensemble's block regions are its text member's own boxes, so it cannot reach the best regions member unless that member is also the text member.");
   w(`- Tuned versus the untuned four-member ensemble: better ${cats("tunedVsUntuned", "better").join(", ") || "none"}; equal ${cats("tunedVsUntuned", "equal").join(", ") || "none"}; worse ${cats("tunedVsUntuned", "worse").join(", ") || "none"}.`);
   w(`- Do the halves agree on the ranking? ${P.map((p) => `${p} ${T.halvesAgree[p] ? "yes" : "no"}`).join(", ")}. Where they do not, the ranking is not stable on 12 papers and the held-out comparison is the honest one.`);
+  w();
+}
+
+// ---------- the bundled low-fidelity layout provider (slice 1), run for real ----------
+if (data.lowfi) {
+  const lfPapers = Object.keys(data.lowfi).sort();
+  const everyPaper = Object.keys(data[BASELINE]).sort();
+  const failed = everyPaper.filter((id) => !data.lowfi[id]);
+  const refCols = ["ensemble-router", "ensemble-tuned", "ensemble", "pdfjs", "liteparse"].filter((e) => data[e]);
+  const cols = ["lowfi", ...(data["lowfi-pdfjs-only"] ? ["lowfi-pdfjs-only"] : []), ...refCols];
+  const A = Object.fromEntries(cols.map((e) => [e, aggregate(e, lfPapers)]));
+  const A24 = Object.fromEntries(refCols.map((e) => [e, aggregate(e, everyPaper)]));
+  const RT = Object.fromEntries(await Promise.all(cols.map(async (e) => [e, await retrievalFor(e, lfPapers)])));
+  const RT24 = Object.fromEntries(await Promise.all(refCols.map(async (e) => [e, await retrievalFor(e, everyPaper)])));
+  const lfRs = lfPapers.map((id) => data.lowfi[id]);
+  const tc = (a) => `${pct(a.tables.captionRecall)} (${a.tables.captionNear}/${a.tables.captionLocated})`;
+  const fc = (a) => `${pct(a.figures.captionRecall)} (${a.figures.captionNear}/${a.figures.captionLocated})`;
+  const metrics = [
+    ["Tables: caption-proximity recall", (a) => tc(a)],
+    ["Tables: count recall (min(detected, expected) / expected)", (a) => pct(a.tables.recall)],
+    ["Tables kept", (a) => String(a.tables.detected)],
+    ["Tables beyond expected (lower is better)", (a) => String(a.tables.beyondExpected)],
+    ["Tables with cell structure", (a) => String(a.tables.withCells)],
+    ["Figures: caption-proximity recall", (a) => fc(a)],
+    ["Figures: count recall", (a) => pct(a.figures.recall)],
+    ["Figures kept", (a) => String(a.figures.detected)],
+    ["Figures beyond expected (lower is better)", (a) => String(a.figures.beyondExpected)],
+    ["Text: word coverage without the reference list", (a) => pct(a.coverBody)],
+    ["Text: word coverage of all baseline words", (a) => pct(a.coverAll)],
+    ["Regions: blocks with an inside-page region", (a) => pct(a.regions.shareInside)],
+    ["Cost: median seconds per paper (sum over members for the composites)", (a) => fix(a.cost.medianSeconds, 2)],
+  ];
+  w("## Low-fidelity layout provider (slice 1)");
+  w();
+  w(`The bundled provider \`lowfi\` (\`packages/harness/src/lowfi-provider.ts\`: pdfjs-dist for text, headings and images; liteparse for tables and layout blocks; figures only with a \`Fig. N\` caption in reach) run for real through \`adapters/lowfi.mjs\`, which reads back the STORED raw output (\`pdf-layout@1\`) with the product parser. Papers: ${lfPapers.length} of ${everyPaper.length}${failed.length ? `; **${failed.join(", ")} not read**: the product's PDF limits (100 pages) stop it, exactly as they stop \`pdfjs-text@1\`` : ""}. Columns marked 24 are the same engine on all ${everyPaper.length} papers. \`ensemble-router\` and \`ensemble-tuned\` are the in-sample composites of the cache (derived on all 24 papers), \`ensemble\` the untuned four-member one.`);
+  w();
+  w(md(["Metric", ...cols.map((e) => `${e} (${lfPapers.length})`), ...refCols.map((e) => `${e} (24)`)], metrics.map(([name, f]) => [name, ...cols.map((e) => f(A[e])), ...refCols.map((e) => f(A24[e]))]), true));
+  w();
+  w(md(["Retrieval (harness index, 24 queries file)", ...cols.map((e) => `${e} (${lfPapers.length})`), ...refCols.map((e) => `${e} (24)`)], [["queries in top 5", ...cols.map((e) => `${RT[e].top5}/${RT[e].positives}`), ...refCols.map((e) => `${RT24[e].top5}/${RT24[e].positives}`)], ["queries in top 1", ...cols.map((e) => `${RT[e].top1}/${RT[e].positives}`), ...refCols.map((e) => `${RT24[e].top1}/${RT24[e].positives}`)]], true));
+  w();
+  const tablesOf = lfRs.flatMap((r) => r.tables);
+  const imgs = lfRs.flatMap((r) => r.images ?? []);
+  const degradedPapers = lfRs.filter((r) => (r.degraded ?? []).length);
+  const rawBytes = lfRs.map((r) => r.notes?.rawBytes).filter((v) => typeof v === "number");
+  json.lowfi = { papers: lfPapers, notRead: failed, columns: cols, refColumns: refCols, onLowfiPapers: Object.fromEntries(cols.map((e) => [e, { tableCaptionRecall: A[e].tables.captionRecall, tableCaptionNear: A[e].tables.captionNear, tableCaptionLocated: A[e].tables.captionLocated, tableCountRecall: A[e].tables.recall, tables: A[e].tables.detected, tablesBeyondExpected: A[e].tables.beyondExpected, figureCaptionRecall: A[e].figures.captionRecall, figureCaptionNear: A[e].figures.captionNear, figureCaptionLocated: A[e].figures.captionLocated, figures: A[e].figures.detected, figuresBeyondExpected: A[e].figures.beyondExpected, coverBody: A[e].coverBody, coverAll: A[e].coverAll, regionsInside: A[e].regions.shareInside, medianSeconds: A[e].cost.medianSeconds, top5: RT[e].top5, top1: RT[e].top1, positives: RT[e].positives }])), on24: Object.fromEntries(refCols.map((e) => [e, { tableCaptionRecall: A24[e].tables.captionRecall, figureCaptionRecall: A24[e].figures.captionRecall, coverBody: A24[e].coverBody, medianSeconds: A24[e].cost.medianSeconds, top5: RT24[e].top5, top1: RT24[e].top1 }])), lowfiOnly: { tablesHigh: tablesOf.filter((t) => t.confidence === "high").length, tablesLow: tablesOf.filter((t) => t.confidence === "low").length, imagesNotFigures: imgs.length, papersDegraded: degradedPapers.length, medianRawBytes: median(rawBytes), maxRawBytes: Math.max(...rawBytes) } };
+  w(`**lowfi only:** ${tablesOf.length} tables kept, ${json.lowfi.lowfiOnly.tablesHigh} with a caption in reach (high confidence) and ${json.lowfi.lowfiOnly.tablesLow} without (low); ${imgs.length} embedded images dropped to low-confidence \`images\` because no \`Fig. N\` caption was in reach; ${degradedPapers.length} papers degraded; stored raw output median ${Math.round(median(rawBytes) / 1024)} KiB, largest ${Math.round(Math.max(...rawBytes) / 1024)} KiB.`);
   w();
 }
 

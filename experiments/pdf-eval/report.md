@@ -1,6 +1,6 @@
 # PDF processors compared per purpose
 
-Generated 2026-10-28T02:53:09.893Z by `node report.mjs` from `cache/`.
+Generated 2026-10-28T10:28:54.775Z by `node report.mjs` from `cache/`.
 
 ## Limits (read first)
 
@@ -557,4 +557,31 @@ Retrieval on all 24 papers (cross-fitted): liteparse top 5 7/20, top 1 5/20; pdf
 - Regions: the ensemble's block regions are its text member's own boxes, so it cannot reach the best regions member unless that member is also the text member.
 - Tuned versus the untuned four-member ensemble: better headings; equal text, regions, tables, figures; worse none.
 - Do the halves agree on the ranking? text no, regions yes, headings no, tables yes, figures no. Where they do not, the ranking is not stable on 12 papers and the held-out comparison is the honest one.
+
+## Low-fidelity layout provider (slice 1)
+
+The bundled provider `lowfi` (`packages/harness/src/lowfi-provider.ts`: pdfjs-dist for text, headings and images; liteparse for tables and layout blocks; figures only with a `Fig. N` caption in reach) run for real through `adapters/lowfi.mjs`, which reads back the STORED raw output (`pdf-layout@1`) with the product parser. Papers: 23 of 24; **S-0002 not read**: the product's PDF limits (100 pages) stop it, exactly as they stop `pdfjs-text@1`. Columns marked 24 are the same engine on all 24 papers. `ensemble-router` and `ensemble-tuned` are the in-sample composites of the cache (derived on all 24 papers), `ensemble` the untuned four-member one.
+
+| Metric | lowfi (23) | lowfi-pdfjs-only (23) | ensemble-router (23) | ensemble-tuned (23) | ensemble (23) | pdfjs (23) | liteparse (23) | ensemble-router (24) | ensemble-tuned (24) | ensemble (24) | pdfjs (24) | liteparse (24) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Tables: caption-proximity recall | 60.6% (66/109) | n/a (0/109) | 60.6% (66/109) | 60.6% (66/109) | 60.6% (66/109) | n/a (0/109) | 60.6% (66/109) | 60.6% (66/109) | 60.6% (66/109) | 60.6% (66/109) | n/a (0/109) | 60.6% (66/109) |
+| Tables: count recall (min(detected, expected) / expected) | 95.5% | 0.0% | 96.4% | 95.5% | 95.5% | 0.0% | 95.5% | 96.4% | 95.5% | 95.5% | 0.0% | 95.5% |
+| Tables kept | 159 | 0 | 161 | 160 | 160 | 0 | 160 | 218 | 217 | 217 | 0 | 217 |
+| Tables beyond expected (lower is better) | 54 | 0 | 55 | 55 | 55 | 0 | 55 | 112 | 112 | 112 | 0 | 112 |
+| Tables with cell structure | 159 | 0 | 161 | 160 | 160 | 0 | 160 | 218 | 217 | 217 | 0 | 217 |
+| Figures: caption-proximity recall | 61.3% (160/261) | 61.3% (160/261) | 61.3% (160/261) | 61.3% (160/261) | 61.3% (160/261) | n/a (0/261) | 33.0% (86/261) | 61.3% (160/261) | 61.3% (160/261) | 61.3% (160/261) | n/a (0/261) | 33.0% (86/261) |
+| Figures: count recall | 64.4% | 64.4% | 83.9% | 64.4% | 64.0% | 0.0% | 37.8% | 83.9% | 64.4% | 64.0% | 0.0% | 37.8% |
+| Figures kept | 189 | 189 | 496 | 199 | 198 | 0 | 112 | 1009 | 199 | 198 | 0 | 447 |
+| Figures beyond expected (lower is better) | 17 | 17 | 272 | 27 | 27 | 0 | 11 | 785 | 27 | 27 | 0 | 346 |
+| Text: word coverage without the reference list | 98.7% | 98.6% | 98.6% | 98.6% | 98.6% | 98.6% | 97.9% | 98.7% | 98.7% | 98.7% | 98.7% | 97.9% |
+| Text: word coverage of all baseline words | 98.8% | 98.8% | 98.8% | 98.8% | 98.8% | 98.8% | 97.9% | 98.8% | 98.8% | 98.8% | 98.8% | 98.0% |
+| Regions: blocks with an inside-page region | 99.3% | 99.3% | 99.2% | 99.2% | 99.2% | 99.2% | 100.0% | 99.4% | 99.4% | 99.4% | 99.4% | 100.0% |
+| Cost: median seconds per paper (sum over members for the composites) | 4.63 | 4.17 | 5.02 | 5.02 | 5.02 | 0.79 | 0.42 | 5.07 | 5.07 | 5.07 | 0.81 | 0.43 |
+
+| Retrieval (harness index, 24 queries file) | lowfi (23) | lowfi-pdfjs-only (23) | ensemble-router (23) | ensemble-tuned (23) | ensemble (23) | pdfjs (23) | liteparse (23) | ensemble-router (24) | ensemble-tuned (24) | ensemble (24) | pdfjs (24) | liteparse (24) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| queries in top 5 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 | 7/20 |
+| queries in top 1 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 |
+
+**lowfi only:** 159 tables kept, 64 with a caption in reach (high confidence) and 95 without (low); 284 embedded images dropped to low-confidence `images` because no `Fig. N` caption was in reach; 0 papers degraded; stored raw output median 96 KiB, largest 379 KiB.
 

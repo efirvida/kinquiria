@@ -74,3 +74,5 @@ It starts with its limits. Each scope (all engines on their shared papers; the e
 has one table per purpose, then a "best at" table whose rule is printed beside each row. The numbers are
 proxies counted from the poppler text (captions, equation numbers, words), on few papers, on one machine
 with other jobs running: they rank, they do not prove.
+
+`adapters/lowfi.mjs` runs the bundled provider itself (`packages/harness/dist`, build first) and reads back its stored `pdf-layout@1` output; `adapters/lowfi-pdfjs-only.mjs` is the same with liteparse unloadable. Their section is at the end of the report ("Low-fidelity layout provider (slice 1)"); they stay outside the shared-paper scopes.
