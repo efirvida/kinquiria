@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ASSET_MEDIA_TYPE, extractText, registerTextExtractor, sha256Bytes } from "./index.js";
+import {
+  ASSET_MEDIA_TYPE,
+  extractText,
+  extractTextAsync,
+  extractTextWith,
+  extractTextWithAsync,
+  registerLegacyTextExtractor,
+  registerTextExtractor,
+  sha256Bytes,
+} from "./index.js";
 
 const bytes = (text: string) => Buffer.from(text, "utf8");
 
@@ -125,5 +134,99 @@ describe("extractText plain text", () => {
       extractText(ASSET_MEDIA_TYPE.text, Buffer.from("  \n\n ")).status,
       "not_extracted",
     );
+  });
+});
+
+describe("extraction by the extractor a text asset names", () => {
+  const MEDIA = "application/x-by-id-test";
+  const reading = (id: string, word: string) => ({
+    id,
+    extract: async (data: Buffer) => ({
+      text: `${word}:${data.toString("utf8")}`,
+      blocks: [],
+    }),
+  });
+
+  it("runs the named extractor even when another is the default, and the default stays the default", async () => {
+    const undoOld = registerTextExtractor(MEDIA, reading("old@1", "old"));
+    const undoNew = registerTextExtractor(MEDIA, reading("new@1", "new"));
+    const undoKept = registerLegacyTextExtractor(MEDIA, reading("old@1", "old"));
+    try {
+      const byDefault = await extractTextAsync(MEDIA, bytes("x"));
+      assert.equal(byDefault.status === "extracted" && byDefault.extractor, "new@1");
+      const named = await extractTextWithAsync("old@1", MEDIA, bytes("x"));
+      assert.equal(named.status === "extracted" && named.extractor, "old@1");
+      assert.equal(named.status === "extracted" && named.text, "old:x");
+      const same = await extractTextWithAsync("new@1", MEDIA, bytes("x"));
+      assert.equal(same.status === "extracted" && same.text, "new:x");
+    } finally {
+      undoKept();
+      undoNew();
+      undoOld();
+    }
+  });
+
+  it("says which extractor is missing instead of falling back to the default", async () => {
+    const undo = registerTextExtractor(MEDIA, reading("new@1", "new"));
+    try {
+      const result = await extractTextWithAsync("gone@1", MEDIA, bytes("x"));
+      assert.equal(result.status, "not_extracted");
+      assert.match((result as { reason: string }).reason, /gone@1.*not registered/);
+      const sync = extractTextWith("gone@1", MEDIA, bytes("x"));
+      assert.match((sync as { reason: string }).reason, /gone@1/);
+    } finally {
+      undo();
+    }
+  });
+
+  it("forgets an extractor when its registration is undone", async () => {
+    const undo = registerLegacyTextExtractor(MEDIA, reading("temp@1", "t"));
+    assert.equal((await extractTextWithAsync("temp@1", MEDIA, bytes("x"))).status, "extracted");
+    undo();
+    assert.equal((await extractTextWithAsync("temp@1", MEDIA, bytes("x"))).status, "not_extracted");
+  });
+
+  it("does not read another media type with the named extractor", async () => {
+    const undo = registerLegacyTextExtractor(MEDIA, reading("typed@1", "t"));
+    try {
+      const result = await extractTextWithAsync(
+        "typed@1",
+        ASSET_MEDIA_TYPE.html,
+        bytes("<p>x</p>"),
+      );
+      assert.equal(result.status, "not_extracted");
+      assert.match((result as { reason: string }).reason, /typed@1 reads .*not text\/html/);
+    } finally {
+      undo();
+    }
+  });
+
+  it("reads the built-in formats by id, and an asset that names none with the default", async () => {
+    const html = await extractTextWithAsync(
+      "html-text@1",
+      ASSET_MEDIA_TYPE.html,
+      bytes("<p>Hi</p>"),
+    );
+    assert.equal(html.status === "extracted" && html.text, "Hi");
+    assert.equal(
+      extractTextWith("html-text@1", ASSET_MEDIA_TYPE.html, bytes("<p>Hi</p>")).status,
+      "extracted",
+    );
+    const unnamed = await extractTextWithAsync(
+      undefined,
+      ASSET_MEDIA_TYPE.html,
+      bytes("<p>Hi</p>"),
+    );
+    assert.equal(unnamed.status === "extracted" && unnamed.text, "Hi");
+  });
+
+  it("reports an asynchronous named extractor to a synchronous caller", () => {
+    const undo = registerLegacyTextExtractor(MEDIA, reading("slow@1", "s"));
+    try {
+      const result = extractTextWith("slow@1", MEDIA, bytes("x"));
+      assert.match((result as { reason: string }).reason, /asynchronous/);
+    } finally {
+      undo();
+    }
   });
 });

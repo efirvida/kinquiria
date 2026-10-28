@@ -15,7 +15,7 @@
  */
 
 import { FRAGMENT_SPEC, type Locator } from "@gentle-science/core";
-import type { ExtractedText } from "./text.js";
+import type { BlockRegion, ExtractedText } from "./text.js";
 
 export interface IndexInput {
   readonly sourceId: string;
@@ -43,6 +43,8 @@ export interface RetrievalHit {
   readonly queryTerms: number;
   readonly signals: readonly string[];
   readonly degraded?: "abstract-only";
+  /** Where the block lies on the PDF (`BlockRegion` system), when the extractor gave coordinates. */
+  readonly regions?: readonly BlockRegion[];
 }
 
 export interface DegradedNote {
@@ -77,12 +79,12 @@ export async function buildRetrievalIndex(inputs: readonly IndexInput[]): Promis
     `CREATE VIRTUAL TABLE blocks USING fts5(
        text,
        source_id UNINDEXED, text_asset UNINDEXED, extractor UNINDEXED,
-       start UNINDEXED, finish UNINDEXED, section UNINDEXED, kind UNINDEXED, abstract_only UNINDEXED,
-       tokenize = 'unicode61 remove_diacritics 0'
+       start UNINDEXED, finish UNINDEXED, section UNINDEXED, kind UNINDEXED, abstract_only UNINDEXED, regions UNINDEXED,
+       tokenize = '${FTS_TOKENIZE}'
      )`,
   );
   const insert = database.prepare(
-    "INSERT INTO blocks (text, source_id, text_asset, extractor, start, finish, section, kind, abstract_only) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO blocks (text, source_id, text_asset, extractor, start, finish, section, kind, abstract_only, regions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   const missing: string[] = [];
   for (const input of [...inputs].sort((a, b) => (a.sourceId < b.sourceId ? -1 : 1))) {
@@ -102,14 +104,18 @@ export async function buildRetrievalIndex(inputs: readonly IndexInput[]): Promis
         block.section,
         block.kind,
         input.abstractOnly === true ? 1 : 0,
+        block.regions === undefined ? null : JSON.stringify(block.regions),
       );
     }
   }
   return { database, missingText: missing };
 }
 
+/** The FTS5 tokenizer of every lexical index here: the persisted index (retrieval-index.ts) must tokenize exactly like this one. */
+export const FTS_TOKENIZE = "unicode61 remove_diacritics 0";
+
 /** English and Spanish function words: they carry no topic, and ANDing or ORing them only adds noise. */
-const STOP_WORDS = new Set(
+export const STOP_WORDS = new Set(
   (
     "a an the of to in on for and or is are was were be been by with from as at that this it its how do does did i can what which when where why who so not no only out into over than then them they their there these those have has had more most such we you your one two using used use between about without while " +
     "el la los las un una unos unas de del al y o u en con por para que se su sus es son fue ser como lo le les me mi nos si ya muy mas pero sin sobre entre desde hasta cada otro otra este esta estos estas ese esa eso cual cuales quien donde cuando hay hace puede pueden"
@@ -117,7 +123,7 @@ const STOP_WORDS = new Set(
 );
 
 /** The distinct content terms of a query, lower-cased, in order of first appearance. */
-function contentTerms(query: string): string[] {
+export function contentTerms(query: string): string[] {
   const terms = (query.match(/[\p{L}\p{N}]+/gu) ?? []).map((term) => term.toLowerCase());
   return [...new Set(terms)].filter(
     (term) => !STOP_WORDS.has(term) && (term.length > 1 || /\p{N}/u.test(term)),
@@ -125,12 +131,12 @@ function contentTerms(query: string): string[] {
 }
 
 /** Each term becomes one quoted token, so user punctuation is never FTS syntax. */
-function toMatch(terms: readonly string[], match: "any" | "all"): string {
+export function toMatch(terms: readonly string[], match: "any" | "all"): string {
   return terms.map((term) => `"${term}"`).join(match === "all" ? " " : " OR ");
 }
 
 /** Word-aligned window within one block; offsets remain relative to its stored text. */
-function snippet(text: string, query: string): { text: string; start: number; end: number } {
+export function snippet(text: string, query: string): { text: string; start: number; end: number } {
   if (text.length <= 400) return { text, start: 0, end: text.length };
   const terms = new Set((query.match(/[\p{L}\p{N}]+/gu) ?? []).map((t) => t.toLowerCase()));
   const first = [...text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)].find((m) =>
@@ -146,7 +152,7 @@ function snippet(text: string, query: string): { text: string; start: number; en
   return { text: text.slice(start, end), start, end };
 }
 
-function matchedTerms(text: string, terms: readonly string[]): number {
+export function matchedTerms(text: string, terms: readonly string[]): number {
   const words = new Set((text.match(/[\p{L}\p{N}]+/gu) ?? []).map((word) => word.toLowerCase()));
   return terms.filter((term) => words.has(term)).length;
 }
@@ -171,7 +177,7 @@ export function retrieve(
   const limit = Math.max(1, Math.min(options.limit ?? 10, 100));
   const rows = index.database
     .prepare(
-      `SELECT text, source_id, text_asset, extractor, start, finish, section, kind, abstract_only, bm25(blocks) AS rank
+      `SELECT text, source_id, text_asset, extractor, start, finish, section, kind, abstract_only, regions, bm25(blocks) AS rank
        FROM blocks WHERE blocks MATCH ? ORDER BY rank, source_id, start`,
     )
     .all(match);
@@ -206,6 +212,9 @@ export function retrieve(
       queryTerms: terms.length,
       signals: ["bm25"],
       ...(Number(row.abstract_only) === 1 ? { degraded: "abstract-only" as const } : {}),
+      ...(typeof row.regions === "string"
+        ? { regions: JSON.parse(row.regions) as BlockRegion[] }
+        : {}),
     });
     if (hits.length === limit) break;
   }

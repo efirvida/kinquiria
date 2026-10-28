@@ -42,6 +42,35 @@ describe("GROBID TEI full text (#30, #153)", () => {
     assert.doesNotMatch(out.text, /<ref|<s |<\/s>/, "markup never leaks");
   });
 
+  it("gives each block its regions in PDF points from the top-left, in order", () => {
+    const out = extractText(ASSET_MEDIA_TYPE.tei, TEI);
+    assert.equal(out.status, "extracted");
+    if (out.status !== "extracted") return;
+    const table = out.blocks.find((b) => b.kind === "table");
+    assert.deepEqual(table?.regions, [{ page: 3, x: 72, y: 400, width: 400, height: 120 }]);
+    const formula = out.blocks.find((b) => b.kind === "formula");
+    assert.deepEqual(formula?.regions, [{ page: 2, x: 200, y: 170, width: 150, height: 20 }]);
+    const spanning = out.blocks.find(
+      (b) => b.kind === "paragraph" && b.text.includes("Uniform refinement"),
+    );
+    assert.deepEqual([...new Set(spanning?.regions?.map((r) => r.page))], [1, 2]);
+    assert.equal(out.blocks.find((b) => b.kind === "title")?.regions, undefined);
+  });
+
+  it("skips a malformed coords entry and never throws", () => {
+    const tei = `<TEI><text><body><div><head coords="1,10,20,30,40;x,1,2,3,4;2,1,2">A</head><p><s coords="1,1,2,3">B</s> text</p><formula coords="4,1,2,3,4;oops;5,5,5,5,5">e</formula></div></body></text></TEI>`;
+    const out = extractText(ASSET_MEDIA_TYPE.tei, Buffer.from(tei));
+    assert.equal(out.status, "extracted");
+    if (out.status !== "extracted") return;
+    const [head, para, formula] = out.blocks;
+    assert.deepEqual(head?.regions, [{ page: 1, x: 10, y: 20, width: 30, height: 40 }]);
+    assert.equal(para?.regions, undefined);
+    assert.deepEqual(
+      formula?.regions?.map((r) => r.page),
+      [4, 5],
+    );
+  });
+
   it("refuses TEI without a body", () => {
     const out = extractText(
       ASSET_MEDIA_TYPE.tei,

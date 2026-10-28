@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { before, describe, it } from "node:test";
 import { validateLocator } from "@gentle-science/core";
 import {
@@ -166,5 +167,25 @@ describe("retrieve", () => {
 
   it("respects the limit", () => {
     assert.equal(retrieve(index, "mesh", { limit: 1 }).hits.length, 1);
+  });
+
+  it("returns the regions of a formula or table block, and none for text without coordinates", async () => {
+    const tei = extractText(
+      ASSET_MEDIA_TYPE.tei,
+      readFileSync(new URL("../src/grobid-fulltext.fixture.tei.xml", import.meta.url)),
+    );
+    assert.equal(tei.status, "extracted");
+    if (tei.status !== "extracted") return;
+    const withRegions = await buildRetrievalIndex([
+      { sourceId: "T-1", extracted: tei },
+      { ...full("H-1", "<p>Runs and load ratios in prose.</p>"), abstractOnly: true },
+    ]);
+    const table = retrieve(withRegions, "runs load ratios", { sourceIds: ["T-1"] }).hits.find(
+      (hit) => hit.kind === "table",
+    );
+    assert.deepEqual(table?.regions, [{ page: 3, x: 72, y: 400, width: 400, height: 120 }]);
+    const prose = retrieve(withRegions, "prose", { sourceIds: ["H-1"] }).hits[0];
+    assert.equal(prose?.degraded, "abstract-only");
+    assert.equal(prose?.regions, undefined);
   });
 });

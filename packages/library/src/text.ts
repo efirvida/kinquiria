@@ -16,6 +16,21 @@ import { ASSET_MEDIA_TYPE } from "./records.js";
 
 export type BlockKind = "title" | "abstract" | "heading" | "paragraph" | (string & {});
 
+/**
+ * A rectangle on one PDF page, in one engine-neutral system: PDF points (1/72 in), ORIGIN AT THE
+ * TOP-LEFT of the page's CropBox, y growing downward; `x`, `y` are the box's top-left corner.
+ * Every structure provider converts into it: GROBID already reports it, while pdf_oxide and
+ * poppler report a bottom-left origin and must flip `y = pageHeight - y - height`.
+ */
+export interface BlockRegion {
+  /** 1-based. */
+  readonly page: number;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface TextBlock {
   readonly kind: BlockKind;
   /** Enclosing section titles joined by ` > `; empty outside any section. */
@@ -28,6 +43,8 @@ export interface TextBlock {
   readonly pages?: readonly number[];
   /** The source's own coordinates, `page,x,y,width,height;…` in PDF points, kept verbatim. */
   readonly coords?: string;
+  /** Where the block lies on the PDF, in order, in the `BlockRegion` system; for a later look at the page. */
+  readonly regions?: readonly BlockRegion[];
 }
 
 type Extraction = { text: string; blocks: readonly TextBlock[] } | { reason: string };
@@ -58,6 +75,7 @@ interface PendingBlock {
   text: string;
   pages?: readonly number[];
   coords?: string;
+  regions?: readonly BlockRegion[];
 }
 
 function collapse(raw: string): string {
@@ -438,6 +456,26 @@ function pagesOf(coords: readonly string[]): number[] {
   return [...pages].sort((a, b) => a - b);
 }
 
+/** Regions named by `page,x,y,w,h;…` entries, in order; a malformed entry is skipped. */
+function regionsOf(coords: readonly string[]): BlockRegion[] {
+  const regions: BlockRegion[] = [];
+  for (const c of coords)
+    for (const segment of c.split(";")) {
+      const parts = segment.split(",").map((part) => part.trim());
+      if (parts.length !== 5 || parts.some((part) => part === "")) continue;
+      const [page, x, y, width, height] = parts.map(Number) as [
+        number,
+        number,
+        number,
+        number,
+        number,
+      ];
+      if (![x, y, width, height].every(Number.isFinite) || width < 0 || height < 0) continue;
+      if (Number.isInteger(page) && page > 0) regions.push({ page, x, y, width, height });
+    }
+  return regions;
+}
+
 const attr = (attrs: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(attrs)?.[1];
 const coordsIn = (fragment: string) =>
   [...fragment.matchAll(/\bcoords="([^"]*)"/g)].map((m) => m[1] as string);
@@ -457,7 +495,12 @@ export const grobidTeiText: TextExtractor = {
     const pending: PendingBlock[] = [];
     const withPages = (block: PendingBlock, coords: readonly string[]): PendingBlock => {
       const pages = pagesOf(coords);
-      return pages.length > 0 ? { ...block, pages } : block;
+      const regions = regionsOf(coords);
+      return {
+        ...block,
+        ...(pages.length > 0 ? { pages } : {}),
+        ...(regions.length > 0 ? { regions } : {}),
+      };
     };
     const title = /<titleStmt>[\s\S]*?<title\b[^>]*>([\s\S]*?)<\/title>/.exec(tei)?.[1];
     if (title && teiText(title)) pending.push({ kind: "title", section: "", text: teiText(title) });
@@ -543,15 +586,44 @@ const extractors = new Map<string, TextExtractor>([
 ]);
 
 /**
+ * Every registered extractor by its id, with the media type it reads: the defaults above and the
+ * ones kept only to read what an older extractor made. A text asset names its extractor, and it is
+ * reproduced by that one, whatever is the default of the media type today.
+ */
+const byId = new Map<string, { mediaType: string; extractor: TextExtractor }>(
+  [...extractors].map(([mediaType, extractor]) => [extractor.id, { mediaType, extractor }]),
+);
+
+/**
  * Add or replace the extractor for a media type, for example the PDF one from the harness.
  * Returns a function that puts back what was there, so a caller can scope the change.
  */
 export function registerTextExtractor(mediaType: string, extractor: TextExtractor): () => void {
   const previous = extractors.get(mediaType);
+  const previousById = byId.get(extractor.id);
   extractors.set(mediaType, extractor);
+  byId.set(extractor.id, { mediaType, extractor });
   return () => {
     if (previous === undefined) extractors.delete(mediaType);
     else extractors.set(mediaType, previous);
+    if (previousById === undefined) byId.delete(extractor.id);
+    else byId.set(extractor.id, previousById);
+  };
+}
+
+/**
+ * Keep an extractor that is no longer the default of its media type, so the text assets it made can
+ * still be reproduced (`extractTextWithAsync`). New extractions never use it. Returns the undo.
+ */
+export function registerLegacyTextExtractor(
+  mediaType: string,
+  extractor: TextExtractor,
+): () => void {
+  const previousById = byId.get(extractor.id);
+  byId.set(extractor.id, { mediaType, extractor });
+  return () => {
+    if (previousById === undefined) byId.delete(extractor.id);
+    else byId.set(extractor.id, previousById);
   };
 }
 
@@ -567,11 +639,30 @@ function finish(extractor: TextExtractor, result: Extraction): ExtractedText {
   };
 }
 
+/** The extractor a stored text asset names, or why it cannot be used for these bytes. */
+function named(
+  extractorId: string,
+  mediaType: string,
+): { extractor: TextExtractor } | { reason: string } {
+  const entry = byId.get(extractorId);
+  if (entry === undefined)
+    return {
+      reason: `the extractor ${extractorId} that made this text is not registered, so it cannot be reproduced`,
+    };
+  if (entry.mediaType !== mediaType)
+    return { reason: `${extractorId} reads ${entry.mediaType}, not ${mediaType}` };
+  return { extractor: entry.extractor };
+}
+
 /** Synchronous extraction. A format whose extractor is asynchronous is reported, not run. */
 export function extractText(mediaType: string, data: Buffer): ExtractedText {
   const extractor = extractors.get(mediaType);
   if (extractor === undefined)
     return { status: "not_extracted", reason: `no extractor for ${mediaType}` };
+  return runSync(extractor, data);
+}
+
+function runSync(extractor: TextExtractor, data: Buffer): ExtractedText {
   try {
     const result = extractor.extract(data);
     if (result instanceof Promise) {
@@ -590,11 +681,7 @@ export function extractText(mediaType: string, data: Buffer): ExtractedText {
   }
 }
 
-/** Extraction that also runs asynchronous extractors. */
-export async function extractTextAsync(mediaType: string, data: Buffer): Promise<ExtractedText> {
-  const extractor = extractors.get(mediaType);
-  if (extractor === undefined)
-    return { status: "not_extracted", reason: `no extractor for ${mediaType}` };
+async function runAsync(extractor: TextExtractor, data: Buffer): Promise<ExtractedText> {
   try {
     return finish(extractor, await extractor.extract(data));
   } catch (error) {
@@ -603,4 +690,41 @@ export async function extractTextAsync(mediaType: string, data: Buffer): Promise
       reason: `${extractor.id} failed: ${(error as Error).message}`,
     };
   }
+}
+
+/** Extraction that also runs asynchronous extractors, with the media type's current default. */
+export async function extractTextAsync(mediaType: string, data: Buffer): Promise<ExtractedText> {
+  const extractor = extractors.get(mediaType);
+  if (extractor === undefined)
+    return { status: "not_extracted", reason: `no extractor for ${mediaType}` };
+  return runAsync(extractor, data);
+}
+
+/**
+ * Extraction by the extractor a stored text asset names, to reproduce that text. When that extractor
+ * is not registered the answer is `not_extracted` and names it; nothing falls back to the default,
+ * because another extractor would give other offsets. An asset that names no extractor (`undefined`)
+ * is read with the media type's default, as before.
+ */
+export async function extractTextWithAsync(
+  extractorId: string | undefined,
+  mediaType: string,
+  data: Buffer,
+): Promise<ExtractedText> {
+  if (extractorId === undefined) return extractTextAsync(mediaType, data);
+  const found = named(extractorId, mediaType);
+  if ("reason" in found) return { status: "not_extracted", reason: found.reason };
+  return runAsync(found.extractor, data);
+}
+
+/** Synchronous variant of `extractTextWithAsync`. */
+export function extractTextWith(
+  extractorId: string | undefined,
+  mediaType: string,
+  data: Buffer,
+): ExtractedText {
+  if (extractorId === undefined) return extractText(mediaType, data);
+  const found = named(extractorId, mediaType);
+  if ("reason" in found) return { status: "not_extracted", reason: found.reason };
+  return runSync(found.extractor, data);
 }
