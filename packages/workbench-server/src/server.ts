@@ -327,14 +327,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       status: "not_available",
       reason: "Tool inventory and disk use are not yet available; no toolchain inventory exists.",
     }),
-    "settings.index": () => ({
-      status: "not_available",
-      reason: "Retrieval index management and coverage are not yet available in the workbench.",
-    }),
-    "settings.index.rebuild": () => ({
-      status: "not_available",
-      reason: "Retrieval index rebuild is not yet available in the workbench; nothing was changed.",
-    }),
+    "settings.index": () => library.indexStatus(),
+    "settings.index.rebuild": () => library.indexRebuild(),
     "app.info": (): AppInfo => ({
       protocol: PROTOCOL_VERSION,
       projectName: basename(options.projectDir),

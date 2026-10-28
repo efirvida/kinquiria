@@ -234,10 +234,17 @@
   - region "Search index":
     - heading "Search index" [level=2]
     - paragraph: "What the agent searches when it retrieves passages from your library and ledger. Coverage is also shown where results are used: in the Library and in the agent’s answers."
-    - paragraph: "Search index: not yet available"
-    - paragraph: Retrieval index management and coverage are not yet available in the workbench.
-    - paragraph: "Full text · Abstract only · Not indexed: coverage unknown. The index is derived; rebuilding loses nothing."
-    - button "Rebuild" [disabled]
+    - paragraph: Not built yet
+    - paragraph: The index is derived from your library and ledger; rebuilding loses nothing.
+    - button "Rebuild"
+    - term: Backend
+    - definition: Lexical (SQLite FTS5)
+    - term: Size
+    - definition: 0 kB
+    - term: Sources
+    - definition: /\d+ in the library/
+    - 'img /Coverage of \d+ sources: 0 full text, 0 abstract only, \d+ not indexed/'
+    - text: /Full text 0 Abstract only 0 Not indexed \d+ of \d+ sources/
   - region "Disk use":
     - heading "Disk use" [level=2]
     - button "Clean caches…" [disabled]

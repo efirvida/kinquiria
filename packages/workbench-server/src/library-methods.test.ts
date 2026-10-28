@@ -493,3 +493,20 @@ test("a project without configured libraries shows one unnamed default library",
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("settings.index reports coverage of the searched library and rebuild derives it again", () =>
+  withHarness(async ({ call }) => {
+    const before = await call("settings.index", {});
+    assert.equal(before.status, "available");
+    assert.equal(before.libraryId, "thesis");
+    assert.equal(before.sources, 12);
+    const rebuilt = await call("settings.index.rebuild", {});
+    assert.equal(rebuilt.status, "available");
+    assert.equal(rebuilt.state, "built");
+    assert.equal(rebuilt.sources, 12);
+    assert.equal(
+      (rebuilt.fullText ?? 0) + (rebuilt.abstractOnly ?? 0) + (rebuilt.notIndexed ?? 0),
+      12,
+    );
+    assert.equal(rebuilt.backend, "lexical");
+  }));

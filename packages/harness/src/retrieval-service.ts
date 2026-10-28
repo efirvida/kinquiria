@@ -27,7 +27,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
@@ -46,6 +46,7 @@ import {
   type PersistedRetrievalIndex,
   readAsset,
   readLibraryManifest,
+  rebuildRetrievalIndex,
   retrieveFromIndex,
   syncRetrievalIndex,
 } from "@gentle-science/library";
@@ -201,18 +202,20 @@ const stub = (textHash: string, extractor: string): Extracted => ({
 async function libraryInputs(
   root: string,
   state: Catalog["state"],
-  index: PersistedRetrievalIndex,
+  index: PersistedRetrievalIndex | undefined,
 ): Promise<IndexInput[]> {
+  // Without an index nothing is known, so every text is read in full (a rebuild starts from nothing).
   const stored = new Map(
-    (
-      index.database
-        .prepare("SELECT source_id, text_asset, extractor, abstract_only FROM sources")
-        .all() as {
-        source_id: string;
-        text_asset: string;
-        extractor: string;
-        abstract_only: number;
-      }[]
+    (index === undefined
+      ? []
+      : (index.database
+          .prepare("SELECT source_id, text_asset, extractor, abstract_only FROM sources")
+          .all() as {
+          source_id: string;
+          text_asset: string;
+          extractor: string;
+          abstract_only: number;
+        }[])
     ).map((row) => [row.source_id, row]),
   );
   const versionsBySource = new Map<string, typeof state.versions>();
@@ -418,4 +421,101 @@ export async function embedLibraryIndex(
   } finally {
     index.close();
   }
+}
+
+export interface LibraryIndexStatus {
+  /** `not_built`: no index file yet (the first retrieval or embedding builds it). */
+  readonly state: "not_built" | "built";
+  /** When the file was last written, ISO 8601. */
+  readonly builtAt?: string;
+  readonly sizeBytes: number;
+  /** Sources in the library catalogue. */
+  readonly sources: number;
+  readonly fullText: number;
+  readonly abstractOnly: number;
+  readonly notIndexed: number;
+  readonly chunks: number;
+  readonly backend: "lexical" | "hybrid";
+}
+
+/**
+ * What the library's index holds, read without syncing it: coverage is the catalogue against the file, so a
+ * source added after the last sync shows as not indexed until the next retrieval or a rebuild.
+ */
+export async function libraryIndexStatus(
+  request: { workspace: string; libraryRoot: string },
+  options: RetrievalServiceOptions = {},
+): Promise<LibraryIndexStatus> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  const total = loadCatalogState(root).state.sources.length;
+  if (!existsSync(path)) {
+    return {
+      state: "not_built",
+      sizeBytes: 0,
+      sources: total,
+      fullText: 0,
+      abstractOnly: 0,
+      notIndexed: total,
+      chunks: 0,
+      backend: "lexical",
+    };
+  }
+  const file = statSync(path);
+  return exclusive(path, async () => {
+    const index = await openRetrievalIndex(path, {
+      ...(options.sqliteVec === undefined ? {} : { sqliteVec: options.sqliteVec }),
+    });
+    try {
+      const db = index.database;
+      const count = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+      const indexed = (flag: 0 | 1) =>
+        count(
+          `SELECT count(*) AS n FROM sources s WHERE s.abstract_only = ${flag} AND EXISTS (SELECT 1 FROM chunks c WHERE c.source_id = s.source_id)`,
+        );
+      const fullText = indexed(0);
+      const abstractOnly = indexed(1);
+      return {
+        state: "built" as const,
+        builtAt: file.mtime.toISOString(),
+        sizeBytes: file.size,
+        sources: total,
+        fullText,
+        abstractOnly,
+        notIndexed: Math.max(0, total - fullText - abstractOnly),
+        chunks: count("SELECT count(*) AS n FROM chunks"),
+        backend:
+          count("SELECT count(*) AS n FROM vectors") > 0
+            ? ("hybrid" as const)
+            : ("lexical" as const),
+      };
+    } finally {
+      index.close();
+    }
+  });
+}
+
+/** Delete the library's index and build it again from the catalogue; vectors go with it and `embedLibraryIndex` refills them. */
+export async function rebuildLibraryIndex(
+  request: { workspace: string; libraryRoot: string },
+  options: RetrievalServiceOptions = {},
+): Promise<{ sources: number }> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  return exclusive(path, async () => {
+    const index = await openRetrievalIndex(path, {
+      ...(options.sqliteVec === undefined ? {} : { sqliteVec: options.sqliteVec }),
+    });
+    try {
+      const catalog = loadCatalogState(root);
+      const report = await rebuildRetrievalIndex(
+        index,
+        await libraryInputs(root, catalog.state, undefined),
+      );
+      synced.set(path, { catalog, ...fingerprint(index) });
+      return { sources: report.added.length + report.replaced.length };
+    } finally {
+      index.close();
+    }
+  });
 }

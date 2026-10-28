@@ -221,3 +221,12 @@ test("Test on a connector sends one explicit request and says what happened, off
   const springer = page.getByRole("row", { name: /^Springer Open Access/ }).getByRole("button", { name: "Test", exact: true });
   await expect(springer).toHaveAttribute("aria-disabled", "true");
 });
+
+test("Search index shows the coverage of the searched library and Rebuild derives it again", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/tools");
+  const section = page.getByRole("region", { name: "Search index" });
+  await expect(section.getByText("Lexical (SQLite FTS5)")).toBeVisible({ timeout: 10000 });
+  await expect(section.getByRole("img", { name: /^Coverage of \d+ sources: \d+ full text, \d+ abstract only, \d+ not indexed$/ })).toBeVisible();
+  await section.getByRole("button", { name: "Rebuild", exact: true }).click();
+  await expect(section.getByText(/^Up to date · rebuilt \d{4}-\d\d-\d\d \d\d:\d\d$/)).toBeVisible({ timeout: 20000 });
+});

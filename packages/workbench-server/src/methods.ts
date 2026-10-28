@@ -684,6 +684,23 @@ const providerResult = object(
   { reason: str() },
 );
 const notAvailable = object({ status: lit("not_available"), reason: nonEmpty() });
+/** The search index of the library the agent searches (the first of the project's path), derived and rebuildable. */
+const searchIndex = object(
+  { status: oneOf(["available", "not_available"]) },
+  {
+    reason: nonEmpty(),
+    libraryId: nonEmpty(),
+    state: oneOf(["not_built", "built"]),
+    builtAt: str(),
+    sizeBytes: int(),
+    sources: int(),
+    fullText: int(),
+    abstractOnly: int(),
+    notIndexed: int(),
+    chunks: int(),
+    backend: oneOf(["lexical", "hybrid"]),
+  },
+);
 const subscriptionAvailability = object(
   { status: oneOf(["available", "not_available"]) },
   { reason: nonEmpty() },
@@ -813,8 +830,8 @@ export const METHODS = {
     result: sourceCredentialsResult,
   },
   "settings.tools": { params: empty, result: notAvailable },
-  "settings.index": { params: empty, result: notAvailable },
-  "settings.index.rebuild": { params: empty, result: notAvailable },
+  "settings.index": { params: empty, result: searchIndex },
+  "settings.index.rebuild": { params: empty, result: searchIndex },
 
   "app.info": { params: empty, result: appInfo },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },

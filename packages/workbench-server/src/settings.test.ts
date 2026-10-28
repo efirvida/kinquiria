@@ -271,8 +271,8 @@ test("providers: four auth methods, explicit offline actions, editing and discon
       if (statSync(path).isFile()) assertSecretFree(readFileSync(path, "utf8"));
     }
     assert.equal((await call("settings.tools")).status, "not_available");
+    // This project has no library to index.
     assert.equal((await call("settings.index")).status, "not_available");
-    assert.equal((await call("settings.index.rebuild")).status, "not_available");
     assert.equal(existsSync(join(root, "project", "credentials.json")), false);
   }));
 

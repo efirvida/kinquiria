@@ -15,7 +15,13 @@ import {
   readAsset,
   storeAsset,
 } from "@gentle-science/library";
-import { embedLibraryIndex, retrievalIndexPath, retrieveFromLibraryIndexed } from "./index.js";
+import {
+  embedLibraryIndex,
+  libraryIndexStatus,
+  rebuildLibraryIndex,
+  retrievalIndexPath,
+  retrieveFromLibraryIndexed,
+} from "./index.js";
 import { type AvailableProvider, resolveEmbeddingsDirectory } from "./retrieval-service.js";
 
 const TS = "2026-10-24T12:00:00.000Z";
@@ -322,5 +328,39 @@ describe("where the embedding model is looked for", () => {
       if (saved.home === undefined) delete process.env.GENTLE_SCIENCE_HOME;
       else process.env.GENTLE_SCIENCE_HOME = saved.home;
     }
+  });
+});
+
+describe("libraryIndexStatus and rebuildLibraryIndex", () => {
+  const request = () => ({ workspace: library, libraryRoot: "." });
+  it("reports not_built before any index exists, without creating the file", async () => {
+    const status = await libraryIndexStatus(request(), { sqliteVec: false });
+    assert.equal(status.state, "not_built");
+    assert.equal(status.sources, 4);
+    assert.equal(status.notIndexed, 4);
+    assert.equal(existsSync(retrievalIndexPath(library, ".")), false);
+  });
+
+  it("counts full text, abstract only and not indexed after a retrieval, and is hybrid once vectors exist", async () => {
+    await ask("adaptive refinement");
+    const lexical = await libraryIndexStatus(request(), { sqliteVec: false });
+    assert.equal(lexical.state, "built");
+    assert.equal(lexical.fullText, 2);
+    assert.equal(lexical.abstractOnly, 1);
+    assert.equal(lexical.notIndexed, 1);
+    assert.equal(lexical.backend, "lexical");
+    assert.ok(lexical.sizeBytes > 0 && lexical.chunks > 0 && lexical.builtAt !== undefined);
+    await embedLibraryIndex(request(), fakeProvider(), { sqliteVec: false });
+    assert.equal((await libraryIndexStatus(request(), { sqliteVec: false })).backend, "hybrid");
+  });
+
+  it("rebuilds from the catalogue: vectors are dropped, the answers stay", async () => {
+    await embedLibraryIndex(request(), fakeProvider(), { sqliteVec: false });
+    const rebuilt = await rebuildLibraryIndex(request(), { sqliteVec: false });
+    assert.equal(rebuilt.sources, 3);
+    const status = await libraryIndexStatus(request(), { sqliteVec: false });
+    assert.equal(status.backend, "lexical");
+    assert.equal(status.fullText, 2);
+    assert.equal((await ask("adaptive refinement")).hits[0]?.sourceId, "S-0001");
   });
 });

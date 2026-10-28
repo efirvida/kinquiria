@@ -1,5 +1,6 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexes are checked by the surrounding length guards
-import { useRequest } from "../../bridge/bridge";
+import { useState } from "react";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailable } from "../../ui/Unavailable";
 import { Head, Section, Toggle, useSettings } from "./shared";
@@ -79,6 +80,119 @@ const tools = [
     "Plugin registry",
   ],
 ] as const;
+const when = (iso: string): string => {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+};
+const megabytes = (bytes: number): string =>
+  bytes < 1_000_000
+    ? `${bytes === 0 ? 0 : Math.max(1, Math.round(bytes / 1000))} kB`
+    : `${Math.round(bytes / 1_000_000)} MB`;
+
+function SearchIndex({ index }: { index: ReturnType<typeof useRequest<"settings.index">> }) {
+  const bridge = useBridge();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  const data = index.data;
+  if (data === undefined || data.status !== "available" || data.state === undefined) {
+    return (
+      <div className="card">
+        <Unavailable title="Search index">
+          {data?.reason ?? index.error ?? "Reading the search index."}
+        </Unavailable>
+      </div>
+    );
+  }
+  const total = data.sources ?? 0;
+  const full = data.fullText ?? 0;
+  const abstract = data.abstractOnly ?? 0;
+  const missing = data.notIndexed ?? 0;
+  const share = (n: number) => (total === 0 ? 0 : (n / total) * 100);
+  const rebuild = async () => {
+    setBusy(true);
+    setFailure(undefined);
+    try {
+      await bridge.request("settings.index.rebuild", {});
+      index.reload();
+    } catch (error) {
+      setFailure(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const current = data.state === "built";
+  return (
+    <div className="card status-card">
+      <div className="status-top">
+        <span className="status-ico">
+          <Icon name="database" size="lg" />
+        </span>
+        <div className="grow">
+          <p className={`st${current ? " is-on" : ""}`}>
+            <Icon name={current ? "check-circle" : "alert"} />
+            {data.state === "not_built"
+              ? "Not built yet"
+              : `Up to date · rebuilt ${when(data.builtAt ?? "")}`}
+          </p>
+          <p className="card-sub">
+            The index is derived from your library and ledger; rebuilding loses nothing.
+          </p>
+        </div>
+        <button className="btn btn-sm btn-ghost" type="button" disabled={busy} onClick={rebuild}>
+          <Icon name="refresh" />
+          Rebuild
+        </button>
+      </div>
+      {failure !== undefined && (
+        <p className="meta" role="alert">
+          {failure}
+        </p>
+      )}
+      <dl className="facts">
+        <div>
+          <dt>Backend</dt>
+          <dd>
+            {data.backend === "hybrid" ? "Lexical and vectors (SQLite)" : "Lexical (SQLite FTS5)"}
+          </dd>
+        </div>
+        <div>
+          <dt>Size</dt>
+          <dd className="tnum">{megabytes(data.sizeBytes ?? 0)}</dd>
+        </div>
+        <div>
+          <dt>Sources</dt>
+          <dd className="tnum">{total} in the library</dd>
+        </div>
+      </dl>
+      <div
+        className="diskbar"
+        role="img"
+        aria-label={`Coverage of ${total} sources: ${full} full text, ${abstract} abstract only, ${missing} not indexed`}
+      >
+        <span style={{ width: `${share(full)}%` }} />
+        <span style={{ width: `${share(abstract)}%` }} />
+        <span style={{ width: `${share(missing)}%` }} />
+      </div>
+      <div className="disk-legend">
+        <span>
+          <i />
+          Full text <b className="tnum">{full}</b>
+        </span>
+        <span>
+          <i />
+          Abstract only <b className="tnum">{abstract}</b>
+        </span>
+        <span>
+          <i />
+          Not indexed <b className="tnum">{missing}</b>
+        </span>
+        <span className="muted">of {total} sources</span>
+      </div>
+    </div>
+  );
+}
+
 export function Tools() {
   const inventory = useRequest("settings.tools", {});
   const index = useRequest("settings.index", {});
@@ -291,25 +405,7 @@ export function Tools() {
         title="Search index"
         description="What the agent searches when it retrieves passages from your library and ledger. Coverage is also shown where results are used: in the Library and in the agent’s answers."
       >
-        <div className="card">
-          <Unavailable title="Search index">
-            {index.data?.reason ??
-              index.error ??
-              "Retrieval index management and coverage are not yet available in the workbench."}
-          </Unavailable>
-          <p className="meta">
-            Full text · Abstract only · Not indexed: coverage unknown. The index is derived;
-            rebuilding loses nothing.
-          </p>
-          <button
-            className="btn btn-sm btn-ghost"
-            type="button"
-            {...unavailable("Retrieval index rebuild has no implementation")}
-          >
-            <Icon name="refresh" />
-            Rebuild
-          </button>
-        </div>
+        <SearchIndex index={index} />
       </Section>
       <Section
         title="Disk use"

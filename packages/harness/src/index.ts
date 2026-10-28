@@ -164,6 +164,7 @@ export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";
 export type {
   AvailableProvider,
+  LibraryIndexStatus,
   IndexedRetrievalResult,
   IndexedRetrieveRequest,
   RetrievalServiceOptions,
@@ -171,6 +172,8 @@ export type {
 export {
   EMBEDDINGS_DIR_ENV,
   embedLibraryIndex,
+  libraryIndexStatus,
+  rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,
 } from "./retrieval-service.js";

@@ -14,6 +14,8 @@ import {
   readProjectLibraries,
   renameLibraryTool,
   resolveProjectLibraryPath,
+  libraryIndexStatus,
+  rebuildLibraryIndex,
   retrieveFromLibraryIndexed,
   searchAcrossLibraries,
   workspacePath,
@@ -191,6 +193,19 @@ export function createLibraryService(options: LibraryServiceOptions) {
       };
     }
     return inspected;
+  }
+
+  async function indexOf(rebuild: boolean): Promise<Methods["settings.index"]["result"]> {
+    const only = pathState().path.find(usable);
+    if (only === undefined)
+      return { status: "not_available", reason: "No library is available to index." };
+    const request = { workspace, libraryRoot: only.root };
+    return domainAsync(async () => {
+      if (rebuild) await rebuildLibraryIndex(request);
+      const status = await libraryIndexStatus(request);
+      if (rebuild) options.changed(only.id);
+      return { status: "available" as const, libraryId: only.id, ...status };
+    });
   }
 
   function pathState(): { path: readonly LibraryLocation[]; defaultUnnamed: boolean } {
@@ -579,6 +594,15 @@ export function createLibraryService(options: LibraryServiceOptions) {
         options.changed(params.id);
         return { id: params.id, name: renamed.manifest.name };
       }),
+
+    /** The index of the first usable library of the path, the one the agent searches first. */
+    async indexStatus(): Promise<Methods["settings.index"]["result"]> {
+      return indexOf(false);
+    },
+
+    async indexRebuild(): Promise<Methods["settings.index"]["result"]> {
+      return indexOf(true);
+    },
 
     async retrieve(
       params: Methods["library.retrieve"]["params"],
