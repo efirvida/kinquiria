@@ -5,14 +5,17 @@ import { type ClaimDraft, DraftClaims, FileLedger } from "@gentle-science/ledger
 import {
   assertLedgerTree,
   checkPdfLocator,
+  LOCATOR_PROCEDURES,
   type PdfLimits,
   type PdfPage,
+  type PdfReaderId,
   pdfBytes,
   pdfHash,
   pdfLimits,
   readPdf,
   workspacePath,
 } from "./pdf.js";
+import { readPdfWithPdfjs } from "./pdfjs-page-text.js";
 
 export const EXTRACTION_LIMITS = Object.freeze({
   maxCandidates: 20,
@@ -43,6 +46,8 @@ export interface ExtractionRequest {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly pdfLimits?: Partial<PdfLimits>;
+  /** Who reads the page text and judges the locators; recorded in each check's procedure. Default Poppler. */
+  readonly reader?: PdfReaderId;
   /** Default rejects collisions; true replaces corresponding drafts/checks, not admissions. */
   readonly restage?: boolean;
 }
@@ -172,7 +177,9 @@ async function extractBounded(
     throw new Error("an existing admitted source ledger is required");
   const ledger = new FileLedger(ledgerRoot);
   await assertSource(ledger, request.source);
-  const pdf = await readPdf({
+  const reader = request.reader ?? "poppler";
+  if (reader !== "poppler" && reader !== "pdfjs") throw new Error("unknown PDF reader");
+  const pdf = await (reader === "pdfjs" ? readPdfWithPdfjs : readPdf)({
     workspace: request.workspace,
     pdfPath: request.pdfPath,
     pages: request.pages,
@@ -246,9 +253,9 @@ async function extractBounded(
           dimension: "locator-validity",
           subject: draft.subject,
           inputs: [draft.target, { kind: "asset", id: pdf.assetId, revision: pdf.assetId }],
-          procedure: { id: "poppler-page-text-nfkc-whitespace", version: "1" },
+          procedure: LOCATOR_PROCEDURES[reader],
           performedBy: { id: "harness.pdf", exposure: "mechanical" },
-          ...checkPdfLocator(evidence.locator, pdf),
+          ...checkPdfLocator(evidence.locator, pdf, { reader }),
         };
       }),
     );

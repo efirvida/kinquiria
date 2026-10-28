@@ -4,11 +4,12 @@ export type { ExecuteRequest } from "./compute-tools.js";
 export { executeCompute } from "./compute-tools.js";
 export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evidence.js";
 export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
-export type { PdfLimits, PdfPage, PdfRequest, PdfText } from "./pdf.js";
+export type { PdfLimits, PdfPage, PdfReaderId, PdfRequest, PdfText } from "./pdf.js";
 export {
   checkPdfLocator,
   LIBRARY_REGISTRY_ENV,
   LIBRARY_ROOTS_ENV,
+  LOCATOR_PROCEDURES,
   PDF_LIMITS,
   readPdf,
   workspacePath,
@@ -130,6 +131,7 @@ export type {
 } from "./pdf-references.js";
 export { extractPdfReferences } from "./pdf-references.js";
 export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
+export { readPdfPages, readPdfWithPdfjs } from "./pdfjs-page-text.js";
 export type {
   DeriveOptions,
   ProjectDescriptor,

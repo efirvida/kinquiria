@@ -228,3 +228,85 @@ Lexical retrieval, top 5 of the 24 base queries (`tests/live/lowfi-eval.mjs`, sa
 - Packaging: `@llamaindex/liteparse` 2.17.0 is 34.5 MB unpacked (its own package ships the linux-x64 binary), plus one platform package of 23 to 41 MB; published for linux-x64-gnu (32.6 MB), linux-x64-musl (40.5), linux-arm64-gnu (30.3), darwin-x64 (28.6), darwin-arm64 (26.3), win32-x64-msvc (26.4), win32-arm64-msvc (23.2). On disk here (pnpm, hardlinked) `du` is 33 MB for the main package and 24 MB for the linux-x64-gnu one.
 
 **For slice 2 to decide:** how an import chooses the provider and where `registerPdfLayoutExtractor()` is called (it must run wherever a stored `pdf-layout@1` text can be read, before any `extractTextWith` by id); what happens to PDFs already imported with `pdfjs-text@1` (keep, or add a new version with other offsets, evidence stays on the old asset); a re-extraction path (`extractStructure` with `provider`); whether the page limit applies; whether the two pdf.js passes are merged; the footprint per platform above and what the installer does for a platform without the addon (the `degraded` answer is the fallback).
+
+## Locator verification without Poppler (slice 1)
+
+**Date:** 2026-10-28. **Nothing changes by default.** `packages/harness/src/pdfjs-page-text.ts` adds `readPdfPages(bytes, {signal, limits})` (page count and text per page with `pdfjs-dist`, same limits and error messages as `pdfPagesText`, every limit throws, nothing is truncated) and `readPdfWithPdfjs(request)` (the shape of `readPdf`, tagged `reader: "pdfjs"`). A second recorded procedure, **`pdfjs-page-text-nfkc-whitespace@1`**, sits beside `poppler-page-text-nfkc-whitespace@1` in `LOCATOR_PROCEDURES` (`pdf.ts`); `extractPdfClaims({reader})` and the `reader` parameter of `evidence_extract_claims` and `evidence_verify_locator` choose it, default `"poppler"`, and the check's `procedure` field says which reader judged. `checkPdfLocator` is unchanged but for the last limitation line (it names the reader). The old id, `readPdf`, `pdf-poppler@1` and the ledger are untouched.
+
+**How the page text is made.** Lines and columns are those of `pdfjs-text.ts` (copied into the new file because that file is outside this slice; slice 2 should export them and delete the copy). One line per `\n`, columns read left then right, bands top to bottom. Differences kept on purpose: a hyphen at the end of a line is **not** removed and the lines are not joined (`inter-` / `national`), ligatures come as the PDF gives them (NFKC folds them when comparing), text rotated on the page is left out (Poppler reads it).
+
+**Limits first.**
+
+- 23 PDFs of one topic (wind-energy aeroelasticity and neighbours), one publisher mix, English; the 24th (S-0002) is over the 100-page limit for both readers and is not measured. 415 pages.
+- Quotes are sampled by a script from one reader's own text, so the same-reader direction is biased towards passing; the cross-reader numbers are the point. Sampling is seeded (1) and the windows are 8 to 20 words from lines 4 to n-3 of a page (not the head or foot), so **any text** includes axis ticks, table cells, captions and the cover-page sidebar, which no one cites. **prose** keeps windows where 90% of the words are plain words; **one line** keeps windows inside one text line of the sampled reader.
+- A real quote comes from a model reading one reader's text and is then checked by a reader, so the sampling is a model of that, not that. No quote was written by a person or a model; no PDF with a scan, a non-Latin script, a form or a damaged xref was in the set.
+- Poppler is judged with `-layout`, as `readPdf` runs it (the real check). `pdftotext` without `-layout` (reading order, what `pdfPagesText` and the old `pdf-poppler@1` text use) is added as a reference.
+- Word agreement uses distinct words of 4 or more letters or digits per page, lower case, NFKC.
+- The script is `tests/live/pdfjs-locator-eval.mjs`; the full output and every failing quote (about 1,000, each with the reason found) are written to `/tmp/pdfjs-locator-eval/` and are not copied here. One run, one seed.
+
+**Pages and words.**
+
+| | |
+| --- | ---: |
+| Papers read by both | 23 of 24 |
+| Papers whose page counts differ | 0 |
+| Pages compared | 415 |
+| Pages empty in one reader and not in the other | 0 |
+| Poppler words (≥4) found in pdfjs | 99.21% (72,588 / 73,167) |
+| pdfjs words (≥4) found in Poppler | 99.33% (72,588 / 73,078) |
+| Read time, all 23 papers | Poppler 68 s (a process per page), pdfjs 29 s |
+
+The lowest paper is S-0035 (95.3% / 96.2%, formula-heavy); the others are 98.4% to 100%.
+
+**Quotes found on the same page (20 per paper, direction and kind; 23 papers).**
+
+| Quotes from → looked for in | any text | prose | one line |
+| --- | ---: | ---: | ---: |
+| Poppler `-layout` → pdfjs | 355/460 = 77.2% | 373/450 = 82.9% | 297/323 = 92.0% |
+| pdfjs → Poppler `-layout` | 355/460 = 77.2% | 361/451 = 80.0% | 317/329 = 96.3% |
+| Poppler reading order → pdfjs | 297/460 = 64.6% | 350/453 = 77.3% | 339/367 = 92.4% |
+| pdfjs → Poppler reading order | 301/460 = 65.4% | 353/452 = 78.1% | 291/326 = 89.3% |
+
+Per paper (`-layout`; the quotes from Poppler found in pdfjs, and from pdfjs found in Poppler, of 20):
+
+| Paper | Pages P/J | Words P→J | Words J→P | any: P→J | any: J→P | prose: P→J | prose: J→P |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| S-0001 | 12/12 | 99.55% | 99.85% | 15/20 | 17/20 | 17/20 | 19/20 |
+| S-0004 | 11/11 | 99.96% | 99.96% | 16/20 | 16/20 | 19/20 | 15/20 |
+| S-0005 | 11/11 | 99.65% | 99.65% | 16/20 | 17/20 | 19/20 | 19/20 |
+| S-0007 | 40/40 | 99.77% | 99.77% | 16/20 | 16/20 | 18/19 | 17/20 |
+| S-0008 | 11/11 | 98.39% | 99.46% | 12/20 | 13/20 | 14/20 | 18/20 |
+| S-0009 | 11/11 | 99.69% | 99.58% | 19/20 | 18/20 | 19/20 | 18/20 |
+| S-0010 | 21/21 | 99.69% | 99.86% | 15/20 | 15/20 | 18/20 | 18/20 |
+| S-0011 | 12/12 | 99.25% | 99.30% | 19/20 | 18/20 | 17/20 | 18/20 |
+| S-0012 | 16/16 | 99.76% | 99.52% | 8/20 | 11/20 | 9/20 | 7/19 |
+| S-0014 | 15/15 | 99.86% | 99.78% | 8/20 | 8/20 | 5/19 | 2/20 |
+| S-0018 | 13/13 | 99.68% | 99.84% | 15/20 | 16/20 | 17/20 | 17/20 |
+| S-0019 | 13/13 | 100.00% | 99.93% | 20/20 | 20/20 | 12/12 | 12/12 |
+| S-0022 | 12/12 | 99.47% | 99.90% | 18/20 | 18/20 | 20/20 | 19/20 |
+| S-0023 | 18/18 | 99.52% | 99.52% | 13/20 | 13/20 | 18/20 | 17/20 |
+| S-0024 | 26/26 | 99.90% | 99.88% | 13/20 | 13/20 | 20/20 | 19/20 |
+| S-0026 | 13/13 | 99.89% | 99.89% | 10/20 | 8/20 | 4/20 | 5/20 |
+| S-0028 | 31/31 | 100.00% | 100.00% | 20/20 | 20/20 | 19/20 | 20/20 |
+| S-0029 | 19/19 | 99.92% | 99.39% | 16/20 | 16/20 | 20/20 | 19/20 |
+| S-0030 | 17/17 | 99.89% | 99.73% | 18/20 | 18/20 | 19/20 | 19/20 |
+| S-0035 | 37/37 | 95.34% | 96.19% | 17/20 | 17/20 | 14/20 | 15/20 |
+| S-0036 | 12/12 | 99.86% | 99.90% | 17/20 | 17/20 | 18/20 | 17/20 |
+| S-0037 | 16/16 | 100.00% | 99.96% | 15/20 | 11/20 | 18/20 | 11/20 |
+| S-0040 | 28/28 | 99.98% | 99.94% | 19/20 | 19/20 | 19/20 | 20/20 |
+**Why quotes fail** (the first normalisation that makes the quote match, else where its words are; the two `-layout` directions, all three kinds together, 415 failures): word or column order 335 (81%: every word is on the page, in another order), spacing 47 (11%: a gap one reader sees and the other does not, inside a word or around a symbol), text differs 15 (4%: math and figures), math symbols or punctuation 14 (3%), hyphen or dash variants 4 (1%). Hyphenation is **not** a cause against `-layout` (0 failures: both keep the end-of-line hyphen); it is a main cause (17 to 30 per direction) against Poppler without `-layout`, which joins the word. The order failures seen in the printed quotes are of two kinds: (1) a window that crosses a line break on a two-column page. Poppler `-layout` puts both columns on one line, so a quote that is continuous in the paper is not continuous in its text, while pdfjs reads column by column; this is the likely reason *pdfjs → Poppler `-layout`* fails 20% on prose, and it would be a defect of the current procedure that the new one does not have (not isolated by a test here: it is read from the failing quotes). The reverse holds for windows that cross the gutter in Poppler's text. (2) Figure axes, tables and the cover-page sidebar ("View the article online…"), where either reader's order is arbitrary. Of the prose failures 16 of 77 and 11 of 90 are on page 1.
+
+Within one line the readers agree 92% and 96% (`-layout`); what remains is word order across the gutter (23 and 9 quotes), spacing and symbols.
+
+**Decisions through the real path** (`readPdf` / `readPdfWithPdfjs` then `checkPdfLocator`, one 8-word-or-longer line of Poppler's text that pdfjs also has, per paper, three cases: on its page, on another page, a fabricated sentence): 69 of 69 decisions agree in outcome **and** reason (pass, fail "elsewhere", inconclusive "nowhere"). This says the decision logic is the same given equal text; it does not say the texts are equal.
+
+**Reading.** The word-level texts are equivalent (99.2%, no empty or missing pages). The quote-level equivalence is **not** high enough to call the readers interchangeable: a verbatim 8 to 20 word quote taken from one reader is found by the other 77% of the time over any text, 80 to 83% over prose, 92 to 96% within a line. Neither is a better judge: each fails quotes the other passes, mostly for column order, and the failures a person would meet are concentrated on multi-column pages and cover pages.
+
+**What slice 2 must decide.**
+
+1. When pdfjs becomes the default for new checks, and what the default is for a paper whose column layout makes `-layout` fail (the current procedure fails a continuous quote on a two-column page; it may be a reason to switch regardless of Poppler).
+2. What happens to ledger entries recorded under `poppler-page-text-nfkc-whitespace@1`: they stay valid under their procedure (ADR-0001); decide whether a re-check under the new procedure is offered, whether it is a new check beside the old (two checks, two procedures) and what the claim shows when they disagree.
+3. Whether both procedures run in parallel for a period (a quote is `pass` if either reader passes? both? the stricter shows) and who sees a disagreement.
+4. The binary-free path on files pdfjs cannot open (corrupt xref it does not repair, encrypted, over 100 pages: it throws `could not read the PDF: …` or the same limit messages, no fallback): fall back to Poppler where it is installed, report `inconclusive`, or refuse.
+5. Whether to make quote matching tolerant of the hyphen and spacing differences (a new procedure again, `core/locator.ts`), and whether the rotated text (left out here) matters.
+6. Where the copy of the line and column code goes (export from `pdfjs-text.ts`), and whether `pdfPagesText` and `readPdf` get a pdfjs mode or this module stays the pdfjs side.

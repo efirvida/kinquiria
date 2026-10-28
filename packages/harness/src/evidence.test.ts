@@ -362,3 +362,25 @@ it("does not fake page-only passes for existing region or position selectors", a
     "fail",
   );
 });
+it("records which reader judged the locator, each under its own procedure id, and the old id stays the default", async () => {
+  const procedureOf = async (runId: string, reader?: api.PdfReaderId) => {
+    const [draft] = await api.extractPdfClaims({
+      ...options(),
+      runId,
+      ...(reader ? { reader } : {}),
+    });
+    assert.equal(draft?.locatorCheck?.outcome, "pass");
+    return draft?.locatorCheck?.procedure;
+  };
+  const poppler = { id: "poppler-page-text-nfkc-whitespace", version: "1" };
+  assert.deepEqual(await procedureOf("default"), poppler);
+  assert.deepEqual(await procedureOf("explicit", "poppler"), poppler);
+  assert.deepEqual(await procedureOf("js", "pdfjs"), {
+    id: "pdfjs-page-text-nfkc-whitespace",
+    version: "1",
+  });
+  await assert.rejects(
+    api.extractPdfClaims({ ...options(), runId: "bad", reader: "other" as api.PdfReaderId }),
+    /unknown PDF reader/,
+  );
+});

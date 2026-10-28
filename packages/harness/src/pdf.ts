@@ -43,7 +43,19 @@ export interface PdfPage {
   readonly page: number;
   readonly text: string;
 }
+/** Who read the page text: Poppler (`pdftotext`, the default) or pdf.js (no binary, `pdfjs-page-text.ts`). */
+export type PdfReaderId = "poppler" | "pdfjs";
+/**
+ * The recorded procedure of the locator check for each reader (ADR-0001: a check is bound to a versioned
+ * procedure, and another way to verify a locator is another id, never an edit of an old one).
+ */
+export const LOCATOR_PROCEDURES = Object.freeze({
+  poppler: Object.freeze({ id: "poppler-page-text-nfkc-whitespace", version: "1" }),
+  pdfjs: Object.freeze({ id: "pdfjs-page-text-nfkc-whitespace", version: "1" }),
+} as const);
 export interface PdfText {
+  /** Absent means Poppler. */
+  readonly reader?: PdfReaderId;
   readonly assetId: string;
   readonly pageCount: number;
   /** All pages remain local, solely for mechanical misplacement detection. */
@@ -319,7 +331,12 @@ function normalized(text: string): string {
   return text.normalize("NFKC").replace(/\s+/gu, " ").trim();
 }
 /** Page text verifies page-only addresses, never region/position/prefix semantics. */
-export function checkPdfLocator(locator: Locator, pdf: PdfText): LocatorDecision {
+export function checkPdfLocator(
+  locator: Locator,
+  pdf: PdfText,
+  options: { readonly reader?: PdfReaderId } = {},
+): LocatorDecision {
+  const reader = options.reader ?? pdf.reader ?? "poppler";
   if (validateLocator(locator).length)
     return { outcome: "fail", reason: "invalid locator structure", limitations: [] };
   const fragments = locator.selectors.filter((s) => s.type === "FragmentSelector");
@@ -364,7 +381,7 @@ export function checkPdfLocator(locator: Locator, pdf: PdfText): LocatorDecision
     limitations: [
       ...decision.limitations,
       "page-text comparison only; semantic support not assessed",
-      "quote absence is bounded by Poppler text extraction",
+      `quote absence is bounded by ${reader === "pdfjs" ? "pdf.js" : "Poppler"} text extraction`,
     ],
   };
 }

@@ -1,4 +1,4 @@
-import { EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, readPdf, checkPdfLocator } from "../dist/index.js";
+import { EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, readPdf, readPdfWithPdfjs, checkPdfLocator } from "../dist/index.js";
 
 // Pi accepts plain JSON Schema as well as TypeBox schemas. No second SDK/runtime is bundled.
 const string = { type: "string", minLength: 1 };
@@ -8,10 +8,11 @@ const common = {
   pages: { type: "array", items: { type: "integer", minimum: 1 }, minItems: 1, maxItems: 10, uniqueItems: true },
   source: { type: "object", properties: { kind: { type: "string", enum: ["source"] }, id: string, revision: string }, required: ["kind", "id", "revision"], additionalProperties: false },
   requestId: { type: "string", pattern: "^[A-Za-z0-9_-]{1,64}$" },
+  reader: { type: "string", enum: ["poppler", "pdfjs"], description: "Page-text reader that judges the locators and is recorded in the check procedure; default poppler" },
   timeoutMs: { type: "integer", minimum: 1, maximum: EXTRACTION_LIMITS.timeoutMs },
 };
 function schema(properties, required) {
-  return { type: "object", properties: { ...common, ...properties }, required: [...Object.keys(common).filter((k) => k !== "timeoutMs"), ...required], additionalProperties: false };
+  return { type: "object", properties: { ...common, ...properties }, required: [...Object.keys(common).filter((k) => k !== "timeoutMs" && k !== "reader"), ...required], additionalProperties: false };
 }
 function bounded(params, signal, ctx, operation) {
   const timeoutMs = params.timeoutMs ?? EXTRACTION_LIMITS.timeoutMs;
@@ -49,7 +50,7 @@ export default function evidence(pi) {
         const drafts = await extractPdfClaims({
           workspace: params.workspace, ledgerRoot: params.ledgerRoot, pdfPath: params.pdfPath,
           pages: params.pages, source: params.source, runId: params.requestId,
-          expectedAssetId: params.expectedAssetId, restage: params.restage,
+          expectedAssetId: params.expectedAssetId, restage: params.restage, reader: params.reader,
           signal: combined, timeoutMs,
           model: async (input, nestedSignal) => {
             let response;
@@ -88,9 +89,10 @@ export default function evidence(pi) {
     parameters: schema({ locator: { type: "object", properties: { assetId: string, selectors: { type: "array", items: { type: "object" } } }, required: ["assetId", "selectors"], additionalProperties: false } }, ["locator"]),
     async execute(_id, params, signal, _onUpdate, ctx) {
       return bounded(params, signal, ctx, async (combined) => {
-        const pdf = await readPdf({ workspace: params.workspace, pdfPath: params.pdfPath, pages: params.pages, signal: combined });
+        const reader = params.reader ?? "poppler";
+        const pdf = await (reader === "pdfjs" ? readPdfWithPdfjs : readPdf)({ workspace: params.workspace, pdfPath: params.pdfPath, pages: params.pages, signal: combined });
         combined.throwIfAborted();
-        return result({ requestId: params.requestId, source: params.source, assetId: pdf.assetId, decision: checkPdfLocator(params.locator, pdf), semanticSupport: "not_run" });
+        return result({ requestId: params.requestId, source: params.source, assetId: pdf.assetId, reader, decision: checkPdfLocator(params.locator, pdf, { reader }), semanticSupport: "not_run" });
       });
     },
   });
