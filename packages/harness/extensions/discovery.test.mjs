@@ -58,7 +58,7 @@ test("ORCID lookup is read-only, bounded, searchable under doc and activates alo
   const found = await tools.get("capability_search").execute("call", { namespace: "doc" });
   assert.ok(found.details.capabilities.some((c) => c.capability === "doc.orcid_record"));
   await tools.get("capability_describe").execute("call", { capability: "doc.orcid_record" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "orcid_lookup"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "orcid_lookup"]);
 });
 
 test("a search cannot be issued without a request budget, and a credential value has no parameter to travel in", () => {
@@ -87,9 +87,9 @@ test("batch acquisition tools are bounded, inactive and exposed only by descript
   assert.equal(run.parameters.properties.maxSources.maximum, 100);
   const found = await tools.get("capability_search").execute("call", { namespace: "doc" });
   for (const capability of ["doc.fetch_plan", "doc.fetch_batch"]) assert.ok(found.details.capabilities.some((c) => c.capability === capability));
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search"]);
   await tools.get("capability_describe").execute("call", { capability: "doc.fetch_plan" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_plan_acquisition"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "library_plan_acquisition"]);
   await tools.get("capability_describe").execute("call", { capability: "doc.fetch_batch" });
   assert.ok(pi.getActiveTools().includes("library_run_acquisition"));
 });
@@ -108,7 +108,7 @@ test("they are listed under lit and activate only when described", async () => {
   discovery(pi);
   capabilities(pi);
   await tools.get("capability_describe").execute("call", { capability: "lit.search" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "discovery_search"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "discovery_search"]);
 });
 
 test("acquiring full text needs a budget and a source, writes to a library, and reaches the open network", async () => {

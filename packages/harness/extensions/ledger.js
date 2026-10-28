@@ -14,6 +14,7 @@ function tool(name, label, description, query, extra = {}, required = []) {
     description: `${description} Read-only: never writes, repairs or promotes. Supply workspace and ledgerRoot explicitly.`,
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations,
     parameters: { type: "object", properties: { ...location, ...extra }, required: ["workspace", "ledgerRoot", ...required], additionalProperties: false },
     async execute(_id, params, signal) {

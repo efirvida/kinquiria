@@ -72,7 +72,7 @@ for (const [capability, name, option, maximum] of [
   assert.equal(tool.parameters.properties[option].maximum, maximum);
   assert.match(tool.description, name === "library_keyword_candidates" ? /abstracts.*not stored/i : /counts.*denominators/i);
   await tools.get("capability_describe").execute("call", { capability });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_retrieve", "library_sources", name].sort());
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "library_retrieve", "library_sources", name].sort());
 });
 
 for (const name of ["network", "network_export"]) test(`${name} is lazy and discoverable with counting and thresholds`, async () => {
@@ -84,7 +84,7 @@ for (const name of ["network", "network_export"]) test(`${name} is lazy and disc
   assert.deepEqual(tool.parameters.properties.counting.enum, ["full", "fractional"]);
   assert.equal(tool.parameters.properties.minOccurrences.minimum, 0);
   await tools.get("capability_describe").execute("call", { capability: `lit.${name}` });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_retrieve", "library_sources", `library_${name}`].sort());
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "library_retrieve", "library_sources", `library_${name}`].sort());
 });
 
 test("they are listed under lit and activate only when described", async () => {
@@ -95,7 +95,7 @@ test("they are listed under lit and activate only when described", async () => {
   const ids = found.details.capabilities.map((c) => c.capability);
   for (const expected of ["lit.authors", "lit.expand", "lit.keywords", "lit.keyword_candidates", "lit.bibliometrics"]) assert.ok(ids.includes(expected), expected);
   await tools.get("capability_describe").execute("call", { capability: "lit.expand" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "library_reference_tree", "library_retrieve", "library_sources"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "library_reference_tree", "library_retrieve", "library_sources"]);
 });
 
 test("with the registry outside the project, the agent lists and reads the library without naming any path", async () => {

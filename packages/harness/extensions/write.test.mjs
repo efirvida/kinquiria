@@ -43,5 +43,5 @@ test("they appear in the registry and activate only when described", async () =>
   write(pi);
   capabilities(pi);
   await tools.get("capability_describe").execute("c", { capability: "prov.retract" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "ledger_retract_source"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "ledger_retract_source"]);
 });

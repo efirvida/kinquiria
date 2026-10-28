@@ -40,6 +40,7 @@ function tool(name, label, description, query, extra = {}, required = []) {
     description: `${description} Read-only: never writes, repairs or merges.`,
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations,
     parameters: { type: "object", properties: { ...location, ...extra }, required: ["workspace", "libraryRoot", ...required], additionalProperties: false },
     async execute(_id, params, signal) {
@@ -67,6 +68,7 @@ export default function library(pi) {
       name: `library_${name}`, label,
       description: `${description} Paths stay inside the workspace or a library the person registered; symlinks are refused.`,
       executionMode: "sequential", defaultActive: false,
+      ...(readOnly && { exposure: "deferred" }), // read-only: callable through capability_call without being declared
       annotations: { ...annotations, readOnlyHint: readOnly, idempotentHint: name !== "create" },
       parameters: { type: "object", properties, required: ["workspace", ...required], additionalProperties: false },
       async execute(_id, params, signal, _onUpdate, ctx) {
@@ -167,6 +169,7 @@ export default function library(pi) {
       "List the references of the library's sources that are not sources themselves and carry a DOI: the candidates for further reading, each once, with the reference text as written. Ordered by how many distinct library sources cite them (descending, then DOI ascending), with the source ids and count. Search imports are admitted without a relevance judgement: this counts library sources, not sources a person judged relevant; a future relevance record would enable that distinction. Also counts the references that have no identifier and cannot be followed. Being listed does not make a candidate relevant. Read-only; use library_accept_candidate to take one in, after a person decides.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations,
     parameters: {
       type: "object",

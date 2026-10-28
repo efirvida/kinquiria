@@ -42,5 +42,5 @@ test("the capability registry lists them under evidence and prov, and describing
   for (const expected of ["prov.drift", "prov.staleness", "prov.findings"]) assert.ok(ids.includes(expected), expected);
   const { details } = await tools.get("capability_describe").execute("call", { capability: "evidence.lineage" });
   assert.equal(details.tool, "ledger_lineage");
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "ledger_lineage"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "ledger_lineage"]);
 });

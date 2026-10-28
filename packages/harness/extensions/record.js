@@ -58,6 +58,7 @@ export default function record(pi) {
       "Mechanically check the path:line references of a scout report against the files under a workspace: a finding is confirmed only if the cited lines contain the finding's symbol; a wrong line is a mismatch, a finding with no symbol is unchecked, a path outside the workspace is refused. Read-only. Use it before relying on what a scout cited.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     parameters: {
       type: "object",

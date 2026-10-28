@@ -33,5 +33,5 @@ test("they are in the registry and activate only when described", async () => {
   record(pi);
   capabilities(pi);
   await tools.get("capability_describe").execute("c", { capability: "manuscript.check" });
-  assert.deepEqual(pi.getActiveTools().sort(), ["capability_describe", "capability_search", "writing_build"]);
+  assert.deepEqual(pi.getActiveTools().sort(), ["capability_call", "capability_describe", "capability_search", "writing_build"]);
 });

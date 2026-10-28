@@ -24,6 +24,7 @@ export default function project(pi) {
     description: "Where this project keeps its libraries, ledger, manuscript, notes, maps, notebooks and data, and its conventions. Read-only.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations,
     parameters: {
       type: "object",

@@ -17,6 +17,7 @@ function tool(name, label, description, properties, required, run) {
   return {
     name, label, description: `${description} Read-only.`, executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations,
     parameters: { type: "object", properties: { ...where, ...properties }, required: ["workspace", ...required], additionalProperties: false },
     async execute(_id, params, signal) { signal?.throwIfAborted(); return result(run(params)); },

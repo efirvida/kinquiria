@@ -44,3 +44,15 @@ GS_LIVE_TRACES=/tmp/other node tests/live/retrieval-agent.mjs ...   # keep anoth
 - The plugins (the Claude bridge) load after the server starts: session creation is retried for up to 3 minutes.
 - It stops with a message (exit 2) when the copy has no conversation model routed or the routed provider is not connected; it never guesses credentials.
 - Scenarios and gold: `experiments/rag-eval/queries-agent.json`. Traces (tool calls and results cut to 400 characters, plus the final answer): `/tmp/gs-live-agent-traces/{cold,warm}-S<n>-r<k>.json`. Report: `experiments/rag-eval/agent-report.md` (limits first).
+
+## Lazily exposed tools (`lazy-tools-eval.mjs`)
+
+Five questions over the test library, each needing a different read-only capability that is not in the session's tool list at the start (`lit.bibliometrics`, `lit.list_libraries`, `lit.authors`, `lit.keywords`, `doc.workspace_search`), 3 repetitions, cold. It counts the turns that get a correct call to the lazy tool (directly or through `capability_call`) and the turns whose answer holds the gold fact. Same setup as `retrieval-agent.mjs` (a copy of `~/gs-demo` in `/tmp/gs-lazy`, deleted at the end; model calls, cost), but no index and no embedder: it only needs `/tmp/rag-eval-ws/test` from `retrieval-eval.mjs`.
+
+```sh
+node tests/live/lazy-tools-eval.mjs --label before          # --reps 3, --only Q3,Q5, --keep
+node tests/live/lazy-tools-eval.mjs --probe --reps 2        # two turns: turn 1 only describes a lazy tool, turn 2 uses it
+```
+
+Traces (full calls and results from Pi's session file, the verdict): `/tmp/gs-lazy-traces/<label>-Q<n>-r<k>.json`. Findings: `docs/research/lazy-tool-exposure.md`.
+

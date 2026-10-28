@@ -66,6 +66,7 @@ export default function scout(pi: ScoutPi): void {
   )(pi);
 
   // Activate even defaultActive:false tools before the provider bridge opens its tool snapshot.
+  // capability_call is not in the charter: it stays registered but inactive and blocked below, so the scout never runs a tool through it.
   // The agent's explicit tools list is the same allowlist; this also protects direct extension hosts.
   pi.on("session_start", () => {
     pi.setActiveTools(

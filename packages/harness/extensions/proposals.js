@@ -65,6 +65,7 @@ export default function proposals(pi) {
     description: "List recorded proposals with their status (pending, accepted, rejected, stale) and, for pending ones, whether their inputs changed. Read-only.",
     executionMode: "sequential",
     defaultActive: false,
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     parameters: {
       type: "object",

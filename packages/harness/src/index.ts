@@ -77,7 +77,7 @@ export type {
 export { createTransformersEmbedder, DEFAULT_EMBEDDING_MODEL } from "./embedding-provider.js";
 export type { EnrichContext, EnrichRequest, EnrichResult } from "./enrich-tool.js";
 export { enrichReferences } from "./enrich-tool.js";
-export type { PiLike, ToolSpec } from "./exposure.js";
+export type { PiLike, ToolContext, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
 export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
 export { importFolder, listImportFolder } from "./folder-import-tool.js";

@@ -27,6 +27,7 @@ function register(pi, name, label, description, properties, required, { readOnly
     description: person ? `${description} A dialog asks a person to confirm; without an interactive session this refuses.` : description,
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
+    ...(readOnly && { exposure: "deferred" }), // read-only: callable through capability_call without being declared
     annotations: { readOnlyHint: readOnly, destructiveHint: destructive, idempotentHint: true, openWorldHint: network },
     parameters: { type: "object", properties: { ...where, ...properties }, required: ["workspace", "libraryRoot", ...required], additionalProperties: false },
     async execute(_id, params, signal, _onUpdate, ctx) {

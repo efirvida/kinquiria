@@ -32,6 +32,7 @@ export default function taxonomy(pi) {
     description: "List the versions of the library's theme taxonomies with their status (pending or approved) and, for one taxonomy, the current approved version. Read-only.",
     executionMode: "sequential",
     defaultActive: false,
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     parameters: { type: "object", properties: { ...where, taxonomyId: string }, required: ["workspace", "libraryRoot"], additionalProperties: false },
     async execute(_id, params, signal) {

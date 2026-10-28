@@ -103,6 +103,7 @@ export default function discovery(pi) {
     description: "After discovery and import, inspect the library without network or writes and show the person which sources would be fetched. Skips stored content and recent failures; prioritizes descriptor PDF/open-access evidence, then arXiv. DOI-only sources require includeUnknown. Returns counts and a bounded queue, not content. Budget interruptions can resume immediately.",
     executionMode: "sequential",
     defaultActive: false,
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     parameters: { type: "object", properties: batchProperties, required: ["workspace", "libraryRoot"], additionalProperties: false },
     async execute(_id, params, signal) {
@@ -231,6 +232,7 @@ export default function discovery(pi) {
       "Read a known ORCID iD's public record: names and employments are the person's own assertion, not verified facts. Never searches by name or writes to a library. Uses the network, needs no key; requestBudget (1 to 2) caps HTTP requests.",
     executionMode: "sequential",
     defaultActive: false,
+    exposure: "deferred", // read-only: callable through capability_call without being declared
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     parameters: {
       type: "object",
