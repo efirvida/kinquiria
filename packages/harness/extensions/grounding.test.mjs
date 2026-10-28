@@ -27,7 +27,7 @@ test("the grounding brief makes the code process take methods from the sources a
   assert.match(GROUNDING_BRIEF, /source and its locator/);
   assert.match(GROUNDING_BRIEF, /not found in the project's sources/);
   assert.match(GROUNDING_BRIEF, /propose_change/);
-  assert.match(GROUNDING_BRIEF, /not in English, pass it as asked in query and an English translation or paraphrase in queries/);
+  assert.match(GROUNDING_BRIEF, /pass the question as asked in query and its formulations in the languages the library holds in queries/);
   assert.match(GROUNDING_BRIEF, /weak: true is a lead to read the source and check, not support/);
   assert.match(GROUNDING_BRIEF, /no_evidence or degraded means go to the next tier/);
   assert.match(GROUNDING_BRIEF, /memory_search.*library_retrieve.*discovery_search \(online, only when those have nothing\)/);

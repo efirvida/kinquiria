@@ -118,6 +118,7 @@ export async function searchAcrossLibrariesTool(request: {
   projectDir: string;
   query: string;
   queries?: readonly string[];
+  languages?: readonly string[];
   limit?: number;
   match?: "any" | "all";
 }) {
@@ -142,6 +143,7 @@ export async function searchAcrossLibraries(
   request: AcrossRequest & {
     readonly query: string;
     readonly queries?: readonly string[];
+    readonly languages?: readonly string[];
     readonly limit?: number;
     readonly match?: "any" | "all";
   },
@@ -149,6 +151,8 @@ export async function searchAcrossLibraries(
   status: "ok" | "no_evidence";
   hits: readonly AcrossHit[];
   libraries: readonly AcrossLibraryReport[];
+  /** The languages the searched libraries hold, summed, most sources first. */
+  languages: { language: string; sources: number }[];
 }> {
   if (request.query.trim() === "") throw new Error("query is required");
   if (
@@ -158,6 +162,7 @@ export async function searchAcrossLibraries(
     throw new Error("limit must be 1–100");
   const libraries: AcrossLibraryReport[] = [];
   const hits: AcrossHit[] = [];
+  const languages = new Map<string, number>();
   for (const library of checkedLibraries(request)) {
     if (library.status !== "ok" || library.root === undefined) {
       libraries.push({
@@ -175,9 +180,12 @@ export async function searchAcrossLibraries(
         libraryRoot: library.root,
         query: request.query,
         ...(request.queries === undefined ? {} : { queries: request.queries }),
+        ...(request.languages === undefined ? {} : { languages: request.languages }),
         ...(request.limit === undefined ? {} : { limit: request.limit }),
         ...(request.match === undefined ? {} : { match: request.match }),
       });
+      for (const { language, sources } of result.libraryLanguages)
+        languages.set(language, (languages.get(language) ?? 0) + sources);
       libraries.push({
         id: library.id,
         status: result.degraded.length || library.problems?.length ? "degraded" : "ok",
@@ -204,7 +212,14 @@ export async function searchAcrossLibraries(
   // Stable sort preserves path precedence on equal scores and within-library retrieval order.
   hits.sort((a, b) => b.score - a.score);
   const limited = hits.slice(0, request.limit ?? 10);
-  return { status: limited.length ? "ok" : "no_evidence", hits: limited, libraries };
+  return {
+    status: limited.length ? "ok" : "no_evidence",
+    hits: limited,
+    libraries,
+    languages: [...languages]
+      .map(([language, sources]) => ({ language, sources }))
+      .sort((a, b) => b.sources - a.sources || (a.language < b.language ? -1 : 1)),
+  };
 }
 export function catalogAcrossLibraries(request: AcrossRequest) {
   const libraries = checkedLibraries(request);

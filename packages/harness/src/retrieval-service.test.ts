@@ -364,3 +364,51 @@ describe("libraryIndexStatus and rebuildLibraryIndex", () => {
     assert.equal((await ask("adaptive refinement")).hits[0]?.sourceId, "S-0001");
   });
 });
+
+describe("language of the library", () => {
+  beforeEach(async () => {
+    const stored = storeAsset(
+      library,
+      jats(
+        "Mallas",
+        "El refinamiento adaptativo de la malla reduce el error cerca de las singularidades de la solución numérica, y la convergencia depende del tamaño de los elementos.",
+      ),
+    );
+    const done = await attachFullText({
+      root: library,
+      sourceId: "S-0003",
+      versionKind: "publication",
+      acquired: {
+        byteHash: stored.byteHash,
+        mediaType: ASSET_MEDIA_TYPE.jats,
+        bytes: stored.bytes,
+        retrievedAt: TS,
+      },
+      actor: { id: "a" },
+      ts: TS,
+    });
+    assert.equal(done.accepted, true, JSON.stringify(done.problems));
+  });
+
+  it("reports the languages the library holds, also when nothing is found", async () => {
+    const found = await ask("refinamiento");
+    assert.equal(found.status, "ok");
+    assert.ok(found.libraryLanguages.some((x) => x.language === "es" && x.sources >= 1));
+    const none = await ask("zzzunknownzzz");
+    assert.equal(none.status, "no_evidence");
+    assert.deepEqual(none.libraryLanguages, found.libraryLanguages);
+  });
+
+  it("narrows retrieval to the sources of the given languages", async () => {
+    const all = await ask("refinement refinamiento adaptive adaptativo");
+    assert.ok(new Set(all.hits.map((h) => h.sourceId)).size >= 2);
+    const spanish = await ask("refinement refinamiento adaptive adaptativo", {
+      languages: ["es"],
+    });
+    assert.deepEqual([...new Set(spanish.hits.map((h) => h.sourceId))], ["S-0003"]);
+    const english = await ask("refinement refinamiento adaptive adaptativo", {
+      languages: ["en"],
+    });
+    assert.ok(english.hits.length > 0 && english.hits.every((h) => h.sourceId !== "S-0003"));
+  });
+});

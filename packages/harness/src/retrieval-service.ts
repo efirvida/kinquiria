@@ -41,6 +41,7 @@ import {
   extractTextWithAsync,
   type IndexInput,
   type IndexRetrievalResult,
+  languageCounts,
   loadCatalogState,
   openRetrievalIndex,
   type PersistedRetrievalIndex,
@@ -66,9 +67,11 @@ export interface IndexedRetrieveRequest {
   readonly libraryRoot: string;
   /** The question as asked. */
   readonly query: string;
-  /** Other formulations of the same question (for example its English translation), merged with `query`. */
+  /** Other formulations of the same question (for example the question in another language the library holds), merged with `query`. */
   readonly queries?: readonly string[];
   readonly sourceIds?: readonly string[];
+  /** Only sources in these languages (ISO 639-1; `und` is undetermined), as listed in a previous answer's `libraryLanguages`. */
+  readonly languages?: readonly string[];
   readonly limit?: number;
   /** `all`: the lexical query is the AND of a formulation's terms (vector-only hits lacking terms are dropped). Default `any`. */
   readonly match?: "any" | "all";
@@ -325,6 +328,8 @@ function checkedRoot(request: { workspace: string; libraryRoot: string }): strin
 export interface IndexedRetrievalResult extends IndexRetrievalResult {
   /** The model whose vectors took part, when they did. */
   readonly vectorModel?: string;
+  /** The languages the library holds, most sources first (ISO 639-1; `und` is undetermined), also when nothing was found. */
+  readonly libraryLanguages: { language: string; sources: number }[];
 }
 
 /** The formulations of one question: as asked first, then the others, without blanks or repeats. */
@@ -380,6 +385,7 @@ export async function retrieveFromLibraryIndexed(
         limit,
         ...(request.match === undefined ? {} : { match: request.match }),
         ...(request.sourceIds === undefined ? {} : { sourceIds: request.sourceIds }),
+        ...(request.languages === undefined ? {} : { languages: [...request.languages] }),
         ...(provider === undefined ? {} : { provider }),
       });
       const hits = result.hits;
@@ -388,6 +394,7 @@ export async function retrieveFromLibraryIndexed(
         ...result,
         status,
         hits: status === "ok" ? hits : [],
+        libraryLanguages: languageCounts(index),
         degraded: [...result.degraded, ...notes],
         ...(provider !== undefined && result.vectorEngine !== "none"
           ? { vectorModel: provider.model }

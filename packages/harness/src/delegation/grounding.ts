@@ -9,11 +9,11 @@
 
 /** How to ask library_retrieve and library_search_across, and what to do with the answer; shared by every brief. */
 export const RETRIEVAL_ADVICE =
-  "They match words, not languages: when the question is not in English, pass it as asked in query and an English translation or paraphrase in queries. A hit with weak: true is a lead to read the source and check, not support. no_evidence or degraded means go to the next tier, and say so.";
+  "They match words, not languages: pass the question as asked in query and its formulations in the languages the library holds in queries (the answer lists them; at first assume English and the researcher's language). A hit with weak: true is a lead to read the source and check, not support. no_evidence or degraded means go to the next tier, and say so.";
 
 /** First line of the orchestrator's system prompt each turn (extensions/project.js), outside the brief's cap. */
 export const GROUNDING_RULE =
-  "GROUNDING RULE: before answering any question about this project's field or its sources, call library_retrieve first (the question as asked in query, an English form in queries). If nothing relevant comes back, say so. If you did not consult the library, say your answer is from general knowledge.";
+  "GROUNDING RULE: before answering any question about this project's field or its sources, call library_retrieve first (question as asked in query, library languages in queries). If nothing relevant comes back, say so. If you did not consult the library, say your answer is from general knowledge.";
 
 /** Appended to the delegated code process's system prompt. */
 export const GROUNDING_BRIEF = `Project grounding (research harness).

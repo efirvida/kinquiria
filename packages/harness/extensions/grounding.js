@@ -36,8 +36,8 @@ export default function grounding(pi) {
   tool("workspace_read", "Read one research-project item under a token cap; returns `next` to continue a long item.",
     { id: string, part: string, maxTokens: { type: "integer", minimum: 50, maximum: 8000 } }, ["id"],
     (p) => workspaceRead({ ...where, ...p }));
-  tool("library_retrieve", "Retrieve passages from the project's library, each with its source and locator. Matching is by words: when the question is not in English, pass it as asked in query and an English translation or paraphrase in queries. A hit with weak: true is a lead to check, not support; no_evidence is not evidence of absence: say it was not found in the project's sources.",
-    { query: string, queries: { type: "array", items: string, maxItems: 5 }, sourceIds: { type: "array", items: string }, limit: { type: "integer", minimum: 1, maximum: 50 } }, ["query"],
+  tool("library_retrieve", "Retrieve passages from the project's library, each with its source and locator. Matching is by words, not languages: pass the question as asked in query and its formulations in the languages the library holds in queries (libraryLanguages in the answer says which; at first assume English and the researcher's language). A hit with weak: true is a lead to check, not support; no_evidence is not evidence of absence: say it was not found in the project's sources.",
+    { query: string, queries: { type: "array", items: string, maxItems: 5 }, languages: { type: "array", items: string, description: "Only sources in these languages: codes from the languages field of a previous answer" }, sourceIds: { type: "array", items: string }, limit: { type: "integer", minimum: 1, maximum: 50 } }, ["query"],
     (p) => retrieveFromLibraryIndexed({ workspace, libraryRoot: need(libraryRoot, "library"), ...p }));
   tool("ledger_lineage", "Walk from a ledger claim to its evidence links and locators.",
     { id: string }, ["id"], (p) => queryLedger("lineage", { workspace, ledgerRoot: need(ledgerRoot, "ledger"), id: p.id }));

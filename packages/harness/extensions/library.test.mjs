@@ -48,8 +48,9 @@ test("library_retrieve takes other formulations and briefs the agent to translat
   assert.equal(queries.items.type, "string");
   assert.deepEqual(tool.parameters.required, ["query"], "queries is optional");
   assert.match(query.description, /as asked/);
-  assert.match(queries.description, /English translation or a paraphrase/);
-  assert.match(tool.description, /not in English.*`query`.*English translation or paraphrase.*`queries`/s);
+  assert.match(queries.description, /translation into each language the library holds/);
+  assert.equal(tool.parameters.properties.languages.type, "array");
+  assert.match(tool.description, /as asked in `query`.*languages the library holds in `queries`/s);
   assert.match(tool.description, /Never drop the question as asked/);
   assert.match(tool.description, /weak: true is a lead to check.*not support/s);
   assert.match(tool.description, /no_evidence.*do not invent an answer.*next source tier/s);
