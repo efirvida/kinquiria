@@ -1,0 +1,149 @@
+{
+ "note": "AGENT-WRITTEN, not reviewed by the owner. X01-X08: positives paraphrased from one chunk each (gold = its source; `chunk` is the passage). Y01-Y08: topics absent from this wind-turbine library (far or near-topic); absence was not verified beyond the retrieval results themselves.",
+ "queries": [
+  {
+   "id": "X01",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0001"
+   ],
+   "chunk": "S-0001#1ce0426b#27",
+   "en": "Why does the angle of attack drop near cut-out wind speed when the blades pitch out?",
+   "es": "¿Por qué disminuye el ángulo de ataque cerca de la velocidad de corte cuando las palas se orientan fuera del viento?"
+  },
+  {
+   "id": "X02",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0010"
+   ],
+   "chunk": "S-0010#f3d5a2a5#63",
+   "en": "Why does a low rotor-swept area give a higher collision probability for the northern gannet?",
+   "es": "¿Por qué un área de barrido baja da mayor probabilidad de colisión para el alcatraz atlántico?"
+  },
+  {
+   "id": "X03",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0014"
+   ],
+   "chunk": "S-0014#f68620c2#59",
+   "en": "How are the forces on the blade computed from the momentum change over a control volume?",
+   "es": "¿Cómo se calculan las fuerzas sobre la pala a partir del cambio de cantidad de movimiento en un volumen de control?"
+  },
+  {
+   "id": "X04",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0018"
+   ],
+   "chunk": "S-0018#9290125e#22",
+   "en": "Which statistical technique replaces thousands of load-case simulations with a regression surrogate?",
+   "es": "¿Qué técnica estadística sustituye miles de simulaciones de casos de carga por una superficie de regresión?"
+  },
+  {
+   "id": "X05",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0023"
+   ],
+   "chunk": "S-0023#fdd43305#98",
+   "en": "What limit is set on the maximum surge displacement as a fraction of the water depth when optimising the floater?",
+   "es": "¿Qué límite se fija al desplazamiento máximo en avance como fracción de la profundidad al optimizar el flotador?"
+  },
+  {
+   "id": "X06",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0028"
+   ],
+   "chunk": "S-0028#f5959b46#63",
+   "en": "Which network backbone classified mooring damage better, a recurrent or a convolutional one?",
+   "es": "¿Qué arquitectura de red clasificó mejor el daño en el fondeo, una recurrente o una convolucional?"
+  },
+  {
+   "id": "X07",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0035"
+   ],
+   "chunk": "S-0035#d4db0af5#82",
+   "en": "Into which domains is a floating turbine split for numerical modelling, and how coupled can they be?",
+   "es": "¿En qué dominios se divide una turbina flotante para el modelado numérico y qué grados de acoplamiento hay?"
+  },
+  {
+   "id": "X08",
+   "kind": "extra-pos",
+   "gold": [
+    "S-0039"
+   ],
+   "chunk": "S-0039#cf878cf8#70",
+   "en": "How is the total rain erosion damage decomposed into the effects of droplet size and blade position?",
+   "es": "¿Cómo se descompone el daño total por erosión de lluvia en los efectos del tamaño de gota y la posición de la pala?"
+  },
+  {
+   "id": "Y01",
+   "kind": "extra-neg",
+   "distance": "far",
+   "gold": [],
+   "en": "treatment of type 2 diabetes",
+   "es": "tratamiento de la diabetes tipo 2"
+  },
+  {
+   "id": "Y02",
+   "kind": "extra-neg",
+   "distance": "far",
+   "gold": [],
+   "en": "history of the Roman Empire",
+   "es": "historia del Imperio Romano"
+  },
+  {
+   "id": "Y03",
+   "kind": "extra-neg",
+   "distance": "far",
+   "gold": [],
+   "en": "recipe for sourdough bread",
+   "es": "receta de pan de masa madre"
+  },
+  {
+   "id": "Y04",
+   "kind": "extra-neg",
+   "distance": "far",
+   "gold": [],
+   "en": "error correction in superconducting qubits",
+   "es": "corrección de errores en cúbits superconductores"
+  },
+  {
+   "id": "Y05",
+   "kind": "extra-neg",
+   "distance": "near",
+   "gold": [],
+   "en": "onshore wind farm noise regulation",
+   "es": "normativa de ruido de los parques eólicos terrestres"
+  },
+  {
+   "id": "Y06",
+   "kind": "extra-neg",
+   "distance": "near",
+   "gold": [],
+   "en": "cost of hydrogen electrolysers for green ammonia",
+   "es": "coste de los electrolizadores de hidrógeno para amoníaco verde"
+  },
+  {
+   "id": "Y07",
+   "kind": "extra-neg",
+   "distance": "near",
+   "gold": [],
+   "en": "corrosion inspection of offshore oil and gas pipelines",
+   "es": "inspección de corrosión en oleoductos y gasoductos marinos"
+  },
+  {
+   "id": "Y08",
+   "kind": "extra-neg",
+   "distance": "near",
+   "gold": [],
+   "en": "recycling of lithium-ion batteries from electric vehicles",
+   "es": "reciclaje de baterías de iones de litio de vehículos eléctricos"
+  }
+ ]
+}

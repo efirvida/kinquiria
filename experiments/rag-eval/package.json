@@ -1,0 +1,13 @@
+{
+  "name": "rag-eval",
+  "private": true,
+  "type": "module",
+  "description": "ADR-0018/0029 evaluation: which database holds the derived retrieval index, and do vectors help. Disposable.",
+  "scripts": { "test": "node --test" },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.1",
+    "@lancedb/lancedb": "0.40.0",
+    "apache-arrow": "18.1.0",
+    "sqlite-vec": "0.1.9"
+  }
+}

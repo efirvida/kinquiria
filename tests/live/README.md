@@ -9,3 +9,38 @@ node -e 'import("./tests/live/lib.mjs").then(async ({start}) => { const {page, o
 ```
 
 `start()` runs `workbench-server/dist/http-entry.js` over the copy with the built renderer and returns a Playwright `page`. Screenshots go to `/tmp/gs-live/shots/`. Rebuild the renderer after every change: a stale `dist/renderer` shows the old UI.
+
+## Retrieval evaluation (`retrieval-eval.mjs`)
+
+End-to-end check of the tools' real retrieval path (`retrieveFromLibraryIndexed`, the persisted index, the real e5 model) over a copy of the test library. Not part of `pnpm test`: it needs the model cached at `experiments/rag-spike/private/models` (it never downloads: `allowDownload` is false) and `experiments/rag-eval/node_modules` for the runtime.
+
+```sh
+pnpm -r build                                   # the script imports the built packages
+node tests/live/retrieval-eval.mjs              # copies /tmp/rag-ws/test to /tmp/rag-eval-ws/test, embeds (about 8 min), evaluates
+node tests/live/retrieval-eval.mjs --no-embed   # evaluate only, over the index already there
+node tests/live/retrieval-eval.mjs --fresh      # delete the index and start again
+```
+
+It writes `experiments/rag-eval/e2e-report.md` (limits first). The index persists in `/tmp/rag-eval-ws/.workbench/retrieval/`; embedding is resumable. If `/tmp/rag-ws` is gone it copies `~/gs-demo/user-data/libraries/test`, whose text is whatever extractor that copy has.
+
+## Agent-level retrieval evaluation (`retrieval-agent.mjs`)
+
+A real agent session answers 7 conversational scenarios (Spanish, English, a table, an abstract-only source, two negatives, a two-turn follow-up) about the test library, 3 repetitions each, through the real `library_retrieve` over the persisted index with the real e5 embedder. Heuristic checks on the trace are reported per scenario. Not part of `pnpm test`: it calls the model routed as the project's conversation model (cost), so it needs the credentials of a copy of `~/gs-demo`.
+
+```sh
+pnpm -r build
+node tests/live/retrieval-eval.mjs               # once: builds /tmp/rag-eval-ws (library copy with GROBID text + its embedded index)
+node tests/live/retrieval-agent.mjs              # mode cold: the bare question in a new session
+node tests/live/retrieval-agent.mjs --warm       # mode warm: a priming turn first asks the agent to activate lit.corpus_search
+node tests/live/retrieval-agent.mjs --only S3 --reps 1      # a subset
+node tests/live/retrieval-agent.mjs --report-only [--analysis file.md]   # rebuild the report from the saved traces, no model call
+node tests/live/retrieval-agent.mjs --reach        # one turn asking the model to quote the rule, the brief (its Libraries line and field, which reaches the session as a once-per-session message) and the passage-search advice it was given (what the provider forwards)
+GS_LIVE_TRACES=/tmp/other node tests/live/retrieval-agent.mjs ...   # keep another set of traces
+```
+
+- It copies `~/gs-demo` to `/tmp/gs-live-agent` (never touching the original), swaps in the library copy and its index (renamed to the hash of the new root), starts `http-entry.js` with `GENTLE_SCIENCE_EMBEDDINGS_DIR` set (it overrides `<app home>/models/embeddings`, where `scripts/provision-embeddings.mjs` puts the model), and drives it over `POST /rpc` (`agent.session.create`, `agent.prompt`, polling `agent.sessions`). No browser. The copy holds copied secrets: the script deletes it at the end (`--keep` leaves it; delete it yourself).
+- The UI trace keeps only 120/200 characters of a tool call, so full calls and results are read from Pi's session file (its path is in `<project>/.workbench/sessions/<id>.json`).
+- The harness imports `@huggingface/transformers` by name and has no dependency on it; a resolve hook written to `/tmp` points the import at `experiments/rag-eval/node_modules`.
+- The plugins (the Claude bridge) load after the server starts: session creation is retried for up to 3 minutes.
+- It stops with a message (exit 2) when the copy has no conversation model routed or the routed provider is not connected; it never guesses credentials.
+- Scenarios and gold: `experiments/rag-eval/queries-agent.json`. Traces (tool calls and results cut to 400 characters, plus the final answer): `/tmp/gs-live-agent-traces/{cold,warm}-S<n>-r<k>.json`. Report: `experiments/rag-eval/agent-report.md` (limits first).
