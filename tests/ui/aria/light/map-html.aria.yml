@@ -1,7 +1,7 @@
 - banner:
   - link "Welcome screen":
     - /url: welcome.html
-  - text: kinquiria
+  - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything ⌘K"
@@ -29,6 +29,8 @@
 - complementary "Maps and notes side panel":
   - heading "Maps and notes" [level=2]
   - button "New map or note"
+  - tree "All project notes":
+    - treeitem "All notes 6" [level=1]
   - text: Maps 2
   - tree "Maps":
     - treeitem "bonded-joints-early-failure" [level=1] [selected]

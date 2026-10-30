@@ -1,7 +1,7 @@
 - banner:
   - link "Welcome screen":
     - /url: welcome.html
-  - text: kinquiria
+  - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything ⌘K"
@@ -38,17 +38,22 @@
     - text: ""
     - list "Libraries":
       - listitem:
-        - button /All libraries in the path \d+,\d+ 3 in path order, 2 readable/
+        - button /All libraries in the path \d+,\d+ 3 in path order, 2 readable/ [disabled]
       - listitem:
         - button /thesis \d+ Ready Import destination/
       - listitem:
-        - button /lab-shared \d+,\d+ Ready Read-only/
+        - button /lab-shared \d+,\d+ Ready Read-only/ [disabled]
       - listitem:
-        - button "personal — Missing"
+        - button "personal — Missing" [disabled]
+    - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab.
 - main "Import":
-  - tablist "Open views":
-    - tab "Import · papers/" [selected]
-  - tabpanel "Import · papers/":
+  - tablist "Library views":
+    - tab "References"
+    - tab "Bibliometrics"
+    - tab "Libraries"
+    - tab "Same work"
+    - tab "Import" [selected]
+  - tabpanel "Import":
     - heading "Import a folder of PDFs" [level=1]
     - paragraph: Every file gets a row in the review, and nothing is dropped. The three stages are shown together here; in the app they follow one another.
     - region "Setup":

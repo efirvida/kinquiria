@@ -1,7 +1,7 @@
 - banner:
   - link "Welcome screen":
     - /url: welcome.html
-  - text: kinquiria
+  - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything ⌘K"
@@ -108,6 +108,52 @@
     - button "Save"
     - link "Cancel":
       - /url: settings-models.html
+  - region "Provider plugins":
+    - heading "Provider plugins" [level=2]
+    - paragraph: A plugin is a model-library package that adds providers to the list above. They are listed for every project on this machine.
+    - paragraph:
+      - strong: A plugin is code. Adding one runs it on this machine, and it sees the keys you give its providers. Add only plugins you trust.
+    - heading "Added plugins" [level=3]
+    - list "Added plugins":
+      - listitem:
+        - paragraph: acme-provider
+        - paragraph: Adds Acme AI
+        - text: Loaded
+        - button "Remove plugin acme-provider"
+      - listitem:
+        - paragraph: old-provider
+        - paragraph: The plugin could not be loaded.
+        - text: Error
+        - button "Remove plugin old-provider"
+    - paragraph: "Mockup: a loaded and a failed plugin are both shown. With none added, the list says \"No plugins added.\""
+    - heading "Found on this machine" [level=3]
+    - list "Found on this machine":
+      - listitem:
+        - paragraph: Claude Code
+        - paragraph: Claude Code is installed on this machine. This plugin lets the agent use Claude models through it. Check that Anthropic's terms allow this for your use.
+        - button "Install the Claude Code plugin"
+    - paragraph: "Mockup: a plugin is offered here only when the program it needs is found and it is not installed yet. With none found, the list says \"Nothing found on this machine.\""
+    - heading "Find plugins" [level=3]
+    - paragraph: Searching sends one request to the npm registry for Pi packages, only when you press Search. Installing downloads the package into this app's own folder and never runs its install scripts.
+    - text: Search the plugin registry
+    - searchbox "Search the plugin registry"
+    - button "Search"
+    - list "Search results":
+      - listitem:
+        - paragraph: pi-acme-provider
+        - paragraph: 1.0.0 · Acme AI provider for Pi
+        - button "Install pi-acme-provider"
+      - listitem:
+        - paragraph: pi-example-gateway
+        - paragraph: 0.4.2 · A gateway provider for Pi
+        - text: Installed
+    - paragraph: "Mockup: results are shown after a search. Before one, there is no list; with no match it says \"No plugins found.\""
+    - heading "Add from a folder" [level=3]
+    - paragraph: A plugin you have on this machine, given by its full path. Adding it loads it once to read the providers it offers; it is rejected if it fails or offers none.
+    - text: Plugin path
+    - textbox "Plugin path":
+      - /placeholder: /full/path/to/plugin
+    - button "Add plugin"
 - contentinfo "Status bar":
   - button "env base a1b2c3d4":
     - text: ""

@@ -1,10 +1,10 @@
 - banner:
-  - text: kinquiria
+  - text: Kinquiria
   - 'button "Notifications: 3 need you"'
   - 'button "Theme: Dark"'
 - main "Welcome":
-  - heading "kinquiria" [level=1]
-  - paragraph: A research workbench that keeps track of what you know and why.
+  - heading "Kinquiria" [level=1]
+  - paragraph: From first question to scientific work. Human-led. AI-assisted.
   - link "New project…":
     - /url: start.html
   - button "Open folder…"

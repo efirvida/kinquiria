@@ -1,5 +1,5 @@
 - banner:
-  - text: kinquiria Context menus
+  - text: Kinquiria Context menus
   - 'button "Theme: Dark"'
 - main:
   - heading "Context menus" [level=1]

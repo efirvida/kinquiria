@@ -1,8 +1,8 @@
 - banner:
-  - text: kinquiria Mockups
+  - text: Kinquiria Mockups
   - 'button "Theme: Dark"'
 - main:
-  - heading "Workbench mockups" [level=1]
+  - heading "Kinquiria mockups" [level=1]
   - paragraph:
     - text: Static pages that show the tokens and the layout applied. Every page links to the others through the activity bar. The rules behind them are in
     - link "identity.md":
@@ -10,8 +10,11 @@
     - text: .
   - complementary "Name and mark":
     - paragraph:
-      - strong: The name and the mark are provisional.
-      - text: The owner has not decided either. These pages use “kinquiria” and a placeholder mark, written in one place per page so that replacing them changes nothing else.
+      - strong: Kinquiria is the working name.
+      - text: The open-quill mark is a provisional direction for human-led, AI-assisted science, from the first question to scientific work. Compare the three directions in
+      - link "mark options":
+        - /url: mark-options.html
+      - text: .
   - region "Start":
     - heading "Start" [level=2]
     - paragraph: Before a project has any content.

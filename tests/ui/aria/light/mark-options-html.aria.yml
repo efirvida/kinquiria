@@ -1,78 +1,45 @@
-- heading "Mark options" [level=1]
-- paragraph: /Each option at \d+, \d+, \d+ and \d+ px, in the title-bar lockup, and on a dark bar\. Use the theme menu to check the dark theme\./
-- 'heading "0 Current: merge" [level=2]'
-- paragraph: Two sources feeding one claim. Reads as a generic share or git-merge icon.
-- img
-- img
-- img
-- img
-- img
-- text: kinquiria
-- img
-- text: kinquiria
-- heading "A Leaf" [level=2]
-- paragraph:
-  - text: A leaf for
-  - emphasis: gentle
-  - text: ; its vein is a traced line ending in a node, the evidence path.
-- img
-- img
-- img
-- img
-- img
-- text: kinquiria
-- img
-- text: kinquiria
-- heading "B Flask and sprout" [level=2]
-- paragraph: "The name, literally: a lab flask with a leaf growing out of it."
-- img
-- img
-- img
-- img
-- img
-- text: kinquiria
-- img
-- text: kinquiria
-- heading "C Monogram g" [level=2]
-- paragraph:
-  - text: A geometric lowercase
-  - emphasis: g
-  - text: ; its ear is a node. Typographic and quiet.
-- img
-- img
-- img
-- img
-- img
-- text: kinquiria
-- img
-- text: kinquiria
-- heading "D Spiral" [level=2]
-- paragraph: "A curve that keeps widening from one point: inquiry that grows from a question."
-- img
-- img
-- img
-- img
-- img
-- text: kinquiria
-- img
-- text: kinquiria
-- heading "E Lens on a page" [level=2]
-- paragraph: Close reading of a source, the core habit the ledger records.
-- img
-- img
-- img
-- img
-- img
-- text: kinquiria
-- img
-- text: kinquiria
-- heading "F Orbit" [level=2]
-- paragraph: "One steady orbit around a point: careful exploration, physical-science flavour."
-- img
-- img
-- img
-- img
-- img
-- text: kinquiria
-- img
-- text: kinquiria
+- main:
+  - paragraph: Kinquiria / Mark options
+  - button "Switch to dark"
+  - heading "Kinquiria" [level=1]
+  - paragraph: From first question to scientific work.
+  - paragraph: Human-led. AI-assisted.
+  - heading "The mark is chosen." [level=2]
+  - paragraph: The owner-supplied logo is applied to the mockups. The three vector studies below are kept only as history.
+  - link "See the Welcome mockup":
+    - /url: welcome.html
+  - region "The owner-supplied logo":
+    - paragraph: Selected
+    - heading "The owner-supplied logo" [level=2]
+    - paragraph: A brush-drawn K crossed by coordinate axes, with a gold quill. Icon, vertical and horizontal lockups, in light and dark.
+    - img "Kinquiria icon"
+    - text: Icon
+    - img "Kinquiria logo, vertical"
+    - text: Vertical
+    - img "Kinquiria logo, horizontal"
+    - text: /Horizontal \d+ \d+ \d+ \d+/
+  - heading "Earlier studies (superseded)" [level=2]
+  - paragraph: Author-led research
+  - img "The open quill"
+  - heading "The open quill" [level=2]
+  - paragraph: A geometric feather becomes a deliberate stroke. Authorship and careful work, without a robot or a claim of certainty.
+  - paragraph: Most direct connection to the feather brief; can suggest a writing-only product without the full-workflow headline.
+  - paragraph:
+    - link "Inspect sizes and workbench lockup":
+      - /url: ../../../design/kinquiria-brand/01-open-quill.html
+  - paragraph: Precision in practice
+  - img "The deliberate nib"
+  - heading "The deliberate nib" [level=2]
+  - paragraph: A compact pen nib and an unfinished line. An instrument in your hands, not an autonomous author.
+  - paragraph: Strong at small sizes and in one color; more conventional and closer to writing-app imagery.
+  - paragraph:
+    - link "Inspect sizes and workbench lockup":
+      - /url: ../../../design/kinquiria-brand/02-deliberate-nib.html
+  - paragraph: A distinctive initial
+  - img "The quill monogram"
+  - heading "The quill monogram" [level=2]
+  - paragraph: A feather forms the upper arm of a K. The initial anchors the mark to Kinquiria rather than to a generic writing tool.
+  - paragraph: /More name-specific; the small feather is less immediately recognizable at \d+ px\./
+  - paragraph:
+    - link "Inspect sizes and workbench lockup":
+      - /url: ../../../design/kinquiria-brand/03-quill-monogram.html

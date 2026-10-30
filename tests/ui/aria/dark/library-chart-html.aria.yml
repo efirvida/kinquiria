@@ -1,7 +1,7 @@
 - banner:
   - link "Welcome screen":
     - /url: welcome.html
-  - text: kinquiria
+  - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything ⌘K"
@@ -36,8 +36,9 @@
     - treeitem /Fatigue models \d+/ [level=2]
     - treeitem /Test standards \d+/ [level=2]
     - treeitem /FE validation \d+/ [level=2]
-    - treeitem /Group shared \d+,\d+/ [level=1]
-    - treeitem /Inbox \d+/ [level=1]
+    - treeitem /Group shared \d+,\d+/ [disabled] [level=1]
+    - treeitem /Inbox \d+/ [disabled] [level=1]
+  - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab.
   - text: Saved searches
   - list "Saved searches":
     - listitem: /cohesive zone fatigue, \d+\+ 3 new/
@@ -45,15 +46,16 @@
     - listitem: rainflow counting joints 9
     - listitem: /adhesive ageing standards \d+/
 - main "Library, expanded chart":
-  - tablist "Open views":
-    - tab "thesis"
-    - tab "Publications per year Close Publications per year" [selected]:
-      - text: ""
-      - img "Close Publications per year"
+  - tablist "Library views":
+    - tab "References"
+    - tab "Bibliometrics" [selected]
+    - tab "Libraries"
+    - tab "Same work"
+    - tab "Import"
   - heading "Publications per year" [level=1]
   - paragraph: Records in library ‘thesis’ by publication year
-  - link "Collapse chart and return to the library":
-    - /url: library.html
+  - link "Collapse chart and return to Bibliometrics":
+    - /url: library-bibliometrics.html
     - text: ""
   - button "Export" [expanded]
   - menu "Export":

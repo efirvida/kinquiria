@@ -1,5 +1,5 @@
 - banner:
-  - text: kinquiria Style guide
+  - text: Kinquiria Style guide
   - 'button "Theme: Dark"'
 - main:
   - heading "A calm instrument" [level=1]
@@ -10,18 +10,13 @@
   - region "Mark and name":
     - heading "Mark and name" [level=2]
     - paragraph:
-      - text: A geometric lowercase
-      - emphasis: g
-      - text: in the primary teal, whose ear is a node (provisional, option C of
-      - link "mark options":
-        - /url: mark-options.html
-      - text: ). The name is set as
-      - emphasis: gentle
-      - text: in regular weight and
-      - emphasis: science
-      - text: in semibold.
+      - text: "A brush-drawn K crossed by coordinate axes, with a gold writing feather: authorship and careful work in a space where results are measured. The logo is supplied by the owner and keeps its own navy and gold. Set"
+      - emphasis: Kinquiria
+      - text: as one word, in the logo’s script; never isolate or capitalize “IA”.
     - img "Kinquiria mark"
-    - text: "/Lockup kinquiria Sizes: \\d+, \\d+, \\d+, \\d+ px/"
+    - text: "/Lockup Kinquiria Sizes: \\d+, \\d+, \\d+, \\d+ px Logos: vertical and horizontal/"
+    - img "Kinquiria logo, vertical"
+    - img "Kinquiria logo, horizontal"
   - region "Colour":
     - heading "Colour" [level=2]
     - paragraph: "Colour is information: neutral surfaces everywhere, and each saturated colour has one job. State is never only colour; every state also has an icon, a shape or a label."
@@ -312,6 +307,66 @@
     - paragraph: "Written by the agent: indigo bar and tag."
     - text: literature-scan-summary agent
     - button "Ask the agent about this"
+    - heading /Tags in notes vocabulary, free, suggested and unresolved; told apart by a mark, never by colour alone \(ADR-\d+\)/ [level=3]
+    - text: "Vocabulary fatigue Free #block-order Suggested by the agent interface failure No longer in the vocabulary bond-line damage Tag editor fatigue"
+    - button "Remove tag fatigue"
+    - text: basquin
+    - button "Remove tag basquin"
+    - textbox "Add a tag"
+    - paragraph: Tags come from your vocabulary. A dashed tag is suggested; creating the note confirms it.
+    - heading /Citations in an answer numbered; the card shows the stored passage; a located passage, not a verified one \(ADR-\d+\)/ [level=3]
+    - text: In the answer, with its passage card
+    - paragraph:
+      - text: Okonkwo et al. report
+      - code: /b = −\d+\.\d+/
+      - text: at R = 0.1
+      - link "[1]":
+        - /url: reader.html
+      - text: .
+    - tooltip /Okonkwo et al\. \d+ · p\. 7 · §4\.1 “…Table 3 gives σ′f = \d+ MPa and b = −\d+\.\d+ for the quasi-isotropic laminate at R = 0\.1…” Passage located\. Support not checked\. Make a note/:
+      - text: ""
+      - button "Make a note"
+    - text: Cited in this answer, and what was not found
+    - list:
+      - listitem:
+        - text: /1 Okonkwo et al\. \d+ p\. 7 · §4\.1 · Table 3/
+        - button "Open source 1 at the passage"
+        - button "Make a note from the passage of source 1"
+      - listitem:
+        - text: /2 Reyes & Lindqvist \d+ p\. 4 · §3\.2/
+        - button "Open source 2 at the passage"
+        - button "Make a note from the passage of source 2"
+    - paragraph: "Not found in the selected sources: the exponent under variable-amplitude loading — I will not assume one."
+    - heading /Making a note from selected text the selection gets a bar; the answer's own actions stay below it \(ADR-\d+\)/ [level=3]
+    - paragraph:
+      - text: Two sources give a Basquin exponent.
+      - toolbar "Selected text":
+        - button "Make a note"
+        - button "Copy"
+      - text: /Okonkwo et al\. report b = −\d+\.\d+ at R = 0\.1; the other fits a different layup\./
+    - group "Answer actions":
+      - button "Copy"
+      - button "Make a note from selection"
+    - 'heading /Graph legend one graph view for every network: keyword map and notes graph are drawn by the same component \(ADR-\d+ decision \d+\)/ [level=3]':
+      - text: ""
+      - link "keyword map":
+        - /url: keyword-map.html
+      - text: ""
+      - link "notes graph":
+        - /url: notes.html#graph
+      - text: ""
+    - text: "Size: count Link Shared vocabulary Shared free tag Same source or claim Selected Group 1 Group 2 Group 3"
+    - heading "Note card in a graph real HTML laid over the canvas and moved with it; the left bar takes the group colour; tags are buttons that focus the graph (GraphView)" [level=3]
+    - text: Card spectrum-loading-hypotheses Free
+    - button "fatigue"
+    - button "spectrum loading" [pressed]
+    - button "#block-order"
+    - text: /Selected okonkwo-\d+-p3-load-ratio Source · written by the agent/
+    - button "S–N curve"
+    - button "basquin"
+    - text: Not in the focused tag interface-failure-modes Free
+    - button "interface failure"
+    - button "bond-line damage"
     - heading "Links in notes wikilink chip while editing, teal link when rendered, dashed when the note does not exist" [level=3]
     - text: /\[\[C-\d+\]\]/
     - link "Rainflow counting vs cycle blocks":

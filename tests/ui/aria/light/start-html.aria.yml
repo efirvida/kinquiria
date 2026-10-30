@@ -1,7 +1,7 @@
 - banner:
   - link "Welcome screen":
     - /url: welcome.html
-  - text: kinquiria
+  - text: Kinquiria
   - link "Untitled study":
     - /url: welcome.html
   - button "Search everything ⌘K"

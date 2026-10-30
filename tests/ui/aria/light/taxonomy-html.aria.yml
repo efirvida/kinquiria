@@ -1,7 +1,7 @@
 - banner:
   - link "Welcome screen":
     - /url: welcome.html
-  - text: kinquiria
+  - text: Kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything ⌘K"
@@ -213,6 +213,18 @@
       - heading "Assignments in this theme" [level=3]
       - paragraph: /\d+ confirmed · 8 proposed · 3 unstable/
       - paragraph: 5 were made under v2 and need reassessment against the v3 definition.
+      - list "Sources in this theme":
+        - listitem:
+          - text: /Rainflow counting for adhesive joints under spectrum loading Whitfield \d+ · matched “cycle counting” Unstable/
+          - button "Confirm"
+          - button "Override"
+        - listitem:
+          - text: /Load-sequence effects on crack growth in bonded repairs Nakamura \d+ · proposed by rule Proposed/
+          - button "Confirm"
+          - button "Override"
+        - listitem:
+          - text: /Block loading tests on scarf-repaired laminates Okonkwo \d+ · confirmed by E\. Firvida Confirmed/
+          - button "Override"
     - region "Version history 3":
       - heading "Version history 3" [level=3]
       - list:
