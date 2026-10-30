@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Logo update: the written name in the lockups now starts with the logo's
+  brush K and carries the same dry-brush texture; the icon gains a data curve
+  that climbs to the quill. All logo files are rebuilt by
+  `design/kinquiria-brand/logo.py`.
 - `ARCHITECTURE.md` — the complete design: requirements, the eight defining
   decisions, eleven principles, the ledger, the library tier, the extension
   architecture and the implementation order by risk.
