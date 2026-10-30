@@ -63,7 +63,7 @@ it("rejects a FIFO without blocking the public readPdf deadline", () => {
   `;
   // The outer bound only has to catch a hang on open(); it also covers node
   // startup and module import, which exceed 1 s under parallel test load (#80).
-  const child = spawnSync(process.execPath, ["--input-type=module", "--eval", script], {
+  const child = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "--eval", script], {
     timeout: 10_000,
     encoding: "utf8",
   });

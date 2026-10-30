@@ -26,7 +26,7 @@ jobs:
       - name: Install pinned Chromium
         run: pnpm --filter @kinquiria/ui-tests exec playwright install chromium
       - name: Build the packages the test setup imports
-        run: pnpm --filter @kinquiria/workbench-server... build
+        run: pnpm --filter @kinquiria/workbench-server... exec tsc --build
       - name: Typecheck test setup
         run: pnpm --filter @kinquiria/ui-tests typecheck
       - name: Test setup and verify local fixtures
