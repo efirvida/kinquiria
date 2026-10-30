@@ -1,7 +1,7 @@
 # Handoff — M0 corrections and multi-article round 2
 
 Paused at the user's explicit request: "escribe un handoff para esta sesion continuarla en otro momento".
-Repository: `/home/efirvida/Desktop/dev/gentle-science`. Branch: `docs/preimplementation-design-review`.
+Repository: `<repo>`. Branch: `docs/preimplementation-design-review`.
 
 ## Resume here
 

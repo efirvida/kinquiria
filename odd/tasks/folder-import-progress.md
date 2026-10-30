@@ -30,7 +30,7 @@ odd/tasks/folder-import-progress.md
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/workbench`:
+From `~/Desktop/dev/gs-wt/workbench`:
 
 - `node_modules/.bin/tsc --build`. Another worker is adding packages in the same worktree at the same time. If its unfinished packages break the root build, build yours with `node_modules/.bin/tsc --build packages/library packages/harness` and say so.
 - `cd packages/library && node --test dist/*.test.js`, which was 471 passing before.

@@ -1,6 +1,6 @@
 # T10a: workbench-server methods for the Notebook view (ADR-0013 decisions 10, 12, 13 and 20; ADR-0015 decision 3)
 
-Work in `/home/efirvida/Desktop/dev/gs-wt/notebook` (branch `feat/workbench-notebook`). Add **only** server methods, in the style of the existing ones (`methods.ts`, `manuscript.ts`, `map.ts`, `errors.ts` with structured `data`, `test-support.ts` and `contract.test.ts` in `packages/workbench-server/src`). The mockup to serve is `docs/design/mockups/notebook.html`; read it for the data the view needs.
+Work in `~/Desktop/dev/gs-wt/notebook` (branch `feat/workbench-notebook`). Add **only** server methods, in the style of the existing ones (`methods.ts`, `manuscript.ts`, `map.ts`, `errors.ts` with structured `data`, `test-support.ts` and `contract.test.ts` in `packages/workbench-server/src`). The mockup to serve is `docs/design/mockups/notebook.html`; read it for the data the view needs.
 
 ## Design
 
@@ -67,7 +67,7 @@ odd/tasks/workbench-server-notebook.md
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/notebook`:
+From `~/Desktop/dev/gs-wt/notebook`:
 
 - `node_modules/.bin/tsc --build`;
 - `node --test dist/*.test.js` in `packages/workbench-server`, with 169 or more passing;

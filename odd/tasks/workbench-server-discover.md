@@ -1,6 +1,6 @@
 # T7a: workbench-server methods for the Discover view, offline-first (ADR-0013 decisions 9, 19 and 20; ADR-0008; ADR-0010)
 
-Work in `/home/efirvida/Desktop/dev/gs-wt/discover` (branch `feat/workbench-discover`). Add **only** server methods, in the style of the existing ones (`packages/workbench-server/src/methods.ts`, `library-service.ts`, `errors.ts`, `test-support.ts`, `contract.test.ts`). Reuse, never re-implement:
+Work in `~/Desktop/dev/gs-wt/discover` (branch `feat/workbench-discover`). Add **only** server methods, in the style of the existing ones (`packages/workbench-server/src/methods.ts`, `library-service.ts`, `errors.ts`, `test-support.ts`, `contract.test.ts`). Reuse, never re-implement:
 
 - `parseQuery` and `formatQuery` from `packages/discovery`;
 - `searchProviders` and `SearchContext` from `packages/harness/src/discovery-tools.ts`;
@@ -58,7 +58,7 @@ odd/tasks/workbench-server-discover.md
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/discover`:
+From `~/Desktop/dev/gs-wt/discover`:
 
 - `node_modules/.bin/tsc --build`;
 - `node --test dist/*.test.js` in `packages/workbench-server`, with 83 or more passing;

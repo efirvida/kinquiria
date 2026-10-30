@@ -1,6 +1,6 @@
 # Handoff: estado al cierre de la sesión del 2026-10-23/24
 
-Repo `/home/efirvida/Desktop/dev/gentle-science`, `main` en `77384f0`, igual que `origin/main`. No hay PRs abiertos. El único archivo sin seguimiento es `odd/handoff-system-ready.md` (el prompt de la sesión anterior). Este archivo tampoco se commiteó.
+Repo `<repo>`, `main` en `77384f0`, igual que `origin/main`. No hay PRs abiertos. El único archivo sin seguimiento es `odd/handoff-system-ready.md` (el prompt de la sesión anterior). Este archivo tampoco se commiteó.
 
 ## Hecho (PRs #74 a #92, todos mezclados con rebase y CI verde)
 

@@ -90,7 +90,7 @@ Extraction provenance (provider/model ID, request/source/pages, output/token/can
 Freeze the PDF hash, admitted source revision, pages, request ID and budgets **before** running this command. From the repository root, with workspace packages already built, substitute only those frozen values in the prompt:
 
 ```sh
-/home/efirvida/.npm-global/lib/node_modules/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js \
+<npm global>/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js \
   --offline --no-approve --no-extensions --extension ./packages/harness \
   --no-mcp --no-skills --no-prompt-templates --no-context-files \
   --tools evidence_extract_claims --mode json \

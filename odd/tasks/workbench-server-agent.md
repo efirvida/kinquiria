@@ -1,6 +1,6 @@
 # T6a: workbench-server agent sessions over the driver (ADR-0013 decisions 3, 17 and 20; ADR-0015 decision 2)
 
-Work in the worktree `/home/efirvida/Desktop/dev/gs-wt/agent` (branch `feat/workbench-agent`). Add **only** the server side of the Agent view, in the style of the existing methods: read `packages/workbench-server/src/methods.ts`, `server.ts`, `errors.ts`, `test-support.ts` and `contract.test.ts`. The model is reached only through `packages/driver` (`PiDriver`, `ScriptedDriver`, `DriverEvent` and `AgentScript`). Read `packages/driver/src/types.ts` and `drivers.ts` first.
+Work in the worktree `~/Desktop/dev/gs-wt/agent` (branch `feat/workbench-agent`). Add **only** the server side of the Agent view, in the style of the existing methods: read `packages/workbench-server/src/methods.ts`, `server.ts`, `errors.ts`, `test-support.ts` and `contract.test.ts`. The model is reached only through `packages/driver` (`PiDriver`, `ScriptedDriver`, `DriverEvent` and `AgentScript`). Read `packages/driver/src/types.ts` and `drivers.ts` first.
 
 ## Design
 
@@ -64,7 +64,7 @@ odd/tasks/workbench-server-agent.md
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/agent`:
+From `~/Desktop/dev/gs-wt/agent`:
 
 - `node_modules/.bin/tsc --build`;
 - `node --test` in `packages/workbench-server`, with 74 or more passing;

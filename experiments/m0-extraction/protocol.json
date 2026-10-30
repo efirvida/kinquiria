@@ -7,7 +7,7 @@
     "S3",
     "S6"
   ],
-  "workspace": "/home/efirvida/Desktop/dev/gentle-science",
+  "workspace": "<repo>",
   "source": {
     "kind": "source",
     "id": "S-M0-LIVE",
@@ -66,7 +66,7 @@
     "limitation": "One attempt means one CLI invocation, not exactly one backend request. Inherited agent/provider transport retries and model tool multiplicity are not strictly controlled. Observe and report them; never silently change provider, model or extensions."
   },
   "toolArguments": {
-    "workspace": "/home/efirvida/Desktop/dev/gentle-science",
+    "workspace": "<repo>",
     "ledgerRoot": "experiments/m0-extraction/work/research",
     "pdfPath": "_tmp_/papers/wes-4-369-2019.pdf",
     "pages": [
@@ -82,8 +82,8 @@
     "timeoutMs": 25000,
     "restage": false
   },
-  "prompt": "Call evidence_extract_claims once with exactly these JSON arguments: {\"workspace\":\"/home/efirvida/Desktop/dev/gentle-science\",\"ledgerRoot\":\"experiments/m0-extraction/work/research\",\"pdfPath\":\"_tmp_/papers/wes-4-369-2019.pdf\",\"pages\":[1],\"source\":{\"kind\":\"source\",\"id\":\"S-M0-LIVE\",\"revision\":\"sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5\"},\"expectedAssetId\":\"sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4\",\"requestId\":\"m0-live-1\",\"timeoutMs\":25000,\"restage\":false}. Do not retry, restage, promote, or call any other tool. After its result, stop. An assistant promise is not execution.",
-  "cli": "/home/efirvida/.npm-global/lib/node_modules/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js",
+  "prompt": "Call evidence_extract_claims once with exactly these JSON arguments: {\"workspace\":\"<repo>\",\"ledgerRoot\":\"experiments/m0-extraction/work/research\",\"pdfPath\":\"_tmp_/papers/wes-4-369-2019.pdf\",\"pages\":[1],\"source\":{\"kind\":\"source\",\"id\":\"S-M0-LIVE\",\"revision\":\"sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5\"},\"expectedAssetId\":\"sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4\",\"requestId\":\"m0-live-1\",\"timeoutMs\":25000,\"restage\":false}. Do not retry, restage, promote, or call any other tool. After its result, stop. An assistant promise is not execution.",
+  "cli": "<npm global>/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js",
   "cliArgs": [
     "--offline",
     "--no-approve",
@@ -102,7 +102,7 @@
     "openai/gpt-6.1-sol",
     "--session-dir",
     "experiments/m0-extraction/work/sessions",
-    "Call evidence_extract_claims once with exactly these JSON arguments: {\"workspace\":\"/home/efirvida/Desktop/dev/gentle-science\",\"ledgerRoot\":\"experiments/m0-extraction/work/research\",\"pdfPath\":\"_tmp_/papers/wes-4-369-2019.pdf\",\"pages\":[1],\"source\":{\"kind\":\"source\",\"id\":\"S-M0-LIVE\",\"revision\":\"sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5\"},\"expectedAssetId\":\"sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4\",\"requestId\":\"m0-live-1\",\"timeoutMs\":25000,\"restage\":false}. Do not retry, restage, promote, or call any other tool. After its result, stop. An assistant promise is not execution."
+    "Call evidence_extract_claims once with exactly these JSON arguments: {\"workspace\":\"<repo>\",\"ledgerRoot\":\"experiments/m0-extraction/work/research\",\"pdfPath\":\"_tmp_/papers/wes-4-369-2019.pdf\",\"pages\":[1],\"source\":{\"kind\":\"source\",\"id\":\"S-M0-LIVE\",\"revision\":\"sha256:0876a0ff33e96a11eeffe843b53875b42bb0320e893ffbaee72d728b380476e5\"},\"expectedAssetId\":\"sha256:3ed20dd2d466640b26fef219fbb96c40d8e04c048d4404b86d5188175a9b46a4\",\"requestId\":\"m0-live-1\",\"timeoutMs\":25000,\"restage\":false}. Do not retry, restage, promote, or call any other tool. After its result, stop. An assistant promise is not execution."
   ],
   "baseline": {
     "entities": [

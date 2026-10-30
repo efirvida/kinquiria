@@ -77,7 +77,7 @@ async function prepare() {
   assert.equal(baseline.committedTransactions, 1);
   const toolArguments = { workspace, ledgerRoot, pdfPath, pages: [1], source: { kind: 'source', id: source.id, revision: sha256Hex(sourceBytes) }, expectedAssetId: pdf.assetId, requestId: 'm0-live-1', timeoutMs: 25000, restage: false };
   const prompt = `Call evidence_extract_claims once with exactly these JSON arguments: ${JSON.stringify(toolArguments)}. Do not retry, restage, promote, or call any other tool. After its result, stop. An assistant promise is not execution.`;
-  const cli = '/home/efirvida/.npm-global/lib/node_modules/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js';
+  const cli = '<npm global>/gentle-pi/node_modules/@earendil-works/pi-coding-agent/dist/cli.js';
   const args = ['--offline', '--no-approve', '--no-extensions', '--extension', './packages/harness', '--no-mcp', '--no-skills', '--no-prompt-templates', '--no-context-files', '--tools', 'evidence_extract_claims', '--mode', 'json', '--model', 'openai/gpt-6.1-sol', '--session-dir', 'experiments/m0-extraction/work/sessions', prompt];
   const protocol = {
     schemaVersion: 1, caseId: 'm0-live-1', frozenAt: ts, status: 'prepared-not-executed', specs: ['S3', 'S6'], workspace,

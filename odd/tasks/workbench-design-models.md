@@ -1,6 +1,6 @@
 # Mockups for model routing and LLM provider connections (ADR-0013 decision 21)
 
-The spec is ADR-0013 **decision 21** (`docs/decisions/0013-desktop-workbench.md`, section "Models and providers"), plus decisions 14, 17 and 20. Read them first. Work in `/home/efirvida/Desktop/dev/gs-wt/models` (branch `feat/workbench-models`).
+The spec is ADR-0013 **decision 21** (`docs/decisions/0013-desktop-workbench.md`, section "Models and providers"), plus decisions 14, 17 and 20. Read them first. Work in `~/Desktop/dev/gs-wt/models` (branch `feat/workbench-models`).
 
 ## Pages
 
@@ -40,7 +40,7 @@ The spec is ADR-0013 **decision 21** (`docs/decisions/0013-desktop-workbench.md`
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/models`:
+From `~/Desktop/dev/gs-wt/models`:
 
 ```sh
 pnpm --filter @kinquiria/ui-tests exec playwright test src/mockups.spec.ts \

@@ -1,6 +1,6 @@
 # Workbench shell spike (ADR-0013 decisions 1–2, ADR-0015 decision 1)
 
-Build the thinnest shell that proves the process architecture. **No view yet** beyond one status screen. Work in `/home/efirvida/Desktop/dev/gs-wt/workbench` (branch `feat/workbench-ui`).
+Build the thinnest shell that proves the process architecture. **No view yet** beyond one status screen. Work in `~/Desktop/dev/gs-wt/workbench` (branch `feat/workbench-ui`).
 
 ## What to build
 

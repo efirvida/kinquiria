@@ -1,6 +1,6 @@
 # T8a: workbench-server methods for the Manuscript view (ADR-0013 decisions 4, 5, 7 and 20; #184)
 
-Work in `/home/efirvida/Desktop/dev/gs-wt/manuscript` (branch `feat/workbench-manuscript`). Add **only** server methods, in the style of the existing ones (`methods.ts`, `library-service.ts`, `files.ts`, `errors.ts`, `test-support.ts` and `contract.test.ts` in `packages/workbench-server/src`). Reuse:
+Work in `~/Desktop/dev/gs-wt/manuscript` (branch `feat/workbench-manuscript`). Add **only** server methods, in the style of the existing ones (`methods.ts`, `library-service.ts`, `files.ts`, `errors.ts`, `test-support.ts` and `contract.test.ts` in `packages/workbench-server/src`). Reuse:
 
 - `listProposals`, `decideProposal` and `proposeChange` from `packages/harness/src/proposals.ts`. Agent writes are revision-bound proposals: a person accepts, and a stale proposal applies nothing.
 - The harness `workspacePath` confinement.
@@ -58,7 +58,7 @@ odd/tasks/workbench-server-manuscript.md
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/manuscript`:
+From `~/Desktop/dev/gs-wt/manuscript`:
 
 - `node_modules/.bin/tsc --build`;
 - `node --test dist/*.test.js` in `packages/workbench-server`, with 96 or more passing. The fixture change must not break the library tests: adjust counts only where a test lists every file;

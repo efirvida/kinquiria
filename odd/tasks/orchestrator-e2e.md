@@ -13,7 +13,7 @@ packages/core/src/subagent.test.ts
 ## Authorization granted by the owner (same as the spike; do not widen it)
 
 - Model calls happen **only inside the dev container** (`kinquiria-dev` image, `gs-net`).
-- **The only credential** is `/home/efirvida/.gentle-shell/agent/auth.json`.
+- **The only credential** is `~/.gentle-shell/agent/auth.json`.
   - Mount it read-only, copy it into a private temporary `PI_CODING_AGENT_DIR` (mode 600) and discard it on exit.
   - Never print or persist any value of it. Redact credential strings from all output.
   - Do not mount `~/.claude` or any other part of `~/.gentle-shell`.

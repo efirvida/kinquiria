@@ -1,6 +1,6 @@
 # Rejected alternatives from the discontinued predecessor
 
-The source project, SciWriter AI, is discontinued. Its code is not reused. Source checkout: `/home/efirvida/Desktop/dev/sciwriter-ai`; last commit: **`c9375f1 2026-09-22`**, recorded with `git -C /home/efirvida/Desktop/dev/sciwriter-ai log -1 --format='%h %ad' --date=short`.
+The source project, SciWriter AI, is discontinued. Its code is not reused. Source checkout: `<sciwriter-ai checkout>`; last commit: **`c9375f1 2026-09-22`**, recorded with `git -C <sciwriter-ai checkout> log -1 --format='%h %ad' --date=short`.
 
 This record paraphrases ADR-001 through ADR-009, not the implementation. Their statuses include planned, proposed and partially implemented decisions. Reasons below are the predecessor's claims, not independently verified facts about the packages discussed. Source paths are relative to that checkout. Item IDs support the final crosswalk.
 

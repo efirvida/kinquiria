@@ -2,8 +2,8 @@
 // plain client is refused and see whether the window closes by itself, how long it takes, and whether a
 // request through the same session then gets the article. It never interacts with the page.
 import { app, BrowserWindow } from "electron";
-import { browserHost } from "/home/efirvida/Desktop/dev/gentle-science/packages/workbench-app/dist/main/browser.js";
-import { showsCheck } from "/home/efirvida/Desktop/dev/gentle-science/packages/workbench-server/dist/browser.js";
+import { browserHost } from "../../packages/workbench-app/dist/main/browser.js";
+import { showsCheck } from "../../packages/workbench-server/dist/browser.js";
 
 const url = process.argv.at(-1);
 await app.whenReady();

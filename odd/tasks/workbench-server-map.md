@@ -1,6 +1,6 @@
 # T9a: workbench-server methods for the Map view (ADR-0013 decisions 4, 8 and 20)
 
-Work in `/home/efirvida/Desktop/dev/gs-wt/map` (branch `feat/workbench-map`). Add **only** server methods, in the style of the existing ones (`methods.ts`, `manuscript.ts`, `files.ts`, `errors.ts` with structured `data`, `test-support.ts` and `contract.test.ts` in `packages/workbench-server/src`). The mockup to serve is `docs/design/mockups/map.html`, with `map-canvas.js`; read it for the data the view needs.
+Work in `~/Desktop/dev/gs-wt/map` (branch `feat/workbench-map`). Add **only** server methods, in the style of the existing ones (`methods.ts`, `manuscript.ts`, `files.ts`, `errors.ts` with structured `data`, `test-support.ts` and `contract.test.ts` in `packages/workbench-server/src`). The mockup to serve is `docs/design/mockups/map.html`, with `map-canvas.js`; read it for the data the view needs.
 
 **Maps are JSON Canvas 1.0 files** (`*.canvas`). The spec is public at jsoncanvas.org. Write a strict validator in this package, with no dependency, covering:
 
@@ -59,7 +59,7 @@ odd/tasks/workbench-server-map.md
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/map`:
+From `~/Desktop/dev/gs-wt/map`:
 
 - `node_modules/.bin/tsc --build`;
 - `node --test dist/*.test.js` in `packages/workbench-server`, with 121 or more passing;

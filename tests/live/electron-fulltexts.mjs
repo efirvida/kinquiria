@@ -4,12 +4,13 @@
 // then closed, as a person skipping the site would.
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { _electron as electron } from "/home/efirvida/Desktop/dev/gentle-science/tests/ui/node_modules/@playwright/test/index.mjs";
+import { fileURLToPath } from "node:url";
+import { _electron as electron } from "../ui/node_modules/@playwright/test/index.mjs";
 
 const dir = process.argv[2] ?? "/tmp/gs-live-e";
 const keepOpenMs = Number(process.argv[3] ?? 25_000);
 const runForMs = Number(process.argv[4] ?? 240_000);
-const appDir = "/home/efirvida/Desktop/dev/gentle-science/packages/workbench-app";
+const appDir = fileURLToPath(new URL("../../packages/workbench-app", import.meta.url));
 const executablePath = createRequire(`${appDir}/package.json`)("electron");
 const t0 = Date.now();
 const log = [];

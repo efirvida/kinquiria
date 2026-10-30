@@ -59,7 +59,7 @@ The spec is ADR-0013 **decisions 18 and 19** (`docs/decisions/0013-desktop-workb
 
 ## Checks
 
-From `/home/efirvida/Desktop/dev/gs-wt/workbench`:
+From `~/Desktop/dev/gs-wt/workbench`:
 
 ```sh
 pnpm --filter @kinquiria/ui-tests exec playwright test src/mockups.spec.ts \

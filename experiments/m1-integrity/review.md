@@ -437,7 +437,7 @@ NODE
 Exit **0**, exact stdout; outer stderr empty:
 
 ```jsonl
-{"scratch":"/tmp/gp07NWon/ga2ZjLBL/m1-fifo-focused-VOUE96","test":"/home/efirvida/Desktop/dev/gentle-science/packages/harness/dist/pdf.test.js"}
+{"scratch":"/tmp/gp07NWon/ga2ZjLBL/m1-fifo-focused-VOUE96","test":"<repo>/packages/harness/dist/pdf.test.js"}
 {"totalMs":439.14738300000005,"status":0,"signal":null,"error":null,"stdout":"✔ rejects a FIFO without blocking the public readPdf deadline (150.38537ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 323.285339\n","stderr":""}
 ```
 
@@ -490,7 +490,7 @@ cause and workspace acceptance remain unresolved.
 Exact parent command (run once using `bash_background`):
 
 ```sh
-node /home/efirvida/Desktop/dev/gentle-science/tmp/m1-workspace-diagnosis/launch.mjs
+node <repo>/tmp/m1-workspace-diagnosis/launch.mjs
 ```
 
 The launcher executes exactly `pnpm test` from the canonical repository root,

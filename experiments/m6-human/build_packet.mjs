@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = join(here, "..", "..");
 const out = resolve(process.argv[2] ?? join(here, "private/packet"));
-const papers = resolve(process.argv[3] ?? "/home/efirvida/Desktop/dev/gentle-science/_tmp_/papers");
+const papers = resolve(process.argv[3] ?? "<repo>/_tmp_/papers");
 if (existsSync(out)) throw new Error(`refusing to overwrite ${out}`);
 
 const sha = (buf) => createHash("sha256").update(buf).digest("hex");

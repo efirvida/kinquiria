@@ -1,6 +1,6 @@
 {
   "command": "echo hello",
-  "cwd": "/home/efirvida/Desktop/dev/gentle-science/packages/workbench-server",
+  "cwd": "<repo>/packages/workbench-server",
   "reads": [],
   "writes": [],
   "networkHosts": [],

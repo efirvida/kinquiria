@@ -1,6 +1,6 @@
 # Prompt one-shot: dejar listo todo lo que no requiere intervención humana
 
-Trabaja en modo desatendido en `/home/efirvida/Desktop/dev/gentle-science`, partiendo de `main` (`f72b7d5` o posterior). El objetivo es dejar implementado, probado y mezclado todo el trabajo pendiente que no necesita a un humano ni una decisión mía. No te detengas a preguntar. Cuando algo necesite a un humano o una decisión mía, regístralo en la lista final y sigue con lo demás.
+Trabaja en modo desatendido en `<repo>`, partiendo de `main` (`f72b7d5` o posterior). El objetivo es dejar implementado, probado y mezclado todo el trabajo pendiente que no necesita a un humano ni una decisión mía. No te detengas a preguntar. Cuando algo necesite a un humano o una decisión mía, regístralo en la lista final y sigue con lo demás.
 
 ## Autorización
 
