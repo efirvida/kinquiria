@@ -118,6 +118,7 @@ test("cross-library search tags hits, preserves tie precedence and reports missi
     [
       { reason: "no extracted text", sourceIds: ["S-0002"] },
       { reason: "no vector index", sourceIds: [] },
+      { reason: "lexical only: vectors requested but unavailable", sourceIds: [] },
     ],
   );
   const reversed = await searchAcrossLibraries({

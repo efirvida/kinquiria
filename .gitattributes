@@ -7,6 +7,9 @@
 *.woff2 binary
 *.ttf  binary
 
+# Pinned third-party fixtures are verified by hash: store them byte for byte, with no line-ending conversion.
+tests/ui/fixtures/* -text
+
 # Make diffs and language statistics honest about the design document
 ARCHITECTURE.md linguist-documentation
 docs/** linguist-documentation

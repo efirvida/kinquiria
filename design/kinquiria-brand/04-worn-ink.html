@@ -114,9 +114,13 @@
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --dur-fast: 120ms;
   --dur-base: 180ms;
+  --mark-light: inline;
+  --mark-dark: none;
 }
 
 :root[data-theme="dark"] {
+  --mark-light: none;
+  --mark-dark: inline;
   --paper: #141719;
   --surface: #1b1f22;
   --sunken: #101315;
@@ -166,6 +170,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
+    --mark-light: none;
+    --mark-dark: inline;
     --paper: #141719;
     --surface: #1b1f22;
     --sunken: #101315;
