@@ -20,20 +20,23 @@ export async function verifyFixtures(): Promise<Fixture[]> {
   return entries;
 }
 
+/** One spelling of a URL: Node versions differ on whether they percent-encode `^` in a path. */
+export const canonical = (url: string): string => new URL(url).href.replaceAll("^", "%5E");
+
 export function dependencies(text: string, base: string, type: string): string[] {
   const paths = type.includes("css")
     ? [...text.matchAll(/url\(\s*["']?([^\s)'"]+)["']?\s*\)/g)].map((m) => m[1]!)
     : [...text.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\bexport\s*[^;]*?\bfrom\s*)["']([^"']+)["']/g)].map((m) => m[1]!);
-  return [...new Set(paths.filter((path) => /^(?:https?:|\/|\.)/.test(path)).map((path) => new URL(path, base).href))];
+  return [...new Set(paths.filter((path) => /^(?:https?:|\/|\.)/.test(path)).map((path) => canonical(new URL(path, base).href)))];
 }
 
 export function localize(text: string, entries: Fixture[], base?: string, type = ""): string {
-  const paths = new Map(entries.map((entry) => [entry.url, `/__fixtures/${entry.file}`]));
+  const paths = new Map(entries.map((entry) => [canonical(entry.url), `/__fixtures/${entry.file}`]));
   if (base) {
     for (const url of dependencies(text, base, type)) assert.ok(paths.has(url), `missing dependency fixture: ${url}`);
     // Normalize URL encoding (esm.sh emits literal ^ in version ranges).
     text = text.replace(/(["'])(\/[^"']+)\1/g, (original, quote: string, specifier: string) => {
-      const target = paths.get(new URL(specifier, base).href);
+      const target = paths.get(canonical(new URL(specifier, base).href));
       return target ? `${quote}${target}${quote}` : original;
     });
   }
@@ -46,7 +49,7 @@ export function localize(text: string, entries: Fixture[], base?: string, type =
 async function download() {
   const entries = await manifest();
   for (const entry of entries) {
-    const response = await fetch(entry.url, { headers: { "User-Agent": "GentleScienceUIFixtures/1.0" } });
+    const response = await fetch(entry.url, { headers: { "User-Agent": "KinquiriaUIFixtures/1.0" } });
     assert.ok(response.ok, `${entry.url}: ${response.status}`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     assert.equal(sha256(bytes), entry.sha256, `upstream changed: ${entry.url}`);
@@ -67,7 +70,7 @@ async function capture() {
   }
   const entries: Fixture[] = [];
   for (const url of urls) {
-    const response = await fetch(url, { headers: { "User-Agent": "GentleScienceUIFixtures/1.0" } });
+    const response = await fetch(url, { headers: { "User-Agent": "KinquiriaUIFixtures/1.0" } });
     assert.ok(response.ok, `${url}: ${response.status}`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     const type = response.headers.get("content-type") ?? "application/octet-stream";

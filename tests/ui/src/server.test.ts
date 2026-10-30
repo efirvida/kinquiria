@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import { startServer } from "./server.ts";
-import { dependencies, fixtureDir, localize, verifyFixtures } from "./fixtures.ts";
+import { canonical, dependencies, fixtureDir, localize, verifyFixtures } from "./fixtures.ts";
 
 test("pinned fixtures are complete, hash-verified and localized without modifying stored bytes", async () => {
   const entries = await verifyFixtures();
   for (const entry of entries.filter((e) => /javascript|css/.test(e.type))) {
     const original = await readFile(new URL(entry.file, fixtureDir), "utf8");
     for (const url of dependencies(original, entry.url, entry.type)) {
-      assert.ok(entries.some((candidate) => candidate.url === url), url);
+      assert.ok(entries.some((candidate) => canonical(candidate.url) === url), url);
     }
     const rewritten = localize(original, entries, entry.url, entry.type);
     assert.ok(!dependencies(rewritten, "http://127.0.0.1", entry.type).some((url) => !url.startsWith("http://127.0.0.1/")), entry.url);
