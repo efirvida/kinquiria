@@ -3,17 +3,33 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createFixtureProject, createWorkbenchServer, type WorkbenchBridge } from "@kinquiria/workbench-server";
+import {
+  createFixtureProject,
+  createWorkbenchServer,
+  type WorkbenchBridge,
+} from "@kinquiria/workbench-server";
 import { createProjectCache } from "../src/renderer/bridge/project-cache.ts";
 
 test("real public RPC preparation serves screen reads/revisits and refreshes after keyword, saved-search and library-path mutations", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "gs-cache-rpc-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const fixture = await createFixtureProject(root, { now: () => new Date("2026-10-25T00:00:00Z") });
-  const server = createWorkbenchServer({ projectDir: fixture.projectDir, registry: fixture.registry,
-    dataDir: join(root, "user"), credentialsPath: join(root, "user", "credentials.json"), env: {}, watch: false,
-    packages: { any: () => false, list: async () => [], load: async () => ({ entries: [], errors: [] }),
-      addLocal: async () => {}, install: async () => {}, remove: async () => {}, search: async () => [] },
+  const server = createWorkbenchServer({
+    projectDir: fixture.projectDir,
+    registry: fixture.registry,
+    dataDir: join(root, "user"),
+    credentialsPath: join(root, "user", "credentials.json"),
+    env: {},
+    watch: false,
+    packages: {
+      any: () => false,
+      list: async () => [],
+      load: async () => ({ entries: [], errors: [] }),
+      addLocal: async () => {},
+      install: async () => {},
+      remove: async () => {},
+      search: async () => [],
+    },
   });
   const calls: string[] = [];
   let id = 0;
@@ -31,23 +47,47 @@ test("real public RPC preparation serves screen reads/revisits and refreshes aft
     const request = cache.bridge.request;
     const first = await request("library.sources", { limit: 100 });
     assert.equal(first.total, 18);
-    assert.equal((await request("library.sources", { libraryId: "thesis", offset: 0, limit: 100 })).total, 12);
-    assert.ok((await request("library.source", { qualifiedRef: first.rows[0]!.qualifiedRef })).metadata.title);
+    assert.equal(
+      (await request("library.sources", { libraryId: "thesis", offset: 0, limit: 100 })).total,
+      12,
+    );
+    assert.ok(
+      (await request("library.source", { qualifiedRef: first.rows[0]!.qualifiedRef })).metadata
+        .title,
+    );
     await request("discover.saved.list", {});
     await request("discover.runs", {});
     await request("discover.concepts", {});
     await request("library.sources", { limit: 100 });
-    assert.deepEqual(calls, ["project.prepare"], "all screen reads came from actual prepared public records");
+    assert.deepEqual(
+      calls,
+      ["project.prepare"],
+      "all screen reads came from actual prepared public records",
+    );
     await request("keywords.project.add", { labels: [{ label: "Fatigue" }] });
     assert.equal((await request("keywords.project.list", {})).keywords[0]!.label, "Fatigue");
-    await request("discover.saved.save", { name: "Saved", query: "fatigue", providers: ["openalex"] });
+    await request("discover.saved.save", {
+      name: "Saved",
+      query: "fatigue",
+      providers: ["openalex"],
+    });
     assert.equal((await request("discover.saved.list", {})).saved[0]!.name, "Saved");
     await request("library.path.save", { resolution: ["thesis"] });
     assert.equal((await request("library.sources", { limit: 100 })).total, 12);
     assert.equal(calls.filter((m) => m === "project.prepare").length, 4);
-    const rejected = await server.handle({ id: "host", method: "project.open", params: { path: root } });
-    assert.deepEqual(rejected, { id: "host", ok: false, error: { code: "unknown_method", message: "unknown method: project.open" } });
+    const rejected = await server.handle({
+      id: "host",
+      method: "project.open",
+      params: { path: root },
+    });
+    assert.deepEqual(rejected, {
+      id: "host",
+      ok: false,
+      error: { code: "unknown_method", message: "unknown method: project.open" },
+    });
   } finally {
-    cache.dispose(); await server.close(); await rm(root, { recursive: true, force: true });
+    cache.dispose();
+    await server.close();
+    await rm(root, { recursive: true, force: true });
   }
 });

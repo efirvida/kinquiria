@@ -74,11 +74,19 @@ describe("the preload bridge", () => {
     const message = port.sent.at(-1) as { id: string };
     assert.equal((message as any).method, "project.open");
     assert.equal(JSON.stringify((message as any).params), JSON.stringify({ path: "/chosen" }));
-    const state = { active: { path: "/chosen", name: "Chosen" }, recent: [], last: null, error: null };
+    const state = {
+      active: { path: "/chosen", name: "Chosen" },
+      recent: [],
+      last: null,
+      error: null,
+    };
     port.onmessage?.({ data: { id: message.id, ok: true, result: state } });
     assert.equal(JSON.stringify(await request), JSON.stringify(state));
     port.onmessage?.({ data: { event: "project.changed", data: state } });
-    assert.equal(JSON.stringify(events), JSON.stringify([{ event: "project.changed", data: state }]));
+    assert.equal(
+      JSON.stringify(events),
+      JSON.stringify([{ event: "project.changed", data: state }]),
+    );
     stop();
     port.onmessage?.({ data: { event: "project.changed", data: state } });
     assert.equal(events.length, 1);

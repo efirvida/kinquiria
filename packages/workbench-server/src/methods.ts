@@ -5,14 +5,14 @@
  */
 
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics.js";
-import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
-import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
-import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
-import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
-import { SERVER_PROJECT_METHODS, preparationProgress } from "./methods/project-preparation.js";
-import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
 import { type Canvas, validateCanvas } from "./json-canvas.js";
+import { PROJECT_METHODS, projectSession } from "./methods/project.js";
+import {
+  bindPreparedReadSchemas,
+  preparationProgress,
+  SERVER_PROJECT_METHODS,
+} from "./methods/project-preparation.js";
 import {
   anything,
   array,
@@ -29,6 +29,10 @@ import {
   type Schema,
   str,
 } from "./schema.js";
+import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
+import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
+import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
+import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
 
 export const PROTOCOL_VERSION = 1;
 
@@ -897,7 +901,10 @@ export const METHODS = {
     }),
   },
   "library.sources": {
-    params: object({}, { libraryId, filter: str(), offset: int(), limit: int(), includeKeywords: bool() }),
+    params: object(
+      {},
+      { libraryId, filter: str(), offset: int(), limit: int(), includeKeywords: bool() },
+    ),
     result: object({ total: int(), rows: array(sourceRow) }),
   },
   "library.source": {
@@ -1235,6 +1242,8 @@ export const METHODS = {
     }),
   },
 } as const satisfies Record<string, { params: Schema<unknown>; result: Schema<unknown> }>;
+
+bindPreparedReadSchemas((method) => METHODS[method]);
 
 export const EVENTS = {
   "project.preparing": preparationProgress,

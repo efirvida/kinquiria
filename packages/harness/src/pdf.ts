@@ -2,8 +2,8 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   closeSync,
-  type Dirent,
   constants,
+  type Dirent,
   existsSync,
   fstatSync,
   lstatSync,
@@ -13,7 +13,6 @@ import {
   readSync,
   realpathSync,
 } from "node:fs";
-import { treeMark, type TreeMark, unchanged } from "@kinquiria/core/tree-watch";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   decideLocatorValidity,
@@ -22,6 +21,7 @@ import {
   PDF_FRAGMENT_SPEC,
   validateLocator,
 } from "@kinquiria/core";
+import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
 
 export interface PdfLimits {
   readonly maxPdfBytes: number;

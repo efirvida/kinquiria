@@ -71,7 +71,9 @@ export function FolderImport({
               className="btn"
               type="button"
               onClick={canChoose ? onChoose : undefined}
-              {...(canChoose ? {} : unavailable("The native folder chooser is unavailable in this environment"))}
+              {...(canChoose
+                ? {}
+                : unavailable("The native folder chooser is unavailable in this environment"))}
             >
               <Icon name="folder-open" />
               Choose folder…

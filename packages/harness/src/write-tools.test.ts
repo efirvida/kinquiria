@@ -21,12 +21,7 @@ import {
   revisionHash,
   sha256Hex,
 } from "@kinquiria/ledger";
-import {
-  admitImport,
-  ingestBibtex,
-  loadCatalogState,
-  loadLibraryState,
-} from "@kinquiria/library";
+import { admitImport, ingestBibtex, loadCatalogState, loadLibraryState } from "@kinquiria/library";
 import {
   bindKeywordConcept,
   importRun,

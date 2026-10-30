@@ -80,7 +80,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
     const snapshot = await session.send("DOMSnapshot.captureSnapshot", { computedStyles: [] });
     const ids = new Map<number, string>();
     for (const doc of snapshot.documents) {
-      doc.nodes.backendNodeId.forEach((backend, index) => {
+      (doc.nodes.backendNodeId ?? []).forEach((backend, index) => {
         const attrs = doc.nodes.attributes?.[index] ?? [];
         for (let i = 0; i < attrs.length; i += 2) {
           if (snapshot.strings[attrs[i]!] === "data-parity-id") ids.set(backend, snapshot.strings[attrs[i + 1]!]!);

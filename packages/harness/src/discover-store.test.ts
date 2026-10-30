@@ -3,12 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  createLibrary,
-  hashText,
-  type IngestedFields,
-  LibraryCatalog,
-} from "@kinquiria/library";
+import { createLibrary, hashText, type IngestedFields, LibraryCatalog } from "@kinquiria/library";
 import { importWorks } from "./discover-import.js";
 import {
   judge,

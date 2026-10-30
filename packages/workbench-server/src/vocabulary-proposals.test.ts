@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { errorOf, NOW, withHarness, type Harness } from "./test-support.js";
+import { errorOf, type Harness, NOW, withHarness } from "./test-support.js";
 
 /** Sources in the thesis library: FEM and its expansion, a spelling variant, and an unrelated group. */
 async function seed({ call, fixture }: Harness): Promise<void> {

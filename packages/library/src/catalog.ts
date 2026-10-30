@@ -10,9 +10,9 @@
  * that disagrees with the files is a bug in the projection.
  */
 
-import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
 import {
   canonicalJson,
   FileLedger,

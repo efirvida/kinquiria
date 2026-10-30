@@ -12,8 +12,8 @@ import {
   openRetrievalIndex,
   type PersistedRetrievalIndex,
   rebuildRetrievalIndex,
-  SCHEMA_VERSION,
   retrieveFromIndex,
+  SCHEMA_VERSION,
   syncRetrievalIndex,
   WEAK_BELOW,
 } from "./retrieval-index.js";

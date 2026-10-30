@@ -60,7 +60,10 @@ export function listPackages(environment: PackageEnvironment): InstalledPackage[
 }
 
 /** A local package is loaded where it is; nothing is copied or run. */
-export async function addLocalPackage(environment: PackageEnvironment, path: string): Promise<void> {
+export async function addLocalPackage(
+  environment: PackageEnvironment,
+  path: string,
+): Promise<void> {
   const { manager: m, settings } = managerFor(environment);
   m.addSourceToSettings(path);
   await settings.flush();

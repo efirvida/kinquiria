@@ -7,7 +7,7 @@ import {
   unbindForm,
   type VocabularyConcept,
 } from "@kinquiria/harness";
-import { domainAsync, domain } from "./errors.js";
+import { domain, domainAsync } from "./errors.js";
 
 const describe = (event: VocabularyConcept["history"][number]): string => {
   switch (event.type) {
@@ -39,7 +39,12 @@ export function createVocabularyService(options: {
       forms: c.forms,
       createdBy: c.createdBy,
       createdTs: c.createdTs,
-      history: c.history.map((e) => ({ type: e.type, ts: e.ts, approvedBy: e.approvedBy, detail: describe(e) })),
+      history: c.history.map((e) => ({
+        type: e.type,
+        ts: e.ts,
+        approvedBy: e.approvedBy,
+        detail: describe(e),
+      })),
     })),
   });
   const ts = () => options.now().toISOString();

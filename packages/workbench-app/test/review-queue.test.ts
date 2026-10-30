@@ -4,6 +4,7 @@ import {
   filterCounts,
   originTag,
   PAGE,
+  type ProposalView,
   pendingOf,
   queueStatus,
   reconcileSelection,
@@ -11,7 +12,6 @@ import {
   sourcesPhrase,
   stability,
   summaryParts,
-  type ProposalView,
 } from "../src/renderer/views/library/review-queue.ts";
 
 const proposal = (overrides: Partial<ProposalView> = {}): ProposalView => ({

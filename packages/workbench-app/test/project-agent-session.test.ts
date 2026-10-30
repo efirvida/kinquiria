@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -10,21 +10,32 @@ test("A/B/A switches flush and recover separate public agent sessions and restor
   const root = mkdtempSync(join(tmpdir(), "gs-project-agent-"));
   const a = join(root, "A");
   const b = join(root, "B");
-  mkdirSync(a); mkdirSync(b);
+  mkdirSync(a);
+  mkdirSync(b);
   const registry = join(root, "user", "libraries.json");
   const prompts: { project: string; text: string; dir: string | undefined }[] = [];
   const closes: Promise<void>[] = [];
   const lifecycle = createProjectLifecycle({
-    history: join(root, "user", "projects.json"), registry,
+    history: join(root, "user", "projects.json"),
+    registry,
     start: async (projectDir) => {
       const server = createWorkbenchServer({
-        projectDir, registry, dataDir: join(root, "user"), env: {}, watch: false,
-        keepSessions: true, catalog: [],
+        projectDir,
+        registry,
+        dataDir: join(root, "user"),
+        env: {},
+        watch: false,
+        keepSessions: true,
+        catalog: [],
         agent: {
           createDriver: (_dialog, session) => ({
             subscribe: () => () => {},
-            prompt: async (text) => { prompts.push({ project: projectDir, text, dir: session?.dir }); },
-            steer: async () => {}, abort: async () => {}, dispose: async () => {},
+            prompt: async (text) => {
+              prompts.push({ project: projectDir, text, dir: session?.dir });
+            },
+            steer: async () => {},
+            abort: async () => {},
+            dispose: async () => {},
           }),
         },
       });
@@ -36,7 +47,11 @@ test("A/B/A switches flush and recover separate public agent sessions and restor
           return response.result;
         },
         subscribe: server.subscribe,
-        close: () => { const close = server.close(); closes.push(close); return close; },
+        close: () => {
+          const close = server.close();
+          closes.push(close);
+          return close;
+        },
       };
     },
   });
@@ -68,7 +83,10 @@ test("A/B/A switches flush and recover separate public agent sessions and restor
   assert.equal(restoredA.sessions[0].title, "Only A knows alpha");
   assert.equal(restoredA.sessions[0].kind, "research");
   assert.equal(restoredA.sessions[0].state, "idle");
-  assert.deepEqual((await call("agent.transcript", { sessionId: sessionA })).items.map((x: any) => x.text), ["Only A knows alpha"]);
+  assert.deepEqual(
+    (await call("agent.transcript", { sessionId: sessionA })).items.map((x: any) => x.text),
+    ["Only A knows alpha"],
+  );
   await call("agent.prompt", { sessionId: sessionA, text: "Continue A" });
   await new Promise((resolve) => setImmediate(resolve));
   const resumed = prompts.at(-1)!;
@@ -78,5 +96,8 @@ test("A/B/A switches flush and recover separate public agent sessions and restor
   assert.doesNotMatch(resumed.text, /beta/);
   await call("project.open", { path: b });
   assert.equal((await call("agent.sessions")).sessions[0].title, "Only B knows beta");
-  assert.deepEqual((await call("agent.transcript", { sessionId: sessionB })).items.map((x: any) => x.text), ["Only B knows beta"]);
+  assert.deepEqual(
+    (await call("agent.transcript", { sessionId: sessionB })).items.map((x: any) => x.text),
+    ["Only B knows beta"],
+  );
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { stripTypeScriptTypes } from "node:module";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,11 +9,16 @@ import { pathToFileURL } from "node:url";
 // The hook is exercised against a minimal hook runtime: node cannot load .tsx, and the app has no DOM.
 async function load() {
   const dir = mkdtempSync(join(tmpdir(), "gs-bridge-retry-"));
-  const source = readFileSync(new URL("../src/renderer/bridge/bridge.tsx", import.meta.url), "utf8");
+  const source = readFileSync(
+    new URL("../src/renderer/bridge/bridge.tsx", import.meta.url),
+    "utf8",
+  );
   const js = stripTypeScriptTypes(source)
     .replace(/from "react"/, `from "${pathToFileURL(join(dir, "react.mjs"))}"`)
     .replace(/from "\.\/project-cache"/, `from "${pathToFileURL(join(dir, "cache.mjs"))}"`);
-  writeFileSync(join(dir, "react.mjs"), `
+  writeFileSync(
+    join(dir, "react.mjs"),
+    `
 let hooks, index, bridge, queue = [];
 export const createContext = () => ({ Provider: null });
 export const useContext = () => bridge;
@@ -40,8 +45,12 @@ export function mount(use, provided) {
   render();
   return { get result() { return result; }, rerender: render };
 }
-`);
-  writeFileSync(join(dir, "cache.mjs"), "export const projectCache = (bridge) => ({ bridge, invalidate() {} });\n");
+`,
+  );
+  writeFileSync(
+    join(dir, "cache.mjs"),
+    "export const projectCache = (bridge) => ({ bridge, invalidate() {} });\n",
+  );
   writeFileSync(join(dir, "bridge.mjs"), js);
   const react = await import(pathToFileURL(join(dir, "react.mjs")).href);
   const bridgeModule = await import(pathToFileURL(join(dir, "bridge.mjs")).href);
@@ -54,10 +63,18 @@ test("useRequest retries a project_changed at most 3 times and starts over after
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const calls: unknown[] = [];
   const listeners = new Set<(event: { event: string; data: unknown }) => void>();
-  const stale = Object.assign(new Error("project_changed: The active project changed"), { code: "project_changed" });
+  const stale = Object.assign(new Error("project_changed: The active project changed"), {
+    code: "project_changed",
+  });
   const bridge = {
-    request: async (_method: string, params: unknown) => { calls.push(params); throw stale; },
-    subscribe: (fn: (event: { event: string; data: unknown }) => void) => { listeners.add(fn); return () => listeners.delete(fn); },
+    request: async (_method: string, params: unknown) => {
+      calls.push(params);
+      throw stale;
+    },
+    subscribe: (fn: (event: { event: string; data: unknown }) => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
   };
   let params: unknown = { limit: 1 };
   const view = react.mount(() => bridgeModule.useRequest("library.sources", params), bridge);

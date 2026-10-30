@@ -10,21 +10,21 @@ import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import { buildAskPrompt } from "./discover-ask.js";
 import { validateYears } from "./discover-state.js";
+import {
+  createEmbeddingTasks,
+  type EmbeddingSupport,
+  transformersSupport,
+} from "./embedding-tasks.js";
 import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createFullTextService } from "./fulltext.js";
-import { createEmbeddingTasks, type EmbeddingSupport, transformersSupport } from "./embedding-tasks.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createKeywordsService } from "./keywords.js";
-import { createVocabularyService } from "./vocabulary.js";
-import { createVocabularyMigrationService } from "./vocabulary-migration.js";
-import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
-import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
-import { ENDPOINT_PROVIDERS } from "./methods.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
+import { ENDPOINT_PROVIDERS } from "./methods.js";
 import { createNotebookService, type Kernel } from "./notebook.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
@@ -47,6 +47,10 @@ import {
 } from "./providers.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
+import { createVocabularyService } from "./vocabulary.js";
+import { createVocabularyMigrationService } from "./vocabulary-migration.js";
+import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
+import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 
 export interface WorkbenchServerOptions {
   projectDir: string;
@@ -112,7 +116,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   let projectRevision = 0;
 
   const emit = (event: WorkbenchEvent): void => {
-    if (event.event.endsWith(".changed") || event.event === "agent.state" || event.event === "agent.item") {
+    if (
+      event.event.endsWith(".changed") ||
+      event.event === "agent.state" ||
+      event.event === "agent.item"
+    ) {
       projectRevision++;
       descriptor.sync();
     }
@@ -126,11 +134,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
 
   const env = options.env ?? process.env;
-  const dataDir =
-    options.dataDir ??
-    (options.registry
-      ? dirname(options.registry)
-      : appHome(env));
+  const dataDir = options.dataDir ?? (options.registry ? dirname(options.registry) : appHome(env));
   const registryPath = options.registry ?? join(options.projectDir, ".workbench", "libraries.json");
   const descriptor = createDescriptorKeeper({
     projectDir: options.projectDir,
@@ -340,10 +344,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     emit,
   });
 
-  type Table = { [M in Exclude<keyof Methods, keyof typeof PROJECT_METHODS>]: (params: Methods[M]["params"]) => unknown };
+  type Table = {
+    [M in Exclude<keyof Methods, keyof typeof PROJECT_METHODS>]: (
+      params: Methods[M]["params"],
+    ) => unknown;
+  };
   const prepare = createProjectPreparation({
-    projectDir: resolve(options.projectDir), emit, revision: () => projectRevision,
-    read: async (method, params) => await (table[method as keyof Table] as Handler)(params as never) as never,
+    projectDir: resolve(options.projectDir),
+    emit,
+    revision: () => projectRevision,
+    read: async (method, params) =>
+      (await (table[method as keyof Table] as Handler)(params as never)) as never,
   });
   const table: Table = {
     "project.prepare": () => prepare(),
@@ -484,7 +495,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.save": (params) => notebook.save(params),
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
-    "tasks.list": () => ({ tasks: [...imports.list().tasks, ...fullText.list(), ...embeddings.list()] }),
+    "tasks.list": () => ({
+      tasks: [...imports.list().tasks, ...fullText.list(), ...embeddings.list()],
+    }),
     "library.attachFile": (params) => fullText.attachFile(params),
     "library.fullTexts.preview": (params) => fullText.preview(params),
     "library.fullTexts.start": (params) => fullText.start(params),

@@ -6,12 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import {
-  buildHandoff,
-  describeDrift,
-  FileLedger,
-  renderHandoffMarkdown,
-} from "@kinquiria/ledger";
+import { buildHandoff, describeDrift, FileLedger, renderHandoffMarkdown } from "@kinquiria/ledger";
 import { buildManuscript } from "@kinquiria/writing";
 
 export interface Io {

@@ -17,7 +17,8 @@ export const EMPTY_SELECTION: Selection = { selected: [] };
 
 const only = (id: string): Selection => ({ selected: [id], primary: id, anchor: id });
 
-const inOrder = (order: readonly string[], ids: ReadonlySet<string>): string[] => order.filter((id) => ids.has(id));
+const inOrder = (order: readonly string[], ids: ReadonlySet<string>): string[] =>
+  order.filter((id) => ids.has(id));
 
 function span(order: readonly string[], from: string, to: string): string[] {
   const a = order.indexOf(from);
@@ -27,9 +28,18 @@ function span(order: readonly string[], from: string, to: string): string[] {
 }
 
 /** Apply a click (or Space/Enter) on `id`. Shift wins over Ctrl, as in file managers' plain range. */
-export function pick(selection: Selection, order: readonly string[], id: string, modifiers: Modifiers = {}): Selection {
+export function pick(
+  selection: Selection,
+  order: readonly string[],
+  id: string,
+  modifiers: Modifiers = {},
+): Selection {
   if (!order.includes(id)) return selection;
-  if (modifiers.range === true && selection.anchor !== undefined && order.includes(selection.anchor)) {
+  if (
+    modifiers.range === true &&
+    selection.anchor !== undefined &&
+    order.includes(selection.anchor)
+  ) {
     return { selected: span(order, selection.anchor, id), primary: id, anchor: selection.anchor };
   }
   if (modifiers.toggle === true) {
@@ -47,10 +57,21 @@ export function pick(selection: Selection, order: readonly string[], id: string,
 }
 
 /** Arrow Up/Down: move the cursor from the primary row; `extend` grows a range from the anchor. */
-export function move(selection: Selection, order: readonly string[], delta: 1 | -1, extend: boolean): Selection {
+export function move(
+  selection: Selection,
+  order: readonly string[],
+  delta: 1 | -1,
+  extend: boolean,
+): Selection {
   if (order.length === 0) return selection;
   const at = selection.primary === undefined ? -1 : order.indexOf(selection.primary);
-  const target = order[Math.max(0, Math.min(order.length - 1, at < 0 ? (delta > 0 ? 0 : order.length - 1) : at + delta))]!;
+  const target =
+    order[
+      Math.max(
+        0,
+        Math.min(order.length - 1, at < 0 ? (delta > 0 ? 0 : order.length - 1) : at + delta),
+      )
+    ]!;
   return pick(selection, order, target, extend ? { range: true } : {});
 }
 
@@ -59,8 +80,17 @@ export function reconcile(selection: Selection, order: readonly string[]): Selec
   const present = new Set(order);
   const selected = selection.selected.filter((id) => present.has(id));
   if (selected.length === 0) return order.length === 0 ? EMPTY_SELECTION : only(order[0]!);
-  if (selected.length === selection.selected.length && selection.primary !== undefined && present.has(selection.primary)) return selection;
-  const primary = selection.primary !== undefined && present.has(selection.primary) ? selection.primary : selected[selected.length - 1]!;
-  const anchor = selection.anchor !== undefined && present.has(selection.anchor) ? selection.anchor : primary;
+  if (
+    selected.length === selection.selected.length &&
+    selection.primary !== undefined &&
+    present.has(selection.primary)
+  )
+    return selection;
+  const primary =
+    selection.primary !== undefined && present.has(selection.primary)
+      ? selection.primary
+      : selected[selected.length - 1]!;
+  const anchor =
+    selection.anchor !== undefined && present.has(selection.anchor) ? selection.anchor : primary;
   return { selected, primary, anchor };
 }

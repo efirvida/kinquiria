@@ -7,8 +7,8 @@ import { listConcepts } from "./vocabulary.js";
 import {
   acceptProposal,
   blockedBy,
-  listVocabularyProposals,
   type KeywordGroupInput,
+  listVocabularyProposals,
   proposeFromKeywordGroups,
   proposeSameConcept,
   rejectProposal,

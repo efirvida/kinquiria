@@ -71,7 +71,10 @@ const libraryIdOf = (root: string) => {
   }
 };
 
-function libraryConcepts(roots: readonly string[]): { found: LibraryConcept[]; skipped: MigrationSkip[] } {
+function libraryConcepts(roots: readonly string[]): {
+  found: LibraryConcept[];
+  skipped: MigrationSkip[];
+} {
   const found: LibraryConcept[] = [];
   const skipped: MigrationSkip[] = [];
   for (const root of roots) {
@@ -101,7 +104,9 @@ type ConceptVerdict =
   | { kind: "conflict"; projectConceptIds: string[] };
 
 function judge(workspace: string, concept: LibraryConcept): ConceptVerdict {
-  const touched = listConcepts(workspace).filter((c) => c.forms.some((f) => concept.forms.includes(f)));
+  const touched = listConcepts(workspace).filter((c) =>
+    c.forms.some((f) => concept.forms.includes(f)),
+  );
   if (touched.length > 1) return { kind: "conflict", projectConceptIds: touched.map((c) => c.id) };
   const only = touched[0];
   if (only !== undefined && concept.forms.every((f) => only.forms.includes(f)))
@@ -179,7 +184,9 @@ function taxonomyDecision(workspace: string, groups: readonly TaxonomyGroup[]) {
   const skipped: MigrationSkip[] = [];
   for (const group of groups) {
     const imported = group.versions.every((v) =>
-      projectNotes.some((note) => note.startsWith(marker(group.library, group.taxonomyId, v.version))),
+      projectNotes.some((note) =>
+        note.startsWith(marker(group.library, group.taxonomyId, v.version)),
+      ),
     );
     if (imported) skipped.push({ id: group.key, reason: "already imported into the project" });
     else if (hasTaxonomy || toImport.length > 0)
@@ -195,7 +202,10 @@ function taxonomyDecision(workspace: string, groups: readonly TaxonomyGroup[]) {
 }
 
 /** Read-only: what a migration would bring into the project and what it would leave. */
-export function planLibraryMigration(workspace: string, libraryRoots: readonly string[]): MigrationPlan {
+export function planLibraryMigration(
+  workspace: string,
+  libraryRoots: readonly string[],
+): MigrationPlan {
   const { found, skipped } = libraryConcepts(libraryRoots);
   const concepts: MigrationPlan["concepts"][number][] = [];
   const conflicts: MigrationConflict[] = [];
@@ -203,7 +213,11 @@ export function planLibraryMigration(workspace: string, libraryRoots: readonly s
   for (const concept of found) {
     const verdict = judge(workspace, concept);
     if (verdict.kind === "migrate")
-      concepts.push({ id: concept.ref, preferredLabel: concept.preferredLabel, forms: concept.forms });
+      concepts.push({
+        id: concept.ref,
+        preferredLabel: concept.preferredLabel,
+        forms: concept.forms,
+      });
     else if (verdict.kind === "present") conceptsSkipped.push({ id: concept.ref, reason: ALREADY });
     else
       conflicts.push({
@@ -212,13 +226,20 @@ export function planLibraryMigration(workspace: string, libraryRoots: readonly s
         projectConceptIds: verdict.projectConceptIds,
       });
   }
-  const { toImport, skipped: taxonomySkipped } = taxonomyDecision(workspace, taxonomyGroups(libraryRoots));
+  const { toImport, skipped: taxonomySkipped } = taxonomyDecision(
+    workspace,
+    taxonomyGroups(libraryRoots),
+  );
   return {
     concepts,
     conceptsSkipped,
     conflicts,
     taxonomyVersions: toImport.flatMap((g) =>
-      g.versions.map((v) => ({ id: `${g.key}@v${v.version}`, version: v.version, themes: v.themes.length })),
+      g.versions.map((v) => ({
+        id: `${g.key}@v${v.version}`,
+        version: v.version,
+        themes: v.themes.length,
+      })),
     ),
     taxonomySkipped,
   };
@@ -231,7 +252,8 @@ export async function migrateLibraryVocabulary(
   approvedBy: string,
   ts: string,
 ): Promise<MigrationReport> {
-  if (approvedBy.trim() === "") throw new Error("approvedBy: a migration names the person who runs it");
+  if (approvedBy.trim() === "")
+    throw new Error("approvedBy: a migration names the person who runs it");
   const { found, skipped } = libraryConcepts(libraryRoots);
   const conceptsSkipped = [...skipped];
   const conflicts: MigrationConflict[] = [];
@@ -241,7 +263,11 @@ export async function migrateLibraryVocabulary(
     if (verdict.kind === "present") {
       conceptsSkipped.push({ id: concept.ref, reason: ALREADY });
     } else if (verdict.kind === "conflict") {
-      conflicts.push({ concept: concept.ref, forms: concept.forms, projectConceptIds: verdict.projectConceptIds });
+      conflicts.push({
+        concept: concept.ref,
+        forms: concept.forms,
+        projectConceptIds: verdict.projectConceptIds,
+      });
     } else {
       await bindForms(workspace, {
         preferredLabel: concept.preferredLabel,
@@ -253,14 +279,22 @@ export async function migrateLibraryVocabulary(
     }
   }
 
-  const { toImport, skipped: taxonomySkipped } = taxonomyDecision(workspace, taxonomyGroups(libraryRoots));
+  const { toImport, skipped: taxonomySkipped } = taxonomyDecision(
+    workspace,
+    taxonomyGroups(libraryRoots),
+  );
   let taxonomyImported = 0;
   const failed: MigrationSkip[] = [];
   for (const group of toImport) {
     for (const v of group.versions.sort((a, b) => a.version - b.version)) {
       try {
         const note = `${marker(group.library, group.taxonomyId, v.version)}, approved there by ${v.approvedBy} on ${v.approvedTs}`;
-        const { version } = await proposeVersion(workspace, { themes: v.themes, proposedBy: approvedBy, note, ts });
+        const { version } = await proposeVersion(workspace, {
+          themes: v.themes,
+          proposedBy: approvedBy,
+          note,
+          ts,
+        });
         await approveVersion(workspace, { version, approvedBy, note, ts });
         taxonomyImported++;
       } catch (error) {

@@ -45,12 +45,26 @@ test("the plan and the run move a library's concept and approved taxonomy into t
     const proposed = await proposeTaxonomy({
       root,
       taxonomyId: "topics",
-      themes: [{ id: "fatigue", label: "Fatigue", definition: "Cyclic damage.", includes: [], excludes: [] }],
+      themes: [
+        {
+          id: "fatigue",
+          label: "Fatigue",
+          definition: "Cyclic damage.",
+          includes: [],
+          excludes: [],
+        },
+      ],
       origin: { kind: "person" },
       actor,
       ts: TS,
     });
-    await approveTaxonomy({ root, taxonomyVersionId: proposed.id ?? "", approvedBy: "human:grace", actor, ts: TS });
+    await approveTaxonomy({
+      root,
+      taxonomyVersionId: proposed.id ?? "",
+      approvedBy: "human:grace",
+      actor,
+      ts: TS,
+    });
 
     const before = tree(root);
     const plan = await call("vocabulary.migration.plan", {});
@@ -64,10 +78,10 @@ test("the plan and the run move a library's concept and approved taxonomy into t
     assert.equal(report.taxonomyImported, 1);
     assert.ok(events.some((e) => e.event === "vocabulary.changed"));
     const concepts = (await call("vocabulary.concepts.list", {})).concepts;
-    assert.deepEqual(
-      concepts.find((c) => c.preferredLabel === "Finite element method")?.forms,
-      ["fem", "finite element method"],
-    );
+    assert.deepEqual(concepts.find((c) => c.preferredLabel === "Finite element method")?.forms, [
+      "fem",
+      "finite element method",
+    ]);
     const got = await call("taxonomy.get", {});
     assert.equal(got.current, 1);
     assert.ok(got.themes.some((t) => t.id === "fatigue"));
@@ -77,5 +91,8 @@ test("the plan and the run move a library's concept and approved taxonomy into t
     const again = await call("vocabulary.migration.run", {});
     assert.equal(again.conceptsMigrated, 0);
     assert.equal(again.taxonomyImported, 0);
-    assert.equal(events.some((e) => e.event === "vocabulary.changed"), false);
+    assert.equal(
+      events.some((e) => e.event === "vocabulary.changed"),
+      false,
+    );
   }));

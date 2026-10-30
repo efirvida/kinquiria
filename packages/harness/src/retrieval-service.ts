@@ -458,7 +458,11 @@ export interface LibraryIndexStatus {
   readonly chunks: number;
   readonly backend: "lexical" | "hybrid";
   /** The vectors held for the provider's model (default: the default embedding model); `none` when not built. */
-  readonly vectors: { readonly model: string; readonly state: VectorStatus["state"]; readonly embedded: number };
+  readonly vectors: {
+    readonly model: string;
+    readonly state: VectorStatus["state"];
+    readonly embedded: number;
+  };
 }
 
 /**

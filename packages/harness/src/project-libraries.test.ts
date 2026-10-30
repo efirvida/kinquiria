@@ -3,8 +3,21 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { createLibrary, loadCatalogState, readLibraryManifest, readLibraryRegistry, registerLibrary } from "@kinquiria/library";
-import { querySourcesTool, readProject, resolveProjectLibraryPath, sessionLibraryDefaults, syncProject, writeProjectLibraryPath } from "./index.js";
+import {
+  createLibrary,
+  loadCatalogState,
+  readLibraryManifest,
+  readLibraryRegistry,
+  registerLibrary,
+} from "@kinquiria/library";
+import {
+  querySourcesTool,
+  readProject,
+  resolveProjectLibraryPath,
+  sessionLibraryDefaults,
+  syncProject,
+  writeProjectLibraryPath,
+} from "./index.js";
 
 let workspace: string;
 let registry: string;
@@ -19,29 +32,69 @@ beforeEach(() => {
 afterEach(() => rmSync(workspace, { recursive: true, force: true }));
 const yaml = () => join(workspace, "project.yaml");
 const legacy = () => join(workspace, "libraries.json");
-const author = (libraries: unknown[], extra = "") => writeFileSync(yaml(),
-  `schema: kinquiria.project/1\nproject: { title: Mine }\nfuture: { keep: yes }\nlibraries: ${JSON.stringify(libraries)}\n${extra}`);
+const author = (libraries: unknown[], extra = "") =>
+  writeFileSync(
+    yaml(),
+    `schema: kinquiria.project/1\nproject: { title: Mine }\nfuture: { keep: yes }\nlibraries: ${JSON.stringify(libraries)}\n${extra}`,
+  );
 
 test("YAML alone controls ordered selection and policies; sync keeps all authored fields", () => {
-  author([{ id: "two", root: "two", name: "My name", role: "background", description: "Keep", read_only: true, share: "group" }]);
+  author([
+    {
+      id: "two",
+      root: "two",
+      name: "My name",
+      role: "background",
+      description: "Keep",
+      read_only: true,
+      share: "group",
+    },
+  ]);
   const synced = syncProject({ workspace, registry });
-  assert.deepEqual(synced.libraries, [{ id: "two", root: "two", name: "My name", role: "background", description: "Keep", read_only: true, share: "group" }]);
+  assert.deepEqual(synced.libraries, [
+    {
+      id: "two",
+      root: "two",
+      name: "My name",
+      role: "background",
+      description: "Keep",
+      read_only: true,
+      share: "group",
+    },
+  ]);
   assert.equal(synced.library_configuration, "project-yaml/1");
   assert.deepEqual(synced.future, { keep: "yes" });
   assert.equal(existsSync(legacy()), false);
-  assert.equal(sessionLibraryDefaults({ registry } as Record<string, unknown>, workspace, { libraryRoot: true }).libraryRoot, join(workspace, "two"));
+  assert.equal(
+    sessionLibraryDefaults({ registry } as Record<string, unknown>, workspace, {
+      libraryRoot: true,
+    }).libraryRoot,
+    join(workspace, "two"),
+  );
   assert.deepEqual(querySourcesTool({ workspace, registry, query: {} }).libraries, ["two"]);
 });
 
 test("resolution reads enforce inherited policies without persisting conversion", () => {
   author([{ id: "two", root: "two" }]);
-  writeFileSync(legacy(), JSON.stringify({ resolution: ["two"], policies: { two: { read_only: true } } }));
+  writeFileSync(
+    legacy(),
+    JSON.stringify({ resolution: ["two"], policies: { two: { read_only: true } } }),
+  );
   const files = [yaml(), legacy(), registry];
   const before = files.map((file) => readFileSync(file));
   const entries = readdirSync(workspace);
-  assert.deepEqual(resolveProjectLibraryPath({ projectDir: workspace, registry }).map((library) => [library.id, library.policy]), [["two", { read_only: true }]]);
+  assert.deepEqual(
+    resolveProjectLibraryPath({ projectDir: workspace, registry }).map((library) => [
+      library.id,
+      library.policy,
+    ]),
+    [["two", { read_only: true }]],
+  );
   assert.deepEqual(querySourcesTool({ workspace, registry, query: {} }).libraries, ["two"]);
-  assert.deepEqual(files.map((file) => readFileSync(file)), before);
+  assert.deepEqual(
+    files.map((file) => readFileSync(file)),
+    before,
+  );
   assert.deepEqual(readdirSync(workspace), entries);
   assert.equal(readProject(workspace)?.library_configuration, undefined);
 });
@@ -49,20 +102,44 @@ test("resolution reads enforce inherited policies without persisting conversion"
 test("unspecified selection remains dynamic until explicitly saved or prepared; reads never create YAML", () => {
   assert.deepEqual(querySourcesTool({ workspace, registry, query: {} }).libraries, ["one", "two"]);
   assert.equal(existsSync(yaml()), false);
-  createLibrary({ root: join(workspace, "three"), id: "three", name: "Three", ts: "2026-10-26T00:00:00Z" });
+  createLibrary({
+    root: join(workspace, "three"),
+    id: "three",
+    name: "Three",
+    ts: "2026-10-26T00:00:00Z",
+  });
   registerLibrary({ registry, root: join(workspace, "three") });
-  assert.deepEqual(querySourcesTool({ workspace, registry, query: {} }).libraries, ["one", "two", "three"]);
+  assert.deepEqual(querySourcesTool({ workspace, registry, query: {} }).libraries, [
+    "one",
+    "two",
+    "three",
+  ]);
   assert.equal(existsSync(yaml()), false);
 });
 
 test("legacy-only projects import order and policies once, retaining legacy bytes", () => {
-  const old = JSON.stringify({ resolution: ["two", "one"], policies: { two: { read_only: true, share: "public" } } });
+  const old = JSON.stringify({
+    resolution: ["two", "one"],
+    policies: { two: { read_only: true, share: "public" } },
+  });
   writeFileSync(legacy(), old);
   const first = syncProject({ workspace, registry });
   assert.equal(first.library_configuration, "project-yaml/1");
-  assert.deepEqual(first.libraries?.map((l) => { const fields = l as unknown as Record<string, unknown>; return [l.id, fields.read_only, fields.share]; }), [["two", true, "public"], ["one", undefined, undefined]]);
+  assert.deepEqual(
+    first.libraries?.map((l) => {
+      const fields = l as unknown as Record<string, unknown>;
+      return [l.id, fields.read_only, fields.share];
+    }),
+    [
+      ["two", true, "public"],
+      ["one", undefined, undefined],
+    ],
+  );
   assert.equal(readFileSync(legacy(), "utf8"), old);
-  author([{ id: "one", root: "one", read_only: false }], "library_configuration: project-yaml/1\nproject_unused: keep\n");
+  author(
+    [{ id: "one", root: "one", read_only: false }],
+    "library_configuration: project-yaml/1\nproject_unused: keep\n",
+  );
   syncProject({ workspace, registry });
   const edited = readFileSync(yaml(), "utf8");
   syncProject({ workspace, registry });
@@ -72,9 +149,14 @@ test("legacy-only projects import order and policies once, retaining legacy byte
 
 test("old projected entries inherit missing policies without overwriting authored metadata", () => {
   author([{ id: "two", root: "two", role: "mine", share: "group" }]);
-  writeFileSync(legacy(), JSON.stringify({ resolution: ["two"], policies: { two: { read_only: true, share: "group" } } }));
+  writeFileSync(
+    legacy(),
+    JSON.stringify({ resolution: ["two"], policies: { two: { read_only: true, share: "group" } } }),
+  );
   const result = syncProject({ workspace, registry });
-  assert.deepEqual(result.libraries, [{ id: "two", root: "two", role: "mine", share: "group", read_only: true }]);
+  assert.deepEqual(result.libraries, [
+    { id: "two", root: "two", role: "mine", share: "group", read_only: true },
+  ]);
   assert.equal(result.library_configuration, "project-yaml/1");
 });
 
@@ -85,19 +167,31 @@ test("initial order or explicit policy conflicts reject without changing either 
     [{ id: "two", root: "two", share: "never" }],
   ]) {
     author(entries);
-    writeFileSync(legacy(), JSON.stringify({ resolution: ["two"], policies: { two: { read_only: true, share: "group" } } }));
+    writeFileSync(
+      legacy(),
+      JSON.stringify({
+        resolution: ["two"],
+        policies: { two: { read_only: true, share: "group" } },
+      }),
+    );
     const before = [yaml(), legacy(), registry].map((file) => readFileSync(file, "utf8"));
     assert.throws(() => syncProject({ workspace, registry }), /conflicting library configuration/);
-    assert.deepEqual([yaml(), legacy(), registry].map((file) => readFileSync(file, "utf8")), before);
+    assert.deepEqual(
+      [yaml(), legacy(), registry].map((file) => readFileSync(file, "utf8")),
+      before,
+    );
   }
 });
 
 test("legacy policies for unselected IDs reject without changing configuration, identities or catalog counters", () => {
   author([{ id: "two", root: "two", role: "Keep my wording" }]);
-  writeFileSync(legacy(), JSON.stringify({
-    resolution: ["two"],
-    policies: { one: { read_only: true, share: "never" } },
-  }));
+  writeFileSync(
+    legacy(),
+    JSON.stringify({
+      resolution: ["two"],
+      policies: { one: { read_only: true, share: "never" } },
+    }),
+  );
   const files = [yaml(), legacy(), registry];
   const before = files.map((file) => readFileSync(file, "utf8"));
   const roots = ["one", "two"].map((id) => join(workspace, id));
@@ -110,9 +204,15 @@ test("legacy policies for unselected IDs reject without changing configuration, 
     message: "conflicting library configuration: policy for unselected library one",
   });
 
-  assert.deepEqual(files.map((file) => readFileSync(file, "utf8")), before);
+  assert.deepEqual(
+    files.map((file) => readFileSync(file, "utf8")),
+    before,
+  );
   assert.deepEqual(roots.map(readLibraryManifest), manifests);
-  assert.deepEqual(roots.map((root) => loadCatalogState(root).state), catalogs);
+  assert.deepEqual(
+    roots.map((root) => loadCatalogState(root).state),
+    catalogs,
+  );
   assert.deepEqual(readLibraryRegistry(registry), registered);
   assert.deepEqual(readdirSync(workspace), directoryEntries);
   assert.equal(readProject(workspace)?.library_configuration, undefined);
@@ -121,29 +221,66 @@ test("legacy policies for unselected IDs reject without changing configuration, 
 test("missing IDs remain selected and reported; explicit empty selection never falls back to registry", () => {
   author([{ id: "ghost" }, { id: "two", root: "two" }]);
   syncProject({ workspace, registry });
-  assert.deepEqual(readProject(workspace)?.libraries?.map((l) => l.id), ["ghost", "two"]);
+  assert.deepEqual(
+    readProject(workspace)?.libraries?.map((l) => l.id),
+    ["ghost", "two"],
+  );
   const result = querySourcesTool({ workspace, registry, query: {} });
   assert.deepEqual(result.libraries, ["two"]);
   assert.deepEqual(result.problems, ["ghost: missing"]);
   author([], "library_configuration: project-yaml/1\n");
   assert.deepEqual(querySourcesTool({ workspace, registry, query: {} }).libraries, []);
-  assert.throws(() => sessionLibraryDefaults({ registry }, workspace, { libraryRoot: true }), /no library yet/);
+  assert.throws(
+    () => sessionLibraryDefaults({ registry }, workspace, { libraryRoot: true }),
+    /no library yet/,
+  );
 });
 
 test("path save preserves metadata, writes only YAML and invalid candidates leave all files unchanged", () => {
-  author([{ id: "two", root: "two", name: "Authored", role: "mine", description: "Keep", read_only: true }]);
+  author([
+    {
+      id: "two",
+      root: "two",
+      name: "Authored",
+      role: "mine",
+      description: "Keep",
+      read_only: true,
+    },
+  ]);
   syncProject({ workspace, registry });
   const old = "legacy is deliberately malformed after stamping";
   writeFileSync(legacy(), old);
-  const saved = writeProjectLibraryPath({ projectDir: workspace, registry, resolution: ["two", "one"], policies: { two: { share: "user", read_only: false } } });
-  assert.deepEqual(saved.map((l) => [l.id, l.policy]), [["two", { share: "user", read_only: false }], ["one", undefined]]);
-  assert.deepEqual(readProject(workspace)?.libraries?.[0], { id: "two", root: "two", name: "Authored", role: "mine", description: "Keep", share: "user", read_only: false });
+  const saved = writeProjectLibraryPath({
+    projectDir: workspace,
+    registry,
+    resolution: ["two", "one"],
+    policies: { two: { share: "user", read_only: false } },
+  });
+  assert.deepEqual(
+    saved.map((l) => [l.id, l.policy]),
+    [
+      ["two", { share: "user", read_only: false }],
+      ["one", undefined],
+    ],
+  );
+  assert.deepEqual(readProject(workspace)?.libraries?.[0], {
+    id: "two",
+    root: "two",
+    name: "Authored",
+    role: "mine",
+    description: "Keep",
+    share: "user",
+    read_only: false,
+  });
   assert.equal(readFileSync(legacy(), "utf8"), old);
   const files = [yaml(), legacy(), registry];
   const before = files.map((file) => readFileSync(file, "utf8"));
   for (const resolution of [["two", "two"], ["Bad ID"]]) {
     assert.throws(() => writeProjectLibraryPath({ projectDir: workspace, registry, resolution }));
-    assert.deepEqual(files.map((file) => readFileSync(file, "utf8")), before);
+    assert.deepEqual(
+      files.map((file) => readFileSync(file, "utf8")),
+      before,
+    );
   }
 });
 

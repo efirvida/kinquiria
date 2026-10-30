@@ -4,17 +4,17 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { readProject, writeProject } from "@kinquiria/harness";
 import {
   admitImport,
   createLibrary,
   ingestBibtex,
-  loadLibraryState,
   loadCatalogState,
+  loadLibraryState,
   registerLibrary,
 } from "@kinquiria/library";
-import { readProject, writeProject } from "@kinquiria/harness";
-import { createWorkbenchServer } from "./server.js";
 import { createLibraryService } from "./library-service.js";
+import { createWorkbenchServer } from "./server.js";
 import { errorOf, withHarness } from "./test-support.js";
 
 test("library.libraries lists the path with its policy, the registry and no default library", () =>
@@ -38,9 +38,14 @@ test("YAML selection retains unavailable IDs and ignores stale legacy after conv
   withHarness(async ({ call, fixture }) => {
     const { writeFileSync } = await import("node:fs");
     const descriptor = readProject(fixture.projectDir)!;
-    writeProject(fixture.projectDir, { ...descriptor, libraries: [
-      descriptor.libraries![0]!, { id: "ghost", root: "absent" }, descriptor.libraries![1]!,
-    ] });
+    writeProject(fixture.projectDir, {
+      ...descriptor,
+      libraries: [
+        descriptor.libraries![0]!,
+        { id: "ghost", root: "absent" },
+        descriptor.libraries![1]!,
+      ],
+    });
     const legacy = join(fixture.projectDir, "libraries.json");
     const stale = JSON.stringify({ resolution: ["thesis"] });
     writeFileSync(legacy, stale);
@@ -52,7 +57,10 @@ test("YAML selection retains unavailable IDs and ignores stale legacy after conv
     assert.equal(listed.path[1]?.status, "missing");
     await call("library.path.save", { resolution: listed.path.map((x) => x.id) });
     assert.equal(readFileSync(legacy, "utf8"), stale);
-    assert.deepEqual(readProject(fixture.projectDir)?.libraries?.map((l) => l.id), ["thesis", "ghost", "lab-shared"]);
+    assert.deepEqual(
+      readProject(fixture.projectDir)?.libraries?.map((l) => l.id),
+      ["thesis", "ghost", "lab-shared"],
+    );
   }));
 
 test("library.libraries rejects params", () =>
@@ -222,7 +230,10 @@ test("library.path.save writes the order and policies, validates, and leaves a r
     assert.deepEqual(saved.path[1]?.policy, { share: "never" });
     const file = join(fixture.projectDir, "project.yaml");
     const written = readFileSync(file, "utf8");
-    assert.deepEqual(readProject(fixture.projectDir)?.libraries?.map((l) => l.id), ["lab-shared", "thesis"]);
+    assert.deepEqual(
+      readProject(fixture.projectDir)?.libraries?.map((l) => l.id),
+      ["lab-shared", "thesis"],
+    );
     assert.equal(existsSync(join(fixture.projectDir, "libraries.json")), false);
     assert.equal((await call("library.sources", {})).rows[0]?.qualifiedRef, "lab-shared:S-0001");
     const announced = events.filter((e) => e.event === "library.changed");
@@ -403,15 +414,25 @@ test("library.retrieve searches the stored full texts across the path", () =>
 test("YAML read_only rejects writes without data, descriptor or event changes", () =>
   withHarness(async ({ call, raw, fixture, events }) => {
     const descriptor = readProject(fixture.projectDir)!;
-    writeProject(fixture.projectDir, { ...descriptor, libraries: descriptor.libraries!.map((library) =>
-      library.id === "thesis" ? { ...library, read_only: true } : library) });
+    writeProject(fixture.projectDir, {
+      ...descriptor,
+      libraries: descriptor.libraries!.map((library) =>
+        library.id === "thesis" ? { ...library, read_only: true } : library,
+      ),
+    });
     const file = join(fixture.projectDir, "project.yaml");
     const before = readFileSync(file, "utf8");
     const catalog = loadCatalogState(fixture.thesisRoot).state;
-    assert.equal(errorOf(await raw("library.importFile", { libraryId: "thesis", path: "missing.bib" })).code, "read_only_library");
+    assert.equal(
+      errorOf(await raw("library.importFile", { libraryId: "thesis", path: "missing.bib" })).code,
+      "read_only_library",
+    );
     assert.deepEqual(loadCatalogState(fixture.thesisRoot).state, catalog);
     assert.equal(readFileSync(file, "utf8"), before);
-    assert.deepEqual(events.filter((e) => e.event === "library.changed"), []);
+    assert.deepEqual(
+      events.filter((e) => e.event === "library.changed"),
+      [],
+    );
     assert.equal((await call("library.sources", { libraryId: "thesis" })).total, 12);
   }));
 
@@ -426,13 +447,24 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
     registerLibrary({ registry, root });
     const yaml = join(workspace, "project.yaml");
     const legacy = join(workspace, "libraries.json");
-    writeFileSync(yaml, "schema: kinquiria.project/1\nproject: { id: stable, title: Authored }\nlibraries: [{ id: papers, root: papers }]\n");
-    writeFileSync(legacy, JSON.stringify({ resolution: ["papers"], policies: { papers: { read_only: true } } }));
+    writeFileSync(
+      yaml,
+      "schema: kinquiria.project/1\nproject: { id: stable, title: Authored }\nlibraries: [{ id: papers, root: papers }]\n",
+    );
+    writeFileSync(
+      legacy,
+      JSON.stringify({ resolution: ["papers"], policies: { papers: { read_only: true } } }),
+    );
     let changed = 0;
     const service = createLibraryService({
-      projectDir: workspace, registry, defaultLibraryRoot: "library",
-      libraryHome: join(dir, "libraries"), now: () => new Date("2026-10-26T00:00:00Z"),
-      changed: () => { changed++; },
+      projectDir: workspace,
+      registry,
+      defaultLibraryRoot: "library",
+      libraryHome: join(dir, "libraries"),
+      now: () => new Date("2026-10-26T00:00:00Z"),
+      changed: () => {
+        changed++;
+      },
     });
     const files = [yaml, legacy, registry, join(root, "library.json")];
     const bytes = files.map((file) => readFileSync(file));
@@ -441,7 +473,10 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
     const entries = readdirSync(workspace);
     const records = readdirSync(join(root, "library"));
     const unchanged = () => {
-      assert.deepEqual(files.map((file) => readFileSync(file)), bytes);
+      assert.deepEqual(
+        files.map((file) => readFileSync(file)),
+        bytes,
+      );
       assert.deepEqual(loadCatalogState(root).state, catalog);
       assert.deepEqual(loadLibraryState(root), library);
       assert.deepEqual(readdirSync(workspace), entries);
@@ -451,10 +486,14 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
     };
 
     await assert.rejects(service.importFile({ libraryId: "papers", path: "missing.bib" }), {
-      code: "read_only_library", message: "library papers is read-only",
+      code: "read_only_library",
+      message: "library papers is read-only",
     });
     unchanged();
-    assert.deepEqual(service.libraries().path.map((location) => [location.id, location.policy]), [["papers", { read_only: true }]]);
+    assert.deepEqual(
+      service.libraries().path.map((location) => [location.id, location.policy]),
+      [["papers", { read_only: true }]],
+    );
     assert.deepEqual(service.sources({}), { total: 0, rows: [] });
     assert.deepEqual(service.writableTargets(), []);
     assert.deepEqual(service.importTarget("papers"), { root, readOnly: true });

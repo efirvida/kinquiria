@@ -1,18 +1,29 @@
 import { Icon } from "../../ui/Icon";
 import { NotYetAvailable, StatusLabel } from "../../ui/StatusLabel";
-import type { SameWorkGroup, SourceDetail } from "./types";
 import { unavailable } from "../../ui/Unavailable";
 import { SEARCHABLE } from "./LibraryTable";
+import type { SameWorkGroup, SourceDetail } from "./types";
 
 type Rec = SameWorkGroup["records"][number];
 
-const FIELDS: { label: string; value(record: Rec, detail?: SourceDetail): string | undefined; unavailable?: string }[] = [
-  { label: "Title", value: record => record.title },
+const FIELDS: {
+  label: string;
+  value(record: Rec, detail?: SourceDetail): string | undefined;
+  unavailable?: string;
+}[] = [
+  { label: "Title", value: (record) => record.title },
   { label: "Authors", value: (_record, detail) => detail?.metadata.authors.join(", ") },
-  { label: "Venue", value: record => record.venue },
-  { label: "Year", value: record => record.year?.toString() },
-  { label: "Pages", value: () => undefined, unavailable: "Page ranges are not exposed by library.source" },
-  { label: "Full text", value: (_record, detail) => detail ? SEARCHABLE[detail.searchable].words : undefined },
+  { label: "Venue", value: (record) => record.venue },
+  { label: "Year", value: (record) => record.year?.toString() },
+  {
+    label: "Pages",
+    value: () => undefined,
+    unavailable: "Page ranges are not exposed by library.source",
+  },
+  {
+    label: "Full text",
+    value: (_record, detail) => (detail ? SEARCHABLE[detail.searchable].words : undefined),
+  },
 ];
 
 function Group({
@@ -65,19 +76,39 @@ function Group({
           </thead>
           <tbody>
             {FIELDS.map((field) => {
-              const values = group.records.map(record => field.value(record, details[record.qualifiedRef]));
-              const complete = !field.unavailable && (field.label !== "Authors" && field.label !== "Full text" || group.records.every(record => details[record.qualifiedRef]));
+              const values = group.records.map((record) =>
+                field.value(record, details[record.qualifiedRef]),
+              );
+              const complete =
+                !field.unavailable &&
+                ((field.label !== "Authors" && field.label !== "Full text") ||
+                  group.records.every((record) => details[record.qualifiedRef]));
               const differs = complete && new Set(values).size > 1;
               return (
                 <tr key={field.label}>
                   <th scope="row">{field.label}</th>
                   {group.records.map((record) => (
                     <td className={differs ? "is-diff-cell" : undefined} key={record.qualifiedRef}>
-                      {field.unavailable ? <span className="muted" {...unavailable(field.unavailable)}>Not yet available</span> : field.value(record, details[record.qualifiedRef]) ?? <span className="muted">not recorded</span>}
+                      {field.unavailable ? (
+                        <span className="muted" {...unavailable(field.unavailable)}>
+                          Not yet available
+                        </span>
+                      ) : (
+                        (field.value(record, details[record.qualifiedRef]) ?? (
+                          <span className="muted">not recorded</span>
+                        ))
+                      )}
                     </td>
                   ))}
                   <td>
-                    {!complete ? <span className="muted" {...unavailable(field.unavailable ?? "Reference details have not loaded")}>—</span> : differs ? (
+                    {!complete ? (
+                      <span
+                        className="muted"
+                        {...unavailable(field.unavailable ?? "Reference details have not loaded")}
+                      >
+                        —
+                      </span>
+                    ) : differs ? (
                       <span className="diff-mark">
                         <Icon name="not-equal" />
                         differs
@@ -106,7 +137,14 @@ function Group({
                       Open {record.qualifiedRef}
                     </button>
                     <div className="na">
-                      <button className="btn btn-sm" type="button" disabled {...unavailable("Copying a source into another library has no server method")}>
+                      <button
+                        className="btn btn-sm"
+                        type="button"
+                        disabled
+                        {...unavailable(
+                          "Copying a source into another library has no server method",
+                        )}
+                      >
                         Copy into another library…
                       </button>
                       <NotYetAvailable />
@@ -158,7 +196,14 @@ export function SameWork({
         </StatusLabel>
       )}
       {groups?.map((group, index) => (
-        <Group key={group.doi} group={group} index={index} count={groups.length} details={details} onOpen={onOpen} />
+        <Group
+          key={group.doi}
+          group={group}
+          index={index}
+          count={groups.length}
+          details={details}
+          onOpen={onOpen}
+        />
       ))}
       <p className="mgr-note">
         <Icon name="info" />

@@ -144,8 +144,8 @@ export type {
   PdfReferencesResult,
 } from "./pdf-references.js";
 export { extractPdfReferences } from "./pdf-references.js";
-export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
 export { readPdfPages, readPdfWithPdfjs } from "./pdfjs-page-text.js";
+export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
 export type {
   DeriveOptions,
   ProjectDescriptor,
@@ -169,11 +169,11 @@ export {
   writeProject,
 } from "./project.js";
 export * from "./project-keywords.js";
-export * from "./vocabulary.js";
-export * from "./vocabulary-migration.js";
-export * from "./vocabulary-proposals.js";
-export * from "./vocabulary-taxonomy.js";
-export { readProjectLibraries, resolveProjectLibraryPath, writeProjectLibraryPath } from "./project-libraries.js";
+export {
+  readProjectLibraries,
+  resolveProjectLibraryPath,
+  writeProjectLibraryPath,
+} from "./project-libraries.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
@@ -182,9 +182,9 @@ export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";
 export type {
   AvailableProvider,
-  LibraryIndexStatus,
   IndexedRetrievalResult,
   IndexedRetrieveRequest,
+  LibraryIndexStatus,
   RetrievalServiceOptions,
 } from "./retrieval-service.js";
 export {
@@ -210,6 +210,10 @@ export {
   proposeTaxonomyVersion,
   readTaxonomies,
 } from "./taxonomy-tools.js";
+export * from "./vocabulary.js";
+export * from "./vocabulary-migration.js";
+export * from "./vocabulary-proposals.js";
+export * from "./vocabulary-taxonomy.js";
 export type {
   UiState,
   WorkspaceHit,

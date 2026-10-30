@@ -46,7 +46,7 @@ async function chooseProjectBib(page: Page) {
         listeners.add(listener);
         if (!events) {
           events = new EventSource(`/events?token=${token}`);
-          events.onmessage = (message) => { for (const each of listeners) each(JSON.parse(message.data)); };
+          events.onmessage = (message) => { for (const each of listeners) each(JSON.parse(message.data) as never); };
         }
         return () => { listeners.delete(listener); if (!listeners.size) { events?.close(); events = undefined; } };
       },

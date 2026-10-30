@@ -1,9 +1,9 @@
+import { fileURLToPath } from "node:url";
 import {
   DefaultResourceLoader,
   ModelRuntime,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
-import { fileURLToPath } from "node:url";
 import type { CatalogEntry } from "./catalog.js";
 import { fileAuthCompat, inMemoryAuthCompat } from "./compat.js";
 
@@ -68,7 +68,9 @@ export async function loadPluginCatalogInProcess(options: {
     // environment variable does not count (the app's keys are its own).
     const check = await modelRuntime.checkAuth(p.id).catch(() => undefined);
     const ambient =
-      check?.source && !/^[A-Z][A-Z0-9_]+$/.test(check.source) && check.source !== "stored credential"
+      check?.source &&
+      !/^[A-Z][A-Z0-9_]+$/.test(check.source) &&
+      check.source !== "stored credential"
         ? check.source
         : undefined;
     entries.push({

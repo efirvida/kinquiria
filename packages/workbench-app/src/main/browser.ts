@@ -10,11 +10,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import {
-  type BrowserHost,
-  serveBrowser,
-  showsCheck,
-} from "@kinquiria/workbench-server/browser";
+import { type BrowserHost, serveBrowser, showsCheck } from "@kinquiria/workbench-server/browser";
 import { type BaseWindow, BrowserWindow, MessageChannelMain, session } from "electron";
 
 const PARTITION = "persist:fulltexts";

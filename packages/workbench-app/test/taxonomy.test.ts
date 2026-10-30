@@ -10,8 +10,8 @@ import {
   pathOf,
   reassessmentTitle,
   statusItems,
-  treeRows,
   type TaxonomyView,
+  treeRows,
 } from "../src/renderer/views/library/taxonomy.ts";
 
 const counts = (confirmed = 0, proposed = 0, unstable = 0) => ({ confirmed, proposed, unstable });

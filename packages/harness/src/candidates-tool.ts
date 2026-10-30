@@ -9,12 +9,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import {
-  budgeted,
-  fetchHttp,
-  type HttpClient,
-  lookupCrossrefWork,
-} from "@kinquiria/discovery";
+import { budgeted, fetchHttp, type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
 import {
   admitImport,
   ingestProviderJson,

@@ -124,5 +124,5 @@ test("Core coverage explains work gaps separately from authorships with native s
   await expect(page.locator("#citation-provider option")).toHaveText(data.choices.providers.length ? [...data.choices.providers] : ["No provider metadata"]);
   await expect(page.locator(".dashboard-sample, .agent-commentary")).toHaveCount(0);
   const columns = await page.locator(".coverage-layout > *").evaluateAll(elements => elements.map(e => e.getBoundingClientRect().width));
-  expect(columns[0]).toBeCloseTo(columns[1], 0);
+  expect(columns[0]).toBeCloseTo(columns[1] ?? Number.NaN, 0);
 });

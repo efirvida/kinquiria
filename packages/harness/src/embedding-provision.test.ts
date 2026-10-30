@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { DEFAULT_EMBEDDING_MODEL, isEmbeddingModelInstalled } from "./embedding-provider.js";
 import type { TransformersModule } from "./embedding-provider.js";
+import { DEFAULT_EMBEDDING_MODEL, isEmbeddingModelInstalled } from "./embedding-provider.js";
 import {
   embeddingModelDirectory,
   embeddingRuntimeAvailable,

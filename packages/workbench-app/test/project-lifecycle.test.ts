@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createProjectLifecycle, explicitProject, projectHistoryPath } from "../src/main/project-lifecycle.ts";
+import {
+  createProjectLifecycle,
+  explicitProject,
+  projectHistoryPath,
+} from "../src/main/project-lifecycle.ts";
 
 async function fixture(t: import("node:test").TestContext) {
   const root = mkdtempSync(join(tmpdir(), "gs-project-test-"));
@@ -15,34 +19,66 @@ async function fixture(t: import("node:test").TestContext) {
   const listeners = new Map<string, (event: { event: string; data: unknown }) => void>();
   let prepare: (path: string, signal: AbortSignal) => Promise<void> = async () => {};
   let respond: (method: string, path: string) => Promise<unknown> = async (method, path) =>
-    method === "project.prepare" ? { projectPath: path, stages: [], records: [] } :
-    method === "app.info" ? { protocol: 1, projectName: path, serverPid: 123 } : { path };
+    method === "project.prepare"
+      ? { projectPath: path, stages: [], records: [] }
+      : method === "app.info"
+        ? { protocol: 1, projectName: path, serverPid: 123 }
+        : { path };
   let closing: (path: string) => Promise<void> | void = () => {};
   const service = createProjectLifecycle({
-    history, registry,
+    history,
+    registry,
     start: async (path, signal) => {
       started.push(path);
       await prepare(path, signal);
       return {
         request: (method: string) => respond(method, path),
-        subscribe: (listener) => { listeners.set(path, listener); return () => listeners.delete(path); },
-        close: () => { closed.push(path); return closing(path); },
+        subscribe: (listener) => {
+          listeners.set(path, listener);
+          return () => listeners.delete(path);
+        },
+        close: () => {
+          closed.push(path);
+          return closing(path);
+        },
       };
     },
   });
   t.after(() => service.close());
   let id = 0;
-  const call = (method: string, params: unknown = {}) => service.handle({ id: String(++id), method, params });
+  const call = (method: string, params: unknown = {}) =>
+    service.handle({ id: String(++id), method, params });
   const ok = async (method: string, params: unknown = {}) => {
     const response = await call(method, params);
     assert.equal(response.ok, true, JSON.stringify(response));
     return (response as { result: any }).result;
   };
-  const folder = (name: string) => { const path = join(root, name); mkdirSync(path); return path; };
-  return { root, history, registry, service, call, ok, folder, closed, started, listeners,
-    prepare: (fn: typeof prepare) => { prepare = fn; },
-    closing: (fn: typeof closing) => { closing = fn; },
-    respond: (fn: typeof respond) => { respond = fn; } };
+  const folder = (name: string) => {
+    const path = join(root, name);
+    mkdirSync(path);
+    return path;
+  };
+  return {
+    root,
+    history,
+    registry,
+    service,
+    call,
+    ok,
+    folder,
+    closed,
+    started,
+    listeners,
+    prepare: (fn: typeof prepare) => {
+      prepare = fn;
+    },
+    closing: (fn: typeof closing) => {
+      closing = fn;
+    },
+    respond: (fn: typeof respond) => {
+      respond = fn;
+    },
+  };
 }
 
 const failure = (response: unknown, code: string, message: string) => {
@@ -52,14 +88,22 @@ const failure = (response: unknown, code: string, message: string) => {
 
 test("first launch has no cwd project; explicit flags/env and isolated history locations remain supported", async (t) => {
   const f = await fixture(t);
-  assert.deepEqual(await f.ok("project.session"), { active: null, recent: [], last: null, error: null });
+  assert.deepEqual(await f.ok("project.session"), {
+    active: null,
+    recent: [],
+    last: null,
+    error: null,
+  });
   assert.deepEqual(f.started, []);
   assert.equal(explicitProject([], {}), undefined);
   assert.equal(explicitProject(["--project", f.root], { WORKBENCH_PROJECT: "/other" }), f.root);
   assert.equal(explicitProject([], { WORKBENCH_PROJECT: f.root }), f.root);
   assert.throws(() => explicitProject(["--project"], {}), /--project needs a folder/);
   assert.equal(projectHistoryPath({ WORKBENCH_REGISTRY: f.registry }, "/unused"), f.history);
-  assert.equal(projectHistoryPath({ KINQUIRIA_HOME: f.root }, "/unused"), join(f.root, "projects.json"));
+  assert.equal(
+    projectHistoryPath({ KINQUIRIA_HOME: f.root }, "/unused"),
+    join(f.root, "projects.json"),
+  );
   assert.equal(projectHistoryPath({}, f.root), join(f.root, "projects.json"));
   failure(await f.call("app.info"), "no_project", "Open or create a project first");
 });
@@ -76,15 +120,26 @@ test("create writes a validated descriptor, open syncs locations, history restor
   await f.ok("project.open", { path });
   assert.match(readFileSync(join(path, "project.yaml"), "utf8"), /notes:/);
   assert.equal((await f.ok("project.session")).recent.length, 1);
-  const other = createProjectLifecycle({ history: f.history, registry: f.registry, start: async (path) => {
-    return { request: async (method) => method === "project.prepare" ? { projectPath: path, stages: [], records: [] } : ({ protocol: 1, projectName: "Research", serverPid: 12 }), subscribe: () => () => {}, close() {} };
-  } });
+  const other = createProjectLifecycle({
+    history: f.history,
+    registry: f.registry,
+    start: async (path) => {
+      return {
+        request: async (method) =>
+          method === "project.prepare"
+            ? { projectPath: path, stages: [], records: [] }
+            : { protocol: 1, projectName: "Research", serverPid: 12 },
+        subscribe: () => () => {},
+        close() {},
+      };
+    },
+  });
   t.after(() => other.close());
   await other.restore();
   const restored = await other.handle({ id: "s", method: "project.session", params: {} });
   assert.equal((restored as any).result.active.path, path);
   assert.equal((restored as any).result.recent.length, 1);
-  assert.deepEqual((await f.ok("files.tree")), { path });
+  assert.deepEqual(await f.ok("files.tree"), { path });
   await f.ok("project.clearRecent");
   assert.deepEqual((await f.ok("project.session")).recent, []);
   assert.equal((await f.ok("project.session")).last.path, path);
@@ -96,17 +151,38 @@ test("invalid IPC params, traversal names, existing folders and broken descripto
   const before = await f.ok("project.session");
   const history = readFileSync(f.history, "utf8");
   const good = readFileSync(join(f.root, "Good", "project.yaml"), "utf8");
-  failure(await f.call("project.open", { path: 1 }), "invalid_params", "params.path: expected a non-empty string");
-  failure(await f.call("project.session", { extra: true }), "invalid_params", "params.extra: unknown field");
+  failure(
+    await f.call("project.open", { path: 1 }),
+    "invalid_params",
+    "params.path: expected a non-empty string",
+  );
+  failure(
+    await f.call("project.session", { extra: true }),
+    "invalid_params",
+    "params.extra: unknown field",
+  );
   for (const name of ["../escape", ".", "..", "a/b", "a\\b", " ", "bad\u0000name"]) {
-    failure(await f.call("project.create", { parent: f.root, name }), "invalid_params",
-      name.trim() ? "name must be a single folder name" : "params.name: expected a non-empty string");
+    failure(
+      await f.call("project.create", { parent: f.root, name }),
+      "invalid_params",
+      name.trim()
+        ? "name must be a single folder name"
+        : "params.name: expected a non-empty string",
+    );
   }
-  failure(await f.call("project.create", { parent: f.root, name: "Good" }), "project_exists", "Project folder already exists");
+  failure(
+    await f.call("project.create", { parent: f.root, name: "Good" }),
+    "project_exists",
+    "Project folder already exists",
+  );
   const bad = f.folder("Bad");
   const broken = "schema: kinquiria.project/99\nproject:\n  title: Future\n";
   writeFileSync(join(bad, "project.yaml"), broken);
-  failure(await f.call("project.open", { path: bad }), "invalid_project", "project.yaml schema kinquiria.project/99 is not supported (this app reads kinquiria.project/1)");
+  failure(
+    await f.call("project.open", { path: bad }),
+    "invalid_project",
+    "project.yaml schema kinquiria.project/99 is not supported (this app reads kinquiria.project/1)",
+  );
   assert.equal(readFileSync(join(bad, "project.yaml"), "utf8"), broken);
   assert.equal(readFileSync(join(f.root, "Good", "project.yaml"), "utf8"), good);
   assert.equal(readFileSync(f.history, "utf8"), history);
@@ -121,14 +197,23 @@ test("failed readiness closes only candidate; cancel discards stale readiness an
   await f.ok("project.open", { path: old });
   const history = readFileSync(f.history, "utf8");
   const candidate = f.folder("Candidate");
-  f.prepare(async () => { throw new Error("startup failed"); });
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
   failure(await f.call("project.open", { path: candidate }), "project_failed", "startup failed");
   assert.deepEqual(await f.ok("files.tree"), { path: old });
   assert.equal(readFileSync(f.history, "utf8"), history);
   let release!: () => void;
   let entered!: () => void;
-  const ready = new Promise<void>((resolve) => { entered = resolve; });
-  f.prepare(async () => { entered(); await new Promise<void>((resolve) => { release = resolve; }); });
+  const ready = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  f.prepare(async () => {
+    entered();
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  });
   const opening = f.call("project.open", { path: candidate });
   await ready;
   const queued = f.call("project.open", { path: candidate });
@@ -149,10 +234,16 @@ test("concurrent opens serialize; committed switch rejects old replies and stops
   const second = f.folder("Second");
   const events: unknown[] = [];
   f.service.subscribe((event) => events.push(event));
-  await Promise.all([f.ok("project.open", { path: first }), f.ok("project.open", { path: second })]);
+  await Promise.all([
+    f.ok("project.open", { path: first }),
+    f.ok("project.open", { path: second }),
+  ]);
   assert.deepEqual(f.started, [first, second]);
   assert.deepEqual(f.closed, [first]);
-  assert.deepEqual((await f.ok("project.session")).recent.map((p: any) => p.path), [second, first]);
+  assert.deepEqual(
+    (await f.ok("project.session")).recent.map((p: any) => p.path),
+    [second, first],
+  );
   assert.equal(f.listeners.has(first), false);
   f.listeners.get(second)?.({ event: "files.changed", data: { paths: ["x"] } });
   assert.deepEqual(events.at(-1), { event: "files.changed", data: { paths: ["x"] } });
@@ -162,27 +253,51 @@ test("malformed history is visible and never overwritten", async (t) => {
   const f = await fixture(t);
   mkdirSync(join(f.root, "user"));
   writeFileSync(f.history, "{broken");
-  const s = createProjectLifecycle({ history: f.history, registry: f.registry, start: async () => { throw new Error("must not start"); } });
+  const s = createProjectLifecycle({
+    history: f.history,
+    registry: f.registry,
+    start: async () => {
+      throw new Error("must not start");
+    },
+  });
   t.after(() => s.close());
   await s.restore();
   const result = await s.handle({ id: "s", method: "project.session", params: {} });
   assert.equal((result as any).result.active, null);
   assert.equal((result as any).result.error, "Project history is invalid");
-  failure(await s.handle({ id: "o", method: "project.open", params: { path: f.folder("Valid") } }), "invalid_history", "Project history is invalid");
+  failure(
+    await s.handle({ id: "o", method: "project.open", params: { path: f.folder("Valid") } }),
+    "invalid_history",
+    "Project history is invalid",
+  );
   assert.equal(readFileSync(f.history, "utf8"), "{broken");
 });
 
 test("a create whose open fails or is cancelled removes only what it made, so Retry works", async (t) => {
   const f = await fixture(t);
-  f.prepare(async () => { throw new Error("startup failed"); });
-  failure(await f.call("project.create", { parent: f.root, name: "Fresh" }), "project_failed", "startup failed");
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
+  failure(
+    await f.call("project.create", { parent: f.root, name: "Fresh" }),
+    "project_failed",
+    "startup failed",
+  );
   assert.equal(existsSync(join(f.root, "Fresh")), false);
   f.prepare(async () => {});
-  assert.equal((await f.ok("project.create", { parent: f.root, name: "Fresh" })).active.path, join(f.root, "Fresh"));
+  assert.equal(
+    (await f.ok("project.create", { parent: f.root, name: "Fresh" })).active.path,
+    join(f.root, "Fresh"),
+  );
 
   let entered!: () => void;
-  const ready = new Promise<void>((resolve) => { entered = resolve; });
-  f.prepare(async (_path, signal) => { entered(); await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve())); });
+  const ready = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  f.prepare(async (_path, signal) => {
+    entered();
+    await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve()));
+  });
   const creating = f.call("project.create", { parent: f.root, name: "Gone" });
   await ready;
   await f.ok("project.cancel");
@@ -191,14 +306,20 @@ test("a create whose open fails or is cancelled removes only what it made, so Re
   f.prepare(async () => {});
   await f.ok("project.create", { parent: f.root, name: "Gone" });
   // A folder that already existed is never removed.
-  failure(await f.call("project.create", { parent: f.root, name: "Gone" }), "project_exists", "Project folder already exists");
+  failure(
+    await f.call("project.create", { parent: f.root, name: "Gone" }),
+    "project_exists",
+    "Project folder already exists",
+  );
   assert.equal(existsSync(join(f.root, "Gone", "project.yaml")), true);
 });
 
 test("a failed or cancelled open leaves no descriptor it created and restores one it changed", async (t) => {
   const f = await fixture(t);
   const plain = f.folder("Plain");
-  f.prepare(async () => { throw new Error("startup failed"); });
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
   failure(await f.call("project.open", { path: plain }), "project_failed", "startup failed");
   assert.equal(existsSync(join(plain, "project.yaml")), false);
 
@@ -208,7 +329,9 @@ test("a failed or cancelled open leaves no descriptor it created and restores on
   const original = "schema: kinquiria.project/1\nproject:\n  title: Mine\n";
   writeFileSync(join(described, "project.yaml"), original);
   mkdirSync(join(described, "notes"));
-  f.prepare(async () => { throw new Error("startup failed"); });
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
   failure(await f.call("project.open", { path: described }), "project_failed", "startup failed");
   assert.equal(readFileSync(join(described, "project.yaml"), "utf8"), original);
   assert.equal(existsSync(join(plain, "project.yaml")), true);
@@ -222,10 +345,17 @@ test("project.changed is emitted before the previous project finishes closing", 
   const events: { event: string; data: { active?: { path: string } } }[] = [];
   f.service.subscribe((event) => events.push(event));
   let release!: () => void;
-  f.closing(() => new Promise<void>((resolve) => { release = resolve; }));
+  f.closing(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+  );
   const opening = f.call("project.open", { path: second });
   await new Promise((resolve) => setTimeout(resolve, 20));
-  const announced = events.some((e) => e.event === "project.changed" && e.data.active.path === second);
+  const announced = events.some(
+    (e) => e.event === "project.changed" && e.data.active.path === second,
+  );
   release();
   f.closing(() => {});
   assert.equal(announced, true);
@@ -239,10 +369,13 @@ test("a project that changes while it is prepared is prepared again, a few times
   f.respond(async (method, projectPath) => {
     if (method === "project.prepare") {
       // The first two preparations are interrupted by a change in the project's own files.
-      if (++prepares <= 2) f.listeners.get(projectPath)?.({ event: "files.changed", data: { paths: ["x"] } });
+      if (++prepares <= 2)
+        f.listeners.get(projectPath)?.({ event: "files.changed", data: { paths: ["x"] } });
       return { projectPath, stages: [], records: [] };
     }
-    return method === "app.info" ? { protocol: 1, projectName: "Busy", serverPid: 1 } : { path: projectPath };
+    return method === "app.info"
+      ? { protocol: 1, projectName: "Busy", serverPid: 1 }
+      : { path: projectPath };
   });
   const opened = await f.ok("project.open", { path });
   assert.equal(opened.active.name, "Busy");
@@ -252,6 +385,9 @@ test("a project that changes while it is prepared is prepared again, a few times
   prepares = -100;
   const failed = await f.call("project.open", { path: other });
   assert.equal(failed.ok, false);
-  assert.match((failed as { error: { message: string } }).error.message, /changed during preparation/);
+  assert.match(
+    (failed as { error: { message: string } }).error.message,
+    /changed during preparation/,
+  );
   assert.equal((await f.ok("project.session")).active.name, "Busy");
 });

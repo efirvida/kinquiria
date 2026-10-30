@@ -88,7 +88,10 @@ export function useRequest<M extends MethodName>(
       (failure: unknown) => {
         if (!current) return;
         // The data changed while this read was in flight (the cache drops such an answer): ask again.
-        if ((failure as { code?: unknown } | null)?.code === "project_changed" && retries.current < 3) {
+        if (
+          (failure as { code?: unknown } | null)?.code === "project_changed" &&
+          retries.current < 3
+        ) {
           retries.current++;
           setVersion((value) => value + 1);
           return;
@@ -103,15 +106,21 @@ export function useRequest<M extends MethodName>(
     };
   }, [bridge, method, key, version]);
 
-  useEffect(() => bridge.subscribe((event) => {
-    if (event.event !== "project.changed") return;
-    retries.current = 0;
-    setData(undefined);
-    setError(undefined);
-    setLoading(params !== null);
-    setVersion((value) => value + 1);
-  }), [bridge, key]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`
+  useEffect(
+    () =>
+      bridge.subscribe((event) => {
+        if (event.event !== "project.changed") return;
+        retries.current = 0;
+        setData(undefined);
+        setError(undefined);
+        setLoading(params !== null);
+        setVersion((value) => value + 1);
+      }),
+    [bridge, key],
+  );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `params`
   const reload = useCallback(() => {
     projectCache(bridge).invalidate(method, params);
     setVersion((value) => value + 1);

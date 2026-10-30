@@ -3,9 +3,10 @@
  * hand-written validators for what crosses a process boundary. The renderer
  * imports types from here and nothing else.
  */
+
+import { PROJECT_METHODS } from "./methods/project.js";
 import { BRIDGE_EVENTS as EVENTS, BRIDGE_METHODS as METHODS, type Methods } from "./methods.js";
 import { validate } from "./schema.js";
-import { PROJECT_METHODS } from "./methods/project.js";
 
 export {
   type AppInfo,

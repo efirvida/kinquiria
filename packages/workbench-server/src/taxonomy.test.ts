@@ -199,14 +199,22 @@ test("overriding and refusing: unknown theme and no version are rejected", () =>
       themeId: "loading.variable-amplitude",
     });
     const ref = assignments[0]?.sourceRef ?? "";
-    await h.call("taxonomy.assign.confirm", { sourceRef: ref, themeId: "loading.variable-amplitude" });
+    await h.call("taxonomy.assign.confirm", {
+      sourceRef: ref,
+      themeId: "loading.variable-amplitude",
+    });
     await h.call("taxonomy.assign.override", {
       sourceRef: ref,
       themeId: "unclear",
       fromThemeId: "loading.variable-amplitude",
     });
-    const left = await h.call("taxonomy.theme.assignments", { themeId: "loading.variable-amplitude" });
-    assert.equal(left.assignments.some((a) => a.sourceRef === ref), false);
+    const left = await h.call("taxonomy.theme.assignments", {
+      themeId: "loading.variable-amplitude",
+    });
+    assert.equal(
+      left.assignments.some((a) => a.sourceRef === ref),
+      false,
+    );
     const got = await h.call("taxonomy.get", {});
     assert.equal(got.summary.confirmedToReserved, 1);
     assert.equal(

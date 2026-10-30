@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import type { VocabularyConcept } from "./vocabulary.js";
 import {
   approveVersion,
   assignFromConcepts,
@@ -15,10 +16,9 @@ import {
   recordAssignments,
   saveTheme,
   summarise,
-  themeHistory,
   type ThemeSnapshot,
+  themeHistory,
 } from "./vocabulary-taxonomy.js";
-import type { VocabularyConcept } from "./vocabulary.js";
 
 const ts = "2026-01-01T00:00:00Z";
 const later = "2026-02-01T00:00:00Z";
@@ -298,7 +298,11 @@ test("overriding with fromThemeId is a move: the confirmation in the theme it le
     readTaxonomy(root).assignments.map((a) => [a.themeId, a.state]),
   );
   // Fatigue is retracted, attributed to the person; a move out of one theme leaves the others alone.
-  assert.deepEqual(states, { fatigue: "overridden", "loading.va": "confirmed", unclear: "confirmed" });
+  assert.deepEqual(states, {
+    fatigue: "overridden",
+    "loading.va": "confirmed",
+    unclear: "confirmed",
+  });
   const left = readTaxonomy(root).assignments.find((a) => a.themeId === "fatigue");
   assert.equal(left?.by, "Someone Else");
   assert.equal(summarise(readTaxonomy(root), ["r1"]).perTheme.fatigue?.confirmed, 0);
@@ -310,7 +314,13 @@ test("overriding with fromThemeId is a move: the confirmation in the theme it le
     "confirmed",
   );
   await assert.rejects(
-    overrideAssignment(root, { ref: "r1", themeId: "unclear", fromThemeId: "nope", approvedBy: by, ts }),
+    overrideAssignment(root, {
+      ref: "r1",
+      themeId: "unclear",
+      fromThemeId: "nope",
+      approvedBy: by,
+      ts,
+    }),
     /does not exist/,
   );
   void version;

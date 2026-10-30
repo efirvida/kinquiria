@@ -260,6 +260,7 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
                   : "No taxonomy version has been approved in this project. New theme creates the first one."}
               </Unavailable>
             ) : (
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this list as role=tree (docs/design/mockups/taxonomy.html)
               <ul className="tree" role="tree" aria-label={`Themes of v${view?.selected}`}>
                 {rows.map(({ theme, depth, parent }) => (
                   <li
@@ -289,9 +290,11 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
               </ul>
             )}
             <div className="section-label">Reserved routes</div>
+            {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this list as role=tree (docs/design/mockups/taxonomy.html) */}
             <ul className="tree" role="tree" aria-label="Reserved routes">
               {(reserved.length > 0 ? reserved.map((t) => t.id) : ["none", "other", "unclear"]).map(
                 (route) => (
+                  // biome-ignore lint/a11y/useFocusableInteractive: reserved routes are listed as non-focusable treeitems in the mockup (docs/design/mockups/taxonomy.html)
                   <li
                     key={route}
                     className="tree-row is-reserved"
@@ -324,6 +327,7 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
           <div className="tx-head">
             <h3 className="block-title">Thematic view</h3>
             <span className="grow" />
+            {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this segmented control as role=group (docs/design/mockups/taxonomy.html) */}
             <div className="seg" role="group" aria-label="Counting mode">
               <button type="button" aria-pressed={mode === "all"} onClick={() => setMode("all")}>
                 All

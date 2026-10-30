@@ -3,12 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import {
-  CANONICALIZATION_VERSION,
-  FileLedger,
-  revisionHash,
-  sha256Hex,
-} from "@kinquiria/ledger";
+import { CANONICALIZATION_VERSION, FileLedger, revisionHash, sha256Hex } from "@kinquiria/ledger";
 import { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./index.js";
 
 const TS = "2026-10-24T12:00:00Z";

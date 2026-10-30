@@ -120,10 +120,16 @@ test("a project main opens on its own shows its progress, then the workspace, ne
   const f = fixture();
   await f.controller.start();
   assert.equal(f.controller.getSnapshot().view, "selector");
-  f.event("project.preparing", { projectPath: "/demo/project", stage: { stage: "libraries", status: "loading" } });
+  f.event("project.preparing", {
+    projectPath: "/demo/project",
+    stage: { stage: "libraries", status: "loading" },
+  });
   assert.equal(f.controller.getSnapshot().view, "loading");
   assert.equal(f.controller.getSnapshot().target?.name, "project");
-  f.event("project.preparing", { projectPath: "/demo/project", stage: { stage: "libraries", status: "loaded" } });
+  f.event("project.preparing", {
+    projectPath: "/demo/project",
+    stage: { stage: "libraries", status: "loaded" },
+  });
   assert.equal(f.controller.getSnapshot().stages[0]?.status, "loaded");
   f.event("project.changed", session("project"));
   assert.equal(f.controller.getSnapshot().view, "closed");

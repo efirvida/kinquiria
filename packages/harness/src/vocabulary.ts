@@ -72,7 +72,14 @@ function readEvents(workspace: string): ConceptEvent[] {
 export function listConcepts(workspace: string): VocabularyConcept[] {
   const concepts = new Map<
     string,
-    { id: string; preferredLabel: string; forms: Set<string>; createdBy: string; createdTs: string; history: ConceptEvent[] }
+    {
+      id: string;
+      preferredLabel: string;
+      forms: Set<string>;
+      createdBy: string;
+      createdTs: string;
+      history: ConceptEvent[];
+    }
   >();
   for (const event of readEvents(workspace)) {
     if (event.type === "concept.bound") {
@@ -142,7 +149,8 @@ function append(workspace: string, event: ConceptEvent): void {
 }
 
 function requireApproval(approvedBy: string): void {
-  if (approvedBy.trim() === "") throw new Error("approvedBy: a binding needs the name of the person who approves it");
+  if (approvedBy.trim() === "")
+    throw new Error("approvedBy: a binding needs the name of the person who approves it");
 }
 
 function nextId(workspace: string): string {
@@ -168,13 +176,21 @@ export interface BindFormsOutcome {
   readonly replay: boolean;
 }
 
-export async function bindForms(workspace: string, input: BindFormsInput): Promise<BindFormsOutcome> {
+export async function bindForms(
+  workspace: string,
+  input: BindFormsInput,
+): Promise<BindFormsOutcome> {
   requireApproval(input.approvedBy);
-  const forms = [...new Set(input.forms.map((form) => form.trim()).filter((form) => form !== ""))].sort();
+  const forms = [
+    ...new Set(input.forms.map((form) => form.trim()).filter((form) => form !== "")),
+  ].sort();
   return await locked(workspace, () => {
     const concepts = listConcepts(workspace);
-    const touched = concepts.filter((concept) => concept.forms.some((form) => forms.includes(form)));
-    const chosen = input.conceptId === undefined ? undefined : concepts.find((c) => c.id === input.conceptId);
+    const touched = concepts.filter((concept) =>
+      concept.forms.some((form) => forms.includes(form)),
+    );
+    const chosen =
+      input.conceptId === undefined ? undefined : concepts.find((c) => c.id === input.conceptId);
     if (input.conceptId !== undefined && chosen === undefined)
       throw new Error(`concept ${input.conceptId} does not exist`);
     const stays = chosen ?? (touched.length === 1 ? touched[0] : undefined);
@@ -185,14 +201,24 @@ export async function bindForms(workspace: string, input: BindFormsInput): Promi
       if (preferredLabel === "") throw new Error("preferredLabel is required to create a concept");
       if (forms.length < 2) throw new Error("a concept binds at least two forms");
       const conceptId = nextId(workspace);
-      append(workspace, { type: "concept.bound", conceptId, preferredLabel, forms, approvedBy: input.approvedBy, ts: input.ts });
+      append(workspace, {
+        type: "concept.bound",
+        conceptId,
+        preferredLabel,
+        forms,
+        approvedBy: input.approvedBy,
+        ts: input.ts,
+      });
       return { conceptId, created: true, replay: false };
     }
-    const others = touched.filter((concept) => concept.id !== stays.id).map((concept) => concept.id);
+    const others = touched
+      .filter((concept) => concept.id !== stays.id)
+      .map((concept) => concept.id);
     const known = new Set(stays.forms);
     const absorbed = concepts.filter((c) => others.includes(c.id)).flatMap((c) => c.forms);
     const added = [...forms, ...absorbed].filter((form) => !known.has(form));
-    if (others.length === 0 && added.length === 0) return { conceptId: stays.id, created: false, replay: true };
+    if (others.length === 0 && added.length === 0)
+      return { conceptId: stays.id, created: false, replay: true };
     const base = { conceptId: stays.id, approvedBy: input.approvedBy, ts: input.ts };
     if (others.length > 0)
       append(workspace, { ...base, type: "concept.merged", mergedIds: others, forms: absorbed });
@@ -213,7 +239,13 @@ export async function unbindForm(
     if (concept === undefined) throw new Error(`concept ${input.conceptId} does not exist`);
     if (!concept.forms.includes(input.form))
       throw new Error(`form "${input.form}" is not bound to concept ${input.conceptId}`);
-    append(workspace, { type: "concept.unbound", conceptId: input.conceptId, form: input.form, approvedBy: input.approvedBy, ts: input.ts });
+    append(workspace, {
+      type: "concept.unbound",
+      conceptId: input.conceptId,
+      form: input.form,
+      approvedBy: input.approvedBy,
+      ts: input.ts,
+    });
   });
 }
 
@@ -227,7 +259,13 @@ export async function renameConcept(
   return await locked(workspace, () => {
     const concept = listConcepts(workspace).find((c) => c.id === input.conceptId);
     if (concept === undefined) throw new Error(`concept ${input.conceptId} does not exist`);
-    append(workspace, { type: "concept.renamed", conceptId: input.conceptId, from: concept.preferredLabel, preferredLabel, approvedBy: input.approvedBy, ts: input.ts });
+    append(workspace, {
+      type: "concept.renamed",
+      conceptId: input.conceptId,
+      from: concept.preferredLabel,
+      preferredLabel,
+      approvedBy: input.approvedBy,
+      ts: input.ts,
+    });
   });
 }
-

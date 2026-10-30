@@ -8,10 +8,14 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { type LibraryPolicy } from "@kinquiria/library";
-import { migrateProjectLibraries, projectLibrarySelection, PROJECT_LIBRARY_CONFIGURATION } from "./project-libraries.js";
+import type { LibraryPolicy } from "@kinquiria/library";
 import { parse, stringify } from "yaml";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
+import {
+  migrateProjectLibraries,
+  PROJECT_LIBRARY_CONFIGURATION,
+  projectLibrarySelection,
+} from "./project-libraries.js";
 
 export const PROJECT_FILE = "project.yaml";
 export const PROJECT_SCHEMA = "kinquiria.project/1";
@@ -120,7 +124,10 @@ export function validateProject(value: unknown): ProjectDescriptor {
     );
   if (!object(value.project) || !text(value.project.title))
     throw new Error("project.yaml: project.title is required");
-  if (value.library_configuration !== undefined && value.library_configuration !== PROJECT_LIBRARY_CONFIGURATION)
+  if (
+    value.library_configuration !== undefined &&
+    value.library_configuration !== PROJECT_LIBRARY_CONFIGURATION
+  )
     throw new Error("project.yaml: unsupported library_configuration");
   if (value.libraries !== undefined) {
     if (!Array.isArray(value.libraries)) throw new Error("project.yaml: libraries must be a list");

@@ -23,7 +23,7 @@ export interface KeywordIndex {
   readonly withoutKeywords: number;
 }
 
-const byText = (left: string, right: string): number => left < right ? -1 : left > right ? 1 : 0;
+const byText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 /** Group printed source labels by the library's deterministic normal form; never compare titles. */
 export function buildKeywordIndex(rows: readonly SourceRow[]): KeywordIndex {
@@ -51,15 +51,20 @@ export function buildKeywordIndex(rows: readonly SourceRow[]): KeywordIndex {
   }
 
   const result = [...groups.entries()]
-    .map(([normalForm, group]): KeywordGroupView => ({
-      normalForm,
-      sourceCount: group.sources.size,
-      sources: group.sources,
-      labels: [...group.labels.entries()]
-        .sort(([left], [right]) => byText(left, right))
-        .map(([label, sources]) => ({ label, sourceCount: sources.size })),
-    }))
-    .sort((left, right) => right.sourceCount - left.sourceCount || byText(left.normalForm, right.normalForm));
+    .map(
+      ([normalForm, group]): KeywordGroupView => ({
+        normalForm,
+        sourceCount: group.sources.size,
+        sources: group.sources,
+        labels: [...group.labels.entries()]
+          .sort(([left], [right]) => byText(left, right))
+          .map(([label, sources]) => ({ label, sourceCount: sources.size })),
+      }),
+    )
+    .sort(
+      (left, right) =>
+        right.sourceCount - left.sourceCount || byText(left.normalForm, right.normalForm),
+    );
   const sourceCount = sourceLabels.size;
   const labelCount = result.reduce((count, group) => count + group.labels.length, 0);
   const withKeywords = [...sourceLabels.values()].filter((labels) => labels.size > 0).length;
@@ -122,7 +127,13 @@ export async function collectKeywordSources(
     try {
       return await collectOnce(bridge, scope, projectLibraryIds, signal);
     } catch (error) {
-      if (attempt >= RETRIES || signal.aborted || !(error instanceof Error) || error.message !== CHANGED) throw error;
+      if (
+        attempt >= RETRIES ||
+        signal.aborted ||
+        !(error instanceof Error) ||
+        error.message !== CHANGED
+      )
+        throw error;
       await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
     }
   }
@@ -134,11 +145,17 @@ async function collectOnce(
   projectLibraryIds: readonly string[],
   signal: AbortSignal,
 ): Promise<SourceRow[]> {
-  const relevantLibraries = new Set(scope.libraryId === undefined ? projectLibraryIds : [scope.libraryId]);
+  const relevantLibraries = new Set(
+    scope.libraryId === undefined ? projectLibraryIds : [scope.libraryId],
+  );
   let changed = false;
   const unsubscribe = bridge.subscribe((event) => {
     if (event.event === "project.changed") changed = true;
-    else if (event.event === "library.changed" && relevantLibraries.has((event.data as { libraryId: string }).libraryId)) changed = true;
+    else if (
+      event.event === "library.changed" &&
+      relevantLibraries.has((event.data as { libraryId: string }).libraryId)
+    )
+      changed = true;
   });
   const check = () => {
     if (signal.aborted) throw new Error("Keyword loading cancelled.");
@@ -153,7 +170,12 @@ async function collectOnce(
     while (true) {
       check();
       const page = await cancellable(
-        bridge.request("library.sources", { ...scope, includeKeywords: true, offset, limit: PAGE_SIZE }),
+        bridge.request("library.sources", {
+          ...scope,
+          includeKeywords: true,
+          offset,
+          limit: PAGE_SIZE,
+        }),
         signal,
       );
       check();
@@ -162,7 +184,8 @@ async function collectOnce(
         (total !== undefined && page.total !== total) ||
         page.total < 0 ||
         page.rows.some((row) => refs.has(row.qualifiedRef))
-      ) throw new Error("Keyword source pages are inconsistent; refresh to try again.");
+      )
+        throw new Error("Keyword source pages are inconsistent; refresh to try again.");
       if (page.rows.some((row) => !Array.isArray(row.keywords))) {
         throw new Error("Keyword source response omitted requested keyword labels.");
       }
@@ -176,7 +199,8 @@ async function collectOnce(
       }
       offset += page.rows.length;
       if (offset === total) return rows;
-      if (page.rows.length === 0) throw new Error("Keyword source pages are incomplete; refresh to try again.");
+      if (page.rows.length === 0)
+        throw new Error("Keyword source pages are incomplete; refresh to try again.");
     }
   } finally {
     unsubscribe();
@@ -190,7 +214,12 @@ export interface ConceptView {
   readonly forms: readonly string[];
   readonly createdBy: string;
   readonly createdTs: string;
-  readonly history: readonly { readonly type: string; readonly ts: string; readonly approvedBy: string; readonly detail: string }[];
+  readonly history: readonly {
+    readonly type: string;
+    readonly ts: string;
+    readonly approvedBy: string;
+    readonly detail: string;
+  }[];
 }
 
 /** The concept each normal form is bound to. */
@@ -201,7 +230,10 @@ export function conceptByForm(concepts: readonly ConceptView[]): ReadonlyMap<str
 }
 
 /** The "Unbound" chip: groups that no concept holds. */
-export function unboundGroups(groups: readonly KeywordGroupView[], lookup: ReadonlyMap<string, ConceptView>): KeywordGroupView[] {
+export function unboundGroups(
+  groups: readonly KeywordGroupView[],
+  lookup: ReadonlyMap<string, ConceptView>,
+): KeywordGroupView[] {
   return groups.filter((group) => !lookup.has(group.normalForm));
 }
 
@@ -212,22 +244,34 @@ export interface ConceptTotals {
 }
 
 /** What a concept covers in the groups at hand: its groups, their printed labels, the sources counted once. */
-export function conceptTotals(concept: ConceptView, groups: readonly KeywordGroupView[]): ConceptTotals {
+export function conceptTotals(
+  concept: ConceptView,
+  groups: readonly KeywordGroupView[],
+): ConceptTotals {
   const forms = new Set(concept.forms);
   const held = groups.filter((group) => forms.has(group.normalForm));
   const sources = new Set<string>();
   for (const group of held) for (const ref of group.sources) sources.add(ref);
-  return { groups: held, labelCount: held.reduce((count, group) => count + group.labels.length, 0), sourceCount: sources.size };
+  return {
+    groups: held,
+    labelCount: held.reduce((count, group) => count + group.labels.length, 0),
+    sourceCount: sources.size,
+  };
 }
 
 /** The label printed by most sources across the groups; ties go to the first group, then alphabetical. */
 export function mostFrequentLabel(groups: readonly KeywordGroupView[]): string {
   const counts = new Map<string, number>();
-  for (const group of groups) for (const { label, sourceCount } of group.labels) counts.set(label, (counts.get(label) ?? 0) + sourceCount);
+  for (const group of groups)
+    for (const { label, sourceCount } of group.labels)
+      counts.set(label, (counts.get(label) ?? 0) + sourceCount);
   let best = "";
   let bestCount = -1;
   for (const [label, count] of counts) {
-    if (count > bestCount || (count === bestCount && label < best)) { best = label; bestCount = count; }
+    if (count > bestCount || (count === bestCount && label < best)) {
+      best = label;
+      bestCount = count;
+    }
   }
   return best;
 }

@@ -69,7 +69,12 @@ export function StatusBar({
         {items.map((item) => (
           <span key={item.text} className="sb-group">
             <Sep />
-            <button className="sb-item" type="button" aria-disabled={item.disabled || undefined} title={item.title}>
+            <button
+              className="sb-item"
+              type="button"
+              aria-disabled={item.disabled || undefined}
+              title={item.title}
+            >
               <Icon name={item.icon} />
               {item.text}
             </button>

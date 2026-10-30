@@ -11,11 +11,11 @@ import {
   createLibraryTool,
   importFolder,
   LIBRARY_ROOTS_ENV,
+  libraryIndexStatus,
   readProjectLibraries,
+  rebuildLibraryIndex,
   renameLibraryTool,
   resolveProjectLibraryPath,
-  libraryIndexStatus,
-  rebuildLibraryIndex,
   retrieveFromLibraryIndexed,
   searchAcrossLibraries,
   workspacePath,
@@ -27,7 +27,6 @@ import {
   dashboard,
   dashboardNetwork,
   dashboardWorks,
-  selectDashboard,
   guardedSourceStore,
   ingest,
   inspectLibrary,
@@ -46,6 +45,7 @@ import {
   type SourceFilter,
   type SourceRecord,
   type SourceView,
+  selectDashboard,
   sourceView,
   sourceViews,
   unregisterLibrary,
@@ -232,7 +232,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
     const descriptor = readProjectLibraries({ projectDir: workspace, registry: options.registry });
     if (descriptor.libraries !== undefined) {
       return {
-        path: resolveProjectLibraryPath({ projectDir: workspace, registry: options.registry }).map(confined),
+        path: resolveProjectLibraryPath({ projectDir: workspace, registry: options.registry }).map(
+          confined,
+        ),
         defaultUnnamed: false,
       };
     }
@@ -415,18 +417,27 @@ export function createLibraryService(options: LibraryServiceOptions) {
       .map(([field]) => field);
   }
 
-  const analytics = createBibliometricsService((libraryId) => {
-    const opened = open(find(libraryId));
-    if (opened === undefined) throw new MethodError("rejected", "the library is not available");
-    return { state: opened.catalog.state, invalidRecords: opened.catalog.problems.length };
-  }, { dashboard, dashboardNetwork, dashboardWorks, selectDashboard, qualifyRef }, () => pathState().path.map(location => ({
-    libraryId: location.id,
-    read: () => {
-      if (!usable(location)) throw new MethodError("rejected", location.problems?.join("; ") || "the library is not available");
-      const catalog = LibraryCatalog.open(location.root);
-      return { state: catalog.state, invalidRecords: catalog.problems.length };
+  const analytics = createBibliometricsService(
+    (libraryId) => {
+      const opened = open(find(libraryId));
+      if (opened === undefined) throw new MethodError("rejected", "the library is not available");
+      return { state: opened.catalog.state, invalidRecords: opened.catalog.problems.length };
     },
-  })));
+    { dashboard, dashboardNetwork, dashboardWorks, selectDashboard, qualifyRef },
+    () =>
+      pathState().path.map((location) => ({
+        libraryId: location.id,
+        read: () => {
+          if (!usable(location))
+            throw new MethodError(
+              "rejected",
+              location.problems?.join("; ") || "the library is not available",
+            );
+          const catalog = LibraryCatalog.open(location.root);
+          return { state: catalog.state, invalidRecords: catalog.problems.length };
+        },
+      })),
+  );
 
   return {
     bibliometrics: analytics.bibliometrics,
@@ -467,7 +478,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
       return {
         total: result.total,
         rows: (result.rows ?? []).map((view) =>
-          toRow(view as SourceView, names.get(view.libraryId ?? "") ?? "", params.includeKeywords === true),
+          toRow(
+            view as SourceView,
+            names.get(view.libraryId ?? "") ?? "",
+            params.includeKeywords === true,
+          ),
         ),
       };
     },
@@ -567,7 +582,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
           registry: options.registry,
           resolution: params.resolution,
           ...(params.policies === undefined ? {} : { policies: params.policies }),
-        }).map(confined).map(toLocation);
+        })
+          .map(confined)
+          .map(toLocation);
         options.changed(params.resolution[0] ?? DEFAULT_LIBRARY_ID);
         return { path };
       }),

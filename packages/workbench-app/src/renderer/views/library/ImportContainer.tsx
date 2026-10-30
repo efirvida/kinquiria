@@ -5,7 +5,7 @@ import { useDebounced } from "../../ui/useDebounced";
 import { FolderImport, ImportProgress } from "./FolderImport";
 import { ImportReview } from "./ImportReview";
 import type { Outcome } from "./outcomes";
-import { isReadOnly, isWritable, nameOf, type Location, type Task } from "./types";
+import { isReadOnly, isWritable, type Location, nameOf, type Task } from "./types";
 
 interface Run {
   folder: string;
@@ -15,7 +15,9 @@ interface Run {
 function excludedDestinationNote(path: readonly Location[]): string {
   const readOnly = path.filter((location) => location.status === "ok" && isReadOnly(location));
   const missing = path.filter((location) => location.status === "missing");
-  const other = path.filter((location) => location.status !== "ok" && location.status !== "missing");
+  const other = path.filter(
+    (location) => location.status !== "ok" && location.status !== "missing",
+  );
   const describe = (locations: readonly Location[], reason: string) =>
     `${locations.map(nameOf).join(", ")} ${locations.length === 1 ? "is" : "are"} ${reason}`;
   const reasons = [

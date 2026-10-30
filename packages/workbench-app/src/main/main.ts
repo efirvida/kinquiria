@@ -14,7 +14,12 @@ import {
   utilityProcess,
 } from "electron";
 import { connectBrowser } from "./browser.js";
-import { createProjectLifecycle, explicitProject, projectHistoryPath, type ProjectBackend } from "./project-lifecycle.js";
+import {
+  createProjectLifecycle,
+  explicitProject,
+  type ProjectBackend,
+  projectHistoryPath,
+} from "./project-lifecycle.js";
 import { createProjectProcess } from "./project-process.js";
 
 const projectDir = explicitProject(process.argv, process.env);
@@ -29,18 +34,13 @@ const appHomeDirectory = (): string => {
   return !existsSync(home) && existsSync(legacy) ? legacy : home;
 };
 const registryPath = (): string =>
-  resolve(
-    process.env.WORKBENCH_REGISTRY ??
-      join(appHomeDirectory(), "libraries.json"),
-  );
+  resolve(process.env.WORKBENCH_REGISTRY ?? join(appHomeDirectory(), "libraries.json"));
 
 const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
 // The mark of the mockups; packaging will derive the platform icons from it.
 const icon = resolve(import.meta.dirname, "../../assets/icon.png");
 const preload = resolve(import.meta.dirname, "../preload/preload.cjs");
-const serverEntry = fileURLToPath(
-  import.meta.resolve("@kinquiria/workbench-server/utility-entry"),
-);
+const serverEntry = fileURLToPath(import.meta.resolve("@kinquiria/workbench-server/utility-entry"));
 
 async function start(): Promise<void> {
   await app.whenReady();
@@ -148,14 +148,17 @@ async function start(): Promise<void> {
     event.preventDefault();
     if (quitting) return;
     quitting = true;
-    void projects.close().catch((error: unknown) => {
-      console.error("Project shutdown failed", error);
-      process.exitCode = 1;
-    }).finally(() => {
-      flushed = true;
-      if (process.exitCode) app.exit(Number(process.exitCode));
-      else app.quit();
-    });
+    void projects
+      .close()
+      .catch((error: unknown) => {
+        console.error("Project shutdown failed", error);
+        process.exitCode = 1;
+      })
+      .finally(() => {
+        flushed = true;
+        if (process.exitCode) app.exit(Number(process.exitCode));
+        else app.quit();
+      });
   });
 
   // Keep the renderer port stable; main owns the replaceable server connection.
@@ -172,7 +175,11 @@ async function start(): Promise<void> {
   port1.on("message", (event) => {
     void projects.handle(event.data).then((response) => {
       if (!window.isDestroyed()) port1.postMessage(response);
-      if (projectDir && !explicitOpened && (event.data as { method?: unknown } | null)?.method === "project.session") {
+      if (
+        projectDir &&
+        !explicitOpened &&
+        (event.data as { method?: unknown } | null)?.method === "project.session"
+      ) {
         explicitOpened = true;
         void projects.restore(projectDir).catch((error: unknown) => {
           console.error(`Could not open ${projectDir}:`, error);
@@ -187,12 +194,23 @@ async function start(): Promise<void> {
 }
 
 /** Candidate server and its browser remain private to main; the renderer port is never rebound. */
-async function startProjectServer(path: string, signal: AbortSignal, window: BrowserWindow): Promise<ProjectBackend> {
+async function startProjectServer(
+  path: string,
+  signal: AbortSignal,
+  window: BrowserWindow,
+): Promise<ProjectBackend> {
   const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
-  const server = utilityProcess.fork(serverEntry, [
-    "--project", path, "--registry", registryPath(),
-    ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
-  ], { serviceName: "workbench-server" });
+  const server = utilityProcess.fork(
+    serverEntry,
+    [
+      "--project",
+      path,
+      "--registry",
+      registryPath(),
+      ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
+    ],
+    { serviceName: "workbench-server" },
+  );
   const { port1, port2 } = new MessageChannelMain();
   const backend = createProjectProcess({ server, port: port2, signal });
   try {

@@ -165,9 +165,7 @@ export async function acquireForSource(
 /** A batch supplies its one already-budgeted client here. */
 export function acquisitionHttp(context: AcquireContext): HttpClient {
   // A full text can be tens of megabytes from a slow server: a minute, not the default 20 s.
-  return (
-    context.http ?? fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 })
-  );
+  return context.http ?? fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 });
 }
 
 export function acquisitionLibrary(request: { workspace: string; libraryRoot: string }) {

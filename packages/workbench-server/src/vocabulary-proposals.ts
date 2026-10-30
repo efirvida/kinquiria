@@ -1,6 +1,5 @@
 /** The project's vocabulary proposals over the protocol (ADR-0011, ADR-0030 decision 10): a person decides, nothing is bound by proposing. */
 import { userInfo } from "node:os";
-import { normalizeKeyword } from "@kinquiria/library/keywords";
 import {
   acceptProposal,
   blockedBy,
@@ -15,6 +14,7 @@ import {
   splitProposal,
   withdrawProposal,
 } from "@kinquiria/harness";
+import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync } from "./errors.js";
 import type { Methods } from "./protocol.js";
 

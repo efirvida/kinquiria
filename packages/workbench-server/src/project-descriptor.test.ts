@@ -22,7 +22,10 @@ test("the file appears on first sync and registration never overrides authored s
     registerLibrary({ registry, root });
     assert.equal(keeper.sync(), undefined);
     assert.doesNotMatch(readFileSync(join(dir, "project.yaml"), "utf8"), /id: thesis/);
-    assert.match(readFileSync(join(dir, "project.yaml"), "utf8"), /library_configuration: project-yaml\/1/);
+    assert.match(
+      readFileSync(join(dir, "project.yaml"), "utf8"),
+      /library_configuration: project-yaml\/1/,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

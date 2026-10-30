@@ -19,6 +19,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { FRAGMENT_SPEC, type Locator } from "@kinquiria/core";
 import type { EmbeddingProvider } from "./embedding.js";
+import { detectLanguage } from "./language.js";
 import { CHUNKER_VERSION, type Chunk, chunkExtracted } from "./retrieval-chunks.js";
 import {
   bumpVectorsRev,
@@ -40,7 +41,6 @@ import {
   snippet,
   toMatch,
 } from "./retrieve.js";
-import { detectLanguage } from "./language.js";
 import type { BlockRegion } from "./text.js";
 
 export const SCHEMA_VERSION = 2;

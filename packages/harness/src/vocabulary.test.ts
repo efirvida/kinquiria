@@ -3,13 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  bindForms,
-  conceptOfForm,
-  listConcepts,
-  renameConcept,
-  unbindForm,
-} from "./vocabulary.js";
+import { bindForms, conceptOfForm, listConcepts, renameConcept, unbindForm } from "./vocabulary.js";
 
 const ts = "2026-01-01T00:00:00Z";
 const by = "human:ada";
@@ -50,20 +44,37 @@ test("a binding needs a named person, a label and at least two forms", async (t)
 
 test("binding again with the same forms is a replay; a new form extends the concept", async (t) => {
   const root = fixture(t);
-  const first = await bindForms(root, { preferredLabel: "FEM", forms: ["fem", "finite element method"], approvedBy: by, ts });
-  const replay = await bindForms(root, { preferredLabel: "FEM", forms: ["finite element method", "fem"], approvedBy: by, ts });
+  const first = await bindForms(root, {
+    preferredLabel: "FEM",
+    forms: ["fem", "finite element method"],
+    approvedBy: by,
+    ts,
+  });
+  const replay = await bindForms(root, {
+    preferredLabel: "FEM",
+    forms: ["finite element method", "fem"],
+    approvedBy: by,
+    ts,
+  });
   assert.equal(replay.replay, true);
   assert.equal(replay.conceptId, first.conceptId);
   const extended = await bindForms(root, { forms: ["fem", "finite elements"], approvedBy: by, ts });
   assert.equal(extended.conceptId, first.conceptId);
-  assert.deepEqual(listConcepts(root)[0]?.forms, ["fem", "finite element method", "finite elements"]);
+  assert.deepEqual(listConcepts(root)[0]?.forms, [
+    "fem",
+    "finite element method",
+    "finite elements",
+  ]);
 });
 
 test("forms of two concepts are merged only when the person says which concept stays", async (t) => {
   const root = fixture(t);
   const a = await bindForms(root, { preferredLabel: "A", forms: ["a1", "a2"], approvedBy: by, ts });
   const b = await bindForms(root, { preferredLabel: "B", forms: ["b1", "b2"], approvedBy: by, ts });
-  await assert.rejects(bindForms(root, { forms: ["a1", "b1"], approvedBy: by, ts }), /several concepts/);
+  await assert.rejects(
+    bindForms(root, { forms: ["a1", "b1"], approvedBy: by, ts }),
+    /several concepts/,
+  );
   await bindForms(root, { forms: ["a1", "b1"], conceptId: b.conceptId, approvedBy: by, ts });
   const concepts = listConcepts(root);
   assert.equal(concepts.length, 1);
@@ -75,7 +86,12 @@ test("forms of two concepts are merged only when the person says which concept s
 
 test("splitting takes a form out; a concept left with one form is dissolved; history is never rewritten", async (t) => {
   const root = fixture(t);
-  const c = await bindForms(root, { preferredLabel: "C", forms: ["c1", "c2", "c3"], approvedBy: by, ts });
+  const c = await bindForms(root, {
+    preferredLabel: "C",
+    forms: ["c1", "c2", "c3"],
+    approvedBy: by,
+    ts,
+  });
   await unbindForm(root, { conceptId: c.conceptId, form: "c3", approvedBy: by, ts });
   assert.deepEqual(listConcepts(root)[0]?.forms, ["c1", "c2"]);
   assert.equal(conceptOfForm(root, "c3"), undefined);
@@ -87,9 +103,17 @@ test("splitting takes a form out; a concept left with one form is dissolved; his
 
 test("renaming keeps the forms and records the old label", async (t) => {
   const root = fixture(t);
-  const c = await bindForms(root, { preferredLabel: "old", forms: ["x1", "x2"], approvedBy: by, ts });
+  const c = await bindForms(root, {
+    preferredLabel: "old",
+    forms: ["x1", "x2"],
+    approvedBy: by,
+    ts,
+  });
   await renameConcept(root, { conceptId: c.conceptId, preferredLabel: "new", approvedBy: by, ts });
   const [concept] = listConcepts(root);
   assert.equal(concept?.preferredLabel, "new");
-  assert.deepEqual(concept?.history.map((e) => e.type), ["concept.bound", "concept.renamed"]);
+  assert.deepEqual(
+    concept?.history.map((e) => e.type),
+    ["concept.bound", "concept.renamed"],
+  );
 });

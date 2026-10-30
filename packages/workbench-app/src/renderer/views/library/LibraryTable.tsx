@@ -1,8 +1,8 @@
 import { type KeyboardEvent, useRef } from "react";
 import { Icon } from "../../ui/Icon";
 import { StatusLabel } from "../../ui/StatusLabel";
-import type { Searchable, SourceRow } from "./types";
 import { unavailable } from "../../ui/Unavailable";
+import type { Searchable, SourceRow } from "./types";
 
 export const SEARCHABLE: Record<
   Searchable,
@@ -84,15 +84,53 @@ export function LibraryTable({
             onChange={(event) => onFilter(event.target.value)}
           />
         </div>
-        <button className="chip" type="button" {...unavailable("Publication-year filtering has no library.sources server option")}><Icon name="filter" />{rows.some(row => row.year !== undefined) ? `${Math.min(...rows.flatMap(row => row.year === undefined ? [] : [row.year]))}–${Math.max(...rows.flatMap(row => row.year === undefined ? [] : [row.year]))}` : "—"}<Icon name="x" /></button>
-        <button className="chip" type="button" {...unavailable("PDF filtering has no library.sources server option")}><Icon name="file-text" />Has PDF</button>
-        <button className="chip" type="button" {...unavailable("Searchability filtering has no library.sources server option")}><Icon name="search" />Searchable: abstract only</button>
-        <button className="chip" type="button" {...unavailable("Reference claim bindings have no server method")}><Icon name="target" />Has claims</button>
+        <button
+          className="chip"
+          type="button"
+          {...unavailable("Publication-year filtering has no library.sources server option")}
+        >
+          <Icon name="filter" />
+          {rows.some((row) => row.year !== undefined)
+            ? `${Math.min(...rows.flatMap((row) => (row.year === undefined ? [] : [row.year])))}–${Math.max(...rows.flatMap((row) => (row.year === undefined ? [] : [row.year])))}`
+            : "—"}
+          <Icon name="x" />
+        </button>
+        <button
+          className="chip"
+          type="button"
+          {...unavailable("PDF filtering has no library.sources server option")}
+        >
+          <Icon name="file-text" />
+          Has PDF
+        </button>
+        <button
+          className="chip"
+          type="button"
+          {...unavailable("Searchability filtering has no library.sources server option")}
+        >
+          <Icon name="search" />
+          Searchable: abstract only
+        </button>
+        <button
+          className="chip"
+          type="button"
+          {...unavailable("Reference claim bindings have no server method")}
+        >
+          <Icon name="target" />
+          Has claims
+        </button>
         <span className="grow" />
         <span className="meta tnum" title={`${rows.length} of ${total} shown`}>
           {rows.length === total ? `${total}` : `${rows.length} of ${total}`}
         </span>
-        <button className="btn btn-sm btn-ghost btn-icon" type="button" aria-label="Sort: year" {...unavailable("Year sorting has no library.sources server option")}><Icon name="sort" /></button>
+        <button
+          className="btn btn-sm btn-ghost btn-icon"
+          type="button"
+          aria-label="Sort: year"
+          {...unavailable("Year sorting has no library.sources server option")}
+        >
+          <Icon name="sort" />
+        </button>
         {onGetFullTexts !== undefined && (
           <button
             className="btn btn-sm btn-ghost btn-icon"
@@ -137,10 +175,14 @@ export function LibraryTable({
                 Year
               </th>
               <th scope="col">Venue</th>
-              <th scope="col" className="r">Cited by</th>
+              <th scope="col" className="r">
+                Cited by
+              </th>
               <th scope="col">PDF</th>
               <th scope="col">Searchable</th>
-              <th scope="col" className="r">Claims</th>
+              <th scope="col" className="r">
+                Claims
+              </th>
             </tr>
           </thead>
           <tbody ref={body}>
@@ -160,18 +202,41 @@ export function LibraryTable({
                   <td className="cell-title" title={row.title}>
                     {row.title}
                   </td>
-                  <td title={row.libraryId}><span className="chip lib-chip" title={row.libraryId}>{row.libraryName}</span></td>
+                  <td title={row.libraryId}>
+                    <span className="chip lib-chip" title={row.libraryId}>
+                      {row.libraryName}
+                    </span>
+                  </td>
                   <td>{row.firstAuthor ?? ""}</td>
                   <td className="r">{row.year ?? ""}</td>
                   <td title={row.venue}>{row.venue ?? "—"}</td>
-                  <td className="r" {...unavailable("Citation counts are not exposed by library.sources")}>—</td>
-                  <td><span className="chip chip-icon" role="img" aria-label={`PDF: ${row.pdf === "attached" ? "Attached" : "No PDF"}`} title={row.pdf === "attached" ? "Attached" : "No PDF"}><Icon name={row.pdf === "attached" ? "file-text" : "file"} /></span></td>
+                  <td
+                    className="r"
+                    {...unavailable("Citation counts are not exposed by library.sources")}
+                  >
+                    —
+                  </td>
+                  <td>
+                    <span
+                      className="chip chip-icon"
+                      role="img"
+                      aria-label={`PDF: ${row.pdf === "attached" ? "Attached" : "No PDF"}`}
+                      title={row.pdf === "attached" ? "Attached" : "No PDF"}
+                    >
+                      <Icon name={row.pdf === "attached" ? "file-text" : "file"} />
+                    </span>
+                  </td>
                   <td>
                     <StatusLabel tone={state.tone} icon={state.icon}>
                       {state.words}
                     </StatusLabel>
                   </td>
-                  <td className="r faint" {...unavailable("Reference claim counts have no server method")}>—</td>
+                  <td
+                    className="r faint"
+                    {...unavailable("Reference claim counts have no server method")}
+                  >
+                    —
+                  </td>
                 </tr>
               );
             })}
@@ -179,7 +244,11 @@ export function LibraryTable({
         </table>
         {rows.length === 0 && (
           <p className="empty">
-            {filter === "" ? (allLibraries ? "No references in these libraries yet." : "No references in this library yet.") : "Nothing matches this filter."}
+            {filter === ""
+              ? allLibraries
+                ? "No references in these libraries yet."
+                : "No references in this library yet."
+              : "Nothing matches this filter."}
           </p>
         )}
         {onShowMore && rows.length < total && (

@@ -46,15 +46,27 @@ export function createStartup(bridge: WorkbenchBridge) {
       // A project that opened on its own (an explicit one) ends the progress the renderer showed for it.
       if (!operation && session.active && (state.view === "loading" || state.view === "selector"))
         update({ view: "closed", target: undefined, stages: [], error: undefined });
-      else if (!operation && !session.active && session.error && (state.view === "loading" || state.view === "selector"))
+      else if (
+        !operation &&
+        !session.active &&
+        session.error &&
+        (state.view === "loading" || state.view === "selector")
+      )
         update({ view: "selector", target: undefined, stages: [], error: session.error });
     }
     if (event.event === "project.preparing") {
       const data = event.data as { projectPath: string; stage: Stage };
       // Progress for a project nobody asked for here is one main opened on its own: show it.
       if (!operation && state.view !== "loading" && !state.session?.active) {
-        update({ view: "loading", stages: [], error: undefined,
-          target: { path: data.projectPath, name: data.projectPath.split(/[\\/]/).at(-1) ?? data.projectPath } });
+        update({
+          view: "loading",
+          stages: [],
+          error: undefined,
+          target: {
+            path: data.projectPath,
+            name: data.projectPath.split(/[\\/]/).at(-1) ?? data.projectPath,
+          },
+        });
       }
       if (state.view !== "loading" || data.projectPath !== state.target?.path) return;
       update({ stages: [...state.stages.filter((s) => s.stage !== data.stage.stage), data.stage] });

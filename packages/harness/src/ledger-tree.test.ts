@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { assertLedgerTree } from "./pdf.js";
 import { stopWatching } from "@kinquiria/core/tree-watch";
+import { assertLedgerTree } from "./pdf.js";
 
 test.after(() => stopWatching());
 
@@ -24,7 +24,9 @@ test("a validated ledger tree is validated again when a symlink appears, even ri
     assertLedgerTree(t.workspace, t.root);
     symlinkSync("../..", join(t.root, "library/records/escape"));
     assert.throws(() => assertLedgerTree(t.workspace, t.root), /symlink/);
-  } finally { t.done(); }
+  } finally {
+    t.done();
+  }
 });
 
 test("a file replaced by a symlink is refused on the next call", () => {
@@ -34,27 +36,38 @@ test("a file replaced by a symlink is refused on the next call", () => {
     rmSync(join(t.root, "library/records/a.json"));
     symlinkSync("/etc/hostname", join(t.root, "library/records/a.json"));
     assert.throws(() => assertLedgerTree(t.workspace, t.root), /symlink/);
-  } finally { t.done(); }
+  } finally {
+    t.done();
+  }
 });
 
 test("a journal edited in place to point outside the ledger is refused although no directory changed", () => {
   const t = tree();
   try {
     const journal = join(t.root, "ledger/journal/1.prepare.json");
-    writeFileSync(journal, JSON.stringify({ transaction: { changes: [{ path: "library/records/a.json" }] } }));
+    writeFileSync(
+      journal,
+      JSON.stringify({ transaction: { changes: [{ path: "library/records/a.json" }] } }),
+    );
     assertLedgerTree(t.workspace, t.root);
     assertLedgerTree(t.workspace, t.root);
-    writeFileSync(journal, JSON.stringify({ transaction: { changes: [{ path: "../../outside" }] } }));
+    writeFileSync(
+      journal,
+      JSON.stringify({ transaction: { changes: [{ path: "../../outside" }] } }),
+    );
     const later = new Date(Date.now() + 5000);
     utimesSync(journal, later, later);
     assert.throws(() => assertLedgerTree(t.workspace, t.root), /ledger root/);
-  } finally { t.done(); }
+  } finally {
+    t.done();
+  }
 });
 
 test("an unchanged tree is much cheaper to check again than the first time", () => {
   const t = tree();
   try {
-    for (let i = 0; i < 3000; i++) writeFileSync(join(t.root, "library/records", `f${i}.json`), "{}");
+    for (let i = 0; i < 3000; i++)
+      writeFileSync(join(t.root, "library/records", `f${i}.json`), "{}");
     const first = process.hrtime.bigint();
     assertLedgerTree(t.workspace, t.root);
     const firstMs = Number(process.hrtime.bigint() - first) / 1e6;
@@ -62,8 +75,13 @@ test("an unchanged tree is much cheaper to check again than the first time", () 
     for (let i = 0; i < 20; i++) assertLedgerTree(t.workspace, t.root);
     const eachMs = Number(process.hrtime.bigint() - started) / 20 / 1e6;
     // The first pass stats every file; the next ones read three directories and no file.
-    assert.ok(eachMs < firstMs / 3, `first ${firstMs.toFixed(1)} ms, unchanged ${eachMs.toFixed(1)} ms`);
-  } finally { t.done(); }
+    assert.ok(
+      eachMs < firstMs / 3,
+      `first ${firstMs.toFixed(1)} ms, unchanged ${eachMs.toFixed(1)} ms`,
+    );
+  } finally {
+    t.done();
+  }
 });
 
 test("a symlink planted later is found once the watcher has seen it", async () => {
@@ -75,5 +93,7 @@ test("a symlink planted later is found once the watcher has seen it", async () =
     // The event arrives on a later turn of the event loop.
     await new Promise((done) => setTimeout(done, 300));
     assert.throws(() => assertLedgerTree(t.workspace, t.root), /symlink/);
-  } finally { t.done(); }
+  } finally {
+    t.done();
+  }
 });

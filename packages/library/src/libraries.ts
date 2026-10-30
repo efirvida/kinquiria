@@ -169,7 +169,8 @@ export function validateLibrarySelection(value: unknown): LibrarySelection {
     if (
       !object(policy) ||
       (policy.share !== undefined &&
-        (typeof policy.share !== "string" || !["never", "group", "user", "public"].includes(policy.share))) ||
+        (typeof policy.share !== "string" ||
+          !["never", "group", "user", "public"].includes(policy.share))) ||
       (policy.read_only !== undefined && typeof policy.read_only !== "boolean")
     )
       throw new Error("invalid library policy");
@@ -190,9 +191,11 @@ export function readLegacyLibrarySelection(projectDir: string): LibrarySelection
 }
 
 /** Resolve already-validated selection metadata through the user registry. */
-export function resolveLibrarySelection(request: LibrarySelection & {
-  registry: string;
-}): readonly LibraryLocation[] {
+export function resolveLibrarySelection(
+  request: LibrarySelection & {
+    registry: string;
+  },
+): readonly LibraryLocation[] {
   const selection = validateLibrarySelection(request);
   const entries = new Map(readLibraryRegistry(request.registry).map((x) => [x.id, x]));
   return selection.resolution.map((id) => {
@@ -211,7 +214,9 @@ export function resolveLibraryPath(request: {
   registry: string;
 }): readonly LibraryLocation[] {
   const selection = readLegacyLibrarySelection(request.projectDir);
-  return selection === undefined ? [] : resolveLibrarySelection({ ...selection, registry: request.registry });
+  return selection === undefined
+    ? []
+    : resolveLibrarySelection({ ...selection, registry: request.registry });
 }
 /**
  * Legacy compatibility writer: replace the project's `libraries.json` atomically. The candidate is written to a scratch

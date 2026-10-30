@@ -28,7 +28,9 @@ function tempDir(t: { after(fn: () => void): void }, prefix: string) {
 /** A library with keywords, one bound concept (FEM = finite element method), one approved taxonomy. */
 async function library(root: string, keywords: string) {
   mkdirSync(root, { recursive: true });
-  const ingested = ingestBibtex(`@article{a, title = {Meshes}, doi = {10.1000/a}, year = 2015, keywords = {${keywords}}}`);
+  const ingested = ingestBibtex(
+    `@article{a, title = {Meshes}, doi = {10.1000/a}, year = 2015, keywords = {${keywords}}}`,
+  );
   const out = await admitImport({
     root,
     importId: "I-0001",
@@ -48,7 +50,16 @@ async function library(root: string, keywords: string) {
 const files = (root: string) =>
   readdirSync(root, { recursive: true, encoding: "utf8" })
     .sort()
-    .map((f) => [f, (() => { try { return readFileSync(join(root, f), "utf8"); } catch { return ""; } })()]);
+    .map((f) => [
+      f,
+      (() => {
+        try {
+          return readFileSync(join(root, f), "utf8");
+        } catch {
+          return "";
+        }
+      })(),
+    ]);
 
 async function fixture(t: { after(fn: () => void): void }) {
   const workspace = tempDir(t, "migrate-ws-");
@@ -66,7 +77,15 @@ async function fixture(t: { after(fn: () => void): void }) {
   const proposed = await proposeTaxonomy({
     root,
     taxonomyId: "topics",
-    themes: [{ id: "fatigue", label: "Fatigue", definition: "Cyclic damage.", includes: ["fatigue"], excludes: [] }],
+    themes: [
+      {
+        id: "fatigue",
+        label: "Fatigue",
+        definition: "Cyclic damage.",
+        includes: ["fatigue"],
+        excludes: [],
+      },
+    ],
     origin: { kind: "person" },
     actor: { id: "a" },
     ts: TS,
@@ -118,7 +137,12 @@ test("running twice changes nothing", async (t) => {
   const { workspace, root } = await fixture(t);
   await migrateLibraryVocabulary(workspace, [root], "human:migrator", TS);
   const snapshot = files(workspace);
-  const again = await migrateLibraryVocabulary(workspace, [root], "human:migrator", "2026-10-29T00:00:00.000Z");
+  const again = await migrateLibraryVocabulary(
+    workspace,
+    [root],
+    "human:migrator",
+    "2026-10-29T00:00:00.000Z",
+  );
   assert.equal(again.conceptsMigrated, 0);
   assert.equal(again.taxonomyImported, 0);
   assert.equal(again.conceptsSkipped[0]?.reason, "already in the project vocabulary");
@@ -155,7 +179,12 @@ test("forms that already sit in two project concepts are a conflict and are not 
   const { workspace, root } = await fixture(t);
   const { bindForms } = await import("./vocabulary.js");
   await bindForms(workspace, { preferredLabel: "A", forms: ["fem", "x1"], approvedBy: by, ts: TS });
-  await bindForms(workspace, { preferredLabel: "B", forms: ["finite element method", "x2"], approvedBy: by, ts: TS });
+  await bindForms(workspace, {
+    preferredLabel: "B",
+    forms: ["finite element method", "x2"],
+    approvedBy: by,
+    ts: TS,
+  });
   const report = await migrateLibraryVocabulary(workspace, [root], by, TS);
   assert.equal(report.conceptsMigrated, 0);
   assert.equal(report.conflicts.length, 1);

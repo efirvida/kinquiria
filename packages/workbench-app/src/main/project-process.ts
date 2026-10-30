@@ -17,7 +17,10 @@ const closedError = () => ({ code: "server_closed", message: "Project server clo
 
 /** The utility's private request port and main-only shutdown/flush handshake. */
 export function createProjectProcess(options: {
-  server: ProcessHost; port: ProcessPort; signal: AbortSignal; timeoutMs?: number;
+  server: ProcessHost;
+  port: ProcessPort;
+  signal: AbortSignal;
+  timeoutMs?: number;
 }): ProjectBackend & { close(): Promise<void> } {
   const { server, port, signal } = options;
   const timeoutMs = options.timeoutMs ?? 30_000;
@@ -27,9 +30,14 @@ export function createProjectProcess(options: {
   let closePromise: Promise<void> | undefined;
   let finishClose: ((error?: Error) => void) | undefined;
   const listeners = new Set<(event: WorkbenchEvent) => void>();
-  const pending = new Map<string, {
-    resolve(value: unknown): void; reject(error: unknown): void; timer?: ReturnType<typeof setTimeout>;
-  }>();
+  const pending = new Map<
+    string,
+    {
+      resolve(value: unknown): void;
+      reject(error: unknown): void;
+      timer?: ReturnType<typeof setTimeout>;
+    }
+  >();
   const refusePending = () => {
     for (const waiting of pending.values()) {
       clearTimeout(waiting.timer);
@@ -44,9 +52,13 @@ export function createProjectProcess(options: {
     refusePending();
     signal.removeEventListener("abort", abort);
     closePromise = new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => finishClose?.(new Error(
-        "Project server shutdown timed out; conversation flush is not confirmed",
-      )), timeoutMs);
+      const timer = setTimeout(
+        () =>
+          finishClose?.(
+            new Error("Project server shutdown timed out; conversation flush is not confirmed"),
+          ),
+        timeoutMs,
+      );
       let finished = false;
       finishClose = (error) => {
         if (finished) return;
@@ -61,12 +73,19 @@ export function createProjectProcess(options: {
         finishClose(new Error("Project server exited; conversation flush is not confirmed"));
         return;
       }
-      try { server.postMessage({ kind: "workbench:shutdown" }); }
-      catch { finishClose(new Error("Project server shutdown failed; conversation flush is not confirmed")); }
+      try {
+        server.postMessage({ kind: "workbench:shutdown" });
+      } catch {
+        finishClose(
+          new Error("Project server shutdown failed; conversation flush is not confirmed"),
+        );
+      }
     });
     return closePromise;
   }
-  const abort = () => { void close().catch(() => {}); };
+  const abort = () => {
+    void close().catch(() => {});
+  };
   server.on("exit", () => {
     exited = true;
     refusePending();
@@ -76,13 +95,18 @@ export function createProjectProcess(options: {
     if (typeof message !== "object" || message === null) return;
     const reply = message as { kind?: unknown; ok?: unknown };
     if (reply.kind !== "workbench:closed" || !closing) return;
-    finishClose?.(reply.ok === true ? undefined : new Error(
-      "Project server shutdown failed; conversation flush is not confirmed",
-    ));
+    finishClose?.(
+      reply.ok === true
+        ? undefined
+        : new Error("Project server shutdown failed; conversation flush is not confirmed"),
+    );
   });
   port.on("message", ({ data }) => {
     if (closing || exited) return;
-    if (isEvent(data)) { for (const listener of listeners) listener(data); return; }
+    if (isEvent(data)) {
+      for (const listener of listeners) listener(data);
+      return;
+    }
     if (!isResponse(data)) return;
     const waiting = pending.get(data.id);
     if (!waiting) return;
@@ -100,16 +124,32 @@ export function createProjectProcess(options: {
       const id = `main${++counter}`;
       return new Promise((resolve, reject) => {
         // Preserve existing long-running command behavior. Only the readiness probe has a deadline.
-        const timer = method === "app.info" ? setTimeout(() => {
-          pending.delete(id);
-          reject({ code: "server_timeout", message: "Project server did not become ready within the deadline" });
-        }, timeoutMs) : undefined;
+        const timer =
+          method === "app.info"
+            ? setTimeout(() => {
+                pending.delete(id);
+                reject({
+                  code: "server_timeout",
+                  message: "Project server did not become ready within the deadline",
+                });
+              }, timeoutMs)
+            : undefined;
         pending.set(id, { resolve, reject, ...(timer ? { timer } : {}) });
-        try { port.postMessage({ id, method, params }); }
-        catch (error) { clearTimeout(timer); pending.delete(id); reject(error); }
+        try {
+          port.postMessage({ id, method, params });
+        } catch (error) {
+          clearTimeout(timer);
+          pending.delete(id);
+          reject(error);
+        }
       });
     },
-    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     close,
   };
 }

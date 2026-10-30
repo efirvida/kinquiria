@@ -4,13 +4,19 @@ import {
   type LibraryLocation,
   type LibraryPolicy,
   type LibrarySelection,
-  readLegacyLibrarySelection,
   listLibraries,
+  readLegacyLibrarySelection,
   readLibraryRegistry,
   resolveLibrarySelection,
   validateLibrarySelection,
 } from "@kinquiria/library";
-import { deriveProject, type ProjectDescriptor, type ProjectLibrary, readProject, writeProject } from "./project.js";
+import {
+  deriveProject,
+  type ProjectDescriptor,
+  type ProjectLibrary,
+  readProject,
+  writeProject,
+} from "./project.js";
 
 export const PROJECT_LIBRARY_CONFIGURATION = "project-yaml/1" as const;
 
@@ -23,10 +29,17 @@ export function projectLibrarySelection(descriptor: ProjectDescriptor): LibraryS
   const libraries = descriptor.libraries ?? [];
   return validateLibrarySelection({
     resolution: libraries.map((library) => library.id),
-    policies: Object.fromEntries(libraries.filter((library) => library.share !== undefined || library.read_only !== undefined).map((library) => [library.id, {
-      ...(library.share === undefined ? {} : { share: library.share }),
-      ...(library.read_only === undefined ? {} : { read_only: library.read_only }),
-    }])),
+    policies: Object.fromEntries(
+      libraries
+        .filter((library) => library.share !== undefined || library.read_only !== undefined)
+        .map((library) => [
+          library.id,
+          {
+            ...(library.share === undefined ? {} : { share: library.share }),
+            ...(library.read_only === undefined ? {} : { read_only: library.read_only }),
+          },
+        ]),
+    ),
   });
 }
 
@@ -40,52 +53,88 @@ export function migrateProjectLibraries(
   let libraries = descriptor.libraries;
   if (legacy === undefined && libraries === undefined && options.registry !== undefined) {
     const known = listLibraries(options.registry);
-    if (known.length > 0) libraries = known.map((library) => ({
-      id: library.id,
-      ...(library.name === undefined ? {} : { name: library.name }),
-      ...(library.root === undefined ? {} : { root: projectRoot(options.workspace, library.root) }),
-    }));
+    if (known.length > 0)
+      libraries = known.map((library) => ({
+        id: library.id,
+        ...(library.name === undefined ? {} : { name: library.name }),
+        ...(library.root === undefined
+          ? {}
+          : { root: projectRoot(options.workspace, library.root) }),
+      }));
   }
   if (legacy !== undefined) {
-    if (libraries !== undefined && JSON.stringify(libraries.map((l) => l.id)) !== JSON.stringify(legacy.resolution))
+    if (
+      libraries !== undefined &&
+      JSON.stringify(libraries.map((l) => l.id)) !== JSON.stringify(legacy.resolution)
+    )
       throw new Error("conflicting library configuration: resolution order differs");
     for (const id of Object.keys(legacy.policies ?? {}))
       if (!legacy.resolution.includes(id))
         throw new Error(`conflicting library configuration: policy for unselected library ${id}`);
     if (libraries === undefined) {
-      const known = new Map((options.registry === undefined ? [] : readLibraryRegistry(options.registry)).map((l) => [l.id, l]));
+      const known = new Map(
+        (options.registry === undefined ? [] : readLibraryRegistry(options.registry)).map((l) => [
+          l.id,
+          l,
+        ]),
+      );
       libraries = legacy.resolution.map((id) => {
         const root = known.get(id)?.root;
-        return { id, ...(root === undefined ? {} : { root: projectRoot(options.workspace, root) }) };
+        return {
+          id,
+          ...(root === undefined ? {} : { root: projectRoot(options.workspace, root) }),
+        };
       });
     }
     libraries = libraries.map((library) => {
       const policy = legacy.policies?.[library.id];
       for (const key of ["share", "read_only"] as const)
-        if (library[key] !== undefined && policy?.[key] !== undefined && library[key] !== policy[key])
+        if (
+          library[key] !== undefined &&
+          policy?.[key] !== undefined &&
+          library[key] !== policy[key]
+        )
           throw new Error(`conflicting library configuration: ${library.id}.${key} differs`);
       return { ...policy, ...library };
     });
   }
-  return { ...descriptor, library_configuration: PROJECT_LIBRARY_CONFIGURATION,
-    ...(libraries === undefined ? {} : { libraries }) };
+  return {
+    ...descriptor,
+    library_configuration: PROJECT_LIBRARY_CONFIGURATION,
+    ...(libraries === undefined ? {} : { libraries }),
+  };
 }
 
 function candidate(options: { projectDir: string; registry?: string }): ProjectDescriptor {
   const workspace = options.projectDir;
-  return migrateProjectLibraries({ workspace, ...(options.registry === undefined ? {} : { registry: options.registry }) },
-    readProject(workspace) ?? deriveProject({ workspace, ...(options.registry === undefined ? {} : { registry: options.registry }) }));
+  return migrateProjectLibraries(
+    { workspace, ...(options.registry === undefined ? {} : { registry: options.registry }) },
+    readProject(workspace) ??
+      deriveProject({
+        workspace,
+        ...(options.registry === undefined ? {} : { registry: options.registry }),
+      }),
+  );
 }
 
 /** Read a validated candidate without mutation, including policy checks before a rejected write. */
-export function readProjectLibraries(options: { projectDir: string; registry?: string }): ProjectDescriptor {
+export function readProjectLibraries(options: {
+  projectDir: string;
+  registry?: string;
+}): ProjectDescriptor {
   return candidate(options);
 }
 
 /** Resolve without persisting conversion: queries and guards must not rewrite configuration. */
-export function resolveProjectLibraryPath(options: { projectDir: string; registry: string }): readonly LibraryLocation[] {
+export function resolveProjectLibraryPath(options: {
+  projectDir: string;
+  registry: string;
+}): readonly LibraryLocation[] {
   const descriptor = candidate(options);
-  return resolveLibrarySelection({ ...projectLibrarySelection(descriptor), registry: options.registry });
+  return resolveLibrarySelection({
+    ...projectLibrarySelection(descriptor),
+    registry: options.registry,
+  });
 }
 
 /** Validate the entire candidate before replacing YAML. Authored metadata and unrelated keys stay. */
@@ -105,8 +154,11 @@ export function writeProjectLibraryPath(options: {
     const before = previous.get(location.id);
     const { share: _share, read_only: _readOnly, ...metadata } = before ?? { id: location.id };
     const root = location.root;
-    return { ...metadata,
-      ...(before?.root !== undefined || root === undefined ? {} : { root: projectRoot(options.projectDir, root) }),
+    return {
+      ...metadata,
+      ...(before?.root !== undefined || root === undefined
+        ? {}
+        : { root: projectRoot(options.projectDir, root) }),
       ...(before?.name !== undefined || location.name === undefined ? {} : { name: location.name }),
       ...selection.policies?.[location.id],
     };

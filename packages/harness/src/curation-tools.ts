@@ -59,10 +59,7 @@ function needPerson(context: WriteContext, what: string): void {
 function budget(requestBudget: number, http?: HttpClient): HttpClient {
   if (!Number.isInteger(requestBudget) || requestBudget < 1 || requestBudget > 2)
     throw new Error("requestBudget must be an integer from 1 to 2");
-  return budgeted(
-    http ?? fetchHttp({ userAgent: "kinquiria research harness" }),
-    requestBudget,
-  );
+  return budgeted(http ?? fetchHttp({ userAgent: "kinquiria research harness" }), requestBudget);
 }
 
 // ---- keyword equivalences and concepts (#157)

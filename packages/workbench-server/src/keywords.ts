@@ -1,9 +1,5 @@
 /** Offline project choices; approved vocabulary concepts are recognised read-only. */
-import {
-  addProjectKeywords,
-  listProjectKeywords,
-  projectKeywordKey,
-} from "@kinquiria/harness";
+import { addProjectKeywords, listProjectKeywords, projectKeywordKey } from "@kinquiria/harness";
 import { domain, domainAsync } from "./errors.js";
 import type { Methods } from "./methods.js";
 

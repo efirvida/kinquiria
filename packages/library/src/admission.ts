@@ -15,12 +15,7 @@
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import {
-  ACTIVITY_KIND,
-  type EntityRef,
-  EVENT_SCHEMA_VERSION,
-  EVENT_TYPE,
-} from "@kinquiria/core";
+import { ACTIVITY_KIND, type EntityRef, EVENT_SCHEMA_VERSION, EVENT_TYPE } from "@kinquiria/core";
 import {
   CANONICALIZATION_VERSION,
   canonicalJson,

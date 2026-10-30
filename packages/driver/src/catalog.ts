@@ -49,8 +49,6 @@ export function piProviderCatalog(): CatalogEntry[] {
         }
       : undefined,
     baseUrl: p.baseUrl,
-    models: p
-      .getModels()
-      .map((m) => ({ id: m.id, name: m.name, contextWindow: m.contextWindow })),
+    models: p.getModels().map((m) => ({ id: m.id, name: m.name, contextWindow: m.contextWindow })),
   }));
 }

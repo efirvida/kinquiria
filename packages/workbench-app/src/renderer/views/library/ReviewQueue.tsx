@@ -2,15 +2,15 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { Tabs, type TabSpec } from "../../ui/Tabs";
+import { type TabSpec, Tabs } from "../../ui/Tabs";
 import { Unavailable } from "../../ui/Unavailable";
 import {
   applyFilter,
   filterCounts,
   originTag,
   PAGE,
-  pendingOf,
   type ProposalView,
+  pendingOf,
   type QueueCounts,
   type QueueFilter,
   reconcileSelection,
