@@ -68,3 +68,9 @@ experiments/m6-human/private/
 # RAG spike: extracted text of the owner's PDFs and model caches
 experiments/rag-spike/private/
 experiments/rag-spike/node_modules/
+
+# Working folders of the design tool: designs and brand sources live here locally and are synced into docs/design/mockups, which is what is versioned.
+/design/
+
+# Playwright MCP session output
+.playwright-mcp/
