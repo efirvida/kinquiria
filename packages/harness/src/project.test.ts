@@ -68,6 +68,15 @@ describe("project descriptor (ADR-0025)", () => {
     );
   });
 
+  it("still reads a descriptor written under the name used before the product was named", () => {
+    const old = validateProject({ schema: "gentle-science.project/1", project: { title: "Old" } });
+    assert.equal(old.schema, PROJECT_SCHEMA);
+    assert.throws(
+      () => validateProject({ schema: "gentle-science.project/2", project: { title: "Old" } }),
+      /needs schema/,
+    );
+  });
+
   it("round-trips through the file and keeps keys it does not know", () => {
     writeFileSync(
       join(workspace, PROJECT_FILE),

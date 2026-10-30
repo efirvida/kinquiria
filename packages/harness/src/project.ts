@@ -153,7 +153,7 @@ export function validateProject(value: unknown): ProjectDescriptor {
         throw new Error("project.yaml: each knowledge source needs a tool and a use");
   }
   projectLibrarySelection(value as ProjectDescriptor);
-  return value as ProjectDescriptor;
+  return { ...value, schema: PROJECT_SCHEMA } as ProjectDescriptor;
 }
 
 /** The descriptor on disk, or undefined when the project has none. A bad file throws. */
