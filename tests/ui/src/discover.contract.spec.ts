@@ -1,6 +1,6 @@
 import { copyFileSync } from "node:fs";
 import { join } from "node:path";
-import { isResponse, validateParams, validateResult } from "@gentle-science/workbench-server";
+import { isResponse, validateParams, validateResult } from "@kinquiria/workbench-server";
 import { expect } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";

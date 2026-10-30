@@ -16,7 +16,7 @@ GitHub issue bodies, states, and the #31 owner comment were read on 2026-10-18. 
 
 ## New boundary
 
-`DraftClaims` is exported from `@gentle-science/ledger`. It accepts already supplied claim/evidence records, not a paper or an LLM request. Promotion uses `commitTransaction()` and pins the evidence-link bytes and target revision. It does not equate locator validity with semantic support or scientific validity. Existing direct ledger transaction APIs are unchanged and are not automatically gated.
+`DraftClaims` is exported from `@kinquiria/ledger`. It accepts already supplied claim/evidence records, not a paper or an LLM request. Promotion uses `commitTransaction()` and pins the evidence-link bytes and target revision. It does not equate locator validity with semantic support or scientific validity. Existing direct ledger transaction APIs are unchanged and are not automatically gated.
 
 The owner authorized a narrow shared-scanner change: recognizable direct `claims/draft/*.json` envelopes are not unjournaled admitted entities. Unknown draft files, ordinary orphan entities, and admitted-file changes still produce integrity findings. Drafts remain inspectable after promotion; restaging replaces the current candidate per claim ID, not an append-only extraction history.
 

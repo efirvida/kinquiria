@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/ledger",
+  "name": "@kinquiria/ledger",
   "version": "0.0.0",
   "description": "The research ledger: append-only events, a rebuildable derived index, scoped version-bound checks, drift detection and lineage queries.",
   "license": "MIT",
@@ -19,7 +19,7 @@
     "test": "tsc --build && node --test dist/*.test.js"
   },
   "dependencies": {
-    "@gentle-science/core": "workspace:*"
+    "@kinquiria/core": "workspace:*"
   },
   "engines": {
     "node": ">=22.19.0"

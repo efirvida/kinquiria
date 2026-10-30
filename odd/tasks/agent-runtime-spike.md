@@ -11,7 +11,7 @@ Nothing else in the repo. Do not commit.
 
 ## Authorization granted by the owner (do not widen it)
 
-- **Where:** only inside the dev container (`gentle-science-dev` image, `gs-net` bridge), as `docker/model-smoke.sh` does. Never run model calls on the host.
+- **Where:** only inside the dev container (`kinquiria-dev` image, `gs-net` bridge), as `docker/model-smoke.sh` does. Never run model calls on the host.
 - **Credentials:** only the owner's `/home/efirvida/.gentle-shell/agent/auth.json`, mounted **read-only**, copied into a private temporary `PI_CODING_AGENT_DIR` inside the container (mode 600), discarded on exit. Never print, log or persist any value; redact credential strings from any output as `model-smoke.sh` does. Do **not** mount `~/.claude`, any other part of `~/.gentle-shell`, SSH agents or anything else.
 - **OpenAI is OAuth.** Before any run that uses an `openai/*` model, check its `expires` (as `model-smoke.sh` does) and require at least 10 minutes left. If less, do not override: skip that case, or use a NaN model instead and say so. A refresh inside the container could rotate the owner's token.
 - **NaN is an API key** (provider id `nan`, entry in the same `auth.json`). Pi core does not know NaN. Declare it in the temporary agent dir's `models.json` as a custom provider: id `nan`, `api: "openai-completions"`, `baseUrl: "https://api.nan.builders/v1"`, models from gentle-pi's catalog (`/home/efirvida/.npm-global/lib/node_modules/gentle-pi/lib/nan-provider.ts`: `glm5.3`, `glm5.3-flash`, `deepseek-v4-flash`, `qwen3.8-flash`, `mimo-v2.6-flash`, `gemma4`, `qwen3.6`; copy their fields). Pi takes the stored `auth.json` credential for provider `nan` first (docs/models.md). Any NaN model may be used; if one reports exhausted quota, switch to another and record it.
@@ -42,7 +42,7 @@ Every case has an outcome with evidence; `experiments/agent-runtime-spike/README
 
 ## Observed
 
-Run on 2026-10-25 inside `gentle-science-dev` / `gs-net`. Full evidence, rerun instructions and limitations: [experiment README](../../experiments/agent-runtime-spike/README.md) and [selected sanitized events](../../experiments/agent-runtime-spike/evidence.json).
+Run on 2026-10-25 inside `kinquiria-dev` / `gs-net`. Full evidence, rerun instructions and limitations: [experiment README](../../experiments/agent-runtime-spike/README.md) and [selected sanitized events](../../experiments/agent-runtime-spike/evidence.json).
 
 Versions: Pi **1.4.0**, Node **v22.23.4**, pi-subagents **0.82.1**, gentle-pi **4.3.0** (published stable release matching the host main build's release number, not byte-equivalence). Actual models: `nan/glm5.3-flash` and `nan/qwen3.6`; low/medium only. OpenAI expiry guard returned at least ten minutes remaining, but **no OpenAI calls were made**. Only the authorized read-only auth file was mounted and copied privately; no extra owner configuration was mounted.
 

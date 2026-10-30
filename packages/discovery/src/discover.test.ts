@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ingestProviderJson } from "@gentle-science/library";
+import { ingestProviderJson } from "@kinquiria/library";
 import {
   BudgetExceededError,
   budgeted,

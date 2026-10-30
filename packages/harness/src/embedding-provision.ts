@@ -22,7 +22,7 @@ import { APP_EMBEDDINGS_SUBDIRECTORY, appHome, EMBEDDINGS_DIR_ENV } from "./retr
 
 const LICENCE = "MIT";
 
-/** Where a model is put: `<home>/models/embeddings`, or the directory `GENTLE_SCIENCE_EMBEDDINGS_DIR` names. */
+/** Where a model is put: `<home>/models/embeddings`, or the directory `KINQUIRIA_EMBEDDINGS_DIR` names. */
 export function embeddingModelDirectory(
   env: NodeJS.ProcessEnv = process.env,
   home?: string,
@@ -56,7 +56,7 @@ export interface ProvisionProgress {
 }
 
 export interface ProvisionOptions {
-  /** The app home; default `GENTLE_SCIENCE_HOME` or `~/.gentle-science`. The model goes to `<home>/models/embeddings`. */
+  /** The app home; default `KINQUIRIA_HOME` or `~/.kinquiria`. The model goes to `<home>/models/embeddings`. */
   readonly home?: string;
   /** Overrides the destination entirely. */
   readonly directory?: string;

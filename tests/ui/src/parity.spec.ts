@@ -1,9 +1,11 @@
-import "./startup-parity.ts";
+import { STARTUP_PARITY_STATES } from "./startup-parity.ts";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";
+import { seedKeywordParity, seedReviewQueueParity, seedTaxonomyParity } from "./keyword-parity.ts";
+import { seedLiteratureParity } from "./literature-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
@@ -34,7 +36,10 @@ function allMockupSymbols(): Record<string, string> {
 /** The only screen map. not-built entries are reported, never silently skipped tests. */
 const screens = [
   { screen: "library", mockup: "library.html", route: "#/library" },
+  { screen: "keywords", mockup: "keywords.html", route: "#/library/keywords" },
+  { screen: "bibliometrics", mockup: "library-bibliometrics.html", route: "#/library/bibliometrics" },
   { screen: "library manager", mockup: "library-manager.html", route: "#/library/manage" },
+  { screen: "same work", mockup: "library-manager.html", route: "#/library/same-work" },
   { screen: "folder import", mockup: "folder-import.html", route: "#/library/import" },
   { screen: "files", mockup: "files.html", route: "#/files" },
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
@@ -43,7 +48,9 @@ const screens = [
   { screen: "map", mockup: "map.html", route: "#/map" },
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
-  ...["library-chart", "ledger", "environments", "reader", "taxonomy", "keywords", "keyword-map", "keyword-review", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
+  { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
+  { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
+  ...["library-chart", "ledger", "environments", "reader", "keyword-map", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
 interface Result { screen: string; theme: string; status: string; missing: number; extra: number; unavailable: number; honestUnavailable: HonestUnavailable[]; differences: Difference[]; error?: string }
@@ -67,6 +74,41 @@ function report(): void {
 }
 
 test.afterAll(() => report());
+
+test("Literature parity seed matches the manager path and import preview", async ({ app }) => {
+  await seedLiteratureParity(app, { includeImport: true });
+  const libraries = await app.call("library.libraries", {}) as {
+    path: { id: string; status: string }[];
+    registered: { id: string; status: string }[];
+  };
+  expect(libraries.path.map((entry) => entry.id)).toEqual(["thesis", "lab-shared", "personal-notes"]);
+  expect(libraries.path.at(-1)?.status).toBe("missing");
+  expect(libraries.registered.find((entry) => entry.id === "archive-2019")?.status).toBe("ok");
+  expect(libraries.path.map((entry) => entry.id)).not.toContain("archive-2019");
+  const preview = await app.call("import.folder.preview", { folder: "papers", libraryId: "thesis" }) as {
+    pdfs: number; nonPdf: number; alreadyKnown: number;
+  };
+  expect(preview).toEqual({ pdfs: 52, nonPdf: 4, alreadyKnown: 2 });
+});
+
+test("Same work mockup renders every project duplicate group", async ({ page, app }, info) => {
+  const server = await startServer();
+  const blocked: string[] = [];
+  try {
+    await guardNetwork(page.context(), server.origin, blocked);
+    await page.goto(`${server.origin}/mockups/library-manager.html?theme=${info.project.name}#same-work`, { waitUntil: "networkidle" });
+    await expect(page.locator("#panel-same")).toBeVisible();
+    const { groups } = await app.call("library.sameWork", {}) as { groups: { doi: string }[] };
+    const expectedTables = groups.map(({ doi }) => `Records of the work with DOI ${doi}, side by side`);
+    const tables = page.locator("#panel-same table.cmp");
+    await expect(tables).toHaveCount(expectedTables.length);
+    expect(await tables.evaluateAll((elements) => elements.map((table) => table.getAttribute("aria-label")))).toEqual(expectedTables);
+    expect(blocked).toEqual([]);
+  } finally {
+    await server.close();
+  }
+});
+
 // Reuse the existing offline scripted driver so Agent is compared as an open
 // session, not an unrelated no-provider empty state.
 test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/src/fixtures/agent-demo.json"), "utf8")) });
@@ -74,12 +116,20 @@ test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/
 for (const pair of screens) {
   if (!("route" in pair)) continue;
   test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
+    if (pair.screen === "keywords") {
+      await seedKeywordParity(app);
+    }
+    if (pair.screen === "keyword-review") await seedReviewQueueParity(app);
+    if (pair.screen === "taxonomy") await seedTaxonomyParity(app);
+    if (["library manager", "same work", "folder import"].includes(pair.screen)) {
+      await seedLiteratureParity(app, { includeImport: pair.screen === "folder import" });
+    }
     const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
     const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", serviceWorkers: "block" });
     try {
       const allowlist = validateAllowlist(JSON.parse(readFileSync(join(root, "tests/ui/parity-allowlist.json"), "utf8")));
-      expect(allowlist.filter((entry) => !screens.some((s) => s.screen === entry.screen && "route" in s)), "allowances for unknown or unbuilt screens are stale").toEqual([]);
+      expect(allowlist.filter((entry) => !screens.some((s) => s.screen === entry.screen && "route" in s) && !STARTUP_PARITY_STATES.some((state) => state === entry.screen)), "allowances for unknown or unbuilt screens are stale").toEqual([]);
       const blocked: string[] = [];
       await guardNetwork(context, server.origin, blocked);
       const mockup = await context.newPage();
@@ -90,11 +140,36 @@ for (const pair of screens) {
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       await openApp(page, app, pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
-      if (pair.screen === "library") {
+      if (pair.screen === "keywords") {
+        const table = page.getByRole("table", { name: "Keyword groups in All libraries in the path", exact: true });
+        await expect(table.locator("tbody tr").first().locator("td").first()).toHaveText("cohesive zone model");
+        await expect(page.getByRole("heading", { level: 2, name: "cohesive zone model", exact: true })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Keywords/ }).locator(".badge-count")).toBeVisible();
+      } else if (pair.screen === "keyword-review") {
+        await expect(page.getByRole("article").first()).toBeVisible();
+      } else if (pair.screen === "taxonomy") {
+        await expect(page.getByRole("table", { name: /^Sources by theme in v3$/ }).locator("tbody tr").nth(1)).toBeVisible();
+        await expect(page.getByRole("complementary", { name: "Reassessment", exact: true })).toBeVisible();
+        // The mockup's dock describes Variable-amplitude loading: a person selects it.
+        await page.getByRole("tree", { name: "Themes of v3" }).getByRole("treeitem", { name: /^Variable-amplitude loading/ }).click();
+        await expect(page.getByRole("list", { name: "Sources in this theme" }).getByRole("listitem")).toHaveCount(3);
+      } else if (pair.screen === "library") {
         const grid = page.getByRole("grid", { name: /^References in/ });
+        // ADR-0013 defaults References to the ordered project-path aggregate (12 + 6 sources).
         await expect(grid.getByRole("row")).toHaveCount(19);
+        const mockupTree = mockup.getByRole("tree", { name: "Libraries and collections" });
+        const mockupAll = mockupTree.getByRole("treeitem", { name: /All libraries in the path/ });
+        await expect(mockupAll).toHaveAttribute("aria-selected", "true");
+        await mockupTree.getByRole("treeitem", { name: /Lab shared/ }).click();
+        await expect(mockup.getByRole("grid", { name: "References in Lab shared" }).getByRole("row")).toHaveCount(6);
+        await expect(mockup.getByRole("searchbox", { name: "Filter this library" })).toBeVisible();
+        await mockupAll.click();
+        await expect(mockup.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(9);
         await grid.getByRole("row").nth(1).click();
         await expect(page.getByRole("region", { name: "Selected reference" }).getByRole("heading", { level: 2 })).toBeVisible();
+      } else if (pair.screen === "bibliometrics") {
+        await expect(page.locator("#scope-note")).toContainText("selected works");
+        await expect(page.locator("#network-note")).toContainText("Provider completeness unknown");
       } else if (pair.screen === "folder import") {
         await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
         await page.getByRole("button", { name: "Start import", exact: true }).click();
@@ -123,6 +198,10 @@ for (const pair of screens) {
           await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();
       } else if (pair.screen === "library manager") {
         await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
+      } else if (pair.screen === "same work") {
+        await mockup.getByRole("tab", { name: "Same work", exact: true }).click();
+        await expect(mockup.locator("#panel-same")).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Same work in several libraries" })).toBeVisible();
       } else if (pair.screen === "discover") {
         await expect(page.getByRole("tab", { name: /Ask the agent/ })).toBeVisible();
       } else if (pair.screen === "agent") {

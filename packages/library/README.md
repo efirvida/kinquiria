@@ -1,6 +1,6 @@
 # Bibliographic ingestion and reference queries
 
-`@gentle-science/library` provides the M2a bibliography path: ingest → normalize →
+`@kinquiria/library` provides the M2a bibliography path: ingest → normalize →
 resolve → admit, then query a rebuildable in-memory catalog. Portable JSON records
 and the M1 ledger transaction/event protocol are authoritative; the catalog is not.
 Adapters preserve declared metadata and problems, and never write canonical state.
@@ -15,7 +15,7 @@ import {
   ingest,
   LibraryCatalog,
   loadLibraryState,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 
 const root = "/path/to/workspace";
 const parsed = ingest("bibtex", `
@@ -189,7 +189,7 @@ and mention IDs; `await catalog.affectedCurrentUses(id)` also reports evidence
 links and M1 claim/artifact/question impact for explicit reassessment/rebinding.
 Nothing silently retargets versions, assets, locators or evidence links, and no
 historical check transfers to another binding. Check history remains available
-through `FileLedger.checks` from `@gentle-science/ledger`.
+through `FileLedger.checks` from `@kinquiria/ledger`.
 
 `federatedEquivalence(leftCatalog, rightCatalog)` presents possible equivalence
 from shared identifier assertions. It writes to neither library, shares no IDs

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { revisionHash } from "@gentle-science/ledger";
+import { revisionHash } from "@kinquiria/ledger";
 import { ComputeService, type Grant, RunStore, SimulatedBackend, toRunEntity } from "./index.js";
 
 let dir: string;

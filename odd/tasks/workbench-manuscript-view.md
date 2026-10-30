@@ -73,8 +73,8 @@ odd/tasks/workbench-manuscript-view.md
 From the worktree root:
 
 - `node_modules/.bin/tsc --build`;
-- `pnpm --filter @gentle-science/ui-tests typecheck`;
-- `pnpm --filter @gentle-science/ui-tests exec playwright test` on every app spec (`app`, `library`, `files`, `agent`, `discover`, `manuscript`, every `*.contract.spec.ts` and `electron`), all passing;
+- `pnpm --filter @kinquiria/ui-tests typecheck`;
+- `pnpm --filter @kinquiria/ui-tests exec playwright test` on every app spec (`app`, `library`, `files`, `agent`, `discover`, `manuscript`, every `*.contract.spec.ts` and `electron`), all passing;
 - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos;
 - a build of `workbench-app` alone with the five packages present.
 
@@ -96,7 +96,7 @@ From the worktree root:
 - The editor holds the file as it is on disk: the line break is fixed per file (`\r\n` only when every break is one, else `\n`, so stray CRs stay as text), tested with a CRLF file saved back as CRLF.
 - Behaviour choices: an outside change while nothing is unsaved reloads the editor; while unsaved it raises the conflict card at once and the text is kept. Opening another file with unsaved text asks first (in-app alertdialog). After Save and the card buttons, focus returns to the editor (a disabled button drops it). A proposal with `inputsChanged` is shown stale (the status only turns `stale` after a decision) and has Reject only. Proposals sort fresh first, then stale, then by what they change, so snapshots are stable.
 - Snapshots: new `manuscript-editor` and `manuscript-conflict` in both themes. The *Manuscripts* link is added by hand to the 26 existing app snapshots that list the activity bar (13 names x 2 themes); the 26 mockup snapshots are untouched. `APP_ROUTE` in `library-app.ts` now accepts `manuscript`.
-- Tests: `manuscript.spec.ts` (15 tests, includes a real-Electron one that skips in dark), `manuscript.contract.spec.ts` (1), and node tests in `packages/workbench-app/test` (`transport.test.ts`, `preload.test.ts`, 8 tests; `pnpm --filter @gentle-science/workbench-app test`, plus `tsconfig.test.json` for their types).
+- Tests: `manuscript.spec.ts` (15 tests, includes a real-Electron one that skips in dark), `manuscript.contract.spec.ts` (1), and node tests in `packages/workbench-app/test` (`transport.test.ts`, `preload.test.ts`, 8 tests; `pnpm --filter @kinquiria/workbench-app test`, plus `tsconfig.test.json` for their types).
 - RED: the view was written before its specs, so there was no failing-first run. RED is shown by mutation, each caught by exactly the test named: transport drops `data` (3 node tests fail); preload drops `data` (1 fails); Keep mine without the conflict revision; `confirmed: false`; no `lineSeparator`; stale Accept enabled (1 Playwright failure each). The first spec runs also failed for real reasons that led to the findings above (CSP errors, proposal order, `inputsChanged`).
 - GREEN: `tsc --build` clean; ui-tests typecheck clean; `biome check .` 0 errors, 4 warnings, 2 infos; `workbench-app` alone builds (`vite build`) with the five packages; app node tests 8/8, ui-tests node tests 8/8. Playwright, the listed specs: 180 passed, 4 skipped. Full run: 222 passed, 4 skipped, 22 failed, all 22 in `mockups.spec.ts` (the known old-mockup axe findings, untouched). Before: 191 passed, 3 skipped; +31 passed, +1 skipped. Stable over repeated runs.
 - Not built / open: ghost widgets inside the editor (proposals are cards in the dock only); the native `Menu.popup` context menu (decision 5); comments, notes, the Claim tab and tracked changes of the mockup; SyncTeX and a real PDF (no toolchain, by design); a way to create a `.tex` file; the status-bar build and proposal items. Bundle is 628 kB, the CodeMirror share of which is code-splittable later.

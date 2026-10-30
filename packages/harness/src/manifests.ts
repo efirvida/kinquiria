@@ -1,4 +1,4 @@
-import type { CapabilityManifest } from "@gentle-science/core";
+import type { CapabilityManifest } from "@kinquiria/core";
 
 export const COMPUTE_CAPABILITIES: readonly CapabilityEntry[] = [
   {
@@ -481,7 +481,7 @@ export const DISCOVERY_CAPABILITIES: readonly CapabilityEntry[] = [
       fallbackWhenUnavailable:
         "If no open location answers, the source keeps its metadata only and the attempts are reported. Record the full text as not acquired; do not look for it elsewhere.",
       limitations:
-        "Open-access locations only; no paywall is passed. Needs a DOI or arXiv id. Unpaywall needs GENTLE_SCIENCE_MAILTO. A scanned PDF has no text layer and is attached with text not_extracted. Shapes of Unpaywall and Europe PMC responses were not verified against live services.",
+        "Open-access locations only; no paywall is passed. Needs a DOI or arXiv id. Unpaywall needs KINQUIRIA_MAILTO. A scanned PDF has no text layer and is attached with text not_extracted. Shapes of Unpaywall and Europe PMC responses were not verified against live services.",
     },
   },
   {

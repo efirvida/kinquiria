@@ -19,7 +19,7 @@ import {
   libraryIndexStatus,
   type ProvisionProgress,
   provisionEmbeddingModel,
-} from "@gentle-science/harness";
+} from "@kinquiria/harness";
 import { MethodError, safeMessage } from "./errors.js";
 import type { EmbeddingTask, Methods } from "./methods.js";
 
@@ -40,13 +40,13 @@ export interface EmbeddingSupport {
   }): Promise<void>;
 }
 
-/** `@huggingface/transformers` and the model under `<app home>/models/embeddings` (or `GENTLE_SCIENCE_EMBEDDINGS_DIR`). */
+/** `@huggingface/transformers` and the model under `<app home>/models/embeddings` (or `KINQUIRIA_EMBEDDINGS_DIR`). */
 export function transformersSupport(
   env: NodeJS.ProcessEnv,
   home: string,
   model = DEFAULT_EMBEDDING_MODEL,
 ): EmbeddingSupport {
-  const directory = embeddingModelDirectory({ ...env, GENTLE_SCIENCE_HOME: home });
+  const directory = embeddingModelDirectory({ ...env, KINQUIRIA_HOME: home });
   let runtime: EmbedderAvailability | undefined;
   return {
     model,

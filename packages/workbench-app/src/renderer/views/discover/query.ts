@@ -1,4 +1,4 @@
-import type { Methods } from "@gentle-science/workbench-server/protocol";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 
 type QueryNode = Extract<Methods["discover.parse"]["result"], { ok: true }>["query"];
 

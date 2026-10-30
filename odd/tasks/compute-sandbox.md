@@ -51,7 +51,7 @@ Implemented #187 against the acceptance criteria read with `gh issue view 187 --
 
 ### Dependency and checks
 
-- The single new third-party dependency is **`@anthropic-ai/sandbox-runtime@0.0.81`**, exactly pinned in compute, latest resolved from the registry during this task; **Apache-2.0** per its installed package metadata. Added with `pnpm --filter @gentle-science/compute add --save-exact @anthropic-ai/sandbox-runtime@latest`. The other dependency addition is only the internal `@gentle-science/compute: workspace:*` harness link; no other external dependency was added/upgraded. Lockfile additions are the runtime, its transitive dependencies and that internal link.
+- The single new third-party dependency is **`@anthropic-ai/sandbox-runtime@0.0.81`**, exactly pinned in compute, latest resolved from the registry during this task; **Apache-2.0** per its installed package metadata. Added with `pnpm --filter @kinquiria/compute add --save-exact @anthropic-ai/sandbox-runtime@latest`. The other dependency addition is only the internal `@kinquiria/compute: workspace:*` harness link; no other external dependency was added/upgraded. Lockfile additions are the runtime, its transitive dependencies and that internal link.
 - `node_modules/.bin/tsc --build` — passed.
 - `node --test packages/compute/dist/*.test.js packages/compute/local.test.mjs packages/harness/dist/*.test.js packages/harness/extensions/*.test.mjs` — **314 passed, 0 failed, 0 skipped**.
 - `node_modules/.bin/biome check .` — passed at the required existing baseline: **4 warnings, 2 infos**, no errors. No unrelated baseline findings were edited.

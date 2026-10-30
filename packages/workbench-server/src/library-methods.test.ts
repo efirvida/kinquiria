@@ -11,8 +11,8 @@ import {
   loadLibraryState,
   loadCatalogState,
   registerLibrary,
-} from "@gentle-science/library";
-import { readProject, writeProject } from "@gentle-science/harness";
+} from "@kinquiria/library";
+import { readProject, writeProject } from "@kinquiria/harness";
 import { createWorkbenchServer } from "./server.js";
 import { createLibraryService } from "./library-service.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -130,6 +130,24 @@ test("library.sources filters by library and text and pages", () =>
         JSON.stringify(params),
       );
     assert.equal(errorOf(await raw("library.sources", { libraryId: "nope" })).code, "not_found");
+  }));
+
+test("library.sources includes raw keywords only when requested", () =>
+  withHarness(async ({ call, raw }) => {
+    const plain = await call("library.sources", { libraryId: "thesis", limit: 1 });
+    assert.equal(Object.hasOwn(plain.rows[0]!, "keywords"), false);
+
+    const included = await call("library.sources", {
+      libraryId: "thesis",
+      limit: 1,
+      includeKeywords: true,
+    } as never);
+    const row = included.rows[0] as { keywords?: string[] } | undefined;
+    assert.deepEqual(row?.keywords?.slice().sort(), ["meshes", "solvers"]);
+    assert.equal(
+      errorOf(await raw("library.sources", { includeKeywords: "yes" })).code,
+      "invalid_params",
+    );
   }));
 
 test("library.source returns the metadata, the stored full text and the provenance", () =>
@@ -402,13 +420,13 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
   const workspace = join(dir, "project");
   const root = join(workspace, "papers");
   const registry = join(dir, "registry.json");
-  const previousRoots = process.env.GENTLE_SCIENCE_LIBRARY_ROOTS;
+  const previousRoots = process.env.KINQUIRIA_LIBRARY_ROOTS;
   try {
     createLibrary({ root, id: "papers", name: "Papers", ts: "2026-10-26T00:00:00Z" });
     registerLibrary({ registry, root });
     const yaml = join(workspace, "project.yaml");
     const legacy = join(workspace, "libraries.json");
-    writeFileSync(yaml, "schema: gentle-science.project/1\nproject: { id: stable, title: Authored }\nlibraries: [{ id: papers, root: papers }]\n");
+    writeFileSync(yaml, "schema: kinquiria.project/1\nproject: { id: stable, title: Authored }\nlibraries: [{ id: papers, root: papers }]\n");
     writeFileSync(legacy, JSON.stringify({ resolution: ["papers"], policies: { papers: { read_only: true } } }));
     let changed = 0;
     const service = createLibraryService({
@@ -442,8 +460,8 @@ test("unstamped matching YAML and legacy read_only reject imports without rewrit
     assert.deepEqual(service.importTarget("papers"), { root, readOnly: true });
     unchanged();
   } finally {
-    if (previousRoots === undefined) delete process.env.GENTLE_SCIENCE_LIBRARY_ROOTS;
-    else process.env.GENTLE_SCIENCE_LIBRARY_ROOTS = previousRoots;
+    if (previousRoots === undefined) delete process.env.KINQUIRIA_LIBRARY_ROOTS;
+    else process.env.KINQUIRIA_LIBRARY_ROOTS = previousRoots;
     await rm(dir, { recursive: true, force: true });
   }
 });

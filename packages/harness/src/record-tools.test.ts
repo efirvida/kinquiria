@@ -8,7 +8,7 @@ import {
   FileLedger,
   revisionHash,
   sha256Hex,
-} from "@gentle-science/ledger";
+} from "@kinquiria/ledger";
 import { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./index.js";
 
 const TS = "2026-10-24T12:00:00Z";

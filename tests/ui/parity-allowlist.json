@@ -285,5 +285,285 @@
     "kind": "extra",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "keywords",
+    "item": "tab \"Keywords · <library> Close Keywords · <library>\" in main \"Keywords\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-tag\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18 requires the cross-library project-path view; the app's default tab names that aggregate scope instead of the mockup's single-library sample."
+  },
+  {
+    "screen": "keywords",
+    "item": "tab \"Keywords · All libraries in the path Close Keywords · All libraries in the path\" in main \"Keywords\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-tag\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18 requires the cross-library project-path view; the app's default tab names that aggregate scope instead of the mockup's single-library sample."
+  },
+  {
+    "screen": "keywords",
+    "item": "table \"Keyword groups in <library>\" in main \"Keywords\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18 requires the cross-library project-path view; the app's default table names that aggregate scope instead of the mockup's single-library sample."
+  },
+  {
+    "screen": "keywords",
+    "item": "table \"Keyword groups in All libraries in the path\" in main \"Keywords\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18 requires the cross-library project-path view; the app's default table names that aggregate scope instead of the mockup's single-library sample."
+  },
+  {
+    "screen": "keywords",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The shared workbench layout explicitly makes the side panel resizable."
+  },
+  {
+    "screen": "keywords",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The shared workbench layout explicitly makes the dock resizable."
+  },
+  {
+    "screen": "keywords",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
+  },
+  {
+    "screen": "keywords",
+    "item": "link \"Taxonomy v#\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-list-tree\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel names live counts of the whole library path; the pending-proposal count and the taxonomy version have no server source, so the app shows no sample number."
+  },
+  {
+    "screen": "keywords",
+    "item": "link \"Taxonomy\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-list-tree\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel names live counts of the whole library path; the pending-proposal count and the taxonomy version have no server source, so the app shows no sample number."
+  },
+  {
+    "screen": "keywords",
+    "item": "link \"cohesive zone model\" in complementary \"Dock\" > region \"Bound concept\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
+    "reason": "Concepts are project vocabulary records (decision 10) and no concept page exists to open, so the Bound concept link is drawn and marked unavailable instead of pointing nowhere."
+  },
+  {
+    "screen": "keywords",
+    "item": "link \"cohesive zone model\" in complementary \"Dock\" > region \"Bound concept\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
+    "reason": "Concepts are project vocabulary records (decision 10) and no concept page exists to open, so the Bound concept link is drawn and marked unavailable instead of pointing nowhere."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "tree \"Libraries and collections\" in complementary \"Library side panel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "link \"Taxonomy v#\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-list-tree\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
+    "reason": "Decision 10 puts taxonomy versions in the project vocabulary, which has no service yet, so the app has no version to show and draws no sample number."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "tab \"Review queue · <library> Close Review queue · <library>\" in main \"Review queue\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-inbox\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18 requires the cross-library project-path view; the app's default tab names that aggregate."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "heading \"Add stiffness degradation to Okonkwo #\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-4",
+    "reason": "Decision 4: inferring keywords from abstract or full text is a later capability. No procedure or agent task proposes keywords for a source yet, so no such row can wait in the queue; the group is drawn with its reason."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "button \"Accept\" in main \"Review queue\" {} icons=[\"i-check\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
+    "reason": "The Accept and Reject buttons of the inferred-keyword and vocabulary-import rows (ADR-0011 decisions 4 and 2), which have no source of proposals yet. The pair rows and the dock keep their own buttons, which match."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "button \"Reject\" in main \"Review queue\" {} icons=[\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
+    "reason": "The Accept and Reject buttons of the inferred-keyword and vocabulary-import rows (ADR-0011 decisions 4 and 2), which have no source of proposals yet. The pair rows and the dock keep their own buttons, which match."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "heading \"Add load sequence effects to Haverkamp #\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-4",
+    "reason": "Decision 4: inferring keywords from abstract or full text is a later capability. No procedure or agent task proposes keywords for a source yet, so no such row can wait in the queue; the group is drawn with its reason."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "heading \"MSC# #R# Anelastic fracture and damage\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
+    "reason": "Decision 2: vocabulary-backed proposals (MSC2020, OpenAlex topics) are stored as pending with their origin. No controlled vocabulary can be imported yet, so no such row can wait in the queue; the group is drawn with its reason."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "heading \"OpenAlex topic Fatigue and fracture mechanics\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
+    "reason": "Decision 2: vocabulary-backed proposals (MSC2020, OpenAlex topics) are stored as pending with their origin. No controlled vocabulary can be imported yet, so no such row can wait in the queue; the group is drawn with its reason."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "link \"fatigue life prediction\" in main \"Review queue\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
+    "reason": "Decision 2: vocabulary-backed proposals (MSC2020, OpenAlex topics) are stored as pending with their origin. No controlled vocabulary can be imported yet, so no such row can wait in the queue; the group is drawn with its reason."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The shared workbench layout explicitly makes the side panel resizable."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The shared workbench layout explicitly makes the dock resizable."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "list \"Libraries\" in complementary \"Library side panel\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "link \"Taxonomy\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-list-tree\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
+    "reason": "Decision 10 puts taxonomy versions in the project vocabulary, which has no service yet, so the app has no version to show and draws no sample number."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "tab \"Review queue · All libraries in the path Close Review queue · All libraries in the path\" in main \"Review queue\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-inbox\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18 requires the cross-library project-path view; the app's default tab names that aggregate."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "ordering in main \"Review queue\": [\"tablist \\\"Open views\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"All #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[]\",\"button \\\"Same concept #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-link\\\"]\",\"button \\\"Inferred keywords #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-tag\\\"]\",\"button \\\"Vocabulary imports #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-book-open\\\"]\",\"button \\\"Unstable #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-alert\\\"]\",\"button \\\"Cannot tell #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-help-circle\\\"]\",\"heading \\\"Same concept (pairs)\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"spectrum loading same concept as variable amplitude loading\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"Wöhler curve same concept as S–N curve\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"glass fibre same concept as glass fiber\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"rainflow counting same concept as rainflow cycle counting\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"debonding same concept as delamination\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"bond line same concept as adhesive layer\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"FEM same concept as finite elements\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"finite element method\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-split\\\"]\",\"button \\\"Show # more\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-chevron-down\\\"]\",\"heading \\\"Inferred keywords\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"heading \\\"Vocabulary imports\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
+    "reason": "The order of the shared controls differs only because the inferred-keyword and vocabulary-import rows (ADR-0011 decisions 4 and 2) have no source of proposals yet; the pair rows, filters and dock keep the mockup's order."
+  },
+  {
+    "screen": "keyword-review",
+    "item": "ordering in main \"Review queue\": [\"tablist \\\"Open views\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"All #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"true\\\"} icons=[]\",\"button \\\"Same concept #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-link\\\"]\",\"button \\\"Inferred keywords #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-tag\\\"]\",\"button \\\"Vocabulary imports #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-book-open\\\"]\",\"button \\\"Unstable #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-alert\\\"]\",\"button \\\"Cannot tell #\\\" in main \\\"Review queue\\\" {\\\"pressed\\\":\\\"false\\\"} icons=[\\\"i-help-circle\\\"]\",\"heading \\\"Same concept (pairs)\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"spectrum loading same concept as variable amplitude loading\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"Wöhler curve same concept as S–N curve\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"glass fibre same concept as glass fiber\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"rainflow counting same concept as rainflow cycle counting\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"debonding same concept as delamination\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"bond line same concept as adhesive layer\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-split\\\"]\",\"heading \\\"FEM same concept as finite elements\\\" in main \\\"Review queue\\\" {\\\"level\\\":3} icons=[]\",\"link \\\"finite element method\\\" in main \\\"Review queue\\\" {} icons=[]\",\"button \\\"Accept\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-check\\\"]\",\"button \\\"Reject\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-x\\\"]\",\"button \\\"Split\\\" in main \\\"Review queue\\\" {\\\"disabled\\\":true} icons=[\\\"i-split\\\"]\",\"button \\\"Show # more\\\" in main \\\"Review queue\\\" {} icons=[\\\"i-chevron-down\\\"]\",\"heading \\\"Inferred keywords\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\",\"heading \\\"Vocabulary imports\\\" in main \\\"Review queue\\\" {\\\"level\\\":2} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-2",
+    "reason": "The order of the shared controls differs only because the inferred-keyword and vocabulary-import rows (ADR-0011 decisions 4 and 2) have no source of proposals yet; the pair rows, filters and dock keep the mockup's order."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "tree \"Libraries and collections\" in complementary \"Library side panel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "link \"Keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-tag\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-11",
+    "reason": "The Keywords count is the number of keyword groups from a full scan of the path's keywords, which only the Keywords and Review queue views make; this screen does not, so the side panel leaves the count out rather than show one without its basis."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "tab \"Taxonomy · <library> Close Taxonomy · <library>\" in main \"Taxonomy\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-list-tree\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "heading \"Fatigue of bonded joints\" in main \"Taxonomy\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
+    "reason": "Decision 10 moves taxonomy versions, assignments and review to project vocabulary storage, which has no service yet; the app shows the mockup's regions with uncounted headings and unavailable controls instead of the sample theme data."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The shared workbench layout explicitly makes the side panel resizable."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "The shared workbench layout explicitly makes the dock resizable."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "list \"Libraries\" in complementary \"Library side panel\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "link \"Keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-tag\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#decision-11",
+    "reason": "The Keywords count is the number of keyword groups from a full scan of the path's keywords, which only the Keywords and Review queue views make; this screen does not, so the side panel leaves the count out rather than show one without its basis."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "tab \"Taxonomy · All libraries in the path Close Taxonomy · All libraries in the path\" in main \"Taxonomy\" > tablist \"Open views\" {\"selected\":true} icons=[\"i-list-tree\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-18",
+    "reason": "Decision 18: the side panel and tab name the whole library path and its live counts, not the mockup's single-thesis sample."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "heading \"Taxonomy\" in main \"Taxonomy\" {\"level\":2} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md#decision-10",
+    "reason": "Decision 10 moves taxonomy versions, assignments and review to project vocabulary storage, which has no service yet; the app shows the mockup's regions with uncounted headings and unavailable controls instead of the sample theme data."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
   }
 ]

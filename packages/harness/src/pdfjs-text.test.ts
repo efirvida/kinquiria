@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { TextBlock } from "@gentle-science/library";
+import type { TextBlock } from "@kinquiria/library";
 import { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
 
 interface Placed {

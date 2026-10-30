@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, normalize, sep } from "node:path";
-import { ALL_CHECK_DIMENSIONS, type CheckDimension, type CheckOutcome } from "@gentle-science/core";
+import { ALL_CHECK_DIMENSIONS, type CheckDimension, type CheckOutcome } from "@kinquiria/core";
 import type { FileLedger } from "./engine.js";
 import type { CheckCoverage, DriftReport } from "./index.js";
 
@@ -153,7 +153,7 @@ export interface Handoff {
   readonly limits: readonly string[];
 }
 
-/** One-line meanings, from the `CHECK_DIMENSION` doc comments in `@gentle-science/core`. */
+/** One-line meanings, from the `CHECK_DIMENSION` doc comments in `@kinquiria/core`. */
 const DIMENSION_MEANING: Record<CheckDimension, string> = {
   "locator-validity": "The locator resolves and matches the exact asset revision.",
   "semantic-support":

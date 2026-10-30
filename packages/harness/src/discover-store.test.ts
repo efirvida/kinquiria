@@ -8,7 +8,7 @@ import {
   hashText,
   type IngestedFields,
   LibraryCatalog,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { importWorks } from "./discover-import.js";
 import {
   judge,

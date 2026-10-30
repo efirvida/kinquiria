@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
-import { createFixtureProject } from "@gentle-science/workbench-server";
+import { createFixtureProject } from "@kinquiria/workbench-server";
 import {
   _electron as electron,
   expect,

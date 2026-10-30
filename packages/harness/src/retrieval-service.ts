@@ -52,7 +52,7 @@ import {
   syncRetrievalIndex,
   type VectorStatus,
   vectorStatus,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
 import {
   createTransformersEmbedder,
@@ -64,7 +64,7 @@ import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const RETRIEVAL_DIRECTORY = ".workbench/retrieval";
 /** Overrides where the embedding model is (`<dir>/<model id>/...`); unset: `<app home>/models/embeddings` if it exists, else lexical retrieval. */
-export const EMBEDDINGS_DIR_ENV = "GENTLE_SCIENCE_EMBEDDINGS_DIR";
+export const EMBEDDINGS_DIR_ENV = "KINQUIRIA_EMBEDDINGS_DIR";
 /** Formulations of one question that are used; more are ignored. */
 export const MAX_FORMULATIONS = 6;
 const ABSTRACT_EXTRACTOR = "abstract@1";
@@ -101,10 +101,16 @@ export interface RetrievalServiceOptions {
 /** Where the app keeps the embedding model, under its home: `<home>/models/embeddings/<model id>/...`. */
 export const APP_EMBEDDINGS_SUBDIRECTORY = join("models", "embeddings");
 
-/** The app's home: `GENTLE_SCIENCE_HOME` or `~/.gentle-science`, the rule the server uses. */
+/**
+ * The app's home: `KINQUIRIA_HOME` or `~/.kinquiria`, the rule the server uses. A home left under the
+ * name used before the product was named (`~/.gentle-science`) is kept while no `~/.kinquiria` exists.
+ */
 export function appHome(env: NodeJS.ProcessEnv = process.env): string {
-  const set = env.GENTLE_SCIENCE_HOME;
-  return set === undefined || set === "" ? join(homedir(), ".gentle-science") : set;
+  const set = env.KINQUIRIA_HOME;
+  if (set !== undefined && set !== "") return set;
+  const home = join(homedir(), ".kinquiria");
+  const legacy = join(homedir(), ".gentle-science");
+  return !existsSync(home) && existsSync(legacy) ? legacy : home;
 }
 
 export interface EmbeddingsLocation {
@@ -115,7 +121,7 @@ export interface EmbeddingsLocation {
 }
 
 /**
- * `GENTLE_SCIENCE_EMBEDDINGS_DIR`, else `<app home>/models/embeddings` when it exists. It never creates a
+ * `KINQUIRIA_EMBEDDINGS_DIR`, else `<app home>/models/embeddings` when it exists. It never creates a
  * directory and never downloads: `scripts/provision-embeddings.mjs --allow-download` is the only way a model arrives.
  */
 export function resolveEmbeddingsDirectory(

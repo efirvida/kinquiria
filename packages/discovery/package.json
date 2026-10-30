@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/discovery",
+  "name": "@kinquiria/discovery",
   "version": "0.0.0",
   "description": "Literature discovery connectors: a typed boolean query, provider clients behind an injectable HTTP interface, declared coverage. Results enter only through the library's ingestion path (ADR-0008, ADR-0010).",
   "license": "MIT",
@@ -19,6 +19,6 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
-    "@gentle-science/library": "workspace:*"
+    "@kinquiria/library": "workspace:*"
   }
 }

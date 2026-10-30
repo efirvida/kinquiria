@@ -13,8 +13,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { FRAGMENT_SPEC } from "@gentle-science/core";
-import { FileLedger } from "@gentle-science/ledger";
+import { FRAGMENT_SPEC } from "@kinquiria/core";
+import { FileLedger } from "@kinquiria/ledger";
 import { ingestExtractedReferences } from "./adapters.js";
 import { admitImport, admitReferences, type LibraryState } from "./admission.js";
 import { ingestBibtex } from "./bibtex.js";

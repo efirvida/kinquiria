@@ -8,8 +8,8 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type FileLedger, sha256Hex } from "@gentle-science/ledger";
-import { loadCatalogState } from "@gentle-science/library";
+import { type FileLedger, sha256Hex } from "@kinquiria/ledger";
+import { loadCatalogState } from "@kinquiria/library";
 
 export interface Binding {
   readonly placeholder: string;

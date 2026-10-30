@@ -1,6 +1,6 @@
 # pi-driver: our adapter over the Pi SDK (#185)
 
-Implement issue **#185** (ADR-0013 decision 2) as a new package `packages/driver` (`@gentle-science/driver`).
+Implement issue **#185** (ADR-0013 decision 2) as a new package `packages/driver` (`@kinquiria/driver`).
 
 - **The one dependency:** `@earendil-works/pi-coding-agent@1.4.0`, exact, the same version the harness targets. Read its SDK docs (`node_modules/@earendil-works/pi-coding-agent/docs/sdk.md`, `rpc.md`, `extensions.md`) once installed.
 - **Interface `PiDriver`:** create a session (cwd, agent dir, model, extensions to load including our harness package and pi-subagents when given, an inline extension factory), prompt, steer, abort and dispose. It emits **one typed, normalised event stream** (turn start and end, streamed text, tool call start and end, subagent start and end when visible, dialog request, error).
@@ -36,7 +36,7 @@ odd/tasks/pi-driver.md
 
 ### Built
 
-Implemented `@gentle-science/driver` in `packages/driver` with exported `PiDriver`,
+Implemented `@kinquiria/driver` in `packages/driver` with exported `PiDriver`,
 `SdkDriver`, `ScriptedDriver`, normalized event/dialog types, an example version-1
 JSON script and package documentation. Added the root TypeScript project reference;
 the existing `packages/*` workspace pattern already includes it. No commits made.
@@ -74,7 +74,7 @@ Issue #185 acceptance mapping (the task has no S-numbered specs):
 
 Only new direct dependency: `@earendil-works/pi-coding-agent@1.4.0`, exact, MIT
 (verified from its installed manifest). Added with
-`pnpm --filter @gentle-science/driver add --save-exact @earendil-works/pi-coding-agent@1.4.0`.
+`pnpm --filter @kinquiria/driver add --save-exact @earendil-works/pi-coding-agent@1.4.0`.
 The lockfile additions are its importer and transitive dependency tree; existing
 importers were not upgraded. The initial addition exited with
 `ERR_PNPM_IGNORED_BUILDS`: pnpm 11 generated placeholder build-policy entries.

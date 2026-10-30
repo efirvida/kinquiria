@@ -1,5 +1,5 @@
 /**
- * `@gentle-science/library` — the shared bibliographic library (Tier 0).
+ * `@kinquiria/library` — the shared bibliographic library (Tier 0).
  *
  * STATUS: M2a in progress. Records and their validation are implemented; the
  * ingestion path (normalize → resolve → admit) and the reference-graph queries

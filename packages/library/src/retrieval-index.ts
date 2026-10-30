@@ -17,7 +17,7 @@
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { FRAGMENT_SPEC, type Locator } from "@gentle-science/core";
+import { FRAGMENT_SPEC, type Locator } from "@kinquiria/core";
 import type { EmbeddingProvider } from "./embedding.js";
 import { CHUNKER_VERSION, type Chunk, chunkExtracted } from "./retrieval-chunks.js";
 import {

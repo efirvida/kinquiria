@@ -1,5 +1,5 @@
 {
-  "name": "gentle-science",
+  "name": "kinquiria",
   "version": "0.0.0",
   "private": true,
   "description": "Research harness on Pi: a typed provenance ledger for scientific claims, a shareable literature library, and optional computational capabilities.",
@@ -16,7 +16,7 @@
   "scripts": {
     "typecheck": "tsc --build --force",
     "test": "pnpm -r --if-present test",
-    "test:ui": "pnpm --filter @gentle-science/ui-tests test:ui",
+    "test:ui": "pnpm --filter @kinquiria/ui-tests test:ui",
     "lint": "biome ci .",
     "format": "biome format --write .",
     "ui": "node packages/workbench-app/scripts/run.mjs"

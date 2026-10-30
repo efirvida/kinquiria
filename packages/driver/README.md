@@ -1,13 +1,13 @@
 # Pi session drivers
 
-`@gentle-science/driver` is the server's transport-independent boundary to Pi 1.4.0.
+`@kinquiria/driver` is the server's transport-independent boundary to Pi 1.4.0.
 It contains no UI, Electron or RPC transport. Its only direct dependency is
 `@earendil-works/pi-coding-agent@1.4.0` (MIT).
 
 ## Create and use a session
 
 ```ts
-import { SdkDriver } from "@gentle-science/driver";
+import { SdkDriver } from "@kinquiria/driver";
 
 const driver = await SdkDriver.create({
   cwd: projectDirectory,

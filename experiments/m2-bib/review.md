@@ -9,7 +9,7 @@ bibliography remain unchanged.
 ## Review path
 
 1. Read `packages/library/README.md` for the current public behavior and limits.
-2. Run `pnpm --filter @gentle-science/library test` for the committed regressions.
+2. Run `pnpm --filter @kinquiria/library test` for the committed regressions.
 3. Inspect `packages/library/src/m2-regressions.test.ts` for exact input/outcome,
    accounting, raw/provenance retention, binding and compatibility assertions.
 4. Read the sanitized snapshots in `review-evidence/` with the chronology below.

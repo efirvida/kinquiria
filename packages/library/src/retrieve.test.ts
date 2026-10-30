@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { before, describe, it } from "node:test";
-import { validateLocator } from "@gentle-science/core";
+import { validateLocator } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
   buildRetrievalIndex,

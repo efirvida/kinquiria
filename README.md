@@ -1,4 +1,4 @@
-# gentle-science
+# kinquiria
 
 **Find the literature, keep it as records you can audit, and tie every scientific claim to the exact passage that supports it.** A research harness for [Pi](https://github.com/badlogic/pi-mono), built around a portable ledger instead of a chat history.
 

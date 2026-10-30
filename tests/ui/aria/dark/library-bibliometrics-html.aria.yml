@@ -1,0 +1,528 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add reference"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem "All libraries in the path 2" [expanded] [level=1] [selected]
+    - treeitem /thesis \d+/ [expanded] [level=2]
+    - treeitem /Bonded joints \d+/ [level=3]
+    - treeitem /Fatigue models \d+/ [level=3]
+    - treeitem /Test standards \d+/ [level=3]
+    - treeitem /FE validation \d+/ [level=3]
+    - treeitem "Group shared" [disabled] [level=2]
+    - treeitem /Inbox \d+/ [disabled] [level=1]
+  - paragraph: Group shared is included in the project path but unavailable; its records are omitted and project totals are incomplete. Inbox is registered but not selected in project.yaml, so it is excluded. Switching context keeps the active functional view; it never opens another tab.
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover.html
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link /Keywords \d+/:
+      - /url: keywords.html
+    - link /Review queue \d+/:
+      - /url: keyword-review.html
+    - link "Taxonomy v3":
+      - /url: taxonomy.html
+    - link "Keyword map":
+      - /url: keyword-map.html
+  - text: Saved searches
+  - list "Saved searches":
+    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
+    - listitem: /scarf repair, review articles \d+/
+    - listitem: rainflow counting joints 9
+    - listitem: /adhesive ageing standards \d+/
+- main "Library":
+  - tablist "Library views":
+    - tab "References"
+    - tab "Bibliometrics" [selected]
+    - tab "Libraries"
+    - tab "Same work"
+    - tab "Import"
+  - heading "Bibliometrics" [level=1]
+  - paragraph: All libraries in this project project analysis
+  - button "Export selection · JSON"
+  - paragraph: /Design sample · \d+ synthetic works from thesis\. Group shared is in the project path but unavailable; totals are partial\./
+  - form "Bibliometric selection":
+    - text: Collection
+    - combobox "Collection":
+      - option "All collections" [selected]
+      - option "thesis · Bonded joints"
+      - option "thesis · Fatigue models"
+      - option "thesis · Test standards"
+      - option "thesis · FE validation"
+    - text: Period
+    - combobox "Period":
+      - option "All years + undated" [selected]
+      - option /\d+–\d+/
+      - option /\d+–\d+/
+      - option /\d+–\d+/
+    - text: Work kind
+    - combobox "Work kind":
+      - option "All kinds" [selected]
+      - option "Journal article"
+      - option "Conference paper"
+      - option "Report"
+      - option "Unknown"
+    - button "Reset"
+  - paragraph: "Project context: all libraries selected in project.yaml. Collection options identify their library; registered-only libraries are excluded."
+  - status: /\d+ selected works · \d+ undated works included in totals, excluded from production chart\./
+  - term: Selected works
+  - definition: /\d+/
+  - text: distinct sources
+  - term: Publication period
+  - definition: /\d+–\d+/
+  - text: /\d+\/\d+ dated works/
+  - term: Represented authors
+  - definition: /\d+/
+  - text: /\d+ version-level authorships/
+  - term: Venues
+  - definition: "6"
+  - text: /\d+\/\d+ works with venue/
+  - term: Citation snapshots
+  - definition: /\d+\/\d+/
+  - text: /OpenAlex · \d+-\d+-\d+/
+  - article "Publications per year":
+    - heading "Publications per year" [level=3]
+    - paragraph: When was the selected literature published?
+    - link "Expand year chart":
+      - /url: library-chart.html
+    - img "Works by earliest issued year; exact values in table below": /5 \d+ 8 \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ 6 \d+ 2 \d+/
+    - paragraph: "/\\d+\\/\\d+ works plotted; \\d+ lack a year\\. Earliest parsable issued version; \\d+ partial to \\d+-\\d+-\\d+\\. Axis: year \\(20xx\\) \\/ works\\./"
+    - group: Year data & expansion scope
+  - article "Sources & venues":
+    - heading "Sources & venues" [level=3]
+    - paragraph: Where does this literature appear?
+    - list:
+      - listitem:
+        - text: "1"
+        - button "Composite Materials Conference"
+        - text: /\d+ works/
+      - listitem:
+        - text: "2"
+        - button "Composite Structures"
+        - text: /\d+ works/
+      - listitem:
+        - text: "3"
+        - button "Engineering Fracture Mechanics"
+        - text: /\d+ works/
+      - listitem:
+        - text: "4"
+        - button "Experimental Mechanics"
+        - text: /\d+ works/
+      - listitem:
+        - text: "5"
+        - button "International Journal of Fatigue"
+        - text: /\d+ works/
+      - listitem:
+        - text: "6"
+        - button "Journal of Adhesion Science"
+        - text: /\d+ works/
+    - button "Show all"
+    - paragraph: /\d+\/\d+ works with venue; \d+ missing\. One declared container per work in fixture\./
+  - article "Keyword themes":
+    - heading "Keyword themes" [level=3]
+    - paragraph: Which declared keyword normal forms recur?
+    - link "Manage keywords":
+      - /url: keywords.html
+    - list:
+      - listitem:
+        - text: "1"
+        - button "finite element method"
+        - text: /\d+ works/
+      - listitem:
+        - text: "2"
+        - button "glass fibre"
+        - text: /\d+ works/
+      - listitem:
+        - text: "3"
+        - button "damage accumulation"
+        - text: /\d+ works/
+      - listitem:
+        - text: "4"
+        - button "environmental ageing"
+        - text: /\d+ works/
+      - listitem:
+        - text: "5"
+        - button "adhesive joints"
+        - text: /\d+ works/
+      - listitem:
+        - text: "6"
+        - button "spectrum loading"
+        - text: /\d+ works/
+      - listitem:
+        - text: "7"
+        - button "cohesive zone"
+        - text: /\d+ works/
+      - listitem:
+        - text: "8"
+        - button "fatigue"
+        - text: /\d+ works/
+    - button "Show all"
+    - paragraph: /\d+\/\d+ works with usable keywords; \d+ missing\. Top \d+\. Once per source per normal form; rows overlap\. Library metadata, not project concepts or themes\./
+  - article "Most-cited works":
+    - heading "Most-cited works" [level=3]
+    - paragraph: Which selected works have the highest provider snapshot counts?
+    - text: Provider
+    - combobox /Provider As of \d+-\d+-\d+ · fixture date/:
+      - option "OpenAlex" [selected]
+      - option "Crossref"
+    - text: /As of \d+-\d+-\d+ · fixture date/
+    - table:
+      - rowgroup:
+        - row "Work Citations":
+          - columnheader "Work"
+          - columnheader "Citations"
+      - rowgroup:
+        - row /Probabilistic life prediction for scarf repairs · study \d+ S-\d+ · \d+ \d+/:
+          - cell /Probabilistic life prediction for scarf repairs · study \d+ S-\d+ · \d+/:
+            - button /Probabilistic life prediction for scarf repairs · study \d+/
+            - text: ""
+          - cell /\d+/
+        - row /Full-field validation of fatigue models · study \d+ S-\d+ · \d+ \d+/:
+          - cell /Full-field validation of fatigue models · study \d+ S-\d+ · \d+/:
+            - button /Full-field validation of fatigue models · study \d+/
+            - text: ""
+          - cell /\d+/
+        - row /Environmental ageing and residual joint strength · study \d+ S-\d+ · \d+ \d+/:
+          - cell /Environmental ageing and residual joint strength · study \d+ S-\d+ · \d+/:
+            - button /Environmental ageing and residual joint strength · study \d+/
+            - text: ""
+          - cell /\d+/
+        - row /Spectrum loading of glass-fibre laminates · study \d+ S-\d+ · \d+ \d+/:
+          - cell /Spectrum loading of glass-fibre laminates · study \d+ S-\d+ · \d+/:
+            - button /Spectrum loading of glass-fibre laminates · study \d+/
+            - text: ""
+          - cell /\d+/
+        - row /Cycle counting for variable-amplitude joint tests · study \d+ S-\d+ · \d+ \d+/:
+          - cell /Cycle counting for variable-amplitude joint tests · study \d+ S-\d+ · \d+/:
+            - button /Cycle counting for variable-amplitude joint tests · study \d+/
+            - text: ""
+          - cell /\d+/
+    - button "Show all"
+    - paragraph: "/\\d+\\/\\d+ works with OpenAlex count as of \\d+-\\d+-\\d+; \\d+ missing, not zero\\. Provider snapshots are never added together\\. Ranking: top 5\\./"
+    - heading "How are snapshot counts distributed?" [level=4]
+    - paragraph: Citation-count bands / works with a snapshot from the selected provider; missing works excluded.
+    - list:
+      - listitem: 0 0 works
+      - listitem: 1–9 7 works
+      - listitem: /\d+–\d+ \d+ works/
+      - listitem: /\d+–\d+ \d+ works/
+      - listitem: /\d+\+ \d+ works/
+  - article "Document types":
+    - heading "Document types" [level=3]
+    - paragraph: What kinds of work are represented?
+    - list:
+      - listitem:
+        - text: "1"
+        - button "Journal article"
+        - text: /\d+ works/
+      - listitem:
+        - text: "2"
+        - button "Conference paper"
+        - text: /\d+ works/
+      - listitem:
+        - text: "3"
+        - button "Report"
+        - text: /\d+ works/
+      - listitem:
+        - text: "4"
+        - button "Unknown"
+        - text: /\d+ works/
+    - button "Show all"
+    - paragraph: /\d+ works; \d+ unknown kind\. Each work counts once\. Click a kind to scope all panels\./
+  - article "Productive authors":
+    - heading "Productive authors" [level=3]
+    - paragraph: Who contributes most authorship records? Version-level authorships, not unique papers.
+    - list:
+      - listitem:
+        - text: "1"
+        - button "Elena Moreau"
+        - text: /\d+ authorships/
+      - listitem:
+        - text: "2"
+        - button "Erik Lindqvist"
+        - text: /\d+ authorships/
+      - listitem:
+        - text: "3"
+        - button "Jonas Reuter"
+        - text: /\d+ authorships/
+      - listitem:
+        - text: "4"
+        - button "Lena Whitfield"
+        - text: /\d+ authorships/
+      - listitem:
+        - text: "5"
+        - button "Ana Castellanos"
+        - text: /\d+ authorships/
+    - button "Show all"
+    - paragraph: /Top 5 of \d+ authors · \d+ version-level authorships, none excluded\. Repeated versions count again; not unique papers\. 3 represented authors lack ORCID\./
+  - article "Institutions":
+    - heading "Institutions" [level=3]
+    - paragraph: Which affiliations appear on the work?
+    - list:
+      - listitem:
+        - text: "1"
+        - button "Politecnico di Valdera"
+        - text: /\d+ authorships/
+      - listitem:
+        - text: "2"
+        - button "Northern Coast University"
+        - text: /\d+ authorships/
+      - listitem:
+        - text: "3"
+        - button "TH Nordmark"
+        - text: /\d+ authorships/
+      - listitem:
+        - text: "4"
+        - button "University of Westbrook"
+        - text: /\d+ authorships/
+    - button "Show all"
+    - paragraph: /\d+\/\d+ authorships with affiliation; \d+ missing\. Once per institution per authorship; fixture affiliations all resolved\./
+  - article "Countries":
+    - heading "Countries" [level=3]
+    - paragraph: Where are the recorded affiliations?
+    - group "Country view":
+      - button "Map" [pressed]
+      - button "Ranking"
+    - group "World map of recorded affiliation countries"
+    - status
+    - text: No recorded data · not zero
+    - paragraph: Select a shaded country or its label to see works. Ranking offers larger targets. Natural Earth · equirectangular · illustrative boundaries, not geopolitical authority.
+    - paragraph: /\d+\/\d+ authorships with country; \d+ missing\. Countries of affiliations, not nationality\./
+  - region "Connections Stored relationships, not inferred communities":
+    - heading "Connections Stored relationships, not inferred communities" [level=2]
+    - article "Reference & collaboration explorer":
+      - heading "Reference & collaboration explorer" [level=3]
+      - paragraph: How are the selected works, people and keywords connected?
+      - text: Network
+      - combobox "Network":
+        - option "Co-authorship"
+        - option "Keyword co-occurrence"
+        - option "Citation"
+        - option "Co-citation" [selected]
+        - option "Bibliographic coupling"
+      - text: Co-author entities
+      - combobox "Co-author entities" [disabled]:
+        - option "Authors" [selected]
+        - option "Organisations"
+        - option "Countries"
+      - text: Counting
+      - combobox "Counting":
+        - option "Full" [selected]
+        - option "Fractional"
+      - text: Min. occurrences
+      - combobox "Min. occurrences":
+        - option "1" [selected]
+        - option "2"
+        - option "5"
+      - text: Min. link strength
+      - combobox "Min. link strength":
+        - option "0" [selected]
+        - option "1"
+        - option "2"
+        - option "5"
+      - button "Fit"
+      - button "Expand network (Escape to return)"
+      - button "Export network · JSON"
+      - paragraph: "Nodes: selected works. Citation edges are undirected; reciprocal citations sum."
+      - group "cocitation; connection-based layout, not inferred communities. Inspect numbered nodes and links below.":
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+        - button /Inspect S-\d+ · \d+/
+      - status: "Focus the figure: + / − zoom, arrow keys pan. Fit resets; Escape restores the layout."
+      - paragraph: "/\\d+\\/\\d+ works counted · \\d+ missing metadata · \\d+ retained links\\. Display: \\d+\\/\\d+ connected nodes, \\d+\\/\\d+ retained links\\. Provider completeness unknown\\./"
+      - paragraph: "Start with a dot: select it to see its name and connections, or open its paper in the reference panel. Bigger dots appear more often; thicker lines mean stronger connections, not agreement. Numbers help you find each dot in the list below. Dots without connections are listed there too. The layout follows links; it does not identify research communities."
+      - group: Inspect all retained nodes & links
+      - group: Technical details
+  - region "Available & missing data":
+    - heading "Available & missing data" [level=2]
+    - article "What’s recorded for this selection?":
+      - heading "What’s recorded for this selection?" [level=3]
+      - paragraph: See which details are available for the charts, and where information is missing. This is not a score of scientific quality.
+      - table "Selected works · counts update with filters and provider.":
+        - caption: Selected works · counts update with filters and provider.
+        - rowgroup:
+          - row "Recorded field Available Missing":
+            - columnheader "Recorded field"
+            - columnheader "Available"
+            - columnheader "Missing"
+        - rowgroup:
+          - row /Publication year \d+\/\d+ \d+/:
+            - rowheader "Publication year"
+            - cell /\d+\/\d+/
+            - cell /\d+/
+          - row /Work kind \d+\/\d+ \d+/:
+            - rowheader "Work kind"
+            - cell /\d+\/\d+/
+            - cell /\d+/
+          - row /Venue \d+\/\d+ \d+/:
+            - rowheader "Venue"
+            - cell /\d+\/\d+/
+            - cell /\d+/
+          - row /Keywords \d+\/\d+ \d+/:
+            - rowheader "Keywords"
+            - cell /\d+\/\d+/
+            - cell /\d+/
+          - row /Stored references \d+\/\d+ \d+/:
+            - rowheader "Stored references"
+            - cell /\d+\/\d+/
+            - cell /\d+/
+          - row /Citation snapshot \(OpenAlex\) \d+\/\d+ \d+/:
+            - rowheader "Citation snapshot (OpenAlex)"
+            - cell /\d+\/\d+/
+            - cell /\d+/
+      - paragraph:
+        - strong: Read the gaps with care
+      - paragraph
+      - paragraph: Missing does not mean zero. Stored references may be incomplete. Citation counts come from the selected provider only; OpenAlex and Crossref are never added together.
+      - paragraph: These counts are works. People charts count version-level authorships, so their totals can differ.
+      - group: How missing data and counting affect the charts
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Reference" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Reference":
+    - region "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading":
+      - text: /Journal article Added \d+-\d+-\d+/
+      - button "Copy citation"
+      - heading "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading" [level=2]
+      - list "Authors":
+        - listitem:
+          - text: C. Okonkwo
+          - img "ORCID known"
+        - listitem:
+          - text: M. Selvaggi
+          - img "ORCID known"
+        - listitem: J. Reuter
+        - listitem:
+          - text: P. Raman
+          - img "ORCID known"
+        - listitem:
+          - text: H. Aalto
+          - img "ORCID known"
+      - term: Venue
+      - definition: Composite Structures
+      - term: Year
+      - definition: /\d+ · Vol\. \d+ · pp\. \d+–\d+/
+      - term: DOI
+      - definition:
+        - text: /\d+\.\d+\/j\.compstruct\.\d+\.\d+\.\d+/
+        - button "Copy DOI"
+      - term: Other IDs
+      - definition:
+        - text: OpenAlex W2912345678
+        - button "Copy OpenAlex id"
+        - text: · arXiv none
+      - term: Cited by
+      - definition:
+        - text: /\d+ · OpenAlex · \d+-\d+-\d+/
+        - button "Refresh citation counts"
+    - region "Abstract":
+      - heading "Abstract" [level=3]
+      - paragraph: /Glass-fibre adhesive joints in wind-turbine blades see variable-amplitude loading that constant-amplitude S–N data do not capture\. We propose a stiffness-degradation model in which the joint compliance grows with a damage variable driven by the load-block spectrum, and calibrate it on \d+ single-lap coupons tested under three spectrum shapes\. Predicted residual stiffness agrees with measurement within 8 % up to \d+ % of the fatigue life, and the model reduces the scatter of life predictions compared with linear damage accumulation\. We discuss the limits of the calibration for thicker bond lines and for environmental conditioning\./
+      - button "Show more"
+      - list "Keywords":
+        - listitem: fatigue
+        - listitem:
+          - button "adhesive joints"
+        - listitem:
+          - button "stiffness degradation"
+        - listitem:
+          - button "spectrum loading"
+        - listitem:
+          - button "glass fibre"
+      - button "Add to project keywords" [disabled]
+      - text: Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary.
+    - region "Full text":
+      - heading "Full text" [level=3]
+      - text: /PDF attached sha256 3f9a1c4e…7d21 2\.4 MB · \d+ pages/
+      - link "Open PDF":
+        - /url: reader.html
+      - text: Opens in the reader, in this window
+      - button "Open DOI in browser"
+      - button "Replace file…"
+    - region "Notes on this reference":
+      - heading "Notes on this reference" [level=3]
+      - text: "3"
+      - button "New note"
+      - list:
+        - listitem:
+          - img "Your note"
+          - text: p. 3 · §3.2 Stiffness loss is fitted per load block, not per cycle
+        - listitem:
+          - img "Your note"
+          - text: p. 7 · Fig. 5 Glass/epoxy coupons only, R = 0.1 throughout
+        - listitem:
+          - img "Written by the agent"
+          - text: p. 9 · §5 Does the block-loading assumption hold for our spectrum?
+      - paragraph: "Project notes: also shown in maps and search, and available to the agent."
+    - region "Used in":
+      - heading "Used in" [level=3]
+      - term: Claims · 2
+      - definition:
+        - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
+        - 'button /Claim C-\d+\. Locator: supported\. Semantic support: inconclusive\. Execution: not run\. Method: not run\./'
+      - term: Maps · 1
+      - definition:
+        - button "Fatigue models"
+      - term: Manuscripts · 1
+      - definition:
+        - button "main.tex"
+    - button "Ask the agent about this"
+- contentinfo "Status bar":
+  - button /All libraries · \d+ unique works/
+  - button /\d+ without year/
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button "Sandboxed"

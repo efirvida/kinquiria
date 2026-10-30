@@ -3,28 +3,58 @@
  * harness's `acquireForSource`, which tries lawful open locations only and records every attempt.
  * The HTTP client is the one Discover uses, so an offline build says so and sends nothing.
  */
-import type { HttpClient } from "@gentle-science/discovery";
+import { BudgetExceededError, type HttpClient } from "@kinquiria/discovery";
 import {
   acquireForSource,
   attachLocalFile,
   type BrowserSession,
   runAcquisition,
   SiteGate,
-} from "@gentle-science/harness";
-import { LibraryCatalog, qualifyRef, sourceViews } from "@gentle-science/library";
+} from "@kinquiria/harness";
+import { LibraryCatalog, qualifyRef, sourceViews } from "@kinquiria/library";
 import { domain, domainAsync, MethodError, safeMessage } from "./errors.js";
 import type { FullTextsTask, Methods } from "./methods.js";
 
 type Result = Methods["library.fullText"]["result"];
 /** Most requests one acquisition may make (the harness allows 30). */
 const REQUEST_BUDGET = 20;
-const OFFLINE_MARKERS = ["no network grant", "offline: provider unreachable"];
+/** Only a build without a network grant refuses on purpose; one failed request is not "offline". */
+const NO_GRANT_MARKER = "no network grant";
+
+/**
+ * The client a lookup uses. A request refused for want of a network grant is noted, so the dialog
+ * can say the build cannot reach the network. Any other failure (a timeout, a name that does not
+ * resolve) is one location failing: it becomes a plain error, so the lookup goes on to the next
+ * location instead of stopping the work as if its budget were spent.
+ */
+function lookupClient(base: HttpClient, onRefused: () => void): HttpClient {
+  const note = (error: unknown): never => {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes(NO_GRANT_MARKER)) {
+      onRefused();
+      throw error;
+    }
+    if (error instanceof BudgetExceededError) throw new Error(message);
+    throw error;
+  };
+  return {
+    get: (url, init) => base.get(url, init).catch(note),
+    ...(base.getBytes === undefined
+      ? {}
+      : {
+          getBytes: (url, init) =>
+            (base.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init).catch(note),
+        }),
+  };
+}
 
 export function createFullTextService(options: {
   projectDir: string;
   env: Readonly<Record<string, string | undefined>>;
   credentialsPath: string;
   http: HttpClient;
+  /** The client for full-text lookups, when the app gives one apart from Discover's. */
+  lookupHttp?: HttpClient;
   now: () => Date;
   target(libraryId: string): { root: string; readOnly: boolean };
   /** Every library on the project's path that can be written to, in path order. */
@@ -101,20 +131,9 @@ export function createFullTextService(options: {
     let done = 0;
     // A build without a network grant refuses every request: say so instead of "no open copy".
     let refused = false;
-    const note = (error: unknown): never => {
-      if (error instanceof Error && OFFLINE_MARKERS.some((m) => error.message.includes(m)))
-        refused = true;
-      throw error;
-    };
-    const http: HttpClient = {
-      get: (url, init) => options.http.get(url, init).catch(note),
-      ...(options.http.getBytes === undefined
-        ? {}
-        : {
-            getBytes: (url, init) =>
-              (options.http.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init).catch(note),
-          }),
-    };
+    const http = lookupClient(options.lookupHttp ?? options.http, () => {
+      refused = true;
+    });
     const total = libraries.reduce((sum, library) => sum + missingOf(library).lookable.length, 0);
     try {
       for (const library of libraries) {
@@ -273,22 +292,9 @@ export function createFullTextService(options: {
       return domainAsync(async () => {
         // A request the client refuses for want of a network grant ends the attempt: remember that it did.
         let refused = false;
-        const note = (error: unknown): never => {
-          if (error instanceof Error && OFFLINE_MARKERS.some((m) => error.message.includes(m)))
-            refused = true;
-          throw error;
-        };
-        const http: HttpClient = {
-          get: (url, init) => options.http.get(url, init).catch(note),
-          ...(options.http.getBytes === undefined
-            ? {}
-            : {
-                getBytes: (url, init) =>
-                  (options.http.getBytes as NonNullable<HttpClient["getBytes"]>)(url, init).catch(
-                    note,
-                  ),
-              }),
-        };
+        const http = lookupClient(options.lookupHttp ?? options.http, () => {
+          refused = true;
+        });
         const run = await acquireForSource(
           {
             workspace: options.projectDir,

@@ -1,5 +1,5 @@
-import { budgeted, type HttpClient, hostLimited } from "@gentle-science/discovery";
-import { acquisitionState, describeSource } from "@gentle-science/library";
+import { budgeted, type HttpClient, hostLimited } from "@kinquiria/discovery";
+import { acquisitionState, describeSource } from "@kinquiria/library";
 import {
   type AcquireContext,
   type AcquireResult,

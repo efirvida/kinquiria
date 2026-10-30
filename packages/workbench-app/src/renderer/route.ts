@@ -3,6 +3,10 @@ import { useSyncExternalStore } from "react";
 export type Route =
   | "start"
   | "library"
+  | "bibliometrics"
+  | "keywords"
+  | "review-queue"
+  | "taxonomy"
   | "manage"
   | "same-work"
   | "import"
@@ -22,6 +26,10 @@ export type Route =
 export const HREF: Record<Route, string> = {
   start: "#/start",
   library: "#/library",
+  bibliometrics: "#/library/bibliometrics",
+  keywords: "#/library/keywords",
+  "review-queue": "#/library/review-queue",
+  taxonomy: "#/library/taxonomy",
   manage: "#/library/manage",
   "same-work": "#/library/same-work",
   import: "#/library/import",

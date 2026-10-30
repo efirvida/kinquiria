@@ -14,7 +14,7 @@ import {
   scriptAgent,
   serveHttp,
   type WorkbenchServer,
-} from "@gentle-science/workbench-server";
+} from "@kinquiria/workbench-server";
 import { test as base, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { guardNetwork } from "./network.ts";

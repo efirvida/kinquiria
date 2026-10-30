@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
-import type { CatalogEntry } from "@gentle-science/driver/catalog";
+import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import { InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { detectPlugins } from "./plugins-detect.js";

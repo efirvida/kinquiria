@@ -1,7 +1,7 @@
 - banner:
   - link "Welcome screen":
     - /url: welcome.html
-  - text: gentle science
+  - text: kinquiria
   - link "Blade fatigue study":
     - /url: welcome.html
   - button "Search everything ⌘K"
@@ -126,7 +126,7 @@
     - treeitem "refs.bib generated" [level=2]
   - figure "Native notification preview":
     - text: When the window is not focused
-    - paragraph: Gentle Science now
+    - paragraph: Kinquiria now
     - paragraph: "Needs you: confirm import of 3 candidates"
     - paragraph: Needs you and failures only, unless you asked for more. It does not take focus and runs nothing; clicking it opens the result.
 - main "Editor":

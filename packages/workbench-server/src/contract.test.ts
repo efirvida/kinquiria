@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import type { AgentScript } from "@gentle-science/driver";
-import { recordExpansion, recordRun } from "@gentle-science/harness";
-import { ingestProviderJson } from "@gentle-science/library";
+import type { AgentScript } from "@kinquiria/driver";
+import { recordExpansion, recordRun } from "@kinquiria/harness";
+import { ingestProviderJson } from "@kinquiria/library";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { EVENTS, METHODS } from "./methods.js";
@@ -22,7 +22,7 @@ import { createWorkbenchServer } from "./server.js";
 import { errorOf, fakeEmbedding, NOW, withHarness } from "./test-support.js";
 
 // The servers read provider keys from the environment and this file; never the person's own.
-process.env.GENTLE_SCIENCE_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
+process.env.KINQUIRIA_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
 
 test("session run summaries accept only complete integer counts, and remain optional", () => {
   const session = {
@@ -60,6 +60,9 @@ const readCalls: Calls = [
   ["app.info", {}],
   ["app.ping", {}],
   ["library.libraries", {}],
+  ["project.bibliometrics", {}],
+  ["project.bibliometrics.works", { limit: 5 }],
+  ["project.network", { kind: "cocitation" }],
   ["library.bibliometrics", { libraryId: "thesis" }],
   ["library.bibliometrics.works", { libraryId: "thesis", limit: 5 }],
   ["library.network", { libraryId: "thesis", kind: "cocitation" }],
@@ -122,6 +125,43 @@ test("every method's real response and every emitted event pass the protocol val
       labels: [{ label: "Fatigue", libraryId: "thesis", sourceId: "S-0001" }],
     });
     await exercise("keywords.recognise", { labels: ["fatigue", "unknown"] });
+    await exercise("vocabulary.concepts.list", {});
+    const bound = (await exercise("vocabulary.concept.bind", {
+      preferredLabel: "Contract concept",
+      forms: ["contract a", "contract b"],
+    })) as { conceptId: string };
+    await exercise("vocabulary.concept.rename", { conceptId: bound.conceptId, preferredLabel: "Renamed" });
+    await exercise("vocabulary.concept.unbind", { conceptId: bound.conceptId, form: "contract b" });
+    await exercise("vocabulary.proposals.list", {});
+    await exercise("vocabulary.proposals.generate", {});
+    await exercise("vocabulary.proposals.list", { state: "pending" });
+    const { proposeSameConcept } = await import("@kinquiria/harness");
+    const proposed = await proposeSameConcept(fixture.projectDir, {
+      forms: ["contract p", "contract q"],
+      preferredLabel: "Contract proposal",
+      origin: "note-tag",
+      evidence: "Written by the contract test.",
+      proposedBy: "procedure:contract-test",
+      ts: new Date().toISOString(),
+    });
+    await exercise("vocabulary.proposal.split", { proposalId: proposed.proposalId, reason: "Contract" });
+    const second = await proposeSameConcept(fixture.projectDir, { forms: ["contract r", "contract s"], preferredLabel: "R", origin: "note-tag", evidence: "Contract test.", proposedBy: "procedure:contract-test", ts: new Date().toISOString() });
+    await exercise("vocabulary.proposal.reject", { proposalId: second.proposalId });
+    const third = await proposeSameConcept(fixture.projectDir, { forms: ["contract t", "contract u"], preferredLabel: "T", origin: "note-tag", evidence: "Contract test.", proposedBy: "procedure:contract-test", ts: new Date().toISOString() });
+    await exercise("vocabulary.proposal.accept", { proposalId: third.proposalId, preferredLabel: "T concept" });
+    await exercise("vocabulary.migration.plan", {});
+    await exercise("vocabulary.migration.run", {});
+    await exercise("taxonomy.get", {});
+    await exercise("taxonomy.assign.run", {});
+    const savedTheme = (await exercise("taxonomy.theme.save", {
+      theme: { label: "Contract theme", definition: "Written by the contract test.", includes: ["contract a"], excludes: [] },
+      note: "Contract",
+    })) as { themeId: string };
+    await exercise("taxonomy.get", { versionId: 1 });
+    await exercise("taxonomy.assign.run", {});
+    await exercise("taxonomy.theme.assignments", { themeId: savedTheme.themeId });
+    await exercise("taxonomy.assign.confirm", { sourceRef: "thesis#S-0001", themeId: savedTheme.themeId });
+    await exercise("taxonomy.assign.override", { sourceRef: "thesis#S-0001", themeId: "unclear" });
     // Settings methods are declared once with all other protocol methods. Credentials have
     // no scope field: both their values and environment names are user-global only.
     await exercise("settings.get", {});

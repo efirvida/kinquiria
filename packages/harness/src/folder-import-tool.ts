@@ -7,7 +7,7 @@ import {
   type grobidFulltext,
   type HttpClient,
   lookupCrossrefWork,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import {
   extractTextAsync,
   type FolderImportDeps,
@@ -16,7 +16,7 @@ import {
   importPdfFolder,
   MAX_ASSET_BYTES,
   type PdfStructureProvider,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
 import { GrobidProvider } from "./grobid-provider.js";
 import { assertLedgerTree, pdfBytes, workspacePath } from "./pdf.js";
@@ -93,7 +93,7 @@ export async function importFolder(
   if (request.only !== undefined && files.length === 0)
     throw new Error("the file is not in the folder");
   const http = budgeted(
-    context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+    context.http ?? fetchHttp({ userAgent: "kinquiria research harness" }),
     Math.max(1, request.requestBudget),
   );
   const provider =

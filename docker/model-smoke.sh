@@ -60,7 +60,7 @@ if output="$(docker run --rm -i --pull=never --network gs-net \
   --mount "type=bind,src=$here,dst=/src,readonly" \
   --mount "type=bind,src=$auth_path,dst=/auth/auth.json,readonly" \
   --mount type=volume,src=gs-work,dst=/work --tmpfs /tmp:mode=1777 \
-  -w /work gentle-science-dev node --input-type=module - "$mode" "${GS_MODEL:-openai/gpt-6-luna}" 2>/dev/null <<'RUN'
+  -w /work kinquiria-dev node --input-type=module - "$mode" "${GS_MODEL:-openai/gpt-6-luna}" 2>/dev/null <<'RUN'
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -90,11 +90,11 @@ const snapshot = (root) => {
   return JSON.stringify(walk(root));
 };
 try {
-  const core = await load('@gentle-science/core');
-  const harness = await load('@gentle-science/harness');
-  ensure(mode !== 'scout' || typeof harness.checkScoutFindings === 'function', 'checkScoutFindings is not exported by @gentle-science/harness; scout cannot be checked');
-  const { FileLedger, revisionHash, sha256Hex, CANONICALIZATION_VERSION } = await load('@gentle-science/ledger');
-  const { ingestBibtex, admitImport, loadLibraryState } = await load('@gentle-science/library');
+  const core = await load('@kinquiria/core');
+  const harness = await load('@kinquiria/harness');
+  ensure(mode !== 'scout' || typeof harness.checkScoutFindings === 'function', 'checkScoutFindings is not exported by @kinquiria/harness; scout cannot be checked');
+  const { FileLedger, revisionHash, sha256Hex, CANONICALIZATION_VERSION } = await load('@kinquiria/ledger');
+  const { ingestBibtex, admitImport, loadLibraryState } = await load('@kinquiria/library');
   mkdirSync('/tmp/ws', { mode: 0o700 });
   const ledger = new FileLedger('/tmp/ws/research');
   const source = { schemaVersion: 1, kind: 'source', id: 'S-1', title: 'Smoke fixture' };

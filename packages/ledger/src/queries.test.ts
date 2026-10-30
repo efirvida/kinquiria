@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import type { CheckDimension, CheckRecord, EntityRef, RevisionRef } from "@gentle-science/core";
+import type { CheckDimension, CheckRecord, EntityRef, RevisionRef } from "@kinquiria/core";
 import { FileLedger, sha256Hex } from "./engine.js";
 import { type FileChange, revisionHash } from "./transactions.js";
 

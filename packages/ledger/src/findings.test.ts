@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
-import type { CheckRecord } from "@gentle-science/core";
+import type { CheckRecord } from "@kinquiria/core";
 import { FileLedger, sha256Hex } from "./engine.js";
 import { revisionHash } from "./transactions.js";
 

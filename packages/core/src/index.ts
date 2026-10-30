@@ -1,5 +1,5 @@
 /**
- * `@gentle-science/core` — the contracts.
+ * `@kinquiria/core` — the contracts.
  *
  * This package holds types, schemas and validation only. It deliberately has no
  * runtime dependencies and no volatile logic: it is the one package every other

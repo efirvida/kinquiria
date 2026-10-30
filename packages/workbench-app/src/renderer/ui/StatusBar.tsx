@@ -4,6 +4,7 @@ export interface StatusItem {
   icon: IconName;
   text: string;
   title: string;
+  disabled?: boolean;
 }
 
 const Sep = () => <span className="sb-sep" aria-hidden="true" />;
@@ -68,7 +69,7 @@ export function StatusBar({
         {items.map((item) => (
           <span key={item.text} className="sb-group">
             <Sep />
-            <button className="sb-item" type="button" title={item.title}>
+            <button className="sb-item" type="button" aria-disabled={item.disabled || undefined} title={item.title}>
               <Icon name={item.icon} />
               {item.text}
             </button>

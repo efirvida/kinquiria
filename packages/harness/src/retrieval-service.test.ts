@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { validateLocator } from "@gentle-science/core";
+import { validateLocator } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -14,7 +14,7 @@ import {
   loadLibraryState,
   readAsset,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import {
   embedLibraryIndex,
   libraryIndexStatus,
@@ -281,33 +281,33 @@ describe("where the embedding model is looked for", () => {
   });
   afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-  it("prefers GENTLE_SCIENCE_EMBEDDINGS_DIR, then <app home>/models/embeddings when it exists", () => {
+  it("prefers KINQUIRIA_EMBEDDINGS_DIR, then <app home>/models/embeddings when it exists", () => {
     const explicit = resolveEmbeddingsDirectory({
-      GENTLE_SCIENCE_EMBEDDINGS_DIR: "/elsewhere",
-      GENTLE_SCIENCE_HOME: home,
+      KINQUIRIA_EMBEDDINGS_DIR: "/elsewhere",
+      KINQUIRIA_HOME: home,
     });
     assert.equal(explicit.dir, "/elsewhere");
 
-    const missing = resolveEmbeddingsDirectory({ GENTLE_SCIENCE_HOME: home });
+    const missing = resolveEmbeddingsDirectory({ KINQUIRIA_HOME: home });
     assert.equal(missing.dir, undefined);
     assert.deepEqual(missing.looked, [
-      "GENTLE_SCIENCE_EMBEDDINGS_DIR (unset)",
+      "KINQUIRIA_EMBEDDINGS_DIR (unset)",
       `${join(home, "models", "embeddings")} (absent)`,
     ]);
     assert.equal(existsSync(join(home, "models")), false, "nothing is created");
 
     mkdirSync(join(home, "models", "embeddings"), { recursive: true });
-    const found = resolveEmbeddingsDirectory({ GENTLE_SCIENCE_HOME: home });
+    const found = resolveEmbeddingsDirectory({ KINQUIRIA_HOME: home });
     assert.equal(found.dir, join(home, "models", "embeddings"));
   });
 
   it("degrades to lexical, naming the directories it looked at, and creates nothing", async () => {
     const saved = {
-      dir: process.env.GENTLE_SCIENCE_EMBEDDINGS_DIR,
-      home: process.env.GENTLE_SCIENCE_HOME,
+      dir: process.env.KINQUIRIA_EMBEDDINGS_DIR,
+      home: process.env.KINQUIRIA_HOME,
     };
-    delete process.env.GENTLE_SCIENCE_EMBEDDINGS_DIR;
-    process.env.GENTLE_SCIENCE_HOME = home;
+    delete process.env.KINQUIRIA_EMBEDDINGS_DIR;
+    process.env.KINQUIRIA_HOME = home;
     try {
       const result = await retrieveFromLibraryIndexed(
         { workspace: library, libraryRoot: ".", query: "adaptive refinement" },
@@ -320,13 +320,13 @@ describe("where the embedding model is looked for", () => {
         note?.reason.includes(join(home, "models", "embeddings")) === true,
         String(note?.reason),
       );
-      assert.ok(note?.reason.includes("GENTLE_SCIENCE_EMBEDDINGS_DIR"));
+      assert.ok(note?.reason.includes("KINQUIRIA_EMBEDDINGS_DIR"));
       assert.equal(existsSync(join(home, "models")), false);
     } finally {
-      if (saved.dir === undefined) delete process.env.GENTLE_SCIENCE_EMBEDDINGS_DIR;
-      else process.env.GENTLE_SCIENCE_EMBEDDINGS_DIR = saved.dir;
-      if (saved.home === undefined) delete process.env.GENTLE_SCIENCE_HOME;
-      else process.env.GENTLE_SCIENCE_HOME = saved.home;
+      if (saved.dir === undefined) delete process.env.KINQUIRIA_EMBEDDINGS_DIR;
+      else process.env.KINQUIRIA_EMBEDDINGS_DIR = saved.dir;
+      if (saved.home === undefined) delete process.env.KINQUIRIA_HOME;
+      else process.env.KINQUIRIA_HOME = saved.home;
     }
   });
 });

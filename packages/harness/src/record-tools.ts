@@ -9,8 +9,8 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { buildHandoff, FileLedger, renderHandoffMarkdown } from "@gentle-science/ledger";
-import { buildManuscript } from "@gentle-science/writing";
+import { buildHandoff, FileLedger, renderHandoffMarkdown } from "@kinquiria/ledger";
+import { buildManuscript } from "@kinquiria/writing";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const HANDOFF_TEXT_LIMIT = 30_000;

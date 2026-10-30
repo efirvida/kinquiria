@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/writing",
+  "name": "@kinquiria/writing",
   "version": "0.0.0",
   "description": "Traceable writing: manuscript placeholders resolved from pinned ledger revisions, failing closed, with contested claims disclosed.",
   "license": "MIT",
@@ -22,8 +22,8 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
-    "@gentle-science/core": "workspace:*",
-    "@gentle-science/ledger": "workspace:*",
-    "@gentle-science/library": "workspace:*"
+    "@kinquiria/core": "workspace:*",
+    "@kinquiria/ledger": "workspace:*",
+    "@kinquiria/library": "workspace:*"
   }
 }

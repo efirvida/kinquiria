@@ -14,3 +14,33 @@
 @import url("./styles/map.css");
 @import url("./styles/notebook.css");
 @import url("./styles/discover.css");
+@import url("./styles/bibliometrics.css");
+
+/* Literature uses the canonical narrow filter field and nine-column reference table. */
+.literature-main .toolbar .field { width: 128px; }
+.literature-main .keywords-view { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+.literature-main .keywords-view .toolbar .field { width: 188px; }
+.literature-main .keywords-view > .table-scroll { flex: 1; min-height: 0; overflow: auto; }
+.literature-main .table .col-library { width: 112px; }
+.literature-main .table .col-author { width: 96px; }
+.literature-main .table .lib-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.literature-main .table .col-year { width: 48px; }
+.literature-main .table .col-pdf { width: 44px; }
+.literature-main .table .col-search { width: 112px; }
+.sidepanel:has(+ .literature-main) .literature-collection { --lvl: 1; }
+.keyword-dock .hist .keyword-history-unavailable { grid-template-columns: minmax(0, 1fr); padding: 5px 0; }
+.keyword-dock a[aria-disabled="true"] { cursor: not-allowed; opacity: .65; }
+.literature-main .review-queue { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+.review-queue .toolbar { flex: none; }
+.review-queue .rq-list { flex: 1; min-height: 0; overflow: auto; }
+.review-queue .rq-list > .unavailable { margin: 10px 12px; }
+.review-queue-dock .dock-scroll > .unavailable { margin: 10px 0; }
+.review-queue-dock .ref-sec > .unavailable { margin: 6px 0; }
+.review-queue .chip[disabled] { cursor: not-allowed; opacity: .65; }
+.review-queue .rq-empty { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-muted); }
+.review-queue > .notice { flex: none; margin: 8px 12px; }
+.literature-main .taxonomy-view { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+/* discover.css also names a `.mode-text` (a column of lines); the taxonomy mode line is one running sentence, as in taxonomy.html where discover.css is not loaded. */
+.taxonomy-thematic .mode-line .mode-text { display: block; }
+/* taxonomy.html wraps the dock's theme view and editor in plain divs, which stop the head, the scrolling list and the foot from sharing the dock's height; the wrappers take part in the column so the foot (Edit, Save) stays reachable. */
+.taxonomy-dock .dock-body > #th-view, .taxonomy-dock .dock-body > #th-edit { display: flex; flex: 1; min-height: 0; flex-direction: column; }

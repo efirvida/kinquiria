@@ -18,7 +18,7 @@ import {
   inspectElsevierXml,
   MAX_ASSET_BYTES,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { BudgetExceededError, type HttpClient, type HttpResponse } from "./http.js";
 import { readLandingPage } from "./landing.js";
 
@@ -408,7 +408,7 @@ export async function acquireFullText(input: {
         source: "unpaywall",
         url: "https://api.unpaywall.org/",
         outcome: "skipped",
-        detail: "no contact email configured (GENTLE_SCIENCE_MAILTO)",
+        detail: "no contact email configured (KINQUIRIA_MAILTO)",
       });
     } else {
       const url = `https://api.unpaywall.org/v2/${encodeURIComponent(doi)}?email=${encodeURIComponent(input.contactEmail)}`;

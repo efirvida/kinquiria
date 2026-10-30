@@ -1,4 +1,4 @@
-import type { Methods } from "@gentle-science/workbench-server/protocol";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Fragment, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";

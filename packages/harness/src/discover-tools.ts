@@ -1,5 +1,5 @@
 /** Agent discovery operations: bounded summaries, explicit screening packets and a human import gate. */
-import { budgeted, fetchHttp, parseQuery } from "@gentle-science/discovery";
+import { budgeted, fetchHttp, parseQuery } from "@kinquiria/discovery";
 import { verifyDiscoverWorks } from "./discover-doi.js";
 import { importWorks } from "./discover-import.js";
 import {
@@ -79,7 +79,7 @@ export async function runDiscover(
     if (query.yearFrom !== undefined && query.yearTo !== undefined && query.yearFrom > query.yearTo)
       throw new Error("yearFrom must not exceed yearTo");
   }
-  const registryHttp = context.http ?? fetchHttp({ userAgent: "gentle-science research harness" });
+  const registryHttp = context.http ?? fetchHttp({ userAgent: "kinquiria research harness" });
   const http = budgeted(registryHttp, request.requestBudget);
   const queries: NewRun["queries"][number][] = [];
   for (const query of request.queries) {

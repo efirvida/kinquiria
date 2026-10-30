@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import type { FileLedger } from "@gentle-science/ledger";
+import type { FileLedger } from "@kinquiria/ledger";
 import { generateBib } from "./bib.js";
 import { type RenderProblem, type RenderResult, renderManuscript } from "./writing.js";
 

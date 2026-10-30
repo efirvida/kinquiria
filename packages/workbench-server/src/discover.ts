@@ -27,13 +27,13 @@ import {
   scopus,
   semanticScholar,
   wos,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import {
   type FoundWork,
   type SearchContext,
   searchProvidersDetailed,
   verifyDiscoverWorks,
-} from "@gentle-science/harness";
+} from "@kinquiria/harness";
 import {
   createDiscoverState,
   type DiscoverStateOptions,

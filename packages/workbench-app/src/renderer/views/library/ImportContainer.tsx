@@ -5,11 +5,27 @@ import { useDebounced } from "../../ui/useDebounced";
 import { FolderImport, ImportProgress } from "./FolderImport";
 import { ImportReview } from "./ImportReview";
 import type { Outcome } from "./outcomes";
-import { isWritable, type Location, type Task } from "./types";
+import { isReadOnly, isWritable, nameOf, type Location, type Task } from "./types";
 
 interface Run {
   folder: string;
   libraryId: string;
+}
+
+function excludedDestinationNote(path: readonly Location[]): string {
+  const readOnly = path.filter((location) => location.status === "ok" && isReadOnly(location));
+  const missing = path.filter((location) => location.status === "missing");
+  const other = path.filter((location) => location.status !== "ok" && location.status !== "missing");
+  const describe = (locations: readonly Location[], reason: string) =>
+    `${locations.map(nameOf).join(", ")} ${locations.length === 1 ? "is" : "are"} ${reason}`;
+  const reasons = [
+    ...(readOnly.length ? [describe(readOnly, "read-only here")] : []),
+    ...(missing.length ? [describe(missing, "missing")] : []),
+    ...(other.length ? [describe(other, "unavailable")] : []),
+  ];
+  return reasons.length === 0
+    ? "Read-only libraries are not offered."
+    : `Read-only libraries are not offered: ${reasons.join(", and ")}.`;
 }
 
 // A task does not say which folder or library it was for, so this tab remembers the runs it started,
@@ -40,6 +56,7 @@ export function ImportContainer({
 }) {
   const bridge = useBridge();
   const destinations = path.filter(isWritable);
+  const destinationNote = excludedDestinationNote(path);
   const [folder, setFolder] = useState(() => pendingImportFolder() ?? "");
   useEffect(clearImportFolder, []);
   const [chosen, setChosen] = useState("");
@@ -119,11 +136,12 @@ export function ImportContainer({
         <h1>Import a folder of PDFs</h1>
         <p className="muted">
           Every file gets a row in the review, and nothing is dropped. The three stages are shown
-          together here.
+          together here; in the app they follow one another.
         </p>
       </header>
       <FolderImport
         folder={folder}
+        destinationNote={destinationNote}
         canChoose={window.workbench !== undefined}
         destinations={destinations}
         destination={destination}

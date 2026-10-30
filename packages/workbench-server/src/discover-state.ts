@@ -1,6 +1,6 @@
 /** Durable Discover presentation and person-owned operations over the harness store. */
 
-import { type HttpClient, parseQuery } from "@gentle-science/discovery";
+import { type HttpClient, parseQuery } from "@kinquiria/discovery";
 import {
   acceptCandidateOf,
   checkDiscoverWorkspace,
@@ -27,8 +27,8 @@ import {
   type StoredWork,
   saveSavedSearch,
   updateSavedSearch,
-} from "@gentle-science/harness";
-import { LibraryCatalog } from "@gentle-science/library";
+} from "@kinquiria/harness";
+import { LibraryCatalog } from "@kinquiria/library";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Events, Methods } from "./methods.js";

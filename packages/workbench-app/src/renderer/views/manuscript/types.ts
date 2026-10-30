@@ -1,4 +1,4 @@
-import type { Methods } from "@gentle-science/workbench-server/protocol";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 
 export type ManuscriptFile = Methods["manuscript.list"]["result"]["files"][number];
 export type OutlineItem = Methods["manuscript.read"]["result"]["outline"][number];

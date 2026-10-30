@@ -12,14 +12,14 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
-import { PDF_FRAGMENT_SPEC, validateCheck, validateLocator } from "@gentle-science/core";
+import { PDF_FRAGMENT_SPEC, validateCheck, validateLocator } from "@kinquiria/core";
 import {
   CANONICALIZATION_VERSION,
   DraftClaims,
   FileLedger,
   revisionHash,
   sha256Hex,
-} from "@gentle-science/ledger";
+} from "@kinquiria/ledger";
 import * as api from "./index.js";
 
 let root: string;

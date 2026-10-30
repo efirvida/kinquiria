@@ -1,14 +1,18 @@
 import { Icon } from "../../ui/Icon";
 import { NotYetAvailable, StatusLabel } from "../../ui/StatusLabel";
-import type { SameWorkGroup } from "./types";
+import type { SameWorkGroup, SourceDetail } from "./types";
+import { unavailable } from "../../ui/Unavailable";
+import { SEARCHABLE } from "./LibraryTable";
 
 type Rec = SameWorkGroup["records"][number];
 
-const FIELDS: { label: string; differs: string; value(record: Rec): string | undefined }[] = [
-  { label: "Title", differs: "title", value: (record) => record.title },
-  { label: "First author", differs: "authors", value: (record) => record.firstAuthor },
-  { label: "Year", differs: "year", value: (record) => record.year?.toString() },
-  { label: "Venue", differs: "venue", value: (record) => record.venue },
+const FIELDS: { label: string; value(record: Rec, detail?: SourceDetail): string | undefined; unavailable?: string }[] = [
+  { label: "Title", value: record => record.title },
+  { label: "Authors", value: (_record, detail) => detail?.metadata.authors.join(", ") },
+  { label: "Venue", value: record => record.venue },
+  { label: "Year", value: record => record.year?.toString() },
+  { label: "Pages", value: () => undefined, unavailable: "Page ranges are not exposed by library.source" },
+  { label: "Full text", value: (_record, detail) => detail ? SEARCHABLE[detail.searchable].words : undefined },
 ];
 
 function Group({
@@ -16,7 +20,9 @@ function Group({
   index,
   count,
   onOpen,
+  details,
 }: {
+  details: Record<string, SourceDetail>;
   group: SameWorkGroup;
   index: number;
   count: number;
@@ -59,17 +65,19 @@ function Group({
           </thead>
           <tbody>
             {FIELDS.map((field) => {
-              const differs = group.differs.includes(field.differs);
+              const values = group.records.map(record => field.value(record, details[record.qualifiedRef]));
+              const complete = !field.unavailable && (field.label !== "Authors" && field.label !== "Full text" || group.records.every(record => details[record.qualifiedRef]));
+              const differs = complete && new Set(values).size > 1;
               return (
                 <tr key={field.label}>
                   <th scope="row">{field.label}</th>
                   {group.records.map((record) => (
                     <td className={differs ? "is-diff-cell" : undefined} key={record.qualifiedRef}>
-                      {field.value(record) ?? <span className="muted">not recorded</span>}
+                      {field.unavailable ? <span className="muted" {...unavailable(field.unavailable)}>Not yet available</span> : field.value(record, details[record.qualifiedRef]) ?? <span className="muted">not recorded</span>}
                     </td>
                   ))}
                   <td>
-                    {differs ? (
+                    {!complete ? <span className="muted" {...unavailable(field.unavailable ?? "Reference details have not loaded")}>—</span> : differs ? (
                       <span className="diff-mark">
                         <Icon name="not-equal" />
                         differs
@@ -98,7 +106,7 @@ function Group({
                       Open {record.qualifiedRef}
                     </button>
                     <div className="na">
-                      <button className="btn btn-sm" type="button" disabled>
+                      <button className="btn btn-sm" type="button" disabled {...unavailable("Copying a source into another library has no server method")}>
                         Copy into another library…
                       </button>
                       <NotYetAvailable />
@@ -119,7 +127,9 @@ export function SameWork({
   groups,
   error,
   onOpen,
+  details,
 }: {
+  details: Record<string, SourceDetail>;
   groups: readonly SameWorkGroup[] | undefined;
   error: string | undefined;
   onOpen(ref: string): void;
@@ -128,11 +138,6 @@ export function SameWork({
     <>
       <div className="mgr-head">
         <h1>Same work in several libraries</h1>
-        {groups !== undefined && (
-          <span className="meta tnum">
-            {groups.length} {groups.length === 1 ? "group" : "groups"}
-          </span>
-        )}
       </div>
       <p className="mgr-note">
         <Icon name="info" />
@@ -153,7 +158,7 @@ export function SameWork({
         </StatusLabel>
       )}
       {groups?.map((group, index) => (
-        <Group key={group.doi} group={group} index={index} count={groups.length} onOpen={onOpen} />
+        <Group key={group.doi} group={group} index={index} count={groups.length} details={details} onOpen={onOpen} />
       ))}
       <p className="mgr-note">
         <Icon name="info" />

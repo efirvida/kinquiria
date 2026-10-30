@@ -1,4 +1,4 @@
-# @gentle-science/cli
+# @kinquiria/cli
 
 The `research` command: check, hand off and build an existing record without
 writing code (#56). It never writes to a ledger; creating or changing a record

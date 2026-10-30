@@ -1,0 +1,56 @@
+/* Canonical dashboard appearance comes from library.css. Only live/expanded states live here. */
+.bibliometrics #work-dialog .analysis-actions { gap: var(--s-2); }
+.bibliometrics .analysis-ranking .rank-track > span { max-width: 100%; }
+.workbench.is-dashboard-max > .splitter,
+.workbench.is-dashboard-max > .panel-strip,
+.workbench.is-year-max > .splitter,
+.workbench.is-year-max > .panel-strip { display: none; }
+
+/* Card titles replace obsolete analytical group headings in independent columns. */
+.bibliometrics .analysis-column { gap: var(--s-3); }
+.bibliometrics .rank-disclosure { margin-top: var(--s-2); }
+.bibliometrics .coverage-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.bibliometrics .coverage-layout > * { min-width: 0; }
+.bibliometrics #coverage-panel > .analysis-details { padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.bibliometrics #coverage-panel .analysis-table caption { text-align: left; color: var(--ink-muted); margin-bottom: var(--s-2); }
+.bibliometrics #coverage-panel .analysis-table th,
+.bibliometrics #coverage-panel .analysis-table td { padding-right: var(--s-3); }
+.bibliometrics #coverage-panel .analysis-table td:last-child { text-align: left; padding-left: 0; }
+@media (max-width: 1400px) {
+  .bibliometrics .coverage-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The country view uses canonical Natural Earth shapes plus the same top-ten ranking. */
+.bibliometrics .country-views { display: flex; gap: 2px; width: max-content; margin-top: var(--s-3); padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); }
+.bibliometrics .country-views button { border: 0; border-radius: calc(var(--radius-control) - 2px); padding: 4px 10px; background: transparent; color: var(--ink-muted); font: inherit; font-size: var(--text-sm); }
+.bibliometrics .country-views button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: none; }
+.bibliometrics #countries-map { margin-top: var(--s-3); }
+.bibliometrics .country-geography { display: block; width: 100%; max-height: 320px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--paper); }
+.bibliometrics .country-shapes path { fill: var(--sunken); stroke: var(--border-strong); stroke-width: .55; vector-effect: non-scaling-stroke; }
+.bibliometrics .country-shapes path[data-level="1"] { fill: color-mix(in srgb, var(--series-1) 24%, var(--surface)); }
+.bibliometrics .country-shapes path[data-level="2"] { fill: color-mix(in srgb, var(--series-1) 43%, var(--surface)); }
+.bibliometrics .country-shapes path[data-level="3"] { fill: color-mix(in srgb, var(--series-1) 66%, var(--surface)); }
+.bibliometrics .country-shapes path[data-level="4"] { fill: var(--series-1); }
+.bibliometrics .country-shapes path[role="button"] { cursor: pointer; }
+.bibliometrics .country-shapes path[role="button"]:hover,
+.bibliometrics .country-shapes path[role="button"]:focus-visible { stroke: var(--primary); stroke-width: 2; outline: none; }
+.bibliometrics .country-labels { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s-2); }
+.bibliometrics .country-label { display: inline-flex; align-items: center; gap: var(--s-2); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 4px 8px; background: var(--surface); color: var(--primary); font: inherit; font-size: var(--text-sm); }
+.bibliometrics .country-label:hover { border-color: var(--primary); text-decoration: underline; }
+.bibliometrics .country-label b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.bibliometrics .country-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; margin-top: var(--s-2); font-size: var(--text-xs); color: var(--ink-muted); }
+.bibliometrics .country-legend > span { display: inline-flex; align-items: center; gap: var(--s-1); }
+.bibliometrics .country-legend i { display: inline-block; width: 14px; height: 10px; border: 1px solid var(--border); border-radius: 2px; }
+.bibliometrics .country-legend .country-no-data { background: var(--sunken); }
+.bibliometrics .country-legend .country-scale { background: linear-gradient(90deg, color-mix(in srgb, var(--series-1) 24%, var(--surface)), var(--series-1)); }
+
+/* The year chart expands in place so its actual filtered data and controls stay mounted. */
+.workbench.is-year-max { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
+.workbench.is-year-max > .sidepanel, .workbench.is-year-max > .dock { display: none; }
+.workbench.is-year-max .dashboard-scroll > :not(.analytical-columns),
+.workbench.is-year-max .analytical-columns > :not(:has(#production-panel)),
+.workbench.is-year-max .analysis-column > :not(:has(#production-panel)),
+.workbench.is-year-max section:has(#production-panel) > h2,
+.workbench.is-year-max .production-grid > :not(#production-panel) { display: none; }
+.workbench.is-year-max .analytical-columns { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+.workbench.is-year-max #production-chart svg { height: calc(100vh - 400px); min-height: 300px; }

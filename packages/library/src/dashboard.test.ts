@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dashboard, dashboardNetwork, dashboardWorks } from "./dashboard.js";
+import { composeProjectCatalogs, mergeProjectCatalogs, dashboard, dashboardNetwork, dashboardWorks } from "./dashboard.js";
 import { bibliometrics } from "./bibliometrics.js";
 import type { CatalogState } from "./catalog.js";
 
@@ -36,6 +36,75 @@ function fixture(): CatalogState {
 }
 const options = { provider: "openalex" };
 
+test("project catalog composition deduplicates DOI and exact OpenAlex identities transitively in input order", () => {
+  const record = (id: string, externalIds: { scheme: "doi" | "openalex"; value: string }[]) => ({ ...source(id), externalIds: externalIds.map(item => ({ ...item, origin: "test" })) });
+  const a = { libraryId: "first", state: { ...fixture(), sources: [record("A", [{ scheme: "doi", value: "https://doi.org/10.1234/AbC" }])] } };
+  const b = { libraryId: "second", state: { ...fixture(), sources: [record("B", [{ scheme: "doi", value: "doi:10.1234/abc" }, { scheme: "openalex", value: "W123" }])] } };
+  const c = { libraryId: "third", state: { ...fixture(), sources: [record("C", [{ scheme: "openalex", value: "W123" }])] } };
+  const before = structuredClone([a, b, c]);
+  const result = composeProjectCatalogs([a, b, c]);
+  assert.deepEqual(result.winners.map(item => [item.libraryId, item.record.id]), [["first", "A"]]);
+  assert.deepEqual(result.duplicates.map(item => [item.winnerLibraryId, item.winnerSourceId, item.libraryId, item.sourceId]), [
+    ["first", "A", "second", "B"], ["first", "A", "third", "C"],
+  ]);
+  assert.deepEqual([a, b, c], before);
+});
+
+test("project catalog composition uses DOI URL/prefix/case normalization and exact OpenAlex identifiers, never titles", () => {
+  const record = (id: string, title: string, externalIds: { scheme: "doi" | "openalex"; value: string }[]) => ({ ...source(id), title, externalIds: externalIds.map(item => ({ ...item, origin: "test" })) });
+  const catalogs = [
+    { libraryId: "one", state: { ...fixture(), sources: [record("A", "same", [{ scheme: "doi", value: "HTTP://DX.DOI.ORG/10.5555/XYZ" }]), record("B", "same", [])] } },
+    { libraryId: "two", state: { ...fixture(), sources: [record("C", "different", [{ scheme: "doi", value: "10.5555/xyz" }]), record("D", "same", []), record("E", "openalex", [{ scheme: "openalex", value: "https://openalex.org/W42" }])] } },
+    { libraryId: "three", state: { ...fixture(), sources: [record("F", "openalex", [{ scheme: "openalex", value: "https://openalex.org/W42" }])] } },
+  ];
+  const result = composeProjectCatalogs(catalogs);
+  assert.deepEqual(result.winners.map(item => item.record.id), ["A", "B", "D", "E"]);
+  assert.deepEqual(result.duplicates.map(item => [item.sourceId, item.winnerSourceId]), [["C", "A"], ["F", "E"]]);
+});
+
+test("merged project catalog recomputes global dashboard from first-library winners and retains source attribution", () => {
+  const first = fixture();
+  const second = { ...fixture(), sources: [source("S-0001", [], "article"), source("S-0004", [], "article")], versions: [version("V-0001", "S-0001", "2024"), version("V-0004", "S-0004", "2025")] };
+  const firstWithIdentity = { ...first, sources: [
+    { ...first.sources[0]!, externalIds: [{ scheme: "doi" as const, value: "10.1234/same", origin: "first" }] },
+    ...first.sources.slice(1),
+  ] };
+  const secondWithIdentity = { ...second, sources: [
+    { ...second.sources[0]!, externalIds: [{ scheme: "doi" as const, value: "https://doi.org/10.1234/SAME", origin: "second" }] },
+    second.sources[1]!,
+  ] };
+  const merged = mergeProjectCatalogs([
+    { libraryId: "one", state: firstWithIdentity },
+    { libraryId: "two", state: secondWithIdentity },
+  ]);
+  const result = dashboard(merged.state);
+  assert.equal(result.selectedWorks, 4, "three first-library works plus the unique second-library work");
+  assert.equal(result.byYear.rows.find(row => row.key === "2024")?.count, undefined, "duplicate metadata comes from the first library, not the later version");
+  assert.deepEqual(merged.sources.find(row => row.libraryId === "one" && row.sourceId === "S-0001"), {
+    libraryId: "one", sourceId: "S-0001", mergedId: "one::S-0001",
+  });
+  assert.deepEqual(merged.duplicates, [{ libraryId: "two", sourceId: "S-0001", winnerLibraryId: "one", winnerSourceId: "S-0001" }]);
+});
+
+test("dashboard decodes affiliation and country labels without changing identifiers, drill-down, counts or stored records", () => {
+  const initial = fixture();
+  const state: CatalogState = { ...initial, affiliationDecisions: (initial.affiliationDecisions ?? []).map(decision => ({ ...decision, name: "Approved Institute" })) };
+  const before = structuredClone(state);
+  const result = dashboard(state);
+  assert.deepEqual(result.byInstitution.rows, [{ key: "042nb2s44", label: "Approved Institute", count: 2 }]);
+  assert.deepEqual(result.byCountry.rows, [{ key: "US", label: "United States", count: 2 }]);
+  assert.equal(result.byCountry.counted, 2);
+  assert.equal(result.byInstitution.missing, 2);
+  assert.equal(dashboardWorks(state, { dimension: "institution", key: result.byInstitution.rows[0]!.key }).total, 1);
+  assert.equal(dashboardWorks(state, { dimension: "country", key: result.byCountry.rows[0]!.key }).total, 1);
+  assert.deepEqual(dashboardNetwork(state, { kind: "coauthorship", entity: "country" }).network.items, [{ id: "US", label: "United States", weight: 1 }]);
+  const unknown: CatalogState = { ...state, affiliationDecisions: [], authorships: [{ ...state.authorships[0]!, affiliations: [{ text: "042nb2s44", ror: "042nb2s44", country: "XX" }] }] };
+  assert.equal(dashboard(unknown).byInstitution.rows[0]!.label, "Institution name unavailable · ROR 042nb2s44");
+  assert.equal(dashboard(unknown).byCountry.rows[0]!.label, "Country name unavailable · XX");
+  assert.deepEqual(state, before);
+  assert.equal(bibliometrics(state).byCountry.rows[0]!.label, undefined, "existing CLI/domain tables remain unchanged");
+});
+
 test("dashboard counts distinct works, earliest parsable years, unknown kinds and overlapping declared venues", () => {
   const state = fixture(), before = structuredClone(state);
   const result = dashboard(state, options);
@@ -52,9 +121,9 @@ test("dashboard counts distinct works, earliest parsable years, unknown kinds an
   assert.equal(result.byVenue.missing, 1);
   assert.match(result.byVenue.note, /once per unique container per source.*overlap/i);
   assert.deepEqual(result.byAuthor.rows, bibliometrics(state, { top: 100 }).byAuthor.rows);
-  assert.deepEqual(result.byInstitution.rows, [{ key: "042nb2s44", count: 2 }]);
+  assert.deepEqual(result.byInstitution.rows, [{ key: "042nb2s44", label: "Again", count: 2 }]);
   assert.equal(result.byInstitution.missing, 2);
-  assert.deepEqual(result.byCountry.rows, [{ key: "US", count: 2 }]);
+  assert.deepEqual(result.byCountry.rows, [{ key: "US", label: "United States", count: 2 }]);
   assert.deepEqual(result.byKeyword.rows, [{ key: "finite element method", count: 1 }]);
   assert.deepEqual(result.choices, { collections: ["C-0001"], years: [2019, 2020], workKinds: ["article", "unknown"], providers: ["crossref", "openalex"] });
   assert.deepEqual(state, before);

@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { createLibrary, loadCatalogState, readLibraryManifest, readLibraryRegistry, registerLibrary } from "@gentle-science/library";
+import { createLibrary, loadCatalogState, readLibraryManifest, readLibraryRegistry, registerLibrary } from "@kinquiria/library";
 import { querySourcesTool, readProject, resolveProjectLibraryPath, sessionLibraryDefaults, syncProject, writeProjectLibraryPath } from "./index.js";
 
 let workspace: string;
@@ -20,7 +20,7 @@ afterEach(() => rmSync(workspace, { recursive: true, force: true }));
 const yaml = () => join(workspace, "project.yaml");
 const legacy = () => join(workspace, "libraries.json");
 const author = (libraries: unknown[], extra = "") => writeFileSync(yaml(),
-  `schema: gentle-science.project/1\nproject: { title: Mine }\nfuture: { keep: yes }\nlibraries: ${JSON.stringify(libraries)}\n${extra}`);
+  `schema: kinquiria.project/1\nproject: { title: Mine }\nfuture: { keep: yes }\nlibraries: ${JSON.stringify(libraries)}\n${extra}`);
 
 test("YAML alone controls ordered selection and policies; sync keeps all authored fields", () => {
   author([{ id: "two", root: "two", name: "My name", role: "background", description: "Keep", read_only: true, share: "group" }]);

@@ -62,7 +62,7 @@ The spec is ADR-0013 **decisions 18 and 19** (`docs/decisions/0013-desktop-workb
 From `/home/efirvida/Desktop/dev/gs-wt/workbench`:
 
 ```sh
-pnpm --filter @gentle-science/ui-tests exec playwright test src/mockups.spec.ts \
+pnpm --filter @kinquiria/ui-tests exec playwright test src/mockups.spec.ts \
   --grep "library-manager|folder-import|index.html" --update-snapshots=none
 ```
 
@@ -87,7 +87,7 @@ Run on 2026-10-25, `tests/ui` `mockups.spec.ts`, `--grep "library-manager|folder
 | `folder-import.html` | same | same |
 | `index.html` | all steps pass (the existing snapshot still matches) | same |
 
-- **Command deviation.** The spec's command could not run as written. `tests/ui/playwright.config.ts` gained a `globalSetup` from the other worker that builds `@gentle-science/workbench-app`, and that build fails (`packages/workbench-app/tsconfig.json` not found). I did not build that package. I ran the same specs with an equivalent config outside the repo (`/tmp/gs-t2/pw.config.mjs`: same viewport, projects and snapshot path, no `globalSetup`, report in `/tmp`). Nothing was written under `tests/ui/`.
+- **Command deviation.** The spec's command could not run as written. `tests/ui/playwright.config.ts` gained a `globalSetup` from the other worker that builds `@kinquiria/workbench-app`, and that build fails (`packages/workbench-app/tsconfig.json` not found). I did not build that package. I ran the same specs with an equivalent config outside the repo (`/tmp/gs-t2/pw.config.mjs`: same viewport, projects and snapshot path, no `globalSetup`, report in `/tmp`). Nothing was written under `tests/ui/`.
 - **Same work tab.** The default state shows the Libraries tab. I also ran the checks once with the Same work tab selected and then restored the page: it is clean in both themes too. `library-manager.html#same-work` opens that tab.
 - **Pages.** The new pages load `library.css` for the dock classes, and `folder-import.html` also loads `library-manager.css` for the switcher (`.lib-row`, `.st.is-warn`).
 - **Not seen.** No screenshot was taken, so the layout was checked by reading the CSS, not by eye.

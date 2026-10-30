@@ -16,7 +16,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { proposeChange, registerPdfExtractor, writeProjectLibraryPath } from "@gentle-science/harness";
+import { proposeChange, registerPdfExtractor, writeProjectLibraryPath } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -26,7 +26,7 @@ import {
   loadLibraryState,
   registerLibrary,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { serializeNotebook } from "./ipynb.js";
 import { serializeCanvas } from "./json-canvas.js";
 

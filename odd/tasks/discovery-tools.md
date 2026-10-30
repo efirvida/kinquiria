@@ -3,7 +3,7 @@ Objective: an agent can search the eight providers with the owner's keys, withou
 Branch: `feat/harness-discovery-tools` (on the connectors, #105). `harness` now depends on `discovery`.
 
 ## Decision: how a key is set
-A tool whose argument is the key would put the secret in the transcript and send it to the model provider. So `discovery_credentials` takes only `action` and a credential `name`. For `set` it opens a dialog (`ctx.ui.input`) where a person types the value; the value goes straight to an owner-only file (`$GENTLE_SCIENCE_CREDENTIALS`, else `$XDG_CONFIG_HOME` or `~/.config` under `gentle-science/credentials.json`, mode 600, outside any workspace). Without an interactive session it refuses and names the environment variable to set instead. Environment variables take precedence. `status` shows set/unset and the source, never a value. **Limit:** Pi's dialog does not mask what is typed.
+A tool whose argument is the key would put the secret in the transcript and send it to the model provider. So `discovery_credentials` takes only `action` and a credential `name`. For `set` it opens a dialog (`ctx.ui.input`) where a person types the value; the value goes straight to an owner-only file (`$KINQUIRIA_CREDENTIALS`, else `$XDG_CONFIG_HOME` or `~/.config` under `kinquiria/credentials.json`, mode 600, outside any workspace). Without an interactive session it refuses and names the environment variable to set instead. Environment variables take precedence. `status` shows set/unset and the source, never a value. **Limit:** Pi's dialog does not mask what is typed.
 
 ## Specs
 - **S1** `credentialAction({action: status|set|clear, name?})`: unknown names refused; cancelled or invalid input stores nothing and the error never contains the value; `clear` leaves no trace in the file.
@@ -11,7 +11,7 @@ A tool whose argument is the key would put the secret in the transcript and send
 - **S3** Tools `discovery_credentials` (`destructiveHint`) and `discovery_search` (`openWorldHint`), both inactive until described; manifests `lit.search` and `lit.credentials`.
 
 ## Not done
-No search was run against a live provider and no key was used; a real keyed run is the next observation. Admitting results to a library (a write path) is a separate unit. `OPENALEX`/`Crossref` get `mailto` from `GENTLE_SCIENCE_MAILTO` if set.
+No search was run against a live provider and no key was used; a real keyed run is the next observation. Admitting results to a library (a write path) is a separate unit. `OPENALEX`/`Crossref` get `mailto` from `KINQUIRIA_MAILTO` if set.
 
 ## Log
 - **RED**, container: `src/discovery-tools.test.ts(7,10): error TS2305: Module './index.js' has no exported member 'credentialAction'` (a first RED attempt gave syntax errors because my removal was sloppy; redone properly).

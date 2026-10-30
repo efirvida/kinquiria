@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { type HttpClient, recordedHttp } from "@gentle-science/discovery";
+import { type HttpClient, recordedHttp } from "@kinquiria/discovery";
 import {
   admitImport,
   attachFullText,
@@ -13,7 +13,7 @@ import {
   loadLibraryState,
   recordAcquisition,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { planAcquisition, runAcquisition, SiteGate } from "./index.js";
 
 const TS = "2026-10-24T12:00:00.000Z";
@@ -174,7 +174,7 @@ test("success is not downloaded twice and results contain only safe summaries", 
   const args = { ...options(), sourceIds: ["S-0004"], requestBudget: 10, maxSources: 1 };
   const ctx = {
     ...context(recordings()),
-    env: { GENTLE_SCIENCE_MAILTO: "private-contact-sentinel" },
+    env: { KINQUIRIA_MAILTO: "private-contact-sentinel" },
   };
   const first = await runAcquisition(args, ctx);
   assert.equal(first.stored, 1);

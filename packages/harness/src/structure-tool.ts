@@ -8,7 +8,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { grobidFulltext } from "@gentle-science/discovery";
+import type { grobidFulltext } from "@kinquiria/discovery";
 import {
   ASSET_MEDIA_TYPE,
   attachFullText,
@@ -16,7 +16,7 @@ import {
   type PdfStructureProvider,
   readAsset,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { GrobidProvider } from "./grobid-provider.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR } from "./write-tools.js";

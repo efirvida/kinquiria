@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createLibrary, registerLibrary } from "@gentle-science/library";
+import { createLibrary, registerLibrary } from "@kinquiria/library";
 import { createDescriptorKeeper } from "./project-descriptor.js";
 
 const setup = () => {
@@ -31,7 +31,7 @@ test("the file appears on first sync and registration never overrides authored s
 test("a file the person broke is left untouched and the error comes back", () => {
   const { dir, keeper } = setup();
   try {
-    const bad = "schema: gentle-science.project/9\nproject:\n  title: x\n";
+    const bad = "schema: kinquiria.project/9\nproject:\n  title: x\n";
     writeFileSync(join(dir, "project.yaml"), bad);
     assert.match(keeper.sync() ?? "", /not supported/);
     assert.equal(readFileSync(join(dir, "project.yaml"), "utf8"), bad);

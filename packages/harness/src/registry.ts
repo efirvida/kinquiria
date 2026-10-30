@@ -1,4 +1,4 @@
-import { type CapabilityManifest, validateCapability } from "@gentle-science/core";
+import { type CapabilityManifest, validateCapability } from "@kinquiria/core";
 
 /** What search returns: enough to choose a capability, never the full manifest. */
 export interface CapabilitySummary {

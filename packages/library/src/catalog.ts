@@ -10,7 +10,7 @@
  * that disagrees with the files is a bug in the projection.
  */
 
-import { type TreeMark, treeMark, unchanged } from "@gentle-science/core/tree-watch";
+import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -18,7 +18,7 @@ import {
   FileLedger,
   type IdentityEvent,
   validateIdentityEvent,
-} from "@gentle-science/ledger";
+} from "@kinquiria/ledger";
 import type { LibraryState } from "./admission.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {

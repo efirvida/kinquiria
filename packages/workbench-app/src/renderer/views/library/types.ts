@@ -2,7 +2,7 @@ import type {
   FolderImportTask,
   FullTextsTask,
   Methods,
-} from "@gentle-science/workbench-server/protocol";
+} from "@kinquiria/workbench-server/protocol";
 
 /** A folder import; the Import view shows only these. */
 export type Task = FolderImportTask;

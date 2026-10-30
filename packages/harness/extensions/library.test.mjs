@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createLibrary, registerLibrary } from "@gentle-science/library";
+import { createLibrary, registerLibrary } from "@kinquiria/library";
 import capabilities from "./capabilities.js";
 import library from "./library.js";
 
@@ -103,13 +103,13 @@ test("with the registry outside the project, the agent lists and reads the libra
   const dir = mkdtempSync(join(tmpdir(), "lib-session-"));
   const project = join(dir, "project");
   const registry = join(dir, "user-data", "libraries.json");
-  const saved = { registry: process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY, roots: process.env.GENTLE_SCIENCE_LIBRARY_ROOTS };
+  const saved = { registry: process.env.KINQUIRIA_LIBRARY_REGISTRY, roots: process.env.KINQUIRIA_LIBRARY_ROOTS };
   try {
     const thesis = join(dir, "user-data", "libraries", "thesis");
     createLibrary({ root: thesis, id: "thesis", name: "Thesis", ts: "2026-10-26T00:00:00Z" });
     registerLibrary({ registry, root: thesis });
-    process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY = registry;
-    process.env.GENTLE_SCIENCE_LIBRARY_ROOTS = join(dir, "user-data", "libraries");
+    process.env.KINQUIRIA_LIBRARY_REGISTRY = registry;
+    process.env.KINQUIRIA_LIBRARY_ROOTS = join(dir, "user-data", "libraries");
     const { mkdirSync } = await import("node:fs");
     mkdirSync(project);
     const { pi, tools } = host();
@@ -128,13 +128,13 @@ test("with the registry outside the project, the agent lists and reads the libra
       /several libraries; pass libraryRoot, or use library_search_across\. Libraries: thesis \(Thesis\) at .*; lab \(Lab\)/,
     );
     assert.equal(existsSync(join(project, "project.yaml")), false, "a rejected read must not persist a selection");
-    delete process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY;
+    delete process.env.KINQUIRIA_LIBRARY_REGISTRY;
     await assert.rejects(
       tools.get("library_list_libraries").execute("c", {}, undefined, undefined, ctx),
       /no library registry: this session was not started by the workbench/,
     );
   } finally {
-    for (const [key, value] of [["GENTLE_SCIENCE_LIBRARY_REGISTRY", saved.registry], ["GENTLE_SCIENCE_LIBRARY_ROOTS", saved.roots]])
+    for (const [key, value] of [["KINQUIRIA_LIBRARY_REGISTRY", saved.registry], ["KINQUIRIA_LIBRARY_ROOTS", saved.roots]])
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     rmSync(dir, { recursive: true, force: true });
   }
@@ -144,10 +144,10 @@ test("library_sources answers plain questions over every library on the path, wi
   const dir = mkdtempSync(join(tmpdir(), "lib-sources-"));
   const project = join(dir, "project");
   const registry = join(dir, "user-data", "libraries.json");
-  const saved = { registry: process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY, roots: process.env.GENTLE_SCIENCE_LIBRARY_ROOTS };
+  const saved = { registry: process.env.KINQUIRIA_LIBRARY_REGISTRY, roots: process.env.KINQUIRIA_LIBRARY_ROOTS };
   try {
     const { mkdirSync } = await import("node:fs");
-    const { admitImport, ingestBibtex } = await import("@gentle-science/library");
+    const { admitImport, ingestBibtex } = await import("@kinquiria/library");
     mkdirSync(project);
     const make = async (id, bib) => {
       const root = join(dir, "user-data", "libraries", id);
@@ -158,8 +158,8 @@ test("library_sources answers plain questions over every library on the path, wi
     };
     await make("thesis", "@article{a, title={Wake steering}, author={G\\'omez, Ana}, year={2024}, doi={10.1000/a}}\n@article{b, title={Floating}, author={Wei, Li}, year={2023}, doi={10.1000/b}}\n");
     await make("lab", "@article{c, title={Blade fatigue}, author={Wei, Li}, year={2024}, doi={10.1000/c}}\n");
-    process.env.GENTLE_SCIENCE_LIBRARY_REGISTRY = registry;
-    process.env.GENTLE_SCIENCE_LIBRARY_ROOTS = join(dir, "user-data", "libraries");
+    process.env.KINQUIRIA_LIBRARY_REGISTRY = registry;
+    process.env.KINQUIRIA_LIBRARY_ROOTS = join(dir, "user-data", "libraries");
     const { pi, tools } = host();
     library(pi);
     const ctx = { cwd: project };
@@ -173,7 +173,7 @@ test("library_sources answers plain questions over every library on the path, wi
     assert.deepEqual(byWei.rows.map((r) => r.title), ["Blade fatigue", "Floating"]);
     await assert.rejects(run({ where: { colour: "red" } }), /unknown field colour.*Fields: qualifiedRef/);
   } finally {
-    for (const [key, value] of [["GENTLE_SCIENCE_LIBRARY_REGISTRY", saved.registry], ["GENTLE_SCIENCE_LIBRARY_ROOTS", saved.roots]])
+    for (const [key, value] of [["KINQUIRIA_LIBRARY_REGISTRY", saved.registry], ["KINQUIRIA_LIBRARY_ROOTS", saved.roots]])
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     rmSync(dir, { recursive: true, force: true });
   }

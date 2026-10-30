@@ -172,7 +172,7 @@ test("proposals lists those targeting .tex files, each with status and inputsCha
 
 test("proposals leaves out those that target something other than .tex", () =>
   withHarness(async (h) => {
-    const { proposeChange } = await import("@gentle-science/harness");
+    const { proposeChange } = await import("@kinquiria/harness");
     await writeFile(join(h.fixture.projectDir, "notes.md"), "alpha beta");
     await proposeChange({
       workspace: h.fixture.projectDir,
@@ -283,7 +283,7 @@ test("decide without confirmed true is refused and leaves the proposal pending",
 
 test("decide refuses an unknown proposal and one that targets something other than .tex", () =>
   withHarness(async (h) => {
-    const { proposeChange } = await import("@gentle-science/harness");
+    const { proposeChange } = await import("@kinquiria/harness");
     await writeFile(join(h.fixture.projectDir, "notes.md"), "alpha beta");
     const other = await proposeChange({
       workspace: h.fixture.projectDir,

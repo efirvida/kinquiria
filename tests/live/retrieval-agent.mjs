@@ -35,7 +35,7 @@ const PROBE_DIR = "/tmp/gs-live-agent-probe";
 const DEMO = join(homedir(), "gs-demo");
 const LIBRARY_SOURCE = "/tmp/rag-eval-ws/test";
 const INDEX_SOURCE = "/tmp/rag-eval-ws/.workbench/retrieval";
-const MODELS = process.env.GENTLE_SCIENCE_EMBEDDINGS_DIR ?? join(process.env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science"), "models/embeddings");
+const MODELS = process.env.KINQUIRIA_EMBEDDINGS_DIR ?? join(process.env.KINQUIRIA_HOME ?? join(homedir(), ".kinquiria"), "models/embeddings");
 const TURN_TIMEOUT_MS = 420_000;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const fail = (message) => {
@@ -116,7 +116,7 @@ for (const f of ["project/project.yaml", "project/libraries.json", "user-data/li
 // The index is keyed by the real path of the library root: the one built for /tmp/rag-eval-ws/test is copied under
 // the name this root gets. A lexical call must then find it current (no rebuild), which the check below verifies.
 // A library outside the project is usable once registered: the app lists its roots in this variable (the server sets it itself).
-process.env.GENTLE_SCIENCE_LIBRARY_ROOTS = libraryRoot;
+process.env.KINQUIRIA_LIBRARY_ROOTS = libraryRoot;
 const harness = await import(pathToFileURL(join(repo, "packages/harness/dist/index.js")).href);
 const indexTarget = harness.retrievalIndexPath(project, libraryRoot);
 mkdirSync(join(project, ".workbench/retrieval"), { recursive: true });
@@ -139,7 +139,7 @@ execFileSync("cp", ["-a", join(INDEX_SOURCE, indexSource), indexTarget]);
 // model, so the agent runs on the index the app builds (vectors, languages). Resumable; takes minutes on a CPU.
 {
   const { resolveEmbeddingsDirectory } = await import(pathToFileURL(join(repo, "packages/harness/dist/retrieval-service.js")).href);
-  const provider = harness.configuredEmbedder(resolveEmbeddingsDirectory({ GENTLE_SCIENCE_EMBEDDINGS_DIR: MODELS }));
+  const provider = harness.configuredEmbedder(resolveEmbeddingsDirectory({ KINQUIRIA_EMBEDDINGS_DIR: MODELS }));
   if (provider === undefined) fail(`no embedding model under ${MODELS}`);
   const started = Date.now();
   const report = await harness.embedLibraryIndex({ workspace: project, libraryRoot }, provider, { batchSize: 16 });
@@ -169,7 +169,7 @@ const server = spawn("node", [
 ], {
   cwd: project,
   stdio: ["ignore", "pipe", "pipe"],
-  env: { ...process.env, GENTLE_SCIENCE_HOME: userData, GENTLE_SCIENCE_EMBEDDINGS_DIR: MODELS, NODE_OPTIONS: `--import ${pathToFileURL(join(HOOK_DIR, "register.mjs")).href}` },
+  env: { ...process.env, KINQUIRIA_HOME: userData, KINQUIRIA_EMBEDDINGS_DIR: MODELS, NODE_OPTIONS: `--import ${pathToFileURL(join(HOOK_DIR, "register.mjs")).href}` },
 });
 let serverErr = "";
 server.stderr.on("data", (d) => { serverErr += String(d); });

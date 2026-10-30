@@ -13,7 +13,7 @@ import {
   readSync,
   realpathSync,
 } from "node:fs";
-import { treeMark, type TreeMark, unchanged } from "@gentle-science/core/tree-watch";
+import { treeMark, type TreeMark, unchanged } from "@kinquiria/core/tree-watch";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   decideLocatorValidity,
@@ -21,7 +21,7 @@ import {
   type LocatorDecision,
   PDF_FRAGMENT_SPEC,
   validateLocator,
-} from "@gentle-science/core";
+} from "@kinquiria/core";
 
 export interface PdfLimits {
   readonly maxPdfBytes: number;
@@ -88,9 +88,9 @@ function inside(root: string, path: string): boolean {
  * projects, ADR-0009). The app lists them here, separated like PATH; a path inside one of them is
  * as usable as one inside the workspace. Read on every call, so a library added later is seen at once.
  */
-export const LIBRARY_ROOTS_ENV = "GENTLE_SCIENCE_LIBRARY_ROOTS";
+export const LIBRARY_ROOTS_ENV = "KINQUIRIA_LIBRARY_ROOTS";
 /** The person's library registry, which the app keeps outside any project (ADR-0025): set by the workbench. */
-export const LIBRARY_REGISTRY_ENV = "GENTLE_SCIENCE_LIBRARY_REGISTRY";
+export const LIBRARY_REGISTRY_ENV = "KINQUIRIA_LIBRARY_REGISTRY";
 function trustedRoots(): string[] {
   return (process.env[LIBRARY_ROOTS_ENV] ?? "").split(delimiter).filter((root) => root !== "");
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/harness",
+  "name": "@kinquiria/harness",
   "version": "0.0.0",
   "description": "The Pi package: orchestrator, verification postures, research skills and prompt templates.",
   "license": "MIT",
@@ -12,12 +12,12 @@
     "test": "tsc --build && node --test dist/*.test.js extensions/*.test.mjs"
   },
   "dependencies": {
-    "@gentle-science/compute": "workspace:*",
-    "@gentle-science/core": "workspace:*",
-    "@gentle-science/discovery": "workspace:*",
-    "@gentle-science/ledger": "workspace:*",
-    "@gentle-science/library": "workspace:*",
-    "@gentle-science/writing": "workspace:*",
+    "@kinquiria/compute": "workspace:*",
+    "@kinquiria/core": "workspace:*",
+    "@kinquiria/discovery": "workspace:*",
+    "@kinquiria/ledger": "workspace:*",
+    "@kinquiria/library": "workspace:*",
+    "@kinquiria/writing": "workspace:*",
     "@huggingface/transformers": "^4.3.1",
     "pdfjs-dist": "6.4.299",
     "yaml": "^2.9.0"

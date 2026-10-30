@@ -5,15 +5,15 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 // Resolve the server's existing harness dependency through its public package export. The app
 // does not declare a direct harness dependency, and must not depend on workspace/dist layout.
-const serverRequire = createRequire(import.meta.resolve("@gentle-science/workbench-server"));
+const serverRequire = createRequire(import.meta.resolve("@kinquiria/workbench-server"));
 const { readProject, syncProject }: {
   readProject(workspace: string): unknown;
   syncProject(options: { workspace: string; registry: string }): unknown;
-} = await import(pathToFileURL(serverRequire.resolve("@gentle-science/harness")).href);
+} = await import(pathToFileURL(serverRequire.resolve("@kinquiria/harness")).href);
 import {
   isHostProjectMethod, parseRequest, validateEvent, validateParams, validateResult,
   type Methods, type WorkbenchEvent, type WorkbenchResponse,
-} from "@gentle-science/workbench-server/protocol";
+} from "@kinquiria/workbench-server/protocol";
 
 type Project = NonNullable<Methods["project.session"]["result"]["active"]>;
 type Session = Methods["project.session"]["result"];
@@ -67,7 +67,7 @@ function writeHistory(path: string, history: History): void {
 
 export function projectHistoryPath(env: NodeJS.ProcessEnv, userData: string): string {
   return join(env.WORKBENCH_REGISTRY ? dirname(resolve(env.WORKBENCH_REGISTRY)) :
-    env.GENTLE_SCIENCE_HOME ?? userData, "projects.json");
+    env.KINQUIRIA_HOME ?? userData, "projects.json");
 }
 export function explicitProject(argv: string[], env: NodeJS.ProcessEnv): string | undefined {
   const at = argv.indexOf("--project");

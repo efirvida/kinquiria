@@ -1,4 +1,4 @@
-import type { ReportThinking } from "@gentle-science/core";
+import type { ReportThinking } from "@kinquiria/core";
 
 export type Posture = "scout" | "worker" | "writer" | "verifier" | "critic" | "judge";
 export type Thinking = ReportThinking;

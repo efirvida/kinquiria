@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import type { EntityRef } from "@gentle-science/core";
+import type { EntityRef } from "@kinquiria/core";
 import { FileLedger, sha256Hex } from "./engine.js";
 import {
   CANONICALIZATION_VERSION,

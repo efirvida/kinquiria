@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ASSET_MEDIA_TYPE, extractTextWith } from "@gentle-science/library";
+import { ASSET_MEDIA_TYPE, extractTextWith } from "@kinquiria/library";
 import {
   PDF_LAYOUT_EXTRACTOR_ID,
   PDF_LAYOUT_FORMAT,

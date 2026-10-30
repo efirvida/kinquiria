@@ -10,7 +10,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { lstat, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { extname, join, normalize, relative, sep } from "node:path";
-import { decideProposal, listProposals, workspacePath } from "@gentle-science/harness";
+import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { outlineOf, titleOf } from "./latex-outline.js";
 import type { Methods } from "./methods.js";

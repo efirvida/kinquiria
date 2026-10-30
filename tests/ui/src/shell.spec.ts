@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createWorkbenchServer, serveHttp } from "@gentle-science/workbench-server";
+import { createWorkbenchServer, serveHttp } from "@kinquiria/workbench-server";
 import { test as base, expect } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { guardNetwork } from "./network.ts";

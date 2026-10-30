@@ -1,5 +1,6 @@
 import { Icon, type IconName } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
+import { unavailable } from "../../ui/Unavailable";
 import { ORDER, OUTCOMES } from "./outcomes";
 import { type Location, nameOf, type Task } from "./types";
 
@@ -12,6 +13,7 @@ export interface Preview {
 export function FolderImport({
   folder,
   canChoose,
+  destinationNote,
   destinations,
   destination,
   lookupOnline,
@@ -28,6 +30,7 @@ export function FolderImport({
   folder: string;
   /** Only Electron can show a native dialog. */
   canChoose: boolean;
+  destinationNote: string;
   destinations: readonly Location[];
   destination: string;
   lookupOnline: boolean;
@@ -61,14 +64,18 @@ export function FolderImport({
               aria-labelledby="folder-label"
               placeholder="papers/"
               value={folder}
+              readOnly={canChoose}
               onChange={(event) => onFolder(event.target.value)}
             />
-            {canChoose && (
-              <button className="btn" type="button" onClick={onChoose}>
-                <Icon name="folder-open" />
-                Choose folder…
-              </button>
-            )}
+            <button
+              className="btn"
+              type="button"
+              onClick={canChoose ? onChoose : undefined}
+              {...(canChoose ? {} : unavailable("The native folder chooser is unavailable in this environment"))}
+            >
+              <Icon name="folder-open" />
+              Choose folder…
+            </button>
           </div>
           <p className="note">
             <Icon name="info" />
@@ -97,7 +104,7 @@ export function FolderImport({
           </div>
           <p className="note">
             <Icon name="info" />
-            <span>Read-only and missing libraries are not offered.</span>
+            <span>{destinationNote}</span>
           </p>
         </dd>
         <dt id="doi-label">Look up DOIs online</dt>

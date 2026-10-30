@@ -1,42 +1,46 @@
 /**
  * The workbench's browser for getting full texts (ADR-0028 decision 4). Its session is its own and
- * lasting, kept apart from the app window's. Requests go through it, with its cookies and its own
- * user agent. A robot check is shown in a visible window for the person to pass; the app never
+ * lasting, kept apart from the app window's. Requests go through it as a browser makes them: pages
+ * load in a hidden window and files come through its downloads, with its cookies and its own user
+ * agent. A robot check is shown in a visible window for the person to pass; the app never
  * solves it or interacts with it. The window closes by itself once the page no longer shows a
  * check, and closing it skips the site.
  */
 
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import {
   type BrowserHost,
   serveBrowser,
   showsCheck,
-} from "@gentle-science/workbench-server/browser";
+} from "@kinquiria/workbench-server/browser";
 import { type BaseWindow, BrowserWindow, MessageChannelMain, session } from "electron";
 
 const PARTITION = "persist:fulltexts";
 /** How often the window looks whether the check is passed; it reads the page, it does not touch it. */
 const LOOK_EVERY_MS = 1000;
 let windows: Promise<unknown> = Promise.resolve();
+/** Hidden page loads and downloads at a time; the server's own limits stay below this anyway. */
+const SLOTS = 2;
+/** A page or a file that has not come after this long is given up, like any slow request. */
+const REQUEST_MS = 60_000;
 
-function host(parent: BaseWindow): BrowserHost {
+export function browserHost(parent: BaseWindow): BrowserHost {
   const browserSession = session.fromPartition(PARTITION);
   // The pages ask for nothing more than any web page: no camera, microphone, notifications.
   browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
 
+  let busy = 0;
+  const waiting: (() => void)[] = [];
+
   return {
-    async fetch(url, binary, headers, signal) {
-      const response = await browserSession.fetch(url, {
-        ...(headers ? { headers: { ...headers } } : {}),
-        signal,
-      });
-      const answer = {
-        status: response.status,
-        url: response.url,
-        headers: Object.fromEntries(response.headers),
-      };
-      return binary
-        ? { ...answer, bytes: new Uint8Array(await response.arrayBuffer()) }
-        : { ...answer, body: await response.text() };
+    // As a browser asks, not as a script: a check's pass holds for page loads and downloads, and
+    // a check page refuses script-style requests even once passed (observed on Wiley, 2026-10-27).
+    fetch(url, binary, _headers, signal) {
+      return withSlot<Awaited<ReturnType<BrowserHost["fetch"]>>>(() =>
+        binary ? download(url, signal) : navigate(url, signal),
+      );
     },
 
     challenge(url, signal) {
@@ -46,6 +50,125 @@ function host(parent: BaseWindow): BrowserHost {
       return turn;
     },
   };
+
+  async function withSlot<T>(work: () => Promise<T>): Promise<T> {
+    if (busy >= SLOTS) await new Promise<void>((resolve) => waiting.push(resolve));
+    else busy++;
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else busy--;
+    }
+  }
+
+  /**
+   * Load a page in a hidden window of the session and read it as it arrives. It does not wait for
+   * a check on the page to resolve itself: a check is returned as it is, for the person to see.
+   */
+  function navigate(url: string, signal: AbortSignal) {
+    return new Promise<{
+      status: number;
+      url: string;
+      headers: Record<string, string>;
+      body: string;
+    }>((resolve, reject) => {
+      const page = new BrowserWindow({
+        show: false,
+        webPreferences: { session: browserSession, sandbox: true, contextIsolation: true },
+      });
+      page.webContents.setAudioMuted(true);
+      page.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      let status = 0;
+      let finished = false;
+      const end = (error?: Error) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(limit);
+        if (error) {
+          if (!page.isDestroyed()) page.destroy();
+          reject(error);
+          return;
+        }
+        void page.webContents
+          .executeJavaScript("document.documentElement.outerHTML", true)
+          .then((body: unknown) =>
+            resolve({
+              status: status || 200,
+              url: page.webContents.getURL(),
+              headers: {},
+              body: typeof body === "string" ? body : "",
+            }),
+          )
+          .catch((failure: unknown) =>
+            reject(failure instanceof Error ? failure : new Error(String(failure))),
+          )
+          .finally(() => {
+            if (!page.isDestroyed()) page.destroy();
+          });
+      };
+      const limit = setTimeout(
+        () => end(new Error("the page did not come within a minute")),
+        REQUEST_MS,
+      );
+      signal.addEventListener("abort", () => end(new Error("aborted")), { once: true });
+      page.webContents.on("did-navigate", (_event, _url, code) => {
+        status = code;
+      });
+      page.webContents.on("did-fail-load", (_event, code, description, _url, isMainFrame) => {
+        if (isMainFrame && code !== -3) end(new Error(`the page did not load: ${description}`));
+      });
+      page.webContents.on("dom-ready", () => end());
+      void page.loadURL(url).catch(() => undefined);
+    });
+  }
+
+  /** Download a file the way the browser does, with its session, into memory. */
+  function download(url: string, signal: AbortSignal) {
+    return new Promise<{
+      status: number;
+      url: string;
+      headers: Record<string, string>;
+      bytes: Uint8Array;
+    }>((resolve, reject) => {
+      const target = join(mkdtempSync(join(tmpdir(), "gs-fulltext-")), "file");
+      let done = false;
+      const finish = (error?: Error, bytes?: Uint8Array, at?: string) => {
+        if (done) return;
+        done = true;
+        clearTimeout(limit);
+        browserSession.off("will-download", take);
+        rmSync(dirname(target), { recursive: true, force: true });
+        if (error) reject(error);
+        else
+          resolve({ status: 200, url: at ?? url, headers: {}, bytes: bytes ?? new Uint8Array() });
+      };
+      const take = (_event: Electron.Event, item: Electron.DownloadItem) => {
+        if (item.getURLChain()[0] !== url && item.getURL() !== url) return;
+        item.setSavePath(target);
+        signal.addEventListener("abort", () => item.cancel(), { once: true });
+        item.once("done", (_doneEvent, state) => {
+          if (state !== "completed") {
+            finish(new Error(`the download was ${state}`));
+            return;
+          }
+          try {
+            finish(undefined, new Uint8Array(readFileSync(target)), item.getURL());
+          } catch (error) {
+            finish(error instanceof Error ? error : new Error(String(error)));
+          }
+        });
+      };
+      const limit = setTimeout(
+        () => finish(new Error("the file did not come within a minute")),
+        REQUEST_MS,
+      );
+      signal.addEventListener("abort", () => finish(new Error("aborted")), { once: true });
+      browserSession.on("will-download", take);
+      browserSession.downloadURL(url);
+    });
+  }
 
   function showCheck(url: string, signal: AbortSignal): Promise<"passed" | "skipped"> {
     if (signal.aborted) return Promise.resolve("skipped");
@@ -114,7 +237,7 @@ export function connectBrowser(server: Electron.UtilityProcess, parent: BaseWind
       postMessage: (message) => port2.postMessage(message),
       onMessage: (callback) => port2.on("message", (event) => callback(event.data)),
     },
-    host(parent),
+    browserHost(parent),
   );
   port2.start();
 }

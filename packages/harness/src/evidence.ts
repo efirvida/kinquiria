@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { type EvidenceRelation, PDF_FRAGMENT_SPEC, type RevisionRef } from "@gentle-science/core";
-import { type ClaimDraft, DraftClaims, FileLedger } from "@gentle-science/ledger";
+import { type EvidenceRelation, PDF_FRAGMENT_SPEC, type RevisionRef } from "@kinquiria/core";
+import { type ClaimDraft, DraftClaims, FileLedger } from "@kinquiria/ledger";
 import {
   assertLedgerTree,
   checkPdfLocator,

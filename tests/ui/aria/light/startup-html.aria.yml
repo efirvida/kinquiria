@@ -1,0 +1,74 @@
+- banner:
+  - text: kinquiria
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- main "Welcome":
+  - heading "kinquiria" [level=1]
+  - paragraph: A research workbench that keeps track of what you know and why.
+  - link "New project…":
+    - /url: start.html
+  - button "Open folder…"
+  - region "Recent projects":
+    - heading "Recent projects" [level=2]
+    - button "Clear list"
+    - list "Recent projects":
+      - listitem:
+        - link /Blade fatigue study ~\/research\/blade-fatigue-study \d+ references · 3 manuscripts Today, \d+:\d+/:
+          - /url: files.html
+      - listitem:
+        - button /Sepsis biomarkers review ~\/research\/sepsis-biomarkers \d+ references · 1 manuscript Yesterday/
+      - listitem:
+        - button /Sulfide electrolytes ~\/research\/sulfide-electrolytes \d+ references · 2 notebooks Oct \d+/
+      - listitem:
+        - button /SST trend analysis ~\/work\/sst-trend \d+ references · 1 notebook Oct \d+/
+      - listitem:
+        - button /Cash transfers meta-analysis ~\/work\/cash-transfers \d+ references · 1 manuscript Sep \d+/
+  - complementary "Getting ready":
+    - heading "Getting ready" [level=2]
+    - paragraph: 2 of 3 required steps done. You can open a project while the rest finishes.
+    - list:
+      - listitem:
+        - paragraph: Connect a model provider (done)
+        - paragraph: Anthropic · key kept in your system keychain
+      - listitem:
+        - paragraph: "/Base environment: Python \\d+\\.\\d+, R 4\\.4 \\(in progress\\)/"
+        - paragraph: Downloading from conda-forge · about 2 min left
+        - progressbar "Base environment setup"
+        - text: /\d+%/
+      - listitem:
+        - paragraph: "Sandbox: bubblewrap found (done)"
+        - paragraph: Commands and kernels run isolated Linux
+      - listitem:
+        - paragraph:
+          - text: "Optional: TeX Live for documents that need"
+          - code: "--shell-escape"
+          - text: (not installed)
+        - paragraph: Not installed. Most documents build with Tectonic.
+        - button "Install…"
+- contentinfo "Status bar":
+  - button "Kinquiria 0.4.0"
+  - link "2 running":
+    - /url: notifications.html
+  - button "Up to date · checked just now"
+- dialog "Choose a project":
+  - region "Proposed startup surface":
+    - heading "Choose a project" [level=2]
+    - paragraph: Your last project is open. Continue or choose another project.
+    - button "Close project selector": Close · Esc
+    - region "Recent projects":
+      - heading "Recent projects" [level=3]
+      - button "New project…"
+      - button "Open folder…"
+      - list "Recent projects":
+        - listitem:
+          - button "Blade fatigue study ~/research/blade-fatigue-study"
+        - listitem:
+          - button "Sepsis biomarkers review ~/research/sepsis-biomarkers"
+        - listitem:
+          - button "Sulfide electrolytes ~/research/sulfide-electrolytes"
+    - text: Restored project
+    - heading "Blade fatigue study" [level=3]
+    - paragraph: ~/research/blade-fatigue-study
+    - button "Continue current project"
+    - paragraph: Switching projects keeps the current workspace until the next project is ready.
+    - text: project.yaml describes metadata and locations. Research content stays in its existing files.

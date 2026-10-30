@@ -4,8 +4,8 @@
  * (its cookies and its own user agent), and a visible window in which the person passes a robot
  * check. The server asks over this port; main answers. Both sides import this module.
  */
-import { readLandingPage } from "@gentle-science/discovery";
-import type { BrowserSession } from "@gentle-science/harness";
+import { readLandingPage } from "@kinquiria/discovery";
+import type { BrowserSession } from "@kinquiria/harness";
 
 /** One side of a port: Electron's MessagePortMain and Node's MessagePort are adapted to it. */
 export interface PortSide {

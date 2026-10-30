@@ -11,7 +11,7 @@ The goal is an app that starts, shows a real library's data and passes the UI te
   - Every dependency is pinned exactly, with its license verified in the registry.
 - **What the UI shows:**
   - One agent. No internal agent, posture or gentle-pi name ever appears.
-  - The product name comes from one swappable constant, never "gentle-science".
+  - The product name comes from one swappable constant, never "kinquiria".
 - **Records and models:**
   - Records are the only truth. Indexes are derived and can be thrown away.
   - A model's selection is a proposal, and only a person accepts it.

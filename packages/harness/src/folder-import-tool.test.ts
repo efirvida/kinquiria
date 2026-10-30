@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { loadCatalogState } from "@gentle-science/library";
+import { loadCatalogState } from "@kinquiria/library";
 import { importFolder } from "./folder-import-tool.js";
 import { retrieveFromLibrary } from "./retrieve-tool.js";
 

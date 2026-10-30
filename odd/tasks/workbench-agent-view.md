@@ -59,8 +59,8 @@ odd/tasks/workbench-agent-view.md
 From the worktree root:
 
 - `node_modules/.bin/tsc --build`;
-- `pnpm --filter @gentle-science/ui-tests typecheck`;
-- `pnpm --filter @gentle-science/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts src/files.spec.ts src/agent.spec.ts src/library.contract.spec.ts src/agent.contract.spec.ts src/electron.spec.ts` (plus `files.contract.spec.ts` if it exists), all passing;
+- `pnpm --filter @kinquiria/ui-tests typecheck`;
+- `pnpm --filter @kinquiria/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts src/files.spec.ts src/agent.spec.ts src/library.contract.spec.ts src/agent.contract.spec.ts src/electron.spec.ts` (plus `files.contract.spec.ts` if it exists), all passing;
 - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos.
 
 ## Rules
@@ -91,7 +91,7 @@ Real findings on the way to green:
 - Biome put a `biome-ignore` on the wrong line for the log's `tabIndex`.
 
 **GREEN (worktree root).**
-- `node_modules/.bin/tsc --build` → 0. `pnpm --filter @gentle-science/ui-tests typecheck` → 0.
+- `node_modules/.bin/tsc --build` → 0. `pnpm --filter @kinquiria/ui-tests typecheck` → 0.
 - `playwright test src/app.spec.ts src/library.spec.ts src/files.spec.ts src/agent.spec.ts src/library.contract.spec.ts src/files.contract.spec.ts src/agent.contract.spec.ts src/electron.spec.ts` → 109 passed, 3 skipped (Electron in dark, as before), 0 failed (was 78 passed, 2 skipped).
 - `agent.spec.ts` + `agent.contract.spec.ts` with `--repeat-each=4` → 120 passed, no flake.
 - `node_modules/.bin/biome check .` → 0 errors, 4 warnings, 2 infos (unchanged). Biome ignores `tests/ui`, so the new specs are not auto-formatted.

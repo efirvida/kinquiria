@@ -14,7 +14,7 @@ import {
   registerTextExtractor,
   type TextBlock,
   type TextExtractor,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 
 export const PDF_LAYOUT_FORMAT = "pdf-layout@1";
 export const PDF_LAYOUT_EXTRACTOR_ID = "pdf-layout-json@1";

@@ -1,6 +1,6 @@
 # Read-only library tools for the agent
 Objective: an agent can read three derived views of a bibliographic library through Pi tools, lazily exposed, without being able to write or merge.
-Branch: `feat/harness-library-read-tools`. `@gentle-science/harness` now depends on `@gentle-science/library` (workspace link; the lockfile gains only that importer line).
+Branch: `feat/harness-library-read-tools`. `@kinquiria/harness` now depends on `@kinquiria/library` (workspace link; the lockfile gains only that importer line).
 
 ## Specs
 - **S1** `queryLibrary(query, {workspace, libraryRoot, id?, direction?, maxDepth?})`: `reference_tree` (source id; `references` or `citations`; depth capped at 6), `keyword_groups`, `author_proposals`. Root validated inside the workspace, no symlinks, must contain `library/`; nothing is written. Lists capped at 200 with the rest counted. Load problems from invalid record files are returned, not hidden.

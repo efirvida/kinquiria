@@ -1,6 +1,6 @@
 # Discovery connectors in Node.js (ADR-0008 as amended)
 Objective: search OpenAlex and Crossref from a typed boolean query with an injectable HTTP client, a request budget and a coverage record, and hand the payloads to the library's provider ingestion.
-Branch: `feat/discovery-connectors`. New package `@gentle-science/discovery` (depends on `library` only; no external dependency; `pnpm-lock.yaml` gains the workspace importer).
+Branch: `feat/discovery-connectors`. New package `@kinquiria/discovery` (depends on `library` only; no external dependency; `pnpm-lock.yaml` gains the workspace importer).
 
 ## Specs
 - **S1** `parseQuery`/`formatQuery`: terms, quoted phrases, `title:`/`abstract:`/`author:` prefixes, `AND`, `OR`, `NOT`, parentheses; NOT > AND > OR; adjacency is AND; operators upper-case; unreadable text throws `invalid query`.

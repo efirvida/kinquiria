@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError } from "./errors.js";
-import type { CatalogEntry } from "@gentle-science/driver/catalog";
+import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import { ENDPOINT_PROVIDERS, type Methods, providerModelSchema } from "./methods.js";
 import { validate } from "./schema.js";
 import { safeEndpoint } from "./settings.js";
@@ -39,15 +39,15 @@ const spec = (authPath: string, paths: readonly string[]) => ({
 });
 export const driverSubscriptions: SubscriptionPort = {
   async signIn(provider, authPath, onUrl, signal, plugins) {
-    const { subscriptionSignIn } = await import("@gentle-science/driver");
+    const { subscriptionSignIn } = await import("@kinquiria/driver");
     await subscriptionSignIn({ authPath, provider, onUrl, signal, plugins: spec(authPath, plugins) });
   },
   async signedIn(provider, authPath, plugins) {
-    const { subscriptionSignedIn } = await import("@gentle-science/driver");
+    const { subscriptionSignedIn } = await import("@kinquiria/driver");
     return subscriptionSignedIn(authPath, provider, spec(authPath, plugins));
   },
   async signOut(provider, authPath, plugins) {
-    const { subscriptionSignOut } = await import("@gentle-science/driver");
+    const { subscriptionSignOut } = await import("@kinquiria/driver");
     await subscriptionSignOut(authPath, provider, spec(authPath, plugins));
   },
 };

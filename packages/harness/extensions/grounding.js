@@ -12,7 +12,7 @@ import { proposeChange, queryLedger, retrieveFromLibraryIndexed, searchProviders
 const string = { type: "string", minLength: 1 };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
-const credentialsPath = (env) => env.GENTLE_SCIENCE_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "gentle-science", "credentials.json");
+const credentialsPath = (env) => env.KINQUIRIA_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "kinquiria", "credentials.json");
 
 export default function grounding(pi) {
   const workspace = process.env.GS_GROUNDING_WORKSPACE;

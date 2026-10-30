@@ -1,7 +1,7 @@
 /** The sole protocol boundary for pi-subagents 0.82.1. No runtime import: it is a Pi peer package. */
 import { randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
-import { SUBAGENT_REPORT_SCHEMAS } from "@gentle-science/core";
+import { SUBAGENT_REPORT_SCHEMAS } from "@kinquiria/core";
 import type { LaunchRequest, RunResult, SubagentRuntime } from "./runtime.js";
 
 export interface EventBus {

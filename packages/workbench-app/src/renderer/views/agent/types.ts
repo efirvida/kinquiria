@@ -1,4 +1,4 @@
-import type { Events, Methods } from "@gentle-science/workbench-server/protocol";
+import type { Events, Methods } from "@kinquiria/workbench-server/protocol";
 
 export type Session = Methods["agent.sessions"]["result"]["sessions"][number];
 export type Kind = Session["kind"];

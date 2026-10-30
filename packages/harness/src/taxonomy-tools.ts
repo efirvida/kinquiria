@@ -14,7 +14,7 @@ import {
   type TaxonomyTheme,
   type TaxonomyVersion,
   taxonomyVersions,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 

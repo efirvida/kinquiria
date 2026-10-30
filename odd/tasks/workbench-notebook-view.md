@@ -65,8 +65,8 @@ odd/tasks/workbench-notebook-view.md
 From the worktree root:
 
 - `node_modules/.bin/tsc --build`;
-- `pnpm --filter @gentle-science/ui-tests typecheck`;
-- the full `pnpm --filter @gentle-science/ui-tests exec playwright test`: every app spec passes, and the only failures are the 22 known old-mockup findings;
+- `pnpm --filter @kinquiria/ui-tests typecheck`;
+- the full `pnpm --filter @kinquiria/ui-tests exec playwright test`: every app spec passes, and the only failures are the 22 known old-mockup findings;
 - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos.
 
 ## Rules

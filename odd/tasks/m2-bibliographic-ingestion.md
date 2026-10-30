@@ -217,7 +217,7 @@ probed, not added as a committed regression. Live provider integration and M2b r
 - **L14 — Resume.** User, verbatim: "continuamos con la implementacion". Git at `2d031dd`,
   branch unchanged. Preserved pre-existing `.codegraph/` and `experiments/m0-r2/extraction/`.
   T3/T7c rows reconciled with committed code and tests; pre-existing T8 work is uncommitted.
-  Baseline `pnpm --filter @gentle-science/library test`: exit 1, 144/145 pass. Failure:
+  Baseline `pnpm --filter @kinquiria/library test`: exit 1, 144/145 pass. Failure:
   case 12 split expects S-0001 to remain S-0001 but returns S-0002. No fresh RED claimed for
   pre-existing implementation. T8 also lacks proof for EvidenceLink/asset/check preservation.
 
@@ -309,7 +309,7 @@ probed, not added as a committed regression. Live provider integration and M2b r
   declared no year; the rule requires a year on both sides, so the contract gained the optional
   declared `issued` date on `SourceVersionRecord` and the fixture declares it. Commit `341e48d`, 524
   authored lines.
-- **L5 — T1 evidence + slice boundary.** RED: `pnpm --filter @gentle-science/library test` failed to
+- **L5 — T1 evidence + slice boundary.** RED: `pnpm --filter @kinquiria/library test` failed to
   compile (`Cannot find module './records.js'`). GREEN: library 27/27 (record version pin and
   unknown-major rejection, non-object record, collected multi-problem validation, internal id vs DOI
   rejection, identifier assertions with scheme/value/origin, record-id arrays, work-kind and

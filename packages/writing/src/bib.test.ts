@@ -126,7 +126,7 @@ describe("bib.check", () => {
 describe("cite placeholders", () => {
   it("resolves to a Pandoc citation and lists the keys used", async () => {
     const { renderManuscript } = await import("./index.js");
-    const { FileLedger } = await import("@gentle-science/ledger");
+    const { FileLedger } = await import("@kinquiria/ledger");
     mkdirSync(join(root, "ledger"), { recursive: true });
     const r = await renderManuscript(
       new FileLedger(root),

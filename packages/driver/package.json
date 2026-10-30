@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/driver",
+  "name": "@kinquiria/driver",
   "version": "0.0.0",
   "description": "Typed, transport-independent Pi SDK and scripted session drivers.",
   "license": "MIT",

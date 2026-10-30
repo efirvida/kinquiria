@@ -147,13 +147,13 @@ describe("provisionEmbeddingModel", () => {
   });
 
   it("resolves the destination: the explicit directory env wins unless a home is given", () => {
-    assert.equal(embeddingModelDirectory({ GENTLE_SCIENCE_EMBEDDINGS_DIR: "/m" }), "/m");
+    assert.equal(embeddingModelDirectory({ KINQUIRIA_EMBEDDINGS_DIR: "/m" }), "/m");
     assert.equal(
-      embeddingModelDirectory({ GENTLE_SCIENCE_EMBEDDINGS_DIR: "/m" }, "/h"),
+      embeddingModelDirectory({ KINQUIRIA_EMBEDDINGS_DIR: "/m" }, "/h"),
       join("/h", "models", "embeddings"),
     );
     assert.equal(
-      embeddingModelDirectory({ GENTLE_SCIENCE_HOME: "/g" }),
+      embeddingModelDirectory({ KINQUIRIA_HOME: "/g" }),
       join("/g", "models", "embeddings"),
     );
   });

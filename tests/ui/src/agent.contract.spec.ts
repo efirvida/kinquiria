@@ -5,7 +5,7 @@ import {
   validateParams,
   validateResult,
   type WorkbenchEvent,
-} from "@gentle-science/workbench-server";
+} from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { type AgentScript, openApp, test, watch } from "./library-app.ts";

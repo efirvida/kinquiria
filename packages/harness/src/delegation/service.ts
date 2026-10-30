@@ -12,7 +12,7 @@ import {
   validateVerifierReport,
   validateWorkerReport,
   validateWriterReport,
-} from "@gentle-science/core";
+} from "@kinquiria/core";
 import { lensBrief, loadLenses } from "../lenses.js";
 import type { LaunchRequest, Posture, RunResult, SubagentRuntime, Thinking } from "./runtime.js";
 

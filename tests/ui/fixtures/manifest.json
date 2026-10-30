@@ -244,5 +244,29 @@
     "file": "6cfd0c7d417df89fd31995a9b537616d8813c267a998d5b0b2b9db435aa78eba",
     "sha256": "f465fe7b08b7668e2255d26bb85fdd56cfdd5fc86e1f8fd73f48254e3c287a49",
     "type": "font/ttf"
+  },
+  {
+    "url": "https://cdn.jsdelivr.net/npm/cytoscape@3.34.4/dist/cytoscape.min.js",
+    "file": "c181c076bc97c04c4ad29dc5c335d3c212d2f6fcf259e326166ea71944cb9417",
+    "sha256": "081591ab735b2b6a3b31a3c60f8f3a3e2fee8c92939e0c7820ad1208571b6cd8",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://cdn.jsdelivr.net/npm/layout-base@2.0.1/layout-base.js",
+    "file": "958754c53e377758938d8a1addabdd15e6bf61f6d45956a21c61c50d52275bf5",
+    "sha256": "ec15ab5df9af3f20708f4faab994accf91cda71848cd5bb10a23432cc50b6745",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js",
+    "file": "dc8ba8c028b4617c8fb36582ff36b2acea5506f2b5543b63771d30371c501104",
+    "sha256": "7cae9509bd36235a63a85e71c8d9fa2cd0bc1d0c1ecc5b5a737976f39d040ddf",
+    "type": "application/javascript; charset=utf-8"
+  },
+  {
+    "url": "https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js",
+    "file": "0fe821efeded3116b6a3e61803f5d558659711e5e240e28fe37d53a535291ca9",
+    "sha256": "4b1cab218d74996aa59cd8473f9239cc6398b8c1774d84d7e59ad9a68959cb57",
+    "type": "application/javascript; charset=utf-8"
   }
 ]

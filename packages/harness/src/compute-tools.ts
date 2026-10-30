@@ -9,7 +9,7 @@ import {
   RunStore,
   RuntimeSandbox,
   type Sandbox,
-} from "@gentle-science/compute";
+} from "@kinquiria/compute";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import type { ConfirmUi } from "./write-tools.js";
 

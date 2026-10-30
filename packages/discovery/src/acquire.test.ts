@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { ASSET_MEDIA_TYPE, readAsset } from "@gentle-science/library";
+import { ASSET_MEDIA_TYPE, readAsset } from "@kinquiria/library";
 import { acquireFullText, budgeted, type HttpResponse, recordedHttp } from "./index.js";
 
 const ELSEVIER = readFileSync(new URL("../src/elsevier-real.fixture.xml", import.meta.url));

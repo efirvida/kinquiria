@@ -12,7 +12,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { loadCatalogState } from "@gentle-science/library";
+import { loadCatalogState } from "@kinquiria/library";
 import { workspacePath } from "./pdf.js";
 import { listProposals } from "./proposals.js";
 

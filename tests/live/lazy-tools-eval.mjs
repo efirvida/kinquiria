@@ -6,6 +6,7 @@
 //
 //   pnpm -r build                                       (the server and the harness are run from dist)
 //   node tests/live/lazy-tools-eval.mjs [--reps 3] [--only Q1,Q3] [--label before|after] [--keep]
+//   node tests/live/lazy-tools-eval.mjs --model nan/glm5.3-flash   route the copy's conversation model to provider/id (only the copy is changed)
 //   node tests/live/lazy-tools-eval.mjs --probe [--reps 1]     two-turn timing probe: turn 1 only describes a lazy tool, turn 2 uses it
 //
 // Needs /tmp/rag-eval-ws/test (the library copy made by tests/live/retrieval-eval.mjs). No index or embedder is used.
@@ -23,6 +24,7 @@ const REPS = Number(arg("--reps", "3"));
 const ONLY = arg("--only", "") === "" ? null : arg("--only", "").split(",");
 const LABEL = arg("--label", "run");
 const KEEP = process.argv.includes("--keep");
+const MODEL = arg("--model", "");
 const PROBE = process.argv.includes("--probe");
 const COPY = "/tmp/gs-lazy";
 const TRACES = process.env.GS_LIVE_TRACES ?? "/tmp/gs-lazy-traces";
@@ -91,12 +93,21 @@ for (const f of ["project/project.yaml", "project/libraries.json", "user-data/li
   const p = join(COPY, f);
   if (existsSync(p)) writeFileSync(p, readFileSync(p, "utf8").replaceAll(DEMO, COPY));
 }
-process.env.GENTLE_SCIENCE_LIBRARY_ROOTS = libraryRoot;
+process.env.KINQUIRIA_LIBRARY_ROOTS = libraryRoot;
 
 const projectSettings = JSON.parse(readFileSync(join(project, ".workbench/settings.json"), "utf8"));
+const providers = JSON.parse(readFileSync(join(userData, "providers.json"), "utf8"));
+if (MODEL !== "") {
+  // Route the conversation model in the COPY's project settings, as the app does (routing.conversation.model).
+  const slash = MODEL.indexOf("/");
+  const [provider, id] = slash < 0 ? ["", ""] : [MODEL.slice(0, slash), MODEL.slice(slash + 1)];
+  const listed = providers[provider]?.models?.find((m) => m.id === id);
+  if (!listed) fail(`--model ${MODEL}: the copy's provider ${provider || "?"} does not list a model ${id || "?"}`);
+  projectSettings.routing = { ...projectSettings.routing, conversation: { ...projectSettings.routing?.conversation, model: { provider, id, family: listed.family } } };
+  writeFileSync(join(project, ".workbench/settings.json"), JSON.stringify(projectSettings, null, 2));
+}
 const route = projectSettings.routing?.conversation?.model;
 if (!route) fail("the copy has no conversation model routed (project .workbench/settings.json routing.conversation)");
-const providers = JSON.parse(readFileSync(join(userData, "providers.json"), "utf8"));
 if (!providers[route.provider]?.connected) fail(`the routed provider ${route.provider} is not connected in the copy`);
 log(`conversation model routed: ${route.provider}/${route.id}`);
 
@@ -105,7 +116,7 @@ const server = spawn("node", [
   "--project", project,
   "--registry", join(userData, "libraries.json"),
   "--static", join(repo, "packages/workbench-app/dist/renderer"),
-], { cwd: project, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GENTLE_SCIENCE_HOME: userData } });
+], { cwd: project, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, KINQUIRIA_HOME: userData } });
 let serverErr = "";
 server.stderr.on("data", (d) => { serverErr += String(d); });
 const { origin, token } = await new Promise((res, rej) => {
@@ -210,7 +221,21 @@ function judge(q, tr) {
   }
   const correctCall = reached.some((r) => r.ok);
   const answerOk = q.answer.every((p) => p.test(tr.answer));
-  return { correctCall, routes: [...new Set(reached.filter((r) => r.ok).map((r) => r.route))], answerOk, attempted: reached.length };
+  return { correctCall, routes: [...new Set(reached.filter((r) => r.ok).map((r) => r.route))], answerOk, attempted: reached.length, afterDescribe: afterDescribe(q, tr) };
+}
+
+// What the agent did with a lazy tool after capability_describe in the same answer: "direct" (called the activated tool and got
+// a result), "capability_call" (went through the proxy and got a result), "not_found" (tried and was told it does not exist / is
+// not available), "failed" (tried, other error), "not_called". null when the turn never described the capability.
+function afterDescribe(q, tr) {
+  const first = tr.calls.findIndex((c) => c.name === "capability_describe");
+  if (first < 0) return null;
+  const later = tr.calls.slice(first + 1);
+  const attempts = later.flatMap((c) => (q.tools.includes(c.name) ? [{ route: "direct", c }] : c.name === "capability_call" && q.tools.includes(c.arguments?.tool) ? [{ route: "capability_call", c }] : []));
+  const done = attempts.find((a) => a.c.isError !== true);
+  if (done) return done.route;
+  if (attempts.length === 0) return "not_called";
+  return attempts.some((a) => /not (found|available|exist|registered)|unknown tool|no such tool|does not exist/i.test(a.c.result ?? "")) ? "not_found" : "failed";
 }
 
 try {
@@ -243,8 +268,12 @@ try {
         log(`${q.id} r${rep}: ${verdict.correctCall ? "CALL OK" : "no correct call"} via ${verdict.routes.join("+") || "-"}, answer ${verdict.answerOk ? "ok" : "wrong/missing"}; calls: ${tr.calls.map((c) => c.name + (c.isError ? "(error)" : "")).join(", ") || "none"}`);
       }
     }
+    console.log(`\n[${LABEL}] conversation model: ${route.provider}/${route.id}`);
     const total = records.length;
     const sum = (f) => records.filter(f).length;
+    const after = {};
+    for (const r of records) if (r.afterDescribe) after[r.afterDescribe] = (after[r.afterDescribe] ?? 0) + 1;
+    console.log(`\n[${LABEL}] turns that described a capability: ${sum((r) => r.afterDescribe !== null)}; then: ${JSON.stringify(after)}`);
     console.log(`\n[${LABEL}] correct tool call in ${sum((r) => r.correctCall)}/${total} turns; correct answer in ${sum((r) => r.answerOk)}/${total}; via capability_call in ${sum((r) => r.routes.includes("capability_call"))}`);
     for (const q of questions) {
       const rs = records.filter((r) => r.id === q.id);

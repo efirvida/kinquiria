@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { PDF_FRAGMENT_SPEC } from "@gentle-science/core";
+import { PDF_FRAGMENT_SPEC } from "@kinquiria/core";
 import { checkPdfLocator, LOCATOR_PROCEDURES, readPdf } from "./pdf.js";
 import { readPdfPages, readPdfWithPdfjs } from "./pdfjs-page-text.js";
 

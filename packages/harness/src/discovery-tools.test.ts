@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { recordedHttp } from "@gentle-science/discovery";
+import { recordedHttp } from "@kinquiria/discovery";
 import { credentialAction, searchProviders } from "./index.js";
 
 const SECRET = "key-0123456789abcdef";

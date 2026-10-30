@@ -1,4 +1,4 @@
-import type { Methods } from "@gentle-science/workbench-server/protocol";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { type ReactNode, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";

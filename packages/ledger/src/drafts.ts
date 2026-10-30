@@ -5,7 +5,7 @@ import {
   type RevisionRef,
   validateCheck,
   validateLocator,
-} from "@gentle-science/core";
+} from "@kinquiria/core";
 import { type AdmissionResult, type FileLedger, sha256Hex } from "./engine.js";
 import type { ClaimRecord, EvidenceLinkRecord } from "./index.js";
 import { CANONICALIZATION_VERSION, revisionHash } from "./transactions.js";

@@ -55,8 +55,8 @@ odd/tasks/workbench-discover-view.md
 From the worktree root:
 
 - `node_modules/.bin/tsc --build`;
-- `pnpm --filter @gentle-science/ui-tests typecheck`;
-- `pnpm --filter @gentle-science/ui-tests exec playwright test` on every app spec (`app`, `library`, `files`, `agent`, `discover`, every `*.contract.spec.ts` and `electron`), all passing;
+- `pnpm --filter @kinquiria/ui-tests typecheck`;
+- `pnpm --filter @kinquiria/ui-tests exec playwright test` on every app spec (`app`, `library`, `files`, `agent`, `discover`, every `*.contract.spec.ts` and `electron`), all passing;
 - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos.
 
 ## Rules

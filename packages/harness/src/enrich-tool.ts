@@ -16,13 +16,13 @@ import {
   fetchHttp,
   type HttpClient,
   lookupCrossrefWork,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import {
   admitReferences,
   ingestExtractedReferences,
   loadCatalogState,
   loadLibraryState,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR } from "./write-tools.js";
 
@@ -86,10 +86,10 @@ export async function enrichReferences(
     throw new Error(`source ${request.sourceId} has no version to cite from`);
 
   const http = budgeted(
-    context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+    context.http ?? fetchHttp({ userAgent: "kinquiria research harness" }),
     request.requestBudget,
   );
-  const mailto = context.env.GENTLE_SCIENCE_MAILTO;
+  const mailto = context.env.KINQUIRIA_MAILTO;
   const found = await lookupCrossrefWork(doi, http, mailto ? { mailto } : {});
   if (found.status !== "found") {
     return {

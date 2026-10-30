@@ -88,7 +88,7 @@ Rules that keep the rest unchanged:
 
 - Installer: adding torch and models puts the installer in the gigabytes, with one build per OS and CPU architecture. Not bundling and provisioning on first use (as Settings → Tools already designs it for TeX, kernels and GROBID) keeps the installer small and moves the weight to an explicit, consented download.
 - IPC: a local HTTP or stdio JSON-RPC sidecar fits our server-in-a-utility-process design. `child_process` per file pays model load on every call (seconds), so a long-lived sidecar with a queue is needed; that adds lifecycle, crash recovery and port confinement to maintain. gRPC buys nothing over JSON over a loopback socket for file-sized requests.
-- Cross-platform: PyInstaller/Nuitka with torch need hand-collected native libraries and are brittle across macOS Intel/ARM, Windows and Linux. A managed environment created at provisioning time (a pinned `uv` environment under `~/.gentle-science`) avoids freezing at all.
+- Cross-platform: PyInstaller/Nuitka with torch need hand-collected native libraries and are brittle across macOS Intel/ARM, Windows and Linux. A managed environment created at provisioning time (a pinned `uv` environment under `~/.kinquiria`) avoids freezing at all.
 
 **Node.js in-process**
 

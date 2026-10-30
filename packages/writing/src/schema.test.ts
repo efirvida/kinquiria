@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { type FileChange, FileLedger, revisionHash, sha256Hex } from "@gentle-science/ledger";
+import { type FileChange, FileLedger, revisionHash, sha256Hex } from "@kinquiria/ledger";
 import { checkManuscript, type DocumentSchema, validateDocumentSchema } from "./index.js";
 
 const schema: DocumentSchema = {

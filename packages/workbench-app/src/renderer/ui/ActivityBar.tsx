@@ -18,7 +18,7 @@ const ENTRIES: readonly Entry[] = [
     label: "Library",
     icon: "library",
     route: "library",
-    active: ["library", "manage", "same-work", "import", "discover"],
+    active: ["library", "bibliometrics", "manage", "same-work", "import", "discover"],
   },
   { label: "Maps and notes", icon: "network", route: "map" },
   { label: "Notebooks", icon: "notebook", route: "notebook" },

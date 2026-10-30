@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { FileLedger, revisionHash, sha256Hex } from "@gentle-science/ledger";
+import { FileLedger, revisionHash, sha256Hex } from "@kinquiria/ledger";
 import { queryLedger } from "./index.js";
 
 function entity(kind: string, id: string, extra: Record<string, unknown>) {

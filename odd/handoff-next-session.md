@@ -49,9 +49,9 @@ La verificación está en los comentarios de cada issue (rutas `path:line` y nom
 docker/devcontainer.sh build | init | test | shell | pi | grobid | reset
 GROBID=1 docker/devcontainer.sh shell     # GROBID 0.9.1 dentro, en 127.0.0.1:8070
 ```
-- Imagen `gentle-science-dev` (2,67 GB) sobre la imagen de GROBID fijada por digest. Node 22, pnpm 11.1.1, pandoc 3.1.3, **Tectonic** como motor de PDF, Pi 1.4.0 (solo dentro de la imagen; nada de `~/.pi` ni gentle-shell montado).
+- Imagen `kinquiria-dev` (2,67 GB) sobre la imagen de GROBID fijada por digest. Node 22, pnpm 11.1.1, pandoc 3.1.3, **Tectonic** como motor de PDF, Pi 1.4.0 (solo dentro de la imagen; nada de `~/.pi` ni gentle-shell montado).
 - El árbol de trabajo es un clon en el volumen `gs-work`. Si cambias de rama en el anfitrión: `git fetch /src <rama> && git checkout FETCH_HEAD` dentro.
-- Sobran imágenes locales: `gentle-science-dev:companion` y `:xelatex`, y la de GROBID sin etiqueta. `reset` borra volúmenes y red, no imágenes.
+- Sobran imágenes locales: `kinquiria-dev:companion` y `:xelatex`, y la de GROBID sin etiqueta. `reset` borra volúmenes y red, no imágenes.
 - Tu shell puede no tener el grupo `docker`; el script se relanza con `sg docker`.
 
 **Trampas aprendidas**

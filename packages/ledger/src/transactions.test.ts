@@ -6,7 +6,7 @@ function firstProblem(problems: readonly ValidationProblem[]): ValidationProblem
 }
 
 import { describe, it } from "node:test";
-import type { EntityRef } from "@gentle-science/core";
+import type { EntityRef } from "@kinquiria/core";
 import {
   CANONICALIZATION_VERSION,
   canonicalJson,

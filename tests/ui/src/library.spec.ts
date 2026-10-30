@@ -151,26 +151,26 @@ test("arrow keys move the selection and Enter opens the reference in the dock", 
 
 test("choosing a library in the switcher filters the table", async ({ page, app }) => {
   await openApp(page, app);
-  const switcher = page.getByRole("list", { name: "Libraries" });
+  const switcher = page.getByRole("tree", { name: "Libraries and collections" });
   const grid = page.getByRole("grid", { name: /^References in/ });
-  await expect(switcher.getByRole("button").first()).toContainText("All libraries in the path");
-  await expect(switcher.getByRole("button")).toHaveCount(3);
-  await expect(switcher.getByRole("button", { name: /Lab shared/ })).toContainText("Read-only");
-  await expect(switcher.getByRole("button", { name: /Thesis/ })).toContainText("Ready");
+  const allLibraries = switcher.getByRole("treeitem", { name: /All libraries in the path/ });
+  const labShared = switcher.getByRole("treeitem", { name: /Lab shared/ });
+  await expect(switcher.getByRole("treeitem")).toHaveCount(3);
+  await expect(allLibraries).toHaveAttribute("aria-selected", "true");
+  await expect(grid.getByRole("row")).toHaveCount(19); // header + 12 thesis + 6 lab-shared
+  await expect(grid.getByRole("columnheader", { name: "Library" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Filter all libraries in the path" })).toBeVisible();
   const all = await grid.getByRole("row").count();
-  await switcher.getByRole("button", { name: /Lab shared/ }).click();
-  await expect(switcher.getByRole("button", { name: /Lab shared/ })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await labShared.click();
+  await expect(labShared).toHaveAttribute("aria-selected", "true");
   await expect(grid.getByRole("row")).toHaveCount(7); // header + 6
   for (const cell of await grid.locator("tbody .lib-chip").allInnerTexts()) {
     expect(cell).toBe("Lab shared");
   }
   await page.getByRole("searchbox", { name: "Filter this library" }).fill("mesh");
   await expect(grid.getByRole("row")).toHaveCount(3); // header + two titles with "mesh" in lab-shared
-  await switcher.getByRole("button", { name: /^All libraries/ }).click();
-  await page.getByRole("searchbox", { name: "Filter this library" }).fill("");
+  await allLibraries.click();
+  await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("");
   await expect(grid.getByRole("row")).toHaveCount(all);
 });
 
@@ -287,6 +287,11 @@ test("an import shows its outcomes for every file", async ({ page, app }) => {
   expect(total).toBeGreaterThan(12);
 });
 
+test("folder import describes the stages as the canonical mockup does", async ({ page, app }) => {
+  await openApp(page, app, "#/library/import");
+  await expect(page.getByText("Every file gets a row in the review, and nothing is dropped. The three stages are shown together here; in the app they follow one another.", { exact: true })).toBeVisible();
+});
+
 test("an import shows progress, and Cancel then Resume work", async ({ page, app }) => {
   await app.bigFolder("big", 60);
   await openApp(page, app, "#/library/import");
@@ -360,7 +365,7 @@ test("the main tabs use a roving tabindex and arrow keys, and the route follows"
 }) => {
   await openApp(page, app);
   const tabs = page.getByRole("tablist", { name: "Library views" }).getByRole("tab");
-  await expect(tabs).toHaveText(["References", "Libraries", "Same work", "Import"]);
+  await expect(tabs).toHaveText(["References", "Bibliometrics", "Libraries", "Same work", "Import"]);
   await expect(tabs.nth(0)).toHaveAttribute("tabindex", "0");
   await expect(tabs.nth(1)).toHaveAttribute("tabindex", "-1");
   await tabs.nth(0).focus();
@@ -369,9 +374,12 @@ test("the main tabs use a roving tabindex and arrow keys, and the route follows"
   await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
   await expect(tabs.nth(1)).toHaveAttribute("tabindex", "0");
   await expect(tabs.nth(0)).toHaveAttribute("tabindex", "-1");
+  expect(new URL(page.url()).hash).toBe("#/library/bibliometrics");
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.nth(2)).toBeFocused();
   expect(new URL(page.url()).hash).toBe("#/library/manage");
   await page.keyboard.press("End");
-  await expect(tabs.nth(3)).toBeFocused();
+  await expect(tabs.nth(4)).toBeFocused();
   expect(new URL(page.url()).hash).toBe("#/library/import");
   await page.keyboard.press("ArrowRight"); // wraps around
   await expect(tabs.nth(0)).toBeFocused();

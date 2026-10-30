@@ -92,10 +92,10 @@ not establish power-loss durability, multi-writer behavior or malicious-host iso
 
 ## Reproduction and observed verification
 
-Package metadata confirms `@gentle-science/ledger`; its test command is
+Package metadata confirms `@kinquiria/ledger`; its test command is
 `tsc --build && node --test dist/*.test.js`.
 
-1. `pnpm --filter @gentle-science/ledger test` — exit **0**, **108 tests,
+1. `pnpm --filter @kinquiria/ledger test` — exit **0**, **108 tests,
    108 pass, 0 fail**, 23 suites. This is the baseline, not GREEN for the new
    cases. Observed output also includes an orphan ignored
    `packages/ledger/dist/gitdbg.test.js` (`gitdbg / state`), absent from `src`;
@@ -228,7 +228,7 @@ serialized-caller boundary or historical M1 evidence.
   no payload: recovery diagnoses unresolved evidence rather than inventing it.
 
 Observed test-first evidence: the ledger command failed with 11 expected new
-regressions before engine edits. Final `pnpm --filter @gentle-science/ledger test`
+regressions before engine edits. Final `pnpm --filter @kinquiria/ledger test`
 passed **120/120**, including the inherited orphan `dist/gitdbg.test.js`; this is
 not a clean-source-only count. `pnpm typecheck` and `pnpm lint` both exited 0.
 Lint still reports four warnings and two infos in untouched library/writing
@@ -293,9 +293,9 @@ format, concurrency protocol or incompatible-branch winner policy was added.
 
 Observed verification, each synchronous with an explicit 30-second tool bound:
 
-- `pnpm --filter @gentle-science/ledger test` RED: exit 1, 122 tests,
+- `pnpm --filter @kinquiria/ledger test` RED: exit 1, 122 tests,
   120 pass/2 intended failures (B1/B2), no cancellations or skips.
-- `pnpm --filter @gentle-science/ledger test` GREEN: exit 0, 122/122 pass,
+- `pnpm --filter @kinquiria/ledger test` GREEN: exit 0, 122/122 pass,
   no failures, cancellations or skips. Includes the inherited ignored orphan
   `dist/gitdbg.test.js`, not a clean-source-only count.
 - `pnpm typecheck`: exit 0 (`tsc --build --force`).
@@ -334,7 +334,7 @@ request with `limits.timeoutMs: 10`. It expects status 0, no signal, exact stdou
 all static module loading, before the PDF deadline is even constructed.
 
 The public index reexports both `pdf.js` and `evidence.js`; evidence imports
-`@gentle-science/ledger` (`DraftClaims`, `FileLedger`) and core. Ledger's index
+`@kinquiria/ledger` (`DraftClaims`, `FileLedger`) and core. Ledger's index
 reexports engine, drafts, handoff, identity and transactions. The PDF module
 imports core and Node builtins. Consequently the public FIFO child loads ledger
 code even though FIFO rejection does not execute a ledger operation. This is an

@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createWorkbenchServer } from "@gentle-science/workbench-server";
+import { createWorkbenchServer } from "@kinquiria/workbench-server";
 import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
 
 test("A/B/A switches flush and recover separate public agent sessions and restored prompt context", async (t) => {

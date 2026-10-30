@@ -11,7 +11,7 @@ import {
   loadCatalogState,
   loadLibraryState,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { extractStructure } from "./index.js";
 
 const TEI = readFileSync(

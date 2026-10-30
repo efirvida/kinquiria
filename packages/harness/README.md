@@ -1,4 +1,4 @@
-# @gentle-science/harness
+# @kinquiria/harness
 
 A research orchestrator for Pi, with bounded PDF-to-draft services, fresh-context delegation and blind review panels. Research records remain portable and decoupled from Pi sessions. The standalone extraction service also accepts an injected model function. Delegation integration is deterministically tested and has [partial live E2E evidence](../../experiments/orchestrator-e2e/README.md), **not live acceptance**: loading and code-subject handoff passed; panel/judge and live thinking audit remain unverified.
 
@@ -106,7 +106,7 @@ This uses the configured default model; optionally select the frozen model with 
 3. Inspect returned `ClaimDraft` records and their optional `locatorCheck` in `claims/draft/`. **Nothing is promoted:** no admitted claims, checks, evidence links, events or transactions are appended.
 
 ```ts
-import { extractPdfClaims } from "@gentle-science/harness";
+import { extractPdfClaims } from "@kinquiria/harness";
 
 const drafts = await extractPdfClaims({
   workspace: "/project", ledgerRoot: "research", pdfPath: "papers/paper.pdf",

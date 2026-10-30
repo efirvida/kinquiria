@@ -44,7 +44,7 @@ The direct/delegated timing is a single sequential sample, with provider cache a
 
 ## Versions and isolation
 
-- Container image: existing `gentle-science-dev`, no pull/build; bridge `gs-net`; named clone volume `gs-work`; ephemeral `/tmp` tmpfs.
+- Container image: existing `kinquiria-dev`, no pull/build; bridge `gs-net`; named clone volume `gs-work`; ephemeral `/tmp` tmpfs.
 - Pi **1.4.0**; Node **v22.23.4**.
 - `pi-subagents` **0.82.1** (pinned).
 - `gentle-pi` **4.3.0** (pinned). npm's published current version was 4.3.0; chosen as the stable release matching the host's `4.3.0-main.195b8d9adbed` release number, not claimed byte-equivalent to that main build.

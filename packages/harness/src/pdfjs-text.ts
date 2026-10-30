@@ -10,7 +10,7 @@
  * left out. Limits are those of `pdf.ts`; a PDF over them, a corrupt one or a scan gives a `reason`.
  */
 
-import type { BlockRegion, TextBlock, TextExtractor } from "@gentle-science/library";
+import type { BlockRegion, TextBlock, TextExtractor } from "@kinquiria/library";
 import { PDF_LIMITS } from "./pdf.js";
 
 export const PDFJS_EXTRACTOR_ID = "pdfjs-text@1";

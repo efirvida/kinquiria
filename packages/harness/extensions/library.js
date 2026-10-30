@@ -1,5 +1,5 @@
 import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibraryIndexed, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
-import { SOURCE_FIELDS } from "@gentle-science/library";
+import { SOURCE_FIELDS } from "@kinquiria/library";
 
 const string = { type: "string", minLength: 1 };
 const location = {

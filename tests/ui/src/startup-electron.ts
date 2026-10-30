@@ -11,7 +11,7 @@ const executablePath: string = createRequire(`${appDir}/package.json`)("electron
 export async function launchStartup(dir: string, registry: string, script?: string): Promise<ElectronApplication> {
   const env: Record<string, string> = {};
   for (const key of Object.keys(process.env)) {
-    if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ANTHROPIC|^OPENAI|^GEMINI|^WORKBENCH_|^GENTLE_SCIENCE_HOME)/i.test(key)) continue;
+    if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ANTHROPIC|^OPENAI|^GEMINI|^WORKBENCH_|^KINQUIRIA_HOME)/i.test(key)) continue;
     const value = process.env[key];
     if (value !== undefined) env[key] = value;
   }
@@ -19,7 +19,7 @@ export async function launchStartup(dir: string, registry: string, script?: stri
     args: [appDir, ...(process.platform === "linux" ? ["--ozone-platform=headless"] : [])],
     env: { ...env, HOME: join(dir, "home"), XDG_CONFIG_HOME: join(dir, "config"),
       XDG_CACHE_HOME: join(dir, "cache"), XDG_DATA_HOME: join(dir, "data"),
-      GENTLE_SCIENCE_HOME: join(dir, "global"), WORKBENCH_REGISTRY: registry,
+      KINQUIRIA_HOME: join(dir, "global"), WORKBENCH_REGISTRY: registry,
       WORKBENCH_TEST: "1", ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
       ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}) }, timeout: 60_000 });
 }

@@ -13,7 +13,7 @@ import {
   loadLibraryState,
   readLibraryManifest,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import {
   catalogAcrossLibraries,
   createLibraryTool,

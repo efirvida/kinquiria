@@ -8,14 +8,16 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { type LibraryPolicy } from "@gentle-science/library";
+import { type LibraryPolicy } from "@kinquiria/library";
 import { migrateProjectLibraries, projectLibrarySelection, PROJECT_LIBRARY_CONFIGURATION } from "./project-libraries.js";
 import { parse, stringify } from "yaml";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 
 export const PROJECT_FILE = "project.yaml";
-export const PROJECT_SCHEMA = "gentle-science.project/1";
-const SCHEMA_FAMILY = "gentle-science.project/";
+export const PROJECT_SCHEMA = "kinquiria.project/1";
+const SCHEMA_FAMILY = "kinquiria.project/";
+/** The schema name before the product was named; descriptors written then are still read as version 1. */
+const LEGACY_SCHEMA = "gentle-science.project/1";
 
 export interface ProjectLibrary extends LibraryPolicy {
   readonly id: string;
@@ -109,7 +111,7 @@ const text = (value: unknown): value is string => typeof value === "string" && v
 /** Validate a parsed document. Throws a message naming the first problem. */
 export function validateProject(value: unknown): ProjectDescriptor {
   if (!object(value)) throw new Error("project.yaml must be a mapping");
-  const schema = value.schema;
+  const schema = value.schema === LEGACY_SCHEMA ? PROJECT_SCHEMA : value.schema;
   if (typeof schema !== "string" || !schema.startsWith(SCHEMA_FAMILY))
     throw new Error(`project.yaml needs schema: ${PROJECT_SCHEMA}`);
   if (schema !== PROJECT_SCHEMA)

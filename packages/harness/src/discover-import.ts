@@ -6,7 +6,7 @@ import {
   loadCatalogState,
   loadLibraryState,
   readLibraryManifest,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { DISCOVER_DIRECTORY, markImported, readWork } from "./discover-store.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { readProjectLibraries } from "./project-libraries.js";

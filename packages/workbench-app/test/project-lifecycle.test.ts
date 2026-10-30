@@ -59,7 +59,7 @@ test("first launch has no cwd project; explicit flags/env and isolated history l
   assert.equal(explicitProject([], { WORKBENCH_PROJECT: f.root }), f.root);
   assert.throws(() => explicitProject(["--project"], {}), /--project needs a folder/);
   assert.equal(projectHistoryPath({ WORKBENCH_REGISTRY: f.registry }, "/unused"), f.history);
-  assert.equal(projectHistoryPath({ GENTLE_SCIENCE_HOME: f.root }, "/unused"), join(f.root, "projects.json"));
+  assert.equal(projectHistoryPath({ KINQUIRIA_HOME: f.root }, "/unused"), join(f.root, "projects.json"));
   assert.equal(projectHistoryPath({}, f.root), join(f.root, "projects.json"));
   failure(await f.call("app.info"), "no_project", "Open or create a project first");
 });
@@ -70,7 +70,7 @@ test("create writes a validated descriptor, open syncs locations, history restor
   const path = join(f.root, "Research");
   assert.equal(created.active.path, path);
   const descriptor = readFileSync(join(path, "project.yaml"), "utf8");
-  assert.match(descriptor, /schema: gentle-science.project\/1/);
+  assert.match(descriptor, /schema: kinquiria.project\/1/);
   assert.match(descriptor, /title: Research/);
   mkdirSync(join(path, "notes"));
   await f.ok("project.open", { path });
@@ -104,9 +104,9 @@ test("invalid IPC params, traversal names, existing folders and broken descripto
   }
   failure(await f.call("project.create", { parent: f.root, name: "Good" }), "project_exists", "Project folder already exists");
   const bad = f.folder("Bad");
-  const broken = "schema: gentle-science.project/99\nproject:\n  title: Future\n";
+  const broken = "schema: kinquiria.project/99\nproject:\n  title: Future\n";
   writeFileSync(join(bad, "project.yaml"), broken);
-  failure(await f.call("project.open", { path: bad }), "invalid_project", "project.yaml schema gentle-science.project/99 is not supported (this app reads gentle-science.project/1)");
+  failure(await f.call("project.open", { path: bad }), "invalid_project", "project.yaml schema kinquiria.project/99 is not supported (this app reads kinquiria.project/1)");
   assert.equal(readFileSync(join(bad, "project.yaml"), "utf8"), broken);
   assert.equal(readFileSync(join(f.root, "Good", "project.yaml"), "utf8"), good);
   assert.equal(readFileSync(f.history, "utf8"), history);
@@ -205,7 +205,7 @@ test("a failed or cancelled open leaves no descriptor it created and restores on
   f.prepare(async () => {});
   await f.ok("project.open", { path: plain });
   const described = f.folder("Described");
-  const original = "schema: gentle-science.project/1\nproject:\n  title: Mine\n";
+  const original = "schema: kinquiria.project/1\nproject:\n  title: Mine\n";
   writeFileSync(join(described, "project.yaml"), original);
   mkdirSync(join(described, "notes"));
   f.prepare(async () => { throw new Error("startup failed"); });

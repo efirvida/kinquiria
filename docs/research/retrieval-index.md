@@ -45,7 +45,7 @@ The policy is **asymmetric on purpose**: a weak lead costs the agent one look, d
 
 ## Where the model is, and how it gets there
 
-The service looks for the model in this order: `GENTLE_SCIENCE_EMBEDDINGS_DIR`, then `<app home>/models/embeddings` when that directory exists (app home is `GENTLE_SCIENCE_HOME` or `~/.gentle-science`, the rule the server uses). It never creates the directory and never downloads. With neither, the answer is lexical and `degraded` says `no vector index: no embedding model found (looked at ...)`, naming both places (ADR-0004: no implicit network).
+The service looks for the model in this order: `KINQUIRIA_EMBEDDINGS_DIR`, then `<app home>/models/embeddings` when that directory exists (app home is `KINQUIRIA_HOME` or `~/.kinquiria`, the rule the server uses). It never creates the directory and never downloads. With neither, the answer is lexical and `degraded` says `no vector index: no embedding model found (looked at ...)`, naming both places (ADR-0004: no implicit network).
 
 The model arrives only when a person runs the script, which is the consent:
 

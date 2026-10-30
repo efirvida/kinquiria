@@ -1,4 +1,4 @@
-import type { WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
+import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { useEffect, useRef, useState } from "react";
 
 // Native dialogs are preload-owned requests, not workspace RPCs (same contract as ImportContainer).

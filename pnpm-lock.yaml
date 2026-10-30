@@ -20,10 +20,10 @@ importers:
 
   packages/cli:
     dependencies:
-      '@gentle-science/ledger':
+      '@kinquiria/ledger':
         specifier: workspace:*
         version: link:../ledger
-      '@gentle-science/writing':
+      '@kinquiria/writing':
         specifier: workspace:*
         version: link:../writing
 
@@ -32,7 +32,7 @@ importers:
       '@anthropic-ai/sandbox-runtime':
         specifier: 0.0.81
         version: 0.0.81
-      '@gentle-science/ledger':
+      '@kinquiria/ledger':
         specifier: workspace:*
         version: link:../ledger
 
@@ -40,7 +40,7 @@ importers:
 
   packages/discovery:
     dependencies:
-      '@gentle-science/library':
+      '@kinquiria/library':
         specifier: workspace:*
         version: link:../library
 
@@ -52,22 +52,22 @@ importers:
 
   packages/harness:
     dependencies:
-      '@gentle-science/compute':
+      '@kinquiria/compute':
         specifier: workspace:*
         version: link:../compute
-      '@gentle-science/core':
+      '@kinquiria/core':
         specifier: workspace:*
         version: link:../core
-      '@gentle-science/discovery':
+      '@kinquiria/discovery':
         specifier: workspace:*
         version: link:../discovery
-      '@gentle-science/ledger':
+      '@kinquiria/ledger':
         specifier: workspace:*
         version: link:../ledger
-      '@gentle-science/library':
+      '@kinquiria/library':
         specifier: workspace:*
         version: link:../library
-      '@gentle-science/writing':
+      '@kinquiria/writing':
         specifier: workspace:*
         version: link:../writing
       '@huggingface/transformers':
@@ -86,16 +86,16 @@ importers:
 
   packages/ledger:
     dependencies:
-      '@gentle-science/core':
+      '@kinquiria/core':
         specifier: workspace:*
         version: link:../core
 
   packages/library:
     dependencies:
-      '@gentle-science/core':
+      '@kinquiria/core':
         specifier: workspace:*
         version: link:../core
-      '@gentle-science/ledger':
+      '@kinquiria/ledger':
         specifier: workspace:*
         version: link:../ledger
       franc-min:
@@ -123,7 +123,10 @@ importers:
       '@codemirror/view':
         specifier: 6.43.15
         version: 6.43.15
-      '@gentle-science/workbench-server':
+      '@kinquiria/library':
+        specifier: workspace:*
+        version: link:../library
+      '@kinquiria/workbench-server':
         specifier: workspace:*
         version: link:../workbench-server
       '@xyflow/react':
@@ -157,16 +160,16 @@ importers:
 
   packages/workbench-server:
     dependencies:
-      '@gentle-science/discovery':
+      '@kinquiria/discovery':
         specifier: workspace:*
         version: link:../discovery
-      '@gentle-science/driver':
+      '@kinquiria/driver':
         specifier: workspace:*
         version: link:../driver
-      '@gentle-science/harness':
+      '@kinquiria/harness':
         specifier: workspace:*
         version: link:../harness
-      '@gentle-science/library':
+      '@kinquiria/library':
         specifier: workspace:*
         version: link:../library
       pi-subagents:
@@ -175,13 +178,13 @@ importers:
 
   packages/writing:
     dependencies:
-      '@gentle-science/core':
+      '@kinquiria/core':
         specifier: workspace:*
         version: link:../core
-      '@gentle-science/ledger':
+      '@kinquiria/ledger':
         specifier: workspace:*
         version: link:../ledger
-      '@gentle-science/library':
+      '@kinquiria/library':
         specifier: workspace:*
         version: link:../library
 
@@ -190,7 +193,7 @@ importers:
       '@axe-core/playwright':
         specifier: 4.11.1
         version: 4.11.1(playwright-core@1.61.1)
-      '@gentle-science/workbench-server':
+      '@kinquiria/workbench-server':
         specifier: workspace:*
         version: link:../../packages/workbench-server
       '@playwright/test':

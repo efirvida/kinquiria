@@ -31,12 +31,13 @@ export function LibraryContainer({
   useEvent("library.changed", sources.reload);
 
   const chosen = path.find((location) => location.id === libraryId);
-  const title = chosen === undefined ? "all libraries in the path" : nameOf(chosen);
+  const title = chosen === undefined ? "All libraries in the path" : nameOf(chosen);
   const fullTexts = useFullTexts(libraryId);
   return (
     <>
       <LibraryTable
         title={title}
+        allLibraries={libraryId === null}
         rows={sources.data?.rows ?? []}
         total={sources.data?.total ?? 0}
         filter={filter}

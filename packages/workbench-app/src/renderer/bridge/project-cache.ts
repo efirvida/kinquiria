@@ -1,4 +1,4 @@
-import { validateResult, type MethodName, type Methods, type WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
+import { validateResult, type MethodName, type Methods, type WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 type Snapshot = Methods["project.prepare"]["result"];
 // Keep this allowlist local: the renderer must not import the server's runtime services.

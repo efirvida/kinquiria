@@ -1,4 +1,4 @@
-import type { AuthorDetail, IngestedFields } from "@gentle-science/library";
+import type { AuthorDetail, IngestedFields } from "@kinquiria/library";
 
 const nameKey = (value: string): string =>
   value

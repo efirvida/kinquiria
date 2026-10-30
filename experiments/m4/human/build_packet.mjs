@@ -39,7 +39,7 @@ writeFileSync(planted, after);
 // The CLI and the workspace packages it loads: package.json and compiled code only.
 for (const pkg of ["core", "ledger", "library", "writing", "cli"]) {
   const from = join(repo, "packages", pkg);
-  const to = join(out, "tools/node_modules/@gentle-science", pkg);
+  const to = join(out, "tools/node_modules/@kinquiria", pkg);
   cpSync(join(from, "package.json"), join(to, "package.json"));
   cpSync(join(from, "dist"), join(to, "dist"), {
     recursive: true,
@@ -49,11 +49,11 @@ for (const pkg of ["core", "ledger", "library", "writing", "cli"]) {
 const wrapper = join(out, "research");
 writeFileSync(
   wrapper,
-  '#!/bin/sh\nexec node "$(dirname "$0")/tools/node_modules/@gentle-science/cli/dist/bin.js" "$@"\n',
+  '#!/bin/sh\nexec node "$(dirname "$0")/tools/node_modules/@kinquiria/cli/dist/bin.js" "$@"\n',
 );
 chmodSync(wrapper, 0o755);
 
 for (const file of ["README.md", "questions.md", "answers.md"])
   cpSync(join(here, "packet", file), join(out, file));
-rmSync(join(out, "tools/node_modules/@gentle-science/cli/dist/.tsbuildinfo"), { force: true });
+rmSync(join(out, "tools/node_modules/@kinquiria/cli/dist/.tsbuildinfo"), { force: true });
 console.log(JSON.stringify({ out, planted: "record-received/claims/C-0003.json" }));

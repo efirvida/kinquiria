@@ -10,7 +10,7 @@ import {
   grobidFulltext,
   grobidReferences,
   parseGrobidReferences,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import {
   ASSET_MEDIA_TYPE,
   type PdfEngineAvailability,
@@ -19,7 +19,7 @@ import {
   type PdfStructureProvider,
   type PdfStructureRaw,
   type PdfStructureResult,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 
 export interface GrobidProviderOptions {
   readonly baseUrl?: string;

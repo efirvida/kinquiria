@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { fetchHttp } from "@gentle-science/discovery";
+import { fetchHttp } from "@kinquiria/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, checkDiscoverWorkspace, discoverSummary,
   expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
@@ -12,7 +12,7 @@ const workspace = { ...string, description: "Explicit authorized local workspace
 const keys = { type: "array", items: string, minItems: 1, maxItems: 50, uniqueItems: true };
 const caveats = " Judgments are proposals; reaching a candidate is not relevance; empty results are not evidence of absence. Nothing is imported without a person.";
 function credentialsPath(env) {
-  return env.GENTLE_SCIENCE_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "gentle-science", "credentials.json");
+  return env.KINQUIRIA_CREDENTIALS || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "kinquiria", "credentials.json");
 }
 function result(details) {
   return { content: [{ type: "text", text: JSON.stringify(details) }], details };
@@ -42,7 +42,7 @@ export function createDiscoverExtension(services = {}) {
     }
     const context = (signal, ctx) => {
       const env = services.env ?? process.env;
-      const client = services.http ?? fetchHttp({ userAgent: "gentle-science research harness" });
+      const client = services.http ?? fetchHttp({ userAgent: "kinquiria research harness" });
       return {
         env, credentialsPath: services.credentialsPath ?? credentialsPath(env),
         http: { get: (url, init) => client.get(url, { ...init, ...(signal ? { signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal } : {}) }) },
@@ -84,7 +84,7 @@ export function createDiscoverExtension(services = {}) {
       // The model the person chose for literature work, when the app names one and the session can reach it;
       // otherwise the conversation's. Screening a hundred works on the conversation's own model is slower
       // and can collide with the conversation's turn (a provider that serves one request at a time).
-      const chosen = globalThis[Symbol.for("gentle-science.screening-model")]?.();
+      const chosen = globalThis[Symbol.for("kinquiria.screening-model")]?.();
       const model = (chosen && (ctx.modelRegistry.find?.(chosen.provider, chosen.id) ?? ctx.modelRegistry.getModel?.(chosen.provider, chosen.id))) || ctx.model;
       const maxTokens = Math.min(400, model.maxTokens || 400);
       const complete = async (system, user, nested) => {

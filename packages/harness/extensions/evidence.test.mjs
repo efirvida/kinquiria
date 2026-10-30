@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync, readdirSync, existsSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { FileLedger, sha256Hex, revisionHash, CANONICALIZATION_VERSION } from "@gentle-science/ledger";
+import { FileLedger, sha256Hex, revisionHash, CANONICALIZATION_VERSION } from "@kinquiria/ledger";
 import register from "./evidence.js";
 
 let root, ledger, args, tools;

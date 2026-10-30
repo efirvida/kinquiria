@@ -4,7 +4,7 @@ Build the thinnest shell that proves the process architecture. **No view yet** b
 
 ## What to build
 
-### 1. `packages/workbench-server` (`@gentle-science/workbench-server`, Node, tsc composite like `packages/driver`)
+### 1. `packages/workbench-server` (`@kinquiria/workbench-server`, Node, tsc composite like `packages/driver`)
 - `src/protocol.ts`: the message layer, version `1`.
   - `WorkbenchRequest = { id: string; method: M; params }`, `WorkbenchResponse = { id; ok: true; result } | { id; ok: false; error: { code: string; message: string } }`, `WorkbenchEvent = { event: string; data }`.
   - One typed method map (`Methods`: method name → `{ params; result }`). The renderer imports **types only** from here.
@@ -26,7 +26,7 @@ Build the thinnest shell that proves the process architecture. **No view yet** b
   - port transport over a Node `MessageChannel`;
   - HTTP: 401 without a token, an RPC round trip, SSE delivery of an event, a rejected traversal, and listening on 127.0.0.1 only.
 
-### 2. `packages/workbench-app` (`@gentle-science/workbench-app`)
+### 2. `packages/workbench-app` (`@kinquiria/workbench-app`)
 - **Exact dependencies, nothing else:** `electron@45.0.0`, `react@19.3.1`, `react-dom@19.3.1`, `@types/react@19.3.0`, `@types/react-dom@19.3.0`, `vite@8.3.5`. All are MIT; verify each with `npm view <pkg>@<v> license` and record it.
   - Use `pnpm add --save-exact` in this package. Allow Electron's install script in `pnpm-workspace.yaml` (`allowBuilds: electron: true`).
   - You may reach the npm registry and Electron's binary download (GitHub releases) for this install only.
@@ -48,7 +48,7 @@ Build the thinnest shell that proves the process architecture. **No view yet** b
   - `index.html` with a strict CSP meta tag: `default-src 'self'`; no inline script, no `unsafe-eval`, and `connect-src 'self'`.
   - `src/renderer/transport.ts`: use `window.workbench` when present. Otherwise use an HTTP transport (fetch `/rpc` plus `EventSource('/events?token=…')`), with the token read from `location.hash` (`#token=…`) so it is never sent as a path.
   - `src/renderer/product.ts`: `export const PRODUCT_NAME = "Workbench";`, with a comment that the name is undecided and this is the one place to change it.
-    - User-visible text must never contain "gentle-science" or "Gentle Science".
+    - User-visible text must never contain "kinquiria" or "Kinquiria".
     - The npm package scope is fine.
   - The app shows one status screen: the product name in the title bar lockup, and "Connected · protocol 1 · <projectName>" after `app.info` answers. If the connection fails, it shows "Not connected" with the reason.
   - Styles come from the design tokens, imported directly from `docs/design/tokens.css` (one source of truth, never copied).
@@ -63,7 +63,7 @@ Build the thinnest shell that proves the process architecture. **No view yet** b
 - Add `packages/**/*.tsx` to `biome.json` `files.includes`.
 
 ### 3. Tests in `tests/ui` (Playwright, same style as `src/mockups.spec.ts`)
-- A global setup builds the app once (`pnpm --filter @gentle-science/workbench-app build` or the equivalent), or fails with a clear message.
+- A global setup builds the app once (`pnpm --filter @kinquiria/workbench-app build` or the equivalent), or fails with a clear message.
 - **`src/app.spec.ts`, the headless integration test.** Start `serveHttp` from `workbench-server` in-process, serving `packages/workbench-app/dist/renderer`, with a temporary project dir.
   - Reuse `guardNetwork`. Open `/index.html#token=…` in both themes.
   - Assert that the status screen reads "Connected · protocol 1 · <name>".
@@ -104,7 +104,7 @@ odd/tasks/workbench-shell.md
   - `node_modules/.bin/tsc --build`;
   - `node --test` on `workbench-server`;
   - the tests/ui typecheck and its node tests;
-  - `pnpm --filter @gentle-science/ui-tests exec playwright test src/app.spec.ts src/electron.spec.ts`. The old mockup spec has 22 known failures; do not touch them.
+  - `pnpm --filter @kinquiria/ui-tests exec playwright test src/app.spec.ts src/electron.spec.ts`. The old mockup spec has 22 known failures; do not touch them.
   - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos.
 - **Do not commit.** Fill `## Observed` below with:
   - what was built;
@@ -123,22 +123,22 @@ odd/tasks/workbench-shell.md
   - `package.json` exports `.`, `./protocol` and `./utility-entry`.
 - `packages/workbench-app`: `src/main/main.ts`, `src/preload/preload.cts` (compiled to `preload.cjs`), `src/renderer/{index.html,main.tsx,App.tsx,app.css,theme.ts,transport.ts,product.ts,env.d.ts}`, `vite.config.ts`.
   - Four tsconfigs: a solution `tsconfig.json` plus `tsconfig.node.json` (main and preload, emits), `tsconfig.renderer.json` (DOM, `jsx: react-jsx`, no Node types, `emitDeclarationOnly` into `dist/.types`) and `tsconfig.tools.json` (types `vite.config.ts`). The root `tsc --build` type-checks all of them.
-  - The renderer imports only types from `@gentle-science/workbench-server/protocol`, and the preload also type-only, with `resolution-mode: "import"`. It validates responses with a few inline lines instead.
+  - The renderer imports only types from `@kinquiria/workbench-server/protocol`, and the preload also type-only, with `resolution-mode: "import"`. It validates responses with a few inline lines instead.
   - The renderer imports without extensions (`./App`), because `moduleResolution: Bundler` does not allow `.ts` endings without `allowImportingTsExtensions`.
-  - `workbench-app` depends on `@gentle-science/workbench-server` as `workspace:*` (needed to resolve the utility entry and the types).
-- `tests/ui`: `src/global-setup.ts` (builds the app with `pnpm --filter … build`, throws a clear message on failure; wired in `playwright.config.ts`, so it also runs before the old mockup spec), `src/app.spec.ts` (3 tests × 2 themes), `src/electron.spec.ts` (1 test, light only), `aria/{light,dark}/app-shell.aria.yml`, and `@gentle-science/workbench-server` as a `workspace:*` devDependency.
+  - `workbench-app` depends on `@kinquiria/workbench-server` as `workspace:*` (needed to resolve the utility entry and the types).
+- `tests/ui`: `src/global-setup.ts` (builds the app with `pnpm --filter … build`, throws a clear message on failure; wired in `playwright.config.ts`, so it also runs before the old mockup spec), `src/app.spec.ts` (3 tests × 2 themes), `src/electron.spec.ts` (1 test, light only), `aria/{light,dark}/app-shell.aria.yml`, and `@kinquiria/workbench-server` as a `workspace:*` devDependency.
 - `tsconfig.json` references both packages; `biome.json` includes `packages/**/*.tsx`; `pnpm-workspace.yaml` has `allowBuilds: electron: true`.
 
 **RED.**
 - Server: before any source existed, `tsc -p packages/workbench-server` failed with `TS2307: Cannot find module './protocol.js'` (also `./server.js`, `./transport-port.js`, `./transport-http.js`) in all four test files.
-- App: `pnpm --filter @gentle-science/ui-tests exec playwright test src/app.spec.ts src/electron.spec.ts` failed in global setup with `Building @gentle-science/workbench-app failed (exit 1) … error TS6053: File '…/packages/workbench-app/tsconfig.json' not found`.
+- App: `pnpm --filter @kinquiria/ui-tests exec playwright test src/app.spec.ts src/electron.spec.ts` failed in global setup with `Building @kinquiria/workbench-app failed (exit 1) … error TS6053: File '…/packages/workbench-app/tsconfig.json' not found`.
 - The first run of the finished app spec failed only on `A snapshot doesn't exist at aria/light/app-shell.aria.yml, writing actual.` (and dark). I read the written files before committing them: `banner: Workbench`, `main` with a `Status` heading and `status: Connected · protocol 1 · ledger-fixture`.
 
 **GREEN (all from the worktree root).**
 - `node_modules/.bin/tsc --build` → exit 0.
 - `node --test dist/*.test.js` in `packages/workbench-server` → 19 pass, 0 fail.
-- `pnpm --filter @gentle-science/ui-tests typecheck` → exit 0; `… test` (node tests) → 8 pass.
-- `pnpm --filter @gentle-science/ui-tests exec playwright test src/app.spec.ts src/electron.spec.ts` → 7 passed, 1 skipped (electron in the dark project, with a reason).
+- `pnpm --filter @kinquiria/ui-tests typecheck` → exit 0; `… test` (node tests) → 8 pass.
+- `pnpm --filter @kinquiria/ui-tests exec playwright test src/app.spec.ts src/electron.spec.ts` → 7 passed, 1 skipped (electron in the dark project, with a reason).
 - `node_modules/.bin/biome check .` → 0 errors, 4 warnings, 2 infos (the baseline; my two new `noNonNullAssertion` warnings were fixed).
 - The old mockup spec was not run and not touched.
 

@@ -11,8 +11,8 @@ import {
   describeDrift,
   FileLedger,
   renderHandoffMarkdown,
-} from "@gentle-science/ledger";
-import { buildManuscript } from "@gentle-science/writing";
+} from "@kinquiria/ledger";
+import { buildManuscript } from "@kinquiria/writing";
 
 export interface Io {
   out(text: string): void;

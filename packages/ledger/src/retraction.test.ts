@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import type { EntityRef } from "@gentle-science/core";
+import type { EntityRef } from "@kinquiria/core";
 import { FileLedger, sha256Hex } from "./engine.js";
 import { type FileChange, revisionHash } from "./transactions.js";
 

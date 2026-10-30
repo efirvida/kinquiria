@@ -17,7 +17,7 @@ import {
   type NetworkKind,
   proposeAuthorMerges,
   referenceTree,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const LIBRARY_QUERIES = [

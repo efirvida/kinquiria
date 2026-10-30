@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { chromium } from "/home/efirvida/Desktop/dev/gentle-science/tests/ui/node_modules/@playwright/test/index.mjs";
 export async function start(dir = "/tmp/gs-live") {
   const repo = "/home/efirvida/Desktop/dev/gentle-science";
-  const child = spawn("node", [`${repo}/packages/workbench-server/dist/http-entry.js`, "--project", `${dir}/project`, "--registry", `${dir}/user-data/libraries.json`, "--static", `${repo}/packages/workbench-app/dist/renderer`], { cwd: `${dir}/project`, stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, GENTLE_SCIENCE_HOME: `${dir}/user-data` } });
+  const child = spawn("node", [`${repo}/packages/workbench-server/dist/http-entry.js`, "--project", `${dir}/project`, "--registry", `${dir}/user-data/libraries.json`, "--static", `${repo}/packages/workbench-app/dist/renderer`], { cwd: `${dir}/project`, stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, KINQUIRIA_HOME: `${dir}/user-data` } });
   const { origin, token } = await new Promise((res) => child.stdout.once("data", (d) => res(JSON.parse(String(d).split("\n")[0]))));
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();

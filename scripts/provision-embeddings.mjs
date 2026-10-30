@@ -6,7 +6,7 @@
  *   node scripts/provision-embeddings.mjs --allow-download   downloads it (running this with the flag is the consent)
  *   node scripts/provision-embeddings.mjs --module <dir>     use @huggingface/transformers installed under <dir>/node_modules
  *
- * Destination: <app home>/models/embeddings, where app home is GENTLE_SCIENCE_HOME or ~/.gentle-science. To remove
+ * Destination: <app home>/models/embeddings, where app home is KINQUIRIA_HOME or ~/.kinquiria. To remove
  * the model, delete that directory. See docs/research/retrieval-index.md.
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -27,7 +27,7 @@ const option = (name) => {
   return at === -1 ? undefined : args[at + 1];
 };
 
-const home = process.env.GENTLE_SCIENCE_HOME || join(homedir(), ".gentle-science");
+const home = process.env.KINQUIRIA_HOME || join(homedir(), ".kinquiria");
 const destination = join(home, "models", "embeddings");
 
 if (flag("--help") || flag("-h")) {

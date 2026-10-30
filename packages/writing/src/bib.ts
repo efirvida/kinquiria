@@ -4,7 +4,7 @@
  * Entries are keyed by the stable internal source id, not by an import-scoped
  * citekey. Fields the library does not hold are reported, not invented.
  */
-import { loadCatalogState } from "@gentle-science/library";
+import { loadCatalogState } from "@kinquiria/library";
 
 export interface BibProblem {
   readonly sourceId: string;

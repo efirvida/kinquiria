@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { createLibrary, registerLibrary } from "@gentle-science/library";
+import { createLibrary, registerLibrary } from "@kinquiria/library";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 import {
   checkProject,
@@ -53,7 +53,7 @@ describe("project descriptor (ADR-0025)", () => {
 
   it("rejects an unknown major version and a malformed library, naming the problem", () => {
     assert.throws(
-      () => validateProject({ schema: "gentle-science.project/2", project: { title: "x" } }),
+      () => validateProject({ schema: "kinquiria.project/2", project: { title: "x" } }),
       /not supported/,
     );
     assert.throws(() => validateProject({ schema: PROJECT_SCHEMA, project: {} }), /project.title/);

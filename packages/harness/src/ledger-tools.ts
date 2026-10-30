@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { CheckDimension, EntityKind } from "@gentle-science/core";
-import { FileLedger } from "@gentle-science/ledger";
+import type { CheckDimension, EntityKind } from "@kinquiria/core";
+import { FileLedger } from "@kinquiria/ledger";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const LEDGER_QUERIES = ["lineage", "impact", "stale", "drift", "findings"] as const;

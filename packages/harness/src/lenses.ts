@@ -10,7 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ALL_CHECK_DIMENSIONS, type CheckDimension } from "@gentle-science/core";
+import { ALL_CHECK_DIMENSIONS, type CheckDimension } from "@kinquiria/core";
 
 export interface ReviewLens {
   readonly id: string;

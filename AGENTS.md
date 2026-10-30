@@ -25,7 +25,7 @@ builds or changes UI is not done until it matches its mockup.
 
 A UI task is finished only when all of these hold, with evidence in the report:
 
-1. `pnpm --filter @gentle-science/ui-tests exec playwright test src/parity.spec.ts` passes for the screen
+1. `pnpm --filter @kinquiria/ui-tests exec playwright test src/parity.spec.ts` passes for the screen
    (the structural parity gate: every landmark, role and accessible name of the mockup exists in the app,
    and every difference is listed in `tests/ui/parity-allowlist.json` with the ADR that justifies it).
 2. Side-by-side screenshots of the app and of the mockup, light and dark, were taken and **looked at**, and

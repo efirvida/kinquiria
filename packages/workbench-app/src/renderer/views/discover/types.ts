@@ -1,4 +1,4 @@
-import type { Methods } from "@gentle-science/workbench-server/protocol";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 
 export type Provider = Methods["discover.providers"]["result"]["providers"][number];
 export type Parsed = Methods["discover.parse"]["result"];

@@ -13,7 +13,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { FileLedger } from "@gentle-science/ledger";
+import { FileLedger } from "@kinquiria/ledger";
 import { admitImport } from "./admission.js";
 import { ingestBibtex } from "./bibtex.js";
 import type { AuthorRecord } from "./records.js";

@@ -2,13 +2,25 @@ import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFixtureProject } from "@gentle-science/workbench-server";
+import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
 import { root } from "./fixtures.ts";
 
 const appDir = `${root}packages/workbench-app`;
 const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
 const projectName = "electron-fixture";
+
+function isolatedEnvironment(dir: string): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const key of Object.keys(process.env)) {
+    if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|^ANTHROPIC|^OPENAI|^GEMINI|^WORKBENCH_|^KINQUIRIA_HOME)/i.test(key)) continue;
+    const value = process.env[key];
+    if (value !== undefined) env[key] = value;
+  }
+  return { ...env, HOME: join(dir, "home"), XDG_CONFIG_HOME: join(dir, "config"),
+    XDG_CACHE_HOME: join(dir, "cache"), XDG_DATA_HOME: join(dir, "data"),
+    KINQUIRIA_HOME: join(dir, "global") };
+}
 
 type Bridge = {
   request(method: string, params: object): Promise<{ serverPid: number; projectName: string }>;
@@ -26,7 +38,7 @@ test("the built app connects renderer → preload → MessagePort → utility pr
   const app = await electron.launch({
     executablePath,
     args: [appDir, "--project", projectDir, ...headless],
-    env: { ...process.env, WORKBENCH_TEST: "1", XDG_CONFIG_HOME: join(dir, "config"), ELECTRON_DISABLE_SECURITY_WARNINGS: "1" } as Record<string, string>,
+    env: { ...isolatedEnvironment(dir), WORKBENCH_TEST: "1", WORKBENCH_REGISTRY: join(dir, "global", "libraries.json"), ELECTRON_DISABLE_SECURITY_WARNINGS: "1" },
     timeout: 60_000,
   });
   try {
@@ -88,9 +100,7 @@ test("the real app shows the fixture's references in the Library table, read thr
   const dir = await mkdtemp(join(tmpdir(), "wb-electron-library-"));
   const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
   // No model is configured: no provider key in the environment and an empty config home.
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !/(API_KEY|_TOKEN|SECRET|^ANTHROPIC|^OPENAI|^GEMINI)/i.test(key)),
-  ) as Record<string, string>;
+  const env = isolatedEnvironment(dir);
   const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
   const app = await electron.launch({
     executablePath,
@@ -135,9 +145,7 @@ test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the ut
   test.skip(info.project.name === "dark", "one launch is enough; the process architecture is not theme-specific");
   const dir = await mkdtemp(join(tmpdir(), "wb-electron-agent-"));
   const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !/(API_KEY|_TOKEN|SECRET|^ANTHROPIC|^OPENAI|^GEMINI)/i.test(key)),
-  ) as Record<string, string>;
+  const env = isolatedEnvironment(dir);
   const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
   const app = await electron.launch({
     executablePath,

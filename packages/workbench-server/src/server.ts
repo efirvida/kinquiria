@@ -1,10 +1,10 @@
 import type { watch } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import type { HttpClient } from "@gentle-science/discovery";
-import type { CatalogEntry } from "@gentle-science/driver/catalog";
-import type { BrowserSession } from "@gentle-science/harness";
-import { LIBRARY_REGISTRY_ENV } from "@gentle-science/harness";
+import type { HttpClient } from "@kinquiria/discovery";
+import type { CatalogEntry } from "@kinquiria/driver/catalog";
+import type { BrowserSession } from "@kinquiria/harness";
+import { appHome, LIBRARY_REGISTRY_ENV } from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -16,6 +16,10 @@ import { createFullTextService } from "./fulltext.js";
 import { createEmbeddingTasks, type EmbeddingSupport, transformersSupport } from "./embedding-tasks.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createKeywordsService } from "./keywords.js";
+import { createVocabularyService } from "./vocabulary.js";
+import { createVocabularyMigrationService } from "./vocabulary-migration.js";
+import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
+import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
@@ -69,10 +73,12 @@ export interface WorkbenchServerOptions {
   watchFn?: typeof watch;
   /** Environment the provider keys are read from. Default `process.env`. */
   env?: Readonly<Record<string, string | undefined>>;
-  /** The provider credentials file. Default `GENTLE_SCIENCE_CREDENTIALS` or the user config dir. */
+  /** The provider credentials file. Default `KINQUIRIA_CREDENTIALS` or the user config dir. */
   credentialsPath?: string;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
+  /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
+  lookupHttp?: HttpClient;
   /** The embedding model and runtime for the search index's vectors. Default: `@huggingface/transformers` and the model under the app's data directory. */
   embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
@@ -124,7 +130,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     options.dataDir ??
     (options.registry
       ? dirname(options.registry)
-      : (env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science")));
+      : appHome(env));
   const registryPath = options.registry ?? join(options.projectDir, ".workbench", "libraries.json");
   const descriptor = createDescriptorKeeper({
     projectDir: options.projectDir,
@@ -172,7 +178,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const credentialsPath =
     options.credentialsPath ??
-    env.GENTLE_SCIENCE_CREDENTIALS ??
+    env.KINQUIRIA_CREDENTIALS ??
     join(dataDir, "secrets", "credentials.json");
   const baseCatalog = options.catalog ?? defaultCatalog;
   const plugins = createPluginsService({
@@ -195,8 +201,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   // setting in Settings > Data sources is used unless the environment already names one.
   const providerEnv = new Proxy(env, {
     get(target, key) {
-      if (key !== "GENTLE_SCIENCE_MAILTO") return Reflect.get(target, key);
-      const own = target.GENTLE_SCIENCE_MAILTO;
+      if (key !== "KINQUIRIA_MAILTO") return Reflect.get(target, key);
+      const own = target.KINQUIRIA_MAILTO;
       if (own) return own;
       const saved = settings.get({ scope: "user" }).values["sources.contactEmail"]?.value;
       return typeof saved === "string" && saved.trim() !== "" ? saved.trim() : undefined;
@@ -219,6 +225,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     env: providerEnv,
     credentialsPath,
     http: options.http ?? refusingHttp(),
+    ...(options.lookupHttp ? { lookupHttp: options.lookupHttp } : {}),
     now,
     target: library.importTarget,
     writable: library.writableTargets,
@@ -243,6 +250,33 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     concepts: () => discover.concepts({}),
     changed: () => emit({ event: "keywords.changed", data: {} }),
+  });
+
+  const vocabulary = createVocabularyService({
+    workspace: options.projectDir,
+    now,
+    changed: () => emit({ event: "vocabulary.changed", data: {} }),
+  });
+
+  const vocabularyProposals = createVocabularyProposalsService({
+    workspace: options.projectDir,
+    now,
+    sources: (params) => library.sources(params),
+    proposalsChanged: () => emit({ event: "vocabulary.proposals.changed", data: {} }),
+    vocabularyChanged: () => emit({ event: "vocabulary.changed", data: {} }),
+  });
+
+  const migration = createVocabularyMigrationService({
+    workspace: options.projectDir,
+    now,
+    libraries: library.searchTargets,
+    changed: () => emit({ event: "vocabulary.changed", data: {} }),
+  });
+  const taxonomy = createVocabularyTaxonomyService({
+    workspace: options.projectDir,
+    now,
+    sources: (params) => library.sources(params),
+    changed: () => emit({ event: "taxonomy.changed", data: {} }),
   });
 
   const manuscript = createManuscriptService({
@@ -316,6 +350,23 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "keywords.project.list": () => keywords.list(),
     "keywords.project.add": (params) => keywords.add(params),
     "keywords.recognise": (params) => keywords.recognise(params),
+    "vocabulary.concepts.list": () => vocabulary.list(),
+    "vocabulary.concept.bind": (params) => vocabulary.bind(params),
+    "vocabulary.concept.unbind": (params) => vocabulary.unbind(params),
+    "vocabulary.concept.rename": (params) => vocabulary.rename(params),
+    "vocabulary.migration.plan": () => migration.plan(),
+    "vocabulary.migration.run": () => migration.run(),
+    "vocabulary.proposals.list": (params) => vocabularyProposals.list(params),
+    "vocabulary.proposals.generate": () => vocabularyProposals.generate(),
+    "vocabulary.proposal.accept": (params) => vocabularyProposals.accept(params),
+    "vocabulary.proposal.reject": (params) => vocabularyProposals.reject(params),
+    "vocabulary.proposal.split": (params) => vocabularyProposals.split(params),
+    "taxonomy.get": (params) => taxonomy.get(params),
+    "taxonomy.theme.save": (params) => taxonomy.saveTheme(params),
+    "taxonomy.assign.run": () => taxonomy.run(),
+    "taxonomy.assign.confirm": (params) => taxonomy.confirm(params),
+    "taxonomy.assign.override": (params) => taxonomy.override(params),
+    "taxonomy.theme.assignments": (params) => taxonomy.assignments(params),
     "settings.get": (params) => settings.get(params),
     "settings.set": (params) => settings.set(params),
     "routing.get": (params) => routing.get(params),
@@ -363,6 +414,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       emit({ event: "app.pinged", data: { at: now().toISOString() } });
       return { pong: true };
     },
+    "project.bibliometrics": (params) => library.projectBibliometrics(params),
+    "project.bibliometrics.works": (params) => library.projectBibliometricWorks(params),
+    "project.network": (params) => library.projectNetwork(params),
     "library.bibliometrics": (params) => library.bibliometrics(params),
     "library.bibliometrics.works": (params) => library.bibliometricWorks(params),
     "library.network": (params) => library.network(params),

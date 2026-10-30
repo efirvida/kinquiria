@@ -169,3 +169,53 @@ Schema validation is Pi's, not ours: a script that runs a real tool through `@ea
 Per question (call / answer): Q1 `lit.bibliometrics` 0/3, 3/3 -> 0/3, 3/3; Q2 `lit.list_libraries` 0/3, 3/3 -> 0/3, 3/3; Q3 `lit.authors` 0/3, 0/3 -> 3/3, 3/3; Q4 `lit.keywords` 0/3, 1/3 -> 1/3, 1/3; Q5 `doc.workspace_search` 0/3, 0/3 -> 3/3, 3/3.
 
 Reading: every turn in which the agent went looking for a lazy capability and described it now ends in a correct call (7 of 7; before, 0 of 7 describing turns). Where the answer is already in an always-active tool (Q1, Q2) the agent never looks, and the answer is right either way. Q4 shows the remaining limit: the agent gave up in 2 of 3 turns without searching capabilities.
+
+## 5. Without the Claude bridge: glm5.3-flash
+
+The owner asked whether the app needs `capability_call` when the model is not behind the Claude bridge. Measured 2026-10-28 on the current code (dist built after `exposure.ts`; `capability_call` present), same library, same five questions, 3 repetitions: `node tests/live/lazy-tools-eval.mjs --model nan/glm5.3-flash --label glm`; traces `/tmp/gs-lazy-traces/glm-Q<n>-r<k>.json`.
+
+### Limits
+
+- One model (`glm5.3-flash`, provider `nan`, API key), 15 turns, one run. The owner wrote "glm 3 flash"; `glm5.3-flash` ("GLM-5.3-Flash") is the only GLM flash model the demo's `nan` provider lists, so that is the one used. Differences of one or two turns are noise.
+- The same agent wrote the questions and the gold regexes, and is the one reading the traces.
+- What the run shows is what the model does when `capability_call` is **present**. It does not show what it would do without it: no run without `capability_call` was made, so "direct calls would have worked in the other 3 describing turns" is an inference, not a measurement.
+- Whether `nan` goes through the Claude bridge was not inspected in code; the evidence below (a lazily activated tool called and answered in the same answer) is what says it does not share the bridge's per-prompt tool list.
+- Q4's gold (`148` keyword groups) did not match: in all 3 turns the model called `library_keyword_groups`, got the result and answered **149**. Which number is right was not checked here, so the gold fact count for Q4 is not a statement about the model.
+
+### Result
+
+| | claude-haiku-5-5 behind the bridge (after) | glm5.3-flash (`nan`) |
+|---|---:|---:|
+| Turns with a correct call to the lazy tool | 7 / 15 | 9 / 15 |
+| ...through `capability_call` | 7 / 7 | 7 / 9 |
+| ...called directly | 0 | 2 / 9 |
+| Turns with the gold fact in the answer | 13 / 15 | 12 / 15 |
+
+Per question (call / answer): Q1 0/3, 3/3; Q2 0/3, 3/3 (answered from `library_sources`, as with Claude); Q3 3/3, 3/3; Q4 3/3, 0/3 (see limits: 149 vs 148); Q5 3/3, 3/3.
+
+### What it did after `capability_describe`
+
+Five turns described a lazily exposed capability (Q3 x3, Q4 x1, Q5 x1):
+
+| Outcome | Turns |
+|---|---:|
+| (a) called the activated tool **directly** in the same answer, got a result | 2 (Q3 r1: `library_author_proposals`; Q4 r1: `library_keyword_groups`) |
+| (b) called it through `capability_call` | 3 (Q3 r2, r3; Q5 r1) |
+| (c) did not call it | 0 |
+| (d) tried and was told it does not exist / is not available | 0 |
+
+Four more turns (Q4 r2, r3; Q5 r2, r3) never described: after `capability_search` they went straight to `capability_call`, which worked (Q5: first call without `workspace` failed schema validation, the retry passed).
+
+### Reading
+
+- Without the bridge, a tool activated by `capability_describe` **does** reach the model in the same answer: (a) happened twice, with a result, and (d) never. With Claude behind the bridge it was 0 of 7 before `capability_call`. So for this model `capability_call` is not required for correctness.
+- It is still what the model prefers when offered: 7 of 9 correct calls used it, including 3 of the 5 turns where a direct call would have worked. Nothing here says it hurts; it adds a hop inside one tool call, not a model step.
+
+### Proposal (not implemented)
+
+Expose `capability_call` only when the provider is `pi-claude`; for the others describe-then-call-directly is enough.
+
+- Needs: a provider flag (for example `toolListFixedPerPrompt`) known where the harness registers `capability_call`, and the set of active tools to follow the session's model, which can change mid-session.
+- Saves: one always-on tool of 491 characters (about 3% of the 16.8k starting payload) for non-bridge providers.
+- Costs: two code paths and two test matrices; a model behind another proxy with the same per-prompt freeze would silently lose the same-turn call, and the failure is quiet (the agent says the tool "isn't callable"); the 491 characters buy that uniformity. Evidence for the flag is one model on one provider.
+- Recommendation: do not split on this evidence. 491 characters per turn is small against the risk of a second path; revisit if a payload budget makes it matter, and then with more than one non-bridge model.

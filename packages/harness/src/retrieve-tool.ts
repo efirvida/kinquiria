@@ -20,7 +20,7 @@ import {
   type RetrievalResult,
   readAsset,
   retrieve,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 

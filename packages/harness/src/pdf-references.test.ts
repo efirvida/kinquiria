@@ -10,7 +10,7 @@ import {
   loadCatalogState,
   loadLibraryState,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { extractPdfReferences, listCandidates } from "./index.js";
 
 const TS = "2026-10-24T12:00:00.000Z";

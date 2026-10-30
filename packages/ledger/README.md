@@ -1,4 +1,4 @@
-# @gentle-science/ledger
+# @kinquiria/ledger
 
 The epistemic substrate: a durable, recoverable research ledger on plain files
 (ARCHITECTURE.md §11.3, ADR-0002).

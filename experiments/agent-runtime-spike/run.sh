@@ -12,6 +12,6 @@ if ! docker run --rm -i --pull=never --network gs-net \
   --mount "type=bind,src=$PWD/experiments/agent-runtime-spike,dst=/spike,readonly" \
   --mount type=bind,src=/home/efirvida/.gentle-shell/agent/auth.json,dst=/auth/auth.json,readonly \
   --mount type=volume,src=gs-work,dst=/work --tmpfs /tmp:mode=1777 \
-  -w /work gentle-science-dev node /spike/run.mjs "$@" 2>/dev/null; then
+  -w /work kinquiria-dev node /spike/run.mjs "$@" 2>/dev/null; then
   printf 'FAIL: container or experiment failed (raw diagnostics suppressed)\n'; exit 1
 fi

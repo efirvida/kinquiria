@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { type HttpClient, type HttpResponse, SiteBlockedError } from "@gentle-science/discovery";
+import { type HttpClient, type HttpResponse, SiteBlockedError } from "@kinquiria/discovery";
 import { type BrowserSession, pausableLimit, SiteGate } from "./site-gate.js";
 
 const ok = (body: string): HttpResponse => ({ status: 200, headers: {}, body });

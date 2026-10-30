@@ -81,8 +81,8 @@ odd/tasks/workbench-library-view.md
 From the worktree root:
 
 - `node_modules/.bin/tsc --build`;
-- `pnpm --filter @gentle-science/ui-tests typecheck`;
-- `pnpm --filter @gentle-science/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts src/library.contract.spec.ts src/electron.spec.ts`, which must pass entirely. Do not run or touch the old mockup spec;
+- `pnpm --filter @kinquiria/ui-tests typecheck`;
+- `pnpm --filter @kinquiria/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts src/library.contract.spec.ts src/electron.spec.ts`, which must pass entirely. Do not run or touch the old mockup spec;
 - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos.
 
 If the server lacks something the view needs, **do not change the server**. List it in `## Observed` and show the gap as *Not yet available*.
@@ -112,7 +112,7 @@ If the server lacks something the view needs, **do not change the server**. List
 - A late flake, found with `--repeat-each=8`: Tabs read `selected`, which lags a render behind fast key repeats; the key now acts on the focused tab. 20 of 20 pass after the fix.
 
 **GREEN (worktree root).**
-- `node_modules/.bin/tsc --build` → exit 0. `pnpm --filter @gentle-science/ui-tests typecheck` → exit 0; its node tests → 8 pass.
+- `node_modules/.bin/tsc --build` → exit 0. `pnpm --filter @kinquiria/ui-tests typecheck` → exit 0; its node tests → 8 pass.
 - `playwright test src/app.spec.ts src/library.spec.ts src/library.contract.spec.ts src/electron.spec.ts` → 46 passed, 2 skipped (Electron in dark, with a reason), 0 failed.
 - `node_modules/.bin/biome check .` → 0 errors, 4 warnings, 2 infos. Eight `biome-ignore` comments (one is the `useExhaustiveDependencies` of two hooks), each with a reason: scroll regions need `tabIndex`, the grid role, the dialog's key handling and `aria-modal`.
 
@@ -141,5 +141,5 @@ If the server lacks something the view needs, **do not change the server**. List
 
 **Package build is self-sufficient (extra item).**
 - `tsconfig.renderer.json` already referenced `../workbench-server`; `tsconfig.node.json` (main and preload) did not. I added `"references": [{ "path": "../workbench-server" }]` to it.
-- Negative control: with the server's `dist` moved aside, the reference removed, and `tsc -b tsconfig.node.json` run in the package, `preload.cts(11,8): error TS2307: Cannot find module '@gentle-science/workbench-server/protocol'` (plus a TS7006 that follows from it).
-- With the reference restored and the server's `dist` moved aside again (not deleted: the sandbox refuses `rm -r`), `pnpm --filter @gentle-science/workbench-app build` alone exits 0, rebuilds `packages/workbench-server/dist` (`protocol.d.ts` is back) and emits `dist/preload/preload.cjs` and `dist/renderer/index.html`. Root `tsc --build` exits 0 and `biome check .` stays at 0 errors, 4 warnings, 2 infos. Not tested: a truly fresh clone with no `node_modules`.
+- Negative control: with the server's `dist` moved aside, the reference removed, and `tsc -b tsconfig.node.json` run in the package, `preload.cts(11,8): error TS2307: Cannot find module '@kinquiria/workbench-server/protocol'` (plus a TS7006 that follows from it).
+- With the reference restored and the server's `dist` moved aside again (not deleted: the sandbox refuses `rm -r`), `pnpm --filter @kinquiria/workbench-app build` alone exits 0, rebuilds `packages/workbench-server/dist` (`protocol.d.ts` is back) and emits `dist/preload/preload.cjs` and `dist/renderer/index.html`. Root `tsc --build` exits 0 and `biome check .` stays at 0 errors, 4 warnings, 2 infos. Not tested: a truly fresh clone with no `node_modules`.

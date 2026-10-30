@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gentle-science.invalid/schemas/project/1.json",
-  "title": "gentle-science project descriptor",
+  "$id": "https://kinquiria.invalid/schemas/project/1.json",
+  "title": "kinquiria project descriptor",
   "type": "object",
   "required": ["schema", "project"],
   "properties": {
-    "schema": { "const": "gentle-science.project/1" },
+    "schema": { "const": "kinquiria.project/1" },
     "project": {
       "type": "object",
       "required": ["title"],

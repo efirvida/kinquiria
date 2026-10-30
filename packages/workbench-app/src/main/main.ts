@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,19 +19,27 @@ import { createProjectProcess } from "./project-process.js";
 
 const projectDir = explicitProject(process.argv, process.env);
 const testMode = process.env.WORKBENCH_TEST === "1";
-// Tests point at a registry of their own; otherwise it lives in the app's own hidden folder, ~/.gentle-science.
+// Tests point at a registry of their own; otherwise it lives in the app's own hidden folder, ~/.kinquiria.
+// A home left under the name used before the product was named (~/.gentle-science) is kept while no ~/.kinquiria exists.
+const appHomeDirectory = (): string => {
+  const set = process.env.KINQUIRIA_HOME;
+  if (set !== undefined && set !== "") return set;
+  const home = join(homedir(), ".kinquiria");
+  const legacy = join(homedir(), ".gentle-science");
+  return !existsSync(home) && existsSync(legacy) ? legacy : home;
+};
 const registryPath = (): string =>
   resolve(
     process.env.WORKBENCH_REGISTRY ??
-      join(process.env.GENTLE_SCIENCE_HOME ?? join(homedir(), ".gentle-science"), "libraries.json"),
+      join(appHomeDirectory(), "libraries.json"),
   );
 
 const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
-// The mark of the mockups (provisional, like the product name); packaging will derive the platform icons from it.
+// The mark of the mockups; packaging will derive the platform icons from it.
 const icon = resolve(import.meta.dirname, "../../assets/icon.png");
 const preload = resolve(import.meta.dirname, "../preload/preload.cjs");
 const serverEntry = fileURLToPath(
-  import.meta.resolve("@gentle-science/workbench-server/utility-entry"),
+  import.meta.resolve("@kinquiria/workbench-server/utility-entry"),
 );
 
 async function start(): Promise<void> {

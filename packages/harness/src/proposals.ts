@@ -25,7 +25,7 @@ import {
   type ProposalRecord,
   validateProposal,
   validateProposalDecision,
-} from "@gentle-science/core";
+} from "@kinquiria/core";
 import { workspacePath } from "./pdf.js";
 import type { ConfirmUi } from "./write-tools.js";
 

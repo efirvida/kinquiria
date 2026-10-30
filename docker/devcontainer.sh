@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Isolated dev container for gentle-science: one image, one container.
+# Isolated dev container for kinquiria: one image, one container.
 #   docker/devcontainer.sh build     build the image
 #   docker/devcontainer.sh init      clone the repo into the volume and install (needs network once)
 #   docker/devcontainer.sh shell     interactive shell in the container
@@ -18,7 +18,7 @@ if ! docker info >/dev/null 2>&1 && command -v sg >/dev/null && [ -z "${DEVC_SG:
   DEVC_SG=1 exec sg docker -c "$(printf '%q ' "$0" "$@")"
 fi
 here="$(cd "$(dirname "$0")/.." && pwd)"
-image=gentle-science-dev
+image=kinquiria-dev
 vol=gs-work
 # Behind a VPN (tun0, MTU 1412) the default docker0 bridge (MTU 1500) black-holes large
 # downloads. Build on the host network; run on a private bridge with a lower MTU.

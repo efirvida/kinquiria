@@ -65,8 +65,8 @@ import {
   type RevisionRef,
   validateCheck,
   validateEvent,
-} from "@gentle-science/core";
-import { touchTree } from "@gentle-science/core/tree-watch";
+} from "@kinquiria/core";
+import { touchTree } from "@kinquiria/core/tree-watch";
 import { isClaimDraft } from "./drafts.js";
 import type {
   CheckCoverage,
@@ -1471,7 +1471,7 @@ export class FileLedger {
     this.writeDurable(
       join(targetDir, "README.txt"),
       [
-        "gentle-science research ledger — portable export",
+        "kinquiria research ledger — portable export",
         "",
         "This directory is a complete, tool-independent copy of a research ledger.",
         "",

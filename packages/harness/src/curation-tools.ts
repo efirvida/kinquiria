@@ -14,7 +14,7 @@ import {
   type HttpClient,
   lookupOrcidRecord,
   resolveAffiliationRor,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import {
   addOrcidAliases,
   decideAffiliation,
@@ -27,7 +27,7 @@ import {
   proposeEquivalence,
   recordAffiliationProposal,
   unbindConcept,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
@@ -60,7 +60,7 @@ function budget(requestBudget: number, http?: HttpClient): HttpClient {
   if (!Number.isInteger(requestBudget) || requestBudget < 1 || requestBudget > 2)
     throw new Error("requestBudget must be an integer from 1 to 2");
   return budgeted(
-    http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+    http ?? fetchHttp({ userAgent: "kinquiria research harness" }),
     requestBudget,
   );
 }

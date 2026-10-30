@@ -8,6 +8,8 @@ import { applyAllowlist, compare, inventory, validateAllowlist, type HonestUnava
 import { startServer } from "./server.ts";
 import { captureWindow, chooseNativeFolder, gatePreparation, launchStartup, releasePreparation, startupPage } from "./startup-electron.ts";
 
+export const STARTUP_PARITY_STATES = ["selector", "welcome", "form", "loading", "start"] as const;
+
 // These are additional mapped states, not a weaker startup-specific comparator.
 test("parity startup welcome selector form loading and start in real Electron", async ({ browser }, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-startup-parity-"));
@@ -27,7 +29,7 @@ test("parity startup welcome selector form loading and start in real Electron", 
       // Only simulation controls are excluded. Product markup is left untouched.
       document.querySelectorAll(".prototype").forEach((el) => el.remove());
     }, info.project.name);
-    const take = async (state: string) => {
+    const take = async (state: (typeof STARTUP_PARITY_STATES)[number]) => {
       await page.evaluate(() => document.fonts.ready);
       await mockup.evaluate(() => document.fonts.ready);
       await captureWindow(app, join(output, `${state}-app-${info.project.name}.png`));

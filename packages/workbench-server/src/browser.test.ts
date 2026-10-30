@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MessageChannel } from "node:worker_threads";
-import { recordedHttp } from "@gentle-science/discovery";
+import { recordedHttp } from "@kinquiria/discovery";
 import { browserOverPort, serveBrowser, showsCheck } from "./browser.js";
 import { withHarness } from "./test-support.js";
 

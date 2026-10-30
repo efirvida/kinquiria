@@ -1,5 +1,5 @@
 /**
- * `@gentle-science/ledger` — the epistemic substrate.
+ * `@kinquiria/ledger` — the epistemic substrate.
  *
  * M1 implements the file-backed runtime, recoverable transactions, drift and
  * recovery reporting, and lineage/impact/check queries. This module exports
@@ -29,7 +29,7 @@ import type {
   EvidenceRelation,
   Locator,
   Outcome,
-} from "@gentle-science/core";
+} from "@kinquiria/core";
 
 export type { ClaimDraft, PromotionContext } from "./drafts.js";
 export { DraftClaims } from "./drafts.js";

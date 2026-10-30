@@ -3,7 +3,7 @@
  * opened and refreshed whenever a library is created, registered, renamed or unregistered. A file
  * the person broke is left alone: the agent's tool reports the error, so nothing is overwritten.
  */
-import { syncProject } from "@gentle-science/harness";
+import { syncProject } from "@kinquiria/harness";
 
 export interface DescriptorKeeper {
   /** Bring the file up to date. Returns the error text when it could not, never throws. */

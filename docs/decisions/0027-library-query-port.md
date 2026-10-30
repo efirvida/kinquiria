@@ -65,3 +65,7 @@ Load-bearing:
 ## Compliance
 
 Complies with ADR-0005 (no new store; any index derived), ADR-0009 (fans out over the resolution path) and ADR-0025 (the session supplies project and library). Reconsider when a real library makes the in-memory engine measurably slow.
+
+### Workbench keyword projection (2026-10-28)
+
+`library.sources` accepts the optional `includeKeywords: true` request flag for the Keywords view. It returns the source's stored keyword labels in that case; the flag is omitted by default, so the References table keeps its existing response shape and payload size. These are source labels, not inferred synonym or concept relationships.

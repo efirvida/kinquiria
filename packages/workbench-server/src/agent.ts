@@ -17,7 +17,7 @@ import type {
   DialogRequest,
   DriverEvent,
   PiDriver,
-} from "@gentle-science/driver";
+} from "@kinquiria/driver";
 import { loadSessions, saveSession } from "./agent-store.js";
 import type { CredentialsStore } from "./credentials.js";
 import { MethodError, safeMessage } from "./errors.js";
@@ -63,7 +63,7 @@ export function configuredAgent(options: {
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
       const key = options.credentials.get(`provider:${model.provider}`);
-      const { SdkDriver } = await import("@gentle-science/driver");
+      const { SdkDriver } = await import("@kinquiria/driver");
       // The research tools, skills and orchestrator prompt are a Pi package of ours, loaded like any plugin.
       // Delegation runs on pi-subagents, pinned (ADR-0012) and installed with the app.
       const subagentsPackage = join(
@@ -71,7 +71,7 @@ export function configuredAgent(options: {
         "..",
       );
       const harnessPackage = join(
-        dirname(fileURLToPath(import.meta.resolve("@gentle-science/harness"))),
+        dirname(fileURLToPath(import.meta.resolve("@kinquiria/harness"))),
         "..",
       );
       // The model chosen for literature work screens search results, one independent call per work. It is
@@ -94,7 +94,7 @@ export function configuredAgent(options: {
       const screening = canReachScreen
         ? { provider: screenModel.provider, id: screenModel.id }
         : undefined;
-      (globalThis as Record<symbol, unknown>)[Symbol.for("gentle-science.screening-model")] = () =>
+      (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.screening-model")] = () =>
         screening;
       return SdkDriver.create({
         cwd: options.projectDir,
@@ -127,7 +127,7 @@ export function configuredAgent(options: {
 export function scriptAgent(script: AgentScript): AgentOptions {
   return {
     createDriver: async (onDialog) => {
-      const { ScriptedDriver } = await import("@gentle-science/driver");
+      const { ScriptedDriver } = await import("@kinquiria/driver");
       return ScriptedDriver.create(script, onDialog);
     },
   };

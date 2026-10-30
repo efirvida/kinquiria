@@ -1,9 +1,9 @@
 - banner:
-  - text: gentle science
+  - text: kinquiria
   - 'button "Notifications: 3 need you"'
   - 'button "Theme: Dark"'
 - main "Welcome":
-  - heading "gentle science" [level=1]
+  - heading "kinquiria" [level=1]
   - paragraph: A research workbench that keeps track of what you know and why.
   - link "New project…":
     - /url: start.html
@@ -46,7 +46,7 @@
         - paragraph: Not installed. Most documents build with Tectonic.
         - button "Install…"
 - contentinfo "Status bar":
-  - button "Gentle Science 0.4.0"
+  - button "Kinquiria 0.4.0"
   - link "2 running":
     - /url: notifications.html
   - button "Up to date · checked just now"

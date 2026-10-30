@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { messageOf, useBridge } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { LibraryManager } from "./LibraryManager";
 import { AddFolderDialog, NewLibraryDialog, RenameDialog } from "./ManagerDialogs";
@@ -22,6 +22,8 @@ const toRow = (location: Location): PathRow => ({
 /** Registered libraries and this project's resolution path, over the `library.*` methods. */
 export function ManagerContainer({ libraries, reload }: { libraries: Libraries; reload(): void }) {
   const bridge = useBridge();
+  const references = useRequest("library.sources", { limit: 4 });
+  useEvent("library.changed", references.reload);
   const [draft, setDraft] = useState<PathRow[] | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [dialogError, setDialogError] = useState<string>();
@@ -91,6 +93,9 @@ export function ManagerContainer({ libraries, reload }: { libraries: Libraries; 
         </p>
       )}
       <LibraryManager
+        references={references.data?.rows ?? []}
+        referenceTotal={references.data?.total ?? 0}
+        referencesError={references.error}
         registered={libraries.registered}
         path={libraries.path}
         onNew={() => setDialog({ kind: "new" })}

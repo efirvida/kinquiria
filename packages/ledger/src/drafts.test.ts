@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
-import { type CheckRecord, decideLocatorValidity } from "@gentle-science/core";
+import { type CheckRecord, decideLocatorValidity } from "@kinquiria/core";
 import * as api from "./index.js";
 
 let root: string;

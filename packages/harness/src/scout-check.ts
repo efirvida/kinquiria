@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { type ScoutReport, validateScoutReport } from "@gentle-science/core";
+import { type ScoutReport, validateScoutReport } from "@kinquiria/core";
 
 export type RefStatus =
   | "confirmed"

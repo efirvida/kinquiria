@@ -7,7 +7,7 @@
  * equivalence is always explicit.
  */
 
-import { canonicalJson, sha256Hex } from "@gentle-science/ledger";
+import { canonicalJson, sha256Hex } from "@kinquiria/ledger";
 import {
   type AdmitImportInput,
   Counters,

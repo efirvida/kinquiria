@@ -8,7 +8,7 @@ own loopback origin. ECharts bytes remain unchanged so its HTML SRI still applie
 Includes CodeMirror and Lezer (MIT), ECharts (Apache-2.0), their transitive modules
 (MIT), and IBM Plex fonts (SIL OFL-1.1). Upstream license headers are retained.
 
-Run `pnpm --filter @gentle-science/ui-tests fixtures:download` to fetch the recorded
+Run `pnpm --filter @kinquiria/ui-tests fixtures:download` to fetch the recorded
 URLs again and reject changed content. Ordinary tests only read local bytes.
 `--capture` is an authoring-only manifest refresh; review URL/version/digest changes
 and regenerated aria baselines together. Never run capture in CI.

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { jaccard, windowJaccard, words, years } from "./refs.mjs";
 
-export const USER_AGENT = "gentle-science research harness";
+export const USER_AGENT = "kinquiria research harness";
 export const MAX_ENTRY_CHARS = 400;
 
 export const cacheKey = (entry) => createHash("sha1").update(entry).digest("hex");

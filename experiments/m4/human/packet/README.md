@@ -26,7 +26,7 @@ The last command prints the handoff; `record/handoff.md` is the copy that was se
 with the record. You do not need to change or create any file in this folder
 except `answers.md`.
 
-On Windows, run `node tools/node_modules/@gentle-science/cli/dist/bin.js` instead
+On Windows, run `node tools/node_modules/@kinquiria/cli/dist/bin.js` instead
 of `./research`.
 
 You can also open any file in `record/`. They are plain JSON and text.
@@ -34,7 +34,7 @@ You can also open any file in `record/`. They are plain JSON and text.
 ## Rules
 
 - Use only this folder, the paper, and any tool you like (editor, shell, spreadsheet).
-- Do not look at the gentle-science repository, its issues or its experiments
+- Do not look at the kinquiria repository, its issues or its experiments
   until you have finished. They contain answers to similar questions.
 - Do not ask the person who sent you this folder about the content.
 - Write down when you start and when you finish. There is no time limit.

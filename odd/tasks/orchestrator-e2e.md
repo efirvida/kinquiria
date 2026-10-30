@@ -12,7 +12,7 @@ packages/core/src/subagent.test.ts
 
 ## Authorization granted by the owner (same as the spike; do not widen it)
 
-- Model calls happen **only inside the dev container** (`gentle-science-dev` image, `gs-net`).
+- Model calls happen **only inside the dev container** (`kinquiria-dev` image, `gs-net`).
 - **The only credential** is `/home/efirvida/.gentle-shell/agent/auth.json`.
   - Mount it read-only, copy it into a private temporary `PI_CODING_AGENT_DIR` (mode 600) and discard it on exit.
   - Never print or persist any value of it. Redact credential strings from all output.
@@ -29,7 +29,7 @@ packages/core/src/subagent.test.ts
   - If the copy needs a host edit (a fix), rebuild the copy.
 - **Load in Pi:** our package (`-e <copy>/packages/harness`) plus pi-subagents (`-e .../pi-subagents`). Its agents must come from our package's `pi.subagents.agents` key, not from a copied `agents/` directory. Run non-interactive (`--mode json`, `--no-session`) and parse events, as the spike's `run.mjs` does. Reuse its credential handling, redaction and budget guard.
 - **Fixture:**
-  - a throwaway research workspace in `/tmp`, with a small ledger (one source, one claim, one evidence link; build it with `@gentle-science/ledger` as `packages/harness/src/ledger-tools.test.ts` does) and a short markdown "paper" whose text supports or refutes the claim;
+  - a throwaway research workspace in `/tmp`, with a small ledger (one source, one claim, one evidence link; build it with `@kinquiria/ledger` as `packages/harness/src/ledger-tools.test.ts` does) and a short markdown "paper" whose text supports or refutes the claim;
   - a separate tiny git code repository for `code_delegate`, outside the research workspace.
 
 ## Cases

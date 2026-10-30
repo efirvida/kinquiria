@@ -36,11 +36,11 @@ const run = (cmd, cmdArgs, options = {}) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
-if (!flag("--no-build")) run("pnpm", ["--filter", "@gentle-science/workbench-app", "build"]);
+if (!flag("--no-build")) run("pnpm", ["--filter", "@kinquiria/workbench-app", "build"]);
 
 if (!existsSync(join(app, "node_modules/electron/dist"))) {
   console.log("Electron binary missing: fetching it once (needs network).");
-  run("pnpm", ["--filter", "@gentle-science/workbench-app", "setup:electron"]);
+  run("pnpm", ["--filter", "@kinquiria/workbench-app", "setup:electron"]);
 }
 
 const env = { ...process.env };
@@ -70,4 +70,4 @@ if (flag("--agent")) {
 }
 
 console.log(`Opening ${project}${env.WORKBENCH_AGENT_SCRIPT ? " with the demo agent" : ""}`);
-run("pnpm", ["--filter", "@gentle-science/workbench-app", "start"], { env });
+run("pnpm", ["--filter", "@kinquiria/workbench-app", "start"], { env });

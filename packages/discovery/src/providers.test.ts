@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ingestProviderAtom, ingestProviderXml } from "@gentle-science/library";
+import { ingestProviderAtom, ingestProviderXml } from "@kinquiria/library";
 import {
   arxiv,
   type Connector,

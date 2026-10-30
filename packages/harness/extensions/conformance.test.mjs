@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import * as c from "@gentle-science/core";
+import * as c from "@kinquiria/core";
 import { DelegationService, tokenCap } from "../dist/delegation/service.js";
 import { PiSubagentsRuntime } from "../dist/delegation/pi-subagents.js";
 import { ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";

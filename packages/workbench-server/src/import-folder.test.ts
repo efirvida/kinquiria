@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadCatalogState } from "@gentle-science/library";
+import { loadCatalogState } from "@kinquiria/library";
 import type { FolderImportTask as Task } from "./protocol.js";
 import { errorOf, withHarness } from "./test-support.js";
 

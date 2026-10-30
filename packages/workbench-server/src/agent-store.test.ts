@@ -3,7 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { AgentScript } from "@gentle-science/driver";
+import type { AgentScript } from "@kinquiria/driver";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import type { Methods } from "./methods.js";

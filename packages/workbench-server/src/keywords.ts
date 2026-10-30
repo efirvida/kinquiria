@@ -3,7 +3,7 @@ import {
   addProjectKeywords,
   listProjectKeywords,
   projectKeywordKey,
-} from "@gentle-science/harness";
+} from "@kinquiria/harness";
 import { domain, domainAsync } from "./errors.js";
 import type { Methods } from "./methods.js";
 

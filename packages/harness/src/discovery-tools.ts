@@ -34,7 +34,7 @@ import {
   validateCredentialName,
   validateCredentialValue,
   wos,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import {
   type ImportFormat,
   type IngestedEntry,
@@ -42,7 +42,7 @@ import {
   ingestProviderJson,
   ingestProviderXml,
   type ProviderName,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { workspacePath } from "./pdf.js";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -204,7 +204,7 @@ export async function searchProvidersDetailed(
       ? undefined
       : workspacePath(request.workspace as string, request.savePath);
 
-  const mailto = context.env.GENTLE_SCIENCE_MAILTO;
+  const mailto = context.env.KINQUIRIA_MAILTO;
   const { values } = resolveCredentials(
     [
       ...(context.credentials
@@ -223,7 +223,7 @@ export async function searchProvidersDetailed(
     query,
     connectors: ids.map((id) => (FACTORIES[id] as (m: string | undefined) => Connector)(mailto)),
     http: budgeted(
-      context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+      context.http ?? fetchHttp({ userAgent: "kinquiria research harness" }),
       request.requestBudget,
     ),
     options: {

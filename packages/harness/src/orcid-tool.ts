@@ -4,7 +4,7 @@ import {
   type HttpClient,
   lookupOrcidRecord,
   type OrcidRecordLookup,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 
 export interface OrcidRequest {
   readonly orcid: string;
@@ -31,7 +31,7 @@ export async function lookupOrcid(
   return lookupOrcidRecord(
     request.orcid,
     budgeted(
-      context.http ?? fetchHttp({ userAgent: "gentle-science research harness" }),
+      context.http ?? fetchHttp({ userAgent: "kinquiria research harness" }),
       request.requestBudget,
     ),
   );

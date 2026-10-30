@@ -4,7 +4,7 @@ Not part of `pnpm test`: these scripts use the real server, the real providers a
 
 ```sh
 cp -a ~/gs-demo /tmp/gs-live          # a copy; the demo is never touched
-pnpm --filter @gentle-science/workbench-app build
+pnpm --filter @kinquiria/workbench-app build
 node -e 'import("./tests/live/lib.mjs").then(async ({start}) => { const {page, open, shot, stop} = await start(); await open("#/discover"); await shot("discover"); await stop(); })'
 ```
 
@@ -38,7 +38,7 @@ node tests/live/retrieval-agent.mjs --reach        # one turn asking the model t
 GS_LIVE_TRACES=/tmp/other node tests/live/retrieval-agent.mjs ...   # keep another set of traces
 ```
 
-- It copies `~/gs-demo` to `/tmp/gs-live-agent` (never touching the original), swaps in the library copy and its index (renamed to the hash of the new root), starts `http-entry.js` with `GENTLE_SCIENCE_EMBEDDINGS_DIR` set (it overrides `<app home>/models/embeddings`, where `scripts/provision-embeddings.mjs` puts the model), and drives it over `POST /rpc` (`agent.session.create`, `agent.prompt`, polling `agent.sessions`). No browser. The copy holds copied secrets: the script deletes it at the end (`--keep` leaves it; delete it yourself).
+- It copies `~/gs-demo` to `/tmp/gs-live-agent` (never touching the original), swaps in the library copy and its index (renamed to the hash of the new root), starts `http-entry.js` with `KINQUIRIA_EMBEDDINGS_DIR` set (it overrides `<app home>/models/embeddings`, where `scripts/provision-embeddings.mjs` puts the model), and drives it over `POST /rpc` (`agent.session.create`, `agent.prompt`, polling `agent.sessions`). No browser. The copy holds copied secrets: the script deletes it at the end (`--keep` leaves it; delete it yourself).
 - The UI trace keeps only 120/200 characters of a tool call, so full calls and results are read from Pi's session file (its path is in `<project>/.workbench/sessions/<id>.json`).
 - The harness imports `@huggingface/transformers` by name and has no dependency on it; a resolve hook written to `/tmp` points the import at `experiments/rag-eval/node_modules`.
 - The plugins (the Claude bridge) load after the server starts: session creation is retried for up to 3 minutes.
@@ -51,8 +51,9 @@ Five questions over the test library, each needing a different read-only capabil
 
 ```sh
 node tests/live/lazy-tools-eval.mjs --label before          # --reps 3, --only Q3,Q5, --keep
+node tests/live/lazy-tools-eval.mjs --model nan/glm5.3-flash --label glm   # route the COPY's conversation model to provider/id (must be listed and connected in the copy)
 node tests/live/lazy-tools-eval.mjs --probe --reps 2        # two turns: turn 1 only describes a lazy tool, turn 2 uses it
 ```
 
-Traces (full calls and results from Pi's session file, the verdict): `/tmp/gs-lazy-traces/<label>-Q<n>-r<k>.json`. Findings: `docs/research/lazy-tool-exposure.md`.
+The report prints the routed model, and how many turns described a capability and then called the tool directly, through `capability_call`, or not at all (`afterDescribe` in each trace). Traces (full calls and results from Pi's session file, the verdict): `/tmp/gs-lazy-traces/<label>-Q<n>-r<k>.json`. Findings: `docs/research/lazy-tool-exposure.md`.
 

@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { bibliometrics, extractKeywordCandidates, loadCatalogState } from "@gentle-science/library";
+import { bibliometrics, extractKeywordCandidates, loadCatalogState } from "@kinquiria/library";
 import { queryLibrary } from "./index.js";
 
 const P = { importId: "I-1", origin: "import:I-1@1" };

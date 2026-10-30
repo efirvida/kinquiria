@@ -1,4 +1,4 @@
-# @gentle-science/workbench-server
+# @kinquiria/workbench-server
 
 The server behind the desktop workbench (ADR-0013 decision 2). It owns everything the window does not: it reads the library, files, manuscripts, maps and notebooks of one project, and it runs the agent through a driver it is given. The window and the server speak one typed message protocol.
 
@@ -61,7 +61,7 @@ The server never needs a model or a network to start.
 From the repository root:
 
 ```sh
-pnpm --filter @gentle-science/workbench-server test
+pnpm --filter @kinquiria/workbench-server test
 ```
 
 This runs `tsc --build` and then `node --test dist/*.test.js`. Plain `node --test` also picks up the `.ts` sources and fails, so use the script. The tests need no network, key or model. They build a fixture project from library APIs only (`createFixtureProject`, exported from the package), with two named libraries and a folder of PDFs. `contract.test.ts` checks every method's real response and every event against its schema.

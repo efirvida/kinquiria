@@ -7,8 +7,8 @@ const string = { type: "string", minLength: 1 };
 
 /** Where provider keys live when they are not in the environment. Owner-only file; never inside a workspace. */
 function credentialsPath(env) {
-  if (env.GENTLE_SCIENCE_CREDENTIALS) return env.GENTLE_SCIENCE_CREDENTIALS;
-  return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "gentle-science", "credentials.json");
+  if (env.KINQUIRIA_CREDENTIALS) return env.KINQUIRIA_CREDENTIALS;
+  return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "kinquiria", "credentials.json");
 }
 
 function result(details) {
@@ -68,7 +68,7 @@ export default function discovery(pi) {
     name: "discovery_acquire_fulltext",
     label: "Acquire open full text",
     description:
-      "Fetch the open-access full text of one library source and attach it as a new version, with its extracted text as a second asset. Looks up the source's DOI or arXiv id in the library (never searches by title), then tries lawful open locations: arXiv, Unpaywall (needs GENTLE_SCIENCE_MAILTO), Europe PMC (JATS), Elsevier's and SpringerNature's open-access APIs (each needs its key; only articles flagged open access) and the PDF the DOI page advertises. A file is accepted by its bytes, not by what the server says it is. Uses the network; requestBudget (1 to 30) caps the HTTP requests. Records every acquisition attempt, including when no full text is found; attaches a version and assets only when bytes were stored. Returns attempts, ids and statuses, never the content. A PDF without a text layer is attached with text not_extracted.",
+      "Fetch the open-access full text of one library source and attach it as a new version, with its extracted text as a second asset. Looks up the source's DOI or arXiv id in the library (never searches by title), then tries lawful open locations: arXiv, Unpaywall (needs KINQUIRIA_MAILTO), Europe PMC (JATS), Elsevier's and SpringerNature's open-access APIs (each needs its key; only articles flagged open access) and the PDF the DOI page advertises. A file is accepted by its bytes, not by what the server says it is. Uses the network; requestBudget (1 to 30) caps the HTTP requests. Records every acquisition attempt, including when no full text is found; attaches a version and assets only when bytes were stored. Returns attempts, ids and statuses, never the content. A PDF without a text layer is attached with text not_extracted.",
     executionMode: "sequential",
     defaultActive: false, // exposed on demand by capability_describe (extensions/capabilities.js)
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

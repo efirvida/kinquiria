@@ -15,7 +15,7 @@
  * references the original one — never an edit or a deletion.
  */
 
-import { ALL_ENTITY_KINDS, type EntityKind, type EntityRef } from "@gentle-science/core";
+import { ALL_ENTITY_KINDS, type EntityKind, type EntityRef } from "@kinquiria/core";
 import type { ValidationProblem } from "./transactions.js";
 
 /** Version of the identity-event envelope. */

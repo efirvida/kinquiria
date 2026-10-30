@@ -21,7 +21,7 @@ import {
   type PdfStructureProvider,
   type PdfStructureResult,
   type TextBlock,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import {
   type LayoutAnnotation,
   type LayoutBlock,

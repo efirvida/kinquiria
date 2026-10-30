@@ -3,14 +3,14 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import type { HttpClient } from "@gentle-science/discovery";
-import { sha256Hex } from "@gentle-science/ledger";
+import type { HttpClient } from "@kinquiria/discovery";
+import { sha256Hex } from "@kinquiria/ledger";
 import {
   admitImport,
   type IngestedEntry,
   loadCatalogState,
   loadLibraryState,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import {
   addAuthorOrcidAliases,
   decideAffiliationTool,

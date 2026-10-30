@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/ui-tests",
+  "name": "@kinquiria/ui-tests",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.1",
-    "@gentle-science/workbench-server": "workspace:*",
+    "@kinquiria/workbench-server": "workspace:*",
     "@playwright/test": "1.61.1"
   }
 }

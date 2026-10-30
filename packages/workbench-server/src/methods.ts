@@ -5,6 +5,10 @@
  */
 
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics.js";
+import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
+import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
+import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
+import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
 import { SERVER_PROJECT_METHODS, preparationProgress } from "./methods/project-preparation.js";
 import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
@@ -50,7 +54,7 @@ const sourceRow = object(
     pdf: oneOf(["attached", "none"]),
     searchable,
   },
-  { firstAuthor: str(), year: int(), venue: str(), importedFrom: str() },
+  { firstAuthor: str(), year: int(), venue: str(), importedFrom: str(), keywords: array(str()) },
 );
 const assertion = object({ scheme: str(), value: str(), origin: str() });
 const provenance = object({
@@ -779,6 +783,10 @@ const projectKeywordList = object({ keywords: array(projectKeyword) });
 export const METHODS = {
   ...SERVER_PROJECT_METHODS,
   ...BIBLIOMETRIC_METHODS,
+  ...VOCABULARY_METHODS,
+  ...VOCABULARY_MIGRATION_METHODS,
+  ...VOCABULARY_PROPOSALS_METHODS,
+  ...VOCABULARY_TAXONOMY_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
@@ -889,7 +897,7 @@ export const METHODS = {
     }),
   },
   "library.sources": {
-    params: object({}, { libraryId, filter: str(), offset: int(), limit: int() }),
+    params: object({}, { libraryId, filter: str(), offset: int(), limit: int(), includeKeywords: bool() }),
     result: object({ total: int(), rows: array(sourceRow) }),
   },
   "library.source": {
@@ -1231,6 +1239,9 @@ export const METHODS = {
 export const EVENTS = {
   "project.preparing": preparationProgress,
   "keywords.changed": object({}),
+  "vocabulary.changed": object({}),
+  "vocabulary.proposals.changed": object({}),
+  "taxonomy.changed": object({}),
   "app.pinged": object({ at: str() }),
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),

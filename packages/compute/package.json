@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/compute",
+  "name": "@kinquiria/compute",
   "version": "0.0.0",
   "description": "Grant-bound durable Runs with a fail-closed local sandbox and a simulated remote backend.",
   "license": "MIT",
@@ -23,6 +23,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "0.0.81",
-    "@gentle-science/ledger": "workspace:*"
+    "@kinquiria/ledger": "workspace:*"
   }
 }

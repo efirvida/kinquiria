@@ -4,6 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fetchHttp } from "@kinquiria/discovery";
 import { parseAgentScript, scriptAgent } from "./agent.js";
 import { browserOverPort } from "./browser.js";
 import { liveDiscoveryHttp } from "./discover.js";
@@ -52,6 +53,8 @@ const server = createWorkbenchServer({
   projectDir,
   // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
   http: liveDiscoveryHttp(),
+  // Full texts are large and slow to come: a minute per request, said honestly who is asking.
+  lookupHttp: fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 }),
   keepSessions: true,
   providerNetwork: fetchProviderNetwork(),
   ...(registry ? { registry } : {}),

@@ -3,7 +3,7 @@ import {
   envCredentials,
   fileCredentials,
   validateCredentialValue,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import { InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { configurationPath } from "./settings-store.js";

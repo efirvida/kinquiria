@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { assertLedgerTree } from "./pdf.js";
-import { stopWatching } from "@gentle-science/core/tree-watch";
+import { stopWatching } from "@kinquiria/core/tree-watch";
 
 test.after(() => stopWatching());
 

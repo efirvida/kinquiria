@@ -17,7 +17,7 @@ export default function observe(pi) {
   pi.on("session_start", async (_e, ctx) => {
     const { discoverAgents } = await import("/work/experiments/agent-runtime-spike/runtime/node_modules/pi-subagents/src/agents/agents.js");
     const found = discoverAgents(ctx.cwd, "both", "nan", { globalNpmRoot: null });
-    log(ctx, { kind: "agents", agents: found.agents.filter(a => a.packageSourceName === "@gentle-science/harness").map(a => ({ name: a.name, source: a.source, package: a.packageSourceName, path: a.filePath })) });
+    log(ctx, { kind: "agents", agents: found.agents.filter(a => a.packageSourceName === "@kinquiria/harness").map(a => ({ name: a.name, source: a.source, package: a.packageSourceName, path: a.filePath })) });
   });
   pi.events.on("subagents:rpc:v1:request", request => {
     // Retain lifecycle receipts, never task/prompt/provider content.

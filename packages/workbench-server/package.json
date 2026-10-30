@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/workbench-server",
+  "name": "@kinquiria/workbench-server",
   "version": "0.0.0",
   "description": "Workbench server: one typed message protocol over a MessagePort or loopback HTTP.",
   "license": "MIT",
@@ -34,10 +34,10 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
-    "@gentle-science/discovery": "workspace:*",
-    "@gentle-science/driver": "workspace:*",
-    "@gentle-science/harness": "workspace:*",
-    "@gentle-science/library": "workspace:*",
+    "@kinquiria/discovery": "workspace:*",
+    "@kinquiria/driver": "workspace:*",
+    "@kinquiria/harness": "workspace:*",
+    "@kinquiria/library": "workspace:*",
     "pi-subagents": "0.82.1"
   }
 }

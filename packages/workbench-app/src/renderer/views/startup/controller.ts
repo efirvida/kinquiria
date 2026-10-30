@@ -1,4 +1,4 @@
-import type { Methods, WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
+import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 export type Session = Methods["project.session"]["result"];
 export type Project = NonNullable<Session["active"]>;

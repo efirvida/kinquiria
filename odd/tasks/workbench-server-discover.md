@@ -87,7 +87,7 @@ Observed (2026-10-26, T7a, not committed):
     - `degraded` means an admitted or matched entry with no abstract (metadata only).
     - It overlaps `admitted` and `matched`, as in the mockup's counts.
 - Offline: `refusingHttp()` throws a `BudgetExceededError` subclass ("no network grant"). `runDiscovery` ends a provider's attempt on it at once, with no retry or backoff sleep. Test counts `sent === 0`, `refused === 5`, and stubs `fetch` and `net.Socket.connect`.
-- Server options added: `env`, `credentialsPath`, `http`. Defaults: `process.env`, `GENTLE_SCIENCE_CREDENTIALS` or the user config dir, a refusing client.
-- `contract.test.ts` points `GENTLE_SCIENCE_CREDENTIALS` at a temp path so no test reads the person's own credentials file.
-- Dependency: `@gentle-science/discovery` added to the package and its tsconfig references (`pnpm install --offline`).
+- Server options added: `env`, `credentialsPath`, `http`. Defaults: `process.env`, `KINQUIRIA_CREDENTIALS` or the user config dir, a refusing client.
+- `contract.test.ts` points `KINQUIRIA_CREDENTIALS` at a temp path so no test reads the person's own credentials file.
+- Dependency: `@kinquiria/discovery` added to the package and its tsconfig references (`pnpm install --offline`).
 - Not done: `coverage` per provider is a short fixed text (the connectors declare none). An import is not serialised with a running folder import of the same library.

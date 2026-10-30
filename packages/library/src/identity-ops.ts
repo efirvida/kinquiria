@@ -15,7 +15,7 @@ import {
   revisionHash,
   sha256Hex,
   validateIdentityEvent,
-} from "@gentle-science/ledger";
+} from "@kinquiria/ledger";
 import {
   type AdmitImportInput,
   Counters,

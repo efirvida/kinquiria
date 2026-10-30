@@ -9,7 +9,7 @@ import {
   readLibraryRegistry,
   resolveLibrarySelection,
   validateLibrarySelection,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { deriveProject, type ProjectDescriptor, type ProjectLibrary, readProject, writeProject } from "./project.js";
 
 export const PROJECT_LIBRARY_CONFIGURATION = "project-yaml/1" as const;

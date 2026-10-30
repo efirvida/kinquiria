@@ -6,7 +6,7 @@ Read `report.md` (limits first). Raw numbers: `report.json`.
 
 Inputs (read only): the library copy `/tmp/rag-ws/test` (40 sources), the cached text blocks of
 `../pdf-eval/cache/{pdfjs,liteparse}/<sourceId>.json`, and the GROBID TEI / JATS / Elsevier assets of that library.
-Nothing under `~/gs-demo` is touched. Only reference strings go to Crossref (user agent `gentle-science research harness`,
+Nothing under `~/gs-demo` is touched. Only reference strings go to Crossref (user agent `kinquiria research harness`,
 at most 1 request/second, 25 entries per paper).
 
 | file | role |

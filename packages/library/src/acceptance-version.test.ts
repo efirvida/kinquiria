@@ -12,7 +12,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { FileLedger, sha256Hex } from "@gentle-science/ledger";
+import { FileLedger, sha256Hex } from "@kinquiria/ledger";
 import { admitImport } from "./admission.js";
 import { ingestBibtex } from "./bibtex.js";
 import { federatedEquivalence, LibraryCatalog, loadLibraryState } from "./catalog.js";

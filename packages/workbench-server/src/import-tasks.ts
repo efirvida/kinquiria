@@ -4,8 +4,8 @@
  */
 import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { importFolder, listImportFolder } from "@gentle-science/harness";
-import { loadCatalogState, MAX_ASSET_BYTES, sha256Bytes } from "@gentle-science/library";
+import { importFolder, listImportFolder } from "@kinquiria/harness";
+import { loadCatalogState, MAX_ASSET_BYTES, sha256Bytes } from "@kinquiria/library";
 import { domain, MethodError, safeMessage } from "./errors.js";
 import type { Methods, FolderImportTask as Task } from "./methods.js";
 

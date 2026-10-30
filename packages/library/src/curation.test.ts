@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { sha256Hex } from "@gentle-science/ledger";
+import { sha256Hex } from "@kinquiria/ledger";
 import {
   addOrcidAliases,
   admitImport,

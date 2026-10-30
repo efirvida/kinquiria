@@ -18,7 +18,7 @@ import {
   renameLibrary,
   type SourceQuery,
   type VectorEngine,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
 import { resolveProjectLibraryPath } from "./project-libraries.js";
 import { retrieveFromLibraryIndexed } from "./retrieval-service.js";

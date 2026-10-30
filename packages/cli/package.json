@@ -1,5 +1,5 @@
 {
-  "name": "@gentle-science/cli",
+  "name": "@kinquiria/cli",
   "version": "0.0.0",
   "description": "The `research` command: check, hand off and build a record without writing code.",
   "license": "MIT",
@@ -25,7 +25,7 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
-    "@gentle-science/ledger": "workspace:*",
-    "@gentle-science/writing": "workspace:*"
+    "@kinquiria/ledger": "workspace:*",
+    "@kinquiria/writing": "workspace:*"
   }
 }

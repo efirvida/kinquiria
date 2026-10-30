@@ -1,4 +1,4 @@
-import type { FOLDER_IMPORT_STATUSES } from "@gentle-science/workbench-server/protocol";
+import type { FOLDER_IMPORT_STATUSES } from "@kinquiria/workbench-server/protocol";
 import type { IconName } from "../../ui/Icon";
 import type { Tone } from "../../ui/StatusLabel";
 

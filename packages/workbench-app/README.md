@@ -1,6 +1,6 @@
-# @gentle-science/workbench-app
+# @kinquiria/workbench-app
 
-The desktop workbench (ADR-0013): an Electron shell and a React 19 renderer built with Vite. The server it talks to is [`@gentle-science/workbench-server`](../workbench-server/README.md), which runs in a utility process.
+The desktop workbench (ADR-0013): an Electron shell and a React 19 renderer built with Vite. The server it talks to is [`@kinquiria/workbench-server`](../workbench-server/README.md), which runs in a utility process.
 
 The app is unpackaged. It has no installer and has not been run against a live model, a network or a TeX toolchain.
 
@@ -10,7 +10,7 @@ From the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @gentle-science/workbench-app setup:electron
+pnpm --filter @kinquiria/workbench-app setup:electron
 ```
 
 Electron 45 has no install script, so the second command fetches its binary once. It needs network. Node 22.19 or newer is required.
@@ -18,7 +18,7 @@ Electron 45 has no install script, so the second command fetches its binary once
 ## Build
 
 ```sh
-pnpm --filter @gentle-science/workbench-app build
+pnpm --filter @kinquiria/workbench-app build
 ```
 
 This runs `tsc --build` (which also builds the server) and `vite build`. The output is in `dist/`: `main/`, `preload/` and `renderer/`.
@@ -42,14 +42,14 @@ The long way:
 Build first: `electron .` loads `dist/`.
 
 ```sh
-WORKBENCH_PROJECT=/path/to/project pnpm --filter @gentle-science/workbench-app start
+WORKBENCH_PROJECT=/path/to/project pnpm --filter @kinquiria/workbench-app start
 ```
 
 | Variable | Meaning |
 | --- | --- |
 | `WORKBENCH_PROJECT` | Explicit startup project. `--project <dir>` takes precedence. Without either, restore the last successful project, or start with no active project; never use cwd implicitly. |
-| `WORKBENCH_REGISTRY` | The libraries file. Default: `~/.gentle-science/libraries.json`, or `libraries.json` under `GENTLE_SCIENCE_HOME`. Its parent directory also isolates project history when explicitly supplied. |
-| `GENTLE_SCIENCE_HOME` | Optional user-global application data location. Also isolates project history when no explicit registry is supplied. |
+| `WORKBENCH_REGISTRY` | The libraries file. Default: `~/.kinquiria/libraries.json`, or `libraries.json` under `KINQUIRIA_HOME`. Its parent directory also isolates project history when explicitly supplied. |
+| `KINQUIRIA_HOME` | Optional user-global application data location. Also isolates project history when no explicit registry is supplied. |
 | `WORKBENCH_AGENT_SCRIPT` | A recorded agent script to replay. Without it the agent is unavailable. |
 | `WORKBENCH_TEST` | `1` keeps the window hidden. Used by the tests. |
 
@@ -84,7 +84,7 @@ invalidates it; it is never a promise that old data stays current. `active` and 
 active restored project; there is no backend navigation or implicit selector dismissal.
 
 History is user-global, **never in `project.yaml`**. `projects.json` lives beside an explicit
-`WORKBENCH_REGISTRY`, otherwise under `GENTLE_SCIENCE_HOME`, otherwise Electron's `userData`.
+`WORKBENCH_REGISTRY`, otherwise under `KINQUIRIA_HOME`, otherwise Electron's `userData`.
 It uses a validated version-1 JSON document and atomic file replacement. Invalid history is reported
 and left untouched; no new project is opened until it is repaired externally. Missing last-project
 folders report an error without falling back to cwd or discarding the recent list.
@@ -170,13 +170,13 @@ The Notebook view edits `.ipynb` cells and saves them with a conflict check. The
 ## Tests
 
 ```sh
-pnpm --filter @gentle-science/workbench-app test   # node tests: transport, preload, canvas mapping
+pnpm --filter @kinquiria/workbench-app test   # node tests: transport, preload, canvas mapping
 pnpm test:ui                                       # Playwright, from the repository root
 ```
 
 The Playwright specs are in `tests/ui` and are described in [`tests/ui/README.md`](../../tests/ui/README.md). A global setup builds this package first. The app specs run the built renderer in headless Chromium against the server's loopback HTTP+SSE transport, in the light and dark themes. They check aria snapshots, axe (no serious or critical violation), the colour and token rules, the keyboard, and that no internal agent name is shown. Every request outside the loopback origin is aborted. A `*.contract.spec.ts` per view validates the server's responses and events. `electron.spec.ts` launches the real app in the light theme only.
 
-`mockups.spec.ts` also runs under `pnpm test:ui`. Its 22 failures at the Map view commit are axe and CSS findings in the old mockup HTML, not in the app. To run only the app's specs, name them: `pnpm --filter @gentle-science/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts`.
+`mockups.spec.ts` also runs under `pnpm test:ui`. Its 22 failures at the Map view commit are axe and CSS findings in the old mockup HTML, not in the app. To run only the app's specs, name them: `pnpm --filter @kinquiria/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts`.
 
 ## Product name
 

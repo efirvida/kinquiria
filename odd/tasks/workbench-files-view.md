@@ -59,8 +59,8 @@ odd/tasks/workbench-files-view.md
 From the worktree root:
 
 - `node_modules/.bin/tsc --build`;
-- `pnpm --filter @gentle-science/ui-tests typecheck`;
-- `pnpm --filter @gentle-science/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts src/files.spec.ts src/library.contract.spec.ts src/electron.spec.ts` (and `files.contract.spec.ts` if created), all passing;
+- `pnpm --filter @kinquiria/ui-tests typecheck`;
+- `pnpm --filter @kinquiria/ui-tests exec playwright test src/app.spec.ts src/library.spec.ts src/files.spec.ts src/library.contract.spec.ts src/electron.spec.ts` (and `files.contract.spec.ts` if created), all passing;
 - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos.
 
 ## Rules
@@ -88,7 +88,7 @@ Real findings on the way to green:
 - Tests that assumed the last root item is `papers/` (it is `libraries.json`), a tree name that includes the marker (`data/ modified`), and a keypress that raced the lazy load of a dir.
 
 **GREEN (worktree root).**
-- `node_modules/.bin/tsc --build` → 0. `pnpm --filter @gentle-science/ui-tests typecheck` → 0.
+- `node_modules/.bin/tsc --build` → 0. `pnpm --filter @kinquiria/ui-tests typecheck` → 0.
 - `playwright test src/app.spec.ts src/library.spec.ts src/files.spec.ts src/library.contract.spec.ts src/files.contract.spec.ts src/electron.spec.ts` → 78 passed, 2 skipped (Electron in dark, as before), 0 failed.
 - `files.spec.ts` + `files.contract.spec.ts` with `--repeat-each=5` → 160 passed, no flake.
 - `node_modules/.bin/biome check .` → 0 errors, 4 warnings, 2 infos (unchanged). Biome does not cover `tests/ui`; those files are formatted with `biome format --stdin-file-path`.

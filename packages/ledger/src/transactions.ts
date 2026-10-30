@@ -16,11 +16,11 @@
  *    assertions, never primary keys (§22.2.1). Identity is the internal ID.
  *
  * Validation collects every problem instead of throwing, matching
- * `validateEvent` in `@gentle-science/core`.
+ * `validateEvent` in `@kinquiria/core`.
  */
 
 import { createHash } from "node:crypto";
-import { ALL_ENTITY_KINDS, type EntityKind, type EntityRef } from "@gentle-science/core";
+import { ALL_ENTITY_KINDS, type EntityKind, type EntityRef } from "@kinquiria/core";
 
 /** The versioned canonicalization rule behind every hash this ledger produces. */
 export const CANONICALIZATION_VERSION = "canonical-json.v1";

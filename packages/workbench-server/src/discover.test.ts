@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DISCOVERY_PROVIDERS, judge, recordExpansion, recordRun } from "@gentle-science/harness";
+import { DISCOVERY_PROVIDERS, judge, recordExpansion, recordRun } from "@kinquiria/harness";
 import {
   bindConcept,
   decideEquivalence,
@@ -13,7 +13,7 @@ import {
   ingestProviderJson,
   loadCatalogState,
   proposeEquivalence,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { scriptAgent } from "./agent.js";
 import { refusingHttp } from "./discover.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";

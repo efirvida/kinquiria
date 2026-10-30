@@ -17,11 +17,11 @@
  *  - A keyword label keeps its raw text and vocabulary; a label becomes a
  *    concept only through an explicit, attributed equivalence.
  *  - Validation collects every problem and never throws, like
- *    `validateEvent` in `@gentle-science/core`.
+ *    `validateEvent` in `@kinquiria/core`.
  */
 
-import { validateLocator } from "@gentle-science/core";
-import { type ValidationProblem, validateInternalId } from "@gentle-science/ledger";
+import { validateLocator } from "@kinquiria/core";
+import { type ValidationProblem, validateInternalId } from "@kinquiria/ledger";
 
 /** The version of the record shapes below. A major change means a new value. */
 export const LIBRARY_RECORD_VERSION = "library-record.v1";
@@ -91,7 +91,7 @@ export const ASSET_MEDIA_TYPE = {
   /** GROBID's TEI rendering of a PDF: structure with page coordinates (#30, #153). */
   tei: "application/tei+xml",
   /** The low-fidelity layout reader's raw output, `pdf-layout@1`: JSON blocks, tables and figures with regions. */
-  pdfLayout: "application/vnd.gentle-science.pdf-layout+json",
+  pdfLayout: "application/vnd.kinquiria.pdf-layout+json",
   tex: "application/x-tex",
   text: "text/plain",
   csv: "text/csv",

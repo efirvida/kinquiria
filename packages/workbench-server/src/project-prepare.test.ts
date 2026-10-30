@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { recordRun } from "@gentle-science/harness";
+import { recordRun } from "@kinquiria/harness";
 import { validateEvent, validateResult } from "./protocol.js";
 import { withHarness } from "./test-support.js";
 

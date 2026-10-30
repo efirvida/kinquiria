@@ -1,4 +1,4 @@
-import { isEvent, isResponse, type WorkbenchEvent } from "@gentle-science/workbench-server/protocol";
+import { isEvent, isResponse, type WorkbenchEvent } from "@kinquiria/workbench-server/protocol";
 import type { ProjectBackend } from "./project-lifecycle.js";
 
 interface ProcessPort {

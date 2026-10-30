@@ -34,7 +34,7 @@ Required fields: `ok`, `artifactIds`, `claimIds`, `derivationIds`, `checksRun`, 
   "derivationIds": [],
   "checksRun": [],
   "checksFailed": [],
-  "findings": [{ "ref": "README.md:1", "symbol": "Gentle Science", "note": "Project title" }],
+  "findings": [{ "ref": "README.md:1", "symbol": "Kinquiria", "note": "Project title" }],
   "nextStep": "optional, what the parent should do with this"
 }
 ```

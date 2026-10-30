@@ -2,7 +2,7 @@
 
 Name or initials:
 Role (e.g. PhD student, postdoc):
-Had you seen this record or the gentle-science project before? (yes/no, how):
+Had you seen this record or the kinquiria project before? (yes/no, how):
 
 ## H1
 

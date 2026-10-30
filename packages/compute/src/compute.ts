@@ -6,7 +6,7 @@
  */
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { revisionHash } from "@gentle-science/ledger";
+import { revisionHash } from "@kinquiria/ledger";
 
 export type RunState = "blocked" | "queued" | "running" | "done" | "failed" | "cancelled";
 const TERMINAL: readonly RunState[] = ["blocked", "done", "failed", "cancelled"];

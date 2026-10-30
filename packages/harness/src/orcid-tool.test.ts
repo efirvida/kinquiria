@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { budgeted, type HttpClient, recordedHttp } from "@gentle-science/discovery";
+import { budgeted, type HttpClient, recordedHttp } from "@kinquiria/discovery";
 import { lookupOrcid } from "./index.js";
 
 const orcid = "0000-0002-1825-0097";

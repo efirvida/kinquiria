@@ -24,10 +24,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Install pinned Chromium
-        run: pnpm --filter @gentle-science/ui-tests exec playwright install chromium
+        run: pnpm --filter @kinquiria/ui-tests exec playwright install chromium
       - name: Typecheck test setup
-        run: pnpm --filter @gentle-science/ui-tests typecheck
+        run: pnpm --filter @kinquiria/ui-tests typecheck
       - name: Test setup and verify local fixtures
-        run: pnpm --filter @gentle-science/ui-tests test
+        run: pnpm --filter @kinquiria/ui-tests test
       - name: Check every mockup in both themes
         run: pnpm test:ui

@@ -20,7 +20,7 @@ import {
   type EntityRef,
   EVENT_SCHEMA_VERSION,
   EVENT_TYPE,
-} from "@gentle-science/core";
+} from "@kinquiria/core";
 import {
   CANONICALIZATION_VERSION,
   canonicalJson,
@@ -30,7 +30,7 @@ import {
   TRANSACTION_PHASE,
   type TransactionRecord,
   validateIdentityEvent,
-} from "@gentle-science/ledger";
+} from "@kinquiria/ledger";
 import { loadCatalogState } from "./catalog.js";
 import { mergeDescriptorFields, normalizeDescriptorValues } from "./descriptors.js";
 import type { IngestedEntry } from "./ingest.js";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { ingestProviderJson, ingestProviderXml } from "@gentle-science/library";
+import { ingestProviderJson, ingestProviderXml } from "@kinquiria/library";
 import {
   crossref,
   parseQuery,

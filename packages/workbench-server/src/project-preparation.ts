@@ -1,4 +1,4 @@
-import { readProject } from "@gentle-science/harness";
+import { readProject } from "@kinquiria/harness";
 import { MethodError } from "./errors.js";
 import type { Methods, WorkbenchEvent } from "./protocol.js";
 import type { PreparedRecord } from "./methods/project-preparation.js";

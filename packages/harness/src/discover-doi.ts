@@ -1,6 +1,6 @@
 /** DOI registration, not landing-page availability or relevance. Failures never hide a work. */
 import { setTimeout as delay } from "node:timers/promises";
-import type { HttpClient } from "@gentle-science/discovery";
+import type { HttpClient } from "@kinquiria/discovery";
 import {
   type NewRun,
   type RejectedWork,

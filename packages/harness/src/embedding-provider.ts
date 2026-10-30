@@ -11,7 +11,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { type EmbeddingProvider, normalize } from "@gentle-science/library";
+import { type EmbeddingProvider, normalize } from "@kinquiria/library";
 
 export const DEFAULT_EMBEDDING_MODEL = "Xenova/multilingual-e5-small";
 

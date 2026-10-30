@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { EntityRef } from "@gentle-science/core";
+import type { EntityRef } from "@kinquiria/core";
 import type { ValidationProblem } from "./transactions.js";
 
 function firstProblem(problems: readonly ValidationProblem[]): ValidationProblem {

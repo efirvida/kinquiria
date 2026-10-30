@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { type FileChange, FileLedger, revisionHash, sha256Hex } from "@gentle-science/ledger";
+import { type FileChange, FileLedger, revisionHash, sha256Hex } from "@kinquiria/ledger";
 import { main } from "./index.js";
 
 const sha = (b: Buffer | string) => `sha256:${createHash("sha256").update(b).digest("hex")}`;

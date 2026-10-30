@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { ASSET_MEDIA_TYPE } from "@gentle-science/library";
+import { ASSET_MEDIA_TYPE } from "@kinquiria/library";
 import { acquireFullText, CREDENTIAL_NAMES, type HttpClient, type HttpResponse } from "./index.js";
 
 // #155: more lawful open-access locations. Responses are shaped from the providers' documentation.

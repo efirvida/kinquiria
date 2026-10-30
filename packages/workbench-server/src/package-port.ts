@@ -8,7 +8,7 @@ export const piHome = (dataDir: string) => join(dataDir, "pi");
 /** Default port: the driver's Pi package manager over the app's own environment. The driver loads only when used. */
 export function driverPackagePort(dataDir: string): PackagePort {
   const environment = { agentDir: piHome(dataDir) };
-  const driver = () => import("@gentle-science/driver");
+  const driver = () => import("@kinquiria/driver");
   return {
     // Cheap check so a server with no plugins never loads Pi at startup.
     any: () => {

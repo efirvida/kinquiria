@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { type AgentScript, ScriptedDriver } from "@gentle-science/driver";
+import { type AgentScript, ScriptedDriver } from "@kinquiria/driver";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import type { AgentItem } from "./methods.js";

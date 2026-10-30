@@ -12,8 +12,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { CREDENTIAL_NAMES } from "@gentle-science/discovery";
-import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@gentle-science/driver";
+import { CREDENTIAL_NAMES } from "@kinquiria/discovery";
+import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@kinquiria/driver";
 import { METHODS } from "./methods.js";
 import { validateResult } from "./protocol.js";
 import { fakePackages } from "./test-support.js";
@@ -475,10 +475,10 @@ test("plugins: searching and installing refuse offline and never touch a package
 
 test("the app's own settings, credentials and plugins live in a hidden home folder, not beside any project", async () => {
   const root = await mkdtemp(join(tmpdir(), "wb-home-"));
-  const home = join(root, ".gentle-science");
+  const home = join(root, ".kinquiria");
   const server = createWorkbenchServer({
     projectDir: join(root, "anywhere", "project"),
-    env: { GENTLE_SCIENCE_HOME: home },
+    env: { KINQUIRIA_HOME: home },
     watch: false,
   });
   try {

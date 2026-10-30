@@ -8,7 +8,7 @@ import type {
   Methods,
   WorkbenchBridge,
   WorkbenchEvent,
-} from "@gentle-science/workbench-server/protocol" with { "resolution-mode": "import" };
+} from "@kinquiria/workbench-server/protocol" with { "resolution-mode": "import" };
 
 interface PortLike {
   postMessage(message: unknown): void;

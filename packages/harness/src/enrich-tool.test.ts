@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { type HttpResponse, recordedHttp } from "@gentle-science/discovery";
+import { type HttpResponse, recordedHttp } from "@kinquiria/discovery";
 import {
   admitImport,
   ingestBibtex,
@@ -11,7 +11,7 @@ import {
   loadCatalogState,
   loadLibraryState,
   referenceTree,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { enrichReferences } from "./index.js";
 
 const TS = "2026-10-24T12:00:00.000Z";

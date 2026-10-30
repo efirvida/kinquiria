@@ -11,7 +11,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { canonicalJson, sha256Hex } from "@gentle-science/ledger";
+import { canonicalJson, sha256Hex } from "@kinquiria/ledger";
 import {
   type AdmitImportInput,
   Counters,

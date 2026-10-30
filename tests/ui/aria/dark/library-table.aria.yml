@@ -28,17 +28,10 @@
   - heading "Library" [level=2]
   - button "Add reference" [disabled]
   - text: Libraries
-  - list "Libraries":
-    - listitem:
-      - button /All libraries in the path \d+ 2 in path order, 2 readable/
-    - listitem:
-      - button /Thesis \d+ Ready/
-    - listitem:
-      - button "Lab shared 6 Ready Read-only"
-  - link "Manage libraries…":
-    - /url: "#/library/manage"
-  - link "Import a folder of PDFs…":
-    - /url: "#/library/import"
+  - tree "Libraries and collections":
+    - treeitem /All libraries in the path \d+/ [level=1] [selected]
+    - treeitem /Thesis \d+/ [level=1]
+    - treeitem "Lab shared 6" [level=1]
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
@@ -54,154 +47,238 @@
 - main "Library":
   - tablist "Library views":
     - tab "References" [selected]
+    - tab "Bibliometrics"
     - tab "Libraries"
     - tab "Same work"
     - tab "Import"
   - tabpanel "References":
     - toolbar "Library filters":
-      - searchbox "Filter this library"
+      - searchbox "Filter all libraries in the path"
+      - button /\d+–\d+/ [disabled]
+      - button "Has PDF" [disabled]
+      - 'button "Searchable: abstract only" [disabled]'
+      - button "Has claims" [disabled]
       - text: /\d+/
+      - 'button "Sort: year" [disabled]'
       - button "Get full texts…"
     - region "References":
-      - grid "References in all libraries in the path":
+      - grid "References in All libraries in the path":
         - rowgroup:
-          - row "Title First author Year Library PDF Searchable":
+          - row "Title Library First author Year Venue Cited by PDF Searchable Claims":
             - columnheader "Title"
+            - columnheader "Library"
             - columnheader "First author"
             - columnheader "Year"
-            - columnheader "Library"
+            - columnheader "Venue"
+            - columnheader "Cited by"
             - columnheader "PDF"
             - columnheader "Searchable"
+            - columnheader "Claims"
         - rowgroup:
-          - row /Adaptive mesh refinement for wave propagation Ada Lovelace \d+ Thesis Attached Full text/ [selected]:
+          - 'row /Adaptive mesh refinement for wave propagation Thesis Ada Lovelace \d+ Journal of Meshes — PDF: Attached Full text —/ [selected]':
             - gridcell "Adaptive mesh refinement for wave propagation"
+            - gridcell "Thesis"
             - gridcell "Ada Lovelace"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "Attached"
+            - gridcell "Journal of Meshes"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: Attached"':
+              - 'img "PDF: Attached"'
             - gridcell "Full text"
-          - row /A discontinuous Galerkin scheme for conservation laws Grace Hopper \d+ Thesis Attached Full text/:
+            - gridcell "—" [disabled]
+          - 'row /A discontinuous Galerkin scheme for conservation laws Thesis Grace Hopper \d+ Numerical Methods — PDF: Attached Full text —/':
             - gridcell "A discontinuous Galerkin scheme for conservation laws"
+            - gridcell "Thesis"
             - gridcell "Grace Hopper"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "Attached"
+            - gridcell "Numerical Methods"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: Attached"':
+              - 'img "PDF: Attached"'
             - gridcell "Full text"
-          - row /Spectral element methods on unstructured grids Alan Turing \d+ Thesis Attached Full text/:
+            - gridcell "—" [disabled]
+          - 'row /Spectral element methods on unstructured grids Thesis Alan Turing \d+ Computational Physics — PDF: Attached Full text —/':
             - gridcell "Spectral element methods on unstructured grids"
+            - gridcell "Thesis"
             - gridcell "Alan Turing"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "Attached"
+            - gridcell "Computational Physics"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: Attached"':
+              - 'img "PDF: Attached"'
             - gridcell "Full text"
-          - row /Multigrid preconditioning of stiff systems Emmy Noether \d+ Thesis Attached Full text/:
+            - gridcell "—" [disabled]
+          - 'row /Multigrid preconditioning of stiff systems Thesis Emmy Noether \d+ SIAM Review — PDF: Attached Full text —/':
             - gridcell "Multigrid preconditioning of stiff systems"
+            - gridcell "Thesis"
             - gridcell "Emmy Noether"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "Attached"
+            - gridcell "SIAM Review"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: Attached"':
+              - 'img "PDF: Attached"'
             - gridcell "Full text"
-          - row /A posteriori error estimates for elliptic problems Katherine Johnson \d+ Thesis None Abstract only/:
+            - gridcell "—" [disabled]
+          - 'row /A posteriori error estimates for elliptic problems Thesis Katherine Johnson \d+ Numerical Analysis — PDF: No PDF Abstract only —/':
             - gridcell "A posteriori error estimates for elliptic problems"
+            - gridcell "Thesis"
             - gridcell "Katherine Johnson"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "Numerical Analysis"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Abstract only"
-          - row /Krylov subspace methods in practice John von Neumann \d+ Thesis None Abstract only/:
+            - gridcell "—" [disabled]
+          - 'row /Krylov subspace methods in practice Thesis John von Neumann \d+ Linear Algebra Letters — PDF: No PDF Abstract only —/':
             - gridcell "Krylov subspace methods in practice"
+            - gridcell "Thesis"
             - gridcell "John von Neumann"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "Linear Algebra Letters"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Abstract only"
-          - row /Isogeometric analysis of thin shells Sofia Kovalevskaya \d+ Thesis None Abstract only/:
+            - gridcell "—" [disabled]
+          - 'row /Isogeometric analysis of thin shells Thesis Sofia Kovalevskaya \d+ Shell Mechanics — PDF: No PDF Abstract only —/':
             - gridcell "Isogeometric analysis of thin shells"
+            - gridcell "Thesis"
             - gridcell "Sofia Kovalevskaya"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "Shell Mechanics"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Abstract only"
-          - row /Uncertainty quantification with polynomial chaos Carl Gauss \d+ Thesis None Abstract only/:
+            - gridcell "—" [disabled]
+          - 'row /Uncertainty quantification with polynomial chaos Thesis Carl Gauss \d+ Stochastic Computing — PDF: No PDF Abstract only —/':
             - gridcell "Uncertainty quantification with polynomial chaos"
+            - gridcell "Thesis"
             - gridcell "Carl Gauss"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "Stochastic Computing"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Abstract only"
-          - row /Reduced order models for parametric flows Maryam Mirzakhani \d+ Thesis None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Reduced order models for parametric flows Thesis Maryam Mirzakhani \d+ Fluid Dynamics Research — PDF: No PDF Not indexed —/':
             - gridcell "Reduced order models for parametric flows"
+            - gridcell "Thesis"
             - gridcell "Maryam Mirzakhani"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "Fluid Dynamics Research"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /Immersed boundary methods for fluid structure interaction Hypatia of Alexandria \d+ Thesis None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Immersed boundary methods for fluid structure interaction Thesis Hypatia of Alexandria \d+ Fluid Dynamics Research — PDF: No PDF Not indexed —/':
             - gridcell "Immersed boundary methods for fluid structure interaction"
+            - gridcell "Thesis"
             - gridcell "Hypatia of Alexandria"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "Fluid Dynamics Research"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /Adjoint based optimisation of turbine blades Ada Lovelace \d+ Thesis None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Adjoint based optimisation of turbine blades Thesis Ada Lovelace \d+ Journal of Meshes — PDF: No PDF Not indexed —/':
             - gridcell "Adjoint based optimisation of turbine blades"
+            - gridcell "Thesis"
             - gridcell "Ada Lovelace"
             - gridcell /\d+/
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "Journal of Meshes"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row "Lecture notes on finite volumes Grace Hopper Thesis None Not indexed":
+            - gridcell "—" [disabled]
+          - 'row "Lecture notes on finite volumes Thesis Grace Hopper — — PDF: No PDF Not indexed —"':
             - gridcell "Lecture notes on finite volumes"
+            - gridcell "Thesis"
             - gridcell "Grace Hopper"
             - gridcell
-            - gridcell "Thesis"
-            - gridcell "None"
+            - gridcell "—"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /Adaptive mesh refinement for wave propagation Ada Lovelace \d+ Lab shared None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Adaptive mesh refinement for wave propagation Lab shared Ada Lovelace \d+ Journal of Meshes — PDF: No PDF Not indexed —/':
             - gridcell "Adaptive mesh refinement for wave propagation"
+            - gridcell "Lab shared"
             - gridcell "Ada Lovelace"
             - gridcell /\d+/
-            - gridcell "Lab shared"
-            - gridcell "None"
+            - gridcell "Journal of Meshes"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /A discontinuous Galerkin scheme for conservation laws Grace Hopper \d+ Lab shared None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /A discontinuous Galerkin scheme for conservation laws Lab shared Grace Hopper \d+ Numerics Quarterly — PDF: No PDF Not indexed —/':
             - gridcell "A discontinuous Galerkin scheme for conservation laws"
+            - gridcell "Lab shared"
             - gridcell "Grace Hopper"
             - gridcell /\d+/
-            - gridcell "Lab shared"
-            - gridcell "None"
+            - gridcell "Numerics Quarterly"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /Benchmarks for shared solvers Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Benchmarks for shared solvers Lab shared Lab Member \d+ Lab Reports — PDF: No PDF Not indexed —/':
             - gridcell "Benchmarks for shared solvers"
+            - gridcell "Lab shared"
             - gridcell "Lab Member"
             - gridcell /\d+/
-            - gridcell "Lab shared"
-            - gridcell "None"
+            - gridcell "Lab Reports"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /Mesh generation recipes Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Mesh generation recipes Lab shared Lab Member \d+ Lab Reports — PDF: No PDF Not indexed —/':
             - gridcell "Mesh generation recipes"
+            - gridcell "Lab shared"
             - gridcell "Lab Member"
             - gridcell /\d+/
-            - gridcell "Lab shared"
-            - gridcell "None"
+            - gridcell "Lab Reports"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /Cluster scheduling notes Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Cluster scheduling notes Lab shared Lab Member \d+ Lab Reports — PDF: No PDF Not indexed —/':
             - gridcell "Cluster scheduling notes"
+            - gridcell "Lab shared"
             - gridcell "Lab Member"
             - gridcell /\d+/
-            - gridcell "Lab shared"
-            - gridcell "None"
+            - gridcell "Lab Reports"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
-          - row /Reproducible runs Lab Member \d+ Lab shared None Not indexed/:
+            - gridcell "—" [disabled]
+          - 'row /Reproducible runs Lab shared Lab Member \d+ Lab Reports — PDF: No PDF Not indexed —/':
             - gridcell "Reproducible runs"
+            - gridcell "Lab shared"
             - gridcell "Lab Member"
             - gridcell /\d+/
-            - gridcell "Lab shared"
-            - gridcell "None"
+            - gridcell "Lab Reports"
+            - gridcell "—" [disabled]
+            - 'gridcell "PDF: No PDF"':
+              - 'img "PDF: No PDF"'
             - gridcell "Not indexed"
+            - gridcell "—" [disabled]
 - complementary "Dock":
   - tablist "Dock panels":
+    - tab "Agent"
     - tab "Reference" [selected]
+    - tab "Review"
+    - tab "Claim"
   - tabpanel "Reference":
     - region "Selected reference":
       - region "Adaptive mesh refinement for wave propagation":

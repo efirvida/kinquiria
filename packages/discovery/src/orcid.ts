@@ -1,4 +1,4 @@
-import { normalizeIdentifier } from "@gentle-science/library";
+import { normalizeIdentifier } from "@kinquiria/library";
 import type { HttpClient } from "./http.js";
 
 export interface OrcidEmployment {

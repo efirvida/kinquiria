@@ -64,8 +64,8 @@ odd/tasks/workbench-map-view.md
 From the worktree root:
 
 - `node_modules/.bin/tsc --build`;
-- `pnpm --filter @gentle-science/ui-tests typecheck`;
-- `pnpm --filter @gentle-science/ui-tests exec playwright test` on every app spec (`app`, `library`, `files`, `agent`, `discover`, `manuscript`, `map`, every `*.contract.spec.ts` and `electron`), all passing;
+- `pnpm --filter @kinquiria/ui-tests typecheck`;
+- `pnpm --filter @kinquiria/ui-tests exec playwright test` on every app spec (`app`, `library`, `files`, `agent`, `discover`, `manuscript`, `map`, every `*.contract.spec.ts` and `electron`), all passing;
 - `node_modules/.bin/biome check .`, which must stay at 0 errors, 4 warnings and 2 infos.
 
 ## Rules
@@ -108,6 +108,6 @@ From the worktree root:
   - the ledger lookup for `[[C-004]]` (the server marks it unchecked);
 - **Snapshots:** new `map-view` in both themes. The *Maps and notes* link was added by hand to 30 existing files (26 app snapshots, as before, plus `manuscript-editor` and `manuscript-conflict` in both themes). Only that link, 2 lines each. `APP_ROUTE` in `library-app.ts` accepts `map`.
 - **Tests:** `map.spec.ts` 19 tests (18 plus one real-Electron test, skipped in dark, that loads the lazy chunk and its stylesheet over `file://`), `map.contract.spec.ts` 1, and 12 new node tests in `packages/workbench-app/test/canvas.test.ts` (the app has 20 node tests now).
-- **RED:** before any view code. `pnpm --filter @gentle-science/workbench-app test`: `ERR_MODULE_NOT_FOUND` for `views/map/canvas.ts`. Playwright `map.spec.ts` and `map.contract.spec.ts`, light: 19 failed, 0 passed, against the old build (the route fell back to the Library). Not done: mutation checks of the behaviours.
+- **RED:** before any view code. `pnpm --filter @kinquiria/workbench-app test`: `ERR_MODULE_NOT_FOUND` for `views/map/canvas.ts`. Playwright `map.spec.ts` and `map.contract.spec.ts`, light: 19 failed, 0 passed, against the old build (the route fell back to the Library). Not done: mutation checks of the behaviours.
 - **GREEN:** `tsc --build` clean; ui-tests typecheck clean; `biome check .` 0 errors, 4 warnings, 2 infos; `vite build` builds the app alone. App node tests 20/20, ui-tests node tests 8/8. Playwright, every app spec, `*.contract` and `electron`: 219 passed, 5 skipped, 0 failed. Full run: 261 passed, 5 skipped, 22 failed, all 22 in `mockups.spec.ts`, untouched.
 - **Not done:** no commit. No pushes.

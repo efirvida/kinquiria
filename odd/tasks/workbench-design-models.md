@@ -43,7 +43,7 @@ The spec is ADR-0013 **decision 21** (`docs/decisions/0013-desktop-workbench.md`
 From `/home/efirvida/Desktop/dev/gs-wt/models`:
 
 ```sh
-pnpm --filter @gentle-science/ui-tests exec playwright test src/mockups.spec.ts \
+pnpm --filter @kinquiria/ui-tests exec playwright test src/mockups.spec.ts \
   --grep "settings-models|settings-providers|index.html" --update-snapshots=changed
 ```
 

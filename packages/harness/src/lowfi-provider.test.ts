@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ASSET_MEDIA_TYPE } from "@gentle-science/library";
+import { ASSET_MEDIA_TYPE } from "@kinquiria/library";
 import { type PdfLayout, parsePdfLayout, pdfLayoutExtractor } from "./lowfi-layout.js";
 import {
   type LiteBlock,

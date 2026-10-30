@@ -1,4 +1,4 @@
-import { canonicalJson, sha256Hex } from "@gentle-science/ledger";
+import { canonicalJson, sha256Hex } from "@kinquiria/ledger";
 import { type AdmitImportInput, Counters, finalize, idsOnDisk } from "./admission.js";
 import { type CatalogState, loadCatalogState, loadLibraryState } from "./catalog.js";
 import { type AcquisitionRecord, LIBRARY_RECORD_VERSION } from "./records.js";

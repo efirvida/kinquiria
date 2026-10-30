@@ -19,7 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { FRAGMENT_SPEC } from "@gentle-science/core";
+import { FRAGMENT_SPEC } from "@kinquiria/core";
 import { ingestExtractedReferences } from "./adapters.js";
 import { admitImport, admitReferences } from "./admission.js";
 import { ingestBibtex } from "./bibtex.js";

@@ -14,7 +14,7 @@
  * warning.
  */
 
-import { FRAGMENT_SPEC, type Locator } from "@gentle-science/core";
+import { FRAGMENT_SPEC, type Locator } from "@kinquiria/core";
 import type { BlockRegion, ExtractedText } from "./text.js";
 
 export interface IndexInput {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { IngestedFields } from "@gentle-science/library";
+import type { IngestedFields } from "@kinquiria/library";
 import { mergeFields } from "./discover-merge.js";
 
 const arrays = [

@@ -2,13 +2,13 @@
   "scope": "ONE isolated instrumented FIFO case; no concurrent-condition or original-causality claim",
   "instrumentation": "Synchronous appendFileSync markers; --import preload adds module startup and filesystem overhead; spawn timer remains 1000 ms and readPdf timeout remains 10 ms",
   "node": "v24.18.0",
-  "scratch": "/tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/",
+  "scratch": "/tmp/kinquiria-m2-final-verify/fifo-instrumented.LuHaUf/",
   "identityManifest": "source-identities.json",
   "identityMeaning": "Byte-identical source/dist copies; no compilation or source-to-dist freshness claim",
   "mkfifoCommand": {
     "executable": "/usr/bin/mkfifo",
     "args": [
-      "/tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/case/fifo.pdf"
+      "/tmp/kinquiria-m2-final-verify/fifo-instrumented.LuHaUf/case/fifo.pdf"
     ],
     "timeout": 1000
   },
@@ -29,7 +29,7 @@
     "executable": "/usr/bin/node-24",
     "args": [
       "--import",
-      "file:///tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/preload.mjs",
+      "file:///tmp/kinquiria-m2-final-verify/fifo-instrumented.LuHaUf/preload.mjs",
       "--input-type=module",
       "--eval",
       "<exact child-eval.mjs contents>"
@@ -39,7 +39,7 @@
       "encoding": "utf8"
     },
     "request": {
-      "workspace": "/tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/case",
+      "workspace": "/tmp/kinquiria-m2-final-verify/fifo-instrumented.LuHaUf/case",
       "pdfPath": "fifo.pdf",
       "pages": [
         1
@@ -76,7 +76,7 @@
       "pid": 3225171,
       "execArgv": [
         "--import",
-        "file:///tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/preload.mjs",
+        "file:///tmp/kinquiria-m2-final-verify/fifo-instrumented.LuHaUf/preload.mjs",
         "--input-type=module",
         "--eval",
         "<eval>"
@@ -130,7 +130,7 @@
     "failures": []
   },
   "invocation": {
-    "command": "bash /tmp/gentle-science-m2-final-verify/fifo-instrumented.LuHaUf/run-once.sh",
+    "command": "bash /tmp/kinquiria-m2-final-verify/fifo-instrumented.LuHaUf/run-once.sh",
     "toolTimeoutSeconds": 10,
     "exitCode": 0,
     "stdout": "",

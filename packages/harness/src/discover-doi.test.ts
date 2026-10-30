@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import type { HttpClient } from "@gentle-science/discovery";
+import type { HttpClient } from "@kinquiria/discovery";
 import { verifyDois } from "./discover-doi.js";
 
 const response = (status: number, responseCode: unknown) => ({

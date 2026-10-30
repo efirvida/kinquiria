@@ -7,7 +7,7 @@ import {
   buildKeywordCooccurrence, type CountingMethod, type NetworkKind,
 } from "./networks.js";
 import { normalizeYear } from "./normalize.js";
-import type { DescriptorRecord, WorkKind } from "./records.js";
+import type { DescriptorRecord, SourceRecord, WorkKind } from "./records.js";
 
 export interface DashboardSelection {
   readonly collectionId?: string | undefined;
@@ -33,6 +33,156 @@ export interface DashboardNetworkQuery extends DashboardSelection {
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const unique = (values: readonly string[]) => [...new Set(values)].sort(compare);
 const ROW_LIMIT = 100;
+
+export interface ProjectCatalogInput {
+  readonly libraryId: string;
+  readonly state: CatalogState;
+}
+export interface ProjectCatalogWinner {
+  readonly libraryId: string;
+  readonly record: SourceRecord;
+}
+export interface ProjectCatalogDuplicate {
+  readonly winnerLibraryId: string;
+  readonly winnerSourceId: string;
+  readonly libraryId: string;
+  readonly sourceId: string;
+}
+
+function normalizedDoi(value: string): string | undefined {
+  const doi = value.trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, "").trim().toLowerCase();
+  return /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : undefined;
+}
+
+/** Selects one first-in-project-order record per DOI/OpenAlex identity group. */
+export function composeProjectCatalogs(inputs: readonly ProjectCatalogInput[]) {
+  const entries = inputs.flatMap(input => input.state.sources.map(record => ({ libraryId: input.libraryId, record })));
+  const parent = entries.map((_, index) => index);
+  const find = (index: number): number => parent[index] === index ? index : (parent[index] = find(parent[index]!));
+  const union = (a: number, b: number) => { const left = find(a), right = find(b); if (left !== right) parent[right] = left; };
+  const identities = new Map<string, number>();
+  entries.forEach(({ record }, index) => {
+    for (const assertion of record.externalIds) {
+      const value = assertion.scheme === "doi" ? normalizedDoi(assertion.value) : assertion.scheme === "openalex" ? assertion.value : undefined;
+      if (value === undefined) continue;
+      const key = `${assertion.scheme}:${value}`;
+      const prior = identities.get(key);
+      if (prior === undefined) identities.set(key, index);
+      else union(index, prior);
+    }
+  });
+  const firstByGroup = new Map<number, number>();
+  entries.forEach((_, index) => { const root = find(index); if (!firstByGroup.has(root)) firstByGroup.set(root, index); });
+  const winners: ProjectCatalogWinner[] = [];
+  const duplicates: ProjectCatalogDuplicate[] = [];
+  entries.forEach((entry, index) => {
+    const winnerIndex = firstByGroup.get(find(index))!;
+    if (winnerIndex === index) winners.push(entry);
+    else duplicates.push({
+      winnerLibraryId: entries[winnerIndex]!.libraryId, winnerSourceId: entries[winnerIndex]!.record.id,
+      libraryId: entry.libraryId, sourceId: entry.record.id,
+    });
+  });
+  return { winners, duplicates };
+}
+
+const projectKey = (libraryId: string, id: string) => `${libraryId}\u0000${id}`;
+const projectId = (libraryId: string, id: string) => `${libraryId}::${id}`;
+
+/**
+ * Builds one dashboard-only catalog from the first project-order record for each DOI/OpenAlex
+ * identity. Every library-local key is namespaced, so unrelated records with equal local ids never
+ * collide. Duplicate records contribute provenance only; all analytical metadata comes from winner.
+ */
+export function mergeProjectCatalogs(inputs: readonly ProjectCatalogInput[]) {
+  const composition = composeProjectCatalogs(inputs);
+  const winnersByLibrary = new Map<string, Set<string>>();
+  const sources = composition.winners.map(({ libraryId, record }) => {
+    const ids = winnersByLibrary.get(libraryId) ?? new Set<string>();
+    ids.add(record.id);
+    winnersByLibrary.set(libraryId, ids);
+    return { libraryId, sourceId: record.id, mergedId: projectId(libraryId, record.id) };
+  });
+  const sourceIdMap = new Map<string, string>();
+  for (const source of sources) sourceIdMap.set(projectKey(source.libraryId, source.sourceId), source.mergedId);
+  for (const duplicate of composition.duplicates) {
+    const winner = sources.find(item => item.libraryId === duplicate.winnerLibraryId && item.sourceId === duplicate.winnerSourceId);
+    if (winner) sourceIdMap.set(projectKey(duplicate.libraryId, duplicate.sourceId), winner.mergedId);
+  }
+
+  const state: CatalogState = {
+    sources: [], assets: [], concepts: [], versions: [], authors: [], authorships: [], keywordLabels: [],
+    pending: [], edges: [], mentions: [], imports: [], identityEvents: [], descriptors: [], acquisitions: [],
+  };
+  const merged = {
+    sources: [] as CatalogState["sources"][number][],
+    assets: [] as CatalogState["assets"][number][],
+    versions: [] as CatalogState["versions"][number][],
+    authors: [] as CatalogState["authors"][number][],
+    authorships: [] as CatalogState["authorships"][number][],
+    keywordLabels: [] as CatalogState["keywordLabels"][number][],
+    edges: [] as CatalogState["edges"][number][],
+    mentions: [] as CatalogState["mentions"][number][],
+    imports: [] as CatalogState["imports"][number][],
+    descriptors: [] as NonNullable<CatalogState["descriptors"]>[number][],
+    acquisitions: [] as NonNullable<CatalogState["acquisitions"]>[number][],
+  };
+  for (const input of inputs) {
+    const sourceIds = winnersByLibrary.get(input.libraryId) ?? new Set<string>();
+    const sourceKeyMap = (id: string) => sourceIdMap.get(projectKey(input.libraryId, id)) ?? projectId(input.libraryId, id);
+    const versionIds = new Set(input.state.versions.filter(record => sourceIds.has(record.sourceId)).map(record => record.id));
+    const versionKeyMap = (id: string) => projectId(input.libraryId, id);
+    const assetIds = new Set(input.state.assets.filter(record => versionIds.has(record.sourceVersionId)).map(record => record.id));
+    const authorIds = new Set(input.state.authorships.filter(record => versionIds.has(record.sourceVersionId)).map(record => record.authorId));
+    const keywordIds = new Set(input.state.sources.filter(record => sourceIds.has(record.id)).flatMap(record => record.keywordLabels));
+    const importIds = new Set<string>();
+    const remapProvenance = (value: { readonly importId: string; readonly origin: string; readonly fieldOrigins?: Readonly<Record<string, string>> }) => ({ ...value, importId: projectId(input.libraryId, value.importId) });
+    const localSources = input.state.sources.filter(record => sourceIds.has(record.id));
+    for (const record of localSources) merged.sources.push({
+      ...record, id: sourceKeyMap(record.id), collectionIds: record.collectionIds.map(id => projectId(input.libraryId, id)),
+      keywordLabels: record.keywordLabels.map(id => projectId(input.libraryId, id)), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.versions) if (sourceIds.has(record.sourceId)) merged.versions.push({
+      ...record, id: versionKeyMap(record.id), sourceId: sourceKeyMap(record.sourceId),
+      relations: record.relations.map(relation => ({ ...relation, targetVersionId: versionKeyMap(relation.targetVersionId) })),
+      assetIds: record.assetIds.map(id => projectId(input.libraryId, id)), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.assets) if (versionIds.has(record.sourceVersionId)) merged.assets.push({
+      ...record, id: projectId(input.libraryId, record.id), sourceVersionId: versionKeyMap(record.sourceVersionId), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.authors) if (authorIds.has(record.id)) merged.authors.push({
+      ...record, id: projectId(input.libraryId, record.id), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.authorships) if (versionIds.has(record.sourceVersionId)) merged.authorships.push({
+      ...record, id: projectId(input.libraryId, record.id), sourceVersionId: versionKeyMap(record.sourceVersionId), authorId: projectId(input.libraryId, record.authorId), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.keywordLabels) if (keywordIds.has(record.id)) merged.keywordLabels.push({
+      ...record, id: projectId(input.libraryId, record.id), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.edges) if (versionIds.has(record.citingVersionId)) merged.edges.push({
+      ...record, id: projectId(input.libraryId, record.id), citingVersionId: versionKeyMap(record.citingVersionId),
+      citedSourceId: sourceKeyMap(record.citedSourceId), ...(record.citedVersionId === undefined ? {} : { citedVersionId: versionKeyMap(record.citedVersionId) }),
+      mentionIds: record.mentionIds.map(id => projectId(input.libraryId, id)), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.mentions) if (record.citingVersionId !== undefined && versionIds.has(record.citingVersionId)) merged.mentions.push({
+      ...record, id: projectId(input.libraryId, record.id), citingVersionId: versionKeyMap(record.citingVersionId),
+      importId: projectId(input.libraryId, record.importId), ...(record.edgeId === undefined ? {} : { edgeId: projectId(input.libraryId, record.edgeId) }),
+    });
+    for (const record of input.state.descriptors ?? []) if (sourceIds.has(record.sourceId)) merged.descriptors.push({
+      ...record, id: projectId(input.libraryId, record.id), sourceId: sourceKeyMap(record.sourceId), importId: projectId(input.libraryId, record.importId), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.acquisitions ?? []) if (sourceIds.has(record.sourceId)) merged.acquisitions.push({
+      ...record, id: projectId(input.libraryId, record.id), sourceId: sourceKeyMap(record.sourceId),
+      ...(record.versionId === undefined ? {} : { versionId: versionKeyMap(record.versionId) }),
+      ...(record.assetIds === undefined ? {} : { assetIds: record.assetIds.map(id => projectId(input.libraryId, id)) }), provenance: remapProvenance(record.provenance),
+    });
+    for (const record of input.state.imports) if (importIds.has(record.id)) merged.imports.push({ ...record, id: projectId(input.libraryId, record.id) });
+  }
+  return {
+    state: { ...state, ...merged }, sources,
+    duplicates: composition.duplicates,
+  };
+}
 
 /** Descriptor dates must be real ISO calendar dates, not Date.parse's rollover guesses. */
 function snapshotTime(asOf: string): number | undefined {
@@ -149,12 +299,35 @@ function table(keys: readonly (readonly string[])[], note: string, unknown?: str
   };
 }
 
+const regionNames = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+function countryLabel(key: string): string {
+  const name = /^[A-Z]{2}$/.test(key) && key !== "ZZ" ? regionNames.of(key) : undefined;
+  return name ?? `Country name unavailable · ${key}`;
+}
+
+/** Labels are held assertions, not identity inference or a network lookup. Keys remain unchanged. */
+function institutionLabels(state: CatalogState): Map<string, string> {
+  const decisions = affiliationDecisionsByText(state);
+  const candidates = state.authorships.flatMap(item => (item.affiliations ?? []).flatMap(affiliation => {
+    const decision = affiliation.ror === undefined ? decisions.get(affiliationKey(affiliation.text)) : undefined;
+    const key = affiliation.ror ?? decision?.ror ?? affiliation.text;
+    const label = decision?.name?.trim() || affiliation.text.trim();
+    return label && label.replace(/^https?:\/\/ror\.org\//i, "") !== key
+      ? [{ key, label, priority: decision?.name?.trim() ? 0 : 1 }]
+      : [];
+  })).sort((a, b) => a.priority - b.priority || compare(a.label, b.label));
+  const labels = new Map<string, string>();
+  for (const candidate of candidates) if (!labels.has(candidate.key)) labels.set(candidate.key, candidate.label);
+  return labels;
+}
+
 /** Pure read-only dashboard. Rankings are top 100; work-level year/type/venue distributions are complete. */
 export function dashboard(state: CatalogState, options: DashboardSelection = {}) {
   const available = choices(state);
   const selected = selectDashboard(state, options);
   const works = facts(selected);
   const metrics = bibliometrics(selected, { top: ROW_LIMIT });
+  const labels = institutionLabels(selected);
   const provider = options.provider ?? available.providers[0] ?? null;
   const latest = snapshots(selected, provider);
   const cited = works.flatMap(w => {
@@ -177,8 +350,9 @@ export function dashboard(state: CatalogState, options: DashboardSelection = {})
     undatedExcluded: options.yearFrom === undefined && options.yearTo === undefined ? 0 : selectedFacts(state, { ...options, yearFrom: undefined, yearTo: undefined }).filter(w => w.year === undefined).length,
     choices: available, rankingLimit: ROW_LIMIT,
     byYear: { ...byYear, rows: [...byYear.rows].sort((a, b) => Number(a.key) - Number(b.key)) },
-    byKind, byVenue, byAuthor: metrics.byAuthor, byInstitution: metrics.byInstitution,
-    byCountry: metrics.byCountry, byKeyword: metrics.byKeyword,
+    byKind, byVenue, byAuthor: metrics.byAuthor,
+    byInstitution: { ...metrics.byInstitution, rows: metrics.byInstitution.rows.map(row => ({ ...row, label: labels.get(row.key) ?? (/^0[0-9a-z]{8}$/.test(row.key) ? `Institution name unavailable · ROR ${row.key}` : row.key) })) },
+    byCountry: { ...metrics.byCountry, rows: metrics.byCountry.rows.map(row => ({ ...row, label: countryLabel(row.key) })) }, byKeyword: metrics.byKeyword,
     citations: {
       provider, counted: cited.length, missing: works.length - cited.length,
       dateRange: dates.length === 0 ? null : { from: dates[0]!, to: dates[dates.length - 1]! },
@@ -217,10 +391,14 @@ export function dashboardNetwork(state: CatalogState, options: DashboardNetworkQ
     ...(options.minOccurrences === undefined ? {} : { minOccurrences: options.minOccurrences }),
     ...(options.minLinkStrength === undefined ? {} : { minLinkStrength: options.minLinkStrength }),
   };
-  const network = options.kind === "coauthorship"
+  const built = options.kind === "coauthorship"
     ? buildCoauthorship(selected, { ...common, ...(options.entity === undefined ? {} : { entity: options.entity as "author" | "organisation" | "country" }) })
     : options.kind === "keyword-cooccurrence" ? buildKeywordCooccurrence(selected, { ...common, expansion: "normal-form" })
     : ({ citation: buildCitation, cocitation: buildCocitation, "bibliographic-coupling": buildBibliographicCoupling })[options.kind](selected, { ...common, ...(options.entity === undefined ? {} : { entity: options.entity as "document" | "source" | "author" }) });
+  const labels = institutionLabels(selected);
+  const network = options.kind === "coauthorship" && (options.entity === "country" || options.entity === "organisation")
+    ? { ...built, items: built.items.map(item => ({ ...item, label: options.entity === "country" ? countryLabel(item.id) : labels.get(item.id) ?? `Institution name unavailable · ROR ${item.id}` })) }
+    : built;
   const items = [...network.items].sort((a, b) => b.weight - a.weight || compare(a.id, b.id)).slice(0, options.displayLimit ?? 20);
   const ids = new Set(items.map(n => n.id));
   const links = network.links.filter(l => ids.has(l.source) && ids.has(l.target));

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FileLedger, CANONICALIZATION_VERSION, revisionHash, sha256Hex } from "@gentle-science/ledger";
+import { FileLedger, CANONICALIZATION_VERSION, revisionHash, sha256Hex } from "@kinquiria/ledger";
 import { codeDelegate } from "../dist/delegation/code.js";
 import { recordChecks } from "../dist/write-tools.js";
 

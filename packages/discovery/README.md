@@ -1,10 +1,10 @@
-# @gentle-science/discovery
+# @kinquiria/discovery
 
 Literature discovery connectors (ADR-0008, ADR-0010). A typed boolean query, one client per provider behind an injectable HTTP interface, and a coverage record per run.
 
 ```ts
-import { crossref, fetchHttp, openalex, parseQuery, runDiscovery } from "@gentle-science/discovery";
-import { ingestProviderJson } from "@gentle-science/library";
+import { crossref, fetchHttp, openalex, parseQuery, runDiscovery } from "@kinquiria/discovery";
+import { ingestProviderJson } from "@kinquiria/library";
 
 const run = await runDiscovery({
   query: parseQuery('"finite element" AND (mesh OR grid) NOT linear'),

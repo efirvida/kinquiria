@@ -1,5 +1,5 @@
 - banner:
-  - text: gentle science Mockups
+  - text: kinquiria Mockups
   - 'button "Theme: Dark"'
 - main:
   - heading "Workbench mockups" [level=1]
@@ -11,7 +11,7 @@
   - complementary "Name and mark":
     - paragraph:
       - strong: The name and the mark are provisional.
-      - text: The owner has not decided either. These pages use “gentle science” and a placeholder mark, written in one place per page so that replacing them changes nothing else.
+      - text: The owner has not decided either. These pages use “kinquiria” and a placeholder mark, written in one place per page so that replacing them changes nothing else.
   - region "Start":
     - heading "Start" [level=2]
     - paragraph: Before a project has any content.

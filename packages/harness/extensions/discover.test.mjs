@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import * as h from "../dist/index.js";
-import { BudgetExceededError } from "@gentle-science/discovery";
-import { admitImport, createLibrary, ingestProviderJson, LibraryCatalog, loadLibraryState } from "@gentle-science/library";
+import { BudgetExceededError } from "@kinquiria/discovery";
+import { admitImport, createLibrary, ingestProviderJson, LibraryCatalog, loadLibraryState } from "@kinquiria/library";
 
 const ts = "2026-10-24T12:00:00.000Z";
 const now = () => new Date(ts);
@@ -101,7 +101,7 @@ test("expansion uses real OpenAlex filter URLs, ranks distinct links, excludes l
     if (filter.startsWith("openalex:")) return ok([work(3, [1, 2]), work(4)]);
     throw Error(`unexpected URL ${url}`);
   } };
-  const result = await h.expandFromSeeds({ workspace, libraryRoot: "lib", direction: "both", depth: 1, budget: 10, http, env: { GENTLE_SCIENCE_MAILTO: "research@example.org" }, now });
+  const result = await h.expandFromSeeds({ workspace, libraryRoot: "lib", direction: "both", depth: 1, budget: 10, http, env: { KINQUIRIA_MAILTO: "research@example.org" }, now });
   assert.equal(result.stoppedBy, "done");
   assert.equal(result.used, urls.length);
   assert.equal(result.seeds, 2);

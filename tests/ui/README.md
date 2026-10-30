@@ -9,9 +9,9 @@ failures, not skips or accepted baselines; see [`## Observed`](../../odd/tasks/u
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @gentle-science/ui-tests exec playwright install chromium
-pnpm --filter @gentle-science/ui-tests typecheck
-pnpm --filter @gentle-science/ui-tests test
+pnpm --filter @kinquiria/ui-tests exec playwright install chromium
+pnpm --filter @kinquiria/ui-tests typecheck
+pnpm --filter @kinquiria/ui-tests test
 pnpm test:ui
 ```
 
@@ -39,7 +39,7 @@ Electron 45 has no install script, so fetch its binary once after
 `pnpm install`:
 
 ```sh
-pnpm --filter @gentle-science/workbench-app setup:electron
+pnpm --filter @kinquiria/workbench-app setup:electron
 ```
 
 ## What a run checks
@@ -66,13 +66,13 @@ browser context with no stored theme. Screenshots and traces are disabled.
 
 ```sh
 # Verify local hashes without network:
-pnpm --filter @gentle-science/ui-tests fixtures:check
+pnpm --filter @kinquiria/ui-tests fixtures:check
 # Re-download exactly the recorded URLs, rejecting any digest mismatch:
-pnpm --filter @gentle-science/ui-tests fixtures:download
+pnpm --filter @kinquiria/ui-tests fixtures:download
 # Intentionally refresh accessible trees after reviewing a design change:
-pnpm --filter @gentle-science/ui-tests exec playwright test --update-snapshots
+pnpm --filter @kinquiria/ui-tests exec playwright test --update-snapshots
 # Focus on one page in one theme:
-pnpm --filter @gentle-science/ui-tests exec playwright test --grep manuscript.html --project light
+pnpm --filter @kinquiria/ui-tests exec playwright test --grep manuscript.html --project light
 ```
 
 Refresh does **not** waive axe/static/runtime failures. Initial fixture capture

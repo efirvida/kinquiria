@@ -1,4 +1,4 @@
-import type { AppInfo, WorkbenchBridge } from "@gentle-science/workbench-server/protocol";
+import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";

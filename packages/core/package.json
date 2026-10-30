@@ -1,7 +1,7 @@
 {
-  "name": "@gentle-science/core",
+  "name": "@kinquiria/core",
   "version": "0.0.0",
-  "description": "Contracts for gentle-science: entity kinds, the append-only event envelope, and the capability manifest.",
+  "description": "Contracts for kinquiria: entity kinds, the append-only event envelope, and the capability manifest.",
   "license": "MIT",
   "type": "module",
   "exports": {

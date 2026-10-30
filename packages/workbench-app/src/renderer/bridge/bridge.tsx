@@ -4,7 +4,7 @@ import type {
   MethodName,
   Methods,
   WorkbenchBridge,
-} from "@gentle-science/workbench-server/protocol";
+} from "@kinquiria/workbench-server/protocol";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { projectCache } from "./project-cache";

@@ -8,11 +8,11 @@ import { nativeLoadoutBridge, PiSubagentsRuntime } from "../dist/delegation/pi-s
 import { DelegationService } from "../dist/delegation/service.js";
 import { raiseThinking } from "../dist/delegation/thinking.js";
 import { CONVERSATION_PROMPT, ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
-import * as contracts from "@gentle-science/core";
+import * as contracts from "@kinquiria/core";
 import delegation from "./delegation.js";
 import thinkingExtension from "./raise-thinking.js";
 import { createDiscoverExtension } from "./discover.js";
-import { createLibrary, LibraryCatalog } from "@gentle-science/library";
+import { createLibrary, LibraryCatalog } from "@kinquiria/library";
 
 // Model the peer's complete child allowlist, not the parent's registered/default-active tools.
 async function scoutHost(services) {

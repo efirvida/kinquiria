@@ -1,8 +1,8 @@
 /** Bounded OpenAlex citation walks. Reaching a work is never a relevance judgment or admission. */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { budgeted, type HttpClient, type HttpResponse } from "@gentle-science/discovery";
-import { ingestProviderJson, LibraryCatalog, readLibraryManifest } from "@gentle-science/library";
+import { budgeted, type HttpClient, type HttpResponse } from "@kinquiria/discovery";
+import { ingestProviderJson, LibraryCatalog, readLibraryManifest } from "@kinquiria/library";
 import { verifyDiscoverWorks } from "./discover-doi.js";
 import { mergeFields } from "./discover-merge.js";
 import {
@@ -96,8 +96,8 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
       url.searchParams.set("per_page", "50");
       url.searchParams.set("select", SELECT);
       if (page > 1) url.searchParams.set("page", String(page));
-      if (request.env?.GENTLE_SCIENCE_MAILTO)
-        url.searchParams.set("mailto", request.env.GENTLE_SCIENCE_MAILTO);
+      if (request.env?.KINQUIRIA_MAILTO)
+        url.searchParams.set("mailto", request.env.KINQUIRIA_MAILTO);
       let response: HttpResponse;
       try {
         response = await http.get(url.toString(), { headers: { accept: "application/json" } });

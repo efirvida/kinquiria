@@ -59,7 +59,7 @@ test("a broken project.yaml is said in the brief and does not fail the turn", as
   projectExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "project-bad-"));
   try {
-    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/9\nproject:\n  title: x\n");
+    writeFileSync(join(workspace, "project.yaml"), "schema: kinquiria.project/9\nproject:\n  title: x\n");
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.GS_UI_STATE = join(workspace, "state.json");
     const hook = await hooks.before_agent_start({ systemPrompt: "base" });
@@ -78,7 +78,7 @@ test("the grounding rule is the first thing the turn receives, whole, however cr
   const workspace = mkdtempSync(join(tmpdir(), "project-rule-"));
   try {
     const libraries = Array.from({ length: 30 }, (_, i) => `  - id: lib${i}\n    root: libs/lib${i}\n    description: ${"d".repeat(120)}`).join("\n");
-    writeFileSync(join(workspace, "project.yaml"), `schema: gentle-science.project/1\nproject:\n  title: Crowded\n  description: ${"x".repeat(1500)}\nlibraries:\n${libraries}\n`);
+    writeFileSync(join(workspace, "project.yaml"), `schema: kinquiria.project/1\nproject:\n  title: Crowded\n  description: ${"x".repeat(1500)}\nlibraries:\n${libraries}\n`);
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.GS_UI_STATE = join(workspace, "state.json");
     const { systemPrompt, message } = await hooks.before_agent_start({ systemPrompt: "base" });
@@ -98,7 +98,7 @@ test("without libraries there is nothing to consult, so no rule", async () => {
   projectExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "project-norule-"));
   try {
-    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: Bare\n");
+    writeFileSync(join(workspace, "project.yaml"), "schema: kinquiria.project/1\nproject:\n  title: Bare\n");
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.GS_UI_STATE = join(workspace, "state.json");
     const result = await hooks.before_agent_start({ systemPrompt: "base" });
@@ -123,7 +123,7 @@ test("the brief joins the session once as a message, again only when it changes,
     return out;
   };
   try {
-    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: Brief\n  description: wind turbines\nlibraries:\n  - id: a\n    root: libs/a\n");
+    writeFileSync(join(workspace, "project.yaml"), "schema: kinquiria.project/1\nproject:\n  title: Brief\n  description: wind turbines\nlibraries:\n  - id: a\n    root: libs/a\n");
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.GS_UI_STATE = join(workspace, "state.json");
     const first = await turn();
@@ -135,7 +135,7 @@ test("the brief joins the session once as a message, again only when it changes,
     assert.equal(await turn(), undefined);
     const resumed = [...entries];
     assert.equal(await briefHook({ systemPrompt: "base" }, { sessionManager: { getBranch: () => resumed } }), undefined, "a resumed session already holds it");
-    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: Brief\n  description: wind turbines\nlibraries:\n  - id: a\n    root: libs/a\n  - id: b\n    root: libs/b\n");
+    writeFileSync(join(workspace, "project.yaml"), "schema: kinquiria.project/1\nproject:\n  title: Brief\n  description: wind turbines\nlibraries:\n  - id: a\n    root: libs/a\n  - id: b\n    root: libs/b\n");
     const changed = await turn();
     assert.match(changed.message.content, /\bb\b/);
     assert.equal(await turn(), undefined, "the changed brief is sent once");
@@ -153,7 +153,7 @@ test("with no workspace the brief message is not sent, and the grounding rule st
   assert.equal(await all.before_agent_start[1]({ systemPrompt: "base" }, {}), undefined);
   const workspace = mkdtempSync(join(tmpdir(), "project-rule-turns-"));
   try {
-    writeFileSync(join(workspace, "project.yaml"), "schema: gentle-science.project/1\nproject:\n  title: T\nlibraries:\n  - id: a\n    root: libs/a\n");
+    writeFileSync(join(workspace, "project.yaml"), "schema: kinquiria.project/1\nproject:\n  title: T\nlibraries:\n  - id: a\n    root: libs/a\n");
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.GS_UI_STATE = join(workspace, "state.json");
     for (let i = 0; i < 3; i++) assert.equal((await all.before_agent_start[0]({ systemPrompt: "base" }, {})).message.content, GROUNDING_RULE);

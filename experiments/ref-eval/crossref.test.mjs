@@ -34,7 +34,7 @@ test("resolver caches 200 answers and does not repeat requests", async () => {
   let calls = 0;
   const fetchImpl = async (url, init) => {
     calls++;
-    assert.equal(init.headers["user-agent"], "gentle-science research harness");
+    assert.equal(init.headers["user-agent"], "kinquiria research harness");
     return { status: 200, json: async () => ({ message: { items: [item] } }) };
   };
   const dir = mkdtempSync(join(tmpdir(), "xref-"));

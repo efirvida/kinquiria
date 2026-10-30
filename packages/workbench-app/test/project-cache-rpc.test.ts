@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createFixtureProject, createWorkbenchServer, type WorkbenchBridge } from "@gentle-science/workbench-server";
+import { createFixtureProject, createWorkbenchServer, type WorkbenchBridge } from "@kinquiria/workbench-server";
 import { createProjectCache } from "../src/renderer/bridge/project-cache.ts";
 
 test("real public RPC preparation serves screen reads/revisits and refreshes after keyword, saved-search and library-path mutations", async (t) => {

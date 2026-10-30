@@ -5,7 +5,7 @@ Branch: `feat/m4-minimal-cli` from `60e166d`. No push/PR/merge until authorized.
 ## Specs
 
 - **S1 — Authorized.** Owner chose "#56 CLI mínima" over further M5 work (ADR-0003: M5 extensions come after the reuse gate), then approved this spec.
-- **S2 — Package.** `packages/cli` (`@gentle-science/cli`), binary `research`, `node:util` `parseArgs`, no new dependencies. Exit codes: `0` ok, `1` the record has problems, `2` usage error or not a ledger.
+- **S2 — Package.** `packages/cli` (`@kinquiria/cli`), binary `research`, `node:util` `parseArgs`, no new dependencies. Exit codes: `0` ok, `1` the record has problems, `2` usage error or not a ledger.
 - **S3 — `research check [ledger]`.** Default ledger is the cwd. Prints drift and conflicts; `--json` prints the `CheckResult`. Writes nothing: a directory without `ledger/journal` is refused before `FileLedger` is constructed (its constructor creates directories).
 - **S4 — `research handoff [ledger] [--library dir] [-o file] [--json]`.** Markdown (or JSON) to stdout or the file; exit `1` when integrity is not ok, output still produced.
 - **S5 — `research build <template> --out dir [--ledger dir] [--library dir] [--artifact-root dir]`.** Delegates to `buildManuscript`; lists problems, exit `1` when any.

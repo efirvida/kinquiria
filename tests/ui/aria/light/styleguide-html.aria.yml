@@ -1,5 +1,5 @@
 - banner:
-  - text: gentle science Style guide
+  - text: kinquiria Style guide
   - 'button "Theme: Light"'
 - main:
   - heading "A calm instrument" [level=1]
@@ -20,8 +20,8 @@
       - text: in regular weight and
       - emphasis: science
       - text: in semibold.
-    - img "Gentle Science mark"
-    - text: "/Lockup gentle science Sizes: \\d+, \\d+, \\d+, \\d+ px/"
+    - img "Kinquiria mark"
+    - text: "/Lockup kinquiria Sizes: \\d+, \\d+, \\d+, \\d+ px/"
   - region "Colour":
     - heading "Colour" [level=2]
     - paragraph: "Colour is information: neutral surfaces everywhere, and each saturated colour has one job. State is never only colour; every state also has an icon, a shape or a label."

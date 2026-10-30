@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { ASSET_MEDIA_TYPE } from "@gentle-science/library";
+import { ASSET_MEDIA_TYPE } from "@kinquiria/library";
 import { GrobidProvider } from "./grobid-provider.js";
 
 const TEI = readFileSync(

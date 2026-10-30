@@ -6,14 +6,14 @@ export const rendererDir = `${root}packages/workbench-app/dist/renderer`;
 
 /** Build the workbench app once per run; the app specs serve and launch the result. */
 export default async function globalSetup() {
-  const build = spawnSync("pnpm", ["--filter", "@gentle-science/workbench-app", "build"], {
+  const build = spawnSync("pnpm", ["--filter", "@kinquiria/workbench-app", "build"], {
     cwd: root,
     encoding: "utf8",
   });
   if (build.status !== 0) {
     throw new Error(
-      `Building @gentle-science/workbench-app failed (exit ${build.status}). The app specs need ` +
-        `packages/workbench-app/dist. Run \`pnpm --filter @gentle-science/workbench-app build\` ` +
+      `Building @kinquiria/workbench-app failed (exit ${build.status}). The app specs need ` +
+        `packages/workbench-app/dist. Run \`pnpm --filter @kinquiria/workbench-app build\` ` +
         `from the repository root to see the full error.\n${build.stdout}\n${build.stderr}`,
     );
   }

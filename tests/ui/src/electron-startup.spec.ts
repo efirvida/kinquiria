@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFixtureProject } from "@gentle-science/workbench-server";
+import { createFixtureProject } from "@kinquiria/workbench-server";
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 
 // Opening a project starts a server for it and prepares its data for real; that takes seconds, not milliseconds.

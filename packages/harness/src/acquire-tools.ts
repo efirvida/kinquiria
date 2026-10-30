@@ -19,7 +19,7 @@ import {
   fileCredentials,
   type HttpClient,
   resolveCredentials,
-} from "@gentle-science/discovery";
+} from "@kinquiria/discovery";
 import {
   ASSET_MEDIA_TYPE,
   attachFullText,
@@ -34,7 +34,7 @@ import {
   storeAsset,
   type TextBlock,
   type VersionKind,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { assertLedgerTree, pdfPagesText, workspacePath } from "./pdf.js";
 import { pdfjsTextExtractor } from "./pdfjs-text.js";
 
@@ -166,7 +166,7 @@ export async function acquireForSource(
 export function acquisitionHttp(context: AcquireContext): HttpClient {
   // A full text can be tens of megabytes from a slow server: a minute, not the default 20 s.
   return (
-    context.http ?? fetchHttp({ userAgent: "gentle-science research harness", timeoutMs: 60_000 })
+    context.http ?? fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 })
   );
 }
 
@@ -203,7 +203,7 @@ export async function acquireSourceCore(
   const now = context.now ?? (() => new Date());
   const restore = holdPdfExtractor();
   try {
-    const mailto = context.env.GENTLE_SCIENCE_MAILTO;
+    const mailto = context.env.KINQUIRIA_MAILTO;
     const found = await acquireFullText({
       candidate: {
         ...(doi ? { doi } : {}),

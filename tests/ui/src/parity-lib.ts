@@ -20,7 +20,7 @@ export interface Allowance extends Difference { screen: string; adr: string; rea
 export type Symbols = Record<string, string>;
 
 export function normalize(text: string, projectName: string): string {
-  for (const name of [projectName, "Blade fatigue study", "Gentle Science", "gentle science", PRODUCT_NAME]) {
+  for (const name of [projectName, "Blade fatigue study", "Kinquiria", "kinquiria", PRODUCT_NAME]) {
     if (name) {
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "gu"), name === projectName || name === "Blade fatigue study" ? "<project>" : "<product>");

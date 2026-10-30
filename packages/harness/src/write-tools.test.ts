@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import type { CheckRecord } from "@gentle-science/core";
+import type { CheckRecord } from "@kinquiria/core";
 import {
   CANONICALIZATION_VERSION,
   DraftClaims,
@@ -20,13 +20,13 @@ import {
   FileLedger,
   revisionHash,
   sha256Hex,
-} from "@gentle-science/ledger";
+} from "@kinquiria/ledger";
 import {
   admitImport,
   ingestBibtex,
   loadCatalogState,
   loadLibraryState,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import {
   bindKeywordConcept,
   importRun,

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { grobidReferences } from "@gentle-science/discovery";
+import type { grobidReferences } from "@kinquiria/discovery";
 import {
   admitReferences,
   ingestExtractedReferences,
@@ -8,7 +8,7 @@ import {
   loadLibraryState,
   type PdfStructureProvider,
   readAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { GrobidProvider } from "./grobid-provider.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR } from "./write-tools.js";

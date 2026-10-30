@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { recordedHttp } from "@gentle-science/discovery";
+import { recordedHttp } from "@kinquiria/discovery";
 import { errorOf, withHarness } from "./test-support.js";
 
 const JATS = Buffer.from(
@@ -115,3 +115,45 @@ test("start answers before the pass begins, so the window can show the dialog at
     },
     { http: openCopies() },
   ));
+
+test("one location that cannot be reached is one location failing: the pass goes on and is not called offline", () => {
+  const PDF = Buffer.from("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n");
+  const flaky: import("@kinquiria/discovery").HttpClient = {
+    async get(url) {
+      // What Discover's client throws for a timeout or a name that does not resolve.
+      if (url.includes("europepmc")) {
+        const { BudgetExceededError } = await import("@kinquiria/discovery");
+        const error = new BudgetExceededError(0);
+        error.message = "offline: provider unreachable; check the network connection";
+        throw error;
+      }
+      if (url.includes("api.crossref.org"))
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify({
+            message: {
+              link: [{ URL: "https://publisher.example/a.pdf", "content-type": "application/pdf" }],
+            },
+          }),
+        };
+      return { status: 404, headers: {}, body: "" };
+    },
+    async getBytes(url) {
+      return url.includes("publisher.example")
+        ? { status: 200, headers: {}, body: "", bytes: PDF }
+        : { status: 404, headers: {}, body: "" };
+    },
+  };
+  return withHarness(
+    async ({ call, finished }) => {
+      const before = await call("library.fullTexts.preview", { libraryId: "thesis" });
+      const { taskId } = await call("library.fullTexts.start", { libraryId: "thesis" });
+      const done = await finished(taskId, "full_texts");
+      assert.equal(done.state, "done", JSON.stringify(done));
+      assert.equal(done.progress?.counts.stored, before.lookable);
+      assert.equal(done.progress?.counts.failed, 0);
+    },
+    { http: flaky },
+  );
+});

@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { validateLocator } from "@gentle-science/core";
+import { validateLocator } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -14,7 +14,7 @@ import {
   readAsset,
   registerTextExtractor,
   storeAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import {
   extractPdfText,
   extractStructure,

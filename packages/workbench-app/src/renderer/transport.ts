@@ -1,4 +1,4 @@
-import type { WorkbenchBridge, WorkbenchEvent } from "@gentle-science/workbench-server/protocol";
+import type { WorkbenchBridge, WorkbenchEvent } from "@kinquiria/workbench-server/protocol";
 
 declare global {
   interface Window {

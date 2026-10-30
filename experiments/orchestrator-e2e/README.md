@@ -36,7 +36,7 @@ Attempt 1–2's “Unknown agent … disabled by a settings override” was **ex
 
 The parent owns credential-bearing container creation and teardown. This runner never opens, copies, lists or prints either auth file. It expects an already-prepared `gs-e2e` container:
 
-- image `gentle-science-dev`, network `gs-net`, normal image entrypoint with host DEVC_UID/GID;
+- image `kinquiria-dev`, network `gs-net`, normal image entrypoint with host DEVC_UID/GID;
 - read-only worktree at `/src-e2e`, writable offline-built copy at `/tmp/gs`;
 - parent-prepared `/tmp/agent` with nan-only auth, the spike's NaN model declarations, low defaults and medium maximum;
 - pinned pi-subagents and gentle-pi already installed under `/work/experiments/agent-runtime-spike/runtime/node_modules`;
@@ -64,8 +64,8 @@ Container: Pi **1.4.0**, Node **22.23.4**, pi-subagents **0.82.1**, gentle-pi **
 | `node --test packages/harness/extensions/code-checks.test.mjs` | 4/4 pass after the two observed RED failures. Initial prebuild run could not resolve ledger/dist; `pnpm typecheck` supplied the missing build. |
 | `node --test packages/harness/extensions/delegation.test.mjs` | 10/10 pass after observed output-schema and wrapped-config RED failures. |
 | `node --test experiments/orchestrator-e2e/runner.test.mjs` | 2/2 pass after both guards failed RED. |
-| `pnpm --filter @gentle-science/core test` | 137/137 pass. |
-| `pnpm --filter @gentle-science/harness test` | Final 233/233 pass. Earlier 230/231 run failed `bounds an uncooperative mocked model with a service deadline`; no deadline code was changed. Retained as an observed timing failure, not a declared baseline exemption. |
+| `pnpm --filter @kinquiria/core test` | 137/137 pass. |
+| `pnpm --filter @kinquiria/harness test` | Final 233/233 pass. Earlier 230/231 run failed `bounds an uncooperative mocked model with a service deadline`; no deadline code was changed. Retained as an observed timing failure, not a declared baseline exemption. |
 | `pnpm typecheck` | Pass. |
 | `pnpm exec biome check .` | Final exit 0, baseline **4 warnings and 2 infos**. First run found import ordering in code.ts; corrected, then rechecked. |
 

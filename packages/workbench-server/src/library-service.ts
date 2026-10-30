@@ -20,7 +20,7 @@ import {
   searchAcrossLibraries,
   workspacePath,
   writeProjectLibraryPath,
-} from "@gentle-science/harness";
+} from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
@@ -49,7 +49,7 @@ import {
   sourceView,
   sourceViews,
   unregisterLibrary,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { createBibliometricsService } from "./bibliometrics.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
@@ -370,7 +370,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     };
   };
 
-  const toRow = (view: SourceView, libraryName: string): Row => ({
+  const toRow = (view: SourceView, libraryName: string, includeKeywords = false): Row => ({
     qualifiedRef: view.qualifiedRef,
     libraryId: view.libraryId,
     libraryName,
@@ -382,6 +382,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
     pdf: view.hasPdf ? "attached" : "none",
     searchable: view.searchable,
     ...(view.importedFrom === undefined ? {} : { importedFrom: view.importedFrom }),
+    ...(includeKeywords ? { keywords: view.keywords } : {}),
   });
 
   function target(libraryId: string): { location: LibraryLocation & { root: string } } {
@@ -418,12 +419,22 @@ export function createLibraryService(options: LibraryServiceOptions) {
     const opened = open(find(libraryId));
     if (opened === undefined) throw new MethodError("rejected", "the library is not available");
     return { state: opened.catalog.state, invalidRecords: opened.catalog.problems.length };
-  }, { dashboard, dashboardNetwork, dashboardWorks, selectDashboard, qualifyRef });
+  }, { dashboard, dashboardNetwork, dashboardWorks, selectDashboard, qualifyRef }, () => pathState().path.map(location => ({
+    libraryId: location.id,
+    read: () => {
+      if (!usable(location)) throw new MethodError("rejected", location.problems?.join("; ") || "the library is not available");
+      const catalog = LibraryCatalog.open(location.root);
+      return { state: catalog.state, invalidRecords: catalog.problems.length };
+    },
+  })));
 
   return {
     bibliometrics: analytics.bibliometrics,
     bibliometricWorks: analytics.works,
     network: analytics.network,
+    projectBibliometrics: analytics.projectSummary,
+    projectBibliometricWorks: analytics.projectWorks,
+    projectNetwork: analytics.projectNetwork,
     libraries: (): Methods["library.libraries"]["result"] => {
       const { path, defaultUnnamed } = pathState();
       return {
@@ -456,7 +467,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       return {
         total: result.total,
         rows: (result.rows ?? []).map((view) =>
-          toRow(view as SourceView, names.get(view.libraryId ?? "") ?? ""),
+          toRow(view as SourceView, names.get(view.libraryId ?? "") ?? "", params.includeKeywords === true),
         ),
       };
     },

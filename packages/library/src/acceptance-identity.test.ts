@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { FRAGMENT_SPEC } from "@gentle-science/core";
+import { FRAGMENT_SPEC } from "@kinquiria/core";
 import { ingestCslJson, ingestExtractedReferences, ingestProviderJson } from "./adapters.js";
 import { type AdmissionOutcome, admitImport, admitReferences } from "./admission.js";
 import { ingestBibtex } from "./bibtex.js";

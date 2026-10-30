@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { type HttpResponse, recordedHttp } from "@gentle-science/discovery";
+import { type HttpResponse, recordedHttp } from "@kinquiria/discovery";
 import {
   ASSET_MEDIA_TYPE,
   acquisitionState,
@@ -16,7 +16,7 @@ import {
   loadCatalogState,
   loadLibraryState,
   readAsset,
-} from "@gentle-science/library";
+} from "@kinquiria/library";
 import { acquireForSource, extractPdfText, registerPdfExtractor } from "./index.js";
 
 function pdf(pages: string[]): Buffer {

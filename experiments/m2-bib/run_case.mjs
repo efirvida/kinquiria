@@ -1,5 +1,5 @@
 // M2 real BibTeX case: import the owner's referencias.bib through the PUBLIC
-// ingestion path of @gentle-science/library and score expectations E1-E6.
+// ingestion path of @kinquiria/library and score expectations E1-E6.
 // Usage: node experiments/m2-bib/run_case.mjs   (from the repo root, dist built)
 // Reads private/referencias.bib (read-only); writes work files under
 // private/work/ (gitignored) and results.json next to this script.
