@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Style guide — Gentle Science</title>
+<title>Style guide — Kinquiria</title>
 <script src="theme.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -33,6 +33,7 @@
   .brand-lockup { display: flex; align-items: center; gap: var(--s-4); }
   .sizes { display: flex; align-items: flex-end; gap: var(--s-4); }
   .sizes .mark { flex: none; }
+  .brand-logos { display: flex; align-items: center; gap: var(--s-8); flex-wrap: wrap; }
 
   /* Swatches */
   .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--s-3); }
@@ -66,12 +67,10 @@
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
-    <symbol id="mark" viewBox="0 0 24 24">
-      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
-      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
-      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
-      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
     </symbol>
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
@@ -140,7 +139,7 @@
 <header class="titlebar sg-top">
   <div class="titlebar-start">
     <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
-    <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+    <span class="lockup"><span class="b">Kinquiria</span></span>
     <span class="muted">Style guide</span>
   </div>
   <div class="titlebar-end">
@@ -165,15 +164,15 @@
   <!-- 1. Mark and name -->
   <section class="sg-section" aria-labelledby="h-mark">
     <h2 id="h-mark">Mark and name</h2>
-    <p class="lead">A geometric lowercase <em>g</em> in the primary teal, whose ear is a node (provisional, option C of <a href="mark-options.html">mark options</a>). The name is set as <em>gentle</em> in regular weight and <em>science</em> in semibold.</p>
+    <p class="lead">A brush-drawn K crossed by coordinate axes, with a gold writing feather: authorship and careful work in a space where results are measured. The logo is supplied by the owner and keeps its own navy and gold. Set <em>Kinquiria</em> as one word, in the logo’s script; never isolate or capitalize “IA”.</p>
     <div class="demo" style="margin-top:var(--s-4)">
       <div class="brand">
-        <svg class="mark mark-xl" role="img" aria-label="Gentle Science mark"><use href="#mark"/></svg>
+        <svg class="mark mark-xl" role="img" aria-label="Kinquiria mark"><use href="#mark"/></svg>
         <div>
           <span class="state-label">Lockup</span>
           <div class="brand-lockup">
             <svg class="mark" style="width:40px;height:40px" aria-hidden="true"><use href="#mark"/></svg>
-            <span class="lockup lockup-lg"><span class="a">gentle</span> <span class="b">science</span></span>
+            <span class="lockup lockup-lg"><span class="b">Kinquiria</span></span>
           </div>
         </div>
         <div>
@@ -183,6 +182,15 @@
             <svg class="mark" style="width:20px;height:20px" aria-hidden="true"><use href="#mark"/></svg>
             <svg class="mark" style="width:24px;height:24px" aria-hidden="true"><use href="#mark"/></svg>
             <svg class="mark" style="width:32px;height:32px" aria-hidden="true"><use href="#mark"/></svg>
+          </div>
+        </div>
+        <div>
+          <span class="state-label">Logos: vertical and horizontal</span>
+          <div class="brand-logos">
+            <img src="assets/kinquiria-vertical-light.png" alt="Kinquiria logo, vertical" style="display:var(--mark-light);height:180px">
+            <img src="assets/kinquiria-vertical-dark.png" alt="Kinquiria logo, vertical" style="display:var(--mark-dark);height:180px">
+            <img src="assets/kinquiria-horizontal-light.png" alt="Kinquiria logo, horizontal" style="display:var(--mark-light);height:120px">
+            <img src="assets/kinquiria-horizontal-dark.png" alt="Kinquiria logo, horizontal" style="display:var(--mark-dark);height:120px">
           </div>
         </div>
       </div>

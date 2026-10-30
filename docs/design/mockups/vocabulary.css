@@ -302,3 +302,19 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 .workbench.is-chart-max { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
 .workbench.is-chart-max > .sidepanel, .workbench.is-chart-max > .dock { display: none; }
 #km-max[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
+
+/* A table of rows is selected like a desktop list: a drag or a Shift+click selects rows, never text. */
+.table.kw tbody tr { user-select: none; cursor: default; }
+
+/* Taxonomy: the sources of a theme with their state, and the theme editor in the dock. */
+.as-list { display: flex; flex-direction: column; margin-top: var(--s-3); }
+.as-row { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s-2); align-items: start; padding: 8px 0; }
+.as-row + .as-row { border-top: 1px solid var(--border); }
+.as-main { display: flex; flex-direction: column; min-width: 0; }
+.as-title { font-weight: 500; }
+.as-main .meta { font-size: var(--text-sm); }
+.as-actions { grid-column: 1 / -1; display: flex; gap: var(--s-2); }
+.as-override { grid-column: 1 / -1; display: flex; gap: var(--s-2); align-items: center; }
+.as-override[hidden] { display: none; }
+.th-form { display: flex; flex-direction: column; gap: var(--s-2); }
+.th-form .field-label { margin-top: var(--s-2); }

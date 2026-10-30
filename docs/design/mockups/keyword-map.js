@@ -1,5 +1,5 @@
 /*
- * Gentle Science mockups — the keyword map (keyword-map.html).
+ * Kinquiria mockups — the keyword map (keyword-map.html).
  *
  * Mockup only. A derived view of vocabulary v3 drawn by GraphView (ADR-0013 decision 15, Cytoscape): a force graph
  * of concepts, sized by source count, linked by co-occurrence. Every colour is read from the page's CSS

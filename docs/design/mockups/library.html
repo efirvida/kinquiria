@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>thesis — Library — Gentle Science</title>
+<title>thesis — Library — Kinquiria</title>
 <script src="theme.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -15,12 +15,10 @@
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
-    <symbol id="mark" viewBox="0 0 24 24">
-      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
-      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
-      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
-      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
     </symbol>
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
@@ -99,7 +97,7 @@
   <header class="titlebar">
     <div class="titlebar-start">
       <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
-      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
@@ -139,13 +137,9 @@
         <div class="panel-section">
           <div class="section-label">Libraries</div>
           <ul class="tree" role="tree" aria-label="Libraries and collections">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" aria-selected="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Bonded joints</span><span class="trail"><span class="badge-count">61</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fatigue models</span><span class="trail"><span class="badge-count">47</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Test standards</span><span class="trail"><span class="badge-count">18</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">FE validation</span><span class="trail"><span class="badge-count">39</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Group shared</span><span class="trail"><span class="badge-count">1,082</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg><span class="label">Inbox</span><span class="trail"><span class="badge-count">12</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true" tabindex="0" data-scope="all" data-total="1296"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">All libraries in the path</span><span class="trail"><span class="badge-count">1,296</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" aria-selected="false" tabindex="-1" data-scope="thesis" data-total="214"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
+            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" aria-selected="false" tabindex="-1" data-scope="group-shared" data-total="1082" title="Read-only"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Lab shared</span><span class="trail"><svg class="i" aria-hidden="true" title="Read-only"><use href="#i-lock"/></svg><span class="badge-count">1,082</span></span></li>
           </ul>
         </div>
         <div class="panel-section">
@@ -175,30 +169,34 @@
       </div>
     </aside>
 
-    <main class="main" aria-label="Library">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis <span class="tab-close" role="img" aria-label="Close thesis"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-        <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>cohesive zone fatigue, 2019+</button>
-      </div>
+    <main class="main literature-main" aria-label="Library">
+            <nav class="tabbar library-views" role="tablist" aria-label="Library views">
+        <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
+        <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
+        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
+        <a class="tab" role="tab" id="tab-same" href="library-manager.html#same-work" aria-label="Same work" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" aria-hidden="true" title="3 groups share an identifier">3</span></a>
+        <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
+      </nav>
 
       <div class="toolbar" role="toolbar" aria-label="Library filters">
-        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter this library" aria-label="Filter this library"></div>
-        <button class="chip chip-selected" type="button" aria-label="Filter: 2015 to 2026, remove"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>2015–2026 <svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Filter all libraries in the path" aria-label="Filter all libraries in the path"></div>
+        <button class="chip chip-selected" type="button"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>2015–2026 <svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
         <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Has PDF</button>
         <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Searchable: abstract only</button>
         <button class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Has claims</button>
         <span class="grow"></span>
-        <span class="meta tnum" title="8 of 214 shown">8 of 214</span>
+        <span class="meta tnum" title="8 of 1,296 shown">8 of 1,296</span>
         <button class="btn btn-sm btn-ghost btn-icon" type="button" aria-label="Sort: year" title="Sort: year"><svg class="i" aria-hidden="true"><use href="#i-sort"/></svg></button>
         <button class="btn btn-sm btn-ghost btn-icon" type="button" id="fta-open" aria-haspopup="dialog" aria-label="Get full texts…" title="Get full texts: look for the full text of every reference that has none"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
       </div>
 
-      <div class="table-scroll">
-        <table class="table" aria-label="References in thesis">
-          <colgroup><col><col style="width:96px"><col style="width:48px"><col style="width:92px"><col style="width:62px"><col style="width:44px"><col style="width:112px"><col style="width:52px"></colgroup>
+      <div class="table-scroll" role="region" aria-label="References">
+        <table class="table" role="grid" aria-label="References in All libraries in the path">
+          <colgroup><col><col style="width:112px"><col style="width:96px"><col style="width:48px"><col style="width:92px"><col style="width:62px"><col style="width:44px"><col style="width:112px"><col style="width:52px"></colgroup>
           <thead>
             <tr>
               <th scope="col">Title</th>
+              <th scope="col">Library</th>
               <th scope="col">First author</th>
               <th scope="col" class="r">Year</th>
               <th scope="col">Venue</th>
@@ -211,41 +209,49 @@
           <tbody>
             <tr>
               <td class="cell-title" title="Surrogate-assisted calibration of damage laws from full-field displacement data">Surrogate-assisted calibration of damage laws from full-field data</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
               <td>Castellanos et al.</td><td class="r">2024</td><td title="Computer Methods in Applied Mechanics and Engineering">Comput. Methods Appl. M.</td><td class="r">5</td>
               <td><span class="chip chip-icon" title="No PDF" role="img" aria-label="PDF: No PDF"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></span></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
             </tr>
             <tr>
               <td class="cell-title" title="Probabilistic fatigue life of scarf repairs with sparse coupon data">Probabilistic fatigue life of scarf repairs with sparse coupon data</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
               <td>Duarte et al.</td><td class="r">2023</td><td title="Engineering Fracture Mechanics">Eng. Fract. Mech.</td><td class="r">12</td>
               <td><span class="chip chip-icon" title="Attached" role="img" aria-label="PDF: Attached"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">1</td>
             </tr>
             <tr>
               <td class="cell-title" title="Digital image correlation of crack tip fields in single-lap joints">Digital image correlation of crack tip fields in single-lap joints</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
               <td>Lindqvist et al.</td><td class="r">2022</td><td title="Experimental Mechanics">Exp. Mech.</td><td class="r">34</td>
               <td><span class="chip chip-icon" title="Attached" role="img" aria-label="PDF: Attached"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">2</td>
             </tr>
             <tr>
               <td class="cell-title" title="Cohesive-zone calibration for mixed-mode fatigue delamination in bonded composite joints">Cohesive-zone calibration for mixed-mode fatigue delamination in bonded joints</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
               <td>Whitfield et al.</td><td class="r">2021</td><td title="International Journal of Fatigue">Int. J. Fatigue</td><td class="r">87</td>
               <td><span class="chip chip-icon" title="Attached" role="img" aria-label="PDF: Attached"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">4</td>
             </tr>
             <tr>
               <td class="cell-title" title="Mesh sensitivity of cohesive elements in explicit finite element fatigue simulation">Mesh sensitivity of cohesive elements in explicit FE fatigue simulation</td>
+              <td><span class="chip lib-chip" data-library="group-shared" title="lab-shared">Lab shared</span></td>
               <td>Nakamura et al.</td><td class="r">2020</td><td title="Finite Elements in Analysis and Design">Finite Elem. Anal. Des.</td><td class="r">58</td>
               <td><span class="chip chip-icon" title="Needs PDF" role="img" aria-label="PDF: Needs PDF"><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg></span></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
             </tr>
             <tr aria-selected="true">
               <td class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</td>
+              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
               <td>Okonkwo et al.</td><td class="r">2019</td><td title="Composite Structures">Compos. Struct.</td><td class="r">143</td>
               <td><span class="chip chip-icon" title="Attached" role="img" aria-label="PDF: Attached"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">3</td>
             </tr>
             <tr>
               <td class="cell-title" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</td>
+              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
               <td>Haverkamp et al.</td><td class="r">2018</td><td title="Fatigue and Fracture of Engineering Materials and Structures">Fatigue Fract. Eng. M.</td><td class="r">96</td>
               <td><span class="chip chip-icon" title="Attached" role="img" aria-label="PDF: Attached"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg></span></td><td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td><td class="r">2</td>
             </tr>
             <tr>
               <td class="cell-title" title="Environmental ageing and bond-line fatigue: a review of test standards">Environmental ageing and bond-line fatigue: a review of test standards</td>
+              <td><span class="chip lib-chip" data-library="thesis" title="thesis">thesis</span></td>
               <td>Moreau et al.</td><td class="r">2017</td><td title="Journal of Adhesion Science and Technology">J. Adhes. Sci. Technol.</td><td class="r">211</td>
               <td><span class="chip chip-icon" title="No PDF" role="img" aria-label="PDF: No PDF"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></span></td><td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td><td class="r faint">—</td>
             </tr>
@@ -253,44 +259,6 @@
         </table>
       </div>
 
-      <section class="strip" aria-label="Bibliometrics">
-        <article class="card" aria-labelledby="bars-card">
-          <div class="card-head">
-            <div class="grow">
-              <h3 class="card-title" id="bars-card">Publications per year</h3>
-              <p class="denominator">n = 214 records, 12 without year · 202 plotted</p>
-            </div>
-            <div class="card-tools">
-              <a class="btn btn-ghost btn-icon btn-sm" href="library-chart.html" aria-label="Expand chart: Publications per year" title="Expand"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg></a>
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Export chart: Publications per year" title="Export" aria-haspopup="menu"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
-            </div>
-          </div>
-          <div class="viz viz-bars" id="bars-chart"></div>
-          <p class="denominator">2026 is a partial year. Highlighted: year of the selected reference (2019).</p>
-        </article>
-
-        <article class="card" aria-labelledby="net-card">
-          <div class="card-head">
-            <div class="grow">
-              <h3 class="card-title" id="net-card">Co-citation network</h3>
-              <p class="denominator">26 of 214 records linked · 16 shown · min. 2 shared citing papers</p>
-            </div>
-            <div class="card-tools">
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" id="net-fit" hidden aria-label="Fit the network to the view" title="Fit to view"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg></button>
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" id="net-max" aria-pressed="false" aria-label="Expand chart: Co-citation network (Esc to return)" title="Expand (Esc to return)"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg></button>
-              <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Export chart: Co-citation network" title="Export" aria-haspopup="menu"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
-            </div>
-          </div>
-          <div class="viz viz-net" id="net-chart"></div>
-          <div class="legend" aria-label="Legend">
-            <span class="clusters"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-1" cx="7" cy="7" r="5"/></svg>Joint fatigue</span>
-            <span class="clusters"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-2" cx="7" cy="7" r="5"/></svg>Spectrum loading</span>
-            <span class="clusters"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-3" cx="7" cy="7" r="5"/></svg>Ageing and standards</span>
-            <span><svg viewBox="0 0 28 14" aria-hidden="true"><circle class="node" cx="7" cy="7" r="4"/><circle class="node" cx="21" cy="7" r="6"/></svg>Size: citations in library</span>
-            <span><svg viewBox="0 0 28 14" aria-hidden="true"><line class="edge" x1="2" y1="4" x2="26" y2="4" stroke-width="1"/><line class="edge" x1="2" y1="10" x2="26" y2="10" stroke-width="3"/></svg>Width: times co-cited</span>
-          </div>
-        </article>
-      </section>
     </main>
 
     <aside class="dock" aria-label="Dock">
@@ -527,75 +495,6 @@
 </div>
 
 <script>
-/* Mockup only: the figures below are invented. The app derives them from the library. */
-(function () {
-  var barsHost = document.getElementById('bars-chart');
-  var netHost = document.getElementById('net-chart');
-  if (!window.GSViz || !window.echarts) {
-    [barsHost, netHost].forEach(function (host) { host.textContent = 'The chart library did not load.'; });
-    return;
-  }
-
-  GSViz.bars(barsHost, {
-    x: [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026],
-    y: [5, 8, 11, 14, 17, 21, 24, 23, 28, 19, 14, 10, 6, 2],
-    highlight: 2019, partial: 2026, unit: 'records',
-    description: 'Bar chart of 202 dated records, 2013 to 2026. The peak is 28 records in 2021. The year of the selected reference, 2019, is highlighted. 2026 is a partial year.'
-  });
-
-  /* size: citations in library; weight: times co-cited; category: cluster */
-  var refs = [
-    ['okonkwo19', 'Okonkwo 2019', 143, 1], ['haverkamp18', 'Haverkamp 2018', 96, 1], ['brandt16', 'Brandt 2016', 158, 1],
-    ['petrov20', 'Petrov 2020', 41, 1], ['sorensen21', 'Sørensen 2021', 29, 1],
-    ['whitfield21', 'Whitfield 2021', 87, 0], ['nakamura20', 'Nakamura 2020', 58, 0], ['kowalski18', 'Kowalski 2018', 74, 0],
-    ['chen19', 'Chen 2019', 52, 0], ['duarte23', 'Duarte 2023', 12, 0], ['castellanos24', 'Castellanos 2024', 5, 0],
-    ['moreau17', 'Moreau 2017', 211, 2], ['ito15', 'Ito 2015', 121, 2], ['bianchi14', 'Bianchi 2014', 97, 2],
-    ['alvarez17', 'Alvarez 2017', 66, 2], ['lindqvist22', 'Lindqvist 2022', 34, 2]
-  ];
-  var pairs = [
-    ['okonkwo19', 'haverkamp18', 7], ['okonkwo19', 'brandt16', 6], ['okonkwo19', 'whitfield21', 5], ['okonkwo19', 'moreau17', 4],
-    ['okonkwo19', 'sorensen21', 3], ['okonkwo19', 'petrov20', 3], ['okonkwo19', 'nakamura20', 2], ['okonkwo19', 'chen19', 2], ['okonkwo19', 'ito15', 2],
-    ['haverkamp18', 'brandt16', 6], ['haverkamp18', 'petrov20', 4], ['haverkamp18', 'sorensen21', 3], ['haverkamp18', 'moreau17', 2],
-    ['brandt16', 'petrov20', 3], ['brandt16', 'sorensen21', 2],
-    ['whitfield21', 'nakamura20', 6], ['whitfield21', 'kowalski18', 4], ['whitfield21', 'chen19', 3], ['whitfield21', 'castellanos24', 3],
-    ['whitfield21', 'duarte23', 2], ['whitfield21', 'moreau17', 2], ['nakamura20', 'kowalski18', 3], ['nakamura20', 'chen19', 2],
-    ['nakamura20', 'lindqvist22', 2], ['kowalski18', 'chen19', 4], ['duarte23', 'castellanos24', 2],
-    ['moreau17', 'ito15', 5], ['moreau17', 'bianchi14', 4], ['moreau17', 'alvarez17', 3], ['moreau17', 'lindqvist22', 2],
-    ['ito15', 'bianchi14', 4], ['ito15', 'lindqvist22', 3], ['alvarez17', 'bianchi14', 2], ['lindqvist22', 'alvarez17', 2]
-  ];
-  var net = GSViz.network(netHost, {
-    nodes: refs.map(function (r) { return { id: r[0], label: r[1], size: r[2], category: r[3] }; }),
-    links: pairs.map(function (p) { return { a: p[0], b: p[1], weight: p[2] }; }),
-    categories: [{ name: 'Joint fatigue' }, { name: 'Spectrum loading' }, { name: 'Ageing and standards' }],
-    selected: 'okonkwo19', labelTop: 6,
-    units: { size: 'citations in library', weight: 'times co-cited' },
-    description: 'Co-citation network of 16 references. Nodes are references, sized by how often they are cited in the library and coloured by cluster. Lines join references cited together; thicker lines mean more times co-cited. The selected reference, Okonkwo 2019, is outlined and labelled. Click a reference to select it.'
-  });
-
-  /* Expand: the network card takes the main area and the side panel and dock give up theirs. The graph can then be
-     panned and zoomed, and Fit drops that roam state. Esc or the same button returns. */
-  var workbench = document.querySelector('.workbench');
-  var maxBtn = document.getElementById('net-max');
-  var fitBtn = document.getElementById('net-fit');
-  function setMax(on) {
-    workbench.classList.toggle('is-chart-max', on);
-    maxBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    var label = on ? 'Restore the layout (Esc)' : 'Expand chart: Co-citation network (Esc to return)';
-    maxBtn.setAttribute('aria-label', label);
-    maxBtn.setAttribute('title', on ? 'Restore the layout (Esc)' : 'Expand (Esc to return)');
-    maxBtn.querySelector('use').setAttribute('href', on ? '#i-minimize' : '#i-maximize');
-    fitBtn.hidden = !on;
-    net.update({ roam: on, labelTop: on ? 12 : 6 });
-    requestAnimationFrame(function () { net.chart.resize(); net.relayout(); });
-  }
-  maxBtn.addEventListener('click', function () { setMax(!workbench.classList.contains('is-chart-max')); });
-  fitBtn.addEventListener('click', function () { net.fit(); });
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && workbench.classList.contains('is-chart-max') && !document.querySelector('[role="menu"]:not([hidden]), .nc:not([hidden])')) setMax(false);
-  });
-})();
-</script>
-<script>
 /* Mockup only: switch dock tabs and expand the abstract. */
 (function () {
   var tabs = document.querySelectorAll('.dock [role="tab"][aria-controls]');
@@ -691,6 +590,106 @@
       '<button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Attach a file…</button>';
   }
 })();
+</script>
+<script>
+/* ADR-0013: one project-path view or one selected path library; never open library tabs. */
+(function () {
+  var tree = document.querySelector('[role="tree"][aria-label="Libraries and collections"]');
+  if (!tree) return;
+  var items = Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"][data-scope]'));
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.table-scroll tbody tr'));
+  var filter = document.querySelector('.toolbar input[type="search"]');
+  var count = document.querySelector('.toolbar .tnum');
+  var table = document.querySelector('.table-scroll table');
+  var scope = 'all';
+  function apply() {
+    var current = items.find(function (item) { return item.dataset.scope === scope; });
+    var query = filter.value.trim().toLowerCase();
+    var visible = 0;
+    rows.forEach(function (row) {
+      var library = row.querySelector('.lib-chip').dataset.library;
+      var show = (scope === 'all' || library === scope) && row.innerText.toLowerCase().includes(query);
+      row.hidden = !show;
+      if (show) visible += 1;
+    });
+    items.forEach(function (item) {
+      var selected = item.dataset.scope === scope;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      if (item.dataset.scope !== 'all') {
+        item.setAttribute('aria-expanded', String(selected));
+        item.querySelector('.twisty use').setAttribute('href', selected ? '#i-chevron-down' : '#i-chevron-right');
+      }
+    });
+    var label = scope === 'all' ? 'All libraries in the path' : current.querySelector('.label').textContent.trim();
+    var total = Number(current.dataset.total);
+    table.setAttribute('aria-label', 'References in ' + label);
+    filter.setAttribute('aria-label', scope === 'all' ? 'Filter all libraries in the path' : 'Filter this library');
+    filter.placeholder = filter.getAttribute('aria-label');
+    count.textContent = visible + ' of ' + total.toLocaleString();
+    count.title = visible + ' of ' + total.toLocaleString() + ' shown';
+  }
+  items.forEach(function (item) {
+    item.addEventListener('click', function () { scope = item.dataset.scope; apply(); });
+    item.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault(); scope = item.dataset.scope; apply(); return;
+      }
+      var index = items.indexOf(item), next = null;
+      if (event.key === 'ArrowDown') next = Math.min(items.length - 1, index + 1);
+      else if (event.key === 'ArrowUp') next = Math.max(0, index - 1);
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = items.length - 1;
+      if (next !== null) {
+        event.preventDefault();
+        items.forEach(function (entry, i) { entry.tabIndex = i === next ? 0 : -1; });
+        items[next].focus();
+      }
+    });
+  });
+  filter.addEventListener('input', apply);
+  apply();
+})();
+</script>
+<script>
+/* Literature mockup navigation: functional views, never open library instances. */
+(function () {
+  'use strict';
+  var nav = document.querySelector('.library-views');
+  if (!nav) return;
+  var links = Array.prototype.slice.call(nav.querySelectorAll('[role="tab"]'));
+  links.forEach(function (link, index) {
+    link.addEventListener('keydown', function (event) {
+      var next = null;
+      if (event.key === 'ArrowRight') next = (index + 1) % links.length;
+      else if (event.key === 'ArrowLeft') next = (index + links.length - 1) % links.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = links.length - 1;
+      if (next !== null) {
+        event.preventDefault();
+        links.forEach(function (item, i) { item.tabIndex = i === next ? 0 : -1; });
+        links[next].focus();
+      }
+      // Enter follows the real link. Arrows move focus without changing the route.
+    });
+  });
+  if (!document.getElementById('panel-libraries')) return;
+  function syncManager() {
+    var same = location.hash === '#same-work';
+    links.forEach(function (link) {
+      var on = link.id === (same ? 'tab-same' : 'tab-libraries');
+      link.setAttribute('aria-selected', String(on));
+      link.tabIndex = on ? 0 : -1;
+      if (on) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    document.getElementById('panel-libraries').hidden = same;
+    document.getElementById('panel-same').hidden = !same;
+  }
+  window.addEventListener('hashchange', syncManager);
+  syncManager();
+})();
+
 </script>
 </body>
 </html>

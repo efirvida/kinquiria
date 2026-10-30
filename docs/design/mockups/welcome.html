@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Welcome — Gentle Science</title>
+<title>Welcome — Kinquiria</title>
 <script src="theme.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -15,12 +15,10 @@
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
-    <symbol id="mark" viewBox="0 0 24 24">
-      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
-      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
-      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
-      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
     </symbol>
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
@@ -99,7 +97,7 @@
   <header class="titlebar">
     <div class="titlebar-start">
       <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
-      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
     </div>
     <div></div>
     <div class="titlebar-end">
@@ -119,8 +117,8 @@
 
       <header class="hero">
         <svg class="mark mark-xl" aria-hidden="true"><use href="#mark"/></svg>
-        <h1 class="lockup lockup-lg"><span class="a">gentle</span> <span class="b">science</span></h1>
-        <p class="tagline">A research workbench that keeps track of what you know and why.</p>
+        <h1 class="lockup lockup-lg"><span class="b">Kinquiria</span></h1>
+        <p class="tagline">From first question to scientific work. Human-led. AI-assisted.</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="start.html"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New project…</a>
           <button class="btn btn-lg" type="button"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open folder…</button>
@@ -210,7 +208,7 @@
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="Version 0.4.0">Gentle Science 0.4.0</button>
+      <button class="sb-item" type="button" title="Version 0.4.0">Kinquiria 0.4.0</button>
     </div>
     <div>
       <button class="sb-item" type="button" title="Check for updates"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Up to date · checked just now</button>

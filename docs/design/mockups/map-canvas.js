@@ -1,5 +1,5 @@
 /*
- * Gentle Science mockups — the editable map canvas (map.html).
+ * Kinquiria mockups — the editable map canvas (map.html).
  *
  * Mockup only. In the app this is xyflow / React Flow (ADR-0013 decision 15); this file shows the same
  * behaviour without React: nodes are DOM cards in a pannable, zoomable world, edges are SVG paths computed

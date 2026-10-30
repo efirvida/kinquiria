@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "70oft7bc",
+      "file": "01-dashboard.html",
+      "selector": "#network-panel",
+      "excerpt": "Reference & collaboration explorer How are the selected works, people and keywords connected? Network Co-authorship Keyword co-occurrence Citation Co-citation Bibliographic coupling Co-author entities Authors Organisations Countries Counting Full Fractional Min. occurrences 1 2 5 Min. link strength",
+      "comment": "tal vez estos textos que comentan el grafico puedan ser generados por el agente. deberia mostrarse un indicador sobre eso, ser un texto humano y ameno y guardarse una vez generado para no regenerarse cada vez, solo se regenera cuando hay actualizaciones en la biblioteca",
+      "createdAt": "2026-10-28T08:28:47.634Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T08:28:47.686Z",
+      "resolvedAt": "2026-10-28T09:06:08.855Z"
+    },
+    {
+      "id": "psjo536b",
+      "file": "01-dashboard.html",
+      "selector": "body > div > div > main > div > section:nth-of-type(5)",
+      "excerpt": "Data quality & provenance Read the denominators What can this selection support? Field Counted / works Missing Publication year 202/214 12 Work kind 201/214 13 Venue 197/214 17 Keywords 187/214 27 Stored references 178/214 36 Citation snapshot (OpenAlex) 160/214 54 Counts are derived from held recor",
+      "comment": "no entiendo esta seccion que deberia representar",
+      "createdAt": "2026-10-28T08:29:53.306Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T08:29:53.401Z",
+      "resolvedAt": "2026-10-28T09:19:12.450Z"
+    },
+    {
+      "id": "2vcl6r1c",
+      "file": "01-dashboard.html",
+      "selector": "#panel-reference > div:nth-of-type(1)",
+      "excerpt": "Journal article Added 2025-03-14 A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading C. Okonkwo M. Selvaggi J. Reuter P. Raman H. Aalto Venue Composite Structures Year 2019 · Vol. 218 · pp. 14–27 DOI 10.1016/j.compstruct.2019.04.071 Other IDs OpenAlex W2912345678 · a",
+      "comment": "cualquier enlace a una referencia en el panel de bibliometria deberia abrir esta pesta~na y mostrar los datos de la referencia",
+      "createdAt": "2026-10-28T08:31:31.565Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T08:31:31.636Z",
+      "resolvedAt": "2026-10-28T09:32:40.859Z"
+    },
+    {
+      "id": "jqwsd0cz",
+      "file": "01-dashboard.html",
+      "selector": "#countries-panel",
+      "excerpt": "Countries Where are the recorded affiliations? 1 Italy 140 authorships 2 Finland 139 authorships 3 United Kingdom 139 authorships 4 Germany 138 authorships 556/701 authorships with country; 145 missing. Countries of affiliations, not nationality.",
+      "comment": "mostrar como mapa mundial, o mostrar la forma de alternar entre esta vista y mapa mundial, mapa mundial por defecto",
+      "createdAt": "2026-10-28T08:34:03.594Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T08:34:03.638Z",
+      "resolvedAt": "2026-10-28T09:48:30.505Z"
+    },
+    {
+      "id": "1ntuynm8",
+      "file": "01-dashboard.html",
+      "selector": "#keywords-panel",
+      "excerpt": "Keyword themes Which declared keyword normal forms recur? 1 finite element method 81 works 2 glass fibre 81 works 3 damage accumulation 80 works 4 environmental ageing 80 works 5 adhesive joints 79 works 6 spectrum loading 54 works 7 cohesive zone 53 works 8 fatigue 53 works 187/214 works with usabl",
+      "comment": "poner un boton o algo que abra la seccion de administracion de palabras claves",
+      "createdAt": "2026-10-28T08:36:21.071Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T08:36:21.119Z",
+      "resolvedAt": "2026-10-28T09:51:44.160Z"
+    },
+    {
+      "id": "gfwhp882",
+      "file": "01-dashboard.html",
+      "selector": "#scope-since",
+      "excerpt": "All years + undated 2019–2026 2023–2026",
+      "comment": "usar rangos de 5 a~Nos",
+      "createdAt": "2026-10-28T08:37:18.572Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T08:37:18.623Z",
+      "resolvedAt": "2026-10-28T10:03:20.016Z"
+    },
+    {
+      "id": "wxl3zkor",
+      "file": "01-dashboard.html",
+      "selector": "#coverage-panel",
+      "excerpt": "What’s recorded for this selection? See which details are available for the charts, and where information is missing. This is not a score of scientific quality. Works with and without each field, out of the selected works. Counts update with your filters and citation provider. Recorded field Availab",
+      "comment": "estan desbalanceadas las dos columnas",
+      "createdAt": "2026-10-28T09:17:03.847Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T09:17:04.139Z",
+      "resolvedAt": "2026-10-28T13:27:59.321Z"
+    },
+    {
+      "id": "u0ci50eq",
+      "file": "01-dashboard.html",
+      "selector": "#network-panel > section",
+      "excerpt": "A little context for your reading Agent-generated Saved · sample state Static design-only sample of agent commentary · written for this artboard, not generated by a live agent. Looking for a way into this literature? Shared references are a useful starting point: they can help you find papers that d",
+      "comment": "no me gusto la idea, no la vamos a implementar",
+      "createdAt": "2026-10-28T09:17:25.157Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T09:17:25.201Z",
+      "resolvedAt": "2026-10-28T13:27:59.321Z"
+    },
+    {
+      "id": "n9kbdgao",
+      "file": "01-dashboard.html",
+      "selector": "#network-panel > p:nth-of-type(4)",
+      "excerpt": "Positions follow connections, not inferred communities. Node size: occurrences; line width: strength. Numbered nodes match the inspection table. Select a node for its links; unconnected nodes are listed only.",
+      "comment": "este texto no se entiende bien humanizalo",
+      "createdAt": "2026-10-28T09:20:07.220Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T09:20:07.301Z",
+      "resolvedAt": "2026-10-28T13:27:59.321Z"
+    },
+    {
+      "id": "g0rikuya",
+      "file": "01-dashboard.html",
+      "selector": "#network-panel > details:nth-of-type(1) > summary",
+      "excerpt": "Inspect all retained nodes & links",
+      "comment": "quita esta seccion a menos que se pudiera interactuar con el grafico, en cuyo caso deberia mostrar el nombre humano no el id de la referencia",
+      "createdAt": "2026-10-28T09:21:49.426Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T09:21:50.106Z",
+      "resolvedAt": "2026-10-28T14:15:23.223Z"
+    },
+    {
+      "id": "8xau2idl",
+      "file": "01-dashboard.html",
+      "selector": "#network-data",
+      "excerpt": "Retained nodes Figure Node Occurrences 1 Stiffness degradation of bonded composite joints · study 1 · 2013 1 2 Mixed-mode fatigue crack growth in adhesive layers · study 2 · 2013 1 3 Spectrum loading of glass-fibre laminates · study 3 · 2013 1 4 Environmental ageing and residual joint strength · stu",
+      "comment": "ya que decidimos mantenerlo, entonces vamos a agregar un filtro. Cuando se hace click, además de actualizar el grafo,  debe abrirse la referencia en el panel lateral como ya habia mencionado",
+      "createdAt": "2026-10-28T13:41:04.372Z",
+      "status": "resolved",
+      "sentAt": "2026-10-28T13:41:04.424Z",
+      "resolvedAt": "2026-10-28T14:15:23.223Z"
+    }
+  ]
+}

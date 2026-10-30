@@ -1,5 +1,5 @@
 /*
- * Gentle Science mockups — the shared visualization helper (window.GSViz).
+ * Kinquiria mockups — the shared visualization helper (window.GSViz).
  *
  * Mockup only. One API over Apache ECharts (ADR-0013 decision 15): every chart in the mockups draws through
  * GSViz.network or GSViz.bars, so they share one look, one theme and one export.

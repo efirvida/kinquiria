@@ -1,9 +1,16 @@
 /*
- * Library page styles (library.html, library-chart.html). Loaded after mockup.css.
+ * Literature page styles (References, Bibliometrics, chart, manager, import, Discover). Loaded after mockup.css.
  * Uses tokens only: no colours of its own.
  */
 
 /* ---------- Library layout ---------- */
+.literature-main > .library-views { overflow-x: auto; overflow-y: hidden; }
+.literature-main > .library-views .tab { text-decoration: none; flex-shrink: 0; }
+.literature-main > .library-views .tab[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 500; }
+.literature-main > .library-views .tab[aria-current="page"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--primary);
+}
+.sidepanel [aria-describedby="library-context-unavailable"] { color: var(--ink-faint); cursor: not-allowed; }
 .strip { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); padding: var(--s-3); border-top: 1px solid var(--border); background: var(--paper); }
 .strip .card { display: flex; flex-direction: column; min-width: 0; }
 .card-head { display: flex; align-items: flex-start; gap: var(--s-2); }
@@ -15,6 +22,7 @@
 /* The toolbar carries five filters, so its search field is narrower than elsewhere */
 .toolbar .field { width: 128px; flex: none; }
 .chip-icon { padding: 0 5px; }
+.table .lib-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Network expanded: the card takes the main area, the side panel and the dock give up theirs. */
 .workbench.is-chart-max { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
@@ -177,3 +185,109 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .fta .notice.is-warn > .i { color: var(--inconclusive); }
 .fta-wait > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
 .fta-wait p { margin: 0; }
+
+/* ---------- Bibliometrics dashboard (owner-requested replacement, S7) ---------- */
+/* All additions are view-scoped. Existing References and expanded-chart styles above stay unchanged. */
+.bibliometrics .dashboard-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--s-5) var(--s-4) var(--s-8);
+  background: var(--paper);
+  scrollbar-gutter: stable;
+}
+.bibliometrics .dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.bibliometrics h1 { font-size: var(--text-2xl); font-weight: 600; line-height: 1.3; }
+.bibliometrics .dashboard-heading p { color: var(--ink-muted); margin-top: var(--s-1); }
+.bibliometrics .dashboard-heading p span { margin: 0 var(--s-2); color: var(--ink-faint); }
+.bibliometrics .dashboard-sample { margin-top: var(--s-3); font-size: var(--text-sm); color: var(--ink-muted); }
+.bibliometrics .dashboard-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2); margin: var(--s-4) 0 var(--s-2); }
+.bibliometrics .dashboard-filters label, .bibliometrics .network-toolbar label { display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
+.bibliometrics .dashboard-filters .select { max-width: 174px; }
+.bibliometrics .dashboard-selection { padding: var(--s-3) 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.bibliometrics .dashboard-kpis { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); margin: 0; border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); background: var(--surface); }
+.bibliometrics .dashboard-kpis > div { padding: var(--s-3) var(--s-2); min-width: 0; }
+.bibliometrics .dashboard-kpis > div + div { border-left: 1px solid var(--border); }
+.bibliometrics .dashboard-kpis dt { font-size: var(--text-sm); color: var(--ink-muted); }
+.bibliometrics .dashboard-kpis dd { margin: var(--s-1) 0; font-size: var(--text-2xl); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bibliometrics .dashboard-kpis span { display: block; font-size: var(--text-xs); color: var(--ink-muted); }
+.bibliometrics .analysis-section-title { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: baseline; margin: var(--s-6) 0 var(--s-3); font-size: var(--text-lg); font-weight: 600; }
+.bibliometrics .analysis-section-title span { font-size: var(--text-sm); color: var(--ink-muted); font-weight: 400; }
+.bibliometrics .analysis-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: var(--s-3); align-items: start; }
+/* Global column-first DOM order; headings and cards never synchronize across columns. */
+.bibliometrics .analytical-columns { margin-top: var(--s-6); }
+.bibliometrics .analysis-column { display: flex; flex-direction: column; min-width: 0; }
+.bibliometrics .analysis-stack { display: flex; flex-direction: column; gap: var(--s-3); }
+.bibliometrics .analysis-column > section:first-child > .analysis-section-title { margin-top: 0; }
+.bibliometrics .analysis-block { min-width: 0; padding: var(--s-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.bibliometrics .span-two { grid-column: 1/-1; }
+.bibliometrics .analysis-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-2); }
+.bibliometrics .analysis-head h3 { font-size: var(--text-lg); font-weight: 600; }
+.bibliometrics .analysis-head p { margin-top: var(--s-1); color: var(--ink-muted); font-size: var(--text-sm); }
+.bibliometrics .analysis-actions { display: flex; justify-content: flex-end; margin: var(--s-1) 0; }
+.bibliometrics .production-chart svg { display: block; width: 100%; height: auto; min-height: 150px; }
+.bibliometrics .production-chart rect { fill: var(--series-1); }
+.bibliometrics svg text { fill: var(--ink-muted); font: 400 var(--text-sm) var(--font-sans); }
+.bibliometrics .axis { stroke: var(--border-strong); }
+.bibliometrics .denominator { line-height: 1.5; margin-top: var(--s-3); }
+.bibliometrics .analysis-ranking { margin-top: var(--s-3); }
+.bibliometrics .analysis-ranking li { display: flex; align-items: center; gap: var(--s-2); padding: 6px 0; font-variant-numeric: tabular-nums; }
+.bibliometrics .rank-number { width: 16px; flex: none; font-size: var(--text-xs); color: var(--ink-muted); }
+.bibliometrics .rank-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bibliometrics .rank-track { display: block; height: 4px; margin-top: var(--s-1); background: var(--sunken); border-radius: var(--radius-full); overflow: hidden; }
+.bibliometrics .rank-track > span { display: block; height: 100%; background: var(--series-1); }
+.bibliometrics #types-list li:nth-child(2) .rank-track > span { background: var(--series-2); }
+.bibliometrics #types-list li:nth-child(3) .rank-track > span { background: var(--series-3); }
+.bibliometrics #types-list li:nth-child(4) .rank-track > span { background: var(--series-8); }
+.bibliometrics .rank-unit { color: var(--ink-muted); font-size: var(--text-xs); }
+.bibliometrics .rank-link { background: transparent; border: 0; padding: 0; color: var(--primary); font: inherit; text-align: left; border-radius: 2px; }
+.bibliometrics .rank-link:hover { text-decoration: underline; }
+.bibliometrics #venues-list, .bibliometrics #authors-list { display: block; }
+.bibliometrics .analysis-table { border-collapse: collapse; width: 100%; margin-top: var(--s-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.bibliometrics .analysis-table th, .bibliometrics .analysis-table td { padding: var(--s-2) 0; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.bibliometrics .analysis-table thead th { color: var(--ink-muted); font-weight: 500; }
+.bibliometrics .analysis-table td:last-child { text-align: right; padding-left: var(--s-2); }
+.bibliometrics .analysis-table small { display: block; color: var(--ink-muted); margin-top: var(--s-1); }
+.bibliometrics .analysis-details { margin-top: var(--s-3); font-size: var(--text-sm); }
+.bibliometrics .analysis-details summary { color: var(--primary); cursor: pointer; }
+.bibliometrics .analysis-details p { margin-top: var(--s-2); overflow-wrap: anywhere; }
+.bibliometrics .snapshot-provider { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-3); font-size: var(--text-sm); }
+.bibliometrics .snapshot-provider span { color: var(--ink-muted); }
+.bibliometrics .snapshot-heading { margin: var(--s-4) 0 var(--s-1); font-size: var(--text-md); font-weight: 600; }
+.bibliometrics .snapshot-bins .rank-number { display: none; }
+.bibliometrics .snapshot-bins li { padding: var(--s-1) 0; }
+.bibliometrics .network-toolbar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: flex-end; margin: var(--s-3) 0; }
+.bibliometrics #net-chart { min-height: 280px; margin-top: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); overflow: hidden; background: var(--paper); }
+.bibliometrics #net-chart svg { display: block; width: 100%; height: 360px; }
+.bibliometrics #net-chart circle { fill: var(--series-1); stroke: var(--surface); stroke-width: 1.5; }
+.bibliometrics .network-edge { stroke: var(--ink-muted); opacity: .65; }
+.bibliometrics #net-chart [role="button"] { cursor: pointer; outline: none; }
+.bibliometrics #net-chart [role="button"]:focus-visible circle,
+.bibliometrics #net-chart [role="button"]:hover circle { stroke: var(--primary); stroke-width: 4; }
+.bibliometrics .network-inspection { max-height: 360px; overflow: auto; }
+.bibliometrics .network-inspection th, .bibliometrics .network-inspection td { padding-right: var(--s-3); overflow-wrap: anywhere; }
+.bibliometrics .network-inspection caption { text-align: left; font-weight: 600; }
+.bibliometrics .network-facts { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr); gap: var(--s-2) var(--s-3); margin-top: var(--s-3); line-height: 1.5; }
+.bibliometrics .network-facts dt { color: var(--ink-muted); }
+.bibliometrics .network-facts dd { margin: 0; }
+.bibliometrics #network-selection { margin-top: var(--s-2); }
+.bibliometrics .coverage-layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--s-6); }
+.bibliometrics .provenance-copy { font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.6; }
+.bibliometrics .provenance-copy p { margin: var(--s-2) 0; }
+.bibliometrics .dashboard-empty { padding: var(--s-6); color: var(--ink-muted); }
+.bibliometrics dialog { max-width: 720px; width: calc(100vw - 64px); max-height: 80vh; overflow: auto; padding: var(--s-5); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }
+.bibliometrics dialog::backdrop { background: color-mix(in srgb, var(--ink) 35%, transparent); }
+.bibliometrics #work-dialog-body li { padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
+.bibliometrics #work-dialog-body p { color: var(--ink-muted); font-size: var(--text-sm); margin-top: var(--s-1); }
+.workbench.is-dashboard-max { grid-template-columns: var(--activitybar-w) minmax(0,1fr); }
+.workbench.is-dashboard-max > .sidepanel, .workbench.is-dashboard-max > .dock { display: none; }
+.workbench.is-dashboard-max .dashboard-scroll > :not(section:has(#network-panel)) { display: none; }
+.workbench.is-dashboard-max .dashboard-scroll > section:has(#network-panel) > h2 { display: none; }
+.workbench.is-dashboard-max .dashboard-scroll { padding: var(--s-3); }
+.workbench.is-dashboard-max #net-chart svg { height: calc(100vh - 440px); min-height: 320px; }
+@media (max-width: 1400px) {
+  .bibliometrics .analysis-grid, .bibliometrics .coverage-layout { grid-template-columns: 1fr; }
+  .bibliometrics .span-two { grid-column: auto; }
+  .bibliometrics .dashboard-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Taxonomy — Library — Gentle Science</title>
+<title>Taxonomy — Library — Kinquiria</title>
 <script src="theme.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -16,12 +16,10 @@
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
-    <symbol id="mark" viewBox="0 0 24 24">
-      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
-      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
-      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
-      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
     </symbol>
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
@@ -115,7 +113,7 @@
   <header class="titlebar">
     <div class="titlebar-start">
       <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
-      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
@@ -214,7 +212,7 @@
         <section class="pane" aria-label="Themes">
           <div class="panel-head" style="padding-top:2px">
             <h3 class="panel-title">Themes <span class="faint" style="font-weight:400;letter-spacing:0">8</span></h3>
-            <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="New theme" title="New theme (creates v4)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            <button class="btn btn-ghost btn-icon btn-sm" type="button" id="th-new" aria-label="New theme" title="New theme (creates v4)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
           </div>
           <div class="th-tree">
             <ul class="tree" role="tree" aria-label="Themes of v3">
@@ -295,6 +293,32 @@
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-theme" aria-labelledby="tab-theme">
+        <div id="th-edit" hidden>
+          <div class="dock-head">
+            <h2 id="th-edit-title">Edit Variable-amplitude loading</h2>
+          </div>
+          <form class="dock-scroll ref-scroll th-form" onsubmit="return false">
+            <p class="rq-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Saving creates v4. v3 stays as approved, and assignments made under older versions show needs reassessment.</span></p>
+            <label class="field-label" for="th-label">Theme name</label>
+            <input class="input" id="th-label" type="text" value="Variable-amplitude loading">
+            <label class="field-label" for="th-parent">Parent theme</label>
+            <select class="select" id="th-parent"><option>None (top level)</option><option selected>Loading and spectra</option><option>Fatigue models</option></select>
+            <label class="field-label" for="th-definition">Definition</label>
+            <textarea class="textarea" id="th-definition" rows="4">Fatigue under load histories whose amplitude, mean or order changes during the test or in service.</textarea>
+            <label class="field-label" for="th-includes">Includes <span class="meta">one keyword or concept per line</span></label>
+            <textarea class="textarea" id="th-includes" rows="4">spectrum loading
+variable amplitude loading
+rainflow counting</textarea>
+            <label class="field-label" for="th-excludes">Excludes <span class="meta">one keyword or concept per line</span></label>
+            <textarea class="textarea" id="th-excludes" rows="3">constant amplitude
+thermal cycling</textarea>
+          </form>
+          <div class="dock-foot">
+            <button class="btn btn-primary" type="button" id="th-save"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save as v4</button>
+            <button class="btn btn-ghost" type="button" id="th-cancel">Cancel</button>
+          </div>
+        </div>
+        <div id="th-view">
         <div class="dock-head">
           <h2>Variable-amplitude loading</h2>
           <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="More actions" title="More actions"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
@@ -326,6 +350,46 @@
             <h3 class="ref-label" id="th-assign">Assignments in this theme</h3>
             <p class="tnum"><b>11</b> confirmed · <span class="muted">8 proposed · </span><span class="is-inconclusive">3 unstable</span></p>
             <p class="rq-note is-warn" style="margin-top:6px"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>5 were made under v2 and need reassessment against the v3 definition.</span></p>
+            <ul class="as-list" aria-label="Sources in this theme">
+              <li class="as-row">
+                <div class="as-main"><span class="as-title">Rainflow counting for adhesive joints under spectrum loading</span><span class="meta">Whitfield 2021 · matched “cycle counting”</span></div>
+                <span class="tag tag-warn" title="Made under v2"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Unstable</span>
+                <div class="as-actions">
+                  <button class="btn btn-sm" type="button" title="Confirm this source in the theme under v3. Only a person can confirm."><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>
+                  <button class="btn btn-sm btn-ghost" type="button" aria-expanded="false" aria-controls="as-override-1" title="Move this source to another theme or a reserved route"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Override</button>
+                </div>
+                <div class="as-override" id="as-override-1" hidden>
+                  <label class="sr-only" for="as-theme-1">Move to theme</label>
+                  <select class="select" id="as-theme-1"><option>S–N and stress-life</option><option>Damage accumulation</option><option>Cohesive zone models</option><option>Environment and ageing</option><option>Validation and test methods</option><option>none</option><option>other</option><option>unclear</option></select>
+                  <button class="btn btn-sm btn-primary" type="button">Move here</button>
+                </div>
+              </li>
+              <li class="as-row">
+                <div class="as-main"><span class="as-title">Load-sequence effects on crack growth in bonded repairs</span><span class="meta">Nakamura 2020 · proposed by rule</span></div>
+                <span class="tag" title="Proposed by a rule, not yet confirmed by a person"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Proposed</span>
+                <div class="as-actions">
+                  <button class="btn btn-sm" type="button" title="Confirm this source in the theme. Only a person can confirm."><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Confirm</button>
+                  <button class="btn btn-sm btn-ghost" type="button" aria-expanded="false" aria-controls="as-override-2" title="Move this source to another theme or a reserved route"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Override</button>
+                </div>
+                <div class="as-override" id="as-override-2" hidden>
+                  <label class="sr-only" for="as-theme-2">Move to theme</label>
+                  <select class="select" id="as-theme-2"><option>S–N and stress-life</option><option>Damage accumulation</option><option>Cohesive zone models</option><option>Environment and ageing</option><option>Validation and test methods</option><option>none</option><option>other</option><option>unclear</option></select>
+                  <button class="btn btn-sm btn-primary" type="button">Move here</button>
+                </div>
+              </li>
+              <li class="as-row">
+                <div class="as-main"><span class="as-title">Block loading tests on scarf-repaired laminates</span><span class="meta">Okonkwo 2019 · confirmed by E. Firvida</span></div>
+                <span class="tag tag-solid" title="Confirmed by a person"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Confirmed</span>
+                <div class="as-actions">
+                  <button class="btn btn-sm btn-ghost" type="button" aria-expanded="false" aria-controls="as-override-3" title="Move this source to another theme or a reserved route"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg>Override</button>
+                </div>
+                <div class="as-override" id="as-override-3" hidden>
+                  <label class="sr-only" for="as-theme-3">Move to theme</label>
+                  <select class="select" id="as-theme-3"><option>S–N and stress-life</option><option>Damage accumulation</option><option>Cohesive zone models</option><option>Environment and ageing</option><option>Validation and test methods</option><option>none</option><option>other</option><option>unclear</option></select>
+                  <button class="btn btn-sm btn-primary" type="button">Move here</button>
+                </div>
+              </li>
+            </ul>
           </section>
 
           <section class="ref-sec" aria-labelledby="th-hist">
@@ -339,9 +403,10 @@
         </div>
 
         <div class="dock-foot">
-          <button class="btn btn-primary" type="button" title="Editing creates v4. v3 stays as approved and older assignments show needs reassessment."><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit (creates v4)</button>
+          <button class="btn btn-primary" type="button" id="th-edit-open" title="Editing creates v4. v3 stays as approved and older assignments show needs reassessment."><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit (creates v4)</button>
           <span class="grow"></span>
           <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task. Suggestions arrive as proposals, never as an edit."><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</button>
+        </div>
         </div>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
@@ -404,6 +469,28 @@
         other.setAttribute('aria-selected', on ? 'true' : 'false');
         document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
       });
+    });
+  });
+  /* Mockup only: Edit and New theme open the editor in the dock; Override opens the move picker of a source. */
+  function editor(open, title) {
+    document.getElementById('th-edit').hidden = !open;
+    document.getElementById('th-view').hidden = open;
+    if (title) document.getElementById('th-edit-title').textContent = title;
+  }
+  document.getElementById('th-edit-open').addEventListener('click', function () { editor(true, 'Edit Variable-amplitude loading'); });
+  document.getElementById('th-new').addEventListener('click', function () {
+    document.getElementById('panel-theme').hidden = false;
+    editor(true, 'New theme');
+    ['th-label', 'th-definition', 'th-includes', 'th-excludes'].forEach(function (id) { document.getElementById(id).value = ''; });
+  });
+  document.getElementById('th-save').addEventListener('click', function () { editor(false); });
+  document.getElementById('th-cancel').addEventListener('click', function () { editor(false); });
+  document.querySelectorAll('.as-actions [aria-controls]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var box = document.getElementById(button.getAttribute('aria-controls'));
+      var open = box.hidden;
+      box.hidden = !open;
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   });
   document.querySelectorAll('.seg').forEach(function (seg) {

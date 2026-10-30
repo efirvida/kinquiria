@@ -1,4 +1,4 @@
-# Gentle Science — visual identity and workbench layout
+# Kinquiria — visual identity and workbench layout
 
 **Status:** first version, proposed with [ADR-0013](../decisions/0013-desktop-workbench.md). Not tested with users. The tokens live in [`tokens.css`](tokens.css), and the mockups in [`mockups/`](mockups/) show them applied.
 
@@ -13,13 +13,18 @@ Four rules follow from that:
 3. **State is never only colour.** Every state has an icon or a label too, for colour-blind users and for print.
 4. **Dense where you work, airy where you read.** Panels, trees and tables use a compact desktop scale. Notes, the PDF and the manuscript get generous line length and spacing.
 
-## Name and mark (both provisional)
+## Name and mark (provisional)
 
-The owner has not decided the product name or the mark, and both are deferred. The mockups use "gentle science" and a placeholder mark. Each page draws the mark from a single `<symbol id="mark">` and writes the name in the title-bar lockup only. Replacing either is a mechanical change, and no other design decision depends on them.
+**Kinquiria is the working name.** The product supports the full scientific research lifecycle, from the first question through methods, experiments, analysis and scientific communication. People direct the work; AI assistance is collaborative and optional. This identity does not imply membership in the Gentle ecosystem. Name clearance and domain registration are not part of this design work.
 
+- **Wordmark:** write **Kinquiria** as one word, in IBM Plex Sans semibold. Do not isolate or capitalize “IA”; the AI is not the protagonist. Keep the existing UI and hero scales.
+- **Mark:** the owner-supplied logo: a brush-drawn **K** crossed by coordinate axes, with a gold quill whose tip ends the K's tail. The icon is the K, the axes and the quill on a paper-coloured rounded square (navy ink, gold quill); the dark theme uses a navy square with an ivory K. Files: [`mockups/assets/`](mockups/assets/), sources and build scripts in `design/kinquiria-brand/assets/logo/`. In mockups the `<symbol id="mark">` holds both icon images and tokens `--mark-light` / `--mark-dark` pick the one for the theme.
+- **Lockups:** *vertical* (K, quill and axes above the name, the name centred under the vertical axis) and *horizontal* (the name alone written along the x axis, the quill closing the final “a” as the end of the writing). Light and dark variants of each. The logo is raster artwork, so it is used at 16 px and up only as the icon; the lockups are for the start screen, About and documents.
+- **Welcome headline:** “From first question to scientific work. Human-led. AI-assisted.” It replaces the literature/evidence-focused tagline in Welcome and its startup background without adding controls or regions.
+- **Alternatives (superseded):** the earlier vector open quill, deliberate nib and quill monogram remain as studies only. Compare all three in [`mockups/mark-options.html`](mockups/mark-options.html) or the offline [identity artboards](../../design/kinquiria-brand/01-open-quill.html). Their tradeoffs and monochrome/small-size samples are visible there.
+- **Scope:** the name and mark are applied to the mockups and the app. Package scope (`@kinquiria/*`), environment variables (`KINQUIRIA_*`), the app home (`~/.kinquiria`) and the project schema (`kinquiria.project/1`) carry the new name; a home left under `~/.gentle-science` and `gentle-science.project/1` descriptors are still read. The GitHub repository URL is unchanged until the repository is renamed.
 
-- **Name:** Gentle Science. In the UI and the title bar it is written in full. *gentle* is set in regular weight and *science* in semibold.
-- **Mark (provisional):** a rounded square in the primary teal holding a geometric lowercase *g* whose ear is a node: the initial of the name, with the node standing for a recorded piece of evidence. Quiet, and the most legible of the options at 16 px. The alternatives are in [`mockups/mark-options.html`](mockups/mark-options.html). The owner has not chosen yet. Inline SVG, no raster.
+Regenerate the three offline boards and synchronize mockup branding with `python design/kinquiria-brand/build.py` from the repository root. Run `python design/kinquiria-brand/verify.py` for consistency checks. An optional pre-edit invariant snapshot (`--capture`, stored under `.playwright-mcp/`) additionally checks that non-brand markup and behavior remain unchanged; never recapture it to conceal a failed comparison.
 
 ## Colour
 
@@ -119,7 +124,7 @@ Smaller rules that came out of building the pages. They keep the signature compo
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ◆ gentle science   project ▾          ⌘K  Search everything      env ● lock │ title bar 38px
+│ ◆ Kinquiria        project ▾          ⌘K  Search everything      env ● lock │ title bar 38px
 ├──┬──────────────┬───────────────────────────────────────┬────────────────────┤
 │▣ │ Side panel   │ Tabs                                   │ Dock: Agent│Review │
 │  │ (activity's  │ ┌──────────────────┬─────────────────┐ │      │Claim       │

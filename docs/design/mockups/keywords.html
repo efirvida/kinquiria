@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Keywords — Library — Gentle Science</title>
+<title>Keywords — Library — Kinquiria</title>
 <script src="theme.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
@@ -16,12 +16,10 @@
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <!-- The mark: a geometric lowercase g whose ear is a node (option C, provisional) -->
-    <symbol id="mark" viewBox="0 0 24 24">
-      <rect width="24" height="24" rx="6" style="fill:var(--primary)"/>
-      <circle cx="11.2" cy="10.6" r="4" style="fill:none;stroke:var(--on-primary);stroke-width:2.2"/>
-      <path d="M15.2 10.6V15.4A4 4 0 0 1 8 17.8" style="fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round"/>
-      <circle cx="17.4" cy="5.8" r="1.9" style="fill:var(--on-primary)"/>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
     </symbol>
 
     <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
@@ -115,7 +113,7 @@
   <header class="titlebar">
     <div class="titlebar-start">
       <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
-      <span class="lockup"><span class="a">gentle</span> <span class="b">science</span></span>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
       <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
@@ -366,6 +364,32 @@
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-keyword" aria-labelledby="tab-keyword">
+        <div id="kd-multi" hidden>
+          <div class="dock-head">
+            <h2>2 groups selected</h2>
+            <button class="btn btn-ghost btn-sm" type="button" id="kd-clear">Clear selection</button>
+          </div>
+          <div class="dock-scroll ref-scroll">
+            <section class="ref-sec" aria-labelledby="kd-multi-groups">
+              <h3 class="ref-label" id="kd-multi-groups">Groups <span class="count">2</span></h3>
+              <ul class="kd-labels">
+                <li><div class="kd-label-row"><span class="kd-label">cohesive zone model</span><span class="meta tnum">23 sources</span></div></li>
+                <li><div class="kd-label-row"><span class="kd-label">czm</span><span class="meta tnum">6 sources</span></div></li>
+              </ul>
+            </section>
+            <section class="ref-sec" aria-labelledby="kd-multi-bind">
+              <h3 class="ref-label" id="kd-multi-bind">Bind as one concept</h3>
+              <p class="meta">Every label that folds to one of these groups becomes one concept, in any library of the path. Only a person can approve a binding.</p>
+              <label class="field-label" for="kd-concept-name">Concept name</label>
+              <input class="input" id="kd-concept-name" type="text" value="cohesive zone model">
+              <div class="kd-actions">
+                <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Bind as one concept</button>
+              </div>
+              <p class="append-note"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg><span>The binding is recorded with your name and stays in history. Splitting adds a new entry; it never edits or deletes the old one.</span></p>
+            </section>
+          </div>
+        </div>
+        <div id="kd-single">
         <div class="dock-head">
           <h2 class="kd-title" title="cohesive zone model">cohesive zone model</h2>
           <span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Bound</span>
@@ -415,6 +439,7 @@
         <div class="dock-foot">
           <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task. Its answer arrives as proposals in the review queue."><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent for synonyms</button>
           <span class="meta">Answers arrive as <a href="keyword-review.html">proposals in the queue</a>.</span>
+        </div>
         </div>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
@@ -478,6 +503,34 @@
         document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
       });
     });
+  });
+  /* Mockup only: Ctrl/Cmd+click toggles a row, Shift+click selects a range; two or more groups show the bind panel. */
+  var rows = Array.prototype.slice.call(document.querySelectorAll('table.kw tbody tr'));
+  var anchor = rows.findIndex(function (r) { return r.getAttribute('aria-selected') === 'true'; });
+  function showMulti() {
+    var picked = rows.filter(function (r) { return r.getAttribute('aria-selected') === 'true'; });
+    document.getElementById('kd-multi').hidden = picked.length < 2;
+    document.getElementById('kd-single').hidden = picked.length >= 2;
+    if (picked.length >= 2) document.querySelector('#kd-multi .dock-head h2').textContent = picked.length + ' groups selected';
+  }
+  rows.forEach(function (row, index) {
+    row.addEventListener('click', function (event) {
+      if (event.shiftKey && anchor >= 0) {
+        var lo = Math.min(anchor, index), hi = Math.max(anchor, index);
+        rows.forEach(function (r, i) { r.setAttribute('aria-selected', i >= lo && i <= hi ? 'true' : 'false'); });
+      } else if (event.ctrlKey || event.metaKey) {
+        row.setAttribute('aria-selected', row.getAttribute('aria-selected') === 'true' ? 'false' : 'true');
+        anchor = index;
+      } else {
+        rows.forEach(function (r) { r.setAttribute('aria-selected', r === row ? 'true' : 'false'); });
+        anchor = index;
+      }
+      showMulti();
+    });
+  });
+  document.getElementById('kd-clear').addEventListener('click', function () {
+    rows.forEach(function (r, i) { r.setAttribute('aria-selected', i === 0 ? 'true' : 'false'); });
+    anchor = 0; showMulti();
   });
   document.querySelectorAll('.seg').forEach(function (seg) {
     seg.addEventListener('click', function (event) {

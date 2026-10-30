@@ -1,5 +1,5 @@
 /*
- * Gentle Science mockups — theme selector (System / Light / Dark).
+ * Kinquiria mockups — theme selector (System / Light / Dark).
  * Loaded in <head>, without defer, so the stored theme is applied before first paint.
  * "system" removes data-theme, so the prefers-color-scheme rules in tokens.css apply.
  * Mockup convenience: ?theme=system|light|dark applies a theme for this load only.

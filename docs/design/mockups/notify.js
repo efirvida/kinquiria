@@ -1,5 +1,5 @@
 /*
- * Gentle Science mockups — notifications on every shell page (ADR-0013 decision 16).
+ * Kinquiria mockups — notifications on every shell page (ADR-0013 decision 16).
  * Loaded with defer after mockup.css and notifications.css. Injects:
  *   - the bell with the needs-you badge into the title bar, before the theme selector, and the notification center it opens;
  *   - the running-tasks indicator into the right group of the status bar, and the Tasks drawer it opens as an overlay in .main.

@@ -1,5 +1,5 @@
 /*
- * Gentle Science mockups — GraphView, the one component that draws every data graph (ADR-0013 decision 15).
+ * Kinquiria mockups — GraphView, the one component that draws every data graph (ADR-0013 decision 15).
  *
  * Mockup only. A view (keyword-map.js, notes-graph.js) gives it data and callbacks; it owns the engine
  * (Cytoscape.js with the fcose layout), the look read from the page's CSS variables and read again on a
