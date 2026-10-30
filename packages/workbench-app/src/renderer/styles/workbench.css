@@ -173,10 +173,6 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 .rev .act:hover { background: none; color: inherit; }
 
 /* ---------- Shell: mark, unavailable pieces ---------- */
-.mark-bg { fill: var(--primary); }
-.mark-ring { fill: none; stroke: var(--on-primary); stroke-width: 2.2; }
-.mark-tail { stroke-linecap: round; }
-.mark-dot { fill: var(--on-primary); }
 .i .knockout { stroke: var(--surface); }
 .i .knockout-fill { fill: var(--surface); }
 .sb-group { display: contents; }
