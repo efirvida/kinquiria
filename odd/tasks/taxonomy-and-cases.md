@@ -20,7 +20,7 @@ odd/tasks/taxonomy-and-cases.md
 
 ## Common rules (every unit)
 
-- **Read the issue first:** `gh issue view <N> --repo efirvida/gentle-science` (read only; never comment, edit or close an issue). Its acceptance criteria are the spec, together with the ADRs it cites in `docs/decisions/`.
+- **Read the issue first:** `gh issue view <N> --repo efirvida/kinquiria` (read only; never comment, edit or close an issue). Its acceptance criteria are the spec, together with the ADRs it cites in `docs/decisions/`.
 - **Test-first** for every behaviour: record the RED, then the GREEN.
 - Follow the local style of the package you edit: TypeScript in `src/`, tests next to the sources, records that are readable files, append-only, consistent with the existing `records.ts`/`catalog.ts` patterns.
 - No network installs. Do not change `pnpm-lock.yaml`. No live model calls, no credentials, no network calls in tests (use the existing injectable HTTP/fakes).

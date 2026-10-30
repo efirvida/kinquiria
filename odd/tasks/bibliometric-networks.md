@@ -1,6 +1,6 @@
 # Bibliometric networks with denominators and VOSviewer export (#180)
 
-Implement issue **#180**. Read it first with `gh issue view 180 --repo efirvida/gentle-science`; do not comment on or edit the issue. Its acceptance criteria are the spec.
+Implement issue **#180**. Read it first with `gh issue view 180 --repo efirvida/kinquiria`; do not comment on or edit the issue. Its acceptance criteria are the spec.
 
 ## Allowed edit surfaces
 

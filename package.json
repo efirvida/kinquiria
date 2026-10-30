@@ -7,7 +7,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/efirvida/gentle-science.git"
+    "url": "git+https://github.com/efirvida/kinquiria.git"
   },
   "engines": {
     "node": ">=22.19.0"

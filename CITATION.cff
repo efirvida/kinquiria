@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you reference this project, please cite it as below."
-title: "kinquiria: a research harness on Pi with a typed provenance ledger"
+title: "Kinquiria: a research harness on Pi with a typed provenance ledger"
 abstract: >-
   A research harness that makes scientific claims traceable. It combines the Pi
   agent runtime, the gentle-shell/gentle-ai agent and code harness, and the
@@ -16,7 +16,7 @@ authors:
     email: efirvida@gmail.com
 type: software
 license: MIT
-repository-code: "https://github.com/efirvida/gentle-science"
+repository-code: "https://github.com/efirvida/kinquiria"
 keywords:
   - research harness
   - provenance

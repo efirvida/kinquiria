@@ -18,7 +18,7 @@ odd/tasks/compute-sandbox.md
 
 ## Common rules
 
-- **Read the issue first** with `gh issue view <N> --repo efirvida/gentle-science` (read only; never comment, edit or close it). Also read ADR-0013 (`docs/decisions/0013-desktop-workbench.md`), the decisions this unit names, and ADR-0015 for tests. The issue's acceptance criteria are the spec.
+- **Read the issue first** with `gh issue view <N> --repo efirvida/kinquiria` (read only; never comment, edit or close it). Also read ADR-0013 (`docs/decisions/0013-desktop-workbench.md`), the decisions this unit names, and ADR-0015 for tests. The issue's acceptance criteria are the spec.
 - **Test-first** for every behaviour: record the RED, then the GREEN.
 - **No live model calls and no credentials.** Never read `~/.gentle-shell`, `~/.claude` or `~/.pi`.
 - **Only one new dependency:** the one this task names, pinned exactly (no `^`), added with `pnpm add` in the package this task names. You may reach the npm registry for it, and for Playwright browsers if this task says so. Do not upgrade or add anything else. Commit-worthy lockfile changes may come only from that single addition.
@@ -31,7 +31,7 @@ odd/tasks/compute-sandbox.md
 
 ## Observed
 
-Implemented #187 against the acceptance criteria read with `gh issue view 187 --repo efirvida/gentle-science`, ADR-0013 decisions 10/13, ARCHITECTURE.md D8/§15.3.1 and ADR-0015. No model calls, credentials, remote backend or Jupyter were used; no commit was made.
+Implemented #187 against the acceptance criteria read with `gh issue view 187 --repo efirvida/kinquiria`, ADR-0013 decisions 10/13, ARCHITECTURE.md D8/§15.3.1 and ADR-0015. No model calls, credentials, remote backend or Jupyter were used; no commit was made.
 
 ### Issue items → evidence
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/efirvida/gentle-science/schemas/event.schema.json",
+  "$id": "https://github.com/efirvida/kinquiria/schemas/event.schema.json",
   "title": "LedgerEvent",
   "description": "The append-only event envelope. One JSON object per line in ledger/events.jsonl. Evolution is additive-only: new fields must be optional.",
   "type": "object",

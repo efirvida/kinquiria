@@ -1,10 +1,10 @@
-# kinquiria
+# Kinquiria
 
 **Find the literature, keep it as records you can audit, and tie every scientific claim to the exact passage that supports it.** A research harness for [Pi](https://github.com/badlogic/pi-mono), built around a portable ledger instead of a chat history.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Status: experimental prototype](https://img.shields.io/badge/status-experimental%20prototype-orange)](#status-and-limits)
-[![CI](https://github.com/efirvida/gentle-science/actions/workflows/ci.yml/badge.svg)](https://github.com/efirvida/gentle-science/actions/workflows/ci.yml)
+[![CI](https://github.com/efirvida/kinquiria/actions/workflows/ci.yml/badge.svg)](https://github.com/efirvida/kinquiria/actions/workflows/ci.yml)
 
 ## What it does
 

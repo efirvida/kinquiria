@@ -11,7 +11,7 @@ updated when the first release is tagged.
 Do not open a public issue for a security problem.
 
 Report it privately through GitHub's
-[private vulnerability reporting](https://github.com/efirvida/gentle-science/security/advisories/new),
+[private vulnerability reporting](https://github.com/efirvida/kinquiria/security/advisories/new),
 or by email to **efirvida@gmail.com**.
 
 Please include: what you found, how to reproduce it, the impact you believe it

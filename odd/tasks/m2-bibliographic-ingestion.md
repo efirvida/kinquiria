@@ -176,7 +176,7 @@ probed, not added as a committed regression. Live provider integration and M2b r
 ## Log
 
 - **L18 — Delivery authorization.** User, verbatim: "haz los pr y mezcla, para segui m2b en otra
-  sesion?". Confirmed GitHub target `efirvida/gentle-science`, current gh session and push/PR/merge
+  sesion?". Confirmed GitHub target `efirvida/kinquiria`, current gh session and push/PR/merge
   operations. Selected "Un único PR — menos recomendado" and "Sí, crear y aplicar status:approved
   a #9". Delivery strategy changes to `single-pr`; no chain or size label applies. Owner accepts
   the ~9000-line review load rather than child PRs; retain work-unit commits and disclose checklist

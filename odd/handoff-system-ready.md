@@ -6,7 +6,7 @@ Trabaja en modo desatendido en `/home/efirvida/Desktop/dev/gentle-science`, part
 
 - **Local:** editar, probar y hacer commits.
 - **Agentes:** subagentes y rondas de LLM ciegos.
-- **GitHub (`efirvida/gentle-science`, con mi sesión de `gh` y git ya configurada):**
+- **GitHub (`efirvida/kinquiria`, con mi sesión de `gh` y git ya configurada):**
   - push de ramas nuevas;
   - abrir PRs contra `main` y mezclarlos con rebase-merge cuando el CI esté en verde;
   - comentar, cerrar y etiquetar issues con un comentario de evidencia.

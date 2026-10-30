@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/efirvida/gentle-science/schemas/capability.schema.json",
+  "$id": "https://github.com/efirvida/kinquiria/schemas/capability.schema.json",
   "title": "CapabilityManifest",
   "description": "What every capability must declare. This manifest is what makes automatic provenance, model routing, context budgeting and chain type-checking possible — see ARCHITECTURE.md §10.2.",
   "type": "object",
