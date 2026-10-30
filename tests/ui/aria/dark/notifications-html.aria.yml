@@ -134,7 +134,7 @@
     - tab "main.tex" [selected]
     - tab "sections/results.tex 2 agent proposals waiting"
     - tab "refs.bib"
-    - button "Build PDF"
+  - button "Build PDF"
   - region "LaTeX source":
     - text: main.tex
     - textbox "main.tex source"

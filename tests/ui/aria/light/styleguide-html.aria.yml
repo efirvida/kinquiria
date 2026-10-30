@@ -179,12 +179,12 @@
       - tab "Agent" [selected]
       - tab "Review 5"
     - heading "Tree rows" [level=3]
-    - list "Tree row states":
-      - listitem: sections
-      - listitem: methods.tex
-      - listitem: results.tex (hover)
-      - listitem: main.tex (selected)
-      - listitem: refs.bib generated
+    - tree "Tree row states":
+      - treeitem "sections"
+      - treeitem "methods.tex"
+      - treeitem "results.tex (hover) Unsaved changes"
+      - treeitem "main.tex (selected)" [selected]
+      - treeitem "refs.bib generated"
     - heading "Table" [level=3]
     - table "Table states":
       - rowgroup:

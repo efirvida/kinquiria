@@ -551,7 +551,7 @@ const editorTheme = EditorView.theme({
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: "color-mix(in srgb, var(--primary) 28%, transparent)" },
   ".cm-sync-line": { backgroundColor: "color-mix(in srgb, var(--primary) 9%, transparent)" },
 
-  ".cm-gutters": { backgroundColor: "var(--surface)", color: "var(--ink-faint)", border: "none" },
+  ".cm-gutters": { backgroundColor: "var(--surface)", color: "color-mix(in srgb, var(--ink-faint) 50%, var(--ink-muted))", border: "none" },
   ".cm-gutterElement": { boxSizing: "border-box" },
   ".cm-lineNumbers .cm-gutterElement": {
     minWidth: "54px", padding: "0 var(--s-3) 0 0", textAlign: "right", fontVariantNumeric: "tabular-nums",
@@ -594,7 +594,7 @@ const editorTheme = EditorView.theme({
 const highlight = syntaxHighlighting(HighlightStyle.define([
   { tag: t.tagName, color: "var(--syn-cmd)", fontWeight: "500" },
   { tag: t.bracket, color: "var(--syn-brace)" },
-  { tag: t.comment, color: "var(--syn-comment)", fontStyle: "italic" },
+  { tag: t.comment, color: "color-mix(in srgb, var(--ink-faint) 50%, var(--ink-muted))", fontStyle: "italic" },
   { tag: [t.keyword, t.number, t.special(t.variableName)], color: "var(--syn-math)" },
 ]));
 
@@ -812,7 +812,7 @@ function openComposer(view, range) {
       class: "chip", type: "button", role: "radio", "aria-checked": String(k.id === kindId), "data-kind": k.id, tabindex: k.id === kindId ? "0" : "-1",
     }, icon(k.icon), k.label)));
   const ta = el("textarea", {
-    class: "textarea", id: "draft-text", rows: "4", "aria-controls": "mention-list", "aria-expanded": "false", "aria-haspopup": "listbox",
+    class: "textarea", id: "draft-text", rows: "4", role: "combobox", "aria-controls": "mention-list", "aria-expanded": "false", "aria-haspopup": "listbox",
     placeholder: "Write a comment. Type @ to mention a coauthor or the agent.",
   });
   ta.value = keep?.text ?? "";
@@ -949,7 +949,7 @@ function wireMentions(ta, list) {
       if (m.agent) row.append(icon("sparkle"), el("span", {}, el("b", {}, "@agent"), " — the agent replies with a proposal"));
       else row.append(el("span", { class: `avatar avatar-sm by-${m.by}`, "aria-hidden": "true" }, initials(m.name)), m.name, el("span", { class: "hint" }, `@${m.handle}`));
       row.addEventListener("mousedown", (e) => { e.preventDefault(); choose(m); });
-      if (m.agent && i > 0) list.append(el("hr", { class: "menu-sep" }));
+      if (m.agent && i > 0) list.append(el("hr", { class: "menu-sep", role: "none" }));
       list.append(row);
     });
     ta.setAttribute("aria-activedescendant", `mention-${matches[active].handle}`);
@@ -1466,6 +1466,8 @@ function wireReviewChrome(view) {
 const host = $("#editor");
 try {
   const view = new EditorView({ state: state0(), parent: host });
+  /* The margin gutter holds the review markers, which are buttons: it must not be hidden from assistive technology */
+  view.dom.querySelector(".cm-gutters")?.removeAttribute("aria-hidden");
   host.querySelector(".editor-fallback")?.remove();
   installContextMenu(view);
   installAddButton(view);

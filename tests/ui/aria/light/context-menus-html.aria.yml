@@ -239,7 +239,9 @@
     - article:
       - heading "Note" [level=2]
       - paragraph: Right-click a note in a list, or inside an open note.
-      - text: Crack initiation sites edited 2 d ago Coupon batch 3 anomalies edited 5 d ago
+      - listbox "Notes":
+        - option "Crack initiation sites edited 2 d ago" [selected]
+        - option "Coupon batch 3 anomalies edited 5 d ago"
       - menu "Note":
         - menuitem "Open Enter"
         - menuitem "Open in map"

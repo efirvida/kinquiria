@@ -39,7 +39,7 @@
 .rd-page { --pg: 11.2px; max-width: none; width: 100%; min-height: 800px; padding: 28px 38px 44px; }
 .rd-running {
   display: flex; justify-content: space-between; padding-bottom: 4px; margin-bottom: 14px;
-  border-bottom: 0.7px solid var(--pdf-rule); font-size: 0.9em; font-style: italic; color: var(--pdf-muted);
+  border-bottom: 0.7px solid var(--pdf-rule); font-size: 0.9em; font-style: italic; color: color-mix(in srgb, var(--pdf-muted) 85%, var(--pdf-ink));
 }
 .rd-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
 .rd-col > :first-child { margin-top: 0; }

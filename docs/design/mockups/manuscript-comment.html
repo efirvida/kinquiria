@@ -152,10 +152,12 @@
     </aside>
 
     <main class="main" aria-label="Editor">
-      <div class="tabbar" role="tablist" aria-label="Open files">
+      <div class="tabbar">
+        <div class="tablist-flat" role="tablist" aria-label="Open files">
         <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>main.tex <span class="tab-close" role="img" aria-label="Close main.tex"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>sections/results.tex <span class="mod-dot" title="Unsaved changes"></span></button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>refs.bib</button>
+        </div>
         <div class="tabbar-end">
           <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Build PDF" title="Build PDF (latexmk)"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg></button>
         </div>
@@ -300,12 +302,12 @@
             </div>
             <div class="draft-field">
               <label class="sr-only" for="draft-text">Comment text</label>
-              <textarea class="textarea" id="draft-text" rows="4" aria-controls="mention-list" aria-expanded="true" aria-haspopup="listbox">Grammar: 'results show'. Also, 'robust' to what? Name the loading condition. @</textarea>
+              <textarea class="textarea" id="draft-text" rows="4" role="combobox" aria-controls="mention-list" aria-expanded="true" aria-haspopup="listbox">Grammar: 'results show'. Also, 'robust' to what? Name the loading condition. @</textarea>
               <div class="menu mention-menu" id="mention-list" role="listbox" aria-label="Mention a coauthor or the agent">
                 <div class="menu-item" role="option" aria-selected="true"><span class="avatar avatar-sm by-1" aria-hidden="true">TH</span>Tomás Herrera<span class="hint">@tomas</span></div>
                 <div class="menu-item" role="option" aria-selected="false"><span class="avatar avatar-sm by-2" aria-hidden="true">PN</span>Priya Nair<span class="hint">@priya</span></div>
                 <div class="menu-item" role="option" aria-selected="false"><span class="avatar avatar-sm by-5" aria-hidden="true">IK</span>Ines Karlsson<span class="hint">@ines</span></div>
-                <hr class="menu-sep">
+                <hr class="menu-sep" role="none">
                 <div class="menu-item is-agent" role="option" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span><b>@agent</b> — ask the agent; its reply arrives as a proposal</span></div>
               </div>
             </div>

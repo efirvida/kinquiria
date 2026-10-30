@@ -69,13 +69,13 @@
       - checkbox "Needs a person to promote 4"
       - text: Needs a person to promote 4
   - text: Saved views
-  - list "Saved views":
-    - listitem: /All claims \d+/
-    - listitem: Drafts to promote 4
-    - listitem: Refuted or inconclusive 4
-    - listitem: Open findings 3
-    - listitem: /Chapter 4 claims \d+/
-    - listitem: Retracted 2
+  - tree "Saved views":
+    - treeitem /All claims \d+/ [selected]
+    - treeitem "Drafts to promote 4"
+    - treeitem "Refuted or inconclusive 4"
+    - treeitem "Open findings 3"
+    - treeitem /Chapter 4 claims \d+/
+    - treeitem "Retracted 2"
 - main "Ledger":
   - tablist "Open views":
     - tab "Ledger Close Ledger" [selected]:

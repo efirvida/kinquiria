@@ -55,7 +55,7 @@
       - img "Close main.tex"
     - tab "sections/results.tex Unsaved changes"
     - tab "refs.bib"
-    - button "Build PDF"
+  - button "Build PDF"
   - region "LaTeX source":
     - text: main.tex
     - link "Add review comment":
@@ -144,12 +144,11 @@
         - radio "Suggestion"
         - radio "To do"
       - text: Comment text
-      - textbox "Comment text": "Grammar: 'results show'. Also, 'robust' to what? Name the loading condition. @"
+      - combobox "Comment text" [expanded]: "Grammar: 'results show'. Also, 'robust' to what? Name the loading condition. @ Grammar: 'results show'. Also, 'robust' to what? Name the loading condition. @"
       - listbox "Mention a coauthor or the agent":
         - option "Tomás Herrera @tomas" [selected]
         - option "Priya Nair @priya"
         - option "Ines Karlsson @ines"
-        - separator
         - option "@agent — ask the agent; its reply arrives as a proposal"
       - paragraph:
         - text: Visible to all coauthors · stored in

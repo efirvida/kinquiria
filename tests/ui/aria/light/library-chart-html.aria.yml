@@ -68,7 +68,7 @@
     - menuitem "Copy with caption image + text"
     - separator
     - menuitemcheckbox "Include caption and denominator" [checked]
-    - status: The caption and the denominator are written into SVG, PNG and PDF. CSV always carries them as header rows.
+    - paragraph: The caption and the denominator are written into SVG, PNG and PDF. CSV always carries them as header rows.
   - group "Chart filters":
     - text: Year range
     - group "Year range":

@@ -314,7 +314,7 @@ a.btn { text-decoration: none; }
 .chip-supported { background: var(--supported-soft); border-color: var(--supported); color: var(--supported); }
 .chip-refuted { background: var(--refuted-soft); border-color: var(--refuted); color: var(--refuted); }
 .chip-inconclusive { background: var(--inconclusive-soft); border-color: var(--inconclusive); color: var(--inconclusive); }
-.chip-notrun { background: var(--not-run-soft); border-color: var(--not-run); color: var(--not-run); }
+.chip-notrun { background: var(--not-run-soft); border-color: var(--not-run); color: var(--ink-muted); }
 button.chip:hover { border-color: var(--ink-muted); }
 
 .input, .select, .textarea {
@@ -476,6 +476,7 @@ ins.tc, del.tc {
   text-decoration-thickness: 1.5px; text-underline-offset: 3px;
   background: color-mix(in srgb, var(--tc, var(--author-1)) 9%, transparent);
 }
+.diff ins.tc, .diff del.tc { color: color-mix(in srgb, var(--tc, var(--author-1)) 85%, var(--ink)); }
 ins.tc { text-decoration-line: underline; }
 del.tc { text-decoration-line: line-through; }
 .anchor {
@@ -567,7 +568,7 @@ del.tc { text-decoration-line: line-through; }
 .code-line.is-sync .ln { color: var(--primary); font-weight: 500; }
 .tk-cmd { color: var(--syn-cmd); font-weight: 500; }
 .tk-br { color: var(--syn-brace); }
-.tk-com { color: var(--syn-comment); font-style: italic; }
+.tk-com { color: var(--ink-muted); font-style: italic; }
 .tk-math { color: var(--syn-math); }
 .tk-env { color: var(--ink); font-weight: 600; }
 .squiggle {
@@ -596,7 +597,7 @@ del.tc { text-decoration-line: line-through; }
 }
 .pdf-page h1 { font-size: 1.62em; line-height: 1.2; font-weight: 600; text-align: center; }
 .pdf-page .authors { margin-top: 0.8em; text-align: center; font-size: 1.1em; }
-.pdf-page .affil { text-align: center; font-size: 0.9em; font-style: italic; color: var(--pdf-muted); }
+.pdf-page .affil { text-align: center; font-size: 0.9em; font-style: italic; color: color-mix(in srgb, var(--pdf-muted) 85%, var(--pdf-ink)); }
 .pdf-page .abs { margin: 1.2em 1.4em 0; text-align: justify; hyphens: auto; }
 .pdf-page .abs h2 { text-align: center; font-size: 1em; font-weight: 600; margin-bottom: 0.3em; }
 .pdf-page h2.sec { margin-top: 1.3em; font-size: 1.15em; font-weight: 600; }
@@ -875,3 +876,14 @@ del.tc { text-decoration-line: line-through; }
 .gv-card .tag[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
 .gv-card.is-sel { outline: 3px solid var(--primary); outline-offset: 0; }
 .gv-card.is-dim { filter: saturate(0.5); }
+
+/* Second description of a KPI cell: a dd that keeps the look of the caption it replaces */
+.bibliometrics .dashboard-kpis dd.kpi-sub { display: block; margin: 0; font-size: var(--text-xs); font-weight: inherit; font-variant-numeric: normal; white-space: normal; color: var(--ink-muted); }
+
+/* Tab strip wrapper that carries role=tablist without taking part in the layout */
+.tablist-flat { display: contents; }
+
+/* Dark theme: the faint grey is 4.26:1 on the surface, so faint text and line numbers take the muted ink */
+:root[data-theme="dark"] .faint, :root[data-theme="dark"] .code-line .ln { color: var(--ink-muted); }
+:root[data-theme="dark"] .lg-retracted .lg-stmt, :root[data-theme="dark"] .lg-retracted td:not(:first-child):not(:last-child) { color: var(--ink-muted); }
+:root[data-theme="dark"] .lg-trail { color: color-mix(in srgb, var(--ink-faint) 50%, var(--ink-muted)); }

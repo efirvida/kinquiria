@@ -43,6 +43,7 @@
 
 /* Groups: a soft neutral frame with a title, under the edges */
 .nd-group {
+  --x: 0; --y: 0; --w: 0; --h: 0;
   position: absolute; z-index: 0; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px);
   width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
   border: 1px solid var(--border-strong); border-radius: 14px;
@@ -59,6 +60,7 @@
 /* Cards. The left accent says whether a node is free thinking (light) or tied to the record (dark). */
 .nd {
   --accent: var(--border-strong);
+  --x: 0; --y: 0; --w: 0;
   position: absolute; z-index: 2; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); width: calc(var(--w) * 1px);
   padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px;
   background: var(--surface); border: 1px solid var(--border-strong); border-left: 3px solid var(--accent); border-radius: var(--radius-card);

@@ -55,7 +55,7 @@
       - img "Close main.tex"
     - tab "sections/results.tex Unsaved changes"
     - tab "refs.bib"
-    - button "Build PDF"
+  - button "Build PDF"
   - region "LaTeX source":
     - text: main.tex
     - button "Comment on the selection"
@@ -63,6 +63,9 @@
     - group "Editing mode":
       - button "Editing"
       - button "Suggesting" [pressed]
+    - button /2 comments on line \d+, by Priya Nair and Tomás Herrera/
+    - button /1 comment on line \d+, by Ines Karlsson/
+    - text: /7 8 9 \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+ \d+/
     - textbox "main.tex source":
       - deletion: markedly
       - insertion: substantially

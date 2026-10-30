@@ -154,10 +154,12 @@
     </aside>
 
     <main class="main" aria-label="Editor">
-      <div class="tabbar" role="tablist" aria-label="Open files">
+      <div class="tabbar">
+        <div class="tablist-flat" role="tablist" aria-label="Open files">
         <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>main.tex <span class="tab-close" role="img" aria-label="Close main.tex"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg>sections/results.tex <span class="mod-dot" title="Unsaved changes"></span></button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>refs.bib</button>
+        </div>
         <div class="tabbar-end">
           <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Build PDF" title="Build PDF (latexmk)"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg></button>
         </div>

@@ -146,12 +146,12 @@
             <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
-        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="true" tabindex="0" aria-current="page" aria-controls="panel-libraries"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
-        <a class="tab" role="tab" id="tab-same" href="library-manager.html#same-work" aria-label="Same work" aria-selected="false" tabindex="-1" aria-controls="panel-same"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" aria-hidden="true" title="3 groups share an identifier">3</span></a>
+        <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="true" tabindex="0" aria-current="page" aria-controls="libraries"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
+        <a class="tab" role="tab" id="tab-same" href="library-manager.html#same-work" aria-label="Same work" aria-selected="false" tabindex="-1" aria-controls="same-work"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" aria-hidden="true" title="3 groups share an identifier">3</span></a>
         <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
       </nav>
 
-      <div class="mgr" role="tabpanel" id="panel-libraries" aria-labelledby="tab-libraries" tabindex="0">
+      <div class="mgr" role="tabpanel" id="libraries" aria-labelledby="tab-libraries" tabindex="0">
 
         <section class="mgr-sec" aria-labelledby="reg-title">
           <div class="mgr-head">
@@ -306,7 +306,7 @@
         </section>
       </div>
 
-      <div class="mgr" role="tabpanel" id="panel-same" aria-labelledby="tab-same" tabindex="0" hidden>
+      <div class="mgr" role="tabpanel" id="same-work" aria-labelledby="tab-same" tabindex="0" hidden>
         <div class="mgr-head">
           <h1>Same work in several libraries</h1>
         </div>
@@ -616,7 +616,7 @@
       // Enter follows the real link. Arrows move focus without changing the route.
     });
   });
-  if (!document.getElementById('panel-libraries')) return;
+  if (!document.getElementById('libraries')) return;
   function syncManager() {
     var same = location.hash === '#same-work';
     links.forEach(function (link) {
@@ -626,8 +626,8 @@
       if (on) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.getElementById('panel-libraries').hidden = same;
-    document.getElementById('panel-same').hidden = !same;
+    document.getElementById('libraries').hidden = same;
+    document.getElementById('same-work').hidden = !same;
   }
   window.addEventListener('hashchange', syncManager);
   syncManager();

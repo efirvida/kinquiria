@@ -97,19 +97,19 @@
   - status: /\d+ selected works · \d+ undated works included in totals, excluded from production chart\./
   - term: Selected works
   - definition: /\d+/
-  - text: distinct sources
+  - definition: distinct sources
   - term: Publication period
   - definition: /\d+–\d+/
-  - text: /\d+\/\d+ dated works/
+  - definition: /\d+\/\d+ dated works/
   - term: Represented authors
   - definition: /\d+/
-  - text: /\d+ version-level authorships/
+  - definition: /\d+ version-level authorships/
   - term: Venues
   - definition: "6"
-  - text: /\d+\/\d+ works with venue/
+  - definition: /\d+\/\d+ works with venue/
   - term: Citation snapshots
   - definition: /\d+\/\d+/
-  - text: /OpenAlex · \d+-\d+-\d+/
+  - definition: /OpenAlex · \d+-\d+-\d+/
   - article "Publications per year":
     - heading "Publications per year" [level=3]
     - paragraph: When was the selected literature published?
@@ -315,6 +315,7 @@
       - button "Ranking"
     - group "World map of recorded affiliation countries"
     - status
+    - group "Recorded affiliation countries"
     - text: No recorded data · not zero
     - paragraph: Select a shaded country or its label to see works. Ranking offers larger targets. Natural Earth · equirectangular · illustrative boundaries, not geopolitical authority.
     - paragraph: /\d+\/\d+ authorships with country; \d+ missing\. Countries of affiliations, not nationality\./

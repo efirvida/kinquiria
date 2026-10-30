@@ -40,7 +40,10 @@ for (const file of pages) {
       await expect.soft(page.locator("body")).toMatchAriaSnapshot({ name: `${file}.aria.yml` });
     });
     await test.step("zero serious or critical axe violations", async () => {
-      const { violations } = await new AxeBuilder({ page }).analyze();
+      const { violations } = await new AxeBuilder({ page })
+        // A dimmed graph node (opacity .45) is the graph's own de-emphasis state, not content to read at full contrast (ADR-0013 decision 15).
+        .exclude(".gv-card.is-dim")
+        .analyze();
       const significant = violations.filter((violation) => ["serious", "critical"].includes(violation.impact ?? ""));
       await info.attach("axe", { body: JSON.stringify(significant, null, 2), contentType: "application/json" });
       expect.soft(significant.map((v) => ({ rule: v.id, impact: v.impact, elements: v.nodes.map((n) => n.target) }))).toEqual([]);

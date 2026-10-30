@@ -62,14 +62,14 @@
       - tab "bonded-joints-early-failure.canvas Close bonded-joints-early-failure.canvas" [selected]:
         - text: ""
         - img "Close bonded-joints-early-failure.canvas"
-      - group "Canvas tools":
-        - button "Select" [pressed]
-        - button "Add text note"
-        - button "Add reference from the library"
-        - button "Add claim from the ledger"
-        - button "Add group"
-        - button "Connect two nodes"
-      - button "Agent 1"
+    - group "Canvas tools":
+      - button "Select" [pressed]
+      - button "Add text note"
+      - button "Add reference from the library"
+      - button "Add claim from the ledger"
+      - button "Add group"
+      - button "Connect two nodes"
+    - button "Agent 1"
     - application "Mind map, bonded-joints-early-failure. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions.":
       - text: Hypotheses
       - 'article "Text note: Block order matters"':
@@ -129,9 +129,9 @@
       - tab "spectrum-loading-hypotheses.md Close spectrum-loading-hypotheses.md" [selected]:
         - text: ""
         - img "Close spectrum-loading-hypotheses.md"
-      - group "Note mode":
-        - button "Reading" [pressed]
-        - button "Editing"
+    - group "Note mode":
+      - button "Reading" [pressed]
+      - button "Editing"
     - article:
       - paragraph: Note · updated 2 days ago · fatigue spectrum-loading
       - heading "Spectrum loading hypotheses" [level=1]

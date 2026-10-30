@@ -46,7 +46,8 @@
   .swatch.pair .box { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
   .swatch.pair .box > span { display: flex; align-items: flex-end; padding: 4px 8px; font-size: var(--text-sm); font-weight: 600; }
   .swatch.pair .box .solid { background: var(--sw); color: var(--sw-on); }
-  .swatch.pair .box .soft { background: var(--sw-soft); color: var(--sw); }
+  :root[data-theme="dark"] { --on-faint: var(--sunken); }
+  .swatch.pair .box .soft { background: var(--sw-soft); color: var(--sw-soft-on, var(--sw)); }
 
   /* Type */
   .type-row { display: grid; grid-template-columns: 150px 70px 1fr; align-items: baseline; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--border); }
@@ -211,7 +212,7 @@
       <div class="swatch"><div class="box" style="--sw:var(--border-strong)"></div><div class="meta-box"><span class="name">Border strong</span><code>--border-strong</code><span class="use">Controls, chips</span></div></div>
       <div class="swatch"><div class="box" style="--sw:var(--ink);--sw-ink:var(--surface)">Aa</div><div class="meta-box"><span class="name">Ink</span><code>--ink</code><span class="use">Body text</span></div></div>
       <div class="swatch"><div class="box" style="--sw:var(--ink-muted);--sw-ink:var(--surface)">Aa</div><div class="meta-box"><span class="name">Muted ink</span><code>--ink-muted</code><span class="use">Secondary text, metadata</span></div></div>
-      <div class="swatch"><div class="box" style="--sw:var(--ink-faint);--sw-ink:var(--surface)">Aa</div><div class="meta-box"><span class="name">Faint ink</span><code>--ink-faint</code><span class="use">Line numbers; never on sunken</span></div></div>
+      <div class="swatch"><div class="box" style="--sw:var(--ink-faint);--sw-ink:var(--on-faint, var(--surface))">Aa</div><div class="meta-box"><span class="name">Faint ink</span><code>--ink-faint</code><span class="use">Line numbers; never on sunken</span></div></div>
     </div>
 
     <h3>Primary and agent</h3>
@@ -231,7 +232,7 @@
       <div class="swatch pair"><div class="box" style="--sw:var(--supported);--sw-soft:var(--supported-soft);--sw-on:var(--surface)"><span class="solid">Aa</span><span class="soft">Aa</span></div><div class="meta-box"><span class="name">Supported</span><code>--supported</code><code>--supported-soft</code><span class="use">Check passed, support for a claim</span></div></div>
       <div class="swatch pair"><div class="box" style="--sw:var(--refuted);--sw-soft:var(--refuted-soft);--sw-on:var(--surface)"><span class="solid">Aa</span><span class="soft">Aa</span></div><div class="meta-box"><span class="name">Refuted</span><code>--refuted</code><code>--refuted-soft</code><span class="use">Check failed, errors</span></div></div>
       <div class="swatch pair"><div class="box" style="--sw:var(--inconclusive);--sw-soft:var(--inconclusive-soft);--sw-on:var(--surface)"><span class="solid">Aa</span><span class="soft">Aa</span></div><div class="meta-box"><span class="name">Inconclusive</span><code>--inconclusive</code><code>--inconclusive-soft</code><span class="use">Inconclusive checks, warnings</span></div></div>
-      <div class="swatch pair"><div class="box" style="--sw:var(--not-run);--sw-soft:var(--not-run-soft);--sw-on:var(--surface)"><span class="solid">Aa</span><span class="soft">Aa</span></div><div class="meta-box"><span class="name">Not run</span><code>--not-run</code><code>--not-run-soft</code><span class="use">Never attempted</span></div></div>
+      <div class="swatch pair"><div class="box" style="--sw:var(--not-run);--sw-soft:var(--not-run-soft);--sw-soft-on:var(--ink-muted);--sw-on:var(--on-faint, var(--surface))"><span class="solid">Aa</span><span class="soft">Aa</span></div><div class="meta-box"><span class="name">Not run</span><code>--not-run</code><code>--not-run-soft</code><span class="use">Never attempted</span></div></div>
     </div>
 
     <h3>Reviewer colours <span class="meta">people only; none is indigo</span></h3>
@@ -375,12 +376,12 @@
 
     <h3>Tree rows</h3>
     <div class="demo on-paper">
-      <ul class="tree narrow" aria-label="Tree row states">
-        <li class="tree-row" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">sections</span></li>
-        <li class="tree-row" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">methods.tex</span></li>
-        <li class="tree-row" style="--lvl:1;background:var(--sunken)"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">results.tex (hover)</span><span class="trail"><span class="mod-dot" title="Unsaved changes"></span></span></li>
-        <li class="tree-row" style="--lvl:1" aria-selected="true"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">main.tex (selected)</span></li>
-        <li class="tree-row" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">refs.bib</span><span class="trail"><span class="tag">generated</span></span></li>
+      <ul role="tree" class="tree narrow" aria-label="Tree row states">
+        <li role="treeitem" class="tree-row" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="label">sections</span></li>
+        <li role="treeitem" class="tree-row" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">methods.tex</span></li>
+        <li role="treeitem" class="tree-row" style="--lvl:1;background:var(--sunken)"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">results.tex (hover)</span><span class="trail"><span class="mod-dot" title="Unsaved changes"></span></span></li>
+        <li role="treeitem" class="tree-row" style="--lvl:1" aria-selected="true"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">main.tex (selected)</span></li>
+        <li role="treeitem" class="tree-row" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="label">refs.bib</span><span class="trail"><span class="tag">generated</span></span></li>
       </ul>
     </div>
 
