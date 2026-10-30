@@ -6,10 +6,13 @@ test("Literature sidebar uses the canonical collection tree and keeps its functi
   const side = page.getByRole("complementary", { name: "Library side panel", exact: true });
   const tree = side.getByRole("tree", { name: "Libraries and collections" });
   await expect(tree).toBeVisible();
-  await expect(tree.getByRole("treeitem", { name: /^Thesis/ })).toHaveAttribute("aria-selected", "true");
+  // library.html opens on "All libraries in the path"; the single libraries are the rows below it.
+  await expect(tree.getByRole("treeitem", { name: /^All libraries in the path/ })).toHaveAttribute("aria-selected", "true");
   await tree.getByRole("treeitem", { name: /^Lab shared/ }).click();
   await expect(page).toHaveURL(/#\/library\/bibliometrics$/);
-  await expect(page.locator(".dashboard-heading p")).toContainText("Lab shared");
+  await expect(tree.getByRole("treeitem", { name: /^Lab shared/ })).toHaveAttribute("aria-selected", "true");
+  // library-bibliometrics.html draws the same heading for every context.
+  await expect(page.locator(".dashboard-heading p")).toContainText("All libraries in this project");
   await expect(tree.getByRole("treeitem", { selected: true })).toHaveCount(1);
   await expect(side.getByRole("link", { name: "Manage libraries…" })).toHaveCount(0);
   await expect(side.getByRole("link", { name: "Import a folder of PDFs…" })).toHaveCount(0);
@@ -22,13 +25,13 @@ test("References retains canonical filters and columns without charts or fabrica
   await expect(toolbar.getByRole("button", { name: "Has PDF", exact: true })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Searchable: abstract only", exact: true })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Has claims", exact: true })).toHaveAttribute("aria-disabled", "true");
-  const grid = page.getByRole("grid", { name: "References in Thesis" });
-  await expect(grid.getByRole("columnheader")).toHaveText(["Title", "First author", "Year", "Venue", "Cited by", "PDF", "Searchable", "Claims"]);
+  const grid = page.getByRole("grid", { name: "References in All libraries in the path" });
+  await expect(grid.getByRole("columnheader")).toHaveText(["Title", "Library", "First author", "Year", "Venue", "Cited by", "PDF", "Searchable", "Claims"]);
   await expect(page.locator(".analysis-block, .strip, .viz")).toHaveCount(0);
   await toolbar.getByRole("searchbox").fill("mesh");
-  await expect(grid.getByRole("row")).toHaveCount(3);
+  await expect(grid.getByRole("row")).toHaveCount(5); // header + 4 of the 18 references in the path
   await toolbar.getByRole("searchbox").fill("");
-  await expect(grid.getByRole("row")).toHaveCount(13);
+  await expect(grid.getByRole("row")).toHaveCount(19);
 });
 
 test("Literature dock retains Agent Reference Review Claim and honest unavailable panels", async ({ page, app }) => {

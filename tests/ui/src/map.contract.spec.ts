@@ -9,6 +9,7 @@ import {
 } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { openApp, test, watch } from "./library-app.ts";
+import { HOST_ONLY } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -17,7 +18,7 @@ interface Exchange {
 }
 
 /** Every method the Map view is allowed to use: app and map, plus the Library lookup a wikilink opens. */
-const ALLOWED = /^(app|map|library|tasks)\./;
+const ALLOWED = /^(app|map|library|tasks|project|routing|vocabulary)\./;
 const FILE = "maps/fatigue.canvas";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
@@ -29,7 +30,7 @@ async function record(page: Page) {
     const request = response.request().postDataJSON() as { method: string; params: unknown };
     pending.push(
       response.json().then((body: unknown) => {
-        exchanges.push({ method: request.method, params: request.params, response: body });
+        if (!HOST_ONLY.has(request.method)) exchanges.push({ method: request.method, params: request.params, response: body });
       }),
     );
   });

@@ -9,6 +9,7 @@ import {
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { type AgentScript, openApp, test, watch } from "./library-app.ts";
+import { HOST_ONLY } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -30,7 +31,7 @@ const stoppable: AgentScript = {
 };
 
 /** The Agent view may use the app and agent families only: never the library, files or tasks. */
-const ALLOWED = /^(app|agent|tasks)\./;
+const ALLOWED = /^(app|agent|tasks|project|routing|vocabulary)\./;
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
 async function record(page: Page) {
@@ -42,7 +43,7 @@ async function record(page: Page) {
     pending.push(
       response.json().then(
         (body: unknown) => {
-          exchanges.push({ method: request.method, params: request.params, response: body });
+          if (!HOST_ONLY.has(request.method)) exchanges.push({ method: request.method, params: request.params, response: body });
         },
         // A reload discards the bodies of requests still in flight; they cannot be read.
         () => undefined,

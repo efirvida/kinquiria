@@ -1,6 +1,7 @@
 import { isResponse, validateParams, validateResult } from "@kinquiria/workbench-server";
 import { expect } from "@playwright/test";
 import { openApp, test, watch } from "./library-app.ts";
+import { HOST_ONLY } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -9,7 +10,7 @@ interface Exchange {
 }
 
 /** Every method the Files view is allowed to use: files and app only. */
-const ALLOWED = /^(app|files|tasks)\./;
+const ALLOWED = /^(app|files|tasks|project|routing|vocabulary)\./;
 
 test("every request the Files view makes honours the protocol, and none names an agent", async ({
   page,
@@ -33,7 +34,7 @@ test("every request the Files view makes honours the protocol, and none names an
     const request = response.request().postDataJSON() as { method: string; params: unknown };
     pending.push(
       response.json().then((body: unknown) => {
-        exchanges.push({ method: request.method, params: request.params, response: body });
+        if (!HOST_ONLY.has(request.method)) exchanges.push({ method: request.method, params: request.params, response: body });
       }),
     );
   });

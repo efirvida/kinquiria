@@ -142,7 +142,7 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     await expect(grid.getByRole("row")).toHaveCount(19);
     expect(await readFile(history, "utf8")).toBe(before);
     // The old workspace still serves real reads and responds to actual controls.
-    await page.getByRole("button", { name: /^Lab shared/ }).click();
+    await page.getByRole("treeitem", { name: /^Lab shared/ }).click();
     await expect(grid.getByRole("row")).toHaveCount(7);
     await page.getByTitle("Switch project", { exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
@@ -187,9 +187,11 @@ test("startup Electron descriptor: library metadata and locations update, resear
     await page.getByRole("textbox", { name: "New name", exact: true }).fill("Startup renamed library");
     await page.getByRole("button", { name: "Rename", exact: true }).click();
     await expect(page.getByRole("table", { name: "Registered libraries", exact: true })).toContainText("Startup renamed library");
+    // ADR-0025 decision 5: the descriptor keeps the person's authored library selection and names. The rename
+    // changes the library's own manifest; the descriptor stays true to what the person wrote.
     const renamed = await readFile(yaml, "utf8");
-    expect(renamed).not.toBe(original);
-    expect(renamed).toMatch(/name: Startup renamed library/);
+    expect(JSON.parse(await readFile(join(fixture.thesisRoot, "library.json"), "utf8")).name).toBe("Startup renamed library");
+    expect(renamed).toMatch(/name: Thesis/);
     expect(renamed).toMatch(/notes:\s+path: notes/);
     expect(renamed).not.toContain(research);
     expect(await readFile(join(fixture.projectDir, "notes", "probe.md"), "utf8")).toBe(research);

@@ -4,9 +4,10 @@ import { isResponse, validateParams, validateResult } from "@kinquiria/workbench
 import { expect } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";
+import { HOST_ONLY } from "./host-only.ts";
 
 interface Exchange { method: string; params: unknown; response: unknown }
-const ALLOWED = /^(app\.info|tasks\.list|agent\.status|routing\.get|discover\.(parse|providers|concepts|runs|run|search|expansions|expansion|expand|saved\.list)|library\.(libraries|sources|source|importFile))$/;
+const ALLOWED = /^(app\.info|tasks\.list|agent\.status|routing\.get|project\.(session|prepare)|vocabulary\.[a-zA-Z.]+|discover\.(parse|providers|concepts|runs|run|search|expansions|expansion|expand|saved\.list)|library\.(libraries|sources|source|importFile))$/;
 
 test("Discover public protocol walk imports a dropped file, searches and expands offline", async ({ page, app }) => {
   copyFileSync(`${root}packages/workbench-server/src/fixtures/refs.bib`, join(app.fixture.projectDir, "refs.bib"));
@@ -16,7 +17,7 @@ test("Discover public protocol walk imports a dropped file, searches and expands
   page.on("response", (response) => {
     if (!response.url().endsWith("/rpc")) return;
     const request = response.request().postDataJSON();
-    pending.push(response.json().then((body) => { exchanges.push({ method: request.method, params: request.params, response: body }); }, () => undefined));
+    pending.push(response.json().then((body) => { if (!HOST_ONLY.has(request.method)) exchanges.push({ method: request.method, params: request.params, response: body }); }, () => undefined));
   });
   await openApp(page, app, "#/discover/build");
   await page.getByRole("button", { name: "Add concept", exact: true }).click();

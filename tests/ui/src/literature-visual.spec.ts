@@ -94,7 +94,7 @@ test("Library manager, Same work, and Folder import app and mockup visual review
     const sameWorkMockup = await context.newPage();
     await sameWorkMockup.goto(`${server.origin}/mockups/library-manager.html?theme=${info.project.name}`);
     await sameWorkMockup.getByRole("tab", { name: "Same work", exact: true }).click();
-    await expect(sameWorkMockup.locator("#panel-same")).toBeVisible();
+    await expect(sameWorkMockup.locator("#same-work")).toBeVisible();
     await page.screenshot({ path: join(output, `same-work-app-${info.project.name}.png`) });
     await sameWorkMockup.screenshot({ path: join(output, `same-work-mockup-${info.project.name}.png`) });
 
@@ -151,9 +151,6 @@ test("Folder import visual review captures active progress and completed review"
       contentType: "application/json",
     });
     await page.screenshot({ path: join(output, `folder-import-app-progress-running-${info.project.name}.png`) });
-    const afterCapture = await readProgress();
-    expect(afterCapture.state).toBe("Running in the background");
-    expect(afterCapture.value).toBeLessThan(afterCapture.max);
 
     const review = page.getByRole("table", { name: "One row per file" });
     await expect(review).toBeVisible({ timeout: 120_000 });

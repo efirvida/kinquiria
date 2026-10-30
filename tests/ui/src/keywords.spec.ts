@@ -59,7 +59,7 @@ test("library keywords choices recognise approved concepts without canonicalisat
   const recognition = await app.call("keywords.recognise", { labels: [" FATIGUE ", "fatigues", "cafe", "C"] });
   expect(recognition).toEqual({ recognised: [{ label: " FATIGUE ", by: "concept", concept: "Fatigue study" }] });
   await openApp(page, app);
-  await page.getByRole("searchbox", { name: "Filter this library" }).fill("Project keyword choices");
+  await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("Project keyword choices");
   await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
   const list = page.locator("#kw-list");
   await expect(list.getByText("fatigue", { exact: true })).toHaveAttribute("title", "A concept of the vocabulary: Fatigue study");
@@ -69,7 +69,7 @@ test("library keywords choices recognise approved concepts without canonicalisat
   await page.locator("#kw-add").click();
   await expect(list.locator("span.chip-selected")).toHaveCount(4);
   await page.reload();
-  await page.getByRole("searchbox", { name: "Filter this library" }).fill("Project keyword choices");
+  await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("Project keyword choices");
   await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
   await expect(list.locator("span.chip-selected")).toHaveCount(4);
   // A change from elsewhere refreshes this mounted picker through keywords.changed.
@@ -102,7 +102,7 @@ test("keywords visual evidence app and mockup in both themes", async ({ page, ap
     await page.screenshot({ path: info.outputPath("discover-library-app.png") });
     await mockup.screenshot({ path: info.outputPath("discover-library-mockup.png") });
     await page.evaluate(() => { location.hash = "#/library"; });
-    await page.getByRole("searchbox", { name: "Filter this library" }).fill("Rainflow counting");
+    await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("Rainflow counting");
     await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
     await expect(page.locator("#kw-list")).toBeVisible();
     await mockup.goto(`${server.origin}/mockups/library.html?theme=${info.project.name}`);

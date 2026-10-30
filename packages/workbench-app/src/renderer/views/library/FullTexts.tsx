@@ -285,7 +285,8 @@ export function useFullTexts(libraryId: string | null) {
   const [error, setError] = useState<string>();
   const [attachError, setAttachError] = useState<string>();
   const scope = libraryId === null ? {} : { libraryId };
-  const precount = useRequest("library.fullTexts.preview", scope);
+  // The count is only for the dialog: asking before it opens would also ask for a read-only library.
+  const precount = useRequest("library.fullTexts.preview", open ? scope : null);
   const listed = useRequest("tasks.list", {});
   useEffect(() => {
     const known = (listed.data?.tasks ?? []).filter(

@@ -242,8 +242,9 @@ test("the tree follows the WAI-ARIA keys: arrows, Home, End and Enter", async ({
   await expect(focused).toHaveAccessibleName(named("data/"));
   await page.keyboard.press("ArrowLeft"); // collapses
   await expect(item(page, "data/")).toHaveAttribute("aria-expanded", "false");
+  // The last entry is project.yaml, which opening the project writes at its root.
   await page.keyboard.press("End");
-  await expect(focused).toHaveAccessibleName(named("libraries.json"));
+  await expect(focused).toHaveAccessibleName(named("project.yaml"));
   await page.keyboard.press("Home");
   // Home lands on the first entry, whatever the fixture adds; then step to bin/.
   await expect(tree(page).getByRole("treeitem").first()).toBeFocused();

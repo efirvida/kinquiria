@@ -60,7 +60,12 @@ export function createImportTasks(options: ImportTasksOptions) {
           signal: entry.controller.signal,
           // No network grant: GROBID is declared unavailable (so extraction degrades to the local
           // PDF reader) and the HTTP client refuses, so neither can reach a host.
-          post: async () => ({ status: 503, body: "" }),
+          // It also gives the event loop one turn per file: the reading is otherwise all microtasks,
+          // so the progress events would only leave the server when the whole folder is done.
+          post: async () => {
+            await new Promise<void>((resolve) => setImmediate(resolve));
+            return { status: 503, body: "" };
+          },
           http: {
             get: async () => {
               throw new Error("network not granted");

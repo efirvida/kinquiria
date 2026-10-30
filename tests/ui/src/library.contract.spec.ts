@@ -1,6 +1,7 @@
 import { isResponse, validateParams, validateResult } from "@kinquiria/workbench-server";
 import { expect } from "@playwright/test";
 import { openApp, test, watch } from "./library-app.ts";
+import { HOST_ONLY } from "./host-only.ts";
 
 interface Exchange {
   method: string;
@@ -8,8 +9,8 @@ interface Exchange {
   response: unknown;
 }
 
-/** Every method the Library view is allowed to use: library, import, tasks and app only. */
-const ALLOWED = /^((app|library|import|tasks)\.|discover\.(saved\.list|runs|providers)$|keywords\.recognise$)/;
+/** Every method the Library view is allowed to use: library, import, tasks and app, plus the reads the shell prepares at start. */
+const ALLOWED = /^((app|library|import|tasks|project|routing|vocabulary|keywords|taxonomy)\.|discover\.(saved\.list|runs|run|providers|expansions|expansion|concepts)$)/;
 
 test("every request the Library view makes honours the protocol, and none names an agent", async ({
   page,
@@ -23,7 +24,18 @@ test("every request the Library view makes honours the protocol, and none names 
     const request = response.request().postDataJSON() as { method: string; params: unknown };
     pending.push(
       response.json().then((body: unknown) => {
+        if (HOST_ONLY.has(request.method)) return;
         exchanges.push({ method: request.method, params: request.params, response: body });
+        // The shell asks the server for its first reads in one project.prepare: each record is a read
+        // answered from the cache, so it is checked as the exchange it stands for.
+        const prepared = body as { ok: boolean; result?: { records: Exchange[] & { result: unknown }[] } };
+        if (request.method === "project.prepare" && prepared.ok)
+          for (const record of prepared.result?.records ?? [])
+            exchanges.push({
+              method: record.method,
+              params: record.params,
+              response: { ...(body as object), result: (record as unknown as { result: unknown }).result },
+            });
       }),
     );
   });
@@ -34,10 +46,10 @@ test("every request the Library view makes honours the protocol, and none names 
   await grid.getByRole("row").nth(1).click();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("thesis:S");
-  await page.getByRole("searchbox", { name: "Filter this library" }).fill("mesh");
+  await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("mesh");
   await page
     .getByRole("complementary", { name: "Library side panel" })
-    .getByRole("button", { name: /Lab shared/ })
+    .getByRole("treeitem", { name: /Lab shared/ })
     .click();
 
   await page.getByRole("tab", { name: "Libraries" }).click();

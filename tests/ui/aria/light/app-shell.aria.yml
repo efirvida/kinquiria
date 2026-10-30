@@ -1,6 +1,6 @@
 - banner:
   - link "Welcome screen" [disabled]
-  - text: Workbench
+  - text: Kinquiria
   - link "ledger-fixture" [disabled]
   - button "Search everything ⌘K" [disabled]
   - 'button "Notifications: 0 need you" [disabled]'
@@ -28,52 +28,62 @@
   - heading "Library" [level=2]
   - button "Add reference" [disabled]
   - text: Libraries
-  - list "Libraries":
-    - listitem:
-      - button "All libraries in the path 0 1 in path order, 0 readable"
-    - listitem:
-      - button "default — Missing"
-  - link "Manage libraries…":
-    - /url: "#/library/manage"
-  - link "Import a folder of PDFs…":
-    - /url: "#/library/import"
+  - tree "Libraries and collections":
+    - treeitem "All libraries in the path —" [level=1] [selected]
+    - treeitem "default —" [disabled] [level=1]
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: "#/discover"
   - text: Vocabulary
   - navigation "Vocabulary":
-    - link "Keywords" [disabled]
-    - link "Review queue" [disabled]
-    - link "Taxonomy" [disabled]
+    - link "Keywords":
+      - /url: "#/library/keywords"
+    - link "Review queue 0":
+      - /url: "#/library/review-queue"
+    - link "Taxonomy":
+      - /url: "#/library/taxonomy"
     - link "Keyword map" [disabled]
   - text: Saved searches
   - list "Saved searches"
 - main "Library":
   - tablist "Library views":
     - tab "References" [selected]
+    - tab "Bibliometrics"
     - tab "Libraries"
     - tab "Same work"
     - tab "Import"
   - tabpanel "References":
     - toolbar "Library filters":
-      - searchbox "Filter this library"
+      - searchbox "Filter all libraries in the path"
+      - button "—" [disabled]
+      - button "Has PDF" [disabled]
+      - 'button "Searchable: abstract only" [disabled]'
+      - button "Has claims" [disabled]
       - text: "0"
+      - 'button "Sort: year" [disabled]'
+      - button "Get full texts…"
     - region "References":
-      - grid "References in all libraries in the path":
+      - grid "References in All libraries in the path":
         - rowgroup:
-          - row "Title First author Year Library PDF Searchable":
+          - row "Title Library First author Year Venue Cited by PDF Searchable Claims":
             - columnheader "Title"
+            - columnheader "Library"
             - columnheader "First author"
             - columnheader "Year"
-            - columnheader "Library"
+            - columnheader "Venue"
+            - columnheader "Cited by"
             - columnheader "PDF"
             - columnheader "Searchable"
+            - columnheader "Claims"
         - rowgroup
-      - paragraph: No references in this library yet.
+      - paragraph: No references in these libraries yet.
 - complementary "Dock":
   - tablist "Dock panels":
+    - tab "Agent"
     - tab "Reference" [selected]
+    - tab "Review"
+    - tab "Claim"
   - tabpanel "Reference":
     - region "Selected reference":
       - paragraph: Select a reference and press Enter, or click it, to see it here.

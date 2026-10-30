@@ -1,6 +1,6 @@
 - banner:
   - link "Welcome screen" [disabled]
-  - text: Workbench
+  - text: Kinquiria
   - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
   - 'button "Notifications: 0 need you" [disabled]'
@@ -26,40 +26,32 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add reference" [disabled]
-  - text: Libraries
-  - list "Libraries":
-    - listitem:
-      - button /All libraries in the path \d+ 2 in path order, 2 readable/
-    - listitem:
-      - button /Thesis \d+ Ready/
-    - listitem:
-      - button "Lab shared 6 Ready Read-only"
-  - link "Manage libraries…":
-    - /url: "#/library/manage"
-  - link "Import a folder of PDFs…":
-    - /url: "#/library/import"
-  - text: Discover
-  - navigation "Discover":
-    - link "Search literature":
-      - /url: "#/discover"
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link "Keywords" [disabled]
-    - link "Review queue" [disabled]
-    - link "Taxonomy" [disabled]
-    - link "Keyword map" [disabled]
-  - text: Saved searches
-  - list "Saved searches"
-- main "Library":
+  - button "Add to the library" [expanded]
+  - region "Libraries and add menu":
+    - text: Add to the library
+    - group "Add to the library":
+      - button "Add a reference…" [disabled]
+      - button "Import a .bib file…" [disabled]
+      - button "Import a folder of PDFs…"
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/ [disabled]
+      - listitem:
+        - button /Thesis \d+ Ready Import destination/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only" [disabled]
+    - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab.
+- main "Import":
   - tablist "Library views":
     - tab "References"
+    - tab "Bibliometrics"
     - tab "Libraries"
     - tab "Same work"
     - tab "Import" [selected]
   - tabpanel "Import":
     - heading "Import a folder of PDFs" [level=1]
-    - paragraph: Every file gets a row in the review, and nothing is dropped. The three stages are shown together here.
+    - paragraph: Every file gets a row in the review, and nothing is dropped. The three stages are shown together here; in the app they follow one another.
     - region "Setup":
       - heading "Setup" [level=2]
       - term: Folder
@@ -67,13 +59,14 @@
         - textbox "Folder":
           - /placeholder: papers/
           - text: papers
+        - button "Choose folder…" [disabled]
         - paragraph: A folder inside the project. Subfolders are included. Symbolic links are not followed.
       - term: Destination library
       - definition:
         - combobox "Destination library":
           - option "Thesis" [selected]
         - text: first writable library in the path
-        - paragraph: Read-only and missing libraries are not offered.
+        - paragraph: "Read-only libraries are not offered: Lab shared is read-only here."
       - term: Look up DOIs online
       - definition:
         - switch "Look up DOIs online"
@@ -183,7 +176,10 @@
               - text: ""
 - complementary "Dock":
   - tablist "Dock panels":
+    - tab "Agent"
     - tab "Reference" [selected]
+    - tab "Review"
+    - tab "Claim"
   - tabpanel "Reference":
     - region "Selected reference":
       - paragraph: Select a reference and press Enter, or click it, to see it here.

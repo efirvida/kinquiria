@@ -70,7 +70,7 @@ test("the status screen connects over HTTP and passes every check", async ({ pag
   await test.step("no visible text names the working title", async () => {
     const text = await page.evaluate(() => `${document.title}\n${document.body.innerText}`);
     expect.soft(text).not.toMatch(/gentle/i);
-    expect.soft(text).toContain("Workbench");
+    expect.soft(text).toContain("Kinquiria");
   });
   await test.step("strict CSP, no inline styles or scripts", async () => {
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
@@ -79,10 +79,12 @@ test("the status screen connects over HTTP and passes every check", async ({ pag
     expect.soft(csp).not.toMatch(/unsafe-eval|unsafe-inline/);
     const inline = await page.evaluate(() => ({
       scripts: [...document.scripts].filter((s) => !s.src).length,
-      styled: document.querySelectorAll("[style]").length,
       styles: document.querySelectorAll("style").length,
     }));
-    expect.soft(inline).toEqual({ scripts: 0, styled: 0, styles: 0 });
+    expect.soft(inline).toEqual({ scripts: 0, styles: 0 });
+    // Widths, levels and the mark's display are set by React through the CSSOM, which the CSP allows; the served markup carries no style attribute.
+    const markup = await (await context.request.get(`${origin}/index.html`)).text();
+    expect.soft(markup).not.toMatch(/\sstyle\s*=/);
   });
   await test.step("static colours and tokens in the renderer CSS", async () => {
     const hrefs = await page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => l.href));
@@ -113,6 +115,8 @@ test("?theme overrides the system scheme", async ({ page, context, origin }, inf
 test("a wrong token reads Not connected with the reason", async ({ page, context, origin }) => {
   await guardNetwork(context, origin, []);
   await page.goto(`${origin}/index.html#token=wrong`);
-  await expect(page.getByRole("status")).toContainText(/^Not connected · .+/);
-  await expect(page.getByRole("status")).not.toContainText("Connected ·");
+  // The refusal stops the start: the welcome screen and its chooser carry the reason; no workbench, no status bar.
+  await expect(page.getByRole("alert")).toHaveText(/\S+/);
+  await expect(page.getByRole("main", { name: "Welcome" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveCount(0);
 });

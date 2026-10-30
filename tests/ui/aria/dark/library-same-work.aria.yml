@@ -1,6 +1,6 @@
 - banner:
   - link "Welcome screen" [disabled]
-  - text: Workbench
+  - text: Kinquiria
   - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
   - 'button "Notifications: 0 need you" [disabled]'
@@ -26,40 +26,27 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add reference" [disabled]
-  - text: Libraries
-  - list "Libraries":
-    - listitem:
-      - button /All libraries in the path \d+ 2 in path order, 2 readable/
-    - listitem:
-      - button /Thesis \d+ Ready/
-    - listitem:
-      - button "Lab shared 6 Ready Read-only"
-  - link "Manage libraries…":
-    - /url: "#/library/manage"
-  - link "Import a folder of PDFs…":
-    - /url: "#/library/import"
-  - text: Discover
-  - navigation "Discover":
-    - link "Search literature":
-      - /url: "#/discover"
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link "Keywords" [disabled]
-    - link "Review queue" [disabled]
-    - link "Taxonomy" [disabled]
-    - link "Keyword map" [disabled]
-  - text: Saved searches
-  - list "Saved searches"
-- main "Library":
+  - button "Add to the library" [disabled]
+  - region "Libraries in this project":
+    - text: ""
+    - list "Libraries":
+      - listitem:
+        - button /All libraries in the path \d+ 2 in path order, 2 readable/ [disabled]
+      - listitem:
+        - button /Thesis \d+ Ready/
+      - listitem:
+        - button "Lab shared 6 Ready Read-only" [disabled]
+    - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab. Registry and Same work show project-wide library metadata.
+    - button "Manage libraries…"
+- main "Libraries":
   - tablist "Library views":
     - tab "References"
+    - tab "Bibliometrics"
     - tab "Libraries"
     - tab "Same work" [selected]
     - tab "Import"
   - tabpanel "Same work":
     - heading "Same work in several libraries" [level=1]
-    - text: 2 groups
     - paragraph: Groups are found by a shared identifier, here the DOI. Each library keeps its own record. Nothing is merged, and there is no merge action.
     - region /DOI \d+\.\d+\/thesis\.1/:
       - heading /DOI \d+\.\d+\/thesis\.1/ [level=2]:
@@ -83,21 +70,31 @@
             - cell "Adaptive mesh refinement for wave propagation"
             - cell "Adaptive mesh refinement for wave propagation"
             - cell "same"
-          - row "First author Ada Lovelace Ada Lovelace same":
-            - rowheader "First author"
+          - row "Authors Ada Lovelace Ada Lovelace same":
+            - rowheader "Authors"
             - cell "Ada Lovelace"
             - cell "Ada Lovelace"
+            - cell "same"
+          - row "Venue Journal of Meshes Journal of Meshes same":
+            - rowheader "Venue"
+            - cell "Journal of Meshes"
+            - cell "Journal of Meshes"
             - cell "same"
           - row /Year \d+ \d+ differs/:
             - rowheader "Year"
             - cell /\d+/
             - cell /\d+/
             - cell "differs"
-          - row "Venue Journal of Meshes Journal of Meshes same":
-            - rowheader "Venue"
-            - cell "Journal of Meshes"
-            - cell "Journal of Meshes"
-            - cell "same"
+          - row "Pages Not yet available Not yet available —":
+            - rowheader "Pages"
+            - cell "Not yet available"
+            - cell "Not yet available"
+            - cell "—"
+          - row "Full text Full text Not indexed differs":
+            - rowheader "Full text"
+            - cell "Full text"
+            - cell "Not indexed"
+            - cell "differs"
           - row /Actions Open thesis:S-\d+ Copy into another library… Not yet available Open lab-shared:S-\d+ Copy into another library… Not yet available/:
             - rowheader "Actions"
             - cell /Open thesis:S-\d+ Copy into another library… Not yet available/:
@@ -131,20 +128,30 @@
             - cell "A discontinuous Galerkin scheme for conservation laws"
             - cell "A discontinuous Galerkin scheme for conservation laws"
             - cell "same"
-          - row "First author Grace Hopper Grace Hopper same":
-            - rowheader "First author"
+          - row "Authors Grace Hopper Grace Hopper same":
+            - rowheader "Authors"
             - cell "Grace Hopper"
             - cell "Grace Hopper"
-            - cell "same"
-          - row /Year \d+ \d+ same/:
-            - rowheader "Year"
-            - cell /\d+/
-            - cell /\d+/
             - cell "same"
           - row "Venue Numerical Methods Numerics Quarterly differs":
             - rowheader "Venue"
             - cell "Numerical Methods"
             - cell "Numerics Quarterly"
+            - cell "differs"
+          - row /Year \d+ \d+ same/:
+            - rowheader "Year"
+            - cell /\d+/
+            - cell /\d+/
+            - cell "same"
+          - row "Pages Not yet available Not yet available —":
+            - rowheader "Pages"
+            - cell "Not yet available"
+            - cell "Not yet available"
+            - cell "—"
+          - row "Full text Full text Not indexed differs":
+            - rowheader "Full text"
+            - cell "Full text"
+            - cell "Not indexed"
             - cell "differs"
           - row /Actions Open thesis:S-\d+ Copy into another library… Not yet available Open lab-shared:S-\d+ Copy into another library… Not yet available/:
             - rowheader "Actions"
@@ -160,7 +167,10 @@
     - paragraph: A copy would create a new source in the target library, with provenance copied from the original. It is never a link and never a merge. The library operation it needs is not built yet.
 - complementary "Dock":
   - tablist "Dock panels":
+    - tab "Agent"
     - tab "Reference" [selected]
+    - tab "Review"
+    - tab "Claim"
   - tabpanel "Reference":
     - region "Selected reference":
       - paragraph: Select a reference and press Enter, or click it, to see it here.

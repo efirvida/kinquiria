@@ -1,6 +1,6 @@
 - banner:
   - link "Welcome screen" [disabled]
-  - text: Workbench
+  - text: Kinquiria
   - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
   - 'button "Notifications: 0 need you" [disabled]'

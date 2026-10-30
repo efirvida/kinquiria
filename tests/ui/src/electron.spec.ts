@@ -124,7 +124,7 @@ test("the real app shows the fixture's references in the Library table, read thr
     await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 }); // header + 12 + 6
     await expect(grid).toContainText("Thesis");
     await expect(grid).toContainText("Lab shared");
-    await page.getByRole("button", { name: /^Lab shared/ }).click();
+    await page.getByRole("treeitem", { name: /^Lab shared/ }).click();
     await expect(grid.getByRole("row")).toHaveCount(7);
     await grid.getByRole("row").nth(1).click();
     await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("lab-shared:S-");

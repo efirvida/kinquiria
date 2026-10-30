@@ -1,6 +1,6 @@
 - banner:
   - link "Welcome screen" [disabled]
-  - text: Workbench
+  - text: Kinquiria
   - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
   - 'button "Notifications: 0 need you" [disabled]'
@@ -22,10 +22,13 @@
   - link "Environments" [disabled]
   - link "Settings":
     - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
+- separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - text: project
   - tree "Project files":
+    - treeitem "analysis/" [level=1]
     - treeitem "bin/" [level=1]
     - treeitem "data/ modified" [expanded] [level=1]:
       - text: ""
@@ -37,11 +40,14 @@
       - img "new"
     - treeitem "figures/" [level=1]
     - treeitem "libs/" [level=1]
+    - treeitem "manuscript/" [level=1]
+    - treeitem "maps/" [level=1]
     - treeitem "notes/ modified" [level=1]:
       - text: ""
       - img "modified"
     - treeitem "papers/" [level=1]
-    - treeitem "libraries.json" [level=1]
+    - treeitem "proposals/" [level=1]
+    - treeitem "project.yaml" [level=1]
   - text: Modified New
 - main "File viewer":
   - tablist "Open files":
@@ -143,6 +149,7 @@
           - definition: /\d+\.\d+/
           - term: Median
           - definition: /\d+/
+  - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
   - button "No kernel" [disabled]

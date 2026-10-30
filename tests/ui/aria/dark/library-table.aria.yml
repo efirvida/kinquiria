@@ -1,6 +1,6 @@
 - banner:
   - link "Welcome screen" [disabled]
-  - text: Workbench
+  - text: Kinquiria
   - link "project" [disabled]
   - button "Search everything ⌘K" [disabled]
   - 'button "Notifications: 0 need you" [disabled]'
@@ -38,9 +38,12 @@
       - /url: "#/discover"
   - text: Vocabulary
   - navigation "Vocabulary":
-    - link "Keywords" [disabled]
-    - link "Review queue" [disabled]
-    - link "Taxonomy" [disabled]
+    - link "Keywords":
+      - /url: "#/library/keywords"
+    - link "Review queue 0":
+      - /url: "#/library/review-queue"
+    - link "Taxonomy":
+      - /url: "#/library/taxonomy"
     - link "Keyword map" [disabled]
   - text: Saved searches
   - list "Saved searches"

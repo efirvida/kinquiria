@@ -89,6 +89,33 @@ test("import.folder.start refuses a read-only library and any online lookup", ()
     assert.deepEqual((await call("tasks.list", {})).tasks, []);
   }));
 
+test("a folder import gives the event loop a turn between files, so progress can leave the server", () =>
+  withHarness(async ({ call, finished, server }) => {
+    // A turn of the loop is what lets a socket write go out: it is what a timer or setImmediate waits for.
+    const order: string[] = [];
+    server.subscribe((event) => {
+      if (event.event !== "task.updated") return;
+      const { task } = event.data as { task: Task };
+      if (task.state !== "running" || task.progress === undefined) return;
+      order.push(`progress ${task.progress.done}`);
+      setImmediate(() => order.push(`turn after ${task.progress?.done}`));
+    });
+    const { taskId } = await call("import.folder.start", {
+      folder: "papers",
+      libraryId: "thesis",
+      lookupOnline: false,
+    });
+    await finished(taskId);
+    // Each PDF that is read is followed by a turn before the next file's progress is published.
+    // (broken.pdf and known.pdf stop before the reading, so files 1 and 2 may follow each other.)
+    for (let done = 2; done < 6; done++) {
+      assert.ok(
+        order.indexOf(`turn after ${done}`) < order.indexOf(`progress ${done + 1}`),
+        `no turn between file ${done} and file ${done + 1}: ${order.join(", ")}`,
+      );
+    }
+  }));
+
 test("a folder import reports progress after each file, in order, and survives in tasks.list", () =>
   withHarness(async ({ call, finished, events, fixture }) => {
     const { taskId } = await call("import.folder.start", {
