@@ -252,6 +252,8 @@ Los estados y la palabra «verificación» de esta lista describen el vocabulari
 
 ### 5.8 Claude Science — comparación documental acotada
 
+> **Actualización (2026-11).** Esta sección sigue siendo comparación documental. La ingeniería inversa estática del binario instalado —mecanismos con evidencia `ruta:línea` y propuestas por paquete— vive en [`docs/research/2026-11-claude-science-reverse-engineering.md`](docs/research/2026-11-claude-science-reverse-engineering.md). Donde ambas difieran, manda el relevamiento del artefacto.
+
 **Insumo público, no prueba empírica.** No se ejecutó Claude Science, no se midió superioridad de este diseño y no se infieren funciones ausentes del competidor. Las capacidades siguientes son las documentadas en las fuentes facilitadas para esta revisión:
 
 | Fuente | Capacidad documentada / límite | Lección para este diseño |
