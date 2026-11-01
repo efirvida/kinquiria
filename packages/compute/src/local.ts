@@ -1,11 +1,25 @@
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+} from "node:fs";
 import { arch, platform, release } from "node:os";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import type { ComputeBackend, RemoteStatus, RunSpec } from "./compute.js";
+import {
+  describeEnvironment,
+  type EnvironmentDescriptor,
+  environmentRefusal,
+} from "./environment.js";
+import { type IsolationLayer, type IsolationPosture, isolationRefusal } from "./isolation.js";
 
 export interface SandboxRequest {
   readonly command: string;
@@ -19,6 +33,7 @@ export interface SandboxResult {
   readonly exitCode: number;
   readonly stdout: string;
   readonly stderr: string;
+  readonly isolation: IsolationPosture;
 }
 /** Our boundary: the research preview's global manager never reaches callers. */
 export interface Sandbox {
@@ -32,6 +47,40 @@ const seccompTools = resolve(
   dirname(fileURLToPath(import.meta.resolve("@anthropic-ai/sandbox-runtime"))),
   "../vendor/seccomp",
 );
+const PLATFORM_LAYER: Partial<Record<NodeJS.Platform, IsolationLayer>> = {
+  linux: "bwrap",
+  darwin: "seatbelt",
+  win32: "winsbx",
+};
+/** Recorded when no sandbox result exists: nothing was applied, and the record says so. */
+const NOT_APPLIED: IsolationPosture = { layers: ["none"], status: "unavailable" };
+/**
+ * Digests of the helpers the dependency actually ships, discovered rather than assumed:
+ * a hardcoded list that resolves to nothing would record an empty pin, which is the
+ * decoration ADR-0042 rejects. Paths are relative to the vendored seccomp root.
+ */
+function sandboxAssets(): Record<string, string> {
+  const assets: Record<string, string> = {};
+  let architectures: string[];
+  try {
+    architectures = readdirSync(seccompTools, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  } catch {
+    return assets;
+  }
+  for (const architecture of architectures) {
+    const dir = join(seccompTools, architecture);
+    for (const name of readdirSync(dir)) {
+      try {
+        assets[`${architecture}/${name}`] = fileHash(join(dir, name));
+      } catch {
+        /* absent or not a regular file */
+      }
+    }
+  }
+  return assets;
+}
 function path(value: string): string {
   if (!isAbsolute(value) || value.includes("\0") || /[*?[\]]/.test(value))
     throw new Error("sandbox paths must be absolute literal paths");
@@ -70,11 +119,18 @@ function validate(request: SandboxRequest): SandboxRequest {
   };
 }
 /** The digest describes this captured local runtime, not a locked scientific environment. */
-export function localSpec(request: SandboxRequest): RunSpec {
-  const checked = validate(request);
+export function localSpec(
+  request: SandboxRequest & { readonly environment?: EnvironmentDescriptor },
+): RunSpec {
+  const environment: EnvironmentDescriptor = request.environment ?? { kind: "none" };
+  const environmentSnapshot = describeEnvironment(environment);
+  const { environment: _environment, ...sandboxRequest } = request;
+  const checked = validate(sandboxRequest);
   for (const output of checked.writes) fileHash(output);
   return {
     ...checked,
+    environment,
+    environmentSnapshot,
     codeHash: hash(checked.command),
     inputs: Object.fromEntries(checked.reads.map((p) => [p, fileHash(p)])),
     envDigest: hash(
@@ -101,6 +157,7 @@ export class LocalBackend implements ComputeBackend {
   constructor(private readonly sandbox: Sandbox) {}
   async submit(spec: RunSpec): Promise<string> {
     const handle = randomUUID();
+    let isolation: IsolationPosture = NOT_APPLIED;
     try {
       if (!(await this.sandbox.available())) throw new Error("sandbox unavailable");
       if (
@@ -112,6 +169,8 @@ export class LocalBackend implements ComputeBackend {
         spec.network !== Boolean(spec.networkHosts?.length)
       )
         throw new Error("invalid local Run specification");
+      const environmentReason = environmentRefusal(spec.environment, spec.environmentSnapshot);
+      if (environmentReason) throw new Error(environmentReason);
       const request = validate({
         command: spec.command,
         cwd: spec.cwd,
@@ -121,6 +180,9 @@ export class LocalBackend implements ComputeBackend {
         wallSeconds: spec.wallSeconds,
       });
       const result = await this.sandbox.execute(request);
+      isolation = result.isolation ?? NOT_APPLIED;
+      const isolationReason = isolationRefusal(result.isolation);
+      if (isolationReason) throw new Error(isolationReason);
       const outputs: Record<string, string> = {
         stdout: result.stdout,
         stderr: result.stderr,
@@ -137,12 +199,14 @@ export class LocalBackend implements ComputeBackend {
         state: result.exitCode === 0 ? "done" : "failed",
         cost: 0,
         outputs,
+        isolation,
         ...(result.exitCode === 0 ? {} : { failure: `command exited ${result.exitCode}` }),
       });
     } catch (error) {
       this.jobs.set(handle, {
         state: "failed",
         cost: 0,
+        isolation,
         failure: error instanceof Error ? error.message : String(error),
       });
     }
@@ -159,10 +223,24 @@ export class LocalBackend implements ComputeBackend {
 // The dependency owns global state. Serialize ALL adapter instances, including cleanup.
 let tail: Promise<unknown> = Promise.resolve();
 export class RuntimeSandbox implements Sandbox {
+  private posturePromise?: Promise<IsolationPosture>;
   async available(): Promise<boolean> {
     if (process.platform !== "linux") return false;
     const check = await SandboxManager.checkDependenciesAsync();
     return check.errors.length === 0 && check.warnings.length === 0;
+  }
+  /** Computed once per instance: the platform layer, whether it is enforced, and the helper digests. */
+  private posture(): Promise<IsolationPosture> {
+    this.posturePromise ??= this.computePosture();
+    return this.posturePromise;
+  }
+  private async computePosture(): Promise<IsolationPosture> {
+    const layer = PLATFORM_LAYER[process.platform] ?? "none";
+    const assets = sandboxAssets();
+    // A bwrap Run whose helper cannot be named is not a verified posture, so it is unavailable.
+    const identified = layer !== "bwrap" || Object.keys(assets).length > 0;
+    const status = (await this.available()) && identified ? "enforced" : "unavailable";
+    return { layers: [layer], status, assets };
   }
   execute(request: SandboxRequest): Promise<SandboxResult> {
     const run = tail.then(() => this.run(validate(request)));
@@ -171,6 +249,7 @@ export class RuntimeSandbox implements Sandbox {
   }
   private async run(request: SandboxRequest): Promise<SandboxResult> {
     if (!(await this.available())) throw new Error("sandbox unavailable");
+    const isolation = await this.posture();
     try {
       await SandboxManager.initialize({
         network: {
@@ -246,6 +325,7 @@ export class RuntimeSandbox implements Sandbox {
             exitCode: failure ? 124 : (code ?? 1),
             stdout: stdout.slice(0, 1024 * 1024),
             stderr: failure ?? stderr.slice(0, 1024 * 1024),
+            isolation,
           });
         });
       });

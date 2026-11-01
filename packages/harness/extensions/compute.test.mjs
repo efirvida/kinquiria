@@ -40,7 +40,7 @@ test("confirmed per-run grants use the actual inputs after confirmation; unavail
     assert.deepEqual(r.reads, [join(workspace, "input")]);
     assert.deepEqual(r.writes, [join(workspace, "output")]);
     assert.deepEqual(r.networkHosts, ["example.com:443"]);
-    return { exitCode: 0, stdout: "approved\n", stderr: "" };
+    return { exitCode: 0, stdout: "approved\n", stderr: "", isolation: { layers: ["bwrap"], status: "enforced" } };
   } };
   const ui = { hasUI: true, confirm: async () => { writeFileSync(join(workspace, "input"), "after"); return true; } };
   const result = await executeCompute(request, { ui, sandbox, clock: () => 0 });

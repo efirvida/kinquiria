@@ -7,6 +7,12 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { revisionHash } from "@kinquiria/ledger";
+import {
+  type EnvironmentDescriptor,
+  type EnvironmentSnapshot,
+  environmentRefusal,
+} from "./environment.js";
+import type { IsolationPosture } from "./isolation.js";
 
 export type RunState = "blocked" | "queued" | "running" | "done" | "failed" | "cancelled";
 const TERMINAL: readonly RunState[] = ["blocked", "done", "failed", "cancelled"];
@@ -42,6 +48,10 @@ export interface RunSpec {
   readonly secrets: readonly string[];
   readonly estimatedCost: number;
   readonly wallSeconds: number;
+  /** Declared scientific environment; `kind: "none"` is an explicit host-only fact (ADR-0042). */
+  readonly environment: EnvironmentDescriptor;
+  /** Verified snapshot of `environment`, checked against it at submit. */
+  readonly environmentSnapshot: EnvironmentSnapshot;
 }
 
 export interface RunRecord extends RunSpec {
@@ -56,6 +66,7 @@ export interface RunRecord extends RunSpec {
   readonly outputs?: Readonly<Record<string, string>>;
   readonly failure?: string;
   readonly blockedReason?: string;
+  readonly isolation?: IsolationPosture;
   readonly history: readonly { readonly state: RunState; readonly at: number }[];
 }
 
@@ -64,6 +75,7 @@ export interface RemoteStatus {
   readonly outputs?: Readonly<Record<string, string>>;
   readonly cost?: number;
   readonly failure?: string;
+  readonly isolation?: IsolationPosture;
 }
 
 export interface ComputeBackend {
@@ -142,7 +154,8 @@ export class ComputeService {
   async submit(spec: RunSpec): Promise<RunRecord> {
     const { store, backend, clock } = this.o;
     const g = this.grantFor({ backend: backend.id });
-    const blockedReason = this.refusal(spec, g);
+    const blockedReason =
+      this.refusal(spec, g) ?? environmentRefusal(spec.environment, spec.environmentSnapshot);
     const base = {
       ...spec,
       id: store.nextId(),
@@ -191,8 +204,11 @@ export class ComputeService {
         continue;
       }
       const s = await backend.poll(run.handle);
+      const isolation = s.isolation ? { isolation: s.isolation } : {};
       if (s.state === "unknown") {
-        store.save(this.move(run, "failed", { failure: "handle_unknown", reserved: 0 }));
+        store.save(
+          this.move(run, "failed", { failure: "handle_unknown", reserved: 0, ...isolation }),
+        );
       } else if (s.state === "done" || s.state === "failed" || s.state === "cancelled") {
         store.save(
           this.move(run, s.state, {
@@ -200,10 +216,11 @@ export class ComputeService {
             ...(s.cost !== undefined ? { actualCost: s.cost } : {}),
             ...(s.outputs ? { outputs: s.outputs } : {}),
             ...(s.failure ? { failure: s.failure } : {}),
+            ...isolation,
           }),
         );
       } else if (s.state !== run.state) {
-        store.save(this.move(run, s.state, {}));
+        store.save(this.move(run, s.state, isolation));
       }
     }
     return store.list();

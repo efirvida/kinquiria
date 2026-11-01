@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ComputeService, RunStore, SimulatedBackend } from "./dist/index.js";
+import { ComputeService, describeEnvironment, RunStore, SimulatedBackend } from "./dist/index.js";
 import { LocalBackend, localSpec, RuntimeSandbox } from "./dist/local.js";
 
 function fixture(t) {
@@ -16,7 +16,7 @@ function fixture(t) {
 function setup(t, overrides = {}) {
   const root = fixture(t);
   const calls = [];
-  const sandbox = { available: async () => true, execute: async (request) => { calls.push(request); return { exitCode: 0, stdout: "ok\n", stderr: "" }; }, ...overrides };
+  const sandbox = { available: async () => true, execute: async (request) => { calls.push(request); return { exitCode: 0, stdout: "ok\n", stderr: "", isolation: { layers: ["bwrap"], status: "enforced" } }; }, ...overrides };
   const backend = new LocalBackend(sandbox);
   const store = new RunStore(join(root, "runs"));
   const grant = { id: "G", backend: "local", operations: ["submit", "collect", "cancel"], maxCost: 0, maxWallSeconds: 10, readPaths: [join(root, "in.csv")], writePaths: [join(root, "out.csv")], network: false, networkHosts: [], secrets: [], expiresAt: 1000 };
@@ -47,6 +47,32 @@ test("unavailable sandbox fails closed with a durable failed Run and no executio
   assert.equal(run.state, "failed");
   assert.equal(run.failure, "sandbox unavailable");
   assert.equal(calls.length, 0);
+});
+test("a Run whose sandbox reports unavailable isolation fails and records the posture", async t => {
+  const isolation = { layers: ["bwrap"], status: "unavailable" };
+  const { service, spec } = setup(t, { execute: async () => ({ exitCode: 0, stdout: "ok\n", stderr: "", isolation }) });
+  await service.submit(spec);
+  const [run] = await service.refresh();
+  assert.equal(run.state, "failed");
+  assert.match(run.failure, /isolation/);
+  assert.deepEqual(run.isolation, isolation);
+  assert.equal(run.outputs, undefined);
+});
+test("a conda environment descriptor is recorded as a verified snapshot on the Run", async t => {
+  const environment = { kind: "conda", name: "analysis", lock: "@EXPLICIT\nhttps://conda.example/pkg-a.tar.bz2\n" };
+  const { service, root, grant } = setup(t);
+  const spec = localSpec({ command: "echo ok", cwd: root, reads: grant.readPaths, writes: [], networkHosts: [], wallSeconds: 2, environment });
+  const expected = describeEnvironment(environment);
+  await service.submit(spec);
+  const [run] = await service.refresh();
+  assert.equal(run.state, "done");
+  assert.equal(run.environment.kind, "conda");
+  assert.equal(run.environmentSnapshot.digest, expected.digest);
+  assert.equal(run.environmentSnapshot.lockDigest, expected.lockDigest);
+});
+test("localSpec refuses a conda descriptor without a lock", t => {
+  const root = fixture(t);
+  assert.throws(() => localSpec({ command: "true", cwd: root, reads: [], writes: [], networkHosts: [], wallSeconds: 1, environment: { kind: "conda", name: "analysis" } }));
 });
 test("write and network host grants are checked before contacting the sandbox", async t => {
   const { service, spec, calls } = setup(t);
@@ -94,7 +120,7 @@ test("sandbox errors and nonzero exits are durable failures", async t => {
 test("local outputs include hashes of declared output files and preserve logs", async t => {
   const { service, spec, root, grant } = setup(t, { execute: async request => {
     writeFileSync(request.writes[0], "computed");
-    return { exitCode: 0, stdout: "ok\n", stderr: "" };
+    return { exitCode: 0, stdout: "ok\n", stderr: "", isolation: { layers: ["bwrap"], status: "enforced" } };
   } });
   writeFileSync(join(root, "out.csv"), "");
   await service.submit({ ...spec, writes: grant.writePaths });

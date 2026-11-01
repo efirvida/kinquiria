@@ -52,6 +52,7 @@ export async function executeCompute(
     `Write: ${writes.join(", ") || "none"}`,
     `Network: ${networkHosts.join(", ") || "off"}`,
     `Timeout: ${request.wallSeconds} seconds`,
+    "Environment: host toolchain only (no pinned scientific environment)",
     "Read-only toolchain baseline: /usr, /bin, /lib, /lib64, loader cache, CA certificates and sandbox seccomp helpers. Logs are retained. This does not check reproduction.",
   ].join("\n");
   if (!(await context.ui.confirm("Grant this sandboxed command?", message)))
@@ -67,6 +68,7 @@ export async function executeCompute(
     writes,
     networkHosts,
     wallSeconds: request.wallSeconds,
+    environment: { kind: "none" },
   });
   const grant: Grant = {
     id: `G-${randomUUID()}`,

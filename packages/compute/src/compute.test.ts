@@ -4,7 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { revisionHash } from "@kinquiria/ledger";
-import { ComputeService, type Grant, RunStore, SimulatedBackend, toRunEntity } from "./index.js";
+import {
+  ComputeService,
+  describeEnvironment,
+  type Grant,
+  RunStore,
+  SimulatedBackend,
+  toRunEntity,
+} from "./index.js";
 
 let dir: string;
 let now: number;
@@ -31,6 +38,8 @@ const spec = (over = {}) => ({
   secrets: [] as string[],
   estimatedCost: 3,
   wallSeconds: 60,
+  environment: { kind: "none" as const },
+  environmentSnapshot: describeEnvironment({ kind: "none" }),
   ...over,
 });
 const service = (g: Grant = grant()) =>
@@ -71,6 +80,15 @@ describe("submission within a grant", () => {
     assert.equal(backend.submitted, 0);
   });
 
+  it("blocks, without contacting the backend, a Run whose environment snapshot does not match", async () => {
+    const other = describeEnvironment({ kind: "conda", name: "analysis", lock: "@EXPLICIT\n" });
+    const run = await service().submit(spec({ environmentSnapshot: other }));
+    assert.equal(run.state, "blocked");
+    assert.match(run.blockedReason ?? "", /environment/);
+    assert.equal(run.handle, undefined);
+    assert.equal(backend.submitted, 0);
+  });
+
   it("blocks when the grant has expired or lacks the operation", async () => {
     now = 1000;
     assert.equal((await service().submit(spec())).state, "blocked");
@@ -107,6 +125,19 @@ describe("recovery without the original session", () => {
     assert.equal(r?.state, "done");
     assert.equal(r?.actualCost, 2);
     assert.deepEqual(r?.outputs, { "out.csv": "sha256:111" });
+  });
+
+  it("refresh copies the backend's isolation posture into the Run record", async () => {
+    const s = service();
+    const run = await s.submit(spec());
+    const isolation = { layers: ["bwrap"] as const, status: "enforced" as const, assets: {} };
+    backend.advance(run.handle as string, "running", { isolation });
+    const [running] = await s.refresh();
+    assert.deepEqual(running?.isolation, isolation);
+    backend.advance(run.handle as string, "done", { outputs: {}, cost: 1, isolation });
+    const [done] = await s.refresh();
+    assert.equal(done?.state, "done");
+    assert.deepEqual(done?.isolation, isolation);
   });
 
   it("refresh is idempotent and does not double-count cost", async () => {

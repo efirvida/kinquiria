@@ -53,3 +53,12 @@ entorno científico lo produjo, y nada bloquea cuando esa descripción no se pue
 - **L4 (decisión de alcance).** P2 se documenta en el ADR y no se implementa en este work unit: exige
   `Sandbox.open()` (streaming) y una decisión de seguridad sobre ejecución persistente; merece su propio
   slice revisable. Decidido por el orquestador por tamaño de revisión, no por falta de autorización.
+- **L5 (fronteras de slices).** Slice 1: el informe de ingeniería inversa + el puntero de §5.8
+  (documentación, 439 líneas). Slice 2: ADR-0042 con su fila de índice, el feature doc y su Log
+  (109 líneas). Slice 3: el contrato y su consumo (`environment.ts`, `isolation.ts`, `compute.ts`,
+  `local.ts`, `index.ts`, tests y `compute-tools.ts`). El fixture `packages/harness/extensions/compute.test.mjs`
+  viaja con el contrato porque un `SandboxResult` sin postura ya no compila la suite: separarlo dejaría un
+  commit que no construye. La postura ahora **descubre** los helpers del layout que el paquete trae
+  (`vendor/seccomp/<arch>/apply-seccomp`) en lugar de una lista fija que resolvía a vacío: un pin vacío era
+  exactamente el antipatrón que el ADR rechaza, y una postura `bwrap` sin helper identificable pasa a
+  `unavailable` y falla el Run.
