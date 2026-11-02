@@ -73,3 +73,17 @@ under this posture.** The process is not held to them. Choosing `enforced` again
 (`bwrap` on Linux; `srt-win` on Windows is an elevated, alpha install that makes the user profile readable to
 sandboxed commands). That choice is the owner's and is not made here.
 
+## Amendment (2026-11-02): one lock per conda platform
+
+A `conda list --explicit` lock is specific to one platform (`win-64` is not `linux-64`), so one text lock
+cannot serve every operating system. The descriptor's `lock` may now be a record of locks keyed by conda
+platform. A text lock keeps working only when its first line declares its platform (`# platform: <name>`),
+and it then serves that platform alone. `lockFor` refuses a lock for any other platform and never
+substitutes one: a lock for another OS installs the wrong binaries. The snapshot records the covered
+platforms (`lockPlatforms`), sorted, and the digest does not depend on key order.
+
+`packages/compute/src/platform.ts` names the conda platform of each supported OS and architecture and the
+layout of each: `bin/python` on POSIX; `python.exe` at the root and `Scripts` on Windows, as Claude Science
+ships it. The layout is pure, so each OS is testable from any machine. Creating or locating an environment
+on disk is not in this slice: it needs the owner's decision on how environments are provisioned.
+
