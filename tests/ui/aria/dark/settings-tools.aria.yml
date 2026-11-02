@@ -231,6 +231,39 @@
       - /placeholder: https://mirror.example.org/conda
     - button "Test" [disabled]
     - button "Save"
+  - region "Notebook kernel":
+    - heading "Notebook kernel" [level=2]
+    - paragraph: A value outside its range is refused with the reason, never changed silently. These apply to this project.
+    - list "Notebook kernel":
+      - listitem:
+        - paragraph: Stop an idle kernel after
+        - paragraph: From 1 min to 6 h. The notebook says so when it stops, and the next run starts a fresh namespace.
+        - text: Stop an idle kernel after
+        - textbox "Stop an idle kernel after": /\d+/
+        - text: min
+      - listitem:
+        - paragraph: Time limit for a cell
+        - paragraph: /From \d+ s to \d+ h\. The cell is interrupted first; what it printed is kept\./
+        - text: Time limit for a cell
+        - textbox "Time limit for a cell": /\d+/
+        - text: min
+      - listitem:
+        - paragraph: Default deadline for a job
+        - paragraph: /Up to \d+ h\. Each job can set its own when it starts\./
+        - text: Default deadline for a job
+        - textbox "Default deadline for a job": "4"
+        - text: h
+      - listitem:
+        - paragraph: Grace before a job is stopped
+        - paragraph: Time a job has to finish and keep its outputs.
+        - text: Grace before a job is stopped
+        - textbox "Grace before a job is stopped": /\d+/
+        - text: s
+  - region "Remembered notebook permissions":
+    - heading "Remembered notebook permissions" [level=2]
+    - paragraph: Choices made with “Don’t ask again” when the agent asked to edit or run a cell. Forget one and the agent asks again.
+    - paragraph: Nothing remembered
+    - paragraph: Choose “Don’t ask again” when the agent asks to edit or run a cell and it is listed here.
   - region "Search index":
     - heading "Search index" [level=2]
     - paragraph: "What the agent searches when it retrieves passages from your library and ledger. Coverage is also shown where results are used: in the Library and in the agent’s answers."

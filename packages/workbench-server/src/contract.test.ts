@@ -300,6 +300,7 @@ test("every method's real response and every emitted event pass the protocol val
         ts: NOW.toISOString(),
         origin: "person",
         rejected: [
+      await exercise("settings.set", { scope: "project", key: "notebook.idleSeconds", value: 3600 });
           {
             title: "Missing DOI",
             doi: "10.5555/missing",

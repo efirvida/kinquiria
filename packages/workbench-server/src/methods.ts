@@ -831,6 +831,11 @@ export const METHODS = {
       labels: boundedKeywords(
         object({ label: keywordLabel }, { libraryId, sourceId: nonEmpty(), workKey: nonEmpty() }),
         100,
+  // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
+  "notebook.idleSeconds",
+  "notebook.cellSeconds",
+  "notebook.jobDeadlineSeconds",
+  "notebook.jobGraceSeconds",
       ),
     }),
     result: object({ added: int(), existing: int(), keywords: array(projectKeyword) }),

@@ -672,3 +672,63 @@ test("providers: a plugin provider already signed in is connected once at startu
     await rm(root, { recursive: true, force: true });
   }
 });
+
+// ADR-0053: the notebook kernel's limits are stored settings (in seconds) with exact ranges; nothing is clamped.
+const KERNEL_RANGES = [
+  ["notebook.idleSeconds", 1800, 60, 21600, "1 min", "6 h"],
+  ["notebook.cellSeconds", 600, 10, 86400, "10 s", "24 h"],
+  ["notebook.jobDeadlineSeconds", 14400, 60, 259200, "1 min", "72 h"],
+  ["notebook.jobGraceSeconds", 60, 1, 3600, "1 s", "1 h"],
+] as const;
+
+test("notebook kernel settings: defaults from ADR-0053, both range ends accepted, outside refused with the range", () =>
+  fixture(async ({ call, raw }) => {
+    const before = await call("settings.get", { scope: "user" });
+    for (const [key, fallback, low, high, lowText, highText] of KERNEL_RANGES) {
+      assert.deepEqual(before.values[key], { value: fallback, overridden: false }, key);
+      for (const ok of [low, high]) {
+        const set = await call("settings.set", { scope: "user", key, value: ok });
+        assert.equal(set.values[key]?.value, ok, key);
+      }
+      for (const bad of [low - 1, high + 1]) {
+        const refused = await raw("settings.set", { scope: "user", key, value: bad });
+        assert.equal(refused.ok, false, `${key}=${bad}`);
+        const message = JSON.stringify(refused);
+        assert.ok(message.includes(`between ${lowText} and ${highText}`), message);
+      }
+      for (const bad of [1.5, "10", true, -1, 0, Number.NaN]) {
+        const refused = await raw("settings.set", { scope: "user", key, value: bad });
+        assert.equal(refused.ok, false, `${key}=${String(bad)}`);
+      }
+      // A refusal changes nothing.
+      assert.equal((await call("settings.get", { scope: "user" })).values[key]?.value, high, key);
+    }
+    assert.equal(
+      (await raw("settings.set", { scope: "user", key: "notebook.nope", value: 5 })).ok,
+      false,
+    );
+  }));
+
+test("notebook kernel settings: a project value overrides the default and resets to it", () =>
+  fixture(async ({ call }) => {
+    await call("settings.set", { scope: "user", key: "notebook.idleSeconds", value: 3600 });
+    const over = await call("settings.set", {
+      scope: "project",
+      key: "notebook.idleSeconds",
+      value: 600,
+    });
+    assert.deepEqual(over.values["notebook.idleSeconds"], { value: 600, overridden: true });
+    assert.deepEqual(
+      (await call("settings.get", { scope: "user" })).values["notebook.idleSeconds"],
+      {
+        value: 3600,
+        overridden: false,
+      },
+    );
+    const reset = await call("settings.set", {
+      scope: "project",
+      key: "notebook.idleSeconds",
+      reset: true,
+    });
+    assert.deepEqual(reset.values["notebook.idleSeconds"], { value: 3600, overridden: false });
+  }));

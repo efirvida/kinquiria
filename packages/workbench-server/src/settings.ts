@@ -32,6 +32,38 @@ const defaults: Record<string, Value> = {
     days: [1, 2, 3, 4, 5],
   },
 };
+/** ADR-0053 decisions 1, 3, 4: seconds. Job deadline floor and grace range are the implementer's reading, open to the owner. */
+const NOTEBOOK_LIMITS: Record<
+  string,
+  { label: string; fallback: number; min: number; max: number }
+> = {
+  "notebook.idleSeconds": {
+    label: "Stop an idle kernel after",
+    fallback: 1800,
+    min: 60,
+    max: 21600,
+  },
+  "notebook.cellSeconds": { label: "Time limit for a cell", fallback: 600, min: 10, max: 86400 },
+  "notebook.jobDeadlineSeconds": {
+    label: "Default deadline for a job",
+    fallback: 14400,
+    min: 60,
+    max: 259200,
+  },
+  "notebook.jobGraceSeconds": {
+    label: "Grace before a job is stopped",
+    fallback: 60,
+    min: 1,
+    max: 3600,
+  },
+};
+for (const [key, limit] of Object.entries(NOTEBOOK_LIMITS)) defaults[key] = limit.fallback;
+const duration = (seconds: number): string =>
+  seconds % 3600 === 0
+    ? `${seconds / 3600} h`
+    : seconds % 60 === 0
+      ? `${seconds / 60} min`
+      : `${seconds} s`;
 for (const kind of NOTIFICATION_KINDS) {
   defaults[`notifications.${kind}.inApp`] = true;
   defaults[`notifications.${kind}.toast`] = kind !== "background_started";
@@ -41,6 +73,19 @@ for (const kind of NOTIFICATION_KINDS) {
 
 export function validateSetting(key: string, value: unknown): void {
   if (!SETTING_KEYS.includes(key)) throw new InvalidParams("Unknown non-secret setting.");
+  const limit = NOTEBOOK_LIMITS[key];
+  if (limit) {
+    // Never clamped: a value outside its range is refused and the message names the range (ADR-0053 decision 6).
+    if (
+      !Number.isSafeInteger(value) ||
+      (value as number) < limit.min ||
+      (value as number) > limit.max
+    )
+      throw new InvalidParams(
+        `${limit.label} must be a whole number of seconds between ${duration(limit.min)} and ${duration(limit.max)}.`,
+      );
+    return;
+  }
   let valid = false;
   if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);
   else if (key === "notifications.quietHours") {

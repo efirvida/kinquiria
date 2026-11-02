@@ -3,6 +3,8 @@ import { useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailable } from "../../ui/Unavailable";
+import { NotebookKernel } from "./NotebookKernel";
+import { NotebookPermissions } from "./NotebookPermissions";
 import { Head, Section, Toggle, useSettings } from "./shared";
 
 const tools = [
@@ -401,6 +403,8 @@ export function Tools() {
           </div>
         </form>
       </Section>
+      <NotebookKernel />
+      <NotebookPermissions />
       <Section
         title="Search index"
         description="What the agent searches when it retrieves passages from your library and ledger. Coverage is also shown where results are used: in the Library and in the agent’s answers."
