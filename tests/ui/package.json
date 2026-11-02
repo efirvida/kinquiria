@@ -12,7 +12,7 @@
     "fixtures:download": "node src/fixtures.ts --download"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.11.1",
+    "@axe-core/playwright": "4.14.0",
     "@kinquiria/workbench-server": "workspace:*",
     "@playwright/test": "1.64.1"
   }
