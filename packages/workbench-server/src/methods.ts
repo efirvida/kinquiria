@@ -306,6 +306,26 @@ const runStart: Schema<
     branch.check(value, path, problems);
   },
 };
+type CellAddress = { readonly cellId: string } | { readonly cellIndex: number };
+/** One address only: the cell's nbformat id, or its zero-based position in the document. */
+const notebookRunParams: Schema<{ readonly path: string } & CellAddress> = {
+  check: (value, path, problems) => {
+    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    for (const key of Object.keys(value))
+      if (key !== "path" && key !== "cellId" && key !== "cellIndex")
+        problems.push(`${path}.${key}: unknown field`);
+    if (value.path === undefined) problems.push(`${path}.path: required`);
+    else nonEmpty().check(value.path, `${path}.path`, problems);
+    const byId = value.cellId !== undefined;
+    const byIndex = value.cellIndex !== undefined;
+    if (byId && byIndex)
+      return void problems.push(`${path}: expected cellId or cellIndex, not both`);
+    if (!byId && !byIndex) return void problems.push(`${path}: expected cellId or cellIndex`);
+    if (byId) return void nonEmpty().check(value.cellId, `${path}.cellId`, problems);
+    if (typeof value.cellIndex !== "number" || !Number.isInteger(value.cellIndex) || value.cellIndex < 0)
+      problems.push(`${path}.cellIndex: expected a non-negative integer`);
+  },
+};
 const mapEmbed = tagged("kind", {
   note: object({ kind: lit("note"), title: str(), excerpt: str() }, { anchor: str() }),
   image: object({ kind: lit("image") }),
@@ -1217,7 +1237,7 @@ export const METHODS = {
     result: object({ revision }),
   },
   "notebook.run": {
-    params: object({ path: nonEmpty(), cellId: nonEmpty() }),
+    params: notebookRunParams,
     result: runStart,
   },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },

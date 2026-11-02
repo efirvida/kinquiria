@@ -425,6 +425,92 @@ test("an output that is not valid nbformat is not sent and ends the run as error
     },
   ));
 
+/** A notebook whose cells carry no ids, as nbformat before 4.5 and older files do. */
+const PLAIN = "analysis/plain.ipynb";
+const PLAIN_NOTEBOOK = {
+  cells: [
+    { cell_type: "markdown", metadata: {}, source: "# No ids here\n\nOlder than nbformat 4.5.\n" },
+    {
+      cell_type: "code",
+      metadata: {},
+      execution_count: null,
+      outputs: [],
+      source: "print('plain')\n",
+    },
+    { cell_type: "code", metadata: {}, execution_count: null, outputs: [], source: "6 * 7" },
+  ],
+  metadata: { kernelspec: { display_name: "Python 3", language: "python", name: "python3" } },
+  nbformat: 4,
+  nbformat_minor: 4,
+};
+
+test("run by cellIndex runs a notebook whose cells have no ids, and the events name the index", () => {
+  const kernel = fakeKernel([stdout("plain\n")]);
+  return withKernel(kernel, async (h) => {
+    await writeFile(abs(h, PLAIN), serializeNotebook(PLAIN_NOTEBOOK));
+    const before = read(h, PLAIN);
+    const { runId } = (await h.call("notebook.run", { path: PLAIN, cellIndex: 1 })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    assert.deepEqual(kernel.sources, ["print('plain')\n"]);
+    // No id to report: the address is the index the caller passed, which it can pass again.
+    assert.deepEqual(
+      eventsOf(h, "notebook.output").map((e) => e.data),
+      [{ runId, cellId: "1", output: stdout("plain\n") }],
+    );
+    assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "ok" });
+    assert.equal(read(h, PLAIN), before, "the file on disk is unchanged, ids are not invented");
+    assert.deepEqual(eventsOf(h, "notebook.changed"), []);
+  });
+});
+
+test("run by cellIndex on a cell that has an id reports the id, not the index", () =>
+  withKernel(fakeKernel([stdout("one\n")]), async (h) => {
+    const before = read(h);
+    const { runId } = (await h.call("notebook.run", { path: NB, cellIndex: 1 })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    assert.deepEqual(
+      eventsOf(h, "notebook.output").map((e) => e.data.cellId),
+      ["load"],
+    );
+    assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "ok" });
+    assert.equal(read(h), before);
+  }));
+
+test("run by cellIndex refuses a markdown cell and names the count for an index past the end", () =>
+  withKernel(fakeKernel([]), async (h) => {
+    const markdown = errorOf(await h.raw("notebook.run", { path: NB, cellIndex: 0 }));
+    assert.equal(markdown.code, "rejected");
+    assert.equal(markdown.message, "not a code cell");
+    for (const cellIndex of [3, 99]) {
+      const past = errorOf(await h.raw("notebook.run", { path: NB, cellIndex }));
+      assert.equal(past.code, "not_found", `index ${cellIndex}`);
+      assert.equal(
+        past.message,
+        `no cell at index ${cellIndex}: the notebook has 3 cells`,
+        `index ${cellIndex}`,
+      );
+    }
+    assert.deepEqual(eventsOf(h, "notebook.run.done"), []);
+  }));
+
+test("run refuses both addresses at once and neither, with a message naming the problem", () =>
+  withKernel(fakeKernel([]), async (h) => {
+    const before = read(h);
+    const both = errorOf(await h.raw("notebook.run", { path: NB, cellId: "load", cellIndex: 1 }));
+    assert.equal(both.code, "invalid_params");
+    assert.equal(both.message, "params: expected cellId or cellIndex, not both");
+    const neither = errorOf(await h.raw("notebook.run", { path: NB }));
+    assert.equal(neither.code, "invalid_params");
+    assert.equal(neither.message, "params: expected cellId or cellIndex");
+    assert.equal(read(h), before);
+    assert.deepEqual(eventsOf(h, "notebook.output"), []);
+    assert.deepEqual(eventsOf(h, "notebook.run.done"), []);
+  }));
+
 test("run refuses a missing cell, a cell that is not code, and an unknown path or run", () =>
   withKernel(fakeKernel([]), async (h) => {
     const code = async (method: string, params: unknown) =>

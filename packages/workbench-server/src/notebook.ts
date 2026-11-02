@@ -16,7 +16,9 @@ import { workspacePath } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import {
   languageOf,
+  type NbCell,
   type NbOutput,
+  type Notebook,
   parseNotebook,
   serializeNotebook,
   sourceText,
@@ -241,6 +243,31 @@ export function createNotebookService(options: NotebookServiceOptions) {
     }
   }
 
+  /**
+   * The cell an address names, and the address its events carry: the cell's nbformat `id` when it
+   * has one, or else the decimal index the caller passed and can pass again. `cellIndex` counts in
+   * the document's own order, so a notebook whose cells carry no ids is runnable without inventing
+   * one: nothing here writes the file (feature agent-notebook-tools, S2).
+   */
+  function resolveCell(
+    notebook: Notebook,
+    params: Methods["notebook.run"]["params"],
+  ): { cell: NbCell; address: string } {
+    if ("cellId" in params) {
+      const cell = notebook.cells.find((candidate) => candidate.id === params.cellId);
+      if (cell === undefined) throw new MethodError("not_found", "no such cell");
+      return { cell, address: params.cellId };
+    }
+    const { cellIndex } = params;
+    const cell = notebook.cells[cellIndex];
+    if (cell === undefined)
+      throw new MethodError(
+        "not_found",
+        `no cell at index ${cellIndex}: the notebook has ${notebook.cells.length} cells`,
+      );
+    return { cell, address: cell.id ?? String(cellIndex) };
+  }
+
   async function run(
     params: Methods["notebook.run"]["params"],
   ): Promise<Methods["notebook.run"]["result"]> {
@@ -251,13 +278,12 @@ export function createNotebookService(options: NotebookServiceOptions) {
       };
     return domainAsync(async () => {
       const notebook = parseNotebook(decode(await readBytes(confine(params.path).target)));
-      const cell = notebook.cells.find((candidate) => candidate.id === params.cellId);
-      if (cell === undefined) throw new MethodError("not_found", "no such cell");
+      const { cell, address } = resolveCell(notebook, params);
       if (cell.cell_type !== "code") throw new MethodError("rejected", "not a code cell");
       const runId = randomUUID();
       const controller = new AbortController();
       runs.set(runId, controller);
-      void execute(runId, params.cellId, sourceText(cell), kernel, controller);
+      void execute(runId, address, sourceText(cell), kernel, controller);
       return { runId };
     });
   }

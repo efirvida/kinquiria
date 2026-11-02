@@ -90,3 +90,11 @@ tres, con el mapa del árbol como evidencia y las decisiones que el mapa dejó a
   idempotente. **11/11** tests contra un agente falso de siete escenarios; suite del paquete **30/30**.
   ADR-0045 registra v1, `fs`/`terminal` declarados en falso, el SDK oficial como reemplazo nombrado del codec
   y que todavía no hay cableado de UI.
+- **L4 (T2 entregado, 2026-11-01).** El worker de esta rebanada sí terminó y reportó. `notebook.run` acepta
+  exactamente una dirección: `cellId` (intacto) o `cellIndex` (cero-based, orden del documento); un validador
+  dedicado en `methods.ts` rechaza ambos o ninguno con mensaje explícito, y un notebook **sin ids** corre por
+  índice. El evento lleva el `id` de la celda cuando existe y, cuando no, el índice decimal, que se puede
+  volver a pasar. **Ningún archivo se escribe**: 24/24 tests de notebook, incluidos los 18 previos sin tocar.
+  Nota de higiene: `methods.ts` del árbol mezclaba este cambio con el trabajo ajeno en curso, así que el
+  commit se armó reconstruyendo `HEAD` + solo estos hunks (`int()` reemplazado por un chequeo local para no
+  depender de un helper que no existe en `HEAD`), y después se devolvió la copia del árbol.
