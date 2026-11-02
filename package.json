@@ -22,7 +22,7 @@
     "ui": "node packages/workbench-app/scripts/run.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.2.0",
+    "@biomejs/biome": "^2.6.3",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
   }
