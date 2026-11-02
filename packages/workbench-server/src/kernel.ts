@@ -13,7 +13,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { NbOutput } from "./ipynb.js";
-import type { Kernel } from "./notebook.js";
+import type { Kernel, KernelHost } from "./notebook.js";
 
 /** Measured use of one cell. Today it is reported to the caller, not stored. */
 export interface CellUsage {
@@ -37,6 +37,10 @@ export interface PythonKernelOptions extends PythonKernelRequest {
   readonly cwd: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly onCell?: (usage: CellUsage) => void;
+  /** The worker script to run. For tests that point it elsewhere; a host never sets it. */
+  readonly workerPath?: string;
+  /** Ceiling on a worker's start before its first cell. Default 60 s; tests inject a small one. */
+  readonly startupSeconds?: number;
 }
 
 export interface KernelAvailability {
@@ -45,7 +49,10 @@ export interface KernelAvailability {
 }
 
 const DEFAULT_WALL_SECONDS = 120;
-const GRACE_MS = 2000;
+/** A worker's own start (interpreter, imports) has its own ceiling; it is never charged to a cell. */
+const STARTUP_SECONDS = 60;
+/** Ceiling on the wait for a worker to answer an interrupt; it ends sooner when the worker answers or exits. */
+const GRACE_MS = 10_000;
 /** A single result line over this is refused rather than held in memory. */
 const MAX_LINE_BYTES = 64 * 1024 * 1024;
 
@@ -82,10 +89,16 @@ export function pythonKernelAvailability(options: { python?: string } = {}): Ker
 }
 
 interface CellResult {
-  readonly id?: string;
+  readonly id?: string | null;
   readonly stdout?: string;
   readonly stderr?: string;
   readonly dropped?: { readonly stdout?: number; readonly stderr?: number };
+  readonly cap_bytes?: number;
+  readonly execution_count?: number;
+  readonly result?: {
+    readonly data?: Readonly<Record<string, unknown>>;
+    readonly execution_count?: number;
+  } | null;
   readonly images?: readonly string[];
   readonly error?: {
     readonly ename?: string;
@@ -150,17 +163,39 @@ class Gate {
   }
 }
 
-const outputOf = (result: CellResult): NbOutput[] => {
+const DEFAULT_CAP_BYTES = 1024 * 1024;
+
+/** A stream's text, ending with a line that says so when bytes were dropped (ADR-0044 §2). */
+const streamText = (kept: string, dropped: number, cap: number, name: string): string => {
+  if (dropped <= 0) return kept;
+  const lead = kept === "" || kept.endsWith("\n") ? "" : "\n";
+  return `${kept}${lead}[kernel: ${dropped} bytes of ${name} were dropped; the cap is ${cap} bytes per stream]\n`;
+};
+
+/** `keepError` false leaves out the worker's own error, for a caller that reports its own reason. */
+const outputOf = (result: CellResult, keepError = true): NbOutput[] => {
   const outputs: NbOutput[] = [];
-  const out = result.stdout ?? "";
-  const err = result.stderr ?? "";
+  const cap = typeof result.cap_bytes === "number" ? result.cap_bytes : DEFAULT_CAP_BYTES;
+  const out = streamText(result.stdout ?? "", Number(result.dropped?.stdout ?? 0), cap, "stdout");
+  const err = streamText(result.stderr ?? "", Number(result.dropped?.stderr ?? 0), cap, "stderr");
   if (out !== "") outputs.push({ output_type: "stream", name: "stdout", text: out });
   if (err !== "") outputs.push({ output_type: "stream", name: "stderr", text: err });
   for (const image of result.images ?? [])
     if (typeof image === "string" && image !== "")
       outputs.push({ output_type: "display_data", data: { "image/png": image }, metadata: {} });
+  const value = result.result;
+  if (value !== null && value !== undefined && value.data !== undefined)
+    outputs.push({
+      output_type: "execute_result",
+      execution_count:
+        typeof value.execution_count === "number"
+          ? value.execution_count
+          : (result.execution_count ?? null),
+      data: value.data,
+      metadata: {},
+    });
   const failure = result.error;
-  if (failure !== null && failure !== undefined)
+  if (keepError && failure !== null && failure !== undefined)
     outputs.push(
       errorOutput(
         typeof failure.ename === "string" ? failure.ename : "KernelError",
@@ -171,38 +206,68 @@ const outputOf = (result: CellResult): NbOutput[] => {
   return outputs;
 };
 
+const STDERR_TAIL_BYTES = 8 * 1024;
+/** Ceiling on the wait for the stderr pipe to drain after the process exits. */
+const FLUSH_MS = 500;
+
+interface Session {
+  readonly child: ChildProcessWithoutNullStreams;
+  readonly lines: Lines;
+  /** Resolves once, when the process has exited (or never started). */
+  readonly exited: Promise<string>;
+  stderrTail: string;
+  /** True once the worker's ready line has been read. */
+  isReady: boolean;
+  /** Resolves with the first line the worker wrote: its ready line, or something unexpected. */
+  readonly firstLine: Promise<string>;
+}
+
+const signalGroup = (child: ChildProcessWithoutNullStreams, signal: NodeJS.Signals): void => {
+  try {
+    // On POSIX the worker leads its own process group, so a cell's subprocesses go with it.
+    if (process.platform !== "win32" && child.pid !== undefined) process.kill(-child.pid, signal);
+    else child.kill(signal);
+  } catch {
+    /* already gone */
+  }
+};
+
 export function createPythonKernel(options: PythonKernelOptions): DisposableKernel {
   const python = pythonOf(options);
   const wallSeconds = options.wallSeconds ?? DEFAULT_WALL_SECONDS;
   const idleMs = (options.idleSeconds ?? 300) * 1000;
   const gate = new Gate();
-  let child: ChildProcessWithoutNullStreams | undefined;
-  let lines: Lines | undefined;
-  let dead = false;
+  let session: Session | undefined;
   let idle: NodeJS.Timeout | undefined;
 
-  const stop = (): void => {
+  const disarm = (): void => {
     if (idle !== undefined) clearTimeout(idle);
     idle = undefined;
-    child?.kill("SIGKILL");
-    child = undefined;
-    lines = undefined;
+  };
+
+  const stop = (): void => {
+    disarm();
+    const current = session;
+    session = undefined;
+    if (current !== undefined) signalGroup(current.child, "SIGKILL");
   };
 
   /** An idle process is a resource nobody is using: it goes away, and the next cell starts a new one. */
-  const touch = (): void => {
-    if (idle !== undefined) clearTimeout(idle);
-    if (idleMs <= 0 || idleMs === Number.POSITIVE_INFINITY) return;
+  const arm = (): void => {
+    disarm();
+    if (session === undefined || idleMs <= 0 || idleMs === Number.POSITIVE_INFINITY) return;
     idle = setTimeout(stop, idleMs);
     idle.unref();
   };
 
-  const start = (): ChildProcessWithoutNullStreams => {
-    if (child !== undefined) return child;
-    dead = false;
-    const started = spawn(python, ["-I", "-B", "-u", kernelWorkerPath()], {
+  const start = (): Session => {
+    if (session !== undefined) return session;
+    const path = options.workerPath ?? kernelWorkerPath();
+    if (!existsSync(path)) throw new Error(`the kernel worker script is missing: ${path}`);
+    const child = spawn(python, ["-I", "-B", "-u", path], {
       cwd: options.cwd,
       stdio: ["pipe", "pipe", "pipe"],
+      detached: process.platform !== "win32",
       env: {
         PATH: process.env.PATH ?? "/usr/bin:/bin",
         LANG: "C.UTF-8",
@@ -213,73 +278,163 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         ...options.env,
       },
     });
-    started.once("exit", () => {
-      dead = true;
-      child = undefined;
-      lines = undefined;
+    let finish: (how: string) => void = () => undefined;
+    const exited = new Promise<string>((resolve) => {
+      finish = resolve;
     });
-    started.stdin.on("error", () => undefined);
-    started.stderr.on("data", () => undefined);
-    child = started;
-    lines = new Lines(started.stdout);
-    touch();
+    const lines = new Lines(child.stdout);
+    const started: Session = {
+      child,
+      lines,
+      exited,
+      stderrTail: "",
+      isReady: false,
+      firstLine: lines.next(),
+    };
+    child.once("exit", (code, signal) => {
+      // Whatever the worker left running goes with it; and only the current process clears state.
+      signalGroup(child, "SIGKILL");
+      if (session === started) {
+        session = undefined;
+        disarm();
+      }
+      finish(signal !== null ? `signal ${signal}` : `code ${code}`);
+    });
+    child.once("error", (error) => {
+      started.stderrTail += `${error.message}\n`;
+      if (session === started) session = undefined;
+      finish("a failure to start");
+    });
+    child.stdin.on("error", () => undefined);
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => {
+      started.stderrTail = (started.stderrTail + chunk).slice(-STDERR_TAIL_BYTES);
+    });
+    session = started;
     return started;
   };
 
-  async function cell(source: string, signal: AbortSignal): Promise<NbOutput[]> {
-    if (signal.aborted) return [];
-    if (dead || child === undefined) start();
-    const session = child;
-    const reader = lines;
-    if (session === undefined || reader === undefined)
-      return [errorOutput("KernelError", "the kernel did not start", [])];
-    const id = randomUUID();
-    touch();
-    session.stdin.write(`${JSON.stringify({ id, code: source })}\n`);
+  const trace = (current: Session): string => {
+    const tail = current.stderrTail.trim();
+    return tail === "" ? "" : `\n${tail}`;
+  };
 
-    const settled = reader.next();
-    const outcome = await new Promise<
-      { kind: "line"; line: string } | { kind: "timeout" } | { kind: "aborted" }
-    >((resolve) => {
-      const timer = setTimeout(() => resolve({ kind: "timeout" }), wallSeconds * 1000);
-      const onAbort = () => resolve({ kind: "aborted" });
-      signal.addEventListener("abort", onAbort, { once: true });
-      void settled.then((line) => {
-        signal.removeEventListener("abort", onAbort);
+  /** Resolves when the stream has ended or closed, or after FLUSH_MS at most. */
+  const drained = (stream: NodeJS.ReadableStream & { readonly destroyed?: boolean }) =>
+    new Promise<void>((resolve) => {
+      if (stream.destroyed === true || (stream as { readableEnded?: boolean }).readableEnded) {
+        resolve();
+        return;
+      }
+      const timer = setTimeout(done, FLUSH_MS);
+      function done(): void {
         clearTimeout(timer);
-        resolve({ kind: "line", line });
-      });
+        stream.removeListener("end", done);
+        stream.removeListener("close", done);
+        resolve();
+      }
+      stream.once("end", done);
+      stream.once("close", done);
     });
 
-    if (outcome.kind === "aborted") {
-      session.kill("SIGINT");
-      return [];
+  type Outcome =
+    | { kind: "line"; line: string }
+    | { kind: "timeout" }
+    | { kind: "aborted" }
+    | { kind: "exited"; how: string };
+
+  /** An answer that arrives within the grace period after an interrupt, or nothing. */
+  const graceful = async (
+    current: Session,
+    settled: Promise<string>,
+  ): Promise<string | undefined> => {
+    let timer: NodeJS.Timeout | undefined;
+    const late = await Promise.race([
+      settled,
+      current.exited.then(() => undefined),
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), GRACE_MS);
+      }),
+    ]);
+    if (timer !== undefined) clearTimeout(timer);
+    return late;
+  };
+
+  const isReadyLine = (line: string): boolean => {
+    try {
+      return (JSON.parse(line) as { ready?: unknown } | null)?.ready === true;
+    } catch {
+      return false;
     }
-    if (outcome.kind === "timeout") {
-      session.kill("SIGINT");
-      const saved = await Promise.race([
-        settled.then((line) => line).catch(() => undefined),
-        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), GRACE_MS)),
-      ]);
-      if (saved === undefined) stop();
-      return [errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, [])];
+  };
+
+  /** Waits for a new worker to say it is ready; undefined means it is, otherwise the cell's answer. */
+  const awaitReady = async (
+    current: Session,
+    signal: AbortSignal,
+  ): Promise<NbOutput[] | undefined> => {
+    if (current.isReady) return undefined;
+    const startupMs = (options.startupSeconds ?? STARTUP_SECONDS) * 1000;
+    let timer: NodeJS.Timeout | undefined;
+    let onAbort: (() => void) | undefined;
+    const outcome = await new Promise<Outcome>((resolve) => {
+      timer = setTimeout(() => resolve({ kind: "timeout" }), startupMs);
+      onAbort = () => resolve({ kind: "aborted" });
+      signal.addEventListener("abort", onAbort, { once: true });
+      void current.firstLine.then((line) => resolve({ kind: "line", line }));
+      void current.exited.then((how) => resolve({ kind: "exited", how }));
+    });
+    if (timer !== undefined) clearTimeout(timer);
+    if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
+    if (outcome.kind === "line" && isReadyLine(outcome.line)) {
+      current.isReady = true;
+      return undefined;
     }
-    if (Buffer.byteLength(outcome.line, "utf8") > MAX_LINE_BYTES) {
-      stop();
-      return [errorOutput("KernelError", "the kernel returned an oversized result", [])];
+    if (outcome.kind === "exited") {
+      await drained(current.child.stderr);
+      if (session === current) session = undefined;
+      return [
+        errorOutput(
+          "KernelError",
+          `the kernel process exited (${outcome.how})${trace(current)}`,
+          [],
+        ),
+      ];
     }
+    const failure =
+      outcome.kind === "timeout"
+        ? `the kernel did not start in ${startupMs / 1000} s${trace(current)}`
+        : outcome.kind === "line"
+          ? `the kernel did not start correctly${trace(current)}`
+          : undefined;
+    stop();
+    return failure === undefined ? [] : [errorOutput("KernelError", failure, [])];
+  };
+
+  const parse = (line: string, id: string): { result: CellResult } | { failure: NbOutput[] } => {
+    if (Buffer.byteLength(line, "utf8") > MAX_LINE_BYTES)
+      return {
+        failure: [errorOutput("KernelError", "the kernel returned an oversized result", [])],
+      };
     let result: CellResult;
     try {
-      result = JSON.parse(outcome.line) as CellResult;
+      result = JSON.parse(line) as CellResult;
     } catch {
-      stop();
-      return [errorOutput("KernelError", "the kernel returned an unreadable result", [])];
+      return {
+        failure: [errorOutput("KernelError", "the kernel returned an unreadable result", [])],
+      };
     }
-    if (result.id !== undefined && result.id !== id) {
+    if (typeof result !== "object" || result === null)
+      return {
+        failure: [errorOutput("KernelError", "the kernel returned an unreadable result", [])],
+      };
+    if (result.id !== undefined && result.id !== id)
       // A stray line means this process can no longer be trusted to answer in order.
-      stop();
-      return [errorOutput("KernelError", "the kernel answered a different cell", [])];
-    }
+      return { failure: [errorOutput("KernelError", "the kernel answered a different cell", [])] };
+    return { result };
+  };
+
+  const report = (result: CellResult): void => {
     const usage = result.usage;
     if (usage !== undefined && options.onCell !== undefined)
       options.onCell({
@@ -287,7 +442,81 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         cpuSeconds: Number(usage.cpu_s ?? 0),
         peakRssKb: Number(usage.peak_rss_kb ?? 0),
       });
-    return outputOf(result);
+  };
+
+  async function cell(source: string, signal: AbortSignal): Promise<NbOutput[]> {
+    if (signal.aborted) return [];
+    let current: Session;
+    try {
+      current = start();
+    } catch (error) {
+      return [
+        errorOutput("KernelError", error instanceof Error ? error.message : String(error), []),
+      ];
+    }
+    const id = randomUUID();
+    // A running cell is not idle: the timer is off until it ends.
+    disarm();
+    try {
+      const notReady = await awaitReady(current, signal);
+      if (notReady !== undefined) return notReady;
+      current.child.stdin.write(`${JSON.stringify({ id, code: source })}\n`);
+      const settled = current.lines.next();
+      const timers: NodeJS.Timeout[] = [];
+      let onAbort: (() => void) | undefined;
+      const outcome = await new Promise<Outcome>((resolve) => {
+        timers.push(setTimeout(() => resolve({ kind: "timeout" }), wallSeconds * 1000));
+        onAbort = () => resolve({ kind: "aborted" });
+        signal.addEventListener("abort", onAbort, { once: true });
+        void settled.then((line) => resolve({ kind: "line", line }));
+        void current.exited.then((how) => resolve({ kind: "exited", how }));
+      });
+      for (const timer of timers) clearTimeout(timer);
+      if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
+
+      if (outcome.kind === "exited") {
+        // The last stderr bytes may still be in the pipe when the exit is announced.
+        await drained(current.child.stderr);
+        if (session === current) session = undefined;
+        return [
+          errorOutput(
+            "KernelError",
+            `the kernel process exited (${outcome.how})${trace(current)}`,
+            [],
+          ),
+        ];
+      }
+      if (outcome.kind === "aborted" || outcome.kind === "timeout") {
+        signalGroup(current.child, "SIGINT");
+        const late = await graceful(current, settled);
+        const parsed = late === undefined ? undefined : parse(late, id);
+        if (parsed === undefined || "failure" in parsed) {
+          stop();
+          return outcome.kind === "aborted"
+            ? []
+            : [errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, [])];
+        }
+        report(parsed.result);
+        return outcome.kind === "aborted"
+          ? outputOf(parsed.result)
+          : [
+              ...outputOf(parsed.result, false),
+              errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, []),
+            ];
+      }
+      const parsed = parse(outcome.line, id);
+      if ("failure" in parsed) {
+        stop();
+        const [first] = parsed.failure;
+        if (first?.output_type === "error")
+          return [errorOutput(first.ename, `${first.evalue}${trace(current)}`, [])];
+        return parsed.failure;
+      }
+      report(parsed.result);
+      return outputOf(parsed.result);
+    } finally {
+      if (session === current) arm();
+    }
   }
 
   async function* run(source: string, signal: AbortSignal): AsyncIterable<NbOutput> {
@@ -302,5 +531,22 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
   return { language: "python", run, dispose: stop };
 }
 
-/** `kernel_worker.py` is not TypeScript: the package build copies it beside the compiled module. */
-export const workerSourceFile = (): string => join(here, "..", "src", "kernel_worker.py");
+/** One local Python kernel per notebook path, made on first use; each stops itself when idle. */
+export function createPythonKernelHost(options: PythonKernelOptions): KernelHost {
+  const made = new Map<string, DisposableKernel>();
+  return {
+    language: "python",
+    kernelFor(path) {
+      let kernel = made.get(path);
+      if (kernel === undefined) {
+        kernel = createPythonKernel(options);
+        made.set(path, kernel);
+      }
+      return kernel;
+    },
+    dispose() {
+      for (const kernel of made.values()) kernel.dispose();
+      made.clear();
+    },
+  };
+}

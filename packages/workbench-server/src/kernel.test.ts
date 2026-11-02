@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import type { NbOutput } from "./ipynb.js";
+import { type NbOutput, validateOutput } from "./ipynb.js";
 import {
   type CellUsage,
   createPythonKernel,
+  createPythonKernelHost,
   type DisposableKernel,
   type KernelAvailability,
+  kernelWorkerPath,
   pythonKernelAvailability,
 } from "./kernel.js";
 
@@ -56,8 +59,12 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     const kernel = make({ cwd: dir });
     const outputs = await collect(kernel, 'print("a" * 1_100_000)');
     const kept = text(outputs, "stdout");
-    assert.equal(Buffer.byteLength(kept, "utf8"), 1024 * 1024);
-    assert.equal(kept, "a".repeat(1024 * 1024));
+    const cap = 1024 * 1024;
+    assert.ok(kept.startsWith("a".repeat(cap)), "the first MiB is kept");
+    // 1_100_000 characters plus the newline print() adds, minus the MiB kept.
+    const dropped = 1_100_001 - cap;
+    assert.match(kept.slice(cap), new RegExp(`\\n[^\\n]*${dropped} bytes[^\\n]*stdout[^\\n]*\\n$`));
+    assert.match(kept.slice(cap), new RegExp(`${cap}`));
   });
 
   it("reports the failing line of the cell and no machine path", async () => {
@@ -112,6 +119,332 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.ok(usage !== undefined, "the kernel reported one cell");
     assert.ok(usage.wallSeconds > 0, "wall time is measured");
     assert.ok(usage.peakRssKb > 0, "peak RSS is measured");
+  });
+});
+
+const until = async (done: () => boolean, ms = 120_000): Promise<boolean> => {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) {
+    if (done()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return done();
+};
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+describe("python kernel: results, limits and lifecycle", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  it("returns the value of the last expression as a valid execute_result, after streams", async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(kernel, "print('hi')\n1 + 1");
+    assert.deepEqual(
+      outputs.map((output) => output.output_type),
+      ["stream", "execute_result"],
+    );
+    const result = outputs[1];
+    assert.ok(result && result.output_type === "execute_result");
+    assert.equal((result.data as Record<string, unknown>)["text/plain"], "2");
+    assert.equal(typeof result.execution_count, "number");
+    assert.deepEqual(validateOutput(result), []);
+    const next = await collect(kernel, "3");
+    const second = next[0];
+    assert.ok(second && second.output_type === "execute_result");
+    assert.equal(second.execution_count, (result.execution_count as number) + 1);
+  });
+
+  it("gives no result for None or a statement, and adds text/html when the object has it", async () => {
+    const kernel = make({ cwd: dir });
+    assert.deepEqual(await collect(kernel, "None"), []);
+    assert.deepEqual(await collect(kernel, "y = 5"), []);
+    const outputs = await collect(
+      kernel,
+      "class H:\n  def __repr__(self): return 'H()'\n  def _repr_html_(self): return '<b>h</b>'\nH()",
+    );
+    const result = outputs[0];
+    assert.ok(result && result.output_type === "execute_result");
+    assert.deepEqual(result.data, { "text/plain": "H()", "text/html": "<b>h</b>" });
+  });
+
+  it("an expression that raises is an error, a failing last line keeps earlier streams", async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(kernel, "print('before')\n1 / 0");
+    assert.deepEqual(
+      outputs.map((output) => output.output_type),
+      ["stream", "error"],
+    );
+  });
+
+  it("keeps the namespace and the partial output when a cell is cancelled", async () => {
+    const kernel = make({ cwd: dir });
+    const marker = join(dir, "cancel-marker");
+    const controller = new AbortController();
+    const running = collect(
+      kernel,
+      `keep = 7\nprint('partial', flush=True)\nopen(${JSON.stringify(marker)}, 'w').close()\nimport time\ntime.sleep(60)`,
+      controller.signal,
+    );
+    assert.ok(await until(() => existsSync(marker)), "the cell started");
+    controller.abort();
+    const outputs = await running;
+    assert.equal(text(outputs, "stdout"), "partial\n");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "KeyboardInterrupt");
+    assert.equal(text(await collect(kernel, "print(keep)"), "stdout"), "7\n");
+  });
+
+  it("keeps the partial output when a cell times out", async () => {
+    const kernel = make({ cwd: dir, wallSeconds: 2 });
+    const outputs = await collect(
+      kernel,
+      "import time\nprint('before', flush=True)\ntime.sleep(60)",
+    );
+    assert.equal(text(outputs, "stdout"), "before\n");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "TimeoutError");
+  });
+
+  it("keeps the output of a cell that answers the interrupt late", async () => {
+    const kernel = make({ cwd: dir, wallSeconds: 1 });
+    const outputs = await collect(
+      kernel,
+      "import time\ntry:\n    time.sleep(60)\nexcept KeyboardInterrupt:\n    time.sleep(3)\n    print('late', flush=True)",
+    );
+    assert.equal(text(outputs, "stdout"), "late\n");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "TimeoutError");
+  });
+
+  it("survives a subprocess writing to the real stdout and an input() call", async () => {
+    const kernel = make({ cwd: dir });
+    const echoed = await collect(
+      kernel,
+      "import subprocess, os\nsubprocess.run(['echo', 'x'])\nos.write(1, b'raw\\n')\nprint('ok')",
+    );
+    // A subprocess's and C code's output reaches the cell, as in Jupyter (order among them is not fixed).
+    const printed = text(echoed, "stdout");
+    assert.match(printed, /^(?=[\s\S]*\bx\n)(?=[\s\S]*\braw\n)(?=[\s\S]*\bok\n)[\s\S]*$/);
+    const asked = await collect(kernel, "input('?')");
+    const failure = asked.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "EOFError");
+    assert.equal(text(await collect(kernel, "print('still')"), "stdout"), "still\n");
+  });
+
+  it("captures what a child process and raw fd writes print, on both streams", async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(
+      kernel,
+      [
+        "import subprocess, os, sys",
+        'subprocess.run(["echo", "from-child"])',
+        'subprocess.run([sys.executable, "-c", "import sys; sys.stderr.write(\'child-err\\n\')"])',
+        'os.write(1, b"raw")',
+      ].join("\n"),
+    );
+    assert.match(text(outputs, "stdout"), /from-child\n/);
+    assert.match(text(outputs, "stdout"), /raw/);
+    assert.match(text(outputs, "stderr"), /child-err/);
+    // The descriptors are back afterwards: a later cell's prints are not lost or duplicated.
+    assert.equal(text(await collect(kernel, "print('after')"), "stdout"), "after\n");
+  });
+
+  it("caps 3 MiB from a child without blocking, counts what it dropped, and keeps the protocol", async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(
+      kernel,
+      'import subprocess, sys\nsubprocess.run([sys.executable, "-c", "import sys; sys.stdout.write(\'z\' * (3 * 1024 * 1024))"])',
+    );
+    const shown = text(outputs, "stdout");
+    const note =
+      /\[kernel: (\d+) bytes of stdout were dropped; the cap is 1048576 bytes per stream\]/.exec(
+        shown,
+      );
+    assert.ok(note, "a dropped-bytes note");
+    assert.equal(Number(note[1]), 3 * 1024 * 1024 - 1024 * 1024);
+    assert.equal(text(await collect(kernel, "print('alive')"), "stdout"), "alive\n");
+  });
+
+  it("kills the whole process group on dispose", {
+    skip: process.platform === "win32" && "no process groups",
+  }, async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(
+      kernel,
+      "import subprocess\np = subprocess.Popen(['sleep', '300'])\nprint(p.pid)",
+    );
+    const pid = Number(text(outputs, "stdout").trim());
+    assert.ok(Number.isInteger(pid) && pid > 0, "the child pid was printed");
+    assert.ok(alive(pid), "the child runs before dispose");
+    kernel.dispose();
+    assert.ok(await until(() => !alive(pid)), "the child is gone after dispose");
+  });
+
+  it("does not stop the process while a cell runs longer than idleSeconds", async () => {
+    const kernel = make({ cwd: dir, idleSeconds: 1 });
+    await collect(kernel, "z = 9");
+    const outputs = await collect(kernel, "import time\ntime.sleep(3)\nprint(z)");
+    assert.equal(text(outputs, "stdout"), "9\n");
+  });
+
+  it("stops when idle and starts a fresh namespace for the next cell", async () => {
+    const kernel = make({ cwd: dir, idleSeconds: 1 });
+    await collect(kernel, "w = 1");
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const outputs = await collect(kernel, "print('w' in globals())");
+    assert.equal(text(outputs, "stdout"), "False\n");
+  });
+
+  it("explains a dead worker with the tail of its stderr", async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(kernel, "import ctypes\nctypes.string_at(0)");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "KernelError");
+    assert.match(failure.evalue, /Segmentation fault|Fatal Python error/);
+    assert.equal(text(await collect(kernel, "print('back')"), "stdout"), "back\n");
+  });
+});
+
+describe("python kernel: a worker that cannot start", () => {
+  it("names the problem as a KernelError when the worker file is missing", async () => {
+    const kernel = make({ cwd: dir, workerPath: join(dir, "no-such-worker.py") });
+    const outputs = await collect(kernel, "print(1)");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "KernelError");
+    assert.match(failure.evalue, /no-such-worker\.py/);
+  });
+});
+
+/** A worker that takes `delaySeconds` to start, then is the real one: a deterministic slow start. */
+const slowWorker = (delaySeconds: number): string => {
+  const path = join(dir, `slow-worker-${delaySeconds}-${created.length}.py`);
+  writeFileSync(
+    path,
+    [
+      "import runpy, time",
+      `time.sleep(${delaySeconds})`,
+      `runpy.run_path(${JSON.stringify(kernelWorkerPath())}, run_name="__main__")`,
+      "",
+    ].join("\n"),
+  );
+  return path;
+};
+
+describe("python kernel: starting", { skip: availability.ok ? false : availability.reason }, () => {
+  it("does not charge a slow start to the cell's limit", async () => {
+    const kernel = make({ cwd: dir, wallSeconds: 1, workerPath: slowWorker(2.5) });
+    const outputs = await collect(kernel, "print('fine')");
+    assert.equal(text(outputs, "stdout"), "fine\n");
+    assert.equal(
+      outputs.find((output) => output.output_type === "error"),
+      undefined,
+    );
+  });
+
+  it("still ends a cell past its limit after a slow start", async () => {
+    const kernel = make({ cwd: dir, wallSeconds: 1, workerPath: slowWorker(2) });
+    const outputs = await collect(kernel, "import time\nprint('x', flush=True)\ntime.sleep(60)");
+    assert.equal(text(outputs, "stdout"), "x\n");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "TimeoutError");
+  });
+
+  it("answers a KernelError when the worker does not start within its ceiling", async () => {
+    const kernel = make({ cwd: dir, startupSeconds: 0.5, workerPath: slowWorker(30) });
+    const outputs = await collect(kernel, "print(1)");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "KernelError");
+    assert.match(failure.evalue, /did not start/);
+  });
+
+  it("returns nothing, without hanging, when aborted while the worker starts", async () => {
+    const kernel = make({ cwd: dir, workerPath: slowWorker(30) });
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 200);
+    const began = Date.now();
+    const outputs = await collect(kernel, "print(1)", controller.signal);
+    assert.deepEqual(outputs, []);
+    assert.ok(Date.now() - began < 5000, "the abort did not wait for the start");
+  });
+});
+
+describe("python kernel host", { skip: availability.ok ? false : availability.reason }, () => {
+  it("gives each notebook its own namespace, the same one back, and stops all on dispose", async () => {
+    const host = createPythonKernelHost({ cwd: dir });
+    try {
+      const a = host.kernelFor("a.ipynb");
+      assert.equal(host.kernelFor("a.ipynb"), a);
+      const b = host.kernelFor("b.ipynb");
+      assert.notEqual(a, b);
+      await collect(a as DisposableKernel, "mine = 1");
+      assert.equal(text(await collect(a as DisposableKernel, "print(mine)"), "stdout"), "1\n");
+      const other = await collect(b as DisposableKernel, "print(mine)");
+      assert.ok(
+        other.some((output) => output.output_type === "error"),
+        "B does not see A's variable",
+      );
+    } finally {
+      host.dispose();
+    }
+    // After dispose a new kernel is made on demand, with a fresh namespace.
+    const again = createPythonKernelHost({ cwd: dir });
+    try {
+      const fresh = await collect(again.kernelFor("a.ipynb") as DisposableKernel, "print(mine)");
+      assert.ok(fresh.some((output) => output.output_type === "error"));
+    } finally {
+      again.dispose();
+    }
+  });
+});
+
+describe("python kernel worker protocol", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  it("answers a malformed request with a ProtocolError and survives SIGINT between cells", async () => {
+    const worker = spawn("python3", ["-I", "-B", "-u", kernelWorkerPath()], {
+      stdio: ["pipe", "pipe", "ignore"],
+    });
+    const replies: Record<string, unknown>[] = [];
+    let buffer = "";
+    worker.stdout.setEncoding("utf8");
+    worker.stdout.on("data", (chunk: string) => {
+      buffer += chunk;
+      for (let at = buffer.indexOf("\n"); at >= 0; at = buffer.indexOf("\n")) {
+        replies.push(JSON.parse(buffer.slice(0, at)) as Record<string, unknown>);
+        buffer = buffer.slice(at + 1);
+      }
+    });
+    try {
+      assert.ok(await until(() => replies.length === 1), "the worker says it is ready");
+      assert.deepEqual(replies.shift(), { ready: true });
+      worker.stdin.write("[]\n");
+      worker.stdin.write("not json\n");
+      assert.ok(await until(() => replies.length === 2), "two protocol errors came back");
+      for (const reply of replies)
+        assert.equal((reply.error as { ename: string }).ename, "ProtocolError");
+      worker.kill("SIGINT");
+      worker.stdin.write(`${JSON.stringify({ id: "a", code: "print(1)" })}\n`);
+      assert.ok(await until(() => replies.length === 3), "the worker still answers after SIGINT");
+      assert.equal(replies[2]?.id, "a");
+      assert.equal(replies[2]?.stdout, "1\n");
+    } finally {
+      worker.kill("SIGKILL");
+    }
   });
 });
 
