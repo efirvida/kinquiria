@@ -440,12 +440,11 @@ test.describe("with a fake kernel", () => {
     expect(colour, "the error uses the error token").toBe(refuted);
   });
 
-  test("Cancel stops a run, keeps what it printed, and the file is untouched", async ({
+  test("Cancel stops a run, keeps what it printed, and the file holds those outputs (ADR-0051)", async ({
     page,
     app,
   }) => {
     addCells(app, codeCell("slow", "WAIT"));
-    const before = raw(app);
     await openNotebook(page, app, 4);
     await runButton(page, 4).click();
     const running = cell(page, 4).getByRole("status").filter({ hasText: "Running" });
@@ -462,7 +461,10 @@ test.describe("with a fake kernel", () => {
     await expect(cell(page, 4).getByRole("group", { name: "Output of cell 4" })).toContainText(
       "waiting",
     );
-    expect(raw(app)).toBe(before);
+    // The run ended by cancel: its outputs were saved (ADR-0051, decision 4).
+    await expect
+      .poll(() => JSON.stringify(cellOf(disk(app), "slow").outputs ?? []))
+      .toContain("waiting");
   });
 
   test("text/html is shown as source text with a note and never as HTML", async ({

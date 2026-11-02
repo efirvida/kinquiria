@@ -1,112 +1,182 @@
-import { useEffect, useReducer, useRef } from "react";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
-import type { NbOutput, Row } from "./types";
+import {
+  begin,
+  changePath,
+  endsEmpty,
+  entryOf,
+  forget,
+  isLive,
+  newTable,
+  outputArrived,
+  type RunEntry,
+  runAnswered,
+  runDone,
+} from "./runTable";
+import type { CellRef, NbOutput, Phase, Row, RunInfo } from "./types";
 
-export type Phase = "running" | "ok" | "error" | "cancelled" | "unavailable" | "failed";
-
-/** A cell's latest run, as far as this view knows. */
-export interface RunInfo {
-  phase: Phase;
-  runId?: string;
-  received: number;
-  message?: string;
+/** Where a cell is in the file that was just saved: its place, and its id if it has one. */
+export interface SavedCell {
+  index: number;
+  id: string | undefined;
 }
 
-/** Runs are found by the cell's `id`; a cell from an older file has none and is found by the view's key. */
-export const runKey = (row: Row): string => row.cell.id ?? row.key;
+/** What the runs need of the open notebook. */
+export interface RunSink {
+  appendOutput(ref: CellRef, output: NbOutput, first: boolean): void;
+  settleEmpty(ref: CellRef): void;
+  /** A run ended: its outputs are saved (ADR-0051). */
+  saveOutputs(): void;
+  /** Writes the notebook as shown unless nothing is unsaved; the saved place of this row, or nothing if it could not be saved. */
+  saveForRun(key: string): Promise<SavedCell | undefined>;
+}
+
+/** A run is found by its cell's `id`; a cell from an older file has none and is found by the view's key. */
+export const refOf = (row: Row): CellRef =>
+  row.cell.id === undefined ? { key: row.key } : { id: row.cell.id };
+
+type RunStart = Methods["notebook.run"]["result"];
+const isUnavailable = (result: RunStart): result is Extract<RunStart, { status: string }> =>
+  "status" in result;
 
 /**
- * Runs and their streamed outputs. The events and the answer to `notebook.run` can arrive in
- * either order, so a run is matched by cell until its id is known, and a run that ended before its
- * answer is remembered until the answer names it.
+ * Runs and their streamed outputs. A run saves the notebook first (ADR-0051) and runs the cell
+ * as saved, by id or, for a cell with none, by its place in the file.
  */
-export function useRuns(
-  path: string | undefined,
-  sink: {
-    appendOutput(cellId: string, output: NbOutput, first: boolean): void;
-    settleEmpty(cellId: string): void;
-  },
-) {
+export function useRuns(path: string | undefined, sink: RunSink) {
   const bridge = useBridge();
-  const runs = useRef(new Map<string, RunInfo>());
-  const early = useRef(new Map<string, Phase>());
+  const table = useRef(newTable());
   const [, render] = useReducer((count: number) => count + 1, 0);
-  const latest = useRef(sink);
+  const latest = useRef({ sink, path });
   useEffect(() => {
-    latest.current = sink;
+    latest.current = { sink, path };
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another notebook starts with no runs
   useEffect(() => {
-    runs.current.clear();
-    early.current.clear();
+    changePath(table.current);
     render();
   }, [path]);
 
-  const finish = (key: string, info: RunInfo, status: Phase) => {
-    info.phase = status;
-    if (info.received === 0 && status !== "cancelled") latest.current.settleEmpty(key);
+  const finish = useCallback((entry: RunEntry, status: Phase) => {
+    entry.phase = status;
+    if (endsEmpty(entry, status)) latest.current.sink.settleEmpty(entry.ref);
+    latest.current.sink.saveOutputs();
     render();
-  };
+  }, []);
 
   useEvent("notebook.output", ({ runId, cellId, output }) => {
-    const info = runs.current.get(cellId);
-    if (info?.phase !== "running") return;
-    if (info.runId !== undefined && info.runId !== runId) return;
-    info.runId = runId;
-    latest.current.appendOutput(cellId, output, info.received === 0);
-    info.received++;
+    const arrived = outputArrived(table.current, runId, cellId);
+    if (!arrived) return;
+    latest.current.sink.appendOutput(arrived.entry.ref, output, arrived.first);
     render();
   });
 
   useEvent("notebook.run.done", ({ runId, status }) => {
-    const found = [...runs.current.entries()].find(([, info]) => info.runId === runId);
-    if (found) finish(found[0], found[1], status);
-    else early.current.set(runId, status);
+    const entry = runDone(table.current, runId, status);
+    if (entry) finish(entry, status);
   });
 
-  const run = async (row: Row) => {
-    const key = runKey(row);
-    if (path === undefined || runs.current.get(key)?.phase === "running") return;
-    const info: RunInfo = { phase: "running", received: 0 };
-    runs.current.set(key, info);
-    if (row.cell.id === undefined) {
-      info.phase = "failed";
-      info.message =
-        "This cell has no id, so it cannot be run: older notebook files give cells none.";
+  const cancelRun = useCallback(
+    (entry: RunEntry, runId: string) => {
+      bridge.request("notebook.cancel", { runId }).catch((error: unknown) => {
+        if (!isLive(table.current, entry)) return;
+        entry.message = messageOf(error);
+        render();
+      });
+    },
+    [bridge],
+  );
+
+  const run = useCallback(
+    async (row: Row) => {
+      const target = latest.current.path;
+      const ref = refOf(row);
+      if (target === undefined || entryOf(table.current, target, ref)?.phase === "running") return;
+      const saved = await latest.current.sink.saveForRun(row.key);
+      // The person may have opened another notebook while it saved: that run is not theirs now.
+      if (!saved || latest.current.path !== target) return;
+      const entry = begin(table.current, target, ref, saved.id ?? String(saved.index));
+      if (!entry) return;
       render();
-      return;
-    }
-    render();
-    try {
-      const result = await bridge.request("notebook.run", { path, cellId: row.cell.id });
-      if ("status" in result) {
-        info.phase = "unavailable";
-        info.message = result.reason;
-      } else {
-        info.runId ??= result.runId;
-        const ended = early.current.get(result.runId);
-        if (ended !== undefined) {
-          early.current.delete(result.runId);
-          finish(key, info, ended);
+      try {
+        const result = await bridge.request(
+          "notebook.run",
+          saved.id === undefined
+            ? { path: target, cellIndex: saved.index }
+            : { path: target, cellId: saved.id },
+        );
+        if (!isLive(table.current, entry)) {
+          if (entry.discarded && !isUnavailable(result)) cancelRun(entry, result.runId);
+          return;
         }
+        if (isUnavailable(result)) {
+          entry.phase = "unavailable";
+          entry.message = result.reason;
+        } else {
+          const ended = runAnswered(table.current, entry, result.runId);
+          if (ended !== undefined) finish(entry, ended);
+        }
+      } catch (error) {
+        if (!isLive(table.current, entry)) return;
+        entry.phase = "failed";
+        entry.message = messageOf(error);
       }
-    } catch (error) {
-      info.phase = "failed";
-      info.message = messageOf(error);
-    }
-    render();
-  };
+      render();
+    },
+    [bridge, cancelRun, finish],
+  );
 
-  const cancel = (row: Row) => {
-    const runId = runs.current.get(runKey(row))?.runId;
-    if (runId !== undefined) bridge.request("notebook.cancel", { runId }).catch(() => undefined);
-  };
+  const cancel = useCallback(
+    (row: Row) => {
+      const entry = entryOf(table.current, latest.current.path ?? "", refOf(row));
+      if (entry?.runId === undefined) return;
+      delete entry.message;
+      cancelRun(entry, entry.runId);
+      render();
+    },
+    [cancelRun],
+  );
 
-  return {
-    of: (row: Row): RunInfo | undefined => runs.current.get(runKey(row)),
-    running: [...runs.current.values()].some((info) => info.phase === "running"),
-    run,
-    cancel,
+  /** The row is deleted: its run is cancelled and its state goes with it. */
+  const discard = useCallback(
+    (row: Row) => {
+      const entry = entryOf(table.current, latest.current.path ?? "", refOf(row));
+      if (!entry) return;
+      forget(table.current, entry);
+      if (entry.phase === "running") {
+        entry.discarded = true;
+        if (entry.runId !== undefined) cancelRun(entry, entry.runId);
+      }
+      render();
+    },
+    [cancelRun],
+  );
+
+  const running = [...table.current.entries.values()].some((entry) => entry.phase === "running");
+  // A snapshot that stays the same object while the run does not change, so a cell can be memoised on it.
+  const shown = useRef(new WeakMap<RunEntry, RunInfo>());
+  const of = (row: Row): RunInfo | undefined => {
+    const entry = path === undefined ? undefined : entryOf(table.current, path, refOf(row));
+    if (!entry) return undefined;
+    const last = shown.current.get(entry);
+    if (
+      last?.phase === entry.phase &&
+      last.runId === entry.runId &&
+      last.received === entry.received &&
+      last.message === entry.message
+    )
+      return last;
+    const { phase, runId, received, message } = entry;
+    const info: RunInfo = {
+      phase,
+      received,
+      ...(runId === undefined ? {} : { runId }),
+      ...(message === undefined ? {} : { message }),
+    };
+    shown.current.set(entry, info);
+    return info;
   };
+  return { of, running, run, cancel, discard };
 }

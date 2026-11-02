@@ -1,11 +1,10 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Icon } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
 import { outputsOf, textOf } from "./cells";
 import { Outputs } from "./Outputs";
-import type { Row } from "./types";
-import type { RunInfo } from "./useRuns";
+import type { Row, RunInfo } from "./types";
 
 /** Where the focus goes after an action that removed or moved the button that had it. */
 export interface FocusRequest {
@@ -29,12 +28,7 @@ const PHASE: Record<
 
 function RunState({ run }: { run: RunInfo }) {
   const { tone, icon, words } = PHASE[run.phase];
-  const text =
-    run.phase === "unavailable"
-      ? `${words}: ${run.message ?? ""}`
-      : run.phase === "failed"
-        ? `${words}: ${run.message ?? ""}`
-        : words;
+  const text = run.message === undefined ? words : `${words}: ${run.message}`;
   return (
     <span className="nb-cell-status" role="status">
       <StatusLabel tone={tone} icon={icon}>
@@ -45,7 +39,7 @@ function RunState({ run }: { run: RunInfo }) {
 }
 
 /** One cell: its source, its tools, its run and its outputs. Nothing here writes; the shell holds the cells. */
-export function CellView({
+export const CellView = memo(function CellView({
   row,
   index,
   count,
@@ -70,13 +64,13 @@ export function CellView({
   run: RunInfo | undefined;
   focus: FocusRequest | undefined;
   onFocused(): void;
-  onSelect(): void;
-  onText(text: string): void;
-  onRun(): void;
-  onCancel(): void;
-  onMove(by: -1 | 1): void;
-  onClear(): void;
-  onDelete(): void;
+  onSelect(key: string): void;
+  onText(key: string, text: string): void;
+  onRun(row: Row): void;
+  onCancel(row: Row): void;
+  onMove(key: string, by: -1 | 1): void;
+  onClear(key: string): void;
+  onDelete(key: string, index: number): void;
 }) {
   const { cell } = row;
   const number = index + 1;
@@ -104,7 +98,7 @@ export function CellView({
     <section
       className={`cell cell-${cell.cell_type === "code" ? "code" : "md"}${selected ? " is-selected" : ""}`}
       aria-label={`${kind} cell ${number}`}
-      onFocus={onSelect}
+      onFocus={() => onSelect(row.key)}
     >
       <div className="cell-gutter">
         {cell.cell_type === "code" ? (
@@ -116,7 +110,7 @@ export function CellView({
                 aria-label="Cancel run"
                 title="Cancel run"
                 disabled={run?.runId === undefined}
-                onClick={onCancel}
+                onClick={() => onCancel(row)}
               >
                 <Icon name="square" />
               </button>
@@ -126,7 +120,7 @@ export function CellView({
                 type="button"
                 aria-label="Run cell"
                 title="Run cell"
-                onClick={onRun}
+                onClick={() => onRun(row)}
               >
                 <Icon name="play" />
               </button>
@@ -146,7 +140,7 @@ export function CellView({
             aria-label="Move cell up"
             title="Move cell up"
             disabled={index === 0}
-            onClick={() => onMove(-1)}
+            onClick={() => onMove(row.key, -1)}
           >
             <Icon name="arrow-up" />
           </button>
@@ -157,7 +151,7 @@ export function CellView({
             aria-label="Move cell down"
             title="Move cell down"
             disabled={index === count - 1}
-            onClick={() => onMove(1)}
+            onClick={() => onMove(row.key, 1)}
           >
             <Icon name="arrow-down" />
           </button>
@@ -167,7 +161,7 @@ export function CellView({
               type="button"
               aria-label="Clear output"
               title="Clear output"
-              onClick={onClear}
+              onClick={() => onClear(row.key)}
             >
               <Icon name="eye-off" />
             </button>
@@ -177,7 +171,7 @@ export function CellView({
             type="button"
             aria-label="Delete cell"
             title="Delete cell"
-            onClick={onDelete}
+            onClick={() => onDelete(row.key, index)}
           >
             <Icon name="trash" />
           </button>
@@ -186,8 +180,8 @@ export function CellView({
           <CodeEditor
             text={source}
             label={`Python source of cell ${number}`}
-            onChange={onText}
-            handle={editor as RefObject<FocusHandle | null>}
+            onChange={(text) => onText(row.key, text)}
+            handle={editor}
           />
         ) : (
           <textarea
@@ -196,7 +190,7 @@ export function CellView({
             rows={Math.max(2, source.split("\n").length)}
             aria-label={`${kind} source of cell ${number}`}
             value={source}
-            onChange={(event) => onText(event.target.value)}
+            onChange={(event) => onText(row.key, event.target.value)}
           />
         )}
         {run !== undefined && <RunState run={run} />}
@@ -207,4 +201,4 @@ export function CellView({
       </div>
     </section>
   );
-}
+});

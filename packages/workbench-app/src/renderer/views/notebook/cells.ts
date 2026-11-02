@@ -11,6 +11,30 @@ export function withText(cell: NbCell, text: string): NbCell {
   return textOf(cell) === text ? cell : { ...cell, source: linesOf(text) };
 }
 
+/**
+ * Whether two cells hold the same thing. A cell the person has not touched is the very object
+ * read; an edited one shares every part but `source`, so this never walks the outputs.
+ */
+export function sameCell(a: NbCell, b: NbCell): boolean {
+  if (a === b) return true;
+  const left = Object.entries(a);
+  if (left.length !== Object.keys(b).length) return false;
+  const other = b as unknown as Record<string, unknown>;
+  return left.every(([name, value]) =>
+    name === "source"
+      ? textOf(a) === textOf(b)
+      : Object.hasOwn(other, name) && Object.is(value, other[name]),
+  );
+}
+
+/** Whether the person's cells are the cells in the file, in the same order. */
+export const sameCells = (rows: readonly Row[], cells: readonly NbCell[]): boolean =>
+  rows.length === cells.length &&
+  rows.every((row, index) => {
+    const cell = cells[index];
+    return cell !== undefined && sameCell(row.cell, cell);
+  });
+
 export function withOutputs(cell: NbCell, outputs: readonly NbOutput[]): NbCell {
   return cell.cell_type === "code" ? { ...cell, outputs } : cell;
 }

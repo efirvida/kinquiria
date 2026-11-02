@@ -14,5 +14,21 @@ export interface Row {
   ran: boolean;
 }
 
+export type Phase = "running" | "ok" | "error" | "cancelled" | "unavailable" | "failed";
+
+/** A cell's latest run, as far as this view knows. */
+export interface RunInfo {
+  phase: Phase;
+  runId?: string;
+  received: number;
+  message?: string;
+}
+
+/** Which row a run's outputs belong to: a cell's `id` when it has one, else the view's own key. */
+export type CellRef = { readonly id: string } | { readonly key: string };
+
+export const refersTo = (ref: CellRef, row: Row): boolean =>
+  "id" in ref ? row.cell.id === ref.id : row.key === ref.key;
+
 export const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 export const notebookName = (path: string): string => baseName(path).replace(/\.ipynb$/i, "");

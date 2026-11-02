@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { ConflictCard } from "../manuscript/ConflictCard";
@@ -25,6 +25,9 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
         : `No kernel: ${doc.kernel.reason ?? "none is attached"}`;
   useEffect(() => onStatus(kernel), [kernel, onStatus]);
 
+  const rowsRef = useRef(doc.rows);
+  rowsRef.current = doc.rows;
+
   const select = (path: string) => {
     if (path === doc.path) return;
     if (doc.dirty) setLeaving(path);
@@ -39,12 +42,34 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
     }
   };
 
-  const remove = (key: string, index: number) => {
-    // The focus goes to the cell that takes its place, or the one before it.
-    const next = doc.rows[index + 1] ?? doc.rows[index - 1];
-    doc.remove(key);
-    if (next) setFocus({ key: next.key, target: "editor" });
-  };
+  const { remove: removeRow, move, setText, clearOutput } = doc;
+  const { run, cancel, discard } = runs;
+  const remove = useCallback(
+    (key: string, index: number) => {
+      // The focus goes to the cell that takes its place, or the one before it.
+      const rows = rowsRef.current;
+      const next = rows[index + 1] ?? rows[index - 1];
+      const gone = rows[index];
+      if (gone) discard(gone);
+      removeRow(key);
+      if (next) setFocus({ key: next.key, target: "editor" });
+    },
+    [removeRow, discard],
+  );
+  const onMove = useCallback(
+    (key: string, by: -1 | 1) => {
+      move(key, by);
+      setFocus({ key, target: by < 0 ? "up" : "down" });
+    },
+    [move],
+  );
+  const onClear = useCallback(
+    (key: string) => {
+      clearOutput(key);
+      setFocus({ key, target: "editor" });
+    },
+    [clearOutput],
+  );
 
   /** A button that disables itself drops the focus; the cell the person was in is where they were working. */
   const saveAndReturn = async (overwrite?: string) => {
@@ -157,21 +182,15 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
                     selected={row.key === selected}
                     dirty={doc.dirty}
                     run={runs.of(row)}
-                    focus={focus}
+                    focus={focus?.key === row.key ? focus : undefined}
                     onFocused={onFocused}
-                    onSelect={() => setSelected(row.key)}
-                    onText={(text) => doc.setText(row.key, text)}
-                    onRun={() => void runs.run(row)}
-                    onCancel={() => runs.cancel(row)}
-                    onMove={(by) => {
-                      doc.move(row.key, by);
-                      setFocus({ key: row.key, target: by < 0 ? "up" : "down" });
-                    }}
-                    onClear={() => {
-                      doc.clearOutput(row.key);
-                      setFocus({ key: row.key, target: "editor" });
-                    }}
-                    onDelete={() => remove(row.key, index)}
+                    onSelect={setSelected}
+                    onText={setText}
+                    onRun={run}
+                    onCancel={cancel}
+                    onMove={onMove}
+                    onClear={onClear}
+                    onDelete={remove}
                   />
                 ))}
               </div>
