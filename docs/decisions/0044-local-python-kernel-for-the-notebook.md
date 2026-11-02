@@ -1,0 +1,71 @@
+# ADR-0044 — A local Python kernel for the notebook, opt-in and with declared limits
+
+**Date:** 2026-11-01
+**Status:** Proposed (implemented as an opt-in kernel; the server does not wire it by default)
+**Implementation:** `packages/workbench-server/src/kernel.ts` (`createPythonKernel`, `pythonKernelAvailability`), `packages/workbench-server/src/kernel_worker.py` (the cell host), `packages/workbench-server/src/kernel.test.ts`
+**Supersedes:** —
+**Related:** [ADR-0013](0013-desktop-workbench.md) (decisions 10, 12, 13, 20); [ADR-0015](0015-deterministic-ui-testing.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [`odd/tasks/notebook-python-kernel-and-e2e.md`](../../odd/tasks/notebook-python-kernel-and-e2e.md)
+
+## Context
+
+`packages/workbench-server/src/notebook.ts` reads, lists, saves and runs cells through an injected
+`Kernel`, and this build ships none: a run answers `kernel_unavailable` with
+"no managed environment or Jupyter server in this build". A notebook without execution is a document
+without a measurement, and the four mechanisms the owner asked for (provenance per cell, captured outputs,
+a job lane, an honest environment state) need real cells behind them.
+
+The owner's request was explicit: a minimal test environment that can talk to the agent, run Python cells
+and show figures.
+
+## Decision
+
+1. **One process per notebook, cells serialized.** `python3 -I -B -u kernel_worker.py`, one JSON line per
+   cell on stdin and one per answer on stdout. The namespace persists across cells, which is what a notebook
+   means; a cell that raises or is interrupted leaves the worker alive and the namespace intact.
+2. **Captured streams are capped and the cap is measured.** 1 MiB per stream, with the dropped byte count
+   reported. A silent truncation is not allowed: the reader must be able to tell that text was lost.
+3. **Figures become `image/png` outputs.** `MPLBACKEND=Agg`; after a cell, every open figure is saved to a
+   PNG buffer and closed. `plt.show()` is a no-op, so it neither blocks nor warns repeatedly.
+4. **The error is a structure, not a dump.** `ename`, `evalue`, the cell's own traceback lines with
+   `File "<cell>", line N`, and the failing line/call. No absolute path from the machine, and no frames from
+   the worker itself, leave the process.
+5. **Use is measured per cell.** `wall_s`, `cpu_s` and peak RSS are reported to the caller
+   (`onCell`). Today they are reported and not stored; storing them is the mockup's provenance strip
+   (ADR-0043) and a later slice.
+6. **Boundaries are declared, not implied.** The kernel is **not** sandboxed: ADR-0042's posture does not
+   apply, no network restriction is imposed, and packages are not managed. That is why it is **opt-in**: with
+   no option, the server still answers `kernel_unavailable`. A run never writes the `.ipynb`; outputs stream
+   as events and the view saves what a person keeps.
+7. **Idle processes go away.** A kernel with no cell for `idleSeconds` (default 300) is stopped; the next
+   cell starts a new one and the namespace starts over. `dispose()` exists for a host that shuts down.
+
+## Alternatives considered
+
+- **One process per cell.** Rejected: it loses the namespace, which is the difference between a notebook and
+  a batch runner.
+- **A Jupyter server.** Rejected for this slice: it adds a dependency, a port and a second lifecycle to own,
+  for a kernel we can host in 300 lines. Reconsider when kernels other than Python are wanted.
+- **Wrapping the kernel in the `bwrap` sandbox.** Not rejected on principle, deferred: the sandbox runs one
+  command to completion, and a persistent cell host needs a streaming contract (`Sandbox.open`), which is a
+  change to a security-relevant interface. Until then the honest answer is "opt-in and unsandboxed", not a
+  posture that is not in force.
+- **Shipping the sidecar as a generated string constant.** Rejected: it hides the Python from review and
+  from the Python it actually is. The file ships beside the module and the resolver falls back to `src/`.
+
+## Consequences
+
+### Positive
+
+Cells run, prints come back, figures come back as PNG, errors point at a line, and the call reports what it
+cost. The E2E specs (`odd/tasks/notebook-python-kernel-and-e2e.md`, T3) have something real to drive.
+
+### Negative
+
+- A local `python3` becomes a dependency of that mode, and `matplotlib` a dependency of figures. Both are
+  reported by `pythonKernelAvailability`, including the degraded case (figures off, cells still run).
+- The kernel is a trust boundary the user opts into: a cell has the user's rights. The UI must say so where
+  the kernel is chosen, and this record must not be cited as if it provided isolation.
+- The Python side has no TypeScript types: the protocol is validated defensively on both sides, and an
+  unreadable answer stops the process instead of being reinterpreted.
+- `dist/` does not carry the sidecar in this workspace; the resolver falls back to `src/`, and a publish step
+  must copy the file. Recorded here so it is not discovered by a user.
