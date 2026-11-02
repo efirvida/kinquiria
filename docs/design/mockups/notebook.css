@@ -196,3 +196,6 @@
 /* Actions under a figure or a table output: notes and references made from it (ADR-0043). */
 .out-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-1); }
 
+/* The create-environment screen: only the proposal, no tabs, toolbar or cells (ADR-0050). */
+.first-env-screen { max-width: 640px; margin: var(--s-6) auto; }
+
