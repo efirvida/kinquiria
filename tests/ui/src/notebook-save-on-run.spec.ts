@@ -24,7 +24,7 @@ async function openNotebook(page: Page, app: LibraryApp) {
 
 /** The fixture's third cell raises (it fits a line); a PLOT comment makes the fake kernel draw a figure instead. */
 async function typePlot(page: Page, n: number) {
-  const source = cell(page, n).getByRole("textbox", { name: `Python source of cell ${n}` });
+  const source = cell(page, n).getByRole("textbox", { name: "Python source" });
   await source.click();
   await expect(source).toBeFocused();
   await page.keyboard.press("Control+End");
@@ -93,7 +93,7 @@ test.describe("a run saves first", () => {
     app,
   }) => {
     await openNotebook(page, app);
-    const source = cell(page, 3).getByRole("textbox", { name: "Python source of cell 3" });
+    const source = cell(page, 3).getByRole("textbox", { name: "Python source" });
     await source.click();
     await page.keyboard.press("Control+End");
     await page.keyboard.type("\n# WAIT");

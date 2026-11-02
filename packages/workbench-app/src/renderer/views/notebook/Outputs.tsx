@@ -1,4 +1,8 @@
+import { Fragment } from "react";
 import { Icon } from "../../ui/Icon";
+import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { failingLine, richKind } from "./cellchrome";
+import { notBuilt } from "./controls";
 import type { NbOutput } from "./types";
 
 const ESCAPE = String.fromCharCode(27);
@@ -22,7 +26,13 @@ function Bundle({ data }: { data: Readonly<Record<string, unknown>> }) {
   const html = joined(data["text/html"]);
   if (png !== undefined && BASE64.test(png))
     return (
-      <img className="nb-image" src={`data:image/png;base64,${png}`} alt={text ?? "Output image"} />
+      <figure className="plot">
+        <img
+          className="nb-image"
+          src={`data:image/png;base64,${png}`}
+          alt={text ?? "Output image"}
+        />
+      </figure>
     );
   if (text !== undefined)
     return (
@@ -60,19 +70,92 @@ function One({ output }: { output: NbOutput }) {
       ) : (
         <pre className="out-text">{joined(output.text) ?? ""}</pre>
       );
-    case "error":
+    case "error": {
+      const line = failingLine([output]);
       return (
-        <div className="nb-error">
-          <p className="nb-error-head">
-            <Icon name="alert" />
-            <strong>{output.ename}</strong>: {output.evalue}
-          </p>
-          <pre className="nb-traceback">{plain(output.traceback.join("\n"))}</pre>
-        </div>
+        <>
+          <pre className="out-text is-error nb-error">
+            {`${output.ename}: ${output.evalue}`}
+            {line === undefined ? "" : `\n  at cell line ${line}`}
+            {`\n\n${plain(output.traceback.join("\n"))}`}
+          </pre>
+          <div className="error-actions">
+            <button
+              className="btn btn-sm"
+              type="button"
+              {...notBuilt("jumping from an error to its line is not built yet")}
+            >
+              <Icon name="corner-down" />
+              {line === undefined ? "Go to line" : `Go to line ${line}`}
+            </button>
+          </div>
+        </>
       );
+    }
     default:
       return <Bundle data={output.data} />;
   }
+}
+
+/** Notes and references made from a figure or a table output (ADR-0043): drawn, and not built. */
+function OutActions({ kind }: { kind: "figure" | "table" }) {
+  return (
+    <fieldset className="out-actions" aria-label={`Actions for this ${kind} output`}>
+      <button
+        className="btn btn-sm"
+        type="button"
+        aria-label={`Make a note from this ${kind}`}
+        {...notBuilt("making a note from an output is not built yet")}
+      >
+        <Icon name="pencil" />
+        Make a note
+      </button>
+      <button
+        className="btn btn-sm"
+        type="button"
+        aria-label={`Make a reference from this ${kind}`}
+        {...notBuilt("a reference from an output needs the output kept as an artifact first")}
+      >
+        <Icon name="book-open" />
+        Make a reference
+      </button>
+    </fieldset>
+  );
+}
+
+/** What the app does not know about a figure: whether it was kept, by which run, and which claim uses it. */
+function Kept() {
+  return (
+    <fieldset className="kept" aria-label="Kept as artifact">
+      <span className="kept-label">
+        <Icon name="pin" />
+        Kept as artifact
+      </span>
+      <code className="kept-name">not recorded</code>
+      <span
+        className="run-badge"
+        title={unavailableBecause("the run that produced this output is not recorded")}
+      >
+        <Icon name="cpu" />
+        <span className="env">environment not recorded</span>
+      </span>
+      <span className="kept-used">Used by claim: not recorded</span>
+    </fieldset>
+  );
+}
+
+/** The files a run wrote, each with a Keep as artifact; the server reports none yet. */
+function Captured() {
+  return (
+    <fieldset className="captured" aria-label="Outputs captured with this run">
+      <p className="captured-note meta">
+        Outputs are captured with the run. Nothing is in the ledger until you keep it.
+      </p>
+      <Unavailable title="Files this run wrote">
+        {unavailableBecause("the files a run writes, with their hashes, are not recorded")}
+      </Unavailable>
+    </fieldset>
+  );
 }
 
 /** A cell's outputs. Nothing here is ever inserted as markup: text is text and an image is an `<img>`. */
@@ -80,10 +163,22 @@ export function Outputs({ outputs, cell }: { outputs: readonly NbOutput[]; cell:
   if (outputs.length === 0) return null;
   return (
     <fieldset className="out" aria-label={`Output of cell ${cell}`}>
-      {outputs.map((output, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: outputs have no identity of their own; they only ever append or clear
-        <One key={index} output={output} />
-      ))}
+      {outputs.map((output, index) => {
+        const rich = richKind(output);
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: outputs have no identity of their own; they only ever append or clear
+          <Fragment key={index}>
+            <One output={output} />
+            {rich !== undefined && <OutActions kind={rich} />}
+            {rich === "figure" && (
+              <>
+                <Kept />
+                <Captured />
+              </>
+            )}
+          </Fragment>
+        );
+      })}
     </fieldset>
   );
 }

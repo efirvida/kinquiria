@@ -37,6 +37,7 @@ export interface NotebookDoc {
   clearOutput(key: string): void;
   /** Add a cell after `after` (at the end without one); returns the new cell's key. */
   add(kind: "code" | "markdown", after?: string): string | undefined;
+  duplicate(key: string): string | undefined;
   remove(key: string): void;
   move(key: string, by: -1 | 1): void;
 }
@@ -92,6 +93,7 @@ export function useNotebook(): NotebookDoc {
     (kind: "code" | "markdown", after?: string) => store.active?.add(kind, after),
     [store],
   );
+  const duplicate = useCallback((key: string) => store.active?.duplicate(key), [store]);
   const save = useCallback(
     async (overwrite?: string) => (await store.active?.save(overwrite)) ?? false,
     [store],
@@ -121,6 +123,7 @@ export function useNotebook(): NotebookDoc {
     setText,
     clearOutput,
     add,
+    duplicate,
     remove,
     move,
   };

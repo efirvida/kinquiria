@@ -12,3 +12,18 @@
 .nb-toolbar .nb-path { flex: 0 1 auto; min-width: 0; margin-right: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .nb-toolbar .meta { flex: none; white-space: nowrap; }
 .nb-toolbar .chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A cell's chrome (notebook.html). The state word is the mockup's, lower-case at its start. */
+.run-badge .state .words { display: inline-block; }
+.run-badge .state .words::first-letter { text-transform: lowercase; }
+.cell.is-agent .src-host { --src-bg: var(--agent-soft); background: var(--agent-soft); border-color: color-mix(in srgb, var(--agent) 35%, var(--border)); }
+.out-text.nb-error { padding: 0; border: 0; background: none; }
+.plot > .nb-image { margin: 0 auto; }
+.kept-name { font-style: normal; }
+
+/* Groups are fieldsets (the native group); drawn as the mockup's plain blocks. */
+fieldset.touched, fieldset.out-actions { padding: 0; border: 0; }
+fieldset.touched, fieldset.out-actions, fieldset.kept, fieldset.captured { margin-inline: 0; min-width: 0; }
+
+/* A selected agent cell: its tools open over the agent's buttons, so the bar sits below them. */
+.cell.is-agent.is-selected .agent-bar { margin-top: 18px; }

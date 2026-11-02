@@ -23,8 +23,8 @@ async function open(page: Page, app: Parameters<typeof openApp>[1]) {
   await openApp(page, app, "#/notebook");
   const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
   await notebooks.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
-  await expect(page.getByRole("region", { name: /^Code cell 2/ })).toBeVisible();
-  await page.getByRole("region", { name: /^Code cell 3/ }).getByRole("button", { name: "Run cell" }).focus();
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1)).toBeVisible();
+  await page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(2).getByRole("button", { name: "Run cell" }).focus();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -110,7 +110,7 @@ test.describe("with a kernel", () => {
     await watch(page, app.origin);
     await open(page, app);
     const toolbar = page.getByRole("toolbar", { name: "Notebook actions" });
-    const slow = page.getByRole("region", { name: /^Code cell 5/ });
+    const slow = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(4);
     const interrupt = toolbar.getByRole("button", { name: "Interrupt kernel" });
     await expect(interrupt).toBeDisabled();
     await slow.getByRole("button", { name: "Run cell" }).click();

@@ -261,6 +261,33 @@ export class OpenDoc {
     return row.key;
   }
 
+  /**
+   * A copy of the cell right after it: the same source and metadata, a new id when the file has ids,
+   * and no run count or outputs, because the copy has not run. Returns the copy's key.
+   */
+  duplicate(key: string): string | undefined {
+    const disk = this.disk;
+    const at = this.rows.findIndex((row) => row.key === key);
+    const original = this.rows[at]?.cell;
+    if (!disk || original === undefined) return undefined;
+    const taken = new Set(this.rows.map((row) => row.cell.id).filter((id) => id !== undefined));
+    const { id: _id, ...rest } = structuredClone(original);
+    const identity = idsAllowed(disk.notebook) ? { id: newId(taken) } : {};
+    const cell = (
+      rest.cell_type === "code"
+        ? { ...rest, ...identity, execution_count: null, outputs: [] }
+        : { ...rest, ...identity }
+    ) as Row["cell"];
+    const row: Row = { key: this.nextKey(), cell, ran: false };
+    this.put((current) => {
+      const place = current.findIndex((candidate) => candidate.key === key);
+      return place < 0
+        ? [...current, row]
+        : [...current.slice(0, place + 1), row, ...current.slice(place + 1)];
+    });
+    return row.key;
+  }
+
   /** A run's output arrives: the first one replaces what the cell held, the rest follow it. */
   appendOutput(ref: CellRef, output: NbOutput, first: boolean): void {
     this.put((current) =>

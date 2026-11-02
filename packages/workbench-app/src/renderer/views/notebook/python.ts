@@ -61,7 +61,11 @@ const highlighting = ViewPlugin.fromClass(
 
 /** Our tokens only, so both themes work without a reload. */
 const theme = EditorView.theme({
-  "&": { color: "var(--ink)", backgroundColor: "var(--sunken)", fontSize: "var(--code-size)" },
+  "&": {
+    color: "var(--ink)",
+    backgroundColor: "var(--src-bg, var(--sunken))",
+    fontSize: "var(--code-size)",
+  },
   "&.cm-focused": { outline: "none", boxShadow: "inset 0 0 0 2px var(--primary)" },
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "21px", overflow: "auto" },
   ".cm-content": { padding: "10px 0", caretColor: "var(--ink)" },

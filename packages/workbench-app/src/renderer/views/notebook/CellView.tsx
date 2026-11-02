@@ -1,10 +1,13 @@
 import { memo, useEffect, useRef } from "react";
-import { Icon } from "../../ui/Icon";
-import { StatusLabel, type Tone } from "../../ui/StatusLabel";
+import { Icon, type IconName } from "../../ui/Icon";
+import { unavailableBecause } from "../../ui/Unavailable";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
+import { agentWaiting, cellLabel, countOf, hasRun, type Outcome, outcomeOf } from "./cellchrome";
 import { outputsOf, textOf } from "./cells";
+import { isAgentCell } from "./chrome";
+import { notBuilt } from "./controls";
 import { Outputs } from "./Outputs";
-import type { Row, RunInfo } from "./types";
+import type { Phase, Row, RunInfo } from "./types";
 
 /** Where the focus goes after an action that removed or moved the button that had it. */
 export interface FocusRequest {
@@ -12,29 +15,123 @@ export interface FocusRequest {
   target: "editor" | "up" | "down";
 }
 
-const KIND = { code: "Code", markdown: "Markdown", raw: "Raw" } as const;
-
-const PHASE: Record<
-  RunInfo["phase"],
-  { tone: Tone; icon: "clock" | "check" | "alert" | "x-circle" | "info"; words: string }
-> = {
-  running: { tone: "on", icon: "clock", words: "Running" },
-  ok: { tone: "on", icon: "check", words: "Succeeded" },
-  error: { tone: "error", icon: "alert", words: "Failed" },
-  cancelled: { tone: "off", icon: "x-circle", words: "Cancelled" },
-  unavailable: { tone: "off", icon: "info", words: "No kernel" },
-  failed: { tone: "error", icon: "alert", words: "Not run" },
+/** The words of a run's state, as the session reports them. */
+const WORDS: Record<Phase, string> = {
+  running: "Running",
+  ok: "Succeeded",
+  error: "Failed",
+  cancelled: "Cancelled",
+  unavailable: "No kernel",
+  failed: "Not run",
 };
 
-function RunState({ run }: { run: RunInfo }) {
-  const { tone, icon, words } = PHASE[run.phase];
-  const text = run.message === undefined ? words : `${words}: ${run.message}`;
+/** Words for a cell that ran in an earlier session: the file says only that it ran, and whether it raised. */
+const FILE_WORDS: Record<Outcome, string> = {
+  running: "Running",
+  ok: "Succeeded",
+  fail: "Failed",
+  stopped: "Stopped",
+  none: "Not run",
+};
+
+const ICON: Record<Outcome, IconName> = {
+  running: "clock",
+  ok: "check",
+  fail: "alert",
+  stopped: "clock",
+  none: "clock",
+};
+
+const TONE: Record<Outcome, string> = {
+  running: "running",
+  ok: "ok",
+  fail: "fail",
+  stopped: "",
+  none: "",
+};
+
+/** The phases in which the kernel took the cell. */
+const RAN = new Set<Phase>(["running", "ok", "error", "cancelled"]);
+
+/** The gutter's state under the count: the mockup draws the time the run took, which is not recorded. */
+function GutterState({ outcome, words }: { outcome: Outcome; words: string }) {
+  if (outcome === "none")
+    return (
+      <span className="cell-state" title="Not run yet">
+        <Icon name="clock" size="sm" />
+        <span>not run</span>
+      </span>
+    );
   return (
-    <span className="nb-cell-status" role="status">
-      <StatusLabel tone={tone} icon={icon}>
-        {text}
-      </StatusLabel>
+    <span
+      className={`cell-state${outcome === "ok" ? " is-ok" : outcome === "fail" ? " is-fail" : ""}`}
+      title={`${words}; ${unavailableBecause("how long the run took is not recorded")}`}
+    >
+      <Icon name={ICON[outcome]} size="sm" />
+      <span className="tnum">—</span>
     </span>
+  );
+}
+
+/** The Run, its environment and its usage, then the files it touched: drawn, with what is not recorded said so (ADR-0043). */
+function RunMeta({
+  outcome,
+  run,
+  words,
+  number,
+  full,
+}: {
+  outcome: Outcome;
+  run: RunInfo | undefined;
+  words: string;
+  number: number;
+  /** The cell ran: otherwise (no kernel, a run that did not start) only the Run and its state are said. */
+  full: boolean;
+}) {
+  const reason = (what: string) => unavailableBecause(what);
+  return (
+    <>
+      <div className="run-meta">
+        <span className="run-badge" title={reason("a run's number is not recorded")}>
+          <Icon name="cpu" />
+          <span className="run-id tnum">Run not recorded</span>
+          <span
+            className={`state ${TONE[outcome]}`.trim()}
+            role={run === undefined ? undefined : "status"}
+          >
+            <Icon name={ICON[outcome]} />
+            <span className="words">{words}</span>
+          </span>
+        </span>
+        {full && (
+          <>
+            <span
+              className="chip env-chip"
+              title={reason("the environment a cell ran in is not recorded")}
+            >
+              <Icon name="box" />
+              environment not recorded
+            </span>
+            <span
+              className="cell-usage tnum"
+              title={reason("a run's time, CPU and memory are not recorded")}
+            >
+              time, CPU and memory not recorded
+            </span>
+          </>
+        )}
+      </div>
+      {full && (
+        <fieldset className="touched" aria-label="Files this run touched">
+          <span
+            className="touch"
+            title={reason(`the files cell ${number} read and wrote are not recorded`)}
+          >
+            files read and written not recorded
+          </span>
+        </fieldset>
+      )}
+    </>
   );
 }
 
@@ -55,6 +152,7 @@ export const CellView = memo(function CellView({
   onMove,
   onClear,
   onDelete,
+  onDuplicate,
 }: {
   row: Row;
   index: number;
@@ -71,16 +169,32 @@ export const CellView = memo(function CellView({
   onMove(key: string, by: -1 | 1): void;
   onClear(key: string): void;
   onDelete(key: string, index: number): void;
+  onDuplicate(key: string): void;
 }) {
   const { cell } = row;
   const number = index + 1;
-  const kind = KIND[cell.cell_type];
+  const isCode = cell.cell_type === "code";
   const editor = useRef<FocusHandle>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
   const outputs = outputsOf(cell);
   const running = run?.phase === "running";
+  const agent = isAgentCell(cell);
+  // A run in this session, or outputs the file holds, mean the agent's cell has been run even when the file keeps no count.
+  const waiting = agentWaiting(agent, cell, row.ran) && run === undefined && outputs.length === 0;
+  const outcome = outcomeOf(cell, row.ran, outputs, run?.phase);
+  const ranCount = countOf(cell);
+  const words = run === undefined ? FILE_WORDS[outcome] : WORDS[run.phase];
+  const stated = run?.message === undefined ? words : `${words}: ${run.message}`;
+  const label = cellLabel({
+    kind: cell.cell_type,
+    agent,
+    count: ranCount,
+    ran: row.ran,
+    outcome,
+    selected,
+  });
 
   useEffect(() => {
     if (focus?.key !== row.key) return;
@@ -94,29 +208,54 @@ export const CellView = memo(function CellView({
   }, [focus, row.key, onFocused]);
 
   const source = textOf(cell);
+  const runButton = running ? (
+    <button
+      className="cell-run"
+      type="button"
+      aria-label="Cancel run"
+      title="Cancel run"
+      disabled={run?.runId === undefined}
+      onClick={() => onCancel(row)}
+    >
+      <Icon name="square" />
+    </button>
+  ) : (
+    <button
+      className="cell-run"
+      type="button"
+      aria-label="Run cell"
+      title="Run cell"
+      onClick={() => onRun(row)}
+    >
+      <Icon name="play" />
+    </button>
+  );
   return (
     <section
-      className={`cell cell-${cell.cell_type === "code" ? "code" : "md"}${selected ? " is-selected" : ""}`}
-      aria-label={`${kind} cell ${number}`}
-      onFocus={() => onSelect(row.key)}
+      className={`cell cell-${isCode ? "code" : "md"}${selected ? " is-selected" : ""}${waiting ? " is-agent" : ""}`}
+      aria-label={label}
+      // Pressing Run, Edit or Discard must not select the cell: its tools would open over those buttons.
+      onFocus={(event) => {
+        if (!(event.target as HTMLElement).closest(".agent-actions")) onSelect(row.key);
+      }}
     >
       <div className="cell-gutter">
-        {cell.cell_type === "code" ? (
+        {isCode ? (
           <>
-            {running ? (
+            {runButton}
+            <span className="count tnum">[{ranCount ?? " "}]</span>
+            <GutterState outcome={outcome} words={words} />
+          </>
+        ) : (
+          <span className="cell-kind">{cell.cell_type === "markdown" ? "Markdown" : "Raw"}</span>
+        )}
+      </div>
+      <div className="cell-main">
+        {selected && (
+          <div className="cell-tools" role="toolbar" aria-label="Cell actions">
+            {isCode && !running && (
               <button
-                className="cell-run"
-                type="button"
-                aria-label="Cancel run"
-                title="Cancel run"
-                disabled={run?.runId === undefined}
-                onClick={() => onCancel(row)}
-              >
-                <Icon name="square" />
-              </button>
-            ) : (
-              <button
-                className="cell-run"
+                className="btn btn-ghost btn-icon btn-sm"
                 type="button"
                 aria-label="Run cell"
                 title="Run cell"
@@ -125,61 +264,105 @@ export const CellView = memo(function CellView({
                 <Icon name="play" />
               </button>
             )}
-            <span className="count tnum">[{cell.execution_count ?? " "}]</span>
-          </>
-        ) : (
-          <span className="cell-kind">{kind}</span>
-        )}
-      </div>
-      <div className="cell-main">
-        <div className="cell-tools nb-tools" role="toolbar" aria-label="Cell actions">
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            ref={up}
-            aria-label="Move cell up"
-            title="Move cell up"
-            disabled={index === 0}
-            onClick={() => onMove(row.key, -1)}
-          >
-            <Icon name="arrow-up" />
-          </button>
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            ref={down}
-            aria-label="Move cell down"
-            title="Move cell down"
-            disabled={index === count - 1}
-            onClick={() => onMove(row.key, 1)}
-          >
-            <Icon name="arrow-down" />
-          </button>
-          {outputs.length > 0 && (
             <button
               className="btn btn-ghost btn-icon btn-sm"
               type="button"
-              aria-label="Clear output"
-              title="Clear output"
-              onClick={() => onClear(row.key)}
+              ref={up}
+              aria-label="Move cell up"
+              title="Move cell up"
+              disabled={index === 0}
+              onClick={() => onMove(row.key, -1)}
             >
-              <Icon name="eye-off" />
+              <Icon name="arrow-up" />
             </button>
-          )}
-          <button
-            className="btn btn-ghost btn-icon btn-sm"
-            type="button"
-            aria-label="Delete cell"
-            title="Delete cell"
-            onClick={() => onDelete(row.key, index)}
-          >
-            <Icon name="trash" />
-          </button>
-        </div>
-        {cell.cell_type === "code" ? (
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              ref={down}
+              aria-label="Move cell down"
+              title="Move cell down"
+              disabled={index === count - 1}
+              onClick={() => onMove(row.key, 1)}
+            >
+              <Icon name="arrow-down" />
+            </button>
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label="Duplicate cell"
+              title="Duplicate cell"
+              onClick={() => onDuplicate(row.key)}
+            >
+              <Icon name="copy" />
+            </button>
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              aria-label="Make a note from this cell"
+              {...notBuilt("making a note from a cell is not built yet")}
+            >
+              <Icon name="pencil" />
+              Make a note
+            </button>
+            {outputs.length > 0 && (
+              <button
+                className="btn btn-ghost btn-icon btn-sm"
+                type="button"
+                aria-label="Clear output"
+                title="Clear output"
+                onClick={() => onClear(row.key)}
+              >
+                <Icon name="eye-off" />
+              </button>
+            )}
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label="Delete cell"
+              title="Delete cell"
+              onClick={() => onDelete(row.key, index)}
+            >
+              <Icon name="trash" />
+            </button>
+          </div>
+        )}
+        {waiting && (
+          <div className="agent-bar">
+            <span className="chip chip-agent">
+              <Icon name="sparkle" />
+              Written by the agent
+            </span>
+            <span className="agent-note">
+              Runs in this notebook's kernel. Nothing is kept until you keep it.
+            </span>
+            <span className="agent-actions">
+              <button className="btn btn-sm btn-primary" type="button" onClick={() => onRun(row)}>
+                <Icon name="play" />
+                Run
+              </button>
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => (editor.current ?? text.current)?.focus()}
+              >
+                <Icon name="pencil" />
+                Edit
+              </button>
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                onClick={() => onDelete(row.key, index)}
+              >
+                <Icon name="trash" />
+                Discard
+              </button>
+            </span>
+          </div>
+        )}
+        {isCode ? (
           <CodeEditor
             text={source}
-            label={`Python source of cell ${number}`}
+            label={waiting ? "Python source, proposed by the agent" : "Python source"}
             onChange={(text) => onText(row.key, text)}
             handle={editor}
           />
@@ -188,12 +371,20 @@ export const CellView = memo(function CellView({
             className="nb-md"
             ref={text}
             rows={Math.max(2, source.split("\n").length)}
-            aria-label={`${kind} source of cell ${number}`}
+            aria-label={cell.cell_type === "markdown" ? "Markdown source" : "Raw source"}
             value={source}
             onChange={(event) => onText(row.key, event.target.value)}
           />
         )}
-        {run !== undefined && <RunState run={run} />}
+        {isCode && (hasRun(cell, row.ran) || run !== undefined) && (
+          <RunMeta
+            outcome={outcome}
+            run={run}
+            words={stated}
+            number={number}
+            full={hasRun(cell, row.ran) || RAN.has(run?.phase as Phase)}
+          />
+        )}
         <Outputs outputs={outputs} cell={number} />
         {row.ran && dirty && outputs.length > 0 && (
           <p className="meta nb-note">Outputs are kept when you save</p>

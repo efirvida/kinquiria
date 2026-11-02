@@ -106,6 +106,17 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     },
     [move],
   );
+  const { duplicate: copyRow } = doc;
+  const onDuplicate = useCallback(
+    (key: string) => {
+      const copy = copyRow(key);
+      if (copy !== undefined) {
+        setSelected(copy);
+        setFocus({ key: copy, target: "editor" });
+      }
+    },
+    [copyRow],
+  );
   const onClear = useCallback(
     (key: string) => {
       clearOutput(key);
@@ -225,6 +236,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
                     onMove={onMove}
                     onClear={onClear}
                     onDelete={remove}
+                    onDuplicate={onDuplicate}
                   />
                 ))}
                 <div className="add-cell">

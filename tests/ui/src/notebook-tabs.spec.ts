@@ -42,7 +42,7 @@ async function start(page: Page, app: LibraryApp) {
   await seedNotebookParity(app);
   await openApp(page, app, "#/notebook");
   await expect(tab(page, CLEANING)).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("region", { name: /^Code cell 2/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1)).toBeVisible();
 }
 async function openFit(page: Page) {
   await tree(page).getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
@@ -50,7 +50,7 @@ async function openFit(page: Page) {
   await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
 }
 async function typeIn(page: Page, text: string) {
-  const source = page.getByRole("textbox", { name: "Python source of cell 2" });
+  const source = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("textbox", { name: "Python source" });
   await source.click();
   await expect(source).toBeFocused();
   await page.keyboard.press("Control+End");
@@ -78,7 +78,7 @@ test("an edit survives showing another tab, and the other notebook is not unsave
   await openFit(page);
   await expect(unsaved(page)).toHaveCount(0);
   await tab(page, CLEANING).click();
-  await expect(page.getByRole("textbox", { name: "Python source of cell 2" })).toContainText("# MARK");
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("textbox", { name: "Python source" })).toContainText("# MARK");
   await expect(unsaved(page)).toBeVisible();
   expect(diskOf(app, CLEANING)).toBe(before);
 });
@@ -86,7 +86,7 @@ test("an edit survives showing another tab, and the other notebook is not unsave
 test("a run goes on in its own notebook while another is shown, and is saved there", async ({ page, app }) => {
   await start(page, app);
   await typeIn(page, "\n# GATE");
-  await page.getByRole("region", { name: /^Code cell 2/ }).getByRole("button", { name: "Run cell" }).first().click();
+  await page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("button", { name: "Run cell" }).first().click();
   await expect(page.getByRole("group", { name: "Output of cell 2" })).toContainText("started");
   const fit = diskOf(app, FIT);
   await openFit(page);
@@ -105,7 +105,7 @@ test("a run goes on in its own notebook while another is shown, and is saved the
 test("a run still going shows its state when its tab is shown again", async ({ page, app }) => {
   await start(page, app);
   await typeIn(page, "\n# GATE");
-  await page.getByRole("region", { name: /^Code cell 2/ }).getByRole("button", { name: "Run cell" }).first().click();
+  await page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("button", { name: "Run cell" }).first().click();
   await expect(page.getByRole("button", { name: "Cancel run" })).toBeVisible();
   await openFit(page);
   await tab(page, CLEANING).click();
@@ -140,7 +140,7 @@ test("closing a tab with unsaved edits asks first; a clean one closes at once", 
 
   // Reopened, the edit is gone.
   await tree(page).getByRole("treeitem", { name: /^coupon-cleaning/ }).click();
-  await expect(page.getByRole("textbox", { name: "Python source of cell 2" })).not.toContainText("# MARK");
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("textbox", { name: "Python source" })).not.toContainText("# MARK");
 
   // Nothing unsaved: it closes without asking, and the last tab closed leaves none shown.
   await page.getByRole("img", { name: `Close ${CLEANING}` }).click();
