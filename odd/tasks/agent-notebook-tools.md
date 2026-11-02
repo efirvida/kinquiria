@@ -111,3 +111,10 @@ tres, con el mapa del árbol como evidencia y las decisiones que el mapa dejó a
   no toca nada. **8/8** tests con un puerto falso. **Deliberadamente no registrado todavía** en
   `extensions/capabilities.js` ni en `package.json:pi.extensions`: sin un puerto real, las tools aparecerían
   en el catálogo del agente como ruido siempre-unavailable. El paso siguiente es el puerto y el registro.
+- **L7 (puerto del server, 2026-11-01).** `packages/workbench-server/src/notebook-port.ts`: el único lugar que
+  traduce `NotebookPort` a los métodos `notebook.*`. `read` devuelve las celdas con su dirección (id cuando el
+  archivo lo tiene, si no el índice declarado) y la verdad del kernel; `run` pasa derecho; `save` es un
+  **read-modify-write atado a `baseRevision`**: lee, si el archivo se movió rechaza con `conflict` y la
+  revisión actual, reemplaza **una** celda y guarda bajo esa revisión. Ni el tipo de celda ni los outputs ni
+  los vecinos cambian (hay un test que lo prueba), y dos celdas en una llamada son un rechazo de parámetros.
+  **7/7** tests contra el servicio real, no contra un doble.
