@@ -15,6 +15,7 @@ import {
   runCount,
 } from "./chrome";
 import { DockRail } from "./DockRail";
+import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
 import { SidePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
 import { baseName, notebookName } from "./types";
@@ -24,7 +25,7 @@ import { useRuns } from "./useRuns";
 /** The Notebooks activity: the project's notebooks beside the open one, cells full width. */
 export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void }) {
   const doc = useNotebook();
-  const runs = useRuns(doc.path, doc);
+  const runs = useRuns(doc.path, doc.docOf);
   const [selected, setSelected] = useState<string>();
   const [focus, setFocus] = useState<FocusRequest>();
   const [leaving, setLeaving] = useState<string>();
@@ -57,10 +58,23 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const rowsRef = useRef(doc.rows);
   rowsRef.current = doc.rows;
 
-  const select = (path: string) => {
-    if (path === doc.path) return;
-    if (doc.dirty) setLeaving(path);
-    else doc.select(path);
+  /** A notebook of the side list: opens a tab, or shows the one already open. */
+  const openNotebook = (path: string) => {
+    if (path !== doc.path) doc.open(path);
+  };
+  const { close: closeDoc } = doc;
+  const { closeNotebook } = runs;
+  const closeTab = useCallback(
+    (path: string) => {
+      closeNotebook(path);
+      closeDoc(path);
+    },
+    [closeNotebook, closeDoc],
+  );
+  /** A tab with changes that are not saved asks first. */
+  const askClose = (path: string) => {
+    if (doc.isDirty(path)) setLeaving(path);
+    else closeTab(path);
   };
 
   const add = (kind: "code" | "markdown") => {
@@ -126,14 +140,23 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         error={doc.files.error}
         kernel={state}
         interruptible={runs.interruptible}
-        onSelect={select}
+        onSelect={openNotebook}
         onInterrupt={runs.interrupt}
       />
       <main
         className="main"
+        id={doc.path === undefined ? undefined : notebookPanelId(doc.path)}
         aria-label={doc.path === undefined ? "Notebook" : `Notebook ${notebookName(doc.path)}`}
         onKeyDown={onKeyDown}
       >
+        {doc.tabs.length > 0 && (
+          <OpenNotebooks
+            paths={doc.tabs}
+            active={doc.path}
+            onSelect={doc.show}
+            onClose={askClose}
+          />
+        )}
         {doc.path === undefined || doc.notebook === undefined ? (
           <>
             {doc.failure !== undefined && (
@@ -145,7 +168,9 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
             <p className="empty">
               {doc.files.loading || doc.path !== undefined
                 ? "Loading…"
-                : "Add a .ipynb file to the project to open it here."}
+                : doc.files.data !== undefined && doc.files.data.length > 0
+                  ? "Choose a notebook in the list to open it here."
+                  : "Add a .ipynb file to the project to open it here."}
             </p>
           </>
         ) : (
@@ -229,8 +254,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
       {leaving !== undefined && (
         <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
           <p className="dialog-message">
-            {doc.path === undefined ? "This notebook" : baseName(doc.path)} has changes that are not
-            saved. Opening another notebook discards them.
+            {baseName(leaving)} has changes that are not saved. Closing it discards them.
           </p>
           <div className="dialog-actions">
             <button
@@ -245,7 +269,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
               className="btn btn-primary"
               type="button"
               onClick={() => {
-                doc.select(leaving);
+                closeTab(leaving);
                 setLeaving(undefined);
               }}
             >

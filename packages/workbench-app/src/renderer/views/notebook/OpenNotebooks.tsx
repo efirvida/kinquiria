@@ -1,0 +1,89 @@
+import type { KeyboardEvent } from "react";
+import { Icon } from "../../ui/Icon";
+import { panelId, tabId } from "../../ui/Tabs";
+import { baseName } from "./types";
+
+const PREFIX = "notebooks";
+/** The shown notebook's main region, which its tab controls. */
+export const notebookPanelId = (path: string) => panelId(PREFIX, path);
+
+/**
+ * The tabs of the open notebooks: a roving tabindex, arrows, Home and End to move, Delete to close.
+ * Each tab shows a close mark for the pointer (it duplicates the tab bar of the open files, Files'
+ * `OpenFiles`; one shared tab bar is a later slice).
+ */
+export function OpenNotebooks({
+  paths,
+  active,
+  onSelect,
+  onClose,
+}: {
+  paths: readonly string[];
+  active: string | undefined;
+  onSelect(path: string): void;
+  onClose(path: string): void;
+}) {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
+    const focused = paths.findIndex((path) => tabId(PREFIX, path) === document.activeElement?.id);
+    if (focused < 0) return;
+    if (event.key === "Delete") {
+      event.preventDefault();
+      onClose(paths[focused] as string);
+      return;
+    }
+    const next =
+      event.key === "ArrowRight"
+        ? (focused + 1) % paths.length
+        : event.key === "ArrowLeft"
+          ? (focused - 1 + paths.length) % paths.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? paths.length - 1
+              : -1;
+    const target = paths[next];
+    if (target === undefined) return;
+    event.preventDefault();
+    onSelect(target);
+    document.getElementById(tabId(PREFIX, target))?.focus();
+  };
+
+  return (
+    // The keys are handled on the tablist, where they bubble up from the focused tab.
+    <div className="tabbar" role="tablist" aria-label="Open notebooks" onKeyDown={onKeyDown}>
+      {paths.map((path) => {
+        const name = baseName(path);
+        return (
+          <button
+            className="tab"
+            role="tab"
+            type="button"
+            key={path}
+            id={tabId(PREFIX, path)}
+            title={path}
+            aria-selected={path === active}
+            aria-controls={path === active ? notebookPanelId(path) : undefined}
+            tabIndex={path === active ? 0 : -1}
+            onClick={() => onSelect(path)}
+          >
+            <Icon name="notebook" />
+            {name}{" "}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: for the pointer only, as the mockup draws it (a button cannot live inside a tab); the keyboard closes with Delete on the tab */}
+            <span
+              className="tab-close"
+              role="img"
+              aria-label={`Close ${name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onClose(path);
+              }}
+            >
+              <Icon name="x" size="sm" />
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,9 +1,10 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
+import type { SavedCell } from "./document";
 import {
   begin,
-  changePath,
+  dropPath,
   endsEmpty,
   entryOf,
   forget,
@@ -16,13 +17,9 @@ import {
 } from "./runTable";
 import type { CellRef, NbOutput, Phase, Row, RunInfo } from "./types";
 
-/** Where a cell is in the file that was just saved: its place, and its id if it has one. */
-export interface SavedCell {
-  index: number;
-  id: string | undefined;
-}
+export type { SavedCell };
 
-/** What the runs need of the open notebook. */
+/** What the runs need of a notebook they write into. */
 export interface RunSink {
   appendOutput(ref: CellRef, output: NbOutput, first: boolean): void;
   settleEmpty(ref: CellRef): void;
@@ -41,35 +38,34 @@ const isUnavailable = (result: RunStart): result is Extract<RunStart, { status: 
   "status" in result;
 
 /**
- * Runs and their streamed outputs. A run saves the notebook first (ADR-0051) and runs the cell
+ * Runs and their streamed outputs, of every open notebook: each run writes into its own notebook
+ * (`sinkOf`) whichever tab is shown. A run saves the notebook first (ADR-0051) and runs the cell
  * as saved, by id or, for a cell with none, by its place in the file.
  */
-export function useRuns(path: string | undefined, sink: RunSink) {
+export function useRuns(path: string | undefined, sinkOf: (path: string) => RunSink | undefined) {
   const bridge = useBridge();
   const table = useRef(newTable());
   const [, render] = useReducer((count: number) => count + 1, 0);
-  const latest = useRef({ sink, path });
+  const latest = useRef({ sinkOf, path });
   useEffect(() => {
-    latest.current = { sink, path };
+    latest.current = { sinkOf, path };
   });
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another notebook starts with no runs
-  useEffect(() => {
-    changePath(table.current);
-    render();
-  }, [path]);
 
   const finish = useCallback((entry: RunEntry, status: Phase) => {
     entry.phase = status;
-    if (endsEmpty(entry, status)) latest.current.sink.settleEmpty(entry.ref);
-    latest.current.sink.saveOutputs();
+    // The run's own notebook, shown or not: its outputs are saved there (ADR-0051, decision 4).
+    const sink = latest.current.sinkOf(entry.path);
+    if (endsEmpty(entry, status)) sink?.settleEmpty(entry.ref);
+    sink?.saveOutputs();
     render();
   }, []);
 
   useEvent("notebook.output", ({ runId, cellId, output }) => {
     const arrived = outputArrived(table.current, runId, cellId);
     if (!arrived) return;
-    latest.current.sink.appendOutput(arrived.entry.ref, output, arrived.first);
+    latest.current
+      .sinkOf(arrived.entry.path)
+      ?.appendOutput(arrived.entry.ref, output, arrived.first);
     render();
   });
 
@@ -94,9 +90,9 @@ export function useRuns(path: string | undefined, sink: RunSink) {
       const target = latest.current.path;
       const ref = refOf(row);
       if (target === undefined || entryOf(table.current, target, ref)?.phase === "running") return;
-      const saved = await latest.current.sink.saveForRun(row.key);
-      // The person may have opened another notebook while it saved: that run is not theirs now.
-      if (!saved || latest.current.path !== target) return;
+      const saved = await latest.current.sinkOf(target)?.saveForRun(row.key);
+      // The tab may have been closed while it saved: that run is not theirs now.
+      if (!saved || latest.current.sinkOf(target) === undefined) return;
       const entry = begin(table.current, target, ref, saved.id ?? String(saved.index));
       if (!entry) return;
       render();
@@ -154,20 +150,35 @@ export function useRuns(path: string | undefined, sink: RunSink) {
     [cancelRun],
   );
 
-  const running = [...table.current.entries.values()].some((entry) => entry.phase === "running");
+  /** The shown notebook's runs; another tab's runs go on without showing here. */
+  const ofShown = () => [...table.current.entries.values()].filter((entry) => entry.path === path);
+  const running = ofShown().some((entry) => entry.phase === "running");
   // Interrupt asks the server to cancel, so a run whose id has not come back yet cannot be interrupted.
-  const interruptible = [...table.current.entries.values()].some(
+  const interruptible = ofShown().some(
     (entry) => entry.phase === "running" && entry.runId !== undefined,
   );
   /** The kernel's Interrupt (ADR-0053): cancels every run of this notebook that is running, as each cell's own Cancel does. */
   const interrupt = useCallback(() => {
     for (const entry of table.current.entries.values()) {
+      if (entry.path !== latest.current.path) continue;
       if (entry.phase !== "running" || entry.runId === undefined) continue;
       delete entry.message;
       cancelRun(entry, entry.runId);
     }
     render();
   }, [cancelRun]);
+  /** The tab is closed: its runs are cancelled and forgotten, as a deleted row's is. */
+  const closeNotebook = useCallback(
+    (closed: string) => {
+      for (const entry of dropPath(table.current, closed)) {
+        if (entry.phase !== "running") continue;
+        entry.discarded = true;
+        if (entry.runId !== undefined) cancelRun(entry, entry.runId);
+      }
+      render();
+    },
+    [cancelRun],
+  );
   // A snapshot that stays the same object while the run does not change, so a cell can be memoised on it.
   const shown = useRef(new WeakMap<RunEntry, RunInfo>());
   const of = (row: Row): RunInfo | undefined => {
@@ -191,5 +202,5 @@ export function useRuns(path: string | undefined, sink: RunSink) {
     shown.current.set(entry, info);
     return info;
   };
-  return { of, running, interruptible, interrupt, run, cancel, discard };
+  return { of, running, interruptible, interrupt, run, cancel, discard, closeNotebook };
 }

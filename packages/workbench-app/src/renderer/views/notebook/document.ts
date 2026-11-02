@@ -1,0 +1,289 @@
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { messageOf, refusalOf } from "../../bridge/refusal.ts";
+import {
+  blankCell,
+  draftOf,
+  idsAllowed,
+  newId,
+  outputsOf,
+  sameCells,
+  withOutputs,
+  withText,
+  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+} from "./cells.ts";
+import {
+  type CellRef,
+  type KernelInfo,
+  type NbOutput,
+  type Notebook,
+  type Row,
+  refersTo,
+  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+} from "./types.ts";
+
+/** Where a cell is in the file that was just saved: its place, and its id if it has one. */
+export interface SavedCell {
+  index: number;
+  id: string | undefined;
+}
+
+/** What a document asks of the server. */
+export interface DocIO {
+  read(path: string): Promise<{ revision: string; notebook: Notebook; kernel: KernelInfo }>;
+  save(path: string, notebook: Notebook, baseRevision: string): Promise<{ revision: string }>;
+}
+
+/** What the file holds on disk right now, as far as this view knows. */
+export interface Disk {
+  revision: string;
+  notebook: Notebook;
+  kernel: KernelInfo;
+}
+
+/** One open notebook as the view draws it. A new object whenever anything in it changes. */
+export interface DocState {
+  readonly path: string;
+  readonly disk: Disk | undefined;
+  readonly rows: readonly Row[];
+  readonly conflict: { revision: string } | undefined;
+  readonly saving: boolean;
+  readonly failure: string | undefined;
+  /** The person's cells differ from the file's. */
+  readonly dirty: boolean;
+}
+
+/** A row's key is unique across notebooks, so a view that keeps a row by key never takes another notebook's row for it. */
+let keys = 0;
+
+/**
+ * One open notebook: its cells as read, the person's cells (edited, added, moved, cleared,
+ * deleted, and holding the outputs of runs), saving with the base revision, and the outside
+ * changes the server announces. Nothing reaches the file except through `save`, and the person's
+ * cells are never replaced except by a read they asked for or a change that found them with
+ * nothing unsaved. It is also what a run of this notebook writes into, whichever notebook is shown.
+ */
+export class OpenDoc {
+  state: DocState;
+  private closed = false;
+  private rows: Row[] = [];
+  private disk: Disk | undefined;
+  private conflict: { revision: string } | undefined;
+  private saving = false;
+  private failure: string | undefined;
+  // What saves read is the latest cells and file, so that two runs ending together each save what the
+  // other left and neither saves a stale copy.
+  private busy = false;
+  private again = false;
+  private inflight: Promise<void> = Promise.resolve();
+  private revision: string | undefined;
+  private reads = 0;
+
+  readonly path: string;
+  private readonly io: DocIO;
+  private readonly notify: () => void;
+
+  constructor(path: string, io: DocIO, notify: () => void) {
+    this.path = path;
+    this.io = io;
+    this.notify = notify;
+    this.state = this.build();
+  }
+
+  private build(): DocState {
+    return {
+      path: this.path,
+      disk: this.disk,
+      rows: this.rows,
+      conflict: this.conflict,
+      saving: this.saving,
+      failure: this.failure,
+      dirty: this.disk !== undefined && !sameCells(this.rows, this.disk.notebook.cells),
+    };
+  }
+
+  private publish(): void {
+    if (this.closed) return;
+    this.state = this.build();
+    this.notify();
+  }
+
+  /** The tab is closed: nothing that arrives later is kept or shown. */
+  dispose(): void {
+    this.closed = true;
+    this.reads++;
+  }
+
+  private nextKey(): string {
+    return `c${++keys}`;
+  }
+
+  /** Reads the file again and shows it, replacing the person's cells. */
+  async load(): Promise<void> {
+    const read = ++this.reads;
+    try {
+      const got = await this.io.read(this.path);
+      if (this.closed || read !== this.reads) return;
+      this.revision = got.revision;
+      this.disk = { revision: got.revision, notebook: got.notebook, kernel: got.kernel };
+      this.rows = got.notebook.cells.map((cell) => ({ key: this.nextKey(), cell, ran: false }));
+      this.conflict = undefined;
+      this.failure = undefined;
+      this.publish();
+    } catch (error) {
+      if (this.closed || read !== this.reads) return;
+      this.failure = messageOf(error);
+      this.publish();
+    }
+  }
+
+  /** The server announces the file changed: shown if nothing here is unsaved, else a conflict to resolve. */
+  changed(announced: string): void {
+    if (!this.disk || this.busy || announced === this.revision) return;
+    if (this.state.dirty) {
+      this.conflict = { revision: announced };
+      this.publish();
+    } else void this.load();
+  }
+
+  /** Writes the notebook as shown; whether it was written (a conflict or a failure shows and says no). */
+  async save(overwrite?: string): Promise<boolean> {
+    const current = this.disk;
+    if (!current || this.busy) return false;
+    const rows = this.rows;
+    const sent = draftOf(current.notebook, rows);
+    const sentCells = new Map(rows.map((row) => [row.key, row.cell]));
+    let done: () => void = () => undefined;
+    this.inflight = new Promise<void>((resolve) => {
+      done = resolve;
+    });
+    this.busy = true;
+    this.saving = true;
+    this.publish();
+    try {
+      const saved = await this.io.save(this.path, sent, overwrite ?? current.revision);
+      // Known at once: the change event of this very save must not look like someone else's.
+      this.revision = saved.revision;
+      // Only what was sent is saved: an output that arrived during the wait is still to be kept.
+      if (this.disk) this.disk = { ...this.disk, revision: saved.revision, notebook: sent };
+      this.rows = this.rows.map((row) =>
+        sentCells.get(row.key) === row.cell ? { ...row, ran: false } : row,
+      );
+      this.conflict = undefined;
+      this.failure = undefined;
+      return true;
+    } catch (error) {
+      const refusal = refusalOf(error);
+      if (refusal.code === "conflict" && refusal.revision !== undefined)
+        this.conflict = { revision: refusal.revision };
+      else this.failure = messageOf(error);
+      return false;
+    } finally {
+      this.busy = false;
+      this.saving = false;
+      this.publish();
+      done();
+      // A run ended while this save was out: its outputs were not in it.
+      if (this.again) {
+        this.again = false;
+        this.saveOutputs();
+      }
+    }
+  }
+
+  /** A run ended (ADR-0051): its new outputs are saved, unless there is a conflict to resolve first. */
+  saveOutputs(): void {
+    const current = this.disk;
+    if (!current || this.conflict !== undefined || sameCells(this.rows, current.notebook.cells))
+      return;
+    if (this.busy) this.again = true;
+    else void this.save();
+  }
+
+  /** A run's save: nothing is written when nothing is unsaved; the row's place in the saved file, or nothing when the save did not happen. */
+  async saveForRun(key: string): Promise<SavedCell | undefined> {
+    while (this.busy) await this.inflight;
+    const current = this.disk;
+    const index = this.rows.findIndex((row) => row.key === key);
+    const cell = this.rows[index]?.cell;
+    if (!current || cell === undefined) return undefined;
+    if (!sameCells(this.rows, current.notebook.cells) && !(await this.save())) return undefined;
+    return { index, id: cell.id };
+  }
+
+  private put(next: Row[] | ((current: Row[]) => Row[])): void {
+    this.rows = typeof next === "function" ? next(this.rows) : next;
+    this.publish();
+  }
+
+  private edit(key: string, change: (cell: Row["cell"]) => Row["cell"]): void {
+    this.put((current) =>
+      current.map((row) => (row.key === key ? { ...row, cell: change(row.cell) } : row)),
+    );
+  }
+
+  setText(key: string, text: string): void {
+    this.edit(key, (cell) => withText(cell, text));
+  }
+
+  clearOutput(key: string): void {
+    this.edit(key, (cell) => withOutputs(cell, []));
+  }
+
+  remove(key: string): void {
+    this.put((current) => current.filter((row) => row.key !== key));
+  }
+
+  move(key: string, by: -1 | 1): void {
+    this.put((current) => {
+      const at = current.findIndex((row) => row.key === key);
+      const to = at + by;
+      if (at < 0 || to < 0 || to >= current.length) return current;
+      const next = [...current];
+      const [row] = next.splice(at, 1);
+      if (row) next.splice(to, 0, row);
+      return next;
+    });
+  }
+
+  /** Add a cell after `after` (at the end without one); returns the new cell's key. */
+  add(kind: "code" | "markdown", after?: string): string | undefined {
+    const disk = this.disk;
+    if (!disk) return undefined;
+    const taken = new Set(this.rows.map((row) => row.cell.id).filter((id) => id !== undefined));
+    const cell = blankCell(kind, idsAllowed(disk.notebook) ? newId(taken) : undefined);
+    const row: Row = { key: this.nextKey(), cell, ran: false };
+    this.put((current) => {
+      const at = current.findIndex((candidate) => candidate.key === after);
+      return at < 0
+        ? [...current, row]
+        : [...current.slice(0, at + 1), row, ...current.slice(at + 1)];
+    });
+    return row.key;
+  }
+
+  /** A run's output arrives: the first one replaces what the cell held, the rest follow it. */
+  appendOutput(ref: CellRef, output: NbOutput, first: boolean): void {
+    this.put((current) =>
+      current.map((row) =>
+        refersTo(ref, row) && row.cell.cell_type === "code"
+          ? {
+              ...row,
+              ran: true,
+              cell: withOutputs(row.cell, first ? [output] : [...outputsOf(row.cell), output]),
+            }
+          : row,
+      ),
+    );
+  }
+
+  /** A run that ended having printed nothing leaves the cell with no output, as a kernel would. */
+  settleEmpty(ref: CellRef): void {
+    this.put((current) =>
+      current.map((row) =>
+        refersTo(ref, row) && outputsOf(row.cell).length > 0
+          ? { ...row, ran: true, cell: withOutputs(row.cell, []) }
+          : row,
+      ),
+    );
+  }
+}

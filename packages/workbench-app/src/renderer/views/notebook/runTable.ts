@@ -43,6 +43,13 @@ export function changePath(table: RunTable): void {
   table.early.clear();
 }
 
+/** The notebook's tab is closed: its runs leave the table, and are returned so the running ones can be cancelled. */
+export function dropPath(table: RunTable, path: string): RunEntry[] {
+  const dropped = [...table.entries.values()].filter((entry) => entry.path === path);
+  for (const entry of dropped) table.entries.delete(entryKey(entry.path, entry.ref));
+  return dropped;
+}
+
 /** A new run of a cell, unless it is already running. */
 export function begin(
   table: RunTable,
