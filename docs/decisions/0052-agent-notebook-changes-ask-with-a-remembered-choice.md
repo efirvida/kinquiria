@@ -23,6 +23,8 @@ dialog with a checkbox: the person decides whether to be asked every time or to 
    remembered separately: approving runs does not approve edits.
 4. **A remembered choice can be undone** by the person. Where it is shown and undone needs the mockup.
 5. **Reading a notebook never asks.**
+6. **A remembered choice also applies when nobody is present** (owner, 2026-11-02: "sí"). The person already said
+   not to be asked; with no one to ask, a call that matches a remembered choice proceeds, and any other call refuses.
 
 ## Mockup
 
