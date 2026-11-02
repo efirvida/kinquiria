@@ -83,3 +83,10 @@ tres, con el mapa del árbol como evidencia y las decisiones que el mapa dejó a
 - **L2 (evidencia, 2026-11-01).** Mapa del árbol con `path:line` en §"Lo que el mapa estableció". El hallazgo
   que más cambia el orden: el agente **no** alcanza el notebook hoy, y un notebook sin ids no se puede
   ejecutar, así que la primera rebanada es un read-only y no el renombre completo.
+- **L3 (ACP entregado, 2026-11-01).** El worker del adaptador falló sin escribir nada ("assistant returned no
+  final report"), así que se hizo en línea, como el kernel. `AcpDriver` v1 en `packages/driver`: peer
+  JSON-RPC por stdio, `initialize`/`session/new`/`session/prompt`, `request_permission`→`onDialog`,
+  `abort`→`session/cancel` + permisos pendientes en `cancelled`, `steer()` que falla con motivo, `dispose()`
+  idempotente. **11/11** tests contra un agente falso de siete escenarios; suite del paquete **30/30**.
+  ADR-0045 registra v1, `fs`/`terminal` declarados en falso, el SDK oficial como reemplazo nombrado del codec
+  y que todavía no hay cableado de UI.
