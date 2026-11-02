@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { NOTEBOOK_CAPABILITIES, notebookExtension } from "./notebook-tools.js";
 import {
   type NotebookPort,
   type NotebookRead,
@@ -9,6 +8,7 @@ import {
   notebookTools,
 } from "./index.js";
 import type { CapabilityEntry } from "./manifests.js";
+import { NOTEBOOK_CAPABILITIES, notebookExtension } from "./notebook-tools.js";
 
 const read: NotebookRead = {
   path: "analysis/coupons.ipynb",
@@ -68,6 +68,12 @@ describe("the notebook tools", () => {
       assert.ok(tool.label.length > 0, `${tool.name} has a label`);
       assert.ok(tool.description.length > 40, `${tool.name} explains itself`);
     }
+  });
+
+  it("use_notebook claims no more than it does: it reads, and keeps nothing in scope", () => {
+    const opened = byName(fake().port, "use_notebook");
+    assert.match(opened.description, /^Read one notebook/);
+    assert.doesNotMatch(opened.description, /scope/i);
   });
 
   it("read through the port and hand the revision back to the model", async () => {
@@ -172,7 +178,12 @@ describe("the notebook tools", () => {
 
   it("registers the four tools into the extension host, active and direct, with the port behind them", async () => {
     const { port } = fake();
-    const registered: { name: string; defaultActive: boolean; exposure: string; execute: (id: string, params: Record<string, unknown>) => Promise<unknown> }[] = [];
+    const registered: {
+      name: string;
+      defaultActive: boolean;
+      exposure: string;
+      execute: (id: string, params: Record<string, unknown>) => Promise<unknown>;
+    }[] = [];
     notebookExtension(port)({ registerTool: (tool) => registered.push(tool) });
     assert.deepEqual(
       registered.map((tool) => [tool.name, tool.defaultActive, tool.exposure]),

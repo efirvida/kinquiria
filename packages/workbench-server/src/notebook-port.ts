@@ -10,7 +10,6 @@
  * else in the notebook changes — not the cell type, not the outputs, not the neighbours.
  */
 import type {
-  NotebookAddress,
   NotebookCellEdit,
   NotebookCellView,
   NotebookPort,
@@ -20,7 +19,7 @@ import type {
 } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { type NbCell, sourceText } from "./ipynb.js";
-import type { createNotebookService } from "./notebook.js";
+import { cellPosition, type createNotebookService } from "./notebook.js";
 
 type Service = ReturnType<typeof createNotebookService>;
 
@@ -33,22 +32,6 @@ const cellView = (cell: NbCell, index: number): NotebookCellView => ({
     ? { executionCount: cell.execution_count, outputs: cell.outputs.length }
     : {}),
 });
-
-/** The cell position an address names, or a refusal that says which address was wrong. */
-function positionOf(cells: readonly NbCell[], address: NotebookAddress): number {
-  if ("cellId" in address) {
-    const index = cells.findIndex((cell) => cell.id === address.cellId);
-    if (index < 0) throw new MethodError("not_found", "no such cell");
-    return index;
-  }
-  const { cellIndex } = address;
-  if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex >= cells.length)
-    throw new MethodError(
-      "not_found",
-      `no cell at index ${cellIndex}: the notebook has ${cells.length} cells`,
-    );
-  return cellIndex;
-}
 
 export function createNotebookPort(service: Service): NotebookPort {
   return {
@@ -78,7 +61,7 @@ export function createNotebookPort(service: Service): NotebookPort {
           throw new MethodError("conflict", "the file changed since it was read", {
             revision: current.revision,
           });
-        const position = positionOf(current.notebook.cells, edit.address);
+        const position = cellPosition(current.notebook.cells, edit.address);
         const cells = current.notebook.cells.map((cell, index) =>
           index === position ? { ...cell, source: edit.source } : cell,
         );

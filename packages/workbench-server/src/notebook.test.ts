@@ -2,13 +2,25 @@ import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  rm,
+  symlink,
+  truncate,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock, test } from "node:test";
+
+const readFileText = (path: string) => readFileSync(path, "utf8");
+
 import { createFixtureProject } from "./fixture.js";
 import { type NbOutput, type Notebook, serializeNotebook } from "./ipynb.js";
-import type { Kernel } from "./notebook.js";
+import { createNotebookService, type Kernel, type KernelHost } from "./notebook.js";
 import {
   type MethodName,
   type Methods,
@@ -571,7 +583,11 @@ test("an outside edit of a .ipynb file sends notebook.changed once, a save is no
       params: { path: NB, notebook: JSON.parse(mine), baseRevision: revisionOf(outside) },
     });
     assert.ok(response.ok);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    // Deterministic: the watcher sees the files in the order they changed, so once it announces a
+    // marker file written after the save, it has had its chance to repeat the save's revision.
+    await writeFile(join(fixture.projectDir, "marker.ipynb"), serializeNotebook(stored));
+    await wait(() => events.some((event) => event.path === "marker.ipynb"));
+    events.splice(0, events.length, ...events.filter((event) => event.path === NB));
     assert.deepEqual(
       events.map((e) => e.revision),
       [revisionOf(outside), revisionOf(mine)],
@@ -581,3 +597,198 @@ test("an outside edit of a .ipynb file sends notebook.changed once, a save is no
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+/** A host that makes one counting kernel per notebook and records what happened to it. */
+function fakeHost() {
+  const made: string[] = [];
+  const kernels = new Map<string, Kernel>();
+  const host: KernelHost & { made: string[]; disposed: number } = {
+    language: "python",
+    made,
+    disposed: 0,
+    kernelFor(path) {
+      let kernel = kernels.get(path);
+      if (kernel === undefined) {
+        made.push(path);
+        let runs = 0;
+        kernel = {
+          language: "python",
+          async *run() {
+            await new Promise((resolve) => setImmediate(resolve));
+            yield stdout(`${path}:${++runs}\n`);
+          },
+        };
+        kernels.set(path, kernel);
+      }
+      return kernel;
+    },
+    dispose() {
+      host.disposed++;
+    },
+  };
+  return host;
+}
+
+/** The notebook service on a fixture project, with its events collected. */
+async function withService(
+  extra: Partial<Parameters<typeof createNotebookService>[0]>,
+  run: (ctx: {
+    service: ReturnType<typeof createNotebookService>;
+    dir: string;
+    outputs: string[];
+    ran(path: string): Promise<void>;
+  }) => Promise<void>,
+): Promise<void> {
+  const root = await mkdtemp(join(tmpdir(), "wb-notebook-svc-"));
+  const fixture = await createFixtureProject(root, { now: () => NOW });
+  const outputs: string[] = [];
+  let done = 0;
+  const service = createNotebookService({
+    projectDir: fixture.projectDir,
+    changed: () => undefined,
+    output: (_run, _cell, output) => {
+      if (output.output_type === "stream") outputs.push(String(output.text));
+    },
+    done: () => {
+      done++;
+    },
+    ...extra,
+  });
+  const ran = async (path: string) => {
+    const before = done;
+    await service.run({ path, cellId: "load" });
+    for (let attempt = 0; attempt < 400 && done === before; attempt++)
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(done, before + 1, "the run ended");
+  };
+  try {
+    await run({ service, dir: fixture.projectDir, outputs, ran });
+  } finally {
+    service.close();
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test("a kernel per notebook: made on its first run, kept for its next runs, never shared", () => {
+  const host = fakeHost();
+  return withService({ kernels: host }, async ({ dir, outputs, ran }) => {
+    await copyFile(join(dir, NB), join(dir, "analysis/other.ipynb"));
+    assert.deepEqual(host.made, [], "nothing is made before a run");
+    await ran(NB);
+    await ran(NB);
+    await ran("analysis/other.ipynb");
+    assert.deepEqual(host.made, [NB, "analysis/other.ipynb"]);
+    assert.deepEqual(outputs, [`${NB}:1\n`, `${NB}:2\n`, "analysis/other.ipynb:1\n"]);
+  });
+});
+
+test("closing the service disposes every kernel it made, once", () => {
+  const host = fakeHost();
+  return withService({ kernels: host }, async ({ service, ran }) => {
+    await ran(NB);
+    service.close();
+    assert.equal(host.disposed, 1);
+  });
+});
+
+test("read reports the real reason there is no kernel, and the language when there is one", () =>
+  withService(
+    { kernelUnavailableReason: "no usable Python interpreter at /x" },
+    async ({ service }) => {
+      const answer = await service.read({ path: NB });
+      assert.deepEqual(answer.kernel, {
+        available: false,
+        reason: "no usable Python interpreter at /x",
+      });
+      const run = await service.run({ path: NB, cellId: "load" });
+      assert.deepEqual(run, {
+        status: "kernel_unavailable",
+        reason: "no usable Python interpreter at /x",
+      });
+    },
+  ).then(() =>
+    withService({ kernels: fakeHost() }, async ({ service }) => {
+      assert.deepEqual((await service.read({ path: NB })).kernel, {
+        available: true,
+        language: "python",
+      });
+    }),
+  ));
+
+test(
+  "list keeps an unreadable notebook with a problem, and does not read one over the size limit",
+  {
+    skip: process.getuid?.() === 0 ? "root can read any file" : false,
+  },
+  () =>
+    withService({}, async ({ service, dir }) => {
+      await writeFile(join(dir, "locked.ipynb"), "{}");
+      await chmod(join(dir, "locked.ipynb"), 0o000);
+      try {
+        const rows = await service.list();
+        assert.match(
+          rows.find((r) => r.path === "locked.ipynb")?.problem ?? "",
+          /permission denied/,
+        );
+        assert.equal(rows.find((r) => r.path === NB)?.problem, undefined);
+      } finally {
+        await chmod(join(dir, "locked.ipynb"), 0o600);
+      }
+    }),
+);
+
+test("list names a notebook over the size limit without reading it", () =>
+  withService({}, async ({ service, dir }) => {
+    await writeFile(join(dir, "huge.ipynb"), "");
+    await truncate(join(dir, "huge.ipynb"), 33 * 1024 * 1024);
+    const rows = await service.list();
+    const huge = rows.find((r) => r.path === "huge.ipynb");
+    assert.equal(huge?.problem, "file too large");
+    assert.equal(huge?.cells, 0);
+    assert.ok(rows.some((r) => r.path === NB && r.problem === undefined));
+  }));
+
+test("notebooks are project files: outside the project, library roots and hidden folders are refused everywhere", () =>
+  withService({ kernels: fakeHost() }, async ({ service, dir }) => {
+    const library = await mkdtemp(join(tmpdir(), "wb-notebook-lib-"));
+    const previous = process.env.KINQUIRIA_LIBRARY_ROOTS;
+    process.env.KINQUIRIA_LIBRARY_ROOTS = library;
+    try {
+      await writeFile(join(library, "lib.ipynb"), await readFileText(join(dir, NB)));
+      await mkdir(join(dir, ".hidden"), { recursive: true });
+      await copyFile(join(dir, NB), join(dir, ".hidden/h.ipynb"));
+      await mkdir(join(dir, "node_modules/pkg"), { recursive: true });
+      await copyFile(join(dir, NB), join(dir, "node_modules/pkg/n.ipynb"));
+      const doc = JSON.parse(await readFileText(join(dir, NB)));
+      const refused = [
+        join(library, "lib.ipynb"),
+        "../escape.ipynb",
+        ".hidden/h.ipynb",
+        "analysis/../.hidden/h.ipynb",
+        "node_modules/pkg/n.ipynb",
+      ];
+      await symlink(library, join(dir, "linked"));
+      refused.push("linked/lib.ipynb");
+      for (const path of refused) {
+        const calls = {
+          read: () => service.read({ path }),
+          save: () => service.save({ path, notebook: doc, baseRevision: "sha256:x" }),
+          run: () => service.run({ path, cellId: "load" }),
+        };
+        for (const [name, call] of Object.entries(calls))
+          await assert.rejects(call(), (error: unknown) => {
+            assert.equal((error as { code?: string }).code, "rejected", `${name} ${path}`);
+            return true;
+          });
+      }
+      // list agrees: none of them is shown.
+      assert.deepEqual(
+        (await service.list()).map((r) => r.path),
+        [NB],
+      );
+    } finally {
+      if (previous === undefined) delete process.env.KINQUIRIA_LIBRARY_ROOTS;
+      else process.env.KINQUIRIA_LIBRARY_ROOTS = previous;
+      await rm(library, { recursive: true, force: true });
+    }
+  }));

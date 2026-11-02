@@ -5,13 +5,13 @@
  * environment and no Jupyter server, so by default there is no kernel and a run says so; nothing
  * here spawns a process. A run never writes the file: outputs stream as events and the view saves
  * the ones a person keeps through `notebook.save`. Running as the agent would need the sandbox
- * (decision 13) and is not built. Every path is confined to the project by the harness's
- * `workspacePath`. Revisions are the `sha256:…` of the file's bytes, as for the manuscript.
+ * (decision 13) and is not built. Notebooks are project files: every path must resolve inside the
+ * project and outside hidden folders, the same set `list` shows. Revisions are the `sha256:…` of the file's bytes, as for the manuscript.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { lstat, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import {
@@ -33,6 +33,36 @@ export interface Kernel {
   run(source: string, signal: AbortSignal): AsyncIterable<NbOutput>;
 }
 
+/**
+ * One kernel per notebook (ADR-0044 decision 1): the host makes a kernel the first time a notebook
+ * runs and hands the same one back after, so a notebook's cells share a namespace and two
+ * notebooks do not. `dispose` stops every kernel it made.
+ */
+export interface KernelHost {
+  readonly language: string;
+  kernelFor(path: string): Kernel;
+  dispose(): void;
+}
+
+/** A cell, named by its nbformat `id` or by its index in the document. */
+export type CellAddress = { readonly cellId: string } | { readonly cellIndex: number };
+
+/** The position a cell address names, or a refusal that says which address was wrong. */
+export function cellPosition(cells: readonly NbCell[], address: CellAddress): number {
+  if ("cellId" in address) {
+    const index = cells.findIndex((cell) => cell.id === address.cellId);
+    if (index < 0) throw new MethodError("not_found", "no such cell");
+    return index;
+  }
+  const { cellIndex } = address;
+  if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex >= cells.length)
+    throw new MethodError(
+      "not_found",
+      `no cell at index ${cellIndex}: the notebook has ${cells.length} cells`,
+    );
+  return cellIndex;
+}
+
 export const NO_KERNEL_REASON = "no managed environment or Jupyter server in this build";
 
 // Stored outputs can hold images: a notebook is allowed to be larger than a map.
@@ -43,8 +73,10 @@ type RunStatus = Events["notebook.run.done"]["status"];
 
 export interface NotebookServiceOptions {
   readonly projectDir: string;
-  /** Absent in this build: a run then answers `kernel_unavailable`. */
+  /** One kernel for every notebook (tests, injection). Wins over `kernels`. */
   readonly kernel?: Kernel;
+  /** A kernel per notebook, made on its first run and disposed by `close`. */
+  readonly kernels?: KernelHost;
   /** Why there is no kernel, when the answer is not simply "this build has none" (ADR-0044). */
   readonly kernelUnavailableReason?: string;
   readonly changed: (path: string, revision: string) => void;
@@ -56,17 +88,41 @@ const posix = (path: string) => path.split(sep).join("/");
 const isNotebook = (path: string) => extname(path).toLowerCase() === ".ipynb";
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
+/** The revision of a file `list` did not read: it names no content a save could be based on. */
+const UNREAD = "unread";
 const revisionOf = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 export function createNotebookService(options: NotebookServiceOptions) {
-  const { kernel } = options;
+  const { kernel, kernels } = options;
+  const language = kernel?.language ?? kernels?.language;
+  const perNotebook = new Map<string, Kernel>();
+  const kernelOf = (rel: string): Kernel | undefined => {
+    if (kernel !== undefined) return kernel;
+    if (kernels === undefined) return undefined;
+    let made = perNotebook.get(rel);
+    if (made === undefined) {
+      made = kernels.kernelFor(rel);
+      perNotebook.set(rel, made);
+    }
+    return made;
+  };
+
+  const outside = (rel: string) => rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+  const hiddenPath = (rel: string) => rel.split(/[\\/]/).some(hiddenName);
 
   const confine = (path: string): { target: string; rel: string } => {
     if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
     const root = realpathSync(options.projectDir);
+    // The harness's `workspacePath` also admits the library roots: a notebook is a project file.
+    const lexical = relative(root, resolve(root, path));
+    if (outside(lexical)) throw new MethodError("rejected", "path must remain inside the project");
     const target = workspacePath(options.projectDir, path);
+    const real = relative(root, target);
+    if (outside(real)) throw new MethodError("rejected", "path must remain inside the project");
+    if (hiddenPath(lexical) || hiddenPath(real))
+      throw new MethodError("rejected", "path is in a hidden folder");
     if (!isNotebook(target)) throw new MethodError("rejected", "not a .ipynb file");
-    return { target, rel: posix(relative(root, target)) };
+    return { target, rel: posix(real) };
   };
 
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
@@ -117,16 +173,29 @@ export function createNotebookService(options: NotebookServiceOptions) {
           const full = join(dir, dirent.name);
           if (dirent.isDirectory()) await walk(full);
           else if (dirent.isFile() && isNotebook(dirent.name)) {
-            const bytes = await readFile(full);
             const path = posix(relative(root, full));
+            let bytes: Buffer;
+            try {
+              const stat = await lstat(full);
+              if (stat.size > MAX_NOTEBOOK_BYTES) {
+                rows.push({ path, cells: 0, revision: UNREAD, problem: "file too large" });
+                continue;
+              }
+              bytes = await readFile(full);
+            } catch (error) {
+              // One file that cannot be read must not take the whole list with it.
+              const why = errno(error) === "EACCES" ? "permission denied" : "could not be read";
+              rows.push({ path, cells: 0, revision: UNREAD, problem: `file ${why}` });
+              continue;
+            }
             const revision = revisionOf(bytes);
             try {
               const notebook = parseNotebook(decode(bytes));
-              const language = languageOf(notebook);
+              const nbLanguage = languageOf(notebook);
               rows.push({
                 path,
                 cells: notebook.cells.length,
-                ...(language === undefined ? {} : { language }),
+                ...(nbLanguage === undefined ? {} : { language: nbLanguage }),
                 revision,
               });
             } catch (error) {
@@ -152,9 +221,9 @@ export function createNotebookService(options: NotebookServiceOptions) {
         notebook,
         revision: revisionOf(bytes),
         kernel:
-          kernel === undefined
-            ? { available: false, reason: NO_KERNEL_REASON }
-            : { available: true, language: kernel.language },
+          language === undefined
+            ? { available: false, reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON }
+            : { available: true, language },
       };
     });
   }
@@ -253,37 +322,30 @@ export function createNotebookService(options: NotebookServiceOptions) {
     notebook: Notebook,
     params: Methods["notebook.run"]["params"],
   ): { cell: NbCell; address: string } {
-    if ("cellId" in params) {
-      const cell = notebook.cells.find((candidate) => candidate.id === params.cellId);
-      if (cell === undefined) throw new MethodError("not_found", "no such cell");
-      return { cell, address: params.cellId };
-    }
-    const { cellIndex } = params;
-    const cell = notebook.cells[cellIndex];
-    if (cell === undefined)
-      throw new MethodError(
-        "not_found",
-        `no cell at index ${cellIndex}: the notebook has ${notebook.cells.length} cells`,
-      );
-    return { cell, address: cell.id ?? String(cellIndex) };
+    const position = cellPosition(notebook.cells, params);
+    const cell = notebook.cells[position] as NbCell;
+    return { cell, address: "cellId" in params ? params.cellId : (cell.id ?? String(position)) };
   }
 
   async function run(
     params: Methods["notebook.run"]["params"],
   ): Promise<Methods["notebook.run"]["result"]> {
-    if (kernel === undefined)
+    if (language === undefined)
       return {
         status: "kernel_unavailable",
         reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON,
       };
     return domainAsync(async () => {
-      const notebook = parseNotebook(decode(await readBytes(confine(params.path).target)));
+      const { target, rel } = confine(params.path);
+      const notebook = parseNotebook(decode(await readBytes(target)));
       const { cell, address } = resolveCell(notebook, params);
       if (cell.cell_type !== "code") throw new MethodError("rejected", "not a code cell");
+      const active = kernelOf(rel);
+      if (active === undefined) throw new MethodError("rejected", NO_KERNEL_REASON);
       const runId = randomUUID();
       const controller = new AbortController();
       runs.set(runId, controller);
-      void execute(runId, address, sourceText(cell), kernel, controller);
+      void execute(runId, address, sourceText(cell), active, controller);
       return { runId };
     });
   }
@@ -312,9 +374,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
     }
   }
 
-  /** Stop every run still going; each ends as cancelled. */
+  /** Stop every run still going (each ends as cancelled), then stop the kernels. */
   function close(): void {
     for (const controller of runs.values()) controller.abort();
+    perNotebook.clear();
+    kernels?.dispose();
   }
 
   return { list, read, save, run, cancel, noteChanged, close };

@@ -6,7 +6,7 @@
  * any transport is chosen. Four tools, named with the Jupyter-MCP verbs where
  * they do not collide with Pi's own builtins:
  *
- *   use_notebook   read a notebook and its kernel truth, and keep it in scope
+ *   use_notebook   read a notebook and its kernel state; it keeps nothing in scope
  *   notebook_read  the cells with their addresses and sources
  *   notebook_edit  write one cell, bound to the revision the caller read
  *   execute_cell   run one cell, addressed by id or by declared index
@@ -252,12 +252,23 @@ export interface NotebookExtensionHost {
     executionMode: "sequential";
     defaultActive: boolean;
     exposure: "direct" | "deferred";
-    annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
-    execute: (id: string, params: Readonly<Record<string, unknown>>, signal?: AbortSignal) => Promise<ToolAnswer>;
+    annotations: {
+      readOnlyHint: boolean;
+      destructiveHint: boolean;
+      idempotentHint: boolean;
+      openWorldHint: boolean;
+    };
+    execute: (
+      id: string,
+      params: Readonly<Record<string, unknown>>,
+      signal?: AbortSignal,
+    ) => Promise<ToolAnswer>;
   }): void;
 }
 
-export function notebookExtension(port: NotebookPort | undefined): (pi: NotebookExtensionHost) => void {
+export function notebookExtension(
+  port: NotebookPort | undefined,
+): (pi: NotebookExtensionHost) => void {
   return (pi) => {
     for (const tool of notebookTools(port)) {
       const readOnly = READ_ONLY.has(tool.name);

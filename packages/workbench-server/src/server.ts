@@ -20,19 +20,18 @@ import { createFilesService } from "./files.js";
 import { createFullTextService } from "./fulltext.js";
 import { createImportTasks } from "./import-tasks.js";
 import { createKeywordsService } from "./keywords.js";
+import {
+  createPythonKernelHost,
+  type PythonKernelRequest,
+  pythonKernelAvailability,
+} from "./kernel.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import { ENDPOINT_PROVIDERS } from "./methods.js";
-import {
-  createPythonKernel,
-  type DisposableKernel,
-  type PythonKernelRequest,
-  pythonKernelAvailability,
-} from "./kernel.js";
+import { createNotebookService, type Kernel, type KernelHost } from "./notebook.js";
 import { createNotebookPort } from "./notebook-port.js";
-import { createNotebookService, type Kernel } from "./notebook.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
@@ -315,23 +314,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path, revision) => emit({ event: "map.changed", data: { path, revision } }),
   });
 
-  const hosted: { readonly kernel?: DisposableKernel; readonly reason?: string } | undefined =
+  const hosted: { readonly kernels?: KernelHost; readonly reason?: string } | undefined =
     options.pythonKernel === undefined || options.kernel !== undefined
       ? undefined
       : (() => {
           const availability = pythonKernelAvailability(options.pythonKernel);
           if (!availability.ok)
             return { reason: availability.reason ?? "the local Python kernel is unavailable" };
-          return { kernel: createPythonKernel({ cwd: options.projectDir, ...options.pythonKernel }) };
+          return {
+            kernels: createPythonKernelHost({ ...options.pythonKernel, cwd: options.projectDir }),
+          };
         })();
 
   const notebook = createNotebookService({
     projectDir: options.projectDir,
-    ...(options.kernel === undefined
-      ? hosted?.kernel === undefined
-        ? {}
-        : { kernel: hosted.kernel }
-      : { kernel: options.kernel }),
+    ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
+    ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
     ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
@@ -570,7 +568,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     async close() {
       closed = true;
-      hosted?.kernel?.dispose();
+      // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
       await files.close();
       await imports.close();
