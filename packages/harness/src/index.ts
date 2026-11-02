@@ -141,7 +141,7 @@ export type {
   NotebookTool,
   ToolAnswer,
 } from "./notebook-tools.js";
-export { NOTEBOOK_CAPABILITIES, notebookTools } from "./notebook-tools.js";
+export { type NotebookExtensionHost, notebookExtension, notebookTools } from "./notebook-tools.js";
 export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
 export {
   EngramMemory,

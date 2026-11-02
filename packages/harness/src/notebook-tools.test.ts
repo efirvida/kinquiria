@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { NOTEBOOK_CAPABILITIES, notebookExtension } from "./notebook-tools.js";
 import {
-  NOTEBOOK_CAPABILITIES,
   type NotebookPort,
   type NotebookRead,
   type NotebookRun,
@@ -168,5 +168,22 @@ describe("the notebook tools", () => {
         `${entry.tool} states its limits`,
       );
     }
+  });
+
+  it("registers the four tools into the extension host, active and direct, with the port behind them", async () => {
+    const { port } = fake();
+    const registered: { name: string; defaultActive: boolean; exposure: string; execute: (id: string, params: Record<string, unknown>) => Promise<unknown> }[] = [];
+    notebookExtension(port)({ registerTool: (tool) => registered.push(tool) });
+    assert.deepEqual(
+      registered.map((tool) => [tool.name, tool.defaultActive, tool.exposure]),
+      [
+        ["use_notebook", true, "direct"],
+        ["notebook_read", true, "direct"],
+        ["notebook_edit", true, "direct"],
+        ["execute_cell", true, "direct"],
+      ],
+    );
+    const opened = (await registered[0]?.execute("t", { path: read.path })) as { details: unknown };
+    assert.equal(detailsOf(opened as never).revision, "sha256:aa");
   });
 });

@@ -31,6 +31,7 @@ import {
   type PythonKernelRequest,
   pythonKernelAvailability,
 } from "./kernel.js";
+import { createNotebookPort } from "./notebook-port.js";
 import { createNotebookService, type Kernel } from "./notebook.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
@@ -365,6 +366,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         plugins: plugins.paths,
         projectDir: options.projectDir,
         dataDir,
+        notebookPort: createNotebookPort(notebook),
       }),
     now,
     emit,

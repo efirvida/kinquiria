@@ -73,7 +73,7 @@ export interface NotebookCellEdit {
 
 /** What a tool returns: the text the model reads, plus the same facts for a view that wants them. */
 export interface ToolAnswer {
-  readonly content: readonly { readonly type: "text"; readonly text: string }[];
+  readonly content: { type: "text"; text: string }[];
   readonly details: unknown;
 }
 
@@ -233,6 +233,60 @@ export function notebookTools(port: NotebookPort | undefined): readonly Notebook
   ];
 }
 
+/**
+ * The Pi extension the workbench injects when it has a notebook to offer.
+ *
+ * These four tools are deliberately `direct` and active, unlike every other research tool: a
+ * capability entry maps a name to a tool that a *static* extension registered, and these tools exist
+ * only when the workbench injects them with a port. Registering them statically would put four
+ * permanently unavailable names in the catalog (`capability tool not registered` in conformance), so
+ * the injection itself is the gate instead of laziness. When no port exists, nothing is registered.
+ */
+/** The one method of Pi's extension API this module uses, stated structurally so harness keeps Pi's types out of its source. */
+export interface NotebookExtensionHost {
+  registerTool(tool: {
+    name: string;
+    label: string;
+    description: string;
+    parameters: Readonly<Record<string, unknown>>;
+    executionMode: "sequential";
+    defaultActive: boolean;
+    exposure: "direct" | "deferred";
+    annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean };
+    execute: (id: string, params: Readonly<Record<string, unknown>>, signal?: AbortSignal) => Promise<ToolAnswer>;
+  }): void;
+}
+
+export function notebookExtension(port: NotebookPort | undefined): (pi: NotebookExtensionHost) => void {
+  return (pi) => {
+    for (const tool of notebookTools(port)) {
+      const readOnly = READ_ONLY.has(tool.name);
+      pi.registerTool({
+        name: tool.name,
+        label: tool.label,
+        description: tool.description,
+        parameters: tool.parameters,
+        executionMode: "sequential",
+        defaultActive: true,
+        exposure: "direct",
+        annotations: {
+          readOnlyHint: readOnly,
+          destructiveHint: !readOnly,
+          idempotentHint: readOnly,
+          openWorldHint: false,
+        },
+        async execute(_id, params, signal) {
+          signal?.throwIfAborted();
+          return tool.execute(params);
+        },
+      });
+    }
+  };
+}
+
+/** Reading changes nothing; editing and running do. */
+const READ_ONLY = new Set(["use_notebook", "notebook_read"]);
+
 const manifest = (
   tool: string,
   capability: string,
@@ -260,7 +314,11 @@ const manifest = (
   },
 });
 
-/** The four capabilities, so the registry exposes them by name like every other tool. */
+/**
+ * The four capabilities of record, with their limits. They are **not** in the static capabilities
+ * aggregate (see `notebookExtension`): the tools are injected, so a static capability name would point
+ * at a tool that does not exist. Kept here as the manifest of record for the slice that registers them.
+ */
 export const NOTEBOOK_CAPABILITIES: readonly CapabilityEntry[] = [
   manifest(
     "use_notebook",

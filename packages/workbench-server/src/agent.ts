@@ -19,6 +19,8 @@ import type {
   PiDriver,
 } from "@kinquiria/driver";
 import { loadSessions, saveSession } from "./agent-store.js";
+import type { SdkDriverOptions } from "@kinquiria/driver";
+import { type NotebookPort, notebookExtension } from "@kinquiria/harness";
 import type { CredentialsStore } from "./credentials.js";
 import { MethodError, safeMessage } from "./errors.js";
 import type { AgentItem, AgentSession, Methods } from "./methods.js";
@@ -47,6 +49,8 @@ export function configuredAgent(options: {
   plugins: () => readonly string[];
   projectDir: string;
   dataDir: string;
+  /** The agent's door to the notebooks. Absent: the notebook tools are not offered at all. */
+  notebookPort?: NotebookPort;
 }): AgentOptions {
   return {
     available: () => options.providers.list().providers.some((row) => row.status === "Connected"),
@@ -117,10 +121,21 @@ export function configuredAgent(options: {
         },
         ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
         ...(session ? { session } : {}),
+        ...(options.notebookPort === undefined
+          ? {}
+          : { extensionFactory: piExtension(options.notebookPort) }),
         onDialog,
       });
     },
   };
+}
+
+/**
+ * The notebook tools as Pi's extension factory. Harness states Pi's extension API structurally, so this
+ * is the one place the two meet: the runtime contract is the one the notebook-tools tests check.
+ */
+function piExtension(port: NotebookPort): NonNullable<SdkDriverOptions["extensionFactory"]> {
+  return notebookExtension(port);
 }
 
 /** Script mode for tests and demos: every session replays `script` with a `ScriptedDriver`. */
