@@ -565,5 +565,89 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24 adds a Hide dock control to the shared dock tab strip."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Stop an idle kernel after\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Time limit for a cell\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Default deadline for a job\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Grace before a job is stopped\" in main \"Settings\" > region \"Notebook kernel\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The mockup draws the limit disabled because it was not built; it is built now (stored per project or for all projects, ranges refused with the reason), so the field is live."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Stop an idle kernel after\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Time limit for a cell\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Default deadline for a job\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "textbox \"Grace before a job is stopped\" in main \"Settings\" > region \"Notebook kernel\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0053-kernel-lifecycle-and-long-runs-are-configurable.md#decision",
+    "reason": "The same field, enabled: ADR-0053 draws it unavailable only until it is built."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "list \"Remembered notebook permissions\" in main \"Settings\" > region \"Remembered notebook permissions\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Data: the list holds the permissions the person granted; the parity project has none, so the section shows its empty state."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "button \"Forget: run cells in fatigue-sn-fit.ipynb\" in main \"Settings\" > region \"Remembered notebook permissions\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Data: one Forget button per remembered permission, live when it exists; the parity project has none."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "button \"Forget: edit cells in this <project>\" in main \"Settings\" > region \"Remembered notebook permissions\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Data: one Forget button per remembered permission, live when it exists; the parity project has none."
+  },
+  {
+    "screen": "Settings tools",
+    "item": "button \"Forget: run cells everywhere\" in main \"Settings\" > region \"Remembered notebook permissions\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0052-agent-notebook-changes-ask-with-a-remembered-choice.md#decision",
+    "reason": "Data: one Forget button per remembered permission, live when it exists; the parity project has none."
   }
 ]
