@@ -1,11 +1,33 @@
 import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
 
+/** Where a person may ask to be spared the question: this notebook, this project, or everywhere (ADR-0052). */
+export type RememberScope = "notebook" | "project" | "everywhere";
+
+/**
+ * A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052). For a run, `after` is the
+ * cell's code; for an edit, `before` and `after` are the cell's source before and after the change.
+ */
+export interface RememberOffer {
+  kind: "run" | "edit";
+  notebook: string;
+  /** How the cell is named for a person, for example "cell 4". */
+  cell: string;
+  before?: string;
+  after: string;
+}
+
+/** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */
+export interface ConfirmDecision {
+  approved: boolean;
+  remember?: { scope: RememberScope };
+}
+
 export type DialogRequest =
-  | { kind: "confirm"; title: string; message: string }
+  | { kind: "confirm"; title: string; message: string; remember?: RememberOffer }
   | { kind: "select"; title: string; options: string[] }
   | { kind: "input"; title: string; placeholder?: string }
   | { kind: "editor"; title: string; prefill?: string };
-export type DialogAnswer = string | boolean | undefined;
+export type DialogAnswer = string | boolean | ConfirmDecision | undefined;
 export type DialogHandler = (request: DialogRequest, signal: AbortSignal) => Promise<DialogAnswer>;
 
 export type DriverEvent =

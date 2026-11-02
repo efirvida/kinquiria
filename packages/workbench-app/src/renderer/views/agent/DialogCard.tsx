@@ -1,9 +1,24 @@
 import { useId, useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { DialogRemember } from "./DialogRemember";
 import type { Answer, OpenDialog } from "./types";
 
+/** A question from the agent. A confirmation that offers to be remembered (ADR-0052) is its own card. */
+export function DialogCard(props: {
+  dialog: OpenDialog;
+  busy: boolean;
+  onAnswer(answer: Answer): void;
+}) {
+  const request = props.dialog.request;
+  return request.kind === "confirm" && request.remember !== undefined ? (
+    <DialogRemember {...props} />
+  ) : (
+    <PlainDialogCard {...props} />
+  );
+}
+
 /** A question from the agent, answered by a person. A confirmation is teal: it is their decision. */
-export function DialogCard({
+function PlainDialogCard({
   dialog,
   busy,
   onAnswer,

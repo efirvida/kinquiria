@@ -755,3 +755,25 @@ test("the embedding task and the model download's consent are validated", () => 
 });
     await exercise("notebook.permissions.list", {});
     await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
+  // A decision on a confirmation that offered "Don't ask again" (ADR-0052).
+  for (const answer of [
+    { approved: false },
+    { approved: true },
+    { approved: true, remember: { scope: "everywhere" } },
+  ])
+    assert.deepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
+  for (const answer of [
+    { approved: "yes" },
+    { remember: { scope: "notebook" } },
+    { approved: true, remember: { scope: "galaxy" } },
+    { approved: true, remember: { scope: "notebook" }, extra: 1 },
+  ])
+    assert.notDeepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
+  const offer = { kind: "run", notebook: "a.ipynb", cell: "cell 4", after: "x = 1" };
+  const asked = (remember: unknown) => ({
+    event: "agent.dialog",
+    data: { sessionId: "s", dialogId: "d", request: { kind: "confirm", title: "t", message: "m", remember } },
+  });
+  assert.deepEqual(validateEvent(asked(offer)), []);
+  assert.deepEqual(validateEvent(asked({ ...offer, kind: "edit", before: "x = 0" })), []);
+  assert.notDeepEqual(validateEvent(asked({ ...offer, kind: "delete" })), []);

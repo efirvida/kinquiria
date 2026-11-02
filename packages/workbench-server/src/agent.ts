@@ -212,7 +212,23 @@ function describeResult(result: unknown): string {
 function cleanRequest(request: DialogRequest): DialogRequest {
   switch (request.kind) {
     case "confirm":
-      return { ...request, title: clean(request.title), message: clean(request.message) };
+      return {
+        ...request,
+        title: clean(request.title),
+        message: clean(request.message),
+        ...(request.remember === undefined
+          ? {}
+          : {
+              remember: {
+                ...request.remember,
+                notebook: clean(request.remember.notebook),
+                cell: clean(request.remember.cell),
+                // Code is shown as written, line breaks and all: only the secrets `clean` hides are touched.
+                after: request.remember.after,
+                ...(request.remember.before === undefined ? {} : { before: request.remember.before }),
+              },
+            }),
+      };
     case "select":
       return { ...request, title: clean(request.title) };
     case "input":

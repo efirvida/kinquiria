@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { headlessUiCompat } from "./compat.js";
+import { confirmDecision, rememberOffer } from "./confirm.js";
+import type { AgentScript, DialogAnswer, DialogRequest } from "./index.js";
+import { ScriptedDriver } from "./index.js";
+
+const offer = { kind: "run", notebook: "a/b.ipynb", cell: "cell 4", after: "x = 1" } as const;
+
+test("a remember offer is read from the confirm options; anything malformed is not an offer", () => {
+  assert.deepEqual(rememberOffer({ signal: undefined, remember: offer }), offer);
+  assert.deepEqual(rememberOffer({ remember: { ...offer, kind: "edit", before: "x = 0" } }), {
+    ...offer,
+    kind: "edit",
+    before: "x = 0",
+  });
+  assert.equal(rememberOffer(undefined), undefined);
+  assert.equal(rememberOffer({}), undefined);
+  assert.equal(rememberOffer({ remember: { ...offer, kind: "delete" } }), undefined);
+  assert.equal(rememberOffer({ remember: { ...offer, after: 3 } }), undefined);
+  assert.equal(rememberOffer({ remember: { ...offer, before: 3 } }), undefined);
+});
+
+test("a decision keeps the scope only when the person approved with a known scope", () => {
+  assert.deepEqual(confirmDecision(true), { approved: true });
+  assert.deepEqual(confirmDecision(false), { approved: false });
+  assert.deepEqual(confirmDecision(undefined), { approved: false });
+  assert.deepEqual(confirmDecision("yes"), { approved: false });
+  assert.deepEqual(confirmDecision({ approved: true, remember: { scope: "project" } }), {
+    approved: true,
+    remember: { scope: "project" },
+  });
+  assert.deepEqual(confirmDecision({ approved: true }), { approved: true });
+  // A refusal never carries a remembered choice, and a scope nobody offered is ignored.
+  assert.deepEqual(confirmDecision({ approved: false, remember: { scope: "everywhere" } }), {
+    approved: false,
+  });
+  assert.deepEqual(
+    confirmDecision({ approved: true, remember: { scope: "galaxy" } } as unknown as DialogAnswer),
+    { approved: true },
+  );
+});
+
+function uiWith(answer: DialogAnswer) {
+  const seen: DialogRequest[] = [];
+  const ui = headlessUiCompat(async (request) => {
+    seen.push(request);
+    return answer;
+  });
+  return { ui, seen };
+}
+
+test("the headless confirm raises a richer request and returns the decision when a remember offer is passed", async () => {
+  const { ui, seen } = uiWith({ approved: true, remember: { scope: "notebook" } });
+  const answer = await ui.confirm("Run cell 4?", "x = 1", { remember: offer } as never);
+  assert.deepEqual(seen, [
+    { kind: "confirm", title: "Run cell 4?", message: "x = 1", remember: offer },
+  ]);
+  assert.deepEqual(answer, { approved: true, remember: { scope: "notebook" } });
+});
+
+test("a refused or cancelled remember confirmation never reads as approved", async () => {
+  for (const given of [false, undefined, { approved: false }] as DialogAnswer[]) {
+    const { ui } = uiWith(given);
+    const answer = (await ui.confirm("t", "m", { remember: offer } as never)) as unknown;
+    assert.deepEqual(answer, { approved: false });
+  }
+});
+
+test("every other confirmation stays a plain request and a plain boolean", async () => {
+  const yes = uiWith(true);
+  assert.equal(await yes.ui.confirm("Import?", "2 records"), true);
+  assert.deepEqual(yes.seen, [{ kind: "confirm", title: "Import?", message: "2 records" }]);
+  // Even a rich answer to a plain request cannot turn into a truthy object.
+  const odd = uiWith({ approved: true, remember: { scope: "everywhere" } });
+  assert.equal(await odd.ui.confirm("Import?", "2 records"), false);
+  const no = uiWith(false);
+  assert.equal(await no.ui.confirm("Import?", "2 records"), false);
+});
+
+test("a scripted dialog may be answered with a decision", async () => {
+  const request: DialogRequest = {
+    kind: "confirm",
+    title: "Run cell 4?",
+    message: "x = 1",
+    remember: offer,
+  };
+  const script: AgentScript = {
+    version: 1,
+    steps: [
+      { action: "prompt", text: "go" },
+      { action: "dialog", request, answer: { approved: true, remember: { scope: "project" } } },
+    ],
+  };
+  const events: string[] = [];
+  const driver = await ScriptedDriver.create(script, async () => ({
+    approved: true,
+    remember: { scope: "project" },
+  }));
+  driver.subscribe((event) => events.push(event.type));
+  await driver.prompt("go");
+  assert.deepEqual(events, ["dialog"]);
+  await driver.dispose();
+
+  const wrong = await ScriptedDriver.create(script, async () => ({ approved: true }));
+  await assert.rejects(wrong.prompt("go"), /dialog answer/);
+  await wrong.dispose();
+});

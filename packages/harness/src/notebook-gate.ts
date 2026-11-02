@@ -22,10 +22,27 @@ export interface ConfirmAnswer {
   readonly remember?: { readonly scope: NotebookPermissionScope };
 }
 
+/**
+ * What the confirmation shows and offers to remember: the cell's code for a run, or its source before and
+ * after for an edit. A channel that can draw the remember controls reads it; a plain one ignores it.
+ */
+export interface NotebookChangeOffer {
+  readonly kind: NotebookPermissionKind;
+  readonly notebook: string;
+  /** How the cell is named for a person, for example "cell 4". */
+  readonly cell: string;
+  readonly before?: string;
+  readonly after: string;
+}
+
 /** A confirmation channel that may answer with a boolean (every existing caller) or a `ConfirmAnswer`. */
 export interface NotebookConfirmUi {
   readonly hasUI: boolean;
-  confirm(title: string, message: string): Promise<boolean | ConfirmAnswer>;
+  confirm(
+    title: string,
+    message: string,
+    offer?: NotebookChangeOffer,
+  ): Promise<boolean | ConfirmAnswer>;
 }
 
 /** What the person has chosen to stop being asked about. */
@@ -52,6 +69,8 @@ export async function allowNotebookChange(input: {
   readonly notebook: string;
   readonly title: string;
   readonly message: string;
+  /** The cell, as the confirmation's remember controls need it. */
+  readonly cell: { readonly name: string; readonly before?: string; readonly after: string };
   readonly ui: NotebookConfirmUi | undefined;
   readonly permissions: NotebookPermissions | undefined;
 }): Promise<boolean> {
@@ -60,7 +79,15 @@ export async function allowNotebookChange(input: {
     throw new Error(
       `${input.kind === "run" ? "running a notebook cell" : "editing a notebook cell"} needs a person to confirm it; this session has no interactive user`,
     );
-  const answer = normalise(await input.ui.confirm(input.title, input.message));
+  const answer = normalise(
+    await input.ui.confirm(input.title, input.message, {
+      kind: input.kind,
+      notebook: input.notebook,
+      cell: input.cell.name,
+      ...(input.cell.before === undefined ? {} : { before: capped(input.cell.before) }),
+      after: capped(input.cell.after),
+    }),
+  );
   if (answer.approved !== true) return false;
   const scope = answer.remember?.scope;
   if (scope !== undefined && NOTEBOOK_PERMISSION_SCOPES.includes(scope))

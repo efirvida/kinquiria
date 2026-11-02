@@ -3,8 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { headlessUiCompat } from "@kinquiria/driver";
+import { type NotebookPort, notebookTools } from "@kinquiria/harness";
 import { InvalidParams } from "./errors.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
+import { validateParams } from "./protocol.js";
 import { errorOf, withHarness } from "./test-support.js";
 
 describe("the remembered notebook permissions", () => {
@@ -122,6 +125,113 @@ describe("the notebook permission methods", () => {
       });
       assert.equal(errorOf(unknown).code, "invalid_params");
     }));
+});
+
+describe("a person's answer to the agent's notebook confirmation", () => {
+  let dir: string;
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), "wb-nbask-"));
+  });
+  after(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** The real store, the real harness tools and the driver's own UI context; the answer goes through the protocol check. */
+  function rig(answers: unknown[]) {
+    const own = mkdtempSync(join(dir, "rig-"));
+    const store = createNotebookPermissions({
+      configDir: join(own, "config"),
+      projectDir: join(own, "project"),
+      now: clock(),
+    });
+    const asked: unknown[] = [];
+    const ran: string[] = [];
+    const port: NotebookPort = {
+      list: async () => [],
+      read: async (path) => ({
+        path,
+        revision: "r1",
+        cells: [{ index: 4, type: "code", source: "x = 1\nx", executionCount: null, outputs: 0 }],
+        kernel: { available: true },
+      }),
+      run: async (target) => {
+        ran.push(target.path);
+        return { runId: "R-1" };
+      },
+      save: async () => ({ revision: "r2" }),
+    };
+    const ui = headlessUiCompat(async (request) => {
+      asked.push(request);
+      const answer = answers.shift();
+      assert.deepEqual(
+        validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }),
+        [],
+      );
+      return answer as never;
+    });
+    const execute = notebookTools(port, { permissions: store }).find(
+      (t) => t.name === "execute_cell",
+    );
+    assert.ok(execute);
+    const runCell = (path: string) =>
+      execute.execute(
+        { path, cellIndex: 4 },
+        {
+          ui: {
+            hasUI: true,
+            confirm: (t, m, o) => ui.confirm(t, m, { remember: o } as never) as never,
+          },
+        },
+      );
+    return { store, asked, ran, runCell };
+  }
+
+  it("with 'Don't ask again' and a scope, makes the next matching run proceed without asking", async () => {
+    const r = rig([{ approved: true, remember: { scope: "notebook" } }, false]);
+    await r.runCell("a.ipynb");
+    await r.runCell("a.ipynb");
+    assert.equal(r.asked.length, 1);
+    assert.equal(r.ran.length, 2);
+    assert.deepEqual((r.asked[0] as { remember: unknown }).remember, {
+      kind: "run",
+      notebook: "a.ipynb",
+      cell: "cell 4",
+      after: "x = 1\nx",
+    });
+    assert.deepEqual(
+      r.store.list().map((g) => [g.kind, g.scope, g.notebook]),
+      [["run", "notebook", "a.ipynb"]],
+    );
+    // 'This notebook' does not cover another notebook: it asks, and a refusal runs nothing.
+    await r.runCell("b.ipynb");
+    assert.equal(r.asked.length, 2);
+    assert.equal(r.ran.length, 2);
+  });
+
+  it("approved without the box ticked is not remembered, and the next run asks again", async () => {
+    const r = rig([true, { approved: true }]);
+    await r.runCell("a.ipynb");
+    await r.runCell("a.ipynb");
+    assert.equal(r.asked.length, 2);
+    assert.deepEqual(r.store.list(), []);
+  });
+
+  it("denied runs nothing and remembers nothing, even with a scope sent along", async () => {
+    const r = rig([{ approved: false, remember: { scope: "everywhere" } }]);
+    const answer = await r.runCell("a.ipynb");
+    assert.equal((answer.details as { status?: string }).status, "declined");
+    assert.equal(r.ran.length, 0);
+    assert.deepEqual(r.store.list(), []);
+  });
+
+  it("refuses a scope the protocol does not name", () => {
+    assert.notDeepEqual(
+      validateParams("agent.dialog.answer", {
+        sessionId: "s",
+        dialogId: "d",
+        answer: { approved: true, remember: { scope: "galaxy" } },
+      }),
+      [],
+    );
+  });
 });
 
 function clock() {

@@ -587,15 +587,23 @@ const agentItem = tagged("kind", {
   work: object({ kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState }),
 });
 const dialogRequest = tagged("kind", {
-  confirm: object({ kind: lit("confirm"), title: str(), message: str() }),
+  confirm: object(
+    { kind: lit("confirm"), title: str(), message: str() },
+    { remember: rememberOffer },
+  ),
   select: object({ kind: lit("select"), title: str(), options: array(str()) }),
   input: object({ kind: lit("input"), title: str() }, { placeholder: str() }),
   editor: object({ kind: lit("editor"), title: str() }, { prefill: str() }),
 });
-const dialogAnswer: Schema<string | boolean | null> = {
+/** The answer to a confirmation that offered "Don't ask again": approval, and the scope when it was ticked. */
+const confirmDecision = object(
+  { approved: bool() },
+  { remember: object({ scope: oneOf(["notebook", "project", "everywhere"]) }) },
+);
+const dialogAnswer: Schema<string | boolean | null | Infer<typeof confirmDecision>> = {
   check: (value, path, problems) => {
     if (value !== null && typeof value !== "string" && typeof value !== "boolean")
-      problems.push(`${path}: expected a string, a boolean or null`);
+      problems.push(`${path}: expected a string, a boolean, a decision or null`);
   },
 };
 const sessionRef = { sessionId: nonEmpty() };
@@ -751,6 +759,11 @@ const searchIndex = object(
     backend: oneOf(["lexical", "hybrid"]),
     embedding: object({
       model: nonEmpty(),
+/** A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052): the code, or the change. */
+const rememberOffer = object(
+  { kind: oneOf(["run", "edit"]), notebook: nonEmpty(), cell: nonEmpty(), after: str() },
+  { before: str() },
+);
       state: oneOf(["none", "stale", "partial", "ready"]),
       embedded: int(),
       chunks: int(),
@@ -759,6 +772,7 @@ const searchIndex = object(
     }),
   },
 );
+    if (typeof value === "object" && value !== null) return confirmDecision.check(value, path, problems);
 /** `model_missing`: the model is not on this machine; nothing was downloaded. */
 const embedStart = object(
   { status: oneOf(["started", "running", "model_missing", "runtime_missing", "nothing_to_embed"]) },

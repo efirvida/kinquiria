@@ -239,6 +239,11 @@ export function notebookTools(
             "After:",
             capped(String(params.source)),
           ].join("\n"),
+          cell: {
+            name: describeAddress(addressed.address),
+            before: current.source,
+            after: String(params.source),
+          },
           ui: context?.ui,
           permissions: options.permissions,
         });
@@ -294,6 +299,7 @@ export function notebookTools(
             notebook: notebookPath,
             title: `Run ${describeAddress(addressed.address)} of ${notebookPath}?`,
             message: capped(cell.source),
+            cell: { name: describeAddress(addressed.address), after: cell.source },
             ui: context?.ui,
             permissions: options.permissions,
           });
@@ -378,9 +384,14 @@ export function notebookExtension(
               : {
                   ui: {
                     hasUI: Boolean(context?.hasUI),
-                    // Pi answers a boolean today; a richer answer passes through untouched.
-                    confirm: async (title, message) =>
-                      (await dialog.confirm(title, message, { signal })) as boolean | ConfirmAnswer,
+                    // Pi's own dialogs answer a boolean. The workbench's UI context hands our options on and
+                    // returns what it was given, so the offer rides in the options and a richer answer
+                    // (`ConfirmAnswer`) comes back; a context that ignores the offer answers a boolean.
+                    confirm: async (title, message, offer) =>
+                      (await dialog.confirm(title, message, {
+                        signal,
+                        ...(offer === undefined ? {} : { remember: offer }),
+                      })) as boolean | ConfirmAnswer,
                   },
                 },
           );

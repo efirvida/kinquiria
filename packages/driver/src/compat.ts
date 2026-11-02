@@ -4,6 +4,7 @@ import type {
   ExtensionUIContext,
   ExtensionUIDialogOptions,
 } from "@earendil-works/pi-coding-agent";
+import { confirmDecision, rememberOffer } from "./confirm.js";
 import type { DialogAnswer, DialogRequest, DriverEvent } from "./types.js";
 
 /** Pi 1.4 does not export AuthStorage. Reuse its in-memory store rather than
@@ -69,8 +70,16 @@ export function headlessUiCompat(
   ask: (request: DialogRequest, options?: ExtensionUIDialogOptions) => Promise<DialogAnswer>,
 ): ExtensionUIContext {
   const supported: Partial<ExtensionUIContext> = {
-    confirm: async (title, message, opts) =>
-      (await ask({ kind: "confirm", title, message }, opts)) === true,
+    confirm: async (title, message, opts) => {
+      // A confirmation that offers "Don't ask again" (ADR-0052) gets the richer answer back; every other
+      // caller keeps the boolean Pi's API promises.
+      const remember = rememberOffer(opts);
+      const answer = await ask(
+        { kind: "confirm", title, message, ...(remember === undefined ? {} : { remember }) },
+        opts,
+      );
+      return remember === undefined ? answer === true : (confirmDecision(answer) as never);
+    },
     select: async (title, options, opts) => {
       const value = await ask({ kind: "select", title, options }, opts);
       return typeof value === "string" && options.includes(value) ? value : undefined;

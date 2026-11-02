@@ -1,0 +1,79 @@
+- banner:
+  - link "Welcome screen" [disabled]
+  - text: Kinquiria
+  - link "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: 0 need you" [disabled]'
+  - 'button "Theme: System"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Manuscripts":
+    - /url: "#/manuscript"
+  - link "Library":
+    - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
+  - link "Ledger" [disabled]
+  - link "Environments" [disabled]
+  - link "Settings":
+    - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
+- complementary "Agent side panel":
+  - heading "Agent" [level=2]
+  - button "New session"
+  - text: Code 1
+  - list "Code sessions":
+    - listitem:
+      - button "Run the bootstrap Needs you"
+- main "Agent session":
+  - region "Session":
+    - heading "Run the bootstrap" [level=1]
+    - text: Code session Needs you
+    - log "Conversation":
+      - text: You
+      - paragraph: Run the bootstrap
+      - group "Change cell 4 of analysis/fatigue-sn-fit.ipynb?":
+        - heading "Change cell 4 of analysis/fatigue-sn-fit.ipynb?" [level=3]:
+          - text: ""
+          - code: analysis/fatigue-sn-fit.ipynb
+          - text: ""
+        - paragraph: Needs your confirmation. The agent proposes this change; the cell is not touched until you allow it.
+        - 'group "The change this confirmation asks for: two lines replaced in cell 4"':
+          - text: /# Bootstrap the \d+ % interval of b:/
+          - deletion: /\d+/
+          - text: "/resamples of the \\d+ valid coupons # Bootstrap the \\d+ % interval of b:/"
+          - insertion: /\d+/
+          - text: /resamples of the \d+ valid coupons idx = np\.random\.default_rng\(7\)\.integers\(0, len\(x\), \(/
+          - deletion: /\d+/
+          - text: ", len(x))) idx = np.random.default_rng(7).integers(0, len(x), ("
+          - insertion: /\d+/
+          - text: ", len(x)))"
+        - checkbox "Don’t ask again"
+        - text: Don’t ask again
+        - radiogroup "Where editing cells is remembered":
+          - radio "This notebook" [disabled]
+          - text: This notebook
+          - radio "This project" [disabled]
+          - text: This project
+          - radio "Everywhere" [disabled]
+          - text: Everywhere
+        - button "Deny"
+        - button "Allow edit"
+      - paragraph: "Edits and runs are remembered separately: allowing one does not allow the other."
+    - text: Message the agent
+    - textbox "Message the agent"
+    - button "Stop"
+    - button "Send" [disabled]
+    - paragraph: Enter sends. Shift+Enter makes a new line.
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "1 session · 1 running"
+  - button "No kernel" [disabled]
+  - button "No environment" [disabled]
+  - button "0 running" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

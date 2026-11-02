@@ -148,6 +148,7 @@ export {
   CONFIRM_TEXT_CAP,
   type ConfirmAnswer,
   NOTEBOOK_PERMISSION_SCOPES,
+  type NotebookChangeOffer,
   type NotebookConfirmUi,
   type NotebookPermissionKind,
   type NotebookPermissionScope,

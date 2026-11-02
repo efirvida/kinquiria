@@ -16,6 +16,7 @@ import {
   inMemoryAuthCompat,
   normalizePiEventCompat,
 } from "./compat.js";
+import { sameAnswer } from "./confirm.js";
 import type {
   AgentScript,
   DialogAnswer,
@@ -336,7 +337,7 @@ export class ScriptedDriver extends SessionDriver {
         } else if (next?.action === "dialog") {
           const answer = await this.ask(next.request);
           if (this.stopped || this.disposed) break;
-          if (answer !== next.answer) this.mismatch("dialog answer");
+          if (!sameAnswer(answer, next.answer)) this.mismatch("dialog answer");
           this.cursor++;
         } else break;
       }
