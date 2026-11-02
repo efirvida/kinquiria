@@ -62,3 +62,22 @@ The parity gate will fail on exactly these items until they are built, which is 
   `manuscript/OpenTabs.tsx` and a missing `./NodesList` module — all from another work in progress, none
   from this record. The rows above stay pending until that build is green.
 - Sample values (0.3 s, 96 MiB, `e7f3a91c`, `C-004`) are illustrative and must not be read as measurements.
+
+## Amendment (2026-11-02): notes and references from cells and outputs
+
+The owner asked for notebook blocks, figures and tables to become notes and references, using the mechanism the
+project already has (anchored notes, ADR-0013; library references, ADR-0005). The maquette now draws the controls,
+each present and `aria-disabled` with its reason:
+
+| Region | Element (accessible name) | State drawn |
+| --- | --- | --- |
+| Cell toolbar | Make a note from this cell (copy: "Make a note") | Unavailable: making a note from a cell is not built |
+| Under a figure output | Make a note from this figure | Unavailable: making a note from an output is not built |
+| Under a figure output | Make a reference from this figure (copy: "Make a reference") | Unavailable: a reference from an output needs it kept as an artifact first |
+| Under a table output | Make a note from this table | Unavailable: making a note from an output is not built |
+| Under a table output | Make a reference from this table | Unavailable: a reference from an output needs it kept as an artifact first |
+
+"Make a reference" is new copy in this project; the house copy for notes is "Make a note", already used in the
+agent and styleguide maquettes. The reference path depends on "Keep as artifact" (unbuilt, above): a kept output is
+what `{{figure:ID}}` and `{{table:ID}}` resolve to in the manuscript build (`packages/writing/src/build.ts`).
+
