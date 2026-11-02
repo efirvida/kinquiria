@@ -118,3 +118,12 @@ tres, con el mapa del árbol como evidencia y las decisiones que el mapa dejó a
   revisión actual, reemplaza **una** celda y guarda bajo esa revisión. Ni el tipo de celda ni los outputs ni
   los vecinos cambian (hay un test que lo prueba), y dos celdas en una llamada son un rechazo de parámetros.
   **7/7** tests contra el servicio real, no contra un doble.
+- **L8 (tools registradas y cableadas, 2026-11-02).** `notebookExtension(port)` registra las cuatro tools como
+  **directas y activas**, no diferidas: viven solo cuando el servidor las inyecta, así que una entrada estática
+  en el catálogo nombraría una tool que quizá no existe (lo que la conformance detectó). Sus manifiestos quedan
+  exportados del módulo, no en el agregado `_CAPABILITIES`. `configuredAgent` recibe `notebookPort` y lo pasa
+  como `extensionFactory`; `server.ts` construye el puerto sobre el servicio de notebook. El cruce con los tipos
+  de Pi no necesita cast: la interfaz estructural de harness es asignable al `ExtensionAPI` de Pi. Commit
+  `c1753b3`. Harness **700/700**.
+  **Pendiente explícito:** no hay prueba en vivo de que un agente real llame las tools; el cableado está
+  verificado por tipos y por registro con un host falso, no por una sesión.
