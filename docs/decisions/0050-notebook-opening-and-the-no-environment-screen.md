@@ -15,15 +15,13 @@
 
 ## What this implies
 
-- The app does not create an environment on its own. The base environment that `start.html` and `welcome.html`
-  draw on first run does not follow from this decision; the rule above implies that it is not created, but the
-  owner has not yet confirmed that for those two screens, and they are not changed here.
+- The app does not create an environment on its own. The owner confirmed that `start.html` and `welcome.html`
+  stop drawing a base environment on first run. Instead they say whether pixi, the tool that creates notebook
+  environments, is found, and that nothing is downloaded until a notebook asks for its environment.
 - The rule is the same on every operating system, because it depends only on whether an environment exists and
   on the last notebook the person worked on.
 - "Last worked on" is per project. Its storage is not decided here.
 
 ## Open
 
-- The screens `start.html` and `welcome.html` still draw an automatic base environment. Changing them is the owner's
-  call, and per `AGENTS.md` §1 the mockups change only when the owner asks.
 - Storage of the "last notebook" is not decided.
