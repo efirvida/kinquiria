@@ -19,6 +19,13 @@
  */
 import type { EntityKind } from "@kinquiria/core";
 import type { CapabilityEntry } from "./manifests.js";
+import {
+  allowNotebookChange,
+  type ConfirmAnswer,
+  capped,
+  type NotebookConfirmUi,
+  type NotebookPermissions,
+} from "./notebook-gate.js";
 
 /** One cell address: the nbformat id, or the cell's zero-based declared position. Never both. */
 export type NotebookAddress = { readonly cellId: string } | { readonly cellIndex: number };
@@ -106,8 +113,29 @@ export interface NotebookTool {
   readonly label: string;
   readonly description: string;
   readonly parameters: Readonly<Record<string, unknown>>;
-  readonly execute: (params: Readonly<Record<string, unknown>>) => Promise<ToolAnswer>;
+  readonly execute: (
+    params: Readonly<Record<string, unknown>>,
+    context?: NotebookToolContext,
+  ) => Promise<ToolAnswer>;
 }
+
+/** What a call brings: the person to ask. Absent: edits and runs refuse, reads are unaffected. */
+export interface NotebookToolContext {
+  readonly ui?: NotebookConfirmUi;
+}
+
+/** The permissions the person remembered (ADR-0052); absent: every edit and run asks. */
+export interface NotebookToolOptions {
+  readonly permissions?: NotebookPermissions;
+}
+
+const cellAt = (notebook: NotebookRead, address: NotebookAddress): NotebookCellView | undefined =>
+  "cellId" in address
+    ? notebook.cells.find((cell) => cell.id === address.cellId)
+    : notebook.cells.find((cell) => cell.index === address.cellIndex);
+
+const describeAddress = (address: NotebookAddress): string =>
+  "cellId" in address ? `cell "${address.cellId}"` : `cell ${address.cellIndex}`;
 
 const path = {
   type: "string",
@@ -115,7 +143,10 @@ const path = {
   description: "Workspace-relative path of a notebook, for example analysis/coupons.ipynb",
 };
 
-export function notebookTools(port: NotebookPort | undefined): readonly NotebookTool[] {
+export function notebookTools(
+  port: NotebookPort | undefined,
+  options: NotebookToolOptions = {},
+): readonly NotebookTool[] {
   const read = async (params: Record<string, unknown>): Promise<ToolAnswer> => {
     if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
     const notebook = await port.read(String(params.path));
@@ -178,7 +209,7 @@ export function notebookTools(port: NotebookPort | undefined): readonly Notebook
         required: ["path", "source", "baseRevision"],
         additionalProperties: false,
       },
-      execute: async (params) => {
+      execute: async (params, context) => {
         if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
         const addressed = addressOf(params);
         if ("problem" in addressed)
@@ -190,6 +221,28 @@ export function notebookTools(port: NotebookPort | undefined): readonly Notebook
           });
         if (typeof params.source !== "string")
           return answer({ status: "invalid", problem: "source must be a string" });
+        const notebookPath = String(params.path);
+        const current = cellAt(await port.read(notebookPath), addressed.address);
+        if (current === undefined)
+          return answer({
+            status: "invalid",
+            problem: `${describeAddress(addressed.address)} does not exist in ${notebookPath}`,
+          });
+        const allowed = await allowNotebookChange({
+          kind: "edit",
+          notebook: notebookPath,
+          title: `Edit ${describeAddress(addressed.address)} of ${notebookPath}?`,
+          message: [
+            "Before:",
+            capped(current.source),
+            "",
+            "After:",
+            capped(String(params.source)),
+          ].join("\n"),
+          ui: context?.ui,
+          permissions: options.permissions,
+        });
+        if (!allowed) return answer({ status: "declined" });
         const saved = await port.save({
           path: String(params.path),
           baseRevision: String(params.baseRevision),
@@ -221,11 +274,31 @@ export function notebookTools(port: NotebookPort | undefined): readonly Notebook
         required: ["path"],
         additionalProperties: false,
       },
-      execute: async (params) => {
+      execute: async (params, context) => {
         if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
         const addressed = addressOf(params);
         if ("problem" in addressed)
           return answer({ status: "invalid", problem: addressed.problem });
+        const notebookPath = String(params.path);
+        const notebook = await port.read(notebookPath);
+        const cell = cellAt(notebook, addressed.address);
+        if (cell === undefined)
+          return answer({
+            status: "invalid",
+            problem: `${describeAddress(addressed.address)} does not exist in ${notebookPath}`,
+          });
+        // Nothing would run without a kernel, so there is nothing to ask about: the port says why.
+        if (notebook.kernel.available) {
+          const allowed = await allowNotebookChange({
+            kind: "run",
+            notebook: notebookPath,
+            title: `Run ${describeAddress(addressed.address)} of ${notebookPath}?`,
+            message: capped(cell.source),
+            ui: context?.ui,
+            permissions: options.permissions,
+          });
+          if (!allowed) return answer({ status: "declined" });
+        }
         const run = await port.run({ path: String(params.path), ...addressed.address });
         return answer(run);
       },
@@ -242,6 +315,12 @@ export function notebookTools(port: NotebookPort | undefined): readonly Notebook
  * permanently unavailable names in the catalog (`capability tool not registered` in conformance), so
  * the injection itself is the gate instead of laziness. When no port exists, nothing is registered.
  */
+/** The part of Pi's tool context this module reads: whether a person is there and how to ask them. */
+export interface PiToolContext {
+  readonly hasUI?: boolean;
+  readonly ui?: { confirm(title: string, message: string, options?: unknown): Promise<unknown> };
+}
+
 /** The one method of Pi's extension API this module uses, stated structurally so harness keeps Pi's types out of its source. */
 export interface NotebookExtensionHost {
   registerTool(tool: {
@@ -262,15 +341,18 @@ export interface NotebookExtensionHost {
       id: string,
       params: Readonly<Record<string, unknown>>,
       signal?: AbortSignal,
+      onUpdate?: unknown,
+      context?: PiToolContext,
     ) => Promise<ToolAnswer>;
   }): void;
 }
 
 export function notebookExtension(
   port: NotebookPort | undefined,
+  options: NotebookToolOptions = {},
 ): (pi: NotebookExtensionHost) => void {
   return (pi) => {
-    for (const tool of notebookTools(port)) {
+    for (const tool of notebookTools(port, options)) {
       const readOnly = READ_ONLY.has(tool.name);
       pi.registerTool({
         name: tool.name,
@@ -286,9 +368,22 @@ export function notebookExtension(
           idempotentHint: readOnly,
           openWorldHint: false,
         },
-        async execute(_id, params, signal) {
+        async execute(_id, params, signal, _onUpdate, context) {
           signal?.throwIfAborted();
-          return tool.execute(params);
+          const dialog = context?.ui;
+          return tool.execute(
+            params,
+            dialog === undefined
+              ? {}
+              : {
+                  ui: {
+                    hasUI: Boolean(context?.hasUI),
+                    // Pi answers a boolean today; a richer answer passes through untouched.
+                    confirm: async (title, message) =>
+                      (await dialog.confirm(title, message, { signal })) as boolean | ConfirmAnswer,
+                  },
+                },
+          );
         },
       });
     }

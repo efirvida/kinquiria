@@ -1310,3 +1310,26 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
+  // What the person chose to stop being asked about (ADR-0052); granted only by an answer to a confirmation.
+  "notebook.permissions.list": {
+    params: empty,
+    result: object({
+      permissions: array(
+        object(
+          {
+            kind: oneOf(["run", "edit"]),
+            scope: oneOf(["notebook", "project", "everywhere"]),
+            grantedAt: nonEmpty(),
+          },
+          { notebook: nonEmpty() },
+        ),
+      ),
+    }),
+  },
+  "notebook.permissions.forget": {
+    params: object(
+      { kind: oneOf(["run", "edit"]), scope: oneOf(["notebook", "project", "everywhere"]) },
+      { notebook: nonEmpty() },
+    ),
+    result: object({ forgotten: bool() }),
+  },

@@ -38,6 +38,7 @@ import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import {
   type AppInfo,
+import { createNotebookPermissions } from "./notebook-permissions.js";
   type Methods,
   PROTOCOL_VERSION,
   parseRequest,
@@ -415,6 +416,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "plugins.list": () => plugins.list(),
     "plugins.detect": () => plugins.detect(),
     "plugins.search": (params) => plugins.search(params),
+  const notebookPermissions = createNotebookPermissions({
+    configDir: dataDir,
+    projectDir: options.projectDir,
+    now,
+  });
+
     "plugins.install": async (params) => {
       const before = new Set(catalog().map((c) => c.id));
       const result = await plugins.install(params);
@@ -462,6 +469,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.source": (params) => library.source(params),
     "library.sameWork": () => library.sameWork(),
     "library.path.save": (params) => library.savePath(params),
+        notebookPermissions,
     "library.create": (params) => library.create(params),
     "library.register": (params) => library.register(params),
     "library.unregister": (params) => library.unregister(params),
@@ -579,3 +587,5 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   };
 }
+    "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
+    "notebook.permissions.forget": (params) => notebookPermissions.forget(params),

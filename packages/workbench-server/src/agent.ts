@@ -19,6 +19,7 @@ import type {
   PiDriver,
 } from "@kinquiria/driver";
 import { loadSessions, saveSession } from "./agent-store.js";
+import { type NotebookPermissions, type NotebookPort, notebookExtension } from "@kinquiria/harness";
 import type { SdkDriverOptions } from "@kinquiria/driver";
 import { type NotebookPort, notebookExtension } from "@kinquiria/harness";
 import type { CredentialsStore } from "./credentials.js";
@@ -61,6 +62,8 @@ export function configuredAgent(options: {
     async createDriver(onDialog, session) {
       const route = options.routing
         .get({ scope: "project" })
+  /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
+  notebookPermissions?: NotebookPermissions;
         .rows.find((row) => row.kind === "conversation");
       const model = route?.model.value;
       if (!model) throw new Error("Choose a conversation model in Settings.");
@@ -123,7 +126,7 @@ export function configuredAgent(options: {
         ...(session ? { session } : {}),
         ...(options.notebookPort === undefined
           ? {}
-          : { extensionFactory: piExtension(options.notebookPort) }),
+          : { extensionFactory: piExtension(options.notebookPort, options.notebookPermissions) }),
         onDialog,
       });
     },
@@ -134,8 +137,11 @@ export function configuredAgent(options: {
  * The notebook tools as Pi's extension factory. Harness states Pi's extension API structurally, so this
  * is the one place the two meet: the runtime contract is the one the notebook-tools tests check.
  */
-function piExtension(port: NotebookPort): NonNullable<SdkDriverOptions["extensionFactory"]> {
-  return notebookExtension(port);
+function piExtension(
+  port: NotebookPort,
+  permissions: NotebookPermissions | undefined,
+): NonNullable<SdkDriverOptions["extensionFactory"]> {
+  return notebookExtension(port, permissions === undefined ? {} : { permissions });
 }
 
 /** Script mode for tests and demos: every session replays `script` with a `ScriptedDriver`. */

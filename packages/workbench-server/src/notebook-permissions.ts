@@ -1,0 +1,120 @@
+/**
+ * What the person chose to stop being asked about (ADR-0052 decisions 2–4).
+ *
+ * Two small JSON files, written with the settings layers' own atomic writer (0600, no symlinked path):
+ * "everywhere" lives with the app's configuration (`<configDir>/notebook-permissions.json`) and "project" and
+ * "notebook" live with the project (`<projectDir>/.workbench/notebook-permissions.json`).
+ * They are not in `settings.json` because that file is a strict whitelist of scalar keys that the Settings view
+ * edits through `settings.set`; a list of grants with dates is not a setting and must not be settable by that
+ * method, since a permission is only ever granted by the person's answer to a confirmation.
+ * Edits and runs are separate kinds. Files are read on each question so a forget takes effect at once.
+ */
+import { join } from "node:path";
+import type { NotebookPermissionKind, NotebookPermissions } from "@kinquiria/harness";
+import { InvalidParams, MethodError } from "./errors.js";
+import { readConfiguration, writeConfiguration } from "./settings-store.js";
+
+export type PermissionScope = "notebook" | "project" | "everywhere";
+
+export interface PermissionRow {
+  readonly kind: NotebookPermissionKind;
+  readonly scope: PermissionScope;
+  readonly notebook?: string;
+  readonly grantedAt: string;
+}
+
+export interface ForgetInput {
+  readonly kind: NotebookPermissionKind;
+  readonly scope: PermissionScope;
+  readonly notebook?: string;
+}
+
+const KINDS: readonly string[] = ["run", "edit"];
+const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
+
+function load(path: string): PermissionRow[] {
+  const data = readConfiguration(path) as { grants?: unknown };
+  if (data === null || typeof data !== "object" || Array.isArray(data))
+    throw new MethodError("rejected", "Invalid notebook permissions file.");
+  if (data.grants === undefined) return [];
+  if (!Array.isArray(data.grants))
+    throw new MethodError("rejected", "Invalid notebook permissions file.");
+  return data.grants.map((row: unknown) => {
+    const r = row as Partial<PermissionRow> | null;
+    if (
+      r === null ||
+      typeof r !== "object" ||
+      !KINDS.includes(String(r.kind)) ||
+      !SCOPES.includes(String(r.scope)) ||
+      typeof r.grantedAt !== "string" ||
+      (r.scope === "notebook") !== (typeof r.notebook === "string" && r.notebook !== "")
+    )
+      throw new MethodError("rejected", "Invalid notebook permissions file.");
+    return {
+      kind: r.kind as NotebookPermissionKind,
+      scope: r.scope as PermissionScope,
+      ...(r.scope === "notebook" ? { notebook: r.notebook as string } : {}),
+      grantedAt: r.grantedAt,
+    };
+  });
+}
+
+const same = (a: ForgetInput, b: ForgetInput) =>
+  a.kind === b.kind && a.scope === b.scope && (a.notebook ?? "") === (b.notebook ?? "");
+
+export function createNotebookPermissions(options: {
+  configDir: string;
+  projectDir: string;
+  now?: () => Date;
+}) {
+  const files = {
+    everywhere: join(options.configDir, "notebook-permissions.json"),
+    project: join(options.projectDir, ".workbench", "notebook-permissions.json"),
+  };
+  const fileOf = (scope: PermissionScope) =>
+    scope === "everywhere" ? files.everywhere : files.project;
+  const now = options.now ?? (() => new Date());
+
+  const list = (): PermissionRow[] => [...load(files.everywhere), ...load(files.project)];
+
+  function grant(kind: NotebookPermissionKind, scope: PermissionScope, notebook: string): void {
+    const file = fileOf(scope);
+    const row: PermissionRow = {
+      kind,
+      scope,
+      ...(scope === "notebook" ? { notebook } : {}),
+      grantedAt: now().toISOString(),
+    };
+    const rows = load(file);
+    if (rows.some((existing) => same(existing, row))) return;
+    writeConfiguration(file, { grants: [...rows, row] });
+  }
+
+  return {
+    /** The question the agent's tools ask. A file that cannot be read means "not remembered": the person is asked. */
+    allows(kind: NotebookPermissionKind, notebook: string): boolean {
+      try {
+        return list().some(
+          (row) => row.kind === kind && (row.scope !== "notebook" || row.notebook === notebook),
+        );
+      } catch {
+        return false;
+      }
+    },
+    grant,
+    list,
+    /** Idempotent: forgetting what is not remembered is not an error. */
+    forget(input: ForgetInput): { forgotten: boolean } {
+      if ((input.scope === "notebook") !== (input.notebook !== undefined))
+        throw new InvalidParams("notebook is required for the notebook scope and only for it");
+      const file = fileOf(input.scope);
+      const rows = load(file);
+      const kept = rows.filter((row) => !same(row, input));
+      if (kept.length === rows.length) return { forgotten: false };
+      writeConfiguration(file, { grants: kept });
+      return { forgotten: true };
+    },
+  } satisfies NotebookPermissions & Record<string, unknown>;
+}
+
+export type NotebookPermissionStore = ReturnType<typeof createNotebookPermissions>;

@@ -134,6 +134,25 @@ export type {
   NotebookAddress,
   NotebookCellEdit,
   NotebookCellView,
+export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
+export {
+  EngramMemory,
+  MEMORY_LIMITS,
+  MEMORY_TYPES,
+  memoryLine,
+  memoryProject,
+  openMemory,
+} from "./memory.js";
+export {
+  allowNotebookChange,
+  CONFIRM_TEXT_CAP,
+  type ConfirmAnswer,
+  NOTEBOOK_PERMISSION_SCOPES,
+  type NotebookConfirmUi,
+  type NotebookPermissionKind,
+  type NotebookPermissionScope,
+  type NotebookPermissions,
+} from "./notebook-gate.js";
   NotebookPort,
   NotebookRead,
   NotebookRun,

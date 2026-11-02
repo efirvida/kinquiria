@@ -55,6 +55,7 @@ const byName = (port: NotebookPort | undefined, name: string) => {
   assert.ok(tool !== undefined, `${name} is registered`);
   return tool;
 };
+const yes = { ui: { hasUI: true, confirm: async () => true } };
 const detailsOf = (answer: { details: unknown }) => answer.details as Record<string, unknown>;
 
 describe("the notebook tools", () => {
@@ -94,11 +95,14 @@ describe("the notebook tools", () => {
   it("runs by id or by declared index, and refuses both at once", async () => {
     const { port, calls } = fake();
     const run = byName(port, "execute_cell");
-    assert.equal(detailsOf(await run.execute({ path: read.path, cellIndex: 1 })).runId, "R-0001");
+    assert.equal(
+      detailsOf(await run.execute({ path: read.path, cellIndex: 1 }, yes)).runId,
+      "R-0001",
+    );
     assert.deepEqual(calls.ran[0], { path: read.path, cellIndex: 1 });
-    await run.execute({ path: read.path, cellId: "load" });
-    assert.deepEqual(calls.ran[1], { path: read.path, cellId: "load" });
-    const both = await run.execute({ path: read.path, cellId: "load", cellIndex: 1 });
+    await run.execute({ path: read.path, cellId: "fit" }, yes);
+    assert.deepEqual(calls.ran[1], { path: read.path, cellId: "fit" });
+    const both = await run.execute({ path: read.path, cellId: "fit", cellIndex: 1 }, yes);
     assert.equal(detailsOf(both).status, "invalid");
     const neither = await run.execute({ path: read.path });
     assert.match(String(detailsOf(neither).problem), /cellId or cellIndex is required/);
@@ -108,7 +112,10 @@ describe("the notebook tools", () => {
     const { port } = fake({
       run: async () => ({ status: "kernel_unavailable", reason: "no kernel in this build" }),
     });
-    const answer = await byName(port, "execute_cell").execute({ path: read.path, cellId: "load" });
+    const answer = await byName(port, "execute_cell").execute(
+      { path: read.path, cellId: "fit" },
+      yes,
+    );
     assert.deepEqual(detailsOf(answer), {
       status: "kernel_unavailable",
       reason: "no kernel in this build",
@@ -118,12 +125,15 @@ describe("the notebook tools", () => {
   it("edits one cell against the revision that was read", async () => {
     const { port, calls } = fake();
     const edit = byName(port, "notebook_edit");
-    const saved = await edit.execute({
-      path: read.path,
-      cellId: "fit",
-      source: "print(3)",
-      baseRevision: "sha256:aa",
-    });
+    const saved = await edit.execute(
+      {
+        path: read.path,
+        cellId: "fit",
+        source: "print(3)",
+        baseRevision: "sha256:aa",
+      },
+      yes,
+    );
     assert.deepEqual(detailsOf(saved), { status: "saved", revision: "sha256:bb" });
     assert.deepEqual(calls.saved[0], {
       path: read.path,

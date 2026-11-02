@@ -90,6 +90,8 @@ const embedding = fakeEmbedding(false);
 
 test("every method's real response and every emitted event pass the protocol validators", () =>
   withHarness(
+  ["notebook.permissions.list", {}],
+  ["notebook.permissions.forget", { kind: "run", scope: "project" }],
     async ({ raw, call, finished, events, fixture }) => {
       const secret = "contract-secrecy-sentinel-0123456789";
       const seeded = await raw("sources.credentials.set", {
@@ -751,3 +753,5 @@ test("the embedding task and the model download's consent are validated", () => 
     assert.notDeepEqual(validateParams("settings.index.model.download", { consent }), []);
   assert.notDeepEqual(validateParams("settings.index.model.download", {}), []);
 });
+    await exercise("notebook.permissions.list", {});
+    await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
