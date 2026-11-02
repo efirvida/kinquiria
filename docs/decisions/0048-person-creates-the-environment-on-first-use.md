@@ -51,3 +51,36 @@ the moment they need it.
 - **The app provisions a fixed environment silently.** Rejected: it installs packages the person never chose.
 - **Fall back to the host Python when no environment exists.** Rejected: it would make the result depend on
   whatever the host has, which is the reproducibility problem ADR-0042 exists to remove.
+
+## Licensing: what may be shipped, and what may only be referenced
+
+Checked on 2026-11-02 against the sources named here. This is a reading of the terms, not legal advice.
+
+- **conda and micromamba** are BSD-3-Clause ([conda LICENSE](https://github.com/conda/conda/blob/main/LICENSE);
+  [mamba LICENSE](https://github.com/mamba-org/mamba/blob/main/LICENSE)). Redistributing them in binary form is
+  permitted with the notice kept.
+- **The Miniconda installer** is under the [Miniconda EULA](https://www.anaconda.com/legal/terms/miniconda):
+  redistribution is permitted with the copyright notice kept, but neither "Anaconda, Inc." nor "Miniconda®" may
+  be used to endorse or promote a product, and Miniconda may not be used to reach Anaconda repositories in a way
+  that circumvents paid licensing.
+- **Packages from the Anaconda `defaults` channel** (`repo.anaconda.com`) are governed by the
+  [Anaconda Terms of Service](https://www.anaconda.com/legal/terms/terms-of-service): free for companies with fewer
+  than 200 employees, and a license is required for 200 or more outside academic use
+  ([announcement](https://www.anaconda.com/blog/update-on-anacondas-terms-of-service-for-academia-and-research)).
+  Bundling those packages in our product would bring that restriction along.
+- **Packages from conda-forge** keep the license of each package ([contributing guide](https://conda-forge.org/docs/maintainer/adding_pkgs/)).
+  Most are permissive; some are not, so each one is checked before it is bundled.
+
+What this means for the flow above, decided here:
+
+1. **Nothing is bundled.** The app does not ship conda, micromamba, Miniconda or any package. Installation
+   references the upstream installer, pinned by URL and sha256, and the person downloads it when they accept.
+2. **The packages are fetched by the person's own conda,** from the channel the person's environment is
+   configured with, when the person creates it. The app does not redistribute them.
+3. **The default channel is conda-forge,** not `defaults`, so the Anaconda terms do not attach to what the app
+   proposes. Choosing `defaults` remains the person's act and is under their own agreement with Anaconda.
+4. **If the app ever bundles the installer,** it keeps the EULA notice and does not use "Miniconda" or "Anaconda"
+   as a product name. The Kinquiria name is the only one it uses.
+
+These conditions bind item 17a (the installer offer) and the channel choice in item 17b.
+
