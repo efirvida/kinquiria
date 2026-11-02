@@ -65,9 +65,8 @@ conda, a default, and nothing installed until they confirm.
 ### Negative and open
 
 - **Conflicts the owner must decide, not this record:**
-  1. `environments.html` names **pixi**; ADR-0048 and this page name **conda**. Which tool stays is open.
-  2. `start.html` and `welcome.html` draw an **automatic base environment** on first run; ADR-0048 rejects
-     it. Whether the base environment survives, and in what form, is open.
+  1. ~~`environments.html` names pixi; ADR-0048 and this page name conda.~~ **Resolved:** pixi (ADR-0048, amendment). This page's copy now says pixi.
+  2. `start.html` and `welcome.html` draw an **automatic base environment** on first run. **Implied resolved:** the owner's opening rule (ADR-0050) has no environment created by the app, only a create-environment screen. This still needs the owner's explicit confirmation.
   3. `identity.md` describes the same base environment on first run. It needs the same decision.
 - The cells' outputs and environment chips describe runs the page does not explain beyond its note. A cleaner
   state is the owner's call.

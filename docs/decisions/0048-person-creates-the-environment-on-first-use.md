@@ -84,3 +84,23 @@ What this means for the flow above, decided here:
 
 These conditions bind item 17a (the installer offer) and the channel choice in item 17b.
 
+## Amendment (2026-11-02): the tool is pixi
+
+Asked which tool to build on, the owner asked for the choice that scales best, is allowed by the licences, and
+works the same on every operating system. **pixi** is chosen. Reasons, checked against sources:
+
+- **Licence:** BSD-3-Clause ([pixi LICENSE](https://github.com/prefix-dev/pixi/blob/main/LICENSE)), the same family as conda and micromamba.
+- **Channel:** pixi resolves from conda-forge by default, so the channel decision above still holds.
+- **Multiplatform lock:** one `pixi.lock` covers every platform the project declares, and pixi resolves each
+  platform individually ([multi-platform](https://pixi.prefix.dev/latest/workspace/multi_platform_configuration/),
+  [lock file](https://pixi.prefix.dev/latest/workspace/lock_file/)). This replaces the one-explicit-lock-per-platform
+  scheme of ADR-0042 for projects that use pixi; `packages/compute/src/environment-lock.ts` describes the explicit
+  conda lock and is kept for that case only.
+- **Mockups:** `environments.html` already draws pixi.
+- **Windows caveat:** the MSI installer may need administrator rights; the per-user install script does not
+  ([issue](https://github.com/prefix-dev/pixi/issues/3338)). The per-user script is what the installation step
+  will reference, pinned by URL and sha256, as ADR-0048 requires.
+
+Where this record says "conda" for creating or locking an environment, read **pixi**. The licensing section above
+still holds: pixi is not bundled, and the channel is conda-forge.
+
