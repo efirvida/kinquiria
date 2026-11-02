@@ -1,7 +1,7 @@
 # ADR-0048 — The person creates the environment, on first use, from packages they choose
 
 **Date:** 2026-11-02
-**Status:** Proposed (owner's decision recorded; no code yet; the proposal dialog has no mockup yet)
+**Status:** Proposed (owner's decision recorded; no code yet; the proposal is drawn in `notebook-first-use.html`, ADR-0049)
 **Implementation:** none yet. Planned: an environment provisioning service in `packages/compute` and the notebook view's first-use proposal.
 **Supersedes:** —
 **Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md) (environment descriptor, snapshot, conda-only posture, one lock per platform); [ADR-0044](0044-local-python-kernel-for-the-notebook.md) (the kernel); [`AGENTS.md`](../../CLAUDE.md) §1 (no UI without a mockup page)
@@ -36,9 +36,9 @@ the moment they need it.
 - **The kernel changes its interpreter.** `pythonKernelAvailability` currently uses `python3` from `PATH`
   (ADR-0044). Under this decision it uses the default environment's interpreter, found with `pythonPath`
   (`packages/compute/src/platform.ts`).
-- **The proposal dialog needs a mockup page first.** `AGENTS.md` §1 forbids drawing UI the owner has not seen.
-  `environments.html` covers the Environments screen; no mockup covers the first-use proposal inside the
-  notebook tab. That page is the owner's to request or approve.
+- **The proposal dialog needed a mockup page first.** `AGENTS.md` §1 forbids drawing UI the owner has not seen.
+  It is now drawn in `notebook-first-use.html` (ADR-0049, 2026-11-02); `environments.html` covers the Environments
+  screen.
 - **Windows execution is still missing.** `EnvironmentSandbox` is POSIX-only (ADR-0042, amended). A conda
   environment created on Windows cannot run a command until a Windows shell path exists.
 - **Grants stay declarations** under the environment-only posture (ADR-0042, amended). This record does not
@@ -94,7 +94,7 @@ works the same on every operating system. **pixi** is chosen. Reasons, checked a
 - **Multiplatform lock:** one `pixi.lock` covers every platform the project declares, and pixi resolves each
   platform individually ([multi-platform](https://pixi.prefix.dev/latest/workspace/multi_platform_configuration/),
   [lock file](https://pixi.prefix.dev/latest/workspace/lock_file/)). This replaces the one-explicit-lock-per-platform
-  scheme of ADR-0042 for projects that use pixi; `packages/compute/src/environment-lock.ts` describes the explicit
+  scheme of ADR-0042 for projects that use pixi; `packages/compute/src/environment.ts` (`lockFor`; tested in `environment-lock.test.ts`) describes the explicit
   conda lock and is kept for that case only.
 - **Mockups:** `environments.html` already draws pixi.
 - **Windows caveat:** the MSI installer may need administrator rights; the per-user install script does not
