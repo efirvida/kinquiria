@@ -19,7 +19,7 @@ import { mock, test } from "node:test";
 const readFileText = (path: string) => readFileSync(path, "utf8");
 
 import { createFixtureProject } from "./fixture.js";
-import { type NbOutput, type Notebook, serializeNotebook } from "./ipynb.js";
+import { type NbOutput, type Notebook, parseNotebook, serializeNotebook } from "./ipynb.js";
 import { createNotebookService, type Kernel, type KernelHost } from "./notebook.js";
 import {
   type MethodName,
@@ -244,6 +244,60 @@ test("save does not create a notebook and does not follow the path out of the pr
       assert.ok(["not_found", "rejected"].includes(errorOf(response).code), path);
     }
     assert.deepEqual(readdirSync(abs(h, "analysis")), ["coupons.ipynb"]);
+  }));
+
+test("create makes untitled.ipynb with one empty code cell, announces it, and the next is untitled-2", () =>
+  withHarness(async (h) => {
+    const first = await h.call("notebook.create", {});
+    assert.equal(first.path, "untitled.ipynb");
+    assert.equal(first.revision, revisionOf(read(h, "untitled.ipynb")));
+    const notebook = parseNotebook(read(h, "untitled.ipynb"));
+    assert.equal(notebook.nbformat, 4);
+    assert.equal(notebook.nbformat_minor, 5);
+    assert.deepEqual(notebook.metadata, {
+      kernelspec: { display_name: "Python 3", language: "python", name: "python3" },
+      language_info: { name: "python" },
+    });
+    assert.equal(notebook.cells.length, 1);
+    const [cell] = notebook.cells;
+    assert.equal(cell?.cell_type, "code");
+    assert.ok(typeof cell?.id === "string" && cell.id !== "");
+    assert.equal(cell?.source, "");
+    assert.deepEqual(cell && "outputs" in cell ? cell.outputs : undefined, []);
+    assert.equal(cell && "execution_count" in cell ? cell.execution_count : undefined, null);
+    assert.deepEqual(eventsOf(h, "notebook.changed"), [
+      { event: "notebook.changed", data: { path: "untitled.ipynb", revision: first.revision } },
+    ]);
+    const second = await h.call("notebook.create", {});
+    assert.equal(second.path, "untitled-2.ipynb");
+    assert.equal((await h.call("notebook.read", { path: second.path })).revision, second.revision);
+    const listed = (await h.call("notebook.list", {})).map((row) => row.path);
+    assert.deepEqual(listed, [NB, "untitled-2.ipynb", "untitled.ipynb"]);
+  }));
+
+test("create never overwrites a file that exists, and two at once make two files", () =>
+  withHarness(async (h) => {
+    await writeFile(abs(h, "untitled.ipynb"), "mine");
+    const both = await Promise.all([h.call("notebook.create", {}), h.call("notebook.create", {})]);
+    assert.deepEqual(both.map((made) => made.path).sort(), [
+      "untitled-2.ipynb",
+      "untitled-3.ipynb",
+    ]);
+    assert.equal(read(h, "untitled.ipynb"), "mine");
+  }));
+
+test("create reports a file-system failure as a refusal and leaves nothing behind", () =>
+  withHarness(async (h) => {
+    await chmod(h.fixture.projectDir, 0o555);
+    try {
+      if (process.getuid?.() === 0) return;
+      const error = errorOf(await h.raw("notebook.create", {}));
+      assert.equal(error.code, "rejected");
+      assert.equal(error.message, "the notebook could not be created");
+    } finally {
+      await chmod(h.fixture.projectDir, 0o755);
+    }
+    assert.equal(eventsOf(h, "notebook.changed").length, 0);
   }));
 
 test("run with no kernel answers kernel_unavailable and spawns nothing", () =>

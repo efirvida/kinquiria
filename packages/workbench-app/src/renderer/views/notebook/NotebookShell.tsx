@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import type { ViewStatus } from "../../ui/StatusBar";
@@ -14,6 +15,7 @@ import {
   notebookStatus,
   runCount,
 } from "./chrome";
+import { createNotebook } from "./create";
 import { DockRail } from "./DockRail";
 import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
 import { SidePanel } from "./SidePanel";
@@ -62,6 +64,20 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const openNotebook = (path: string) => {
     if (path !== doc.path) doc.open(path);
   };
+  const [createFailure, setCreateFailure] = useState<string>();
+  const bridge = useBridge();
+  const { reload: reloadFiles } = doc.files;
+  const { open: openDoc } = doc;
+  /** The '+' of the side list: a new notebook, listed and open in a tab. */
+  const newNotebook = useCallback(async () => {
+    setCreateFailure(
+      await createNotebook({
+        create: () => bridge.request("notebook.create", {}),
+        reload: reloadFiles,
+        open: openDoc,
+      }),
+    );
+  }, [bridge, reloadFiles, openDoc]);
   const { close: closeDoc } = doc;
   const { closeNotebook } = runs;
   const closeTab = useCallback(
@@ -148,7 +164,8 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
       <SidePanel
         notebooks={doc.files.data}
         active={doc.path}
-        error={doc.files.error}
+        error={createFailure ?? doc.files.error}
+        onCreate={() => void newNotebook()}
         kernel={state}
         interruptible={runs.interruptible}
         onSelect={openNotebook}

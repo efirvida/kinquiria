@@ -204,3 +204,16 @@ export function languageOf(notebook: Notebook): string | undefined {
   ];
   return named.find((name): name is string => typeof name === "string" && name !== "");
 }
+
+/** A new notebook: Python 3, one empty code cell named `cellId`. */
+export const emptyNotebook = (cellId: string): Notebook => ({
+  nbformat: 4,
+  nbformat_minor: 5,
+  metadata: {
+    kernelspec: { display_name: "Python 3", language: "python", name: "python3" },
+    language_info: { name: "python" },
+  },
+  cells: [
+    { cell_type: "code", id: cellId, metadata: {}, source: "", execution_count: null, outputs: [] },
+  ],
+});

@@ -1,6 +1,5 @@
 import { Icon } from "../../ui/Icon";
 import type { KernelState } from "./chrome";
-import { notBuilt } from "./controls";
 import { JobsCard } from "./JobsCard";
 import { KernelCard } from "./KernelCard";
 import { type NotebookFile, notebookName } from "./types";
@@ -13,6 +12,7 @@ export function SidePanel({
   kernel,
   interruptible,
   onSelect,
+  onCreate,
   onInterrupt,
 }: {
   notebooks: readonly NotebookFile[] | undefined;
@@ -21,6 +21,7 @@ export function SidePanel({
   kernel: KernelState | undefined;
   interruptible: boolean;
   onSelect(path: string): void;
+  onCreate(): void;
   onInterrupt(): void;
 }) {
   return (
@@ -31,7 +32,8 @@ export function SidePanel({
           className="btn btn-ghost btn-icon btn-sm"
           type="button"
           aria-label="New notebook"
-          {...notBuilt("creating a notebook is not built yet")}
+          title="New notebook"
+          onClick={onCreate}
         >
           <Icon name="plus" />
         </button>

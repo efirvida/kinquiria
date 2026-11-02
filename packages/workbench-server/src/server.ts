@@ -589,3 +589,4 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 }
     "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
     "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
+    "notebook.create": () => notebook.create(),

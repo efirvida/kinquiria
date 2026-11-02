@@ -1250,10 +1250,9 @@ export const METHODS = {
     params: object({ path: nonEmpty(), notebook, baseRevision: nonEmpty() }),
     result: object({ revision }),
   },
-  "notebook.run": {
-    params: notebookRunParams,
-    result: runStart,
-  },
+  // A new empty notebook at the project root, named `untitled.ipynb` or the first free `untitled-N.ipynb`.
+  "notebook.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
+  "notebook.run": { params: notebookRunParams, result: runStart },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },

@@ -10,11 +10,12 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { lstat, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { lstat, open, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import {
+  emptyNotebook,
   languageOf,
   type NbCell,
   type NbOutput,
@@ -261,6 +262,43 @@ export function createNotebookService(options: NotebookServiceOptions) {
     );
   }
 
+  /**
+   * A new notebook at the project root: `untitled.ipynb`, else `untitled-2.ipynb`, and so on. Each
+   * name is tried with the exclusive flag, so a file that exists (or appears meanwhile) is never
+   * overwritten: the next name is taken instead.
+   */
+  function create(): Promise<Methods["notebook.create"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const bytes = Buffer.from(serializeNotebook(emptyNotebook(randomUUID())), "utf8");
+        for (let number = 1; number <= MAX_FILES + 1; number++) {
+          const { target, rel } = confine(
+            number === 1 ? "untitled.ipynb" : `untitled-${number}.ipynb`,
+          );
+          let handle: Awaited<ReturnType<typeof open>>;
+          try {
+            handle = await open(target, "wx", 0o644);
+          } catch (error) {
+            if (errno(error) === "EEXIST") continue;
+            throw new MethodError("rejected", "the notebook could not be created");
+          }
+          try {
+            await handle.writeFile(bytes);
+          } catch {
+            await handle.close().catch(() => undefined);
+            await unlink(target).catch(() => undefined);
+            throw new MethodError("rejected", "the notebook could not be written");
+          }
+          await handle.close();
+          const revision = revisionOf(bytes);
+          announce(rel, revision);
+          return { path: rel, revision };
+        }
+        throw new MethodError("rejected", "too many untitled notebooks");
+      }),
+    );
+  }
+
   const runs = new Map<string, AbortController>();
 
   /** Pass the kernel's outputs on, in order, until it ends, fails, is cancelled or says something invalid. */
@@ -381,5 +419,5 @@ export function createNotebookService(options: NotebookServiceOptions) {
     kernels?.dispose();
   }
 
-  return { list, read, save, run, cancel, noteChanged, close };
+  return { list, read, save, create, run, cancel, noteChanged, close };
 }
