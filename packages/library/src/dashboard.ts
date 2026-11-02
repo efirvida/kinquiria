@@ -71,7 +71,7 @@ export function composeProjectCatalogs(inputs: readonly ProjectCatalogInput[]) {
   const parent = entries.map((_, index) => index);
   const find = (index: number): number => {
     if (parent[index] === index) return index;
-    const root = find(parent[index]!);
+    const root = find(parent[index] ?? index);
     parent[index] = root;
     return root;
   };
@@ -104,12 +104,14 @@ export function composeProjectCatalogs(inputs: readonly ProjectCatalogInput[]) {
   const winners: ProjectCatalogWinner[] = [];
   const duplicates: ProjectCatalogDuplicate[] = [];
   entries.forEach((entry, index) => {
-    const winnerIndex = firstByGroup.get(find(index))!;
+    const winnerIndex = firstByGroup.get(find(index));
+    const winner = winnerIndex === undefined ? undefined : entries[winnerIndex];
+    if (winner === undefined) throw new Error(`no catalog winner for entry ${index}`);
     if (winnerIndex === index) winners.push(entry);
     else
       duplicates.push({
-        winnerLibraryId: entries[winnerIndex]!.libraryId,
-        winnerSourceId: entries[winnerIndex]!.record.id,
+        winnerLibraryId: winner.libraryId,
+        winnerSourceId: winner.record.id,
         libraryId: entry.libraryId,
         sourceId: entry.record.id,
       });
@@ -185,11 +187,6 @@ export function mergeProjectCatalogs(inputs: readonly ProjectCatalogInput[]) {
         .map((record) => record.id),
     );
     const versionKeyMap = (id: string) => projectId(input.libraryId, id);
-    const assetIds = new Set(
-      input.state.assets
-        .filter((record) => versionIds.has(record.sourceVersionId))
-        .map((record) => record.id),
-    );
     const authorIds = new Set(
       input.state.authorships
         .filter((record) => versionIds.has(record.sourceVersionId))
@@ -333,6 +330,10 @@ function snapshotTime(asOf: string): number | undefined {
     return;
   return time;
 }
+/** A snapshot time that is NaN when invalid, so comparisons behave as they do with `undefined`. */
+function timeOf(asOf: string): number {
+  return snapshotTime(asOf) ?? Number.NaN;
+}
 function validSnapshot(record: DescriptorRecord) {
   return (
     Number.isSafeInteger(record.fields.citations) &&
@@ -340,6 +341,9 @@ function validSnapshot(record: DescriptorRecord) {
     snapshotTime(record.asOf) !== undefined
   );
 }
+
+const BUCKET_FLOORS = [0, 1, 10, 50, 100];
+const BUCKET_CEILINGS = [1, 10, 50, 100, Number.POSITIVE_INFINITY];
 
 function groupBy<T>(items: readonly T[], key: (item: T) => string) {
   const groups = new Map<string, T[]>();
@@ -394,7 +398,10 @@ function facts(state: CatalogState) {
       institutions: unique(affiliations.map((a) => a.institution)),
       countries: unique(affiliations.flatMap((a) => (a.country === undefined ? [] : [a.country]))),
       keywords: unique(
-        source.keywordLabels.flatMap((id) => (forms.has(id) ? [forms.get(id)!] : [])),
+        source.keywordLabels.flatMap((id) => {
+          const form = forms.get(id);
+          return form === undefined ? [] : [form];
+        }),
       ),
       collectionIds: unique(source.collectionIds),
       versions: versions.length,
@@ -462,7 +469,7 @@ function snapshots(state: CatalogState, provider: string | null) {
     const prior = latest.get(d.sourceId);
     if (
       prior === undefined ||
-      snapshotTime(d.asOf)! > snapshotTime(prior.asOf)! ||
+      timeOf(d.asOf) > timeOf(prior.asOf) ||
       (snapshotTime(d.asOf) === snapshotTime(prior.asOf) && compare(d.id, prior.id) > 0)
     )
       latest.set(d.sourceId, d);
@@ -554,16 +561,14 @@ export function dashboard(state: CatalogState, options: DashboardSelection = {})
             {
               sourceId: w.sourceId,
               title: w.title,
-              count: d.fields.citations!,
+              count: d.fields.citations ?? 0,
               asOf: d.asOf,
               descriptorId: d.id,
             },
           ];
     })
     .sort((a, b) => b.count - a.count || compare(a.sourceId, b.sourceId));
-  const dates = cited
-    .map((r) => r.asOf)
-    .sort((a, b) => snapshotTime(a)! - snapshotTime(b)! || compare(a, b));
+  const dates = cited.map((r) => r.asOf).sort((a, b) => timeOf(a) - timeOf(b) || compare(a, b));
   const dated = works.flatMap((w) => (w.year === undefined ? [] : [w.year])).sort((a, b) => a - b);
   const byYear = table(
     works.map((w) => (w.year === undefined ? [] : [String(w.year)])),
@@ -593,7 +598,7 @@ export function dashboard(state: CatalogState, options: DashboardSelection = {})
   }));
   return {
     selectedWorks: works.length,
-    period: dated.length === 0 ? null : { from: dated[0]!, to: dated[dated.length - 1]! },
+    period: dated.length === 0 ? null : { from: dated[0] ?? 0, to: dated[dated.length - 1] ?? 0 },
     representedAuthors: new Set(works.flatMap((w) => w.authorIds)).size,
     authorships: selected.authorships.length,
     distinctVenues: new Set(works.flatMap((w) => w.venues)).size,
@@ -629,13 +634,14 @@ export function dashboard(state: CatalogState, options: DashboardSelection = {})
       provider,
       counted: cited.length,
       missing: works.length - cited.length,
-      dateRange: dates.length === 0 ? null : { from: dates[0]!, to: dates[dates.length - 1]! },
+      dateRange:
+        dates.length === 0 ? null : { from: dates[0] ?? "", to: dates[dates.length - 1] ?? "" },
       rows: cited.slice(0, ROW_LIMIT),
       truncated: cited.length > ROW_LIMIT,
       distribution: ["0", "1–9", "10–49", "50–99", "100+"].map((key, i) => ({
         key,
         count: cited.filter(
-          (r) => r.count >= [0, 1, 10, 50, 100][i]! && r.count < [1, 10, 50, 100, Infinity][i]!,
+          (r) => r.count >= (BUCKET_FLOORS[i] ?? 0) && r.count < (BUCKET_CEILINGS[i] ?? 0),
         ).length,
       })),
       note: "Latest valid citation assertion per source from one provider; missing is not zero. Dates are per assertion, not a time series. Providers are never summed.",
@@ -672,7 +678,12 @@ export function dashboardWorks(state: CatalogState, options: DashboardWorkQuery 
       citation:
         d === undefined
           ? null
-          : { provider: d.provider, count: d.fields.citations!, asOf: d.asOf, descriptorId: d.id },
+          : {
+              provider: d.provider,
+              count: d.fields.citations ?? 0,
+              asOf: d.asOf,
+              descriptorId: d.id,
+            },
     };
   });
   return {

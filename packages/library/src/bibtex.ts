@@ -239,9 +239,54 @@ function bibtexAuthors(raw: string): readonly string[] {
   return authors.filter((name) => name.length > 0 && name !== "others").map(decodeText);
 }
 
+/** LaTeX logos a title may spell as a macro; each one reads as its plain name. */
+const LATEX_LOGOS: Readonly<Record<string, string>> = {
+  TeX: "TeX",
+  LaTeX: "LaTeX",
+  LaTeXe: "LaTeX2e",
+  BibTeX: "BibTeX",
+};
+
+/**
+ * Remove the protective braces BibTeX uses to keep capitals (`{DNA}`) and turn the logo macros into
+ * their names (`{\TeX}` → `TeX`). An escaped brace (`\{`) stays as written, and any other command keeps
+ * its argument with the braces, so an unknown `\unknown{token}` is shown exactly as declared.
+ */
+function unprotect(raw: string): string {
+  let out = "";
+  for (let index = 0; index < raw.length; index += 1) {
+    const character = raw[index] as string;
+    if (character === "\\") {
+      const name = /^[A-Za-z]+/.exec(raw.slice(index + 1))?.[0];
+      if (name === undefined) {
+        out += character + (raw[index + 1] ?? "");
+        index += 1;
+        continue;
+      }
+      index += name.length;
+      const logo = LATEX_LOGOS[name];
+      if (logo !== undefined) {
+        out += logo;
+        continue;
+      }
+      out += `\\${name}`;
+      const argument = raw[index + 1] === "{" ? readBraced(raw, index + 1) : undefined;
+      if (argument !== undefined) {
+        out += `{${argument.value}}`;
+        index = argument.next - 1;
+      }
+      continue;
+    }
+    if (character === "{" || character === "}") continue;
+    out += character;
+  }
+  return out;
+}
+
+/** A text field as a person reads it: accents decoded, protective braces and logo macros removed. */
 function textField(fields: ReadonlyMap<string, string>, name: string): string | undefined {
   const value = declared(fields, name);
-  return value === undefined ? undefined : decodeText(value);
+  return value === undefined ? undefined : unprotect(decodeText(value));
 }
 
 function mapFields(
@@ -266,6 +311,9 @@ function mapFields(
     volume: declared(fields, "volume"),
     pages: declared(fields, "pages"),
     publisher: textField(fields, "publisher"),
+    issn: declared(fields, "issn"),
+    language: declared(fields, "language"),
+    comments: textField(fields, "note"),
     entryType: type,
   });
 }

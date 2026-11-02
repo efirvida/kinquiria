@@ -357,13 +357,39 @@ describe("case 5: the same citekey naming different works", () => {
 });
 
 describe("case 6: no identifier, a similar title or an ambiguous identifier", () => {
+  it("reuses the source whose normalized title and year agree, without inserting a duplicate", async () => {
+    await admitText("I-0001", bibtexEntry({ key: "a", doi: "10.1000/abc" }));
+    const before = counts();
+
+    // The last rung of the owner's identity ladder: no identifier matches, the title
+    // key is equal and the declared year agrees, so it is the same work.
+    const reused = await admitText(
+      "I-0002",
+      bibtexEntry({ key: "b", title: "a hybrid finite-element formulation.", year: "2015" }),
+    );
+
+    assert.deepEqual(
+      reused.entries.map((entry) => [entry.action, entry.sourceId]),
+      [["reused", "S-0001"]],
+    );
+    assert.deepEqual(counts(), { ...before, imports: 2 });
+    const catalog = LibraryCatalog.open(root);
+    assert.deepEqual(
+      catalog.state.sources.map((source) => source.id),
+      ["S-0001"],
+      "no duplicate source was inserted",
+    );
+    assert.deepEqual(catalog.pendingReferences(), [], "nothing was left pending");
+  });
+
   it("proposes a candidate on a similar title without inserting a duplicate source", async () => {
     await admitText("I-0001", bibtexEntry({ key: "a", doi: "10.1000/abc" }));
     const before = counts();
 
+    // Same title key, but the declared years contradict: the title rung must not merge.
     const pending = await admitText(
       "I-0002",
-      bibtexEntry({ key: "b", title: "a hybrid finite-element formulation.", year: "2015" }),
+      bibtexEntry({ key: "b", title: "a hybrid finite-element formulation.", year: "1999" }),
     );
 
     assert.deepEqual(

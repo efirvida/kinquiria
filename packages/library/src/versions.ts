@@ -13,7 +13,6 @@ import { canonicalJson, sha256Hex } from "@kinquiria/ledger";
 import {
   type AdmitImportInput,
   ASSET_DIRECTORY,
-  asBytes,
   Counters,
   finalize,
   idsOnDisk,

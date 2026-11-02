@@ -262,9 +262,16 @@ function assertion(
   };
 }
 
+/**
+ * The identifiers an entry declares, in the owner's ladder order: a work
+ * identifier first, then the serial. A serial confirmation never merges works on
+ * its own (see `resolveEntry`), but the library must hold it to compare with.
+ */
 function declaredAssertions(entry: IngestedEntry, origin: string): BibliographicIdAssertion[] {
   const assertions: BibliographicIdAssertion[] = [];
   if (entry.fields.doi !== undefined) assertions.push(assertion("doi", entry.fields.doi, origin));
+  if (entry.fields.issn !== undefined)
+    assertions.push(assertion("issn", entry.fields.issn, origin));
   if (entry.fields.arxiv !== undefined)
     assertions.push(assertion("arxiv", entry.fields.arxiv, origin));
   if (entry.fields.isbn !== undefined)

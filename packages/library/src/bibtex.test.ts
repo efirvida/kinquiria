@@ -49,7 +49,7 @@ describe("bibtex ingest", () => {
       [String.raw`{\~n}`, "ñ"],
       [String.raw`{\=a}`, "ā"],
       [String.raw`\unknown{token}`, String.raw`\unknown{token}`],
-      ["{Hybrid}", "{Hybrid}"],
+      ["{Hybrid}", "Hybrid"],
     ]) {
       const raw = `@article{k, title = {${encoded}}, journal = {${encoded}}, publisher = {${encoded}}}`;
       const result = ingestBibtex(raw);
@@ -94,7 +94,7 @@ describe("bibtex ingest", () => {
 
   it("expands @string macros, nested braces and bare numbers", () => {
     const jeon = result.entries[0];
-    assert.equal(jeon?.fields.title, "A {Hybrid} Finite Element Formulation");
+    assert.equal(jeon?.fields.title, "A Hybrid Finite Element Formulation");
     assert.equal(jeon?.fields.container, "Computers & Structures");
     assert.equal(jeon?.fields.year, "2015");
     assert.equal(jeon?.fields.volume, "151");
@@ -146,6 +146,32 @@ describe("bibtex ingest", () => {
     assert.equal(result.entries[0]?.key, "ok");
     assert.equal(result.problems.length, 1);
     assert.match(result.problems[0] ?? "", /unterminated entry at offset/);
+  });
+
+  it("maps issn, language and note to the descriptor fields the library declares", () => {
+    const result = ingestBibtex(
+      "@article{k1, title = {T}, issn = {1234-5678}, language = {English}, note = {Preprint, under review}}",
+    );
+    const fields = result.entries[0]?.fields;
+    assert.equal(fields?.issn, "1234-5678");
+    assert.equal(fields?.language, "English");
+    assert.equal(fields?.comments, "Preprint, under review");
+  });
+
+  it("decodes LaTeX logos and protective braces, keeps accents, unknown commands and escaped braces", () => {
+    for (const [declared, expected] of [
+      [String.raw`The {\TeX}book`, "The TeXbook"],
+      [String.raw`{\LaTeX} for {DNA} repair`, "LaTeX for DNA repair"],
+      [String.raw`Study of {\"U}ber {DNA}`, "Study of Über DNA"],
+      [String.raw`Set \{x\} notation`, String.raw`Set \{x\} notation`],
+      [String.raw`{\unknown{token}} kept`, String.raw`\unknown{token} kept`],
+    ]) {
+      const raw = `@article{k, title = {${declared}}, journal = {${declared}}}`;
+      const result = ingestBibtex(raw);
+      assert.deepEqual(result.entries[0]?.problems, [], raw);
+      assert.equal(result.entries[0]?.fields.title, expected, raw);
+      assert.equal(result.entries[0]?.fields.container, expected, raw);
+    }
   });
 
   it("returns an empty result for text with no entries", () => {

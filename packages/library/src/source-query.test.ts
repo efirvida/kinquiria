@@ -90,7 +90,10 @@ describe("the source view is computed from the records", () => {
         format: "bibtex",
         adapterVersion: ingested.adapterVersion,
         payloadHash: ingested.payloadHash,
-        entries: ingested.entries,
+        entries: ingested.entries.map((entry, i) => ({
+          ...entry,
+          fields: { ...entry.fields, sourceType: i === 0 ? "journal" : "repository" },
+        })),
         state: { sources: [] },
         actor: { id: "agent-1" },
         ts: "2026-10-26T00:00:00.000Z",
@@ -109,6 +112,9 @@ describe("the source view is computed from the records", () => {
       assert.equal(wake.importedFrom, "<inline>"); // the import record's input name
       const store = guardedSourceStore(new MemorySourceStore(views));
       assert.equal(store.query({ where: { authors: { $contains: "wei" } } }).total, 2);
+      // Hosting venue types must not split the document kind used by Bibliometrics.
+      assert.equal(store.query({ where: { workKind: "article" } }).total, 2);
+      assert.equal(store.query({ where: { workKind: "repository" } }).total, 0);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

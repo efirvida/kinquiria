@@ -122,8 +122,8 @@ function fixture(): CatalogState {
     ].map(([citingVersionId, citedSourceId], i) => ({
       ...base,
       id: `E-000${i + 1}`,
-      citingVersionId: citingVersionId!,
-      citedSourceId: citedSourceId!,
+      citingVersionId: defined(citingVersionId),
+      citedSourceId: defined(citedSourceId),
       relation: "cites" as const,
       mentionIds: [],
     })),
@@ -253,7 +253,7 @@ test("merged project catalog recomputes global dashboard from first-library winn
     ...first,
     sources: [
       {
-        ...first.sources[0]!,
+        ...defined(first.sources[0]),
         externalIds: [{ scheme: "doi" as const, value: "10.1234/same", origin: "first" }],
       },
       ...first.sources.slice(1),
@@ -263,12 +263,12 @@ test("merged project catalog recomputes global dashboard from first-library winn
     ...second,
     sources: [
       {
-        ...second.sources[0]!,
+        ...defined(second.sources[0]),
         externalIds: [
           { scheme: "doi" as const, value: "https://doi.org/10.1234/SAME", origin: "second" },
         ],
       },
-      second.sources[1]!,
+      defined(second.sources[1]),
     ],
   };
   const merged = mergeProjectCatalogs([
@@ -317,12 +317,15 @@ test("dashboard decodes affiliation and country labels without changing identifi
   assert.equal(result.byCountry.counted, 2);
   assert.equal(result.byInstitution.missing, 2);
   assert.equal(
-    dashboardWorks(state, { dimension: "institution", key: result.byInstitution.rows[0]!.key })
-      .total,
+    dashboardWorks(state, {
+      dimension: "institution",
+      key: defined(result.byInstitution.rows[0]).key,
+    }).total,
     1,
   );
   assert.equal(
-    dashboardWorks(state, { dimension: "country", key: result.byCountry.rows[0]!.key }).total,
+    dashboardWorks(state, { dimension: "country", key: defined(result.byCountry.rows[0]).key })
+      .total,
     1,
   );
   assert.deepEqual(
@@ -334,19 +337,22 @@ test("dashboard decodes affiliation and country labels without changing identifi
     affiliationDecisions: [],
     authorships: [
       {
-        ...state.authorships[0]!,
+        ...defined(state.authorships[0]),
         affiliations: [{ text: "042nb2s44", ror: "042nb2s44", country: "XX" }],
       },
     ],
   };
   assert.equal(
-    dashboard(unknown).byInstitution.rows[0]!.label,
+    defined(dashboard(unknown).byInstitution.rows[0]).label,
     "Institution name unavailable · ROR 042nb2s44",
   );
-  assert.equal(dashboard(unknown).byCountry.rows[0]!.label, "Country name unavailable · XX");
+  assert.equal(
+    defined(dashboard(unknown).byCountry.rows[0]).label,
+    "Country name unavailable · XX",
+  );
   assert.deepEqual(state, before);
   assert.equal(
-    bibliometrics(state).byCountry.rows[0]!.label,
+    defined(bibliometrics(state).byCountry.rows[0]).label,
     undefined,
     "existing CLI/domain tables remain unchanged",
   );
@@ -405,7 +411,10 @@ test("all panels filter the source selection, preserving undated works only with
   assert.equal(result.undatedExcluded, 0);
   assert.equal(result.byVenue.rows.length, 2);
   assert.equal(result.citations.counted, 1);
-  assert.equal(result.coverage.find((r: { key: string }) => r.key === "references")!.counted, 1);
+  assert.equal(
+    defined(result.coverage.find((r: { key: string }) => r.key === "references")).counted,
+    1,
+  );
   assert.equal(dashboard(state, { collectionId: "C-0001", yearFrom: 2019 }).undatedExcluded, 1);
   assert.equal(dashboard(state, { workKind: "unknown" }).selectedWorks, 2);
   assert.equal(dashboard(state, { collectionId: "not-present" }).selectedWorks, 0);
@@ -426,7 +435,10 @@ test("snapshots select the latest valid citation assertion per source/provider, 
     result.distribution.map((r: { count: number }) => r.count),
     [1, 1, 0, 0, 0],
   );
-  assert.equal(dashboard(fixture(), { provider: "crossref" }).citations.rows[0]!.count, 900);
+  assert.equal(
+    defined(dashboard(fixture(), { provider: "crossref" }).citations.rows[0]).count,
+    900,
+  );
 });
 
 test("bounded paginated work data supports selection export and exact ranking drill-down", () => {
@@ -434,10 +446,10 @@ test("bounded paginated work data supports selection export and exact ranking dr
   const page = dashboardWorks(state, { ...options, limit: 1 });
   assert.equal(page.total, 3);
   assert.equal(page.nextOffset, 1);
-  assert.equal(page.rows[0]!.sourceId, "S-0001");
-  assert.equal(page.rows[0]!.year, 2019);
-  assert.equal(page.rows[0]!.references, 3);
-  assert.equal(page.rows[0]!.citation!.count, 0);
+  assert.equal(defined(page.rows[0]).sourceId, "S-0001");
+  assert.equal(defined(page.rows[0]).year, 2019);
+  assert.equal(defined(page.rows[0]).references, 3);
+  assert.equal(defined(defined(page.rows[0]).citation).count, 0);
   for (const [dimension, key] of [
     ["venue", "Journal B"],
     ["author", "P-0001"],
@@ -448,7 +460,7 @@ test("bounded paginated work data supports selection export and exact ranking dr
   ] as const) {
     const drilled = dashboardWorks(state, { ...options, dimension, key });
     assert.equal(drilled.total, 1, dimension);
-    assert.equal(drilled.rows[0]!.sourceId, "S-0001", dimension);
+    assert.equal(defined(drilled.rows[0]).sourceId, "S-0001", dimension);
     assert.equal(drilled.nextOffset, null);
   }
   assert.deepEqual(dashboardWorks(state, { offset: 3 }).rows, []);
@@ -470,8 +482,9 @@ test("network delegation retains external reference outdegree, co-citation denom
   assert.equal(result.visualization.omittedItems, 1);
   assert.equal(result.visualization.omittedLinks, 1);
   assert.equal(
-    dashboardNetwork(state, { ...selection, kind: "bibliographic-coupling" }).network.links[0]!
-      .weight,
+    defined(
+      dashboardNetwork(state, { ...selection, kind: "bibliographic-coupling" }).network.links[0],
+    ).weight,
     1,
   );
   assert.deepEqual(dashboardNetwork(state, { ...selection, kind: "cocitation" }).network.links, []);
@@ -613,3 +626,8 @@ test("all network entities delegate their existing meaning and filtered dependen
   assert.deepEqual(selected.byKeyword.rows, []);
   assert.equal(selected.citations.missing, 2); // Default provider is crossref, with no assertion for these sources.
 });
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}

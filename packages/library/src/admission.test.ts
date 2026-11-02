@@ -16,7 +16,8 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { FileLedger } from "@kinquiria/ledger";
 import { admitImport } from "./admission.js";
 import { ingestBibtex } from "./bibtex.js";
-import type { AuthorRecord } from "./records.js";
+import { describeSource } from "./descriptors.js";
+import type { AuthorRecord, DescriptorRecord } from "./records.js";
 
 const ACTOR = { id: "agent-1", session: "ses-1" };
 const TS = "2026-10-17T12:00:00.000Z";
@@ -454,5 +455,110 @@ describe("pending and rejection", () => {
     assert.equal(next.accepted, true);
     assert.equal(next.entries[0]?.sourceId, "S-0001");
     assert.deepEqual((await new FileLedger(root).check()).drift, []);
+  });
+});
+
+describe("declared descriptor fields of a .bib entry", () => {
+  const text = [
+    "@article{jeon2015,",
+    "  title = {A Hybrid Finite Element Formulation},",
+    "  doi = {10.1016/j.compstruc.2014.12.003},",
+    "  issn = {0045-7949},",
+    "  language = {English},",
+    "  note = {Preprint, under review}",
+    "}",
+  ].join("\n");
+
+  it("stores issn, language and note as descriptors that read back from the source", async () => {
+    const outcome = await admit({ text });
+    assert.equal(outcome.accepted, true);
+    assert.deepEqual(filesIn("library", "descriptors"), ["D-0001.json"]);
+    const record = readRecord("library", "descriptors", "D-0001.json") as unknown as DescriptorRecord;
+    assert.equal(record.sourceId, "S-0001");
+    assert.deepEqual(record.fields, {
+      issn: "0045-7949",
+      language: "English",
+      comments: "Preprint, under review",
+    });
+    const view = describeSource([record], "S-0001");
+    assert.equal(view.language, "English");
+    assert.equal(view.issn, "0045-7949");
+    assert.equal(view.comments, "Preprint, under review");
+  });
+});
+
+describe("the identity ladder through admission", () => {
+  const bib = (key: string, fields: readonly string[]) =>
+    `@article{${key},\n  ${[...fields, "year = 2021"].join(",\n  ")}\n}\n`;
+  const second = (text: string) => {
+    const ingested = ingestBibtex(text);
+    return admitImport({
+      root,
+      importId: "I-0002",
+      format: "bibtex",
+      adapterVersion: ingested.adapterVersion,
+      payloadHash: ingested.payloadHash,
+      entries: ingested.entries,
+      state: {
+        sources: [{ source: readRecord("library", "sources", "S-0001.json") as never }],
+      },
+      actor: ACTOR,
+      ts: TS,
+    });
+  };
+
+  it("keeps the declared ISSN beside the DOI and reuses the work that serial and title confirm", async () => {
+    await admit({
+      text: bib("first", [
+        "title = {Wave propagation on adaptive grids}",
+        "doi = {10.1000/first}",
+        "issn = {1234-5678}",
+      ]),
+    });
+    const source = readRecord("library", "sources", "S-0001.json");
+    assert.deepEqual(
+      (source.externalIds as { scheme: string; value: string }[]).map((id) => [
+        id.scheme,
+        id.value,
+      ]),
+      [
+        ["doi", "10.1000/first"],
+        ["issn", "1234-5678"],
+      ],
+    );
+
+    const outcome = await second(
+      bib("second", ["title = {Wave Propagation on Adaptive Grids}", "issn = {1234-5678}"]),
+    );
+
+    assert.equal(outcome.accepted, true, JSON.stringify(outcome.problems));
+    assert.deepEqual(
+      outcome.entries.map((entry) => [entry.action, entry.sourceId]),
+      [["reused", "S-0001"]],
+    );
+    assert.equal(outcome.counts.sources, 0);
+    assert.deepEqual(filesIn("library", "sources"), ["S-0001.json"]);
+  });
+
+  it("does not merge a second work of the same journal into the one the library holds", async () => {
+    await admit({
+      text: bib("first", [
+        "title = {Wave propagation on adaptive grids}",
+        "doi = {10.1000/first}",
+        "issn = {1234-5678}",
+      ]),
+    });
+    const outcome = await second(
+      bib("second", ["title = {Mesh quality metrics revisited}", "issn = {1234-5678}"]),
+    );
+
+    assert.equal(outcome.accepted, true, JSON.stringify(outcome.problems));
+    assert.deepEqual(
+      outcome.entries.map((entry) => [entry.action, entry.reason]),
+      [["pending", "no-identifier-match"]],
+    );
+    assert.equal(outcome.counts.sources, 0);
+    assert.deepEqual(filesIn("library", "sources"), ["S-0001.json"]);
+    assert.deepEqual(filesIn("library", "pending"), ["Q-0001.json"]);
   });
 });

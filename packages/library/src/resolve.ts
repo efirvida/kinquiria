@@ -9,6 +9,11 @@
  * An exact identifier is strong evidence only when the metadata does not
  * contradict it. A similar title or a shared author list only proposes a
  * candidate; nothing is admitted on a low-confidence fallback.
+ *
+ * The rungs are the owner's ladder (S12/T44): a work identifier first, then the
+ * serial (ISSN), and finally the title. Each rung below the first is weaker on
+ * purpose: the serial names a journal that legitimately holds many works, and
+ * the title is only proof when the year does not contradict it.
  */
 
 import type { IngestedEntry } from "./ingest.js";
@@ -92,8 +97,26 @@ function assertionKeys(assertions: readonly BibliographicIdAssertion[]): Identif
   return assertions.map((assertion) => keyOf(assertion.scheme, assertion.value));
 }
 
+/**
+ * The serial an entry declares. An ISSN names the journal, not the work, so it is
+ * never compared as a work identity: it confirms a title, it does not replace one.
+ */
+function entrySerial(entry: IngestedEntry): IdentifierKey | undefined {
+  return entry.fields.issn === undefined ? undefined : keyOf("issn", entry.fields.issn);
+}
+
 function sameKey(left: IdentifierKey, right: IdentifierKey): boolean {
   return left.scheme === right.scheme && left.value === right.value && left.raw === right.raw;
+}
+
+/** The existing sources that carry one identifier key. */
+function sourcesCarrying(
+  existing: readonly ExistingSource[],
+  key: IdentifierKey,
+): readonly ExistingSource[] {
+  return existing.filter((candidate) =>
+    assertionKeys(candidate.source.externalIds).some((assertion) => sameKey(key, assertion)),
+  );
 }
 
 function yearOf(versions: readonly SourceVersionRecord[] | undefined): number | undefined {
@@ -125,6 +148,65 @@ function sharedAuthorKeys(
 
 function emptyTitleKey(value: string | undefined): string {
   return value === undefined ? "" : titleKey(value);
+}
+
+/**
+ * The serial rung: an ISSN plus an equal title confirms one source. A different
+ * title is another work in the same journal, so this rung abstains instead of
+ * merging it or blocking it, and the title rung below still gets its chance.
+ */
+function serialRung(
+  entry: IngestedEntry,
+  existing: readonly ExistingSource[],
+  serial: IdentifierKey | undefined,
+): { readonly sourceId: string; readonly evidence: readonly string[] } | undefined {
+  const entryTitle = emptyTitleKey(entry.fields.title);
+  if (serial === undefined || entryTitle.length === 0) return undefined;
+  const confirmed = sourcesCarrying(existing, serial).filter(
+    (candidate) => emptyTitleKey(candidate.source.title) === entryTitle,
+  );
+  if (confirmed.length !== 1) return undefined;
+  return {
+    sourceId: (confirmed[0] as ExistingSource).source.id,
+    evidence: [serial.evidence, "title-key-equal"],
+  };
+}
+
+/**
+ * A year confirms a title match when both sides declare one and they are equal, or
+ * when only one side declares one. Two absent years confirm nothing: an equal
+ * title alone stays a candidate, as it always has.
+ */
+function yearAgrees(entryYearValue: number | undefined, sourceYear: number | undefined): boolean {
+  if (entryYearValue === undefined && sourceYear === undefined) return false;
+  return entryYearValue === undefined || sourceYear === undefined || entryYearValue === sourceYear;
+}
+
+/** The title rung: the last rung, the only one a title alone can confirm. */
+function titleRung(
+  entry: IngestedEntry,
+  existing: readonly ExistingSource[],
+): { readonly sourceId: string; readonly evidence: readonly string[] } | undefined {
+  const entryTitle = emptyTitleKey(entry.fields.title);
+  if (entryTitle.length === 0) return undefined;
+  const entryYearValue = entryYear(entry);
+  const confirmed = existing.filter(
+    (candidate) =>
+      emptyTitleKey(candidate.source.title) === entryTitle &&
+      yearAgrees(entryYearValue, yearOf(candidate.versions)),
+  );
+  if (confirmed.length !== 1) return undefined;
+  const only = confirmed[0] as ExistingSource;
+  const sourceYear = yearOf(only.versions);
+  return {
+    sourceId: only.source.id,
+    evidence: [
+      "title-key-equal",
+      entryYearValue !== undefined && sourceYear !== undefined
+        ? `year-equal:${entryYearValue}`
+        : "year-absent",
+    ],
+  };
 }
 
 /** Candidate signals for one existing source. Empty means "no candidate". */
@@ -227,6 +309,13 @@ export function resolveEntry(input: {
     };
   }
 
+  // The serial: an ISSN says which journal, and the title says which work in it.
+  const serial = entrySerial(entry);
+  const serialMatch = serialRung(entry, existing, serial);
+  if (serialMatch !== undefined) {
+    return { kind: "reuse", sourceId: serialMatch.sourceId, evidence: serialMatch.evidence };
+  }
+
   // A new canonical source requires a title, even when an identifier or an
   // explicit policy would otherwise admit it. Keep the existing pending path
   // so the raw entry and its diagnostic commit with valid siblings. Exact
@@ -238,6 +327,13 @@ export function resolveEntry(input: {
       candidates: [],
       detail: missingTitleDetail,
     };
+  }
+
+  // The last rung: the title, confirmed by the year. Below it there is nothing
+  // left to compare, so it only reuses when exactly one source answers.
+  const titleMatch = titleRung(entry, existing);
+  if (titleMatch !== undefined) {
+    return { kind: "reuse", sourceId: titleMatch.sourceId, evidence: titleMatch.evidence };
   }
 
   const candidates: CandidateMatch[] = [];
@@ -258,8 +354,17 @@ export function resolveEntry(input: {
 
   // A declared identifier that no other source carries is a new work, not an
   // ambiguity. A value no rule can normalize is not that evidence, so it stays
-  // pending until someone decides explicitly.
-  const confident = entryIdentifiers.filter((identifier) => !identifier.raw);
+  // pending until someone decides explicitly. A serial counts only while no
+  // source in that journal is held: once one is, the entry stayed pending above
+  // rather than claiming there is nothing to compare it with.
+  const unmatchedSerial =
+    serial !== undefined && !serial.raw && sourcesCarrying(existing, serial).length === 0
+      ? [serial]
+      : [];
+  const confident = [
+    ...entryIdentifiers.filter((identifier) => !identifier.raw),
+    ...unmatchedSerial,
+  ];
   if (confident.length > 0) {
     return {
       kind: "admit-new",
