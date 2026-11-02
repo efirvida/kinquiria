@@ -78,3 +78,8 @@ Conclusión: falta **el kernel**. Sin él no hay celdas de Python ni gráficos, 
   nuevos en `kernel-wiring.test.ts`: una celda imprime por eventos (`42`), el namespace sobrevive entre dos
   runs del mismo notebook, sin python el motivo nombra al intérprete, y sin pedir kernel sigue diciendo
   "no managed environment". **4/4**.
+- **L9 (robustez del caso de timeout).** El worker de la rebanada del índice reportó un fallo de "ends a
+  cell past its wall limit" en la suite completa bajo carga. No se reprodujo: 5 corridas aisladas limpias y
+  una corrida completa (402 tests) sin ese fallo. Aun así se ensanchó el margen de 1 s a 2 s, porque el caso
+  mide que la celda **termine**, no cuánto tarda en arrancar un intérprete frío; 3 corridas posteriores
+  limpias.

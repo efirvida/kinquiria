@@ -92,7 +92,9 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
   });
 
   it("ends a cell past its wall limit and still runs the next one", async () => {
-    const kernel = make({ cwd: dir, wallSeconds: 1 });
+    // Two seconds, not one: under a full parallel suite a cold interpreter start can eat most of
+    // a single second, and the case is about ending the cell, not about how fast it starts.
+    const kernel = make({ cwd: dir, wallSeconds: 2 });
     const outputs = await collect(kernel, "import time\nprint('start')\ntime.sleep(30)");
     const failure = outputs.find((output) => output.output_type === "error");
     assert.ok(failure && failure.output_type === "error");
