@@ -336,6 +336,79 @@
                 <label class="sr-only" id="src0">Use conda-forge</label>
                 <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src0"></button>
               </li>
+          <section class="set-section" aria-labelledby="kern-title">
+            <div class="sec-head">
+              <div class="grow">
+                <h2 class="sec-title" id="kern-title">Notebook kernel</h2>
+                <p class="meta">A value outside its range is refused with the reason, never changed silently. These apply to this project.</p>
+              </div>
+            </div>
+            <ul class="rows card" aria-label="Notebook kernel">
+              <li>
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
+                <div class="grow"><p class="row-title">Stop an idle kernel after</p><p class="meta">From 1 min to 6 h. The notebook says so when it stops, and the next run starts a fresh namespace.</p></div>
+                <div class="ctl">
+                  <label class="sr-only" for="kern-idle">Stop an idle kernel after</label>
+                  <input class="input input-num" id="kern-idle" type="text" value="30" disabled aria-disabled="true" title="Not yet available: setting the notebook kernel limits is not built yet">
+                  <span class="meta">min</span>
+                </div>
+              </li>
+              <li>
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
+                <div class="grow"><p class="row-title">Time limit for a cell</p><p class="meta">From 10 s to 24 h. The cell is interrupted first; what it printed is kept.</p></div>
+                <div class="ctl">
+                  <label class="sr-only" for="kern-cell">Time limit for a cell</label>
+                  <input class="input input-num" id="kern-cell" type="text" value="10" disabled aria-disabled="true" title="Not yet available: setting the notebook kernel limits is not built yet">
+                  <span class="meta">min</span>
+                </div>
+              </li>
+              <li>
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
+                <div class="grow"><p class="row-title">Default deadline for a job</p><p class="meta">Up to 72 h. Each job can set its own when it starts.</p></div>
+                <div class="ctl">
+                  <label class="sr-only" for="kern-job">Default deadline for a job</label>
+                  <input class="input input-num" id="kern-job" type="text" value="4" disabled aria-disabled="true" title="Not yet available: setting the notebook kernel limits is not built yet">
+                  <span class="meta">h</span>
+                </div>
+              </li>
+              <li>
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
+                <div class="grow"><p class="row-title">Grace before a job is stopped</p><p class="meta">Time a job has to finish and keep its outputs.</p></div>
+                <div class="ctl">
+                  <label class="sr-only" for="kern-grace">Grace before a job is stopped</label>
+                  <input class="input input-num" id="kern-grace" type="text" value="60" disabled aria-disabled="true" title="Not yet available: setting the notebook kernel limits is not built yet">
+                  <span class="meta">s</span>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <section class="set-section" aria-labelledby="perm-title">
+            <div class="sec-head">
+              <div class="grow">
+                <h2 class="sec-title" id="perm-title">Remembered notebook permissions</h2>
+                <p class="meta">Choices made with “Don’t ask again” when the agent asked to edit or run a cell. Forget one and the agent asks again.</p>
+              </div>
+            </div>
+            <ul class="rows card" aria-label="Remembered notebook permissions">
+              <li>
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg></span>
+                <div class="grow"><p class="row-title">Run cells</p><p class="meta"><span class="mono">fatigue-sn-fit.ipynb</span> · Allowed without asking</p></div>
+                <button class="btn btn-sm btn-ghost" type="button" aria-label="Forget: run cells in fatigue-sn-fit.ipynb" disabled aria-disabled="true" title="Not yet available: forgetting a remembered choice is not built yet">Forget</button>
+              </li>
+              <li>
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></span>
+                <div class="grow"><p class="row-title">Edit cells</p><p class="meta">This project · Allowed without asking</p></div>
+                <button class="btn btn-sm btn-ghost" type="button" aria-label="Forget: edit cells in this project" disabled aria-disabled="true" title="Not yet available: forgetting a remembered choice is not built yet">Forget</button>
+              </li>
+              <li>
+                <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg></span>
+                <div class="grow"><p class="row-title">Run cells</p><p class="meta">Everywhere · Allowed without asking</p></div>
+                <button class="btn btn-sm btn-ghost" type="button" aria-label="Forget: run cells everywhere" disabled aria-disabled="true" title="Not yet available: forgetting a remembered choice is not built yet">Forget</button>
+              </li>
+            </ul>
+          </section>
+
               <li>
                 <div class="grow"><p class="row-title">julia-forge</p><p class="meta">Julia, repackaged from the official binary, unmodified · <span class="mono">conda.anaconda.org/julia-forge</span></p></div>
                 <label class="sr-only" id="src1">Use julia-forge</label>

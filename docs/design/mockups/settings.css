@@ -177,6 +177,8 @@ a.tree-row[aria-current="page"] .i { color: var(--primary); }
 .table td .val-tag .tag { margin-left: 0; }
 
 /* Models: the providers table. Five equal columns; text wraps inside its column and the actions sit in a 2 by 2 grid. */
+
+.set-section .input-num { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 .prov-table { table-layout: fixed; width: 100%; }
 .prov-table th, .prov-table td { width: 20%; vertical-align: middle; white-space: normal; overflow: visible; text-overflow: clip; }
 .prov-table td { padding-top: var(--s-3); padding-bottom: var(--s-3); }

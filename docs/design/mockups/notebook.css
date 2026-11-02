@@ -199,3 +199,13 @@
 /* The create-environment screen: only the proposal, no tabs, toolbar or cells (ADR-0050). */
 .first-env-screen { max-width: 640px; margin: var(--s-6) auto; }
 
+
+/* The agent asks before it edits or runs a cell (notebook-agent-confirm.html only; ADR-0052). */
+.ask-card .ask-remember { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); font-weight: 500; cursor: pointer; }
+.ask-card .ask-remember:has(input:disabled) { cursor: default; }
+.ask-card .ask-remember input { margin: 0; accent-color: var(--primary); }
+.ask-card .ask-scope { margin-top: var(--s-2); }
+.ask-card .ask-scope .choice { padding: 4px var(--s-3); }
+.ask-card .meta { margin-top: var(--s-2); }
+.ask-card .diff .ctx { display: block; }
+.ask-card .diff .c { color: var(--ink-muted); }
