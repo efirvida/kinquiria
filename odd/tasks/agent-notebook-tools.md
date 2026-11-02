@@ -98,3 +98,9 @@ tres, con el mapa del árbol como evidencia y las decisiones que el mapa dejó a
   Nota de higiene: `methods.ts` del árbol mezclaba este cambio con el trabajo ajeno en curso, así que el
   commit se armó reconstruyendo `HEAD` + solo estos hunks (`int()` reemplazado por un chequeo local para no
   depender de un helper que no existe en `HEAD`), y después se devolvió la copia del árbol.
+- **L5 (diff en la tarjeta, maqueta, 2026-11-01).** El dueño aprobó `agent.html`. Se agregó **una** tarjeta de
+  confirmación nueva con el cambio a la vista, reusando el idioma `.diff` de `mockup.css` (`ctx`, `gutter`,
+  `del.tc`/`ins.tc` con `by-agent`), más la nota de disponibilidad con la frase de la casa. La tarjeta de
+  importación existente queda intacta: no tiene diff que mostrar. Chequeos de maqueta: **19/19**. La paridad
+  sigue sin poder correr por el build ajeno, así que el ADR-0046 queda como "mockup only" con las filas de
+  allowlist pendientes.
