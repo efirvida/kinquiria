@@ -1,7 +1,7 @@
 # ADR-0042 — Execution environment and isolation posture are declared, verified and recorded on every Run
 
 **Date:** 2026-11-01
-**Status:** Proposed (design intent; P1/P4 implemented in packages/compute, P2 not implemented)
+**Status:** Proposed (design intent; P1/P4 implemented in packages/compute, P2 not implemented; amended 2026-11-02 for the environment-only posture)
 **Implementation:** `packages/compute/src/environment.ts` (descriptor, snapshot, verification), `packages/compute/src/isolation.ts` (posture and refusal), `packages/compute/src/compute.ts` (submit gate, refresh propagation), `packages/compute/src/local.ts` (sandbox posture, fail-closed backend). Tests: `environment.test.ts`, `compute.test.ts`, `local.test.mjs`.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §15.5; [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0016](0016-ledger-and-code-harness.md); [research note](../research/2026-11-claude-science-reverse-engineering.md) (proposals P1, P2, P4)
@@ -51,3 +51,25 @@ P2 is deferred and needs its own record and slice. Its design, for reference:
 - An in-band interrupt that keeps the namespace.
 
 It is not implemented. It needs a streaming `Sandbox.open()` contract, which is a change to the existing contract, and a security decision about running user code persistently beyond one command's lifetime. Those two decisions are why it is not part of this record.
+
+## Amendment (2026-11-02): environment-only posture
+
+The owner's decision is that every command runs inside a conda environment, on every operating system, and
+that no OS isolation layer is required for now. Two consequences had to be written down, not left implicit:
+
+- Before this amendment, `RuntimeSandbox` refused every Run outside Linux and `isolationRefusal` refused any
+  posture without a real layer, so no Run could succeed on macOS or Windows. The policy and the behaviour now
+  agree again.
+- A new status, **`environment-only`**, states that the command ran inside its conda environment and that no
+  OS layer was applied. It is accepted only with `layers: ["none"]`: it cannot name `bwrap`, `seatbelt` or
+  `winsbx`. It is never called a sandbox. `enforced` keeps its meaning and its refusal; `unavailable` still
+  fails the Run.
+
+Implemented in `packages/compute/src/environment-sandbox.ts` (`EnvironmentSandbox`, POSIX only; Windows needs
+the platform slice). A Run through `LocalBackend` with it completes with that posture recorded.
+
+What this gives up, stated plainly: **grants for network hosts, read paths and write paths are declarations
+under this posture.** The process is not held to them. Choosing `enforced` again later means an OS layer
+(`bwrap` on Linux; `srt-win` on Windows is an elevated, alpha install that makes the user profile readable to
+sandboxed commands). That choice is the owner's and is not made here.
+
