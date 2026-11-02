@@ -12,6 +12,8 @@ export {
   LOCATOR_PROCEDURES,
   PDF_LIMITS,
   readPdf,
+  chosenPath,
+  importPath,
   workspacePath,
 } from "./pdf.js";
 
@@ -34,6 +36,7 @@ export {
   PDF_EXTRACTOR_ID,
   registerPdfExtractor,
 } from "./acquire-tools.js";
+export { appConfigHome, appDataHome } from "./app-folders.js";
 export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
 export {
@@ -127,6 +130,18 @@ export {
   WORKSPACE_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
+export type {
+  NotebookAddress,
+  NotebookCellEdit,
+  NotebookCellView,
+  NotebookPort,
+  NotebookRead,
+  NotebookRun,
+  NotebookSummary,
+  NotebookTool,
+  ToolAnswer,
+} from "./notebook-tools.js";
+export { NOTEBOOK_CAPABILITIES, notebookTools } from "./notebook-tools.js";
 export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
 export {
   EngramMemory,
@@ -168,8 +183,15 @@ export {
   validateProject,
   writeProject,
 } from "./project.js";
+export * from "./keyword-assertions.js";
+export * from "./keyword-groupings.js";
+export * from "./keyword-inference.js";
+export * from "./theme-proposals.js";
+export * from "./keyword-variants.js";
 export * from "./project-keywords.js";
+export * from "./project-selection.js";
 export {
+  assertLibraryWritable,
   readProjectLibraries,
   resolveProjectLibraryPath,
   writeProjectLibraryPath,
@@ -188,7 +210,6 @@ export type {
   RetrievalServiceOptions,
 } from "./retrieval-service.js";
 export {
-  appHome,
   configuredEmbedder,
   EMBEDDINGS_DIR_ENV,
   embedLibraryIndex,
@@ -214,6 +235,8 @@ export * from "./vocabulary.js";
 export * from "./vocabulary-migration.js";
 export * from "./vocabulary-proposals.js";
 export * from "./vocabulary-taxonomy.js";
+export * from "./vocabulary-index.js";
+export * from "./vocabulary-refs.js";
 export type {
   UiState,
   WorkspaceHit,

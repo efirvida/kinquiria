@@ -104,3 +104,10 @@ tres, con el mapa del árbol como evidencia y las decisiones que el mapa dejó a
   importación existente queda intacta: no tiene diff que mostrar. Chequeos de maqueta: **19/19**. La paridad
   sigue sin poder correr por el build ajeno, así que el ADR-0046 queda como "mockup only" con las filas de
   allowlist pendientes.
+- **L6 (contrato y tools del notebook, 2026-11-01).** `packages/harness/src/notebook-tools.ts`: `NotebookPort`
+  (list/read/run/save), las cuatro tools (`use_notebook`, `notebook_read`, `notebook_edit`, `execute_cell`) y
+  sus manifiestos `code.*`. Dirección por `cellId` **o** `cellIndex`, nunca ambas; `notebook_edit` exige
+  `baseRevision`, así que no se escribe a ciegas; sin puerto, cada tool responde `unavailable` con el motivo y
+  no toca nada. **8/8** tests con un puerto falso. **Deliberadamente no registrado todavía** en
+  `extensions/capabilities.js` ni en `package.json:pi.extensions`: sin un puerto real, las tools aparecerían
+  en el catálogo del agente como ruido siempre-unavailable. El paso siguiente es el puerto y el registro.
