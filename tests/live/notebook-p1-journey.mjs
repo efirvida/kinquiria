@@ -37,6 +37,9 @@ const COPY_HOME = "/tmp/gs-p1-copy-home";
 const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12).replace(/^(\d{8})/, "$1-");
 const OUT = arg("out", `/home/efirvida/Documents/proyectos de prueba/e2e-reports/notebook-p1-${stamp}`);
 const which = arg("pass", "both");
+// --reuse: in the p1 pass do NOT click + again (p1 already got untitled.ipynb and untitled-2.ipynb from an earlier run
+// and the owner authorized exactly those); open the existing ones instead.
+const reuse = process.argv.includes("--reuse");
 const T = 12_000; // per-locator timeout, under the 15 s cap
 mkdirSync(join(OUT, "screenshots"), { recursive: true });
 
@@ -268,36 +271,42 @@ async function runPass(pass) {
   // ---------------------------------------------------------------- 4
   let target; // the notebook the next steps work on
   let created = false;
-  let canSave = pass === "copy";
+  const canSave = true; // New notebook exists now: p1 gets untitled.ipynb through the UI (authorized by the owner)
+  const newNotebook = async (existingName) => {
+    if (existingName) {
+      const have = await treeItems().allInnerTexts();
+      const hit = have.map((t) => t.replace(/\s+/g, " ").trim()).find((t) => t === existingName);
+      if (!hit) return { p: { present: true, disabled: false, title: "" }, ok: false, fresh: [], names: have };
+      await treeItems().filter({ hasText: new RegExp(`^\\s*${existingName}\\s*$`) }).first().click();
+      await sleep(900);
+      return { p: { present: true, disabled: false, title: "reused, not created" }, ok: true, fresh: [existingName], names: have, reused: true };
+    }
+    const plus = page.getByRole("button", { name: "New notebook" }).first();
+    const p = await info(plus);
+    if (!p.present || p.disabled) return { p, ok: false };
+    const beforeNames = await treeItems().allInnerTexts();
+    await plus.click();
+    await sleep(1200);
+    const names = (await treeItems().allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+    const fresh = names.filter((n) => !beforeNames.map((b) => b.replace(/\s+/g, " ").trim()).includes(n));
+    return { p, ok: fresh.length > 0, fresh, names, beforeNames };
+  };
   await guard("4", "Create notebook", async () => {
     await connect("#/notebook");
-    const plus = side().getByRole("button", { name: "New notebook" });
-    const p = await info(plus);
+    const r = await newNotebook(pass === "p1" && reuse ? "untitled" : undefined);
+    let evidence = `button present=${r.p.present}, disabled=${r.p.disabled}, reason «${r.p.title}»`;
     let ok = false;
-    let evidence = `button present=${p.present}, disabled=${p.disabled}, reason «${p.title}»`;
-    if (p.present && !p.disabled) {
-      await plus.click();
-      await sleep(500);
-      const box = page.getByRole("dialog").getByRole("textbox").first();
-      if (await box.count()) {
-        await box.fill("e2e-journey.ipynb");
-        await page.keyboard.press("Enter");
-        await sleep(800);
-      }
-      ok = (await treeItems().allInnerTexts()).some((t) => t.includes("e2e-journey"));
-      evidence += ok ? "; e2e-journey.ipynb now listed" : "; clicked but no e2e-journey.ipynb appeared";
-    } else {
-      // Click anyway: record that nothing happens
-      if (p.present) await plus.click({ timeout: 3000, force: true }).catch(() => {});
-      await sleep(400);
-      evidence += `; after clicking, dialogs: ${await page.getByRole("dialog").count()}, notebooks: ${await treeItems().count()}`;
-    }
-    created = ok;
-    if (ok) {
-      target = "e2e-journey.ipynb";
-      canSave = true;
-    }
-    await rec("4", 'Create "e2e-journey.ipynb" with the + button', ok ? "PASS" : p.present && !p.disabled ? "FAIL" : "MISSING", evidence, "new-notebook", true);
+    if (r.ok) {
+      const tab = page.getByRole("tab", { name: new RegExp(`${r.fresh[0]}\\.ipynb`) }).first();
+      const sel = (await tab.getAttribute("aria-selected").catch(() => null)) === "true";
+      const nCells = await cells().count();
+      const src = await cells().first().innerText().catch(() => "");
+      const runBtns = await cells().first().getByRole("button", { name: "Run cell" }).count();
+      ok = sel && nCells === 1;
+      created = ok;
+      evidence += `; new in list: [${r.fresh.join(", ")}]; list now [${r.names.join(", ")}]; tab ${r.fresh[0]}.ipynb selected=${sel}; tabs: [${(await page.getByRole("tab").allInnerTexts()).join(" / ").replace(/\s+/g, " ")}]; cells on screen=${nCells} (code cells ${await page.locator("section.cell-code").count()}); first cell text «${src.replace(/\s+/g, " ").slice(0, 120)}»; Run buttons in it=${runBtns}; status bar «${await statusFooter()}»`;
+    } else evidence += `; clicking produced no new notebook in the list`;
+    await rec("4", "Create a notebook with the + button (New notebook)", ok ? "PASS" : r.p.present && !r.p.disabled ? "FAIL" : "MISSING", evidence, "new-notebook", true);
   });
 
   // choose the notebook to work on
@@ -316,10 +325,9 @@ async function runPass(pass) {
   };
   let opened;
   await guard("4b", "Open a notebook", async () => {
-    if (created) opened = await openFirst(/e2e-journey/);
-    else opened = await openFirst(pass === "copy" ? /e2e-seed/ : undefined);
+    opened = await openFirst(pass === "copy" ? /e2e-seed/ : /^\s*untitled\s*$/);
     if (opened) target = opened;
-    await rec("4b", "Open a notebook from the list", opened ? "PASS" : "MISSING", opened ? `opened ${opened}${created ? "" : " (an existing notebook; nothing will be saved)"}` : "The list has no notebook to open", "open-notebook");
+    await rec("4b", "Open a notebook from the list", opened ? "PASS" : "MISSING", opened ? `opened ${opened}` : "The list has no notebook to open", "open-notebook");
   });
   const have = opened !== undefined;
   const probeOnly = have && !canSave;
@@ -353,7 +361,7 @@ async function runPass(pass) {
   await guard("6", "Execute", async () => {
     if (!have) return void (await blocked("6", "Run / Run all / Interrupt / Restart", "4"));
     const code = page.locator("section.cell-code");
-    const firstCode = code.first();
+    const firstCode = code.filter({ hasText: /e2e one|hello from cell 1/ }).first();
     const run = firstCode.getByRole("button", { name: "Run cell" }).first();
     const r = await info(run);
     if (!r.present) {
@@ -365,7 +373,7 @@ async function runPass(pass) {
       const cellText = await text(firstCode);
       const kc = await text(page.locator(".kernel-card"));
       kernelWorks = /e2e one|hello from cell 1|42/.test(cellText) && !/no kernel/i.test(cellText);
-      await rec("6a", "Run the first code cell", kernelWorks ? "PASS" : /no kernel|not available|unavailable/i.test(cellText + kc) ? "MISSING" : "FAIL", `cell: «${cellText.slice(0, 350)}». Kernel card: «${kc}». Status bar: «${await statusFooter()}». Chip: «${await text(page.locator(".nb-toolbar .chip"))}»`, "run-cell", true);
+      await rec("6a", "Run the first code cell", kernelWorks ? "PASS" : /no kernel|not available|unavailable/i.test(cellText + kc) ? "MISSING" : "FAIL", `cell: «${cellText.slice(0, 350)}». Kernel card: «${kc}». Alert: «${await text(page.getByRole("alert"))}». Status bar: «${await statusFooter()}». Chip: «${await text(page.locator(".nb-toolbar .chip"))}»`, "run-cell", true);
     }
     if (kernelWorks) {
       // the other code cells one by one (Run all is drawn unavailable), so that the plot has run
@@ -454,31 +462,29 @@ async function runPass(pass) {
     const nowCells = await cells().count();
     const nowText = await text(page.locator("main.main"));
     await connect("#/notebook");
-    const reopened = await openFirst(new RegExp(String(target).replace(/\.ipynb$/, "").replace(/[^\w-]/g, "."), "i"));
+    const reopened = await openFirst(new RegExp(`^\\s*${String(target).replace(/\.ipynb$/, "").replace(/[^\w-]/g, ".")}\\s*$`, "i"));
     await sleep(800);
     const c2 = await cells().count();
     const t2 = await text(page.locator("main.main"));
     const hasOut = /e2e one|hello from cell 1|42/.test(t2);
-    await rec("8", "Reload the page and reopen the notebook", reopened && c2 === nowCells ? "PASS" : "FAIL", `before reload ${nowCells} cells, after ${c2}; outputs visible after reload=${hasOut}; images=${await page.locator("main img").count()}; text starts «${t2.slice(0, 200)}»`, "after-reload", true);
+    const hasText = /e2e journey/.test(t2) || /e2e one/.test(t2);
+    await rec("8", "Reload the page and reopen the notebook", reopened && c2 === nowCells && (hasText || pass === "copy") ? "PASS" : "FAIL", `before reload ${nowCells} cells, after ${c2}; typed text visible after reload=${hasText}; outputs visible after reload=${hasOut}; tabs after reload: [${(await page.getByRole("tab").allInnerTexts()).join(" / ").replace(/\s+/g, " ")}]; images=${await page.locator("main img").count()}; text starts «${t2.slice(0, 200)}»`, "after-reload", true);
   });
 
   // ---------------------------------------------------------------- 9
   await guard("9", "Tabs / multi-notebook", async () => {
     const tabs0 = await page.getByRole("tab").count();
-    const count = await treeItems().count();
-    if (!have) return void (await blocked("9", "Tabs, two notebooks, Leave without saving?", "4"));
-    if (count < 2) {
-      await rec("9a", "Two notebooks open as tabs", "BLOCKED-BY-4", `only ${count} notebook(s) in the list`);
-    } else {
-      const second = await openFirst(pass === "copy" ? /e2e-second/ : undefined);
-      const tabs = await page.getByRole("tab").count();
-      await rec("9a", "Two notebooks open as tabs", tabs >= 2 ? "PASS" : "FAIL", `tabs ${tabs0} -> ${tabs} after opening ${second}`, "tabs", true);
-    }
+     
+    const r2 = await newNotebook(pass === "p1" && reuse ? "untitled-2" : undefined);
+    const tabs = await page.getByRole("tab").count();
+    const list = await treeItems().allInnerTexts();
+    await rec("9a", "Second notebook with + (untitled-2.ipynb) gives two tabs", r2.ok && tabs >= 2 ? "PASS" : r2.p.present && !r2.p.disabled ? "FAIL" : "MISSING", `new in list: [${(r2.fresh ?? []).join(", ")}]; tabs ${tabs0} -> ${tabs}: [${(await page.getByRole("tab").allInnerTexts()).join(" / ").replace(/\s+/g, " ")}]; list [${list.join(", ").replace(/\s+/g, " ")}]`, "tabs", true);
     // Leave without saving?: dirty the active notebook (probe-only still allowed: it is never saved) and close it
     const ed = page.getByRole("textbox", { name: /Python source/ }).first();
     if (await ed.count()) {
       await addCell("code", "# unsaved on purpose");
-      await page.getByRole("img", { name: /^Close / }).first().click();
+      const selTab = page.getByRole("tab", { selected: true }).first();
+      await (await selTab.getByRole("img", { name: /^Close / }).count() ? selTab.getByRole("img", { name: /^Close / }) : page.getByRole("img", { name: /^Close / })).first().click();
       await sleep(500);
       const modal = page.getByRole("alertdialog").or(page.getByRole("dialog"));
       const shown = await modal.filter({ hasText: /Leave without saving/ }).count();
