@@ -166,11 +166,37 @@
           <div><dt>Lockfile</dt><dd class="mono">e7f3a91c</dd></div>
           <div><dt>Python</dt><dd>3.12.4</dd></div>
           <div><dt>Sandbox</dt><dd><span class="sandbox is-ok"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</span></dd></div>
-          <div><dt>Started</dt><dd class="tnum">11:02 · 2 runs</dd></div>
+          <div><dt>Started</dt><dd class="tnum">11:02 · 3 runs</dd></div>
         </dl>
         <div class="card-actions">
           <button class="btn btn-sm" type="button" disabled><svg class="i" aria-hidden="true"><use href="#i-square"/></svg>Interrupt</button>
           <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Restart</button>
+        </div>
+      </section>
+
+      <section class="card jobs-card" aria-labelledby="jobs-title">
+        <div class="jobs-head">
+          <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
+          <h3 class="card-title" id="jobs-title">Jobs</h3>
+        </div>
+        <div class="job is-running">
+          <div class="job-head"><span class="job-name">Bootstrap 95 % interval</span><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>running</span></div>
+          <dl class="kernel-list">
+            <div><dt>Deadline</dt><dd class="tnum">14:40 · 38 min left</dd></div>
+            <div><dt>Grace</dt><dd class="tnum">60 s</dd></div>
+            <div><dt>Provider</dt><dd>local sandbox</dd></div>
+            <div><dt>Logs</dt><dd class="mono">runs/0413/job.log</dd></div>
+          </dl>
+        </div>
+        <div class="job is-finished">
+          <div class="job-head"><span class="job-name">Fatigue sweep, B1–B3</span><span class="job-state is-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></div>
+          <dl class="kernel-list">
+            <div><dt>Harvest</dt><dd class="tnum">3 files · 2.4 MiB</dd></div>
+            <div><dt>Archive</dt><dd class="mono">sweep-b1-b3.tar.zst</dd></div>
+          </dl>
+          <div class="card-actions">
+            <button class="btn btn-sm" type="button" disabled aria-disabled="true" title="Not yet available: opening a job’s outputs is not built yet"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Open outputs</button>
+          </div>
         </div>
       </section>
     </aside>
@@ -190,7 +216,7 @@
         <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Markdown</button>
         <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg>Clear outputs</button>
         <span class="grow"></span>
-        <span class="meta tnum">2 of 3 code cells run</span>
+        <span class="meta tnum">3 of 4 code cells run</span>
         <span class="tb-sep" aria-hidden="true"></span>
         <span class="chip" title="Kernel attached to this notebook"><span class="kdot" aria-hidden="true"></span>fatigue-fe · Python 3.12 · idle</span>
       </div>
@@ -223,6 +249,14 @@
 coupons = pd.<span class="f">read_csv</span>(<span class="s">"data/coupons.csv"</span>)
 <span class="b">print</span>(coupons.shape)
 coupons.<span class="f">head</span>()</code></pre>
+              <div class="run-meta">
+                <span class="run-badge" title="Run 0410 of fatigue-sn-fit.ipynb, cell 1"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="run-id tnum">Run 0410</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></span>
+                <span class="chip env-chip" title="Environment fatigue-fe, lockfile digest e7f3a91c"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>fatigue-fe · <code>e7f3a91c</code></span>
+                <span class="cell-usage tnum">0.3 s · 0.2 s CPU · 96 MiB peak</span>
+              </div>
+              <div class="touched" role="group" aria-label="Files this run touched">
+                <span class="touch"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><code>data/coupons.csv</code><span class="touch-role">read</span></span>
+              </div>
               <div class="out" aria-label="Output of cell 1">
                 <pre class="out-text">(48, 7)</pre>
                 <table class="out-table" aria-label="First five rows of coupons">
@@ -262,6 +296,16 @@ r2 = np.<span class="f">corrcoef</span>(logN, logS)[<span class="n">0</span>, <s
 n = np.<span class="f">logspace</span>(<span class="n">3.2</span>, <span class="n">6.4</span>)
 ax = valid.plot.<span class="f">scatter</span>(<span class="s">"cycles"</span>, <span class="s">"stress_max_mpa"</span>, loglog=<span class="k">True</span>)
 ax.<span class="f">plot</span>(n, <span class="n">10</span>**logA * n**b, color=<span class="s">"k"</span>)</code></pre>
+              <div class="run-meta">
+                <span class="run-badge" title="Run 0411 of fatigue-sn-fit.ipynb, cell 2"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="run-id tnum">Run 0411</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></span>
+                <span class="chip env-chip" title="Environment fatigue-fe, lockfile digest e7f3a91c"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>fatigue-fe · <code>e7f3a91c</code></span>
+                <span class="cell-usage tnum">1.2 s · 1.1 s CPU · 212 MiB peak</span>
+              </div>
+              <div class="touched" role="group" aria-label="Files this run touched">
+                <span class="touch"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><code>fit-params.json</code><span class="touch-role">written</span></span>
+                <span class="touch"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><code>residuals.csv</code><span class="touch-role">written</span></span>
+                <span class="touch"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><code>sn-curve.svg</code><span class="touch-role">written</span></span>
+              </div>
               <div class="out" aria-label="Output of cell 2">
                 <pre class="out-text">b = -0.088   A = 125.9 MPa   R² = 0.883   n = 46</pre>
                 <figure class="plot">
@@ -354,11 +398,68 @@ ax.<span class="f">plot</span>(n, <span class="n">10</span>**logA * n**b, color=
                   <span class="run-badge" title="Run of fatigue-sn-fit.ipynb, cell 2"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="env">fatigue-fe</span><span class="digest">e7f3a91c</span><span class="state ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>succeeded</span></span>
                   <span class="kept-used">Used by claim <button class="claim-chip" type="button" aria-label="Claim C-004. Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run." title="C-004 · Locator: supported. Semantic support: supported. Execution: inconclusive. Method: not run.">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button></span>
                 </div>
+                <div class="captured" role="group" aria-label="Outputs captured with this run">
+                  <p class="captured-note meta">Outputs are captured with the run. Nothing is in the ledger until you keep it.</p>
+                  <div class="captured-row">
+                    <svg class="i" aria-hidden="true"><use href="#i-file"/></svg>
+                    <code class="captured-name">fit-params.json</code>
+                    <span class="captured-kind">JSON</span>
+                    <span class="captured-size tnum">412 B</span>
+                    <code class="captured-hash" title="Content hash, first 8 characters">9c1e4a07</code>
+                    <button class="btn btn-sm" type="button" aria-label="Keep as artifact: fit-params.json" disabled aria-disabled="true" title="Not yet available: keeping an output as an artifact is not built yet"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Keep as artifact</button>
+                  </div>
+                  <div class="captured-row">
+                    <svg class="i" aria-hidden="true"><use href="#i-file"/></svg>
+                    <code class="captured-name">residuals.csv</code>
+                    <span class="captured-kind">CSV</span>
+                    <span class="captured-size tnum">3.1 KiB</span>
+                    <code class="captured-hash" title="Content hash, first 8 characters">5b0d3f72</code>
+                    <button class="btn btn-sm" type="button" aria-label="Keep as artifact: residuals.csv" disabled aria-disabled="true" title="Not yet available: keeping an output as an artifact is not built yet"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Keep as artifact</button>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
 
-          <!-- Code cell 3: written by the agent, not run -->
+          <!-- Code cell 3: run and failed. The error names the line that raised it. -->
+          <section class="cell cell-code" aria-label="Code cell, run 3, failed">
+            <div class="cell-gutter">
+              <button class="cell-run" type="button" aria-label="Run cell" title="Run cell"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+              <span class="count tnum">[3]</span>
+              <span class="cell-state is-fail" title="Failed in 0.4 s"><svg class="i i-sm" aria-hidden="true"><use href="#i-alert"/></svg><span class="tnum">0.4 s</span></span>
+            </div>
+            <div class="cell-main">
+              <pre class="src" aria-label="Python source"><code><span class="k">import</span> pandas <span class="k">as</span> pd
+
+<span class="c"># Batch B4 was tested after the fit was frozen. It joins the fit once its file exists.</span>
+BATCHES = [<span class="s">"B1"</span>, <span class="s">"B2"</span>, <span class="s">"B3"</span>, <span class="s">"B4"</span>]
+
+frames = []
+<span class="k">for</span> batch <span class="k">in</span> BATCHES:
+    path = <span class="k">f</span><span class="s">"data/coupons_{batch.lower()}.csv"</span>
+    <span class="k">if</span> batch == <span class="s">"B4"</span>:
+        <span class="b">print</span>(<span class="s">"B4 requested:"</span>, path)
+        <span class="c"># the lab export that writes this file has not run yet</span>
+        frames.<span class="f">append</span>(pd.<span class="f">read_csv</span>(path))</code></pre>
+              <div class="run-meta">
+                <span class="run-badge" title="Run 0412 of fatigue-sn-fit.ipynb, cell 3"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg><span class="run-id tnum">Run 0412</span><span class="state fail"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>failed</span></span>
+                <span class="chip env-chip" title="No scientific environment: the run used the host toolchain only"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>host toolchain only</span>
+                <span class="cell-usage tnum">0.4 s · 0.2 s CPU · 84 MiB peak</span>
+              </div>
+              <div class="touched" role="group" aria-label="Files this run touched">
+                <span class="touch"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><code>data/coupons_b4.csv</code><span class="touch-role">read</span></span>
+              </div>
+              <div class="out" aria-label="Output of cell 3">
+                <pre class="out-text is-error">FileNotFoundError: [Errno 2] No such file or directory: 'data/coupons_b4.csv'
+  at cell line 12</pre>
+                <div class="error-actions">
+                  <button class="btn btn-sm" type="button" disabled aria-disabled="true" title="Not yet available: jumping from an error to its line is not built yet"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg>Go to line 12</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Code cell 4: written by the agent, not run -->
           <section class="cell cell-code is-agent" aria-label="Code cell written by the agent, not run">
             <div class="cell-gutter">
               <button class="cell-run" type="button" aria-label="Run cell" title="Run cell"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
@@ -405,7 +506,7 @@ np.<span class="f">percentile</span>(slopes, [<span class="n">2.5</span>, <span 
       <button class="sb-item" type="button" title="One cell written by the agent has not been run"><svg class="i" style="color:var(--agent)" aria-hidden="true"><use href="#i-sparkle"/></svg>1 agent cell not run</button>
     </div>
     <div>
-      <button class="sb-item" type="button" title="Go to cell">Cell 3 of 4</button>
+      <button class="sb-item" type="button" title="Go to cell">Cell 3 of 5</button>
       <button class="sb-item" type="button">Python 3.12.4</button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>

@@ -136,3 +136,49 @@
 .kept-used { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--ink-muted); }
 
 .add-cell { display: flex; gap: var(--s-1); padding-left: 72px; }
+
+/* Run metadata under a code cell: the Run, its environment, what it used, then the files it touched.
+   An environment is a record: the chip is neutral, never an alarm colour. */
+.run-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.run-meta .run-badge > .run-id { font-weight: 500; color: var(--ink); }
+.env-chip code { font-size: 12px; color: var(--ink-muted); }
+.cell-usage { font-size: var(--text-sm); color: var(--ink-muted); }
+.touched { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin-top: var(--s-1); font-size: var(--text-sm); color: var(--ink-muted); }
+.touch { display: inline-flex; align-items: center; gap: 5px; }
+.touch .i { width: 12px; height: 12px; }
+.touch code { font-size: 12px; color: var(--ink); }
+.touch-role { font-weight: 500; }
+.cell-state.is-fail { color: var(--refuted); }
+
+/* Errors: the output names the failing line; the jump to it is drawn unavailable */
+.out-text.is-error { color: var(--refuted); }
+.error-actions { display: flex; }
+
+/* Captured outputs: one row per file the run wrote. Nothing reaches the ledger until it is kept. */
+.captured {
+  display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) var(--s-3);
+  background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-control);
+}
+.captured-note { font-size: var(--text-sm); }
+.captured-row {
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto auto auto; align-items: center;
+  gap: var(--s-2) var(--s-3); font-size: var(--text-sm);
+}
+.captured-row > .i { width: 14px; height: 14px; color: var(--ink-muted); }
+.captured-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink); }
+.captured-kind, .captured-size { color: var(--ink-muted); }
+.captured-hash { font-size: 11.5px; color: var(--ink-muted); }
+
+/* Jobs: long-running work in the side panel, after the kernel */
+.sidepanel .jobs-card { flex: none; margin: 0 var(--s-2) var(--s-2); background: var(--surface); }
+.jobs-head { display: flex; align-items: center; gap: var(--s-2); }
+.jobs-head .i { color: var(--ink-muted); }
+.jobs-head .card-title { flex: 1; }
+.job { display: flex; flex-direction: column; gap: 6px; margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.job-head { display: flex; align-items: center; gap: var(--s-2); }
+.job-name { flex: 1; min-width: 0; font-weight: 500; }
+.job-state { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); color: var(--ink-muted); white-space: nowrap; }
+.job-state.is-ok { color: var(--supported); }
+.job-state .i { width: 11px; height: 11px; }
+.job .kernel-list { margin-top: 0; }
+.job .card-actions { margin-top: var(--s-1); }
