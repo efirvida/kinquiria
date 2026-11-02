@@ -162,7 +162,7 @@ The dock is hidden, and the agent sits in the centre instead.
    - write a manuscript;
    - reproduce a result.
 
-The side panel shows a drop zone for PDFs, data and `.bib` files. On first run the status bar shows the base environment being prepared.
+The side panel shows a drop zone for PDFs, data and `.bib` files. On first run the status bar says whether pixi, the tool that creates notebook environments, is found. Nothing is downloaded until a notebook asks for its environment.
 
 ## Context menus
 
