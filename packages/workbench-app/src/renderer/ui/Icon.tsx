@@ -222,7 +222,7 @@ const PATHS = {
   ),
   square: (
     <>
-      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
     </>
   ),
   comment: (

@@ -1,15 +1,28 @@
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
+import type { ViewStatus } from "../../ui/StatusBar";
+import "./chrome.css";
 import { ConflictCard } from "../manuscript/ConflictCard";
 import { CellView, type FocusRequest } from "./CellView";
+import { outputsOf } from "./cells";
+import {
+  agentCount,
+  kernelLine,
+  kernelState,
+  languageOf,
+  notebookStatus,
+  runCount,
+} from "./chrome";
+import { DockRail } from "./DockRail";
 import { SidePanel } from "./SidePanel";
-import { baseName } from "./types";
+import { Toolbar } from "./Toolbar";
+import { baseName, notebookName } from "./types";
 import { useNotebook } from "./useNotebook";
 import { useRuns } from "./useRuns";
 
 /** The Notebooks activity: the project's notebooks beside the open one, cells full width. */
-export function NotebookShell({ onStatus }: { onStatus(text: string | undefined): void }) {
+export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void }) {
   const doc = useNotebook();
   const runs = useRuns(doc.path, doc);
   const [selected, setSelected] = useState<string>();
@@ -17,13 +30,29 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
   const [leaving, setLeaving] = useState<string>();
   const onFocused = useCallback(() => setFocus(undefined), []);
 
-  const kernel =
-    doc.kernel === undefined
-      ? undefined
-      : doc.kernel.available
-        ? `Kernel: ${doc.kernel.language ?? "unknown language"} · ${runs.running ? "running" : "idle"}`
-        : `No kernel: ${doc.kernel.reason ?? "none is attached"}`;
-  useEffect(() => onStatus(kernel), [kernel, onStatus]);
+  const kernel = kernelLine(doc.kernel, runs.running);
+  const state = kernelState(doc.kernel, runs.running);
+  const counts = runCount(doc.rows);
+  const agent = agentCount(doc.rows);
+  const cells = doc.rows.length;
+  const open = doc.notebook !== undefined;
+  const position = doc.rows.findIndex((row) => row.key === selected);
+  const place = position < 0 ? undefined : position + 1;
+  const language = languageOf(doc.notebook, doc.kernel);
+  const status = useMemo(
+    () =>
+      notebookStatus({
+        state,
+        line: kernel,
+        open,
+        cells,
+        position: place,
+        agentNotRun: agent.notRun,
+        language,
+      }),
+    [state, kernel, open, cells, place, agent.notRun, language],
+  );
+  useEffect(() => onStatus(status), [status, onStatus]);
 
   const rowsRef = useRef(doc.rows);
   rowsRef.current = doc.rows;
@@ -77,6 +106,11 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
     await doc.save(overwrite);
   };
 
+  const { clearOutput: clearCell } = doc;
+  const clearAll = () => {
+    for (const row of rowsRef.current) if (outputsOf(row.cell).length > 0) clearCell(row.key);
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
@@ -90,9 +124,16 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
         notebooks={doc.files.data}
         active={doc.path}
         error={doc.files.error}
+        kernel={state}
+        interruptible={runs.interruptible}
         onSelect={select}
+        onInterrupt={runs.interrupt}
       />
-      <main className="main" aria-label="Notebook" onKeyDown={onKeyDown}>
+      <main
+        className="main"
+        aria-label={doc.path === undefined ? "Notebook" : `Notebook ${notebookName(doc.path)}`}
+        onKeyDown={onKeyDown}
+      >
         {doc.path === undefined || doc.notebook === undefined ? (
           <>
             {doc.failure !== undefined && (
@@ -109,50 +150,18 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
           </>
         ) : (
           <>
-            <div className="nb-toolbar" role="toolbar" aria-label="Notebook actions">
-              <span className="nb-path">{doc.path}</span>
-              {doc.dirty && (
-                <span
-                  className="mod-dot"
-                  title="Unsaved changes"
-                  role="img"
-                  aria-label="Unsaved changes"
-                />
-              )}
-              <button
-                className="btn btn-sm btn-primary"
-                type="button"
-                disabled={!doc.dirty || doc.saving}
-                onClick={() => void saveAndReturn()}
-              >
-                <Icon name="check" />
-                Save
-              </button>
-              <span className="tb-sep" aria-hidden="true" />
-              <button
-                className="btn btn-sm btn-ghost"
-                type="button"
-                aria-label="Add code cell"
-                onClick={() => add("code")}
-              >
-                <Icon name="plus" />
-                Code
-              </button>
-              <button
-                className="btn btn-sm btn-ghost"
-                type="button"
-                aria-label="Add Markdown cell"
-                onClick={() => add("markdown")}
-              >
-                <Icon name="plus" />
-                Markdown
-              </button>
-              <span className="grow" />
-              <span className="chip">
-                <span className="kdot" aria-hidden="true" />
-                {kernel}
-              </span>
-            </div>
+            <Toolbar
+              path={doc.path}
+              dirty={doc.dirty}
+              saving={doc.saving}
+              runs={counts}
+              kernel={kernel}
+              interruptible={runs.interruptible}
+              onSave={() => void saveAndReturn()}
+              onInterrupt={runs.interrupt}
+              onAdd={add}
+              onClearAll={clearAll}
+            />
             {doc.failure !== undefined && (
               <p className="notice is-error nb-notice" role="alert">
                 <Icon name="alert" />
@@ -193,11 +202,30 @@ export function NotebookShell({ onStatus }: { onStatus(text: string | undefined)
                     onDelete={remove}
                   />
                 ))}
+                <div className="add-cell">
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    type="button"
+                    onClick={() => add("code")}
+                  >
+                    <Icon name="plus" />
+                    Code
+                  </button>
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    type="button"
+                    onClick={() => add("markdown")}
+                  >
+                    <Icon name="plus" />
+                    Markdown
+                  </button>
+                </div>
               </div>
             </div>
           </>
         )}
       </main>
+      <DockRail waiting={agent.written} />
       {leaving !== undefined && (
         <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
           <p className="dialog-message">

@@ -1,13 +1,43 @@
 import { Icon, type IconName } from "./Icon";
 
 export interface StatusItem {
-  icon: IconName;
+  /** A text-only item (the mockup's "Cell 3 of 5") has none. */
+  icon?: IconName;
+  /** Extra class of the icon, for an icon the mockup tints (the agent's sparkle). */
+  iconClass?: string;
   text: string;
   title: string;
   disabled?: boolean;
 }
 
+/** A view's status items: at the left after the connection, and at the right before the tasks. */
+export interface ViewStatus {
+  items: readonly StatusItem[];
+  /** After the environment, which the status bar always draws. */
+  afterEnvironment?: readonly StatusItem[];
+  end: readonly StatusItem[];
+}
+
 const Sep = () => <span className="sb-sep" aria-hidden="true" />;
+
+function Item({ item }: { item: StatusItem }) {
+  return (
+    <button
+      className="sb-item"
+      type="button"
+      aria-disabled={item.disabled || undefined}
+      title={item.title}
+    >
+      {item.icon !== undefined && (
+        <Icon
+          name={item.icon}
+          {...(item.iconClass === undefined ? {} : { className: item.iconClass })}
+        />
+      )}
+      {item.text}
+    </button>
+  );
+}
 
 /**
  * The mockups' status bar: icon buttons. `connection` stays a `role="status"` item so a reader
@@ -18,6 +48,8 @@ export function StatusBar({
   items,
   running = 0,
   environmentFirst = false,
+  afterEnvironment = [],
+  endItems = [],
 }: {
   connection: { state: "connected" | "failed" | "connecting"; text: string };
   items: readonly StatusItem[];
@@ -25,6 +57,10 @@ export function StatusBar({
   running?: number;
   /** The Settings mockups list the environment before the kernel; every other mockup the reverse. */
   environmentFirst?: boolean;
+  /** The view's own items after the environment (the notebook's agent cells not run). */
+  afterEnvironment?: readonly StatusItem[] | undefined;
+  /** The view's own items at the right, after the tasks (the notebook's selected cell and language). */
+  endItems?: readonly StatusItem[] | undefined;
 }) {
   const kernel = (
     <>
@@ -69,20 +105,18 @@ export function StatusBar({
         {items.map((item) => (
           <span key={item.text} className="sb-group">
             <Sep />
-            <button
-              className="sb-item"
-              type="button"
-              aria-disabled={item.disabled || undefined}
-              title={item.title}
-            >
-              <Icon name={item.icon} />
-              {item.text}
-            </button>
+            <Item item={item} />
           </span>
         ))}
         {environmentFirst && environment}
         {!items.some((item) => item.icon === "cpu") && kernel}
         {!environmentFirst && environment}
+        {afterEnvironment.map((item) => (
+          <span key={item.text} className="sb-group">
+            <Sep />
+            <Item item={item} />
+          </span>
+        ))}
       </div>
       <div>
         <button
@@ -98,6 +132,9 @@ export function StatusBar({
           </svg>
           {running} running
         </button>
+        {endItems.map((item) => (
+          <Item key={item.text} item={item} />
+        ))}
         <Sep />
         <button
           className="sb-item"

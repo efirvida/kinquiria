@@ -7,7 +7,7 @@ import { ActivityBar } from "./ui/ActivityBar";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
-import { StatusBar, type StatusItem } from "./ui/StatusBar";
+import { StatusBar, type StatusItem, type ViewStatus } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
@@ -73,7 +73,7 @@ function Workbench({
                   : "library";
   const [libraries, setLibraries] = useState<StatusItem[]>([]);
   const [sessions, setSessions] = useState<string>();
-  const [kernel, setKernel] = useState<string>();
+  const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
   const [mapStatus, setMapStatus] = useState<StatusItem[]>([]);
   const state = info.data ? "connected" : info.error !== undefined ? "failed" : "connecting";
   const tasks = useRequest("tasks.list", {});
@@ -87,7 +87,7 @@ function Workbench({
     view === "agent" ||
     view === "notebook" ||
     view === "map";
-  const extra = view === "agent" ? sessions : view === "notebook" ? kernel : undefined;
+  const extra = view === "agent" ? sessions : undefined;
   return (
     <div className="app">
       <TitleBar projectName={info.data?.projectName ?? project?.name} onSwitch={onSwitch} />
@@ -134,7 +134,7 @@ function Workbench({
               </main>
             }
           >
-            <NotebookShell onStatus={setKernel} />
+            <NotebookShell onStatus={setNotebookStatus} />
           </Suspense>
         )}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
@@ -148,10 +148,14 @@ function Workbench({
             ? libraries
             : view === "map"
               ? mapStatus
-              : extra === undefined
-                ? []
-                : [{ icon: view === "notebook" ? "cpu" : "library", text: extra, title: extra }]
+              : view === "notebook"
+                ? notebookStatus.items
+                : extra === undefined
+                  ? []
+                  : [{ icon: "library", text: extra, title: extra }]
         }
+        afterEnvironment={view === "notebook" ? notebookStatus.afterEnvironment : undefined}
+        endItems={view === "notebook" ? notebookStatus.end : undefined}
       />
     </div>
   );

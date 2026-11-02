@@ -1,0 +1,14 @@
+/*
+ * The notebook's page chrome that the app draws and the static mockup did not need. Tokens only.
+ * The rail's grid column is the mockup's `.workbench.has-rail` (notebook.css); the app's workbench
+ * does not carry that class, so the shell that draws the rail names it by what it holds.
+ */
+.workbench:has(> .dock-rail) { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr) 44px; }
+.rail-btn .rail-agent { color: var(--agent); }
+.rail-btn[aria-disabled="true"] { cursor: default; }
+.sidepanel .jobs-card .unavailable { margin-top: var(--s-3); }
+
+/* The toolbar stays one line: the path (not in the mockup, kept) gives way first, the chip next. */
+.nb-toolbar .nb-path { flex: 0 1 auto; min-width: 0; margin-right: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.nb-toolbar .meta { flex: none; white-space: nowrap; }
+.nb-toolbar .chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

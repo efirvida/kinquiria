@@ -1,22 +1,40 @@
 import { Icon } from "../../ui/Icon";
+import type { KernelState } from "./chrome";
+import { notBuilt } from "./controls";
+import { JobsCard } from "./JobsCard";
+import { KernelCard } from "./KernelCard";
 import { type NotebookFile, notebookName } from "./types";
 
-/** The notebooks of the project. */
+/** The notebooks of the project, the open notebook's kernel and the jobs. */
 export function SidePanel({
   notebooks,
   active,
   error,
+  kernel,
+  interruptible,
   onSelect,
+  onInterrupt,
 }: {
   notebooks: readonly NotebookFile[] | undefined;
   active: string | undefined;
   error: string | undefined;
+  kernel: KernelState | undefined;
+  interruptible: boolean;
   onSelect(path: string): void;
+  onInterrupt(): void;
 }) {
   return (
     <aside className="sidepanel" aria-label="Notebooks side panel">
       <div className="panel-head">
         <h2 className="panel-title">Notebooks</h2>
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label="New notebook"
+          {...notBuilt("creating a notebook is not built yet")}
+        >
+          <Icon name="plus" />
+        </button>
       </div>
       <div className="panel-body">
         <div className="panel-section">
@@ -32,29 +50,33 @@ export function SidePanel({
           {notebooks !== undefined && notebooks.length === 0 && (
             <p className="empty">This project has no notebooks yet.</p>
           )}
-          <ul className="tree" aria-label="Notebooks">
+          <div className="tree" role="tree" aria-label="Notebooks">
             {(notebooks ?? []).map((notebook) => (
-              <li key={notebook.path}>
+              <div key={notebook.path} role="none">
                 <button
                   className="tree-row"
                   type="button"
-                  aria-current={notebook.path === active ? "true" : undefined}
+                  role="treeitem"
+                  aria-level={1}
+                  aria-selected={notebook.path === active}
                   title={notebook.problem ?? notebook.path}
                   onClick={() => onSelect(notebook.path)}
                 >
                   <Icon name="notebook" />
                   <span className="label">{notebookName(notebook.path)}</span>
-                  <span className="trail">
-                    <span className="badge-count">
-                      {notebook.problem === undefined ? `${notebook.cells} cells` : "unreadable"}
+                  {notebook.problem !== undefined && (
+                    <span className="trail">
+                      <span className="badge-count">unreadable</span>
                     </span>
-                  </span>
+                  )}
                 </button>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       </div>
+      <KernelCard state={kernel} interruptible={interruptible} onInterrupt={onInterrupt} />
+      <JobsCard />
     </aside>
   );
 }

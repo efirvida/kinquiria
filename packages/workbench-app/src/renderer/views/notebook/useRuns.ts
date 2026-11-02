@@ -155,6 +155,19 @@ export function useRuns(path: string | undefined, sink: RunSink) {
   );
 
   const running = [...table.current.entries.values()].some((entry) => entry.phase === "running");
+  // Interrupt asks the server to cancel, so a run whose id has not come back yet cannot be interrupted.
+  const interruptible = [...table.current.entries.values()].some(
+    (entry) => entry.phase === "running" && entry.runId !== undefined,
+  );
+  /** The kernel's Interrupt (ADR-0053): cancels every run of this notebook that is running, as each cell's own Cancel does. */
+  const interrupt = useCallback(() => {
+    for (const entry of table.current.entries.values()) {
+      if (entry.phase !== "running" || entry.runId === undefined) continue;
+      delete entry.message;
+      cancelRun(entry, entry.runId);
+    }
+    render();
+  }, [cancelRun]);
   // A snapshot that stays the same object while the run does not change, so a cell can be memoised on it.
   const shown = useRef(new WeakMap<RunEntry, RunInfo>());
   const of = (row: Row): RunInfo | undefined => {
@@ -178,5 +191,5 @@ export function useRuns(path: string | undefined, sink: RunSink) {
     shown.current.set(entry, info);
     return info;
   };
-  return { of, running, run, cancel, discard };
+  return { of, running, interruptible, interrupt, run, cancel, discard };
 }
