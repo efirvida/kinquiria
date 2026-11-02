@@ -25,6 +25,12 @@ import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import { ENDPOINT_PROVIDERS } from "./methods.js";
+import {
+  createPythonKernel,
+  type DisposableKernel,
+  type PythonKernelRequest,
+  pythonKernelAvailability,
+} from "./kernel.js";
 import { createNotebookService, type Kernel } from "./notebook.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
@@ -93,6 +99,11 @@ export interface WorkbenchServerOptions {
   agent?: AgentOptions;
   /** Runs notebook cells. Absent in this build: a run then answers `kernel_unavailable` (ADR-0013 decisions 10, 12). */
   kernel?: Kernel;
+  /**
+   * Hosts a local Python kernel for notebook cells (ADR-0044). Opt-in: absent means a run answers
+   * `kernel_unavailable`. The kernel is not sandboxed; when the interpreter is missing the reason says so.
+   */
+  pythonKernel?: PythonKernelRequest;
 }
 
 export interface WorkbenchServer {
@@ -303,9 +314,24 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path, revision) => emit({ event: "map.changed", data: { path, revision } }),
   });
 
+  const hosted: { readonly kernel?: DisposableKernel; readonly reason?: string } | undefined =
+    options.pythonKernel === undefined || options.kernel !== undefined
+      ? undefined
+      : (() => {
+          const availability = pythonKernelAvailability(options.pythonKernel);
+          if (!availability.ok)
+            return { reason: availability.reason ?? "the local Python kernel is unavailable" };
+          return { kernel: createPythonKernel({ cwd: options.projectDir, ...options.pythonKernel }) };
+        })();
+
   const notebook = createNotebookService({
     projectDir: options.projectDir,
-    ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
+    ...(options.kernel === undefined
+      ? hosted?.kernel === undefined
+        ? {}
+        : { kernel: hosted.kernel }
+      : { kernel: options.kernel }),
+    ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
       emit({ event: "notebook.output", data: { runId, cellId, output } }),
@@ -542,6 +568,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     async close() {
       closed = true;
+      hosted?.kernel?.dispose();
       notebook.close();
       await files.close();
       await imports.close();

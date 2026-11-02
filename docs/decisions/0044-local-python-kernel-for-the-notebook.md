@@ -1,8 +1,8 @@
 # ADR-0044 — A local Python kernel for the notebook, opt-in and with declared limits
 
 **Date:** 2026-11-01
-**Status:** Proposed (implemented as an opt-in kernel; the server does not wire it by default)
-**Implementation:** `packages/workbench-server/src/kernel.ts` (`createPythonKernel`, `pythonKernelAvailability`), `packages/workbench-server/src/kernel_worker.py` (the cell host), `packages/workbench-server/src/kernel.test.ts`
+**Status:** Proposed (implemented; wired through the server's opt-in `pythonKernel` option, off by default)
+**Implementation:** `packages/workbench-server/src/kernel.ts` (`createPythonKernel`, `pythonKernelAvailability`), `packages/workbench-server/src/kernel_worker.py` (the cell host), `packages/workbench-server/src/kernel.test.ts`, wiring in `server.ts` (`pythonKernel?`), `notebook.ts` (`kernelUnavailableReason`), `kernel-wiring.test.ts`
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) (decisions 10, 12, 13, 20); [ADR-0015](0015-deterministic-ui-testing.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [`odd/tasks/notebook-python-kernel-and-e2e.md`](../../odd/tasks/notebook-python-kernel-and-e2e.md)
 

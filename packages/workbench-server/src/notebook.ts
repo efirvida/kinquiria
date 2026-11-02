@@ -43,6 +43,8 @@ export interface NotebookServiceOptions {
   readonly projectDir: string;
   /** Absent in this build: a run then answers `kernel_unavailable`. */
   readonly kernel?: Kernel;
+  /** Why there is no kernel, when the answer is not simply "this build has none" (ADR-0044). */
+  readonly kernelUnavailableReason?: string;
   readonly changed: (path: string, revision: string) => void;
   readonly output: (runId: string, cellId: string, output: NbOutput) => void;
   readonly done: (runId: string, status: RunStatus) => void;
@@ -242,7 +244,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
   async function run(
     params: Methods["notebook.run"]["params"],
   ): Promise<Methods["notebook.run"]["result"]> {
-    if (kernel === undefined) return { status: "kernel_unavailable", reason: NO_KERNEL_REASON };
+    if (kernel === undefined)
+      return {
+        status: "kernel_unavailable",
+        reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON,
+      };
     return domainAsync(async () => {
       const notebook = parseNotebook(decode(await readBytes(confine(params.path).target)));
       const cell = notebook.cells.find((candidate) => candidate.id === params.cellId);

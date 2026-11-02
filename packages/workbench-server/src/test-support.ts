@@ -17,6 +17,7 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
+import type { PythonKernelRequest } from "./kernel.js";
 import { createWorkbenchServer, type WorkbenchServer } from "./server.js";
 
 /** An in-memory plugin environment: nothing is installed, downloaded or run. Every package adds the "Acme AI" provider. */

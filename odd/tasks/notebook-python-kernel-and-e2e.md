@@ -72,3 +72,9 @@ Conclusión: falta **el kernel**. Sin él no hay celdas de Python ni gráficos, 
 - **L7 (verificación).** `node --test dist/kernel.test.js` → **7/7** en 5.7 s, con el proceso terminando
   (los kernels se liberan con `dispose()`; sin eso el runner quedaba colgado). Pendiente: T2 (cableado
   opt-in en `server.ts`) y T3 (E2E), este último bloqueado hasta que el build de la app esté verde.
+- **L8 (T2 entregado en línea).** `server.ts` acepta `pythonKernel?: PythonKernelRequest`: si el intérprete
+  no existe **no se instala un kernel roto**, se responde `kernel_unavailable` con el motivo real
+  (`notebook.ts` gana `kernelUnavailableReason`); `close()` libera el proceso con `dispose()`. Cuatro casos
+  nuevos en `kernel-wiring.test.ts`: una celda imprime por eventos (`42`), el namespace sobrevive entre dos
+  runs del mismo notebook, sin python el motivo nombra al intérprete, y sin pedir kernel sigue diciendo
+  "no managed environment". **4/4**.

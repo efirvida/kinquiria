@@ -25,14 +25,18 @@ export interface CellUsage {
 /** A kernel plus the one thing the interface does not need but a host does: shutting it down. */
 export type DisposableKernel = Kernel & { dispose(): void };
 
-export interface PythonKernelOptions {
+/** What a host asks for; the working directory is the host's to supply. */
+export interface PythonKernelRequest {
   readonly python?: string;
-  readonly cwd: string;
   readonly wallSeconds?: number;
+  /** Stop the process after this many seconds without a cell. Default 300. */
+  readonly idleSeconds?: number;
+}
+
+export interface PythonKernelOptions extends PythonKernelRequest {
+  readonly cwd: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly onCell?: (usage: CellUsage) => void;
-  /** Stop the process after this many seconds without a cell. Default 300; a timer never holds the loop open. */
-  readonly idleSeconds?: number;
 }
 
 export interface KernelAvailability {
