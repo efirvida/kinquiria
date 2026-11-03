@@ -19,8 +19,8 @@ test("Discover combines two providers into one row and one complete dock descrip
   await openApp(page, app, "#/discover");
   const rows = page.getByRole("table", { name: "Search results", exact: true }).getByRole("row");
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1).locator(".meta-line")).toContainText("OpenAlex");
-  await expect(rows.nth(1).locator(".meta-line")).toContainText("Crossref");
+  await expect(rows.nth(1).locator(".cell-meta")).toContainText("OpenAlex");
+  await expect(rows.nth(1).locator(".cell-meta")).toContainText("Crossref");
   await rows.nth(1).click();
   const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   await expect(dock.getByRole("heading", { name: "Details", exact: true })).toBeVisible();

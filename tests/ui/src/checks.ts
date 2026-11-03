@@ -27,3 +27,16 @@ export function checkCss(source: string, defined: Set<string>): string[] {
   }
   return findings;
 }
+
+/**
+ * Volatile text a screen shows from the machine it runs on: the random temp directory of the test project
+ * and the port of a local address. A baseline holds the placeholder, never the literal value.
+ */
+export const volatileText: ReadonlyArray<readonly [pattern: RegExp, placeholder: string]> = [
+  [/\/[^\s"']*?wb-library-[\w-]+/g, "<project-dir>"],
+  [/\b(?:127\.0\.0\.1|localhost):\d{2,5}\b/g, "<local-address>"],
+];
+
+export function maskVolatile(text: string): string {
+  return volatileText.reduce((out, [pattern, placeholder]) => out.replace(pattern, placeholder), text);
+}

@@ -18,7 +18,7 @@ test.describe("Discover journeys", () => {
     await expect(dockImport).toHaveAttribute("title", /Add or create one in Libraries/);
 
     // Libraries: the new library is created, listed and added to the path in one step.
-    await page.getByRole("link", { name: "Manage libraries…" }).click();
+    await page.getByRole("tablist", { name: "Library views", exact: true }).getByRole("tab", { name: "Libraries", exact: true }).click();
     await page.getByRole("button", { name: "New library…" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Fatigue literature");
@@ -34,6 +34,7 @@ test.describe("Discover journeys", () => {
     await expect(page.getByRole("complementary", { name: "Library side panel" })).toContainText("Fatigue literature");
 
     // Back in Discover the same result can now be imported, and says it is in the library.
+    await page.getByRole("tablist", { name: "Library views", exact: true }).getByRole("tab", { name: "References", exact: true }).click();
     await page.getByRole("link", { name: "Search literature" }).click();
     await rows.nth(1).click();
     await expect(dockImport).not.toHaveAttribute("aria-disabled", "true");
@@ -42,11 +43,12 @@ test.describe("Discover journeys", () => {
     await expect(dock.getByText("In library")).toBeVisible();
 
     // The Library lists it, with the title of the result.
-    await page.getByRole("list", { name: "Libraries" }).getByRole("button", { name: /Fatigue literature/ }).click();
+    await page.getByRole("tablist", { name: "Library views", exact: true }).getByRole("tab", { name: "References", exact: true }).click();
+    await page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem", { name: /Fatigue literature/ }).click();
     await expect(page.getByRole("grid", { name: /^References in/ })).toContainText("Cohesive-zone calibration under spectrum loading in joints");
     // The library lives in the shared home, outside the project, and its id was made from its name.
     await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
-    await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("fatigue-literature:S-0001");
+    await expect(page.getByRole("complementary", { name: "Dock", exact: true })).toContainText("Cohesive-zone calibration under spectrum loading in joints");
   });
 
   test("a library made without reading it stays out of the path until it is added", async ({ page, app }) => {
@@ -65,8 +67,7 @@ test.describe("Discover journeys", () => {
   test("the query builder has no research question and says it is searching while it runs", async ({ page, app }) => {
     await openApp(page, app, "#/discover/build");
     await expect(page.getByRole("textbox", { name: "Research question" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Add concept" }).click();
-    await page.getByRole("textbox", { name: /Free term/i }).fill("bonded joint");
+    await page.getByRole("combobox", { name: "Add a term" }).fill("bonded joint");
     await page.keyboard.press("Enter");
     // Hold the search so its running state can be seen.
     let release!: () => void;
@@ -84,25 +85,29 @@ test.describe("Discover journeys", () => {
     await expect(page.locator(".res-bar").first()).not.toContainText("Searching…");
   });
 
-  test("a library can be taken out of the project's path, and a leftover name is not shown as a library", async ({ page, app }) => {
-    const { writeFileSync } = await import("node:fs");
+  test("a library can be taken out of the project's path, and a leftover name is shown as a missing library", async ({ page, app }) => {
     const { join } = await import("node:path");
     // The project's list still names a library nobody registered.
-    writeFileSync(join(app.fixture.projectDir, "libraries.json"), JSON.stringify({ resolution: ["thesis", "ghost", "lab-shared"] }));
+    await app.call("library.path.save", { resolution: ["thesis", "ghost", "lab-shared"] });
     await openApp(page, app, "#/library/manage");
     const path = page.getByRole("list", { name: "This project reads, in order" });
-    await expect(path.getByRole("listitem")).toHaveCount(2);
-    await expect(path).not.toContainText("ghost");
-    // Take one out: it leaves the draft, saving writes the project's list without it.
-    await page.getByRole("button", { name: "Remove thesis from this project" }).click();
+    // A name nobody registered is listed honestly as a library whose folder cannot be read (library-manager.html:248).
+    await expect(path.getByRole("listitem")).toHaveCount(3);
+    await expect(path.getByRole("listitem").nth(1)).toContainText("folder missing · cannot be read");
+    // Take them out: they leave the draft, saving writes the project's list without them.
+    await page.getByRole("button", { name: "Remove ghost from this project" }).click();
+    await page.getByRole("button", { name: "Remove Thesis from this project" }).click();
     await expect(path.getByRole("listitem")).toHaveCount(1);
     await page.getByRole("button", { name: "Save path" }).click();
+    await expect(page.getByText("Path saved")).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Library side panel" })).not.toContainText("thesis ");
     // It is still registered, so it can be added back.
     await page.getByRole("button", { name: "Add a library to the path" }).click();
     await expect(page.getByRole("button", { name: "Add Thesis to the path" })).toBeVisible();
-    const saved = JSON.parse(readFileSync(join(app.fixture.projectDir, "libraries.json"), "utf8"));
-    expect(saved.resolution).toEqual(["lab-shared"]);
+    // The project's path is the libraries listed in project.yaml.
+    const saved = readFileSync(join(app.fixture.projectDir, "project.yaml"), "utf8");
+    expect(saved).toMatch(/id: lab-shared/);
+    expect(saved).not.toMatch(/id: (thesis|ghost)\b/);
   });
 
   test("a result says where it was found, and its dock shows what the provider said and whether an open copy is known", async ({ page, app }) => {

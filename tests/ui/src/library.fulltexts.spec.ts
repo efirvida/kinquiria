@@ -20,9 +20,11 @@ test("Get full texts counts what has no full text and, offline, says why nothing
   await expect(dialog.getByRole("progressbar", { name: "Getting full texts" })).toBeVisible();
   await expect(dialog.getByRole("alert")).toContainText("cannot reach the network");
   await expect(dialog.getByText("Failed", { exact: true }).first()).toBeVisible();
-  // A finished pass has nothing to cancel; Close returns focus to the button that opened it.
+  // A finished pass has nothing to cancel; the corner Close returns focus to the button that opened it.
   await expect(dialog.getByRole("button", { name: "Cancel" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
@@ -33,12 +35,13 @@ test("a reference's Full text shows a chip per attached file and the mockup's ac
 }) => {
   await openApp(page, app);
   await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
-  const dock = page.getByRole("region", { name: "Selected reference" });
+  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   const block = dock.getByRole("region", { name: "Full text" });
   await expect(block).toContainText("PDF attached");
   // Where the file came from is not shown in the block.
   await expect(block).not.toContainText("Imported from");
-  await expect(block.getByRole("link", { name: "Open PDF" })).toHaveAttribute("aria-disabled", "true");
+  // A PDF is attached, so Open PDF is a real link to the reader on this reference.
+  await expect(block.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /^#\/reader\?ref=/);
   await expect(block.getByRole("button", { name: "Open DOI in browser" })).toBeVisible();
   await expect(block.getByRole("button", { name: "Replace file…" })).toBeVisible();
 });

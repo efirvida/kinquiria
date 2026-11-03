@@ -127,7 +127,7 @@ test("the real app shows the fixture's references in the Library table, read thr
     await page.getByRole("treeitem", { name: /^Lab shared/ }).click();
     await expect(grid.getByRole("row")).toHaveCount(7);
     await grid.getByRole("row").nth(1).click();
-    await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("lab-shared:S-");
+    await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2 })).toBeVisible();
     await test.step("Choose folder… is offered, and asks main through the preload", async () => {
       await page.evaluate(() => { location.hash = "#/library/import"; });
       await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
@@ -166,7 +166,7 @@ test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the ut
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
     await page.evaluate(() => { location.hash = "#/agent"; });
-    await page.getByRole("button", { name: "New session" }).click({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Choose the kind of session" }).click({ timeout: 30_000 });
     await page.getByRole("menuitem", { name: "Research session" }).click();
     const box = page.getByRole("textbox", { name: "Message the agent" });
     await box.fill("What does the thesis library say about mesh refinement?");
@@ -175,7 +175,7 @@ test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the ut
     await expect(log).toContainText("library_retrieve · 3 passages from 2 sources");
     await log.getByRole("button", { name: "Confirm" }).click();
     await expect(log).toContainText("improves accuracy.");
-    await expect(page.getByRole("region", { name: "Session" }).getByText("Idle", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Research session" }).getByText("Idle", { exact: true })).toBeVisible();
     expect(errors, "console errors").toEqual([]);
   } finally {
     await app.close();

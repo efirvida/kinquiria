@@ -96,7 +96,7 @@ test.describe("with a scripted agent", () => {
     const seen = await watch(page, app.origin);
     const log = await record(page);
     await openApp(page, app, "#/agent");
-    await page.getByRole("button", { name: "New session" }).click();
+    await page.getByRole("button", { name: "Choose the kind of session" }).click();
     await page.getByRole("menuitem", { name: "Research session" }).click();
     const box = page.getByRole("textbox", { name: "Message the agent" });
     await box.fill("What does the thesis library say about mesh refinement?");
@@ -151,13 +151,13 @@ test.describe("with a run that is stopped", () => {
   test("Stop sends agent.abort with the session and nothing else", async ({ page, app }) => {
     const log = await record(page);
     await openApp(page, app, "#/agent");
-    await page.getByRole("button", { name: "New session" }).click();
+    await page.getByRole("button", { name: "Choose the kind of session" }).click();
     await page.getByRole("menuitem", { name: "Code session" }).click();
     const box = page.getByRole("textbox", { name: "Message the agent" });
     await box.fill("start");
     await box.press("Enter");
     await page.getByRole("button", { name: "Stop" }).click();
-    await expect(page.getByRole("region", { name: "Session" }).getByText("Idle", { exact: true })).toBeVisible();
+    await expect(page.locator(".s-meta").getByText("Idle", { exact: true })).toBeVisible();
     await log.settle();
     expectHonoured(log.exchanges);
     const aborts = log.exchanges.filter((e) => e.method === "agent.abort");

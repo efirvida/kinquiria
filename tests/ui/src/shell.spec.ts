@@ -97,10 +97,10 @@ test("the side panel and the dock resize by keyboard within the identity limits,
   await expect(side).toHaveAttribute("aria-valuenow", "240");
   await dock.focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(dock).toHaveAttribute("aria-valuenow", "396");
-  expect(await widthOf(page, ".dock")).toBe(396);
+  await expect(dock).toHaveAttribute("aria-valuenow", "496");
+  expect(await widthOf(page, ".dock")).toBe(496);
   await dock.dblclick();
-  await expect(dock).toHaveAttribute("aria-valuenow", "380");
+  await expect(dock).toHaveAttribute("aria-valuenow", "480");
 });
 
 test("a drag resizes a panel, Enter and Ctrl+B hide and show it, and the choice survives a reload", async ({ page, context, origin }) => {
@@ -143,9 +143,15 @@ test("the open activity hides and shows the side panel like VS Code, and the doc
   await expect(page.locator(".sidepanel")).toBeVisible();
   await page.getByRole("button", { name: "Hide dock" }).click();
   await expect(page.locator(".dock")).toBeHidden();
-  await expect(page.locator(".panel-strip-dock").getByRole("button", { name: "Show dock" })).toBeVisible();
-  await page.getByRole("button", { name: "Show dock" }).click();
+  // The collapsed dock is a rail with one icon per tab; an icon opens the dock on that tab.
+  const rail = page.getByRole("complementary", { name: "Dock, collapsed" });
+  await expect(rail.getByRole("button")).toHaveCount(await page.locator('.dock [role="tab"]').count());
+  // Each icon is drawn: an empty <svg> is a button that cannot be seen.
+  for (const button of await rail.getByRole("button").all()) await expect(button.locator("svg > *").first()).toBeAttached();
+  await rail.getByRole("button", { name: /^Open the .* panel$/ }).last().click();
   await expect(page.locator(".dock")).toBeVisible();
+  const tabs = page.locator('.dock [role="tab"]');
+  await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
   await page.evaluate(() => { location.hash = "#/agent"; });
   await expect(page.getByRole("button", { name: /dock$/ })).toHaveCount(0);
 });

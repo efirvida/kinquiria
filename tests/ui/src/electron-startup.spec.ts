@@ -6,7 +6,7 @@ import { expect as baseExpect, test, type Page } from "@playwright/test";
 
 // Opening a project starts a server for it and prepares its data for real; that takes seconds, not milliseconds.
 const expect = baseExpect.configure({ timeout: 30_000 });
-import { chooseNativeFolder, gatePreparation, launchStartup, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
+import { chooseNativeFolder, chooseNativeProject, gatePreparation, launchStartup, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
 
 async function switchProject(page: Page, name: string) {
   await page.getByTitle("Switch project", { exact: true }).click();
@@ -16,11 +16,18 @@ async function switchProject(page: Page, name: string) {
 }
 async function converse(page: Page, prompt: string) {
   await page.getByRole("link", { name: "Agent", exact: true }).click();
-  await page.getByRole("button", { name: "New session", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
+  await page.getByRole("button", { name: "Choose the kind of session", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Research session/ }).click();
   await page.getByRole("textbox", { name: "Message the agent", exact: true }).fill(prompt);
   await page.getByRole("textbox", { name: "Message the agent", exact: true }).press("Enter");
   await expect(page.getByRole("log", { name: "Conversation" })).toContainText("Recorded startup answer");
+}
+
+/** "Open project…" is on the open selector when it is showing, and on the Welcome screen otherwise. */
+async function clickOpenFolder(page: import("@playwright/test").Page): Promise<void> {
+  const dialog = page.getByRole("dialog");
+  const scope = (await dialog.count()) > 0 ? dialog : page.getByRole("main", { name: "Welcome", exact: true });
+  await scope.getByRole("button", { name: "Open project…", exact: true }).click();
 }
 
 test("startup Electron: create, real preparation, populated open, relaunch selector and A/B/A sessions", async ({}, info) => {
@@ -39,8 +46,10 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     let page = await startupPage(app, info.project.name);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await expect(page.getByRole("heading", { name: "Choose a project", exact: true })).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "New project…", exact: true }).click();
+    // Launch shows the Welcome screen and opens nothing on its own.
+    await expect(page.getByRole("main", { name: "Welcome", exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("main", { name: "Welcome", exact: true }).getByRole("link", { name: "New project…", exact: true }).click();
     await page.getByRole("button", { name: "Create project", exact: true }).click();
     await expect(page.getByRole("alert")).toHaveText("Enter a project name.");
     await page.getByRole("textbox", { name: "Project name", exact: true }).fill("Startup A");
@@ -76,8 +85,8 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     expect(descriptor).not.toContain("Only project A");
     expect(descriptor).not.toContain("Recorded startup answer");
     await page.getByTitle("Switch project", { exact: true }).click();
-    await chooseNativeFolder(app, fixture.projectDir);
-    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await chooseNativeProject(app, fixture.projectDir);
+    await clickOpenFolder(page);
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await page.evaluate(() => { location.hash = "#/library"; });
     await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row")).toHaveCount(19);
@@ -90,9 +99,11 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     await app.close(); app = undefined;
     app = await launchStartup(dir, fixture.registry, script);
     page = await startupPage(app, info.project.name);
-    await expect(page.getByRole("heading", { name: "Choose a project", exact: true })).toBeVisible();
-    await expect(page.locator(".current-section")).toContainText("Startup A");
-    await page.getByRole("button", { name: "Continue current project", exact: true }).click();
+    // The last project is not reopened: Welcome lists the recent projects, last used first.
+    await expect(page.getByRole("main", { name: "Welcome", exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Recent projects" }).getByRole("listitem").first()).toContainText("Startup A");
+    await page.getByRole("list", { name: "Recent projects" }).getByRole("listitem").first().getByRole("button").click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
     // A real invalid descriptor must not replace last/active or damage its files.
     const bad = join(dir, "broken"); await mkdir(bad);
@@ -100,10 +111,11 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     const historyPath = join(fixture.registry, "..", "projects.json");
     const before = await readFile(historyPath, "utf8");
     await page.getByTitle("Switch project", { exact: true }).click();
-    await chooseNativeFolder(app, bad);
-    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await chooseNativeProject(app, bad);
+    await clickOpenFolder(page);
     await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
-    await expect(page.locator(".load-view")).toContainText("Cancelling keeps Startup A open.");
+    // The failure reads on the compact card (project name, the reason, Cancel and Retry); Cancel keeps Startup A open (checked below).
+    await expect(page.locator(".load-view")).toContainText("project.yaml needs schema");
     expect(await readFile(historyPath, "utf8")).toBe(before);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
@@ -123,8 +135,8 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     const candidate = join(dir, "Candidate"); await mkdir(candidate);
     app = await launchStartup(dir, fixture.registry);
     const page = await startupPage(app, info.project.name);
-    await chooseNativeFolder(app, fixture.projectDir);
-    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await chooseNativeProject(app, fixture.projectDir);
+    await clickOpenFolder(page);
     const grid = page.getByRole("grid", { name: /^References in/ });
     await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 30_000 }); // real preparation of the fixture
     await expect(grid.getByRole("row")).toHaveCount(19);
@@ -132,9 +144,9 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     const before = await readFile(history, "utf8");
     await gatePreparation(app, dir);
     await page.getByTitle("Switch project", { exact: true }).click();
-    await chooseNativeFolder(app, candidate);
-    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
-    await expect(page.getByRole("progressbar", { name: "Completed startup stages" })).toBeVisible();
+    await chooseNativeProject(app, candidate);
+    await clickOpenFolder(page);
+    await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await preparationHeld(app);
     expect(await readFile(history, "utf8")).toBe(before);
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -145,14 +157,14 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     await page.getByRole("treeitem", { name: /^Lab shared/ }).click();
     await expect(grid.getByRole("row")).toHaveCount(7);
     await page.getByTitle("Switch project", { exact: true }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
-    await expect(page.getByRole("progressbar", { name: "Completed startup stages" })).toBeVisible();
+    await clickOpenFolder(page);
+    await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app, "Controlled preparation failure for lifecycle probe.");
     await expect(page.getByRole("status").filter({ hasText: "Controlled preparation failure" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
     expect(await readFile(history, "utf8")).toBe(before);
     await page.getByRole("button", { name: "Retry", exact: true }).click();
-    await expect(page.getByRole("progressbar", { name: "Completed startup stages" })).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await releasePreparation(app); // This time the real request reaches the production server.
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await expect(page.getByTitle("Switch project", { exact: true })).toContainText("Candidate");
@@ -172,8 +184,8 @@ test("startup Electron descriptor: library metadata and locations update, resear
     const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
     app = await launchStartup(dir, fixture.registry);
     const page = await startupPage(app, info.project.name);
-    await chooseNativeFolder(app, fixture.projectDir);
-    await page.getByRole("dialog").getByRole("button", { name: "Open folder…", exact: true }).click();
+    await chooseNativeProject(app, fixture.projectDir);
+    await clickOpenFolder(page);
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await page.evaluate(() => { location.hash = "#/library/manage"; });
     await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();

@@ -8,8 +8,7 @@ const mode = (page: Page, name: string) => page.getByRole("tablist", { name: "Ho
 const rows = (page: Page, sources = false) => page.getByRole("table", { name: sources ? "Expansion candidates" : "Search results", exact: true }).getByRole("row");
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock", exact: true });
 async function term(page: Page, text: string) {
-  await page.getByRole("button", { name: "Add concept", exact: true }).click();
-  const input = page.getByRole("textbox", { name: "Free term", exact: true });
+  const input = page.getByRole("combobox", { name: "Add a term" });
   await input.fill(text);
   await input.press("Enter");
 }
@@ -39,7 +38,8 @@ async function chooseProjectBib(page: Page) {
         if (method === "dialog.chooseFile") return "refs.bib";
         const response = await fetch("/rpc", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ id: `dialog-${++id}`, method, params }) });
         const message = await response.json();
-        if (!message.ok) throw new Error(`${message.error.code}: ${message.error.message}`);
+        // The code travels with the refusal: the shell reads unknown_method on project.session as "a fixed workspace".
+        if (!message.ok) throw Object.assign(new Error(`${message.error.code}: ${message.error.message}`), { code: message.error.code });
         return message.result;
       },
       subscribe(listener: (event: never) => void) {
@@ -119,7 +119,8 @@ test("J3 From sources: choose a project bib, read the report, expand both ways, 
     await rows(page, true).nth(2).getByRole("button", { name: "Skip", exact: true }).click();
     await expect(rows(page, true).nth(2).getByText("Skipped", { exact: true })).toBeVisible();
     await expect(page.locator(".res-bar").first()).toContainText("1 accepted");
-    await page.getByRole("list", { name: "Libraries", exact: true }).getByRole("button", { name: /^Thesis/ }).click();
+    await page.getByRole("tablist", { name: "Library views", exact: true }).getByRole("tab", { name: "References", exact: true }).click();
+    await page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem", { name: /^Thesis/ }).click();
     await expect(page.getByRole("grid", { name: /^References in/ })).toContainText("Journey paper 20");
     expect(filters.some((filter) => filter.startsWith("cites:"))).toBe(true);
   } finally { await app.close(); }
@@ -163,7 +164,7 @@ test.describe("J4 scripted agent", () => {
     await page.getByRole("button", { name: "Details", exact: true }).click();
     await page.getByRole("button", { name: "Edit in builder", exact: true }).nth(1).click();
     await expect(page.locator(".loaded")).toContainText("query 2 of 3");
-    await expect(page.locator("#qcode")).toContainText('("cohesive zone model" OR "CZM" OR "S–N curve")\nAND "variable amplitude loading"\nAND ("adhesive joint" OR "bonded joint")\nNOT "bolted joint"');
+    await expect(page.locator("#qcode")).toContainText('("cohesive zone model" OR CZM OR "S–N curve")\nAND "variable amplitude loading"\nAND ("adhesive joint" OR "bonded joint")\nNOT "bolted joint"');
     await page.getByRole("button", { name: "Discard", exact: true }).click();
     await expect(page.locator("#qcode")).toHaveText(original!);
     await expect(page.locator(".loaded")).toHaveCount(0);
@@ -215,7 +216,7 @@ test("J6 Keyboard only: wrap the modes, close Options with Escape and select a r
   seedDiscover(app);
   await openApp(page, app, "#/discover");
   await tabTo(page, mode(page, "Ask the agent"));
-  for (const name of ["From sources", "Build the query", "Ask the agent"]) {
+  for (const name of ["From sources", "Build the query", "Citations", "Ask the agent"]) {
     await page.keyboard.press("ArrowRight");
     await expect(mode(page, name)).toBeFocused();
     await expect(mode(page, name)).toHaveAttribute("aria-selected", "true");

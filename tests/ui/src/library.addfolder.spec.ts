@@ -88,6 +88,8 @@ test("New library still asks for a name and offers reading it in this project", 
   await expect(dialog.getByRole("checkbox", { name: "Read it in this project" })).toBeChecked();
   await expect(dialog.getByRole("button", { name: "Create library", exact: true })).toBeDisabled();
   await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("button", { name: "New library…", exact: true })).toBeFocused();
 });
 
@@ -113,7 +115,7 @@ test("Add folder visual evidence against the mockup", async ({ page, app, browse
   }
 });
 
-test("cancelling the chooser or closing with Escape changes nothing and restores focus", async ({ page, app }) => {
+test("cancelling the chooser or closing with the corner button changes nothing and restores focus", async ({ page, app }) => {
   const before = await app.call("library.libraries", {});
   await chooser(page, [null]);
   await openApp(page, app, "#/library/manage");
@@ -128,6 +130,8 @@ test("cancelling the chooser or closing with Escape changes nothing and restores
     expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   }
   await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
   expect(await app.call("library.libraries", {})).toEqual(before);

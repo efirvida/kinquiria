@@ -37,10 +37,10 @@ const FORBIDDEN = /gentle|\bpi\b|subagent|posture|scout|worker|verifier|critic|j
 
 const convo = (page: Page) => page.getByRole("log", { name: "Conversation" });
 const composer = (page: Page) => page.getByRole("textbox", { name: "Message the agent" });
-const sessionState = (page: Page) => page.getByRole("region", { name: "Session" });
+const sessionState = (page: Page) => page.locator(".s-meta");
 
 async function newSession(page: Page, kind: "Research" | "Code" = "Research"): Promise<void> {
-  await page.getByRole("button", { name: "New session" }).click();
+  await page.getByRole("button", { name: "Choose the kind of session" }).click();
   await page.getByRole("menuitem", { name: `${kind} session` }).click();
   await expect(page.getByRole("heading", { level: 1, name: /session$/i })).toBeVisible();
 }
@@ -166,19 +166,19 @@ test.describe("with a scripted agent", () => {
 
   test("New session asks for the kind, and sessions are grouped by kind", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
-    await page.getByRole("button", { name: "New session" }).click();
-    await expect(page.getByRole("menuitem")).toHaveText([/Research session/, /Code session/]);
+    await page.getByRole("button", { name: "Choose the kind of session" }).click();
+    await expect(page.getByRole("menuitem")).toHaveText([/Research session/, /Code session…/]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     await newSession(page, "Code");
-    const code = page.getByRole("list", { name: "Code sessions" });
-    await expect(code.getByRole("listitem")).toHaveCount(1);
-    await expect(page.getByRole("list", { name: "Research sessions" })).toHaveCount(0);
+    const code = page.getByRole("listbox", { name: "Code sessions" });
+    await expect(code.getByRole("option")).toHaveCount(1);
+    await expect(page.getByRole("listbox", { name: "Research sessions" }).getByRole("option")).toHaveCount(0);
     // The kind is a neutral badge in words, never a colour.
     const badge = page.getByText("Code session", { exact: true }).first();
     await expect(badge).toBeVisible();
     await newSession(page, "Research");
-    await expect(page.getByRole("list", { name: "Research sessions" })).toBeVisible();
+    await expect(page.getByRole("listbox", { name: "Research sessions" }).getByRole("option")).toHaveCount(1);
   });
 
   test("Enter sends, Shift+Enter makes a new line, and the items stream in order", async ({
@@ -194,18 +194,23 @@ test.describe("with a scripted agent", () => {
     await expect(convo(page).getByText("one")).toHaveCount(0);
 
     await send(page, PROMPT);
+    // agent.html groups a whole turn under one head: the person's message, one agent block, the dialog.
     const items = convo(page).locator(".col > *");
-    await expect(items).toHaveCount(5);
+    await expect(items).toHaveCount(3);
     await expect(items).toContainText([
       PROMPT,
       "Let me look in the thesis library.",
-      "library_retrieve · 3 passages from 2 sources",
-      "Literature search · background",
       "Add papers",
     ]);
+    const turn = convo(page).locator(".msg-agent");
+    await expect(turn).toHaveCount(1);
+    await expect(turn.locator(".msg-head")).toHaveCount(1);
+    await expect(turn).toContainText("library_retrieve · 3 passages from 2 sources");
+    await expect(turn).toContainText("Literature search · background");
     await expect(composer(page)).toHaveValue("");
 
-    const tool = convo(page).locator("details.trace");
+    const tool = convo(page).locator("details.trace:not(.is-subagent)");
+    await expect(convo(page).locator("details.trace.is-subagent")).toHaveCount(1);
     await expect(tool).toHaveCount(1);
     await expect(tool).not.toHaveAttribute("open", "");
     await expect(tool).toContainText("Done");
@@ -214,7 +219,7 @@ test.describe("with a scripted agent", () => {
 
     await convo(page).getByRole("button", { name: "Confirm" }).click();
     // The dialog is gone and the final text has taken its place.
-    await expect(items).toHaveCount(5);
+    await expect(items).toHaveCount(2);
     await expect(items.last()).toContainText(FINAL);
     await expect(convo(page).getByRole("group", { name: "Add papers" })).toHaveCount(0);
     await expect(sessionState(page).getByText("Idle", { exact: true })).toBeVisible();
@@ -248,7 +253,10 @@ test.describe("with a scripted agent", () => {
     const primary = await token("--primary", "color");
     await expect.poll(() => colour(log.locator(".msg-agent .msg-head").first())).toBe(agentColour);
     expect(await colour(log.locator(".msg-user .msg-head .i"))).toBe(primary);
-    expect(await colour(log.locator(".work-row"))).toBe(agentColour);
+    // Background work is a trace row with the agent's indigo bar, its text in ink.
+    expect(
+      await log.locator(".trace.is-subagent").evaluate((e) => getComputedStyle(e).borderLeftColor),
+    ).toBe(agentColour);
     expect(await background(card.getByRole("button", { name: "Confirm" }))).toBe(
       await token("--primary", "backgroundColor"),
     );
@@ -292,7 +300,7 @@ test.describe("with a scripted agent", () => {
     const card = await openDialog(page);
     await card.getByRole("button", { name: "Confirm" }).click();
     await expect(convo(page)).toContainText(FINAL);
-    await page.locator("details.trace summary").click();
+    await page.locator("details.trace:not(.is-subagent) summary").click();
     const text = await page.evaluate(() => document.body.innerText);
     expect(text).not.toMatch(FORBIDDEN);
     const names = await page.evaluate(() =>
@@ -317,10 +325,12 @@ test.describe("with a scripted agent", () => {
     expect(hrefs.length).toBeGreaterThan(0);
     const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
     const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
+    // pdf.js sets this one on the page itself while it draws the text layer; it is not a design token.
+    defined.add("--total-scale-factor");
     let built = "";
     for (const href of hrefs) {
       const css = await (await page.context().request.get(href)).text();
-      expect(checkCss(css, new Set()), `built ${href}`).toEqual([]);
+      expect(checkCss(css, defined), `built ${href}`).toEqual([]);
       built += css;
     }
     expect(built, "the mockup's Agent rules are part of the built CSS").toContain(".kind-badge");

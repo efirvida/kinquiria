@@ -31,18 +31,18 @@ test.describe("literature searches in the Agent view", () => {
     await page.getByRole("button", { name: "Search with the agent", exact: true }).click();
 
     await openApp(page, app, "#/agent");
-    const literature = page.getByRole("list", { name: "Literature searches", exact: true });
-    await expect(literature.getByRole("button")).toHaveCount(1);
+    const literature = page.getByRole("listbox", { name: "Literature searches", exact: true });
+    await expect(literature.getByRole("option")).toHaveCount(1);
     await expect(literature).toContainText("Which fatigue models are validated?");
     await expect(literature).not.toContainText("Research question:");
     // It is not among the research sessions, which keep only the person's own.
-    const research = page.getByRole("list", { name: "Research sessions", exact: true });
-    await expect(research.getByRole("button")).toHaveCount(1);
+    const research = page.getByRole("listbox", { name: "Research sessions", exact: true });
+    await expect(research.getByRole("option")).toHaveCount(1);
     await expect(research).not.toContainText("Which fatigue models");
 
     // Opening it shows its badge, where it came from and the way back to Discover.
-    await literature.getByRole("button").click();
-    const session = page.getByRole("region", { name: "Session", exact: true });
+    await literature.getByRole("option").click();
+    const session = page.getByRole("region", { name: "Literature search", exact: true });
     await expect(session.locator(".kind-badge")).toHaveText("Literature search");
     await expect(session.getByRole("heading", { level: 1 })).toHaveText("Which fatigue models are validated?");
     await expect(session.locator(".convo")).not.toContainText("absolute project directory");
@@ -56,7 +56,7 @@ test.describe("literature searches in the Agent view", () => {
   test("linked run counts refresh as screening judgments arrive", async ({ page, app, browser }, info) => {
     const { sessionId } = await app.call("discover.ask", { question: "Which fatigue models are validated for bonded joints?" }) as { sessionId: string };
     await openApp(page, app, "#/agent");
-    const row = page.getByRole("list", { name: "Literature searches", exact: true }).getByRole("button");
+    const row = page.getByRole("listbox", { name: "Literature searches", exact: true }).getByRole("option");
     await expect(row.locator(".sess-sub")).toHaveText("Idle");
     const parsed = ingestProviderJson(JSON.stringify({ results: Array.from({ length: 64 }, (_, i) => ({ id: `https://openalex.org/W${i + 1}`, doi: `https://doi.org/10.5555/session.${i}`, title: `Paper ${i}`, authorships: [] })) }), { provider: "openalex" });
     const works = parsed.entries.map(entry => ({ ...entry.fields, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
@@ -88,8 +88,8 @@ test.describe("literature searches in the Agent view", () => {
 
   test("the New session menu offers research and code only", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
-    await page.getByRole("button", { name: "New session" }).first().click();
-    const menu = page.getByRole("menu", { name: "Kind of session" });
+    await page.getByRole("button", { name: "Choose the kind of session" }).click();
+    const menu = page.getByRole("menu", { name: "New session" });
     await expect(menu.getByRole("menuitem")).toHaveCount(2);
     await expect(menu).not.toContainText("Literature");
   });

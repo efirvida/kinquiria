@@ -10,7 +10,7 @@ interface Exchange {
 }
 
 /** Every method the Library view is allowed to use: library, import, tasks and app, plus the reads the shell prepares at start. */
-const ALLOWED = /^((app|library|import|tasks|project|routing|vocabulary|keywords|taxonomy)\.|discover\.(saved\.list|runs|run|providers|expansions|expansion|concepts)$)/;
+const ALLOWED = /^((app|library|import|imports|tasks|project|routing|vocabulary|keywords|taxonomy)\.|discover\.(saved\.list|runs|run|providers|expansions|expansion|concepts)$)/;
 
 test("every request the Library view makes honours the protocol, and none names an agent", async ({
   page,
@@ -45,7 +45,7 @@ test("every request the Library view makes honours the protocol, and none names 
   const grid = page.getByRole("grid", { name: /^References in/ });
   await grid.getByRole("row").nth(1).click();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("region", { name: "Selected reference" })).toContainText("thesis:S");
+  await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2 })).toBeVisible();
   await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("mesh");
   await page
     .getByRole("complementary", { name: "Library side panel" })
@@ -63,16 +63,11 @@ test("every request the Library view makes honours the protocol, and none names 
   await page.getByRole("alertdialog").getByRole("button", { name: "Rename", exact: true }).click();
   await expect(page.getByRole("alertdialog")).toBeHidden();
 
-  await page.getByRole("tab", { name: "Same work" }).click();
-  await expect(page.getByRole("heading", { name: "Same work in several libraries" })).toBeVisible();
-
   await page.getByRole("tab", { name: "Import" }).click();
   await page.getByRole("textbox", { name: "Folder" }).fill("papers");
   await expect(page.getByTestId("precount")).toContainText("6");
-  await page.getByRole("switch", { name: "Look up DOIs online" }).click();
-  await page.getByRole("button", { name: "Start import" }).click();
-  await expect(page.getByRole("alert")).toContainText("network grant"); // an error response
-  await page.getByRole("switch", { name: "Look up DOIs online" }).waitFor();
+  // T42: the DOI switch is drawn unavailable (no network grant), so the view never asks for an online lookup.
+  await expect(page.getByRole("switch", { name: "Look up DOIs online" })).toHaveAttribute("aria-disabled", "true");
   await page.getByRole("button", { name: "Start import" }).click();
   await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({
     timeout: 60_000,
@@ -87,7 +82,6 @@ test("every request the Library view makes honours the protocol, and none names 
     "library.source",
     "library.path.save",
     "library.rename",
-    "library.sameWork",
     "import.folder.preview",
     "import.folder.start",
     "tasks.list",

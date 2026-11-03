@@ -18,7 +18,7 @@ interface Exchange {
 }
 
 /** Every method the Map view is allowed to use: app and map, plus the Library lookup a wikilink opens. */
-const ALLOWED = /^(app|map|library|tasks|project|routing|vocabulary)\./;
+const ALLOWED = /^(app|map|files|library|tasks|project|routing|vocabulary)\./;
 const FILE = "maps/fatigue.canvas";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
@@ -66,21 +66,19 @@ test("every request and event of a walk through the Map view honours the protoco
   const log = await record(page);
   await openApp(page, app, "#/map");
   const claim = page.locator('.react-flow__node[data-id="claimText"]');
-  const save = page.getByRole("button", { name: "Save", exact: true });
   await expect(claim).toContainText("Mean life drops under block spectra.");
 
   // Edit and save; an outside write and a second save, which conflicts; keep mine, which does not.
   await claim.dblclick();
   await claim.getByRole("textbox", { name: "Edit text" }).fill("first");
   await page.keyboard.press("Escape");
-  await save.click();
-  await expect(save).toBeDisabled();
+  await page.keyboard.press("ControlOrMeta+s");
   await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
   await claim.dblclick();
   await claim.getByRole("textbox", { name: "Edit text" }).fill("second");
   await page.keyboard.press("Escape");
   writeFileSync(path, readFileSync(path, "utf8").replace('"first"', '"theirs"'));
-  await save.click();
+  await page.keyboard.press("ControlOrMeta+s");
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
   await expect(card).toHaveCount(0);

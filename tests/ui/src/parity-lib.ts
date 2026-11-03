@@ -43,7 +43,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       `${shape.localName}:${[...shape.attributes].filter((a) => !["style", "class", "fill", "stroke", "stroke-width", "data-parity-id"].includes(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(";")}`).join("|");
     const dictionary = { ...known };
     for (const symbol of document.querySelectorAll("symbol[id]")) dictionary[signature(symbol)] = symbol.id;
-    const metadata: Record<string, { excluded: boolean; icons: string[]; order: number; title: string }> = {};
+    const metadata: Record<string, { excluded: boolean; datum: boolean; icons: string[]; order: number; title: string }> = {};
     let index = 0;
     const visit = (scope: Document | ShadowRoot) => {
       for (const el of scope.querySelectorAll("*")) {
@@ -56,13 +56,20 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         // demo records: their controls must remain in the inventory.
         const configuration = el.closest('main[aria-label="Settings"], .settings, .settings-main');
         const dataRow = row && !configuration && !row.querySelector("th[scope=col], [role=columnheader]") && !row.closest("thead");
-        const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node");
+        const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node, .nd, .nd-group");
         const inRecords = record && !configuration && !record.closest("nav, [role=navigation], [role=menu], .settings-nav");
+        // The claims, maps and manuscripts a reference is used in are records, like table rows.
+        const used = el.closest('[aria-labelledby="used-label"] dd, .claim-chip');
+        // The nodes of a network figure are records, like table rows: how many there are depends on the works.
+        const graphNode = el.closest('svg [role=button][aria-label^="Inspect "]');
+        // The selected reference's title is data: it names the dock's heading and the sections under it.
+        const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"]');
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          excluded: Boolean(dataRow || inRecords),
+          excluded: Boolean(dataRow || inRecords || used || graphNode),
+          datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");
             const href = use?.getAttribute("href") ?? use?.getAttribute("xlink:href");
@@ -105,7 +112,8 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       while (parent) {
         const r = parent.role?.value as string;
         if (landmarks.has(r) || r === "tablist" || r === "menu") {
-          path.unshift(`${r} ${JSON.stringify(normalize(String(parent.name?.value ?? ""), projectName))}`);
+          const shown = dom.metadata[ids.get(parent.backendDOMNodeId ?? -1) ?? ""]?.datum ? "<reference title>" : normalize(String(parent.name?.value ?? ""), projectName);
+          path.unshift(`${r} ${JSON.stringify(shown)}`);
         }
         parent = byId.get(parent.parentId ?? "");
       }
@@ -119,7 +127,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       // A status-bar item is live data (a count, a digest, the library's name): the item is compared
       // by its role, its icon and its place, not by its text.
       const statusItem = region.startsWith("contentinfo") && (role === "button" || role === "link");
-      items.push({ role, name: statusItem ? "<status item>" : normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order, unavailableReason });
+      items.push({ role, name: statusItem ? "<status item>" : meta?.datum ? "<reference title>" : normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order, unavailableReason });
     }
     return { items, symbols: dom.symbols };
   } finally { await session.detach(); }

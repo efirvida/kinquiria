@@ -44,15 +44,14 @@ function withUnknownKeys(app: LibraryApp) {
 
 const canvasOf = (page: Page) => page.locator(".map-canvas");
 const flowNode = (page: Page, id: string): Locator => page.locator(`.react-flow__node[data-id="${id}"]`);
-const nodesList = (page: Page) => page.getByRole("list", { name: "Nodes" });
-const save = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
+/** The mockup has no Save button: a person saves with Ctrl+S (⌘S on a Mac). */
+const saveWithKeys = (page: Page) => page.keyboard.press("ControlOrMeta+s");
 const unsaved = (page: Page) => page.getByRole("img", { name: "Unsaved changes" });
 
 async function openMap(page: Page, app: LibraryApp) {
   await openApp(page, app, "#/map");
   await expect(flowNode(page, "claimText")).toBeVisible();
   await expect(page.locator(".react-flow__node")).toHaveCount(4);
-  await page.getByText("Edit as list", { exact: true }).click();
 }
 
 /** The checks every Map screen must pass, in both themes. */
@@ -114,7 +113,16 @@ test("map chrome follows the split canvas and notes design", async ({ page, app 
   await expect(page.getByRole("complementary", { name: "Dock", exact: true })).toHaveCount(0);
   await expect(page.getByRole("tree", { name: "Maps", exact: true }).getByRole("treeitem", { selected: true })).toHaveText("fatigue");
   await expect(page.getByRole("tablist", { name: "Open maps" })).toBeVisible();
-  await expect(page.getByRole("tablist", { name: "Open notes" })).toBeVisible();
+  // A note opens from the Notes tree into the right pane, in reading mode; editing and backlinks are drawn unavailable.
+  await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /reading-okonkwo/ }).click();
+  await expect(page.getByRole("tablist", { name: "Open notes" }).getByRole("tab", { name: /^reading-okonkwo\.md/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Reading notes: Okonkwo 2019" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reading", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Editing", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: /^Backlinks/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("tree", { name: "All project notes" }).getByRole("treeitem", { name: /All notes/ })).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("img", { name: "Close reading-okonkwo.md" }).click();
+  await expect(page.getByRole("tab", { name: /^reading-okonkwo\.md/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Add reference from the library" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByRole("button", { name: "Add claim from the ledger" })).toHaveAttribute("aria-disabled", "true");
@@ -122,7 +130,7 @@ test("map chrome follows the split canvas and notes design", async ({ page, app 
   await page.getByRole("button", { name: "Hide minimap" }).click();
   await expect(page.getByRole("button", { name: "Show minimap" })).toBeVisible();
   await expect(page.getByRole("button", { name: /JSON Canvas ·/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "1 maps", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^1 maps · \d+ notes$/ })).toBeVisible();
 });
 
 test("context menus copy and paste, group, label and reverse without writing before Save", async ({ page, app }) => {
@@ -148,7 +156,7 @@ test("context menus copy and paste, group, label and reverse without writing bef
   await page.getByRole("menuitem", { name: "Reverse", exact: true }).click();
   await expect(edge).toHaveAttribute("aria-label", /^Connection from notes\/test-plan-b3/);
   expect(disk(app)).toEqual(before);
-  await save(page).click();
+  await saveWithKeys(page);
   await expect(unsaved(page)).toHaveCount(0);
   const after = disk(app);
   expect(after.nodes).toHaveLength(6);
@@ -173,7 +181,7 @@ test("canvas shortcuts place a group, connect two nodes and cancel a tool", asyn
   await flowNode(page, "claimText").click();
   await expect(page.locator(".react-flow__edge")).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Select", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await save(page).click();
+  await saveWithKeys(page);
   await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app).nodes.filter((node) => node.type === "group")).toHaveLength(2);
   expect(disk(app).edges.some((edge) => edge.fromNode === "gone" && edge.toNode === "claimText")).toBe(true);
@@ -193,7 +201,7 @@ test("a node resizes through its handles and saves its size", async ({ page, app
   await page.mouse.up();
   await expect(unsaved(page)).toBeVisible();
   expect(nodeOf(disk(app), "gone")).toEqual(before);
-  await save(page).click();
+  await saveWithKeys(page);
   await expect(unsaved(page)).toHaveCount(0);
   const after = nodeOf(disk(app), "gone");
   expect(after?.width as number).toBeGreaterThan(before?.width as number);
@@ -212,14 +220,13 @@ test("unavailable actions do not edit and the context menu returns keyboard focu
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(node).toBeFocused();
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toEqual(before);
 });
 
-test("the map with its nodes list passes every check", async ({ page, app }, info) => {
+test("the map passes every check", async ({ page, app }, info) => {
   const seen = await watch(page, app.origin);
   await openMap(page, app);
-  await expect(nodesList(page).getByRole("listitem")).toHaveCount(4);
   await checkScreen(page, seen, info, "map-view");
 });
 
@@ -359,20 +366,20 @@ test("editing a text node and saving writes the file and keeps every unknown key
 }) => {
   const before = withUnknownKeys(app);
   await openMap(page, app);
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   const claim = flowNode(page, "claimText");
   await claim.dblclick();
   const editor = claim.getByRole("textbox", { name: "Edit text" });
   await editor.fill("Mean life drops under block spectra, see [[ref:thesis:S-0001]].");
   await editor.press("Escape");
   await expect(unsaved(page)).toBeVisible();
-  await expect(save(page)).toBeEnabled();
+  await expect(unsaved(page)).toBeVisible();
   expect(nodeOf(disk(app), "claimText")?.text, "nothing is written before Save").toBe(
     nodeOf(before, "claimText")?.text,
   );
 
   await page.keyboard.press("Control+s");
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   await expect(unsaved(page)).toHaveCount(0);
 
   const after = disk(app);
@@ -401,8 +408,8 @@ test("moving a node by keyboard marks the map unsaved and saves whole numbers", 
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowDown");
   await expect(unsaved(page)).toBeVisible();
-  await save(page).click();
-  await expect(save(page)).toBeDisabled();
+  await saveWithKeys(page);
+  await expect(unsaved(page)).toHaveCount(0);
   const after = nodeOf(disk(app), "gone");
   expect(Number.isInteger(after?.x) && Number.isInteger(after?.y)).toBe(true);
   expect(after?.x as number).toBeGreaterThan(before?.x as number);
@@ -419,7 +426,7 @@ test("moving a node back to where it was clears the unsaved mark", async ({ page
   await expect(unsaved(page)).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(unsaved(page)).toHaveCount(0);
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
 });
 
 test("adding a text node and connecting it to another by dragging adds a node and an edge", async ({
@@ -431,7 +438,6 @@ test("adding a text node and connecting it to another by dragging adds a node an
   await page.locator(".react-flow__pane").click({ position: { x: 20, y: 740 } });
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
   await expect(unsaved(page)).toBeVisible();
-  await expect(nodesList(page).getByRole("listitem")).toHaveCount(5);
 
   const ids = await page
     .locator(".react-flow__node")
@@ -451,7 +457,7 @@ test("adding a text node and connecting it to another by dragging adds a node an
   await expect(page.locator(".react-flow__edge")).toHaveCount(4);
 
   await page.keyboard.press("Control+s");
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   const after = disk(app);
   expect(after.nodes).toHaveLength(5);
   expect(after.edges).toHaveLength(4);
@@ -479,40 +485,11 @@ test("Delete removes the selected node and the edges that touched it, and Save w
   await expect(unsaved(page)).toBeVisible();
   expect(disk(app).nodes, "nothing is written before Save").toHaveLength(4);
 
-  await save(page).click();
-  await expect(save(page)).toBeDisabled();
+  await saveWithKeys(page);
+  await expect(unsaved(page)).toHaveCount(0);
   const after = disk(app);
   expect(after.nodes.map((node) => node.id)).toEqual(["area", "claimText", "note1"]);
   expect(after.edges.map((edge) => edge.id)).toEqual(["e1"]);
-});
-
-test("the nodes list edits the map without the canvas: text, a connection and a deletion", async ({
-  page,
-  app,
-}) => {
-  await openMap(page, app);
-  const item = (id: string) => nodesList(page).locator(`li[data-id="${id}"]`);
-  const claim = item("claimText");
-  await claim.getByRole("textbox", { name: /^Text of / }).fill("Rewritten from the list");
-  await expect(unsaved(page)).toBeVisible();
-  await expect(flowNode(page, "claimText")).toContainText("Rewritten from the list");
-
-  await claim.getByRole("combobox", { name: /^Connect .* to/ }).selectOption({ label: "Block loading" });
-  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
-
-  await item("gone")
-    .getByRole("button", { name: /^Delete / })
-    .click();
-  await expect(page.locator(".react-flow__node")).toHaveCount(3);
-
-  await save(page).click();
-  await expect(save(page)).toBeDisabled();
-  const after = disk(app);
-  expect(nodeOf(after, "claimText")?.text).toBe("Rewritten from the list");
-  expect(after.nodes.map((node) => node.id)).not.toContain("gone");
-  expect(after.edges.some((edge) => edge.fromNode === "claimText" && edge.toNode === "area")).toBe(
-    true,
-  );
 });
 
 test("an outside write and then a save shows the conflict card; Keep mine overwrites", async ({
@@ -527,7 +504,7 @@ test("an outside write and then a save shows the conflict card; Keep mine overwr
   const theirs = disk(app);
   theirs.nodes.push({ id: "theirs", type: "text", text: "theirs", x: 0, y: 500, width: 100, height: 50 });
   writeDisk(app, theirs);
-  await save(page).click();
+  await saveWithKeys(page);
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await expect(card).toBeVisible();
   expect(nodeOf(disk(app), "claimText")?.text, "nothing is overwritten before the choice").not.toBe(
@@ -537,7 +514,7 @@ test("an outside write and then a save shows the conflict card; Keep mine overwr
 
   await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
   await expect(card).toHaveCount(0);
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   expect(nodeOf(disk(app), "claimText")?.text).toBe("mine");
   expect(nodeOf(disk(app), "theirs"), "keeping mine drops their node").toBeUndefined();
 });
@@ -554,13 +531,13 @@ test("an outside write and then a save shows the conflict card; Reload theirs re
   const theirs = disk(app);
   theirs.nodes.push({ id: "theirs", type: "text", text: "from outside", x: 0, y: 500, width: 100, height: 50 });
   writeDisk(app, theirs);
-  await save(page).click();
+  await saveWithKeys(page);
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await card.getByRole("button", { name: "Reload theirs" }).click();
   await expect(card).toHaveCount(0);
   await expect(flowNode(page, "theirs")).toContainText("from outside");
   await expect(flowNode(page, "claimText")).not.toContainText("mine");
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
 });
 
 test("an outside write while nothing is unsaved reloads the map on its own", async ({
@@ -582,8 +559,9 @@ test("a wikilink to a library reference opens that reference in the Library", as
   await openMap(page, app);
   await flowNode(page, "claimText").getByRole("link", { name: "thesis:S-0001" }).click();
   await expect(page).toHaveURL(/#\/library$/);
-  await expect(page.getByRole("region", { name: "Selected reference" })).toContainText(
-    "thesis:S-0001",
+  // The dock shows the reference: its region is named after the title, as in library.html.
+  await expect(page.getByRole("complementary", { name: "Dock" })).toContainText(
+    "Adaptive mesh refinement for wave propagation",
   );
 });
 

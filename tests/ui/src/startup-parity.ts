@@ -44,13 +44,12 @@ test("parity startup welcome selector form loading and start in real Electron", 
       differences.push({ state, differences: delta, honestUnavailable: unavailable });
       expect.soft(delta, `${state} structural parity`).toEqual([]);
     };
-    await expect(page.getByRole("heading", { name: "Choose a project", exact: true })).toBeVisible();
+    // Launch shows Welcome with no dialog and opens nothing (ADR-0037).
+    await expect(page.getByRole("main", { name: "Welcome", exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     // String evaluation intentionally executes in the mockup's own global scope; these are
     // source-defined prototype functions, not Node/test callback closures.
-    expect(await mockup.evaluate("typeof shell"), "mockup bootstrap").toBe("function");
-    await mockup.evaluate("current=null;shell();show('selector');");
-    await take("selector");
-    await page.getByRole("button", { name: "Close project selector" }).click();
+    expect(await mockup.evaluate("typeof show"), "mockup bootstrap").toBe("function");
     await mockup.goto(`${server.origin}/mockups/welcome.html?theme=${info.project.name}`);
     await take("welcome");
     await page.getByRole("link", { name: "New project…", exact: true }).click();
@@ -63,13 +62,19 @@ test("parity startup welcome selector form loading and start in real Electron", 
     await page.getByRole("button", { name: "Choose folder…", exact: true }).click();
     await gatePreparation(app, dir);
     await page.getByRole("button", { name: "Create project", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Loading project", exact: true })).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: /^Opening / })).toBeVisible();
     await mockup.evaluate("load(['Untitled study','/research/untitled-study']);");
     await take("loading");
     await releasePreparation(app);
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
     await mockup.goto(`${server.origin}/mockups/start.html?theme=${info.project.name}`);
     await take("start");
+    // The project list is the dialog of switching: it opens over a running workspace.
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Choose a project", exact: true })).toBeVisible();
+    await mockup.goto(`${server.origin}/mockups/startup.html#selector`);
+    await mockup.evaluate((theme) => { document.documentElement.dataset.theme = theme; document.querySelectorAll('.prototype').forEach((el) => el.remove()); }, info.project.name);
+    await take("selector");
   } finally {
     await writeFile(join(output, `parity-${info.project.name}.json`), JSON.stringify(differences, null, 2));
     await context.close();

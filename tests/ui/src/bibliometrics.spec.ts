@@ -26,7 +26,7 @@ test("Bibliometrics navigation keeps one functional row and project scope indepe
     requests.push(rpc);
   });
   await openApp(page, app);
-  await expect(views(page).getByRole("tab")).toHaveCount(5);
+  await expect(views(page).getByRole("tab")).toHaveCount(4);
   const beforeBibliometrics = requests.length;
   await views(page).getByRole("tab", { name: "Bibliometrics", exact: true }).click();
   await expect(page).toHaveURL(/#\/library\/bibliometrics$/);
@@ -44,13 +44,16 @@ test("Bibliometrics navigation keeps one functional row and project scope indepe
     await ready(page, expected.selectedWorks);
     await expect(page.locator(".dashboard-heading p")).toContainText("All libraries in this project");
   }
-  const bibliometricsRequests = requests.slice(beforeBibliometrics);
-  expect(bibliometricsRequests.some(rpc => rpc.method === "project.bibliometrics" && !("libraryId" in rpc.params))).toBe(true);
+  // The project-wide read is asked once and kept: the tab, and every row of the side panel, reuse it.
+  void beforeBibliometrics;
+  const wholeProject = requests.filter(rpc => rpc.method === "project.bibliometrics" && !("libraryId" in rpc.params));
+  expect(wholeProject.length).toBeGreaterThan(0);
+  expect(wholeProject.length).toBeLessThanOrEqual(2);
   await views(page).getByRole("tab", { name: "References", exact: true }).click();
   await expect(page.getByRole("grid", { name: /References in Thesis/ })).toBeVisible();
   await side.getByRole("link", { name: "Search literature", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Your research question", exact: true })).toBeVisible();
-  await expect(views(page).getByRole("tab")).toHaveCount(5);
+  await expect(views(page).getByRole("tab")).toHaveCount(4);
   expect(seen.errors).toEqual([]);
   expect(seen.forbidden).toEqual([]);
 });
@@ -170,7 +173,7 @@ test("Bibliometrics expansion keeps the filtered year data and returns with focu
     await ready(page, (await projectSummary(app, { yearFrom, yearTo })).selectedWorks);
   }
   const before = await page.locator("#production-chart").innerHTML();
-  const expand = page.getByRole("button", { name: "Expand year chart", exact: true });
+  const expand = page.getByRole("link", { name: "Expand year chart", exact: true });
   await expand.click();
   await expect(page.locator(".workbench")).toHaveClass(/is-year-max/);
   expect(await page.locator("#production-chart").innerHTML()).toBe(before);
@@ -181,7 +184,7 @@ test("Bibliometrics expansion keeps the filtered year data and returns with focu
   if (latestYear !== undefined) await expect(page.locator("#scope-since")).toHaveValue(String(latestYear - 4));
 });
 
-test("Bibliometrics paged ranking dialog uses real matching works and native Escape returns focus", async ({ page, app }) => {
+test("Bibliometrics paged ranking dialog uses real matching works and the corner Close returns focus (Escape does not close it)", async ({ page, app }) => {
   // Use the production ingestion/admission helpers against this test's disposable library.
   const input = ingestBibtex(Array.from({ length: 105 }, (_, i) => `@article{paged${i}, title={Paging work ${i}}, journal={Paging venue}, year={2024}, doi={10.5555/bibliometrics.page.${i}}}`).join("\n"));
   const admitted = await admitImport({ root: app.fixture.thesisRoot, importId: "I-0002", format: "bibtex", adapterVersion: input.adapterVersion, payloadHash: input.payloadHash, inputName: "paged.bib", entries: input.entries, state: loadLibraryState(app.fixture.thesisRoot), policy: { admitWithoutIdentifier: true }, actor: { id: "ui-test" }, ts: "2026-10-25T10:00:00.000Z" });
@@ -197,6 +200,8 @@ test("Bibliometrics paged ranking dialog uses real matching works and native Esc
   await dialog.getByRole("button", { name: "Previous page", exact: true }).click();
   await expect(dialog.locator("#work-dialog-body li")).toHaveCount(100);
   await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(rank).toBeFocused();
 });
@@ -329,4 +334,44 @@ test("Bibliometrics follows project.yaml membership changes", async ({ page, app
   await ready(page, narrowed.selectedWorks);
   await expect(page.locator("#scope-note")).not.toContainText(`${initial.selectedWorks} selected works`);
   await expect(page.locator("#scope-note")).toContainText("1 of 1 project libraries contributed");
+});
+
+test("Bibliometrics shows a loading bar while the selection is read, so a slow answer does not look like an error, and removes it when the data arrives", async ({ page, app }) => {
+  const expected = await projectSummary(app);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/rpc", async (route) => {
+    if (route.request().postDataJSON().method !== "project.bibliometrics") return route.continue();
+    await held;
+    await route.continue();
+  });
+  await openApp(page, app, "#/library/bibliometrics");
+  const dashboard = page.locator(".dashboard-scroll");
+  const bar = page.getByRole("progressbar", { name: "Loading bibliometrics" });
+  await expect(bar).toBeVisible();
+  await expect(dashboard).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#scope-note")).toContainText("Loading selection");
+  release();
+  await ready(page, expected.selectedWorks);
+  await expect(bar).toHaveCount(0);
+  await expect(dashboard).toHaveAttribute("aria-busy", "false");
+});
+
+test("Bibliometrics stays loaded in memory when the person changes tab: coming back shows it at once and asks nothing again", async ({ page, app }) => {
+  const expected = await projectSummary(app);
+  let asked = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/rpc") && request.postData() && request.postDataJSON().method === "project.bibliometrics") asked++;
+  });
+  await openApp(page, app, "#/library/bibliometrics");
+  await ready(page, expected.selectedWorks);
+  const first = asked;
+  expect(first).toBeGreaterThan(0);
+  await views(page).getByRole("tab", { name: "References", exact: true }).click();
+  await expect(page).toHaveURL(/#\/library$/);
+  await views(page).getByRole("tab", { name: "Bibliometrics", exact: true }).click();
+  // No loading moment on the second visit: the answer is there on the first paint.
+  await expect(page.locator("#scope-note")).toContainText(`${expected.selectedWorks} selected works`);
+  await expect(page.getByRole("progressbar", { name: "Loading bibliometrics" })).toHaveCount(0);
+  expect(asked).toBe(first);
 });

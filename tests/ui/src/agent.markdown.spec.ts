@@ -41,7 +41,7 @@ test.describe("the agent's messages are rendered as Markdown", () => {
     const { sessionId } = (await app.call("agent.session.create", { kind: "research" })) as { sessionId: string };
     await app.call("agent.prompt", { sessionId, text: "go" });
     await openApp(page, app, "#/agent");
-    await page.getByRole("button", { name: /^go/ }).click();
+    await page.getByRole("option", { name: /^go/ }).click();
     const body = page.locator(".msg-agent .md");
     await expect(body.getByRole("heading", { name: "Result", level: 2 })).toBeVisible();
     await expect(body.locator("strong")).toHaveText("64");

@@ -18,24 +18,15 @@ const textFiles = tracked.flatMap((file) => {
   return body === undefined ? [] : [[file, body] as const];
 });
 
-// The only places that still spell the name used before the product was named: they read what it left behind.
-const LEGACY_NAME = new Set([
-  "CHANGELOG.md",
-  "docs/design/identity.md",
-  "packages/harness/src/app-home.test.ts",
-  "packages/harness/src/project.test.ts",
-  "packages/harness/src/project.ts",
-  "packages/harness/src/retrieval-service.ts",
-  "packages/workbench-app/src/main/main.ts",
-  "tests/ui/src/hygiene.test.ts",
-]);
+// The product has never shipped under its earlier name, so nothing reads what that name would have left behind: only the changelog tells the rename.
+const LEGACY_NAME = new Set(["CHANGELOG.md", "tests/ui/src/hygiene.test.ts"]);
 
 test("no tracked file spells an absolute home path", () => {
   const offenders = textFiles.filter(([, body]) => /\/home\/efirvida/.test(body)).map(([file]) => file);
   assert.deepEqual(offenders, []);
 });
 
-test("the old product name survives only where legacy data is read", () => {
+test("the old product name appears nowhere but in the changelog", () => {
   const old = /gentle[-_ ]science|GENTLE_SCIENCE/i;
   const offenders = textFiles.filter(([file, body]) => old.test(body) && !LEGACY_NAME.has(file)).map(([file]) => file);
   assert.deepEqual(offenders, []);
@@ -66,7 +57,7 @@ test("every theme block of the tokens switches the mark image", () => {
 
 test("every mockup defines the same mark and the images it names exist", () => {
   const symbol = /<symbol id="mark".*?<\/symbol>/s;
-  const pages = tracked.filter((file) => /^docs\/design\/mockups\/[^/]+\.html$/.test(file) && !file.endsWith("mark-options.html"));
+  const pages = tracked.filter((file) => /^docs\/design\/mockups\/[^/]+\.html$/.test(file) && !file.endsWith("mark-options.html") && existsSync(join(root, file)));
   const marks = new Set(pages.map((file) => readFileSync(join(root, file), "utf8").match(symbol)?.[0]));
   assert.equal(marks.size, 1);
   const [mark] = [...marks];

@@ -59,7 +59,7 @@ test("Literature References app and canonical mockup visual review artifacts", a
     await openApp(page, app, "#/library");
     await expect(page.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(19);
     await page.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row").nth(1).click();
-    await expect(page.getByRole("region", { name: "Selected reference" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const mockup = await context.newPage();
     await mockup.goto(`${server.origin}/mockups/library.html?theme=${info.project.name}`);
@@ -72,7 +72,7 @@ test("Literature References app and canonical mockup visual review artifacts", a
   }
 });
 
-test("Library manager, Same work, and Folder import app and mockup visual review artifacts", async ({ page, app, browser }, info) => {
+test("Library manager and Folder import app and mockup visual review artifacts", async ({ page, app, browser }, info) => {
   const server = await startServer();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const output = join(root, "tests/ui/test-results/literature-visual");
@@ -87,16 +87,6 @@ test("Library manager, Same work, and Folder import app and mockup visual review
     await managerMockup.goto(`${server.origin}/mockups/library-manager.html?theme=${info.project.name}`);
     await page.screenshot({ path: join(output, `manager-app-${info.project.name}.png`) });
     await managerMockup.screenshot({ path: join(output, `manager-mockup-${info.project.name}.png`) });
-
-    await openApp(page, app, "#/library/same-work");
-    await page.getByRole("button", { name: /^Open / }).first().click();
-    await expect(page.getByRole("region", { name: "Selected reference" })).toBeVisible();
-    const sameWorkMockup = await context.newPage();
-    await sameWorkMockup.goto(`${server.origin}/mockups/library-manager.html?theme=${info.project.name}`);
-    await sameWorkMockup.getByRole("tab", { name: "Same work", exact: true }).click();
-    await expect(sameWorkMockup.locator("#same-work")).toBeVisible();
-    await page.screenshot({ path: join(output, `same-work-app-${info.project.name}.png`) });
-    await sameWorkMockup.screenshot({ path: join(output, `same-work-mockup-${info.project.name}.png`) });
 
   } finally {
     await context.close();
@@ -125,12 +115,13 @@ test("Folder import visual review captures active progress and completed review"
     await page.getByRole("button", { name: "Start import", exact: true }).click();
     const progress = page.getByRole("progressbar");
     const readProgress = () => progress.evaluate((element) => {
-      const bar = element as HTMLProgressElement;
+      // The bar is a <span role="progressbar"> as in folder-import.html, so the numbers are its aria-valuenow / aria-valuemax.
+      const bar = element;
       const section = bar.closest("section");
       return {
         state: section?.querySelector(".stage-head .st")?.textContent?.trim() ?? "",
-        value: bar.value,
-        max: bar.max,
+        value: Number(bar.getAttribute("aria-valuenow")),
+        max: Number(bar.getAttribute("aria-valuemax")),
         fileCount: section?.querySelector('[data-testid="file-count"]')?.textContent?.trim() ?? "",
       };
     });

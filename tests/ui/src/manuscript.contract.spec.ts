@@ -18,7 +18,7 @@ interface Exchange {
 }
 
 /** Every method the Manuscript view is allowed to use: app and manuscript only. */
-const ALLOWED = /^(app|manuscript|tasks|project|routing|vocabulary)\./;
+const ALLOWED = /^(app|files|manuscript|tasks|project|routing|vocabulary)\./;
 const FILE = "manuscript/main.tex";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
@@ -65,19 +65,19 @@ test("every request and event of a walk through the Manuscript view honours the 
   const seen = await watch(page, app.origin);
   const log = await record(page);
   await openApp(page, app, "#/manuscript");
-  const source = page.getByRole("textbox", { name: "LaTeX source of main.tex" });
-  const save = page.getByRole("button", { name: "Save", exact: true });
+  const source = page.getByRole("textbox", { name: "main.tex source" });
+  const unsaved = page.getByRole("img", { name: "Unsaved changes" });
   await expect(source).toContainText("Fatigue life of bonded joints");
 
   // Type and save; an outside write and a second save, which conflicts; keep mine, which does not.
   await source.click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("% mine");
-  await save.click();
-  await expect(save).toBeDisabled();
+  await page.keyboard.press("Control+s");
+  await expect(unsaved).toHaveCount(0);
   await page.keyboard.type(" again");
   writeFileSync(path, `${readFileSync(path, "utf8")}% theirs\n`);
-  await save.click();
+  await page.keyboard.press("Control+s");
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
   await expect(card).toHaveCount(0);
@@ -92,7 +92,7 @@ test("every request and event of a walk through the Manuscript view honours the 
     .getByRole("button", { name: "Reject proposal" })
     .click();
   await expect(cards).toHaveCount(1);
-  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await page.getByRole("button", { name: "Build PDF", exact: true }).click();
   await expect(page.getByText("TeX toolchain not available in this build")).toBeVisible();
   await log.settle();
 

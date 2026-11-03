@@ -1,14 +1,23 @@
 import { readdir, readFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, type TestInfo } from "@playwright/test";
-import { checkCss } from "./checks.ts";
+import { checkCss, volatileText } from "./checks.ts";
 import { root } from "./fixtures.ts";
 import { APP_ROUTE, openApp, rendererDir, test, type Watch, watch } from "./library-app.ts";
+
+const KNOWN_ROUTE = new RegExp(`${APP_ROUTE.source}|^#/reader\\?ref=[^&#]+$`);
 
 /** The checks every Library screen must pass, in both themes. */
 async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await test.step(`${name}: committed accessible tree`, async () => {
+    // The tree is compared with machine-specific text (temp directory, port) replaced by placeholders.
+    await page.evaluate((masks) => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode())
+        for (const [source, placeholder] of masks)
+          node.nodeValue = (node.nodeValue ?? "").replace(new RegExp(source, "g"), placeholder);
+    }, volatileText.map(([pattern, placeholder]) => [pattern.source, placeholder] as const));
     await expect.soft(page.locator("body")).toMatchAriaSnapshot({ name: `${name}.aria.yml` });
   });
   await test.step(`${name}: zero serious or critical axe violations`, async () => {
@@ -42,7 +51,8 @@ async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string
     expect.soft(refs.length).toBeGreaterThan(0);
     for (const ref of refs) {
       if (ref.startsWith("#")) {
-        expect.soft(ref, "a hash link goes to a known route").toMatch(APP_ROUTE);
+        // The reader is a route too (Open PDF, library.html -> reader.html), and carries the reference in its query.
+        expect.soft(ref, "a hash link goes to a known route").toMatch(KNOWN_ROUTE);
         continue;
       }
       const response = await page.context().request.get(new URL(ref, page.url()).href);
@@ -58,6 +68,18 @@ async function checkScreen(page: Page, seen: Watch, info: TestInfo, name: string
   expect.soft(seen.errors, "console and uncaught errors").toEqual([]);
 }
 
+/** The custom properties the renderer's code sets with `style.setProperty("--x", …)`. */
+async function propertiesSetByCode(): Promise<Set<string>> {
+  const dir = `${root}packages/workbench-app/src/renderer`;
+  const found = new Set<string>();
+  for (const file of await readdir(dir, { recursive: true })) {
+    if (!/\.tsx?$/.test(file)) continue;
+    const text = await readFile(`${dir}/${file}`, "utf8");
+    for (const match of text.matchAll(/setProperty\(\s*["'`](--[\w-]+)/g)) found.add(match[1] as string);
+  }
+  return found;
+}
+
 const rows = (page: Page) => page.getByRole("grid", { name: /^References in/ }).getByRole("row");
 
 test("the table with a reference open passes every check", async ({ page, app }, info) => {
@@ -65,9 +87,10 @@ test("the table with a reference open passes every check", async ({ page, app },
   await openApp(page, app);
   await expect(rows(page)).toHaveCount(19); // header + 12 in thesis + 6 in lab-shared
   await rows(page).nth(1).click();
-  const dock = page.getByRole("region", { name: "Selected reference" });
+  // library.html draws the whole reference in the dock, with no landmark of its own.
+  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   await expect(dock.getByRole("heading", { level: 2 })).toBeVisible();
-  await expect(dock).toContainText("thesis:S-0001");
+  await expect(dock.getByRole("button", { name: "Copy citation", exact: true })).toBeVisible();
   await checkScreen(page, seen, info, "library-table");
 });
 
@@ -76,14 +99,6 @@ test("the manager passes every check", async ({ page, app }, info) => {
   await openApp(page, app, "#/library/manage");
   await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
   await checkScreen(page, seen, info, "library-manager");
-});
-
-test("Same work passes every check", async ({ page, app }, info) => {
-  const seen = await watch(page, app.origin);
-  await openApp(page, app, "#/library/same-work");
-  await expect(page.getByRole("heading", { name: "Same work in several libraries" })).toBeVisible();
-  await expect(page.getByText("differs").first()).toBeVisible();
-  await checkScreen(page, seen, info, "library-same-work");
 });
 
 test("the import review after a completed import passes every check", async ({
@@ -108,17 +123,28 @@ test("the renderer CSS holds the static colours and tokens rules", async ({ page
   expect(hrefs.length).toBeGreaterThan(0);
   const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
   const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
-  for (const href of hrefs) {
-    const css = await (await page.context().request.get(href)).text();
-    expect(css, href).toContain("--paper");
-    expect(checkCss(css, new Set()), `built ${href}`).toEqual([]);
+  // The build splits the styles by chunk (a lazy view's CSS is its own sheet), and the page loads them all into one
+  // document: a `var(--x)` is defined when some loaded sheet defines `--x`. Nothing is exempt: a token no sheet
+  // defines still fails.
+  const sheets = new Map<string, string>();
+  for (const href of hrefs) sheets.set(href, await (await page.context().request.get(href)).text());
+  const loadedTokens = new Set(
+    [...sheets.values()].flatMap((css) => [...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string)),
+  );
+  let tokenSheets = 0;
+  for (const [href, css] of sheets) {
+    if (css.includes("--paper")) tokenSheets += 1;
+    expect(checkCss(css, loadedTokens), `built ${href}`).toEqual([]);
   }
+  expect(tokenSheets, "a built stylesheet defines the tokens").toBeGreaterThan(0);
   const sources = (await readdir(`${root}packages/workbench-app/src/renderer`, { recursive: true }))
     .filter((file) => file.endsWith(".css"))
     .map((file) => `${root}packages/workbench-app/src/renderer/${file}`);
   expect(sources.length).toBeGreaterThan(0);
+  // A property the code itself sets on an element (pdf.js's `--total-scale-factor`) is defined at run time.
+  const setByCode = await propertiesSetByCode();
   for (const file of sources) {
-    expect(checkCss(await readFile(file, "utf8"), defined), file).toEqual([]);
+    expect(checkCss(await readFile(file, "utf8"), new Set([...defined, ...setByCode])), file).toEqual([]);
   }
   expect(rendererDir).toContain("dist/renderer");
 });
@@ -129,7 +155,7 @@ test("arrow keys move the selection and Enter opens the reference in the dock", 
 }) => {
   await openApp(page, app);
   const grid = page.getByRole("grid", { name: /^References in/ });
-  const dock = page.getByRole("region", { name: "Selected reference" });
+  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   await expect(dock).toContainText("Select a reference");
   await grid.getByRole("row").nth(1).focus();
   await expect(grid.getByRole("row", { selected: true })).toHaveCount(1);
@@ -144,7 +170,7 @@ test("arrow keys move the selection and Enter opens the reference in the dock", 
   await page.keyboard.press("Enter");
   await expect(dock.getByRole("heading", { level: 2 })).toBeVisible();
   await expect(dock).not.toContainText("Select a reference");
-  await expect(dock.getByRole("button", { name: /^Copy the qualified reference/ })).toBeVisible();
+  await expect(dock.getByRole("button", { name: "Copy citation", exact: true })).toBeVisible();
   // The Full text block as library.html draws it: a heading and a chip for what is attached.
   await expect(dock.getByRole("heading", { name: "Full text", level: 3 })).toBeVisible();
 });
@@ -221,7 +247,10 @@ test("Rename needs the confirmation dialog", async ({ page, app }) => {
     expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   }
   await dialog.getByRole("textbox", { name: "New name" }).fill("Doctoral thesis");
+  // identity.md Modals: a modal is never dismissed by Escape; the corner Close button cancels.
   await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(calls).not.toContain("library.rename");
   expect(await nameOf()).toBe("Thesis");
@@ -239,14 +268,6 @@ test("Rename needs the confirmation dialog", async ({ page, app }) => {
   );
 });
 
-test("Copy into another library is visibly not available", async ({ page, app }) => {
-  await openApp(page, app, "#/library/same-work");
-  const copy = page.getByRole("button", { name: "Copy into another library…" });
-  await expect(copy.first()).toBeDisabled();
-  await expect(page.getByText("Not yet available").first()).toBeVisible();
-  await expect(page.getByText("differs").first()).toBeVisible();
-});
-
 test("an import shows its outcomes for every file", async ({ page, app }) => {
   await openApp(page, app, "#/library/import");
   // folder-import.html draws Choose folder…; the system chooser is not available over HTTP.
@@ -259,7 +280,8 @@ test("an import shows its outcomes for every file", async ({ page, app }) => {
   await page.getByRole("button", { name: "Start import" }).click();
   const review = page.getByRole("table", { name: "One row per file" });
   await expect(review).toBeVisible({ timeout: 60_000 });
-  // Nothing is dropped: one row per file, each with an outcome in words.
+  // Nothing is dropped: one row per file, each with an outcome in words. The header is a row: 1 + 6 files.
+  // (S14: no file is ambiguous any more, so there is no open candidates row.)
   await expect(review.getByRole("row")).toHaveCount(7);
   await expect(review.getByRole("row", { name: /broken\.pdf/ })).toContainText("Failed");
   await expect(review.getByRole("row", { name: /known\.pdf/ })).toContainText(
@@ -276,16 +298,9 @@ test("an import shows its outcomes for every file", async ({ page, app }) => {
   await expect(review.getByRole("row")).toHaveCount(2);
   await page.getByRole("group", { name: "Filter by outcome" }).getByRole("button", { name: /^All/ }).click();
   await expect(review.getByRole("row")).toHaveCount(7);
-  // The actions that need missing library operations are visible and say so.
-  await expect(page.getByText("Not yet available").first()).toBeVisible();
-  // The new sources are in the library.
-  await page.evaluate(() => {
-    location.hash = "#/library";
-  });
-  const { total } = (await app.call("library.sources", { libraryId: "thesis" })) as {
-    total: number;
-  };
-  expect(total).toBeGreaterThan(12);
+  // S14: the files that could not be identified wait in the documents to review; no source was made by the import.
+  const { documents } = (await app.call("imports.list", {})) as { documents: { state: string }[] };
+  expect(documents.filter((document) => document.state === "waiting")).toHaveLength(4);
 });
 
 test("folder import describes the stages as the canonical mockup does", async ({ page, app }) => {
@@ -335,17 +350,18 @@ test("reloading the window shows the import again", async ({ page, app }) => {
   });
 });
 
-test("turning on Look up DOIs online shows the refusal", async ({ page, app }) => {
+test("Look up DOIs online is drawn unavailable, and Start import never asks for a lookup", async ({ page, app }) => {
   await openApp(page, app, "#/library/import");
   const online = page.getByRole("switch", { name: "Look up DOIs online" });
   await expect(online).toHaveAttribute("aria-checked", "false");
+  await expect(online).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByText("Needs a network grant")).toBeVisible();
   await page.getByRole("textbox", { name: "Folder" }).fill("papers");
-  await online.click();
-  await page.getByRole("button", { name: "Start import" }).click();
-  await expect(page.getByRole("alert")).toContainText("network grant");
+  await online.click({ force: true });
   await expect(online).toHaveAttribute("aria-checked", "false");
-  expect(((await app.call("tasks.list", {})) as { tasks: unknown[] }).tasks).toEqual([]);
+  await page.getByRole("button", { name: "Start import" }).click();
+  await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("library changes elsewhere refresh what is shown", async ({ page, app }) => {
@@ -358,34 +374,45 @@ test("library changes elsewhere refresh what is shown", async ({ page, app }) =>
     lookupOnline: false,
   })) as { taskId: string };
   expect(started.taskId).toMatch(/^T-/);
+  // S14: a folder import only fills the documents to review; nothing enters a library until a person promotes it.
+  await expect.poll(async () => ((await app.call("imports.list", {})) as { documents: unknown[] }).documents.length, {
+    timeout: 60_000,
+  }).toBeGreaterThan(0);
+  await expect(grid.getByRole("row")).toHaveCount(before);
+  const { documents } = (await app.call("imports.list", {})) as { documents: { id: string }[] };
+  await app.call("imports.promote", { id: documents[0]!.id, libraryId: "thesis" });
   await expect(grid.getByRole("row")).not.toHaveCount(before, { timeout: 60_000 });
 });
 
-test("the main tabs use a roving tabindex and arrow keys, and the route follows", async ({
+test("the main tabs use a roving tabindex; arrows move focus, Enter follows the link", async ({
   page,
   app,
 }) => {
   await openApp(page, app);
   const tabs = page.getByRole("tablist", { name: "Library views" }).getByRole("tab");
-  await expect(tabs).toHaveText(["References", "Bibliometrics", "Libraries", "Same work2", "Import"]);
+  await expect(tabs).toHaveText(["References", "Bibliometrics", "Libraries", "Import"]);
   await expect(tabs.nth(0)).toHaveAttribute("tabindex", "0");
   await expect(tabs.nth(1)).toHaveAttribute("tabindex", "-1");
   await tabs.nth(0).focus();
   await page.keyboard.press("ArrowRight");
   await expect(tabs.nth(1)).toBeFocused();
-  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
   await expect(tabs.nth(1)).toHaveAttribute("tabindex", "0");
   await expect(tabs.nth(0)).toHaveAttribute("tabindex", "-1");
-  expect(new URL(page.url()).hash).toBe("#/library/bibliometrics");
+  // Arrows move focus without changing the route (library.html: "Enter follows the real link").
+  const hash = new URL(page.url()).hash;
+  expect(hash).not.toMatch(/\/library\/(bibliometrics|manage|import)/);
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowRight");
   await expect(tabs.nth(2)).toBeFocused();
-  expect(new URL(page.url()).hash).toBe("#/library/manage");
   await page.keyboard.press("End");
-  await expect(tabs.nth(4)).toBeFocused();
-  expect(new URL(page.url()).hash).toBe("#/library/import");
+  await expect(tabs.nth(3)).toBeFocused();
   await page.keyboard.press("ArrowRight"); // wraps around
   await expect(tabs.nth(0)).toBeFocused();
-  expect(new URL(page.url()).hash).toBe("#/library");
+  await page.keyboard.press("ArrowLeft");
+  await expect(tabs.nth(3)).toBeFocused();
+  expect(new URL(page.url()).hash).toBe(hash);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => new URL(page.url()).hash).toBe("#/library/import");
   // The activity bar marks where we are.
   await expect(page.getByRole("link", { name: "Library", exact: true })).toHaveAttribute(
     "aria-current",
@@ -419,5 +446,18 @@ test("keyboard focus shows a teal ring on every kind of control", async ({ page,
     expect(state.painted, `focus ring on ${state.kind}`).toContain(ring);
     seen.add(state.kind);
   }
-  expect([...seen]).toEqual(expect.arrayContaining(["a", "button", "button[switch]", "button[tab]", "select", "section"]));
+  expect([...seen]).toEqual(expect.arrayContaining(["a", "button", "button[switch]", "button[tab]", "a[tab]", "select", "div[tabpanel]"]));
+});
+
+test("every row of the references table, and every cell in it, shows the pointer: the row opens the reference", async ({ page, app }) => {
+  await openApp(page, app);
+  const grid = page.getByRole("grid", { name: /^References in/ });
+  await expect(grid.getByRole("row")).not.toHaveCount(0);
+  const cursors = await grid.evaluate((table) =>
+    [...table.querySelectorAll("tbody tr")].flatMap((row) =>
+      [row, ...row.children].map((el) => getComputedStyle(el).cursor),
+    ),
+  );
+  expect(cursors.length).toBeGreaterThan(0);
+  expect(new Set(cursors)).toEqual(new Set(["pointer"]));
 });

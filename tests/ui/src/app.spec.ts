@@ -89,14 +89,17 @@ test("the status screen connects over HTTP and passes every check", async ({ pag
   await test.step("static colours and tokens in the renderer CSS", async () => {
     const hrefs = await page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => l.href));
     expect.soft(hrefs.length).toBeGreaterThan(0);
-    for (const href of hrefs) {
-      const css = await (await context.request.get(href)).text();
-      expect.soft(css).toContain("--paper");
-      expect.soft(checkCss(css, new Set()), href).toEqual([]);
-    }
-    const source = await readFile(`${root}packages/workbench-app/src/renderer/app.css`, "utf8");
+    // The CSS is split into chunks (a view's own sheet only uses the tokens): the tokens must be defined in at least one sheet, and every sheet is checked.
     const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
     const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
+    let definesTokens = false;
+    for (const href of hrefs) {
+      const css = await (await context.request.get(href)).text();
+      definesTokens ||= css.includes("--paper");
+      expect.soft(checkCss(css, defined), href).toEqual([]);
+    }
+    expect.soft(definesTokens, "a stylesheet defines --paper").toBe(true);
+    const source = await readFile(`${root}packages/workbench-app/src/renderer/app.css`, "utf8");
     expect.soft(checkCss(source, defined), "app.css").toEqual([]);
   });
   expect.soft(forbidden, "requests outside the static server").toEqual([]);

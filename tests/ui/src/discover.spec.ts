@@ -9,9 +9,8 @@ import { guardNetwork } from "./network.ts";
 
 const mode = (page: Page, name: string) => page.getByRole("tablist", { name: "How to search" }).getByRole("tab", { name: new RegExp(`^${name}`) });
 async function freeTerm(page: Page, text: string) {
-  await page.getByRole("button", { name: "Add concept", exact: true }).click();
-  await page.getByRole("textbox", { name: "Free term" }).fill(text);
-  await page.getByRole("textbox", { name: "Free term" }).press("Enter");
+  await page.getByRole("combobox", { name: "Add a term" }).fill(text);
+  await page.getByRole("combobox", { name: "Add a term" }).press("Enter");
 }
 
 test("Discover ask form remains present without an agent, and options close on Escape and outside click", async ({ page, app }) => {
@@ -40,7 +39,7 @@ test("Discover mode keyboard navigation wraps left and right and preserves the q
   await page.getByRole("textbox", { name: "Your research question", exact: true }).fill("Which models?");
   await mode(page, "Ask the agent").focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(mode(page, "Build the query")).toHaveAttribute("aria-selected", "true");
+  await expect(mode(page, "Citations")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowRight");
   await expect(mode(page, "Ask the agent")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("textbox", { name: "Your research question", exact: true })).toHaveValue("Which models?");
@@ -53,7 +52,7 @@ test("Discover builder adds and removes free terms, generates typed syntax and p
   await freeTerm(page, "mesh");
   await freeTerm(page, "wave propagation");
   const code = page.locator("#qcode");
-  await expect(code).toContainText('"mesh"\nAND "wave propagation"');
+  await expect(code).toContainText('mesh\nAND "wave propagation"');
   await expect(code).toContainText("in: title, abstract · years: 2015–");
   await expect(page.locator(".cc.is-free")).toHaveCount(2);
   await page.getByRole("group", { name: "Expansion", exact: true }).getByRole("button", { name: "none", exact: true }).click();
@@ -205,21 +204,7 @@ test("Discover destination choice persists from seeds to search imports", async 
   expect(stored.results[0]?.library).toMatchObject({ libraryId: "lab-shared" });
 });
 
-test("Discover concept labels expand only in concepts mode", async ({ page, app }) => {
-  await page.route("**/rpc", async (route) => {
-    const request = route.request().postDataJSON();
-    if (request.method !== "discover.concepts") { await route.continue(); return; }
-    await route.fulfill({ json: { id: request.id, ok: true, result: { concepts: [{ id: "concept-1", name: "cohesive zone model", labels: ["CZM", "cohesive zone modelling"] }], pending: 2 } } });
-  });
-  await openApp(page, app, "#/discover/build");
-  await page.getByRole("button", { name: "Add concept", exact: true }).click();
-  await page.getByRole("button", { name: "cohesive zone model", exact: true }).click();
-  await expect(page.locator("#qcode")).toContainText('"cohesive zone model" OR "CZM" OR "cohesive zone modelling"');
-  await expect(page.locator(".cc-labels")).toHaveText("CZM · cohesive zone modelling");
-  await expect(page.locator(".dq-hint")).toContainText("1 concepts → 3 labels. 2 pending proposals are not used.");
-  await page.getByRole("button", { name: "none", exact: true }).click();
-  await expect(page.locator("#qcode")).not.toContainText("CZM");
-});
+// "Concept labels expand only in concepts mode" moved to discover.build.spec.ts, which reads a real vocabulary.
 
 test.describe("Discover with a scripted agent", () => {
   test.use({ agent: { version: 1, steps: [] } });
@@ -403,13 +388,16 @@ test("Discover Details, Edit in builder, Back to the plan, Discard and dock keyb
 test("Discover library sections retain unavailable vocabulary and close returns to Library", async ({ page, app }) => {
   await openApp(page, app, "#/discover");
   const side = page.getByRole("complementary", { name: "Library side panel", exact: true });
-  await expect(side.getByRole("button", { name: "Add reference", exact: true })).toHaveAttribute("aria-disabled", "true");
-  for (const name of ["Keywords", "Review queue", "Taxonomy", "Keyword map"]) {
-    await expect(side.getByRole("link", { name, exact: true })).toHaveAttribute("aria-disabled", "true");
-    await expect(side.getByRole("link", { name, exact: true })).toHaveAttribute("title", /not yet available/);
+  await expect(side.getByRole("button", { name: "Add to the library", exact: true })).toHaveAttribute("aria-haspopup", "menu");
+  // The vocabulary section lists Keywords, Review queue and Taxonomy; the keyword map is a tab of Keywords, not a row.
+  for (const [name, href] of [["Keywords", "#/library/keywords"], ["Review queue", "#/library/review-queue"], ["Taxonomy", "#/library/taxonomy"]]) {
+    await expect(side.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", href!);
+    await expect(side.getByRole("link", { name: new RegExp(`^${name}`) })).not.toHaveAttribute("aria-disabled", "true");
   }
+  await expect(side.getByRole("link", { name: "Keyword map", exact: true })).toHaveCount(0);
   await expect(side.getByRole("list", { name: "Saved searches", exact: true })).toBeAttached();
-  await page.getByLabel(/^Close Discover ·/).click();
+  // Discover is a Library screen: its functional views lead back (discover.html:196).
+  await page.getByRole("tablist", { name: "Library views", exact: true }).getByRole("tab", { name: "References", exact: true }).click();
   await expect(page.getByRole("main", { name: "Library", exact: true })).toBeVisible();
 });
 
@@ -424,7 +412,7 @@ test("Discover saved search row runs its stored query in Build mode", async ({ p
   } finally { await app.close(); }
 });
 
-test("Discover accessible snapshots and axe hold for the three modes", async ({ page, app }) => {
+test("Discover accessible snapshots and axe hold for the Ask, Build and Sources modes", async ({ page, app }) => {
   await openApp(page, app, "#/discover");
   for (const [name, tab] of [["ask", "Ask the agent"], ["sources", "From sources"], ["build", "Build the query"]]) {
     await mode(page, tab!).click();

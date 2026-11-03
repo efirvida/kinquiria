@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { bindConcept, loadCatalogState } from "../../../packages/library/dist/index.js";
+import { normalizeKeyword } from "../../../packages/library/dist/keywords.js";
+import { importBibliography } from "./bibliography-seed.ts";
 import { openApp, seedDiscover, test } from "./library-app.ts";
 import { startServer } from "./server.ts";
 import { guardNetwork } from "./network.ts";
@@ -40,8 +42,9 @@ test("keywords choices import gate, keyboard, persistence and cross-work recogni
   await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(4).click();
   await expect(list.locator("span.chip-selected")).toHaveCount(2);
   await expect(list.getByText("fatigue", { exact: true })).toHaveAttribute("title", "In the project’s keywords");
-  const stored = await app.call("keywords.project.list", {}) as { keywords: { label: string }[] };
-  expect(stored.keywords.map((item) => item.label)).toEqual(["fatigue", "C++"]);
+  const stored = await app.call("keywords.selection.list", { libraryId: "thesis" }) as { items: { kind: string; id: string; addedBy: string }[] };
+  expect(stored.items.map((item) => item.id).sort()).toEqual(["fatigue", normalizeKeyword("C++")].sort());
+  expect(stored.items.every((item) => item.kind === "keyword" && item.addedBy === "person")).toBe(true);
   await page.getByRole("table", { name: "Search results", exact: true }).getByRole("row").nth(2).click();
   await expect(page.locator("#kw-note")).toHaveText("The providers gave no keywords for this work.");
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -49,9 +52,10 @@ test("keywords choices import gate, keyboard, persistence and cross-work recogni
   expect(run.keys.length).toBe(9);
 });
 
-test("library keywords choices recognise approved concepts without canonicalisation", async ({ page, app }) => {
+test("library keywords choices are the project selection and a preferred term does not select its variants", async ({ page, app }) => {
   await writeFile(join(app.fixture.projectDir, "choices.bib"), "@article{choice, title={Project keyword choices}, doi={10.5555/keywordchoices}, abstract={A fixture abstract.}, keywords={fatigue; fatigue-alias; C++; café; models}}\n");
-  const result = await app.call("library.importFile", { path: "choices.bib", libraryId: "thesis" }) as { admitted: string[] };
+  // S14: the file is read into the inbox; the promotion admits the document, and its source id is what the project keeps.
+  const { sourceIds } = await importBibliography(app, "choices.bib", "thesis");
   const labels = loadCatalogState(app.fixture.thesisRoot).state.keywordLabels;
   const fatigue = labels.find((label) => label.label === "fatigue")!;
   const binding = await bindConcept({ root: app.fixture.thesisRoot, preferredLabel: "Fatigue study", labelIds: [fatigue.id, labels.find((label) => label.label === "fatigue-alias")!.id], approvedBy: "human:test", actor: { id: "test" }, ts: "2026-10-25" });
@@ -62,19 +66,24 @@ test("library keywords choices recognise approved concepts without canonicalisat
   await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("Project keyword choices");
   await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
   const list = page.locator("#kw-list");
-  await expect(list.getByText("fatigue", { exact: true })).toHaveAttribute("title", "A concept of the vocabulary: Fatigue study");
+  // Binding a preferred term does not put its variants in the project: only a person's choice, or a citation, does.
+  await expect(list.locator("span.chip-selected")).toHaveCount(0);
+  await expect(list.getByRole("button", { name: "fatigue", exact: true })).toBeEnabled();
   await list.getByRole("button", { name: "C++", exact: true }).click();
   await list.getByRole("button", { name: "café", exact: true }).click();
   await expect(page.locator("#kw-add")).toHaveText("Add 2 to project keywords");
   await page.locator("#kw-add").click();
-  await expect(list.locator("span.chip-selected")).toHaveCount(4);
+  await expect(list.locator("span.chip-selected")).toHaveCount(2);
   await page.reload();
   await page.getByRole("searchbox", { name: "Filter all libraries in the path" }).fill("Project keyword choices");
   await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
-  await expect(list.locator("span.chip-selected")).toHaveCount(4);
+  await expect(list.locator("span.chip-selected")).toHaveCount(2);
   // A change from elsewhere refreshes this mounted picker through keywords.changed.
-  await app.call("keywords.project.add", { labels: [{ label: "models", libraryId: "thesis", sourceId: result.admitted[0] }] });
-  await expect(list.locator("span.chip-selected")).toHaveCount(5);
+  await app.call("keywords.selection.add", { items: [{ libraryId: "thesis", kind: "keyword", id: normalizeKeyword("models") }] });
+  await expect(list.locator("span.chip-selected")).toHaveCount(3);
+  // The older project keywords (keywords.project.add) still count as selected.
+  await app.call("keywords.project.add", { labels: [{ label: "fatigue", libraryId: "thesis", sourceId: sourceIds[0] }] });
+  await expect(list.locator("span.chip-selected")).toHaveCount(4);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 });

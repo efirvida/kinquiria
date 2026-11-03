@@ -24,6 +24,11 @@ export async function launchStartup(dir: string, registry: string, script?: stri
       ...(script ? { WORKBENCH_AGENT_SCRIPT: script } : {}) }, timeout: 60_000 });
 }
 
+/** The native "Open project…" dialog answers with the project's descriptor file. */
+export async function chooseNativeProject(app: ElectronApplication, folder: string | null) {
+  await chooseNativeFolder(app, folder === null ? null : join(folder, "project.yaml"));
+}
+
 export async function chooseNativeFolder(app: ElectronApplication, path: string | null) {
   await app.evaluate(({ dialog }, chosen) => {
     dialog.showOpenDialog = async () => ({ canceled: chosen === null, filePaths: chosen ? [chosen] : [] });

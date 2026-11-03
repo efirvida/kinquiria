@@ -7,7 +7,7 @@ import { openApp, test, watch } from "./library-app.ts";
 import { HOST_ONLY } from "./host-only.ts";
 
 interface Exchange { method: string; params: unknown; response: unknown }
-const ALLOWED = /^(app\.info|tasks\.list|agent\.status|routing\.get|project\.(session|prepare)|vocabulary\.[a-zA-Z.]+|discover\.(parse|providers|concepts|runs|run|search|expansions|expansion|expand|saved\.list)|library\.(libraries|sources|source|importFile))$/;
+const ALLOWED = /^(app\.info|tasks\.list|agent\.status|routing\.get|project\.(session|prepare)|vocabulary\.[a-zA-Z.]+|taxonomy\.(get|themes\.list)|imports\.list|keywords\.[a-zA-Z.]+|discover\.(parse|providers|concepts|runs|run|search|expansions|expansion|expand|saved\.list|citations)|library\.(libraries|sources|source|importFile|bibliometrics))$/;
 
 test("Discover public protocol walk imports a dropped file, searches and expands offline", async ({ page, app }) => {
   copyFileSync(`${root}packages/workbench-server/src/fixtures/refs.bib`, join(app.fixture.projectDir, "refs.bib"));
@@ -17,12 +17,19 @@ test("Discover public protocol walk imports a dropped file, searches and expands
   page.on("response", (response) => {
     if (!response.url().endsWith("/rpc")) return;
     const request = response.request().postDataJSON();
-    pending.push(response.json().then((body) => { if (!HOST_ONLY.has(request.method)) exchanges.push({ method: request.method, params: request.params, response: body }); }, () => undefined));
+    pending.push(response.json().then((body) => {
+      if (HOST_ONLY.has(request.method)) return;
+      exchanges.push({ method: request.method, params: request.params, response: body });
+      // The shell asks for its first reads in one project.prepare: each record is a read answered from the cache,
+      // so it is checked as the exchange it stands for.
+      if (request.method === "project.prepare" && body.ok)
+        for (const record of body.result.records as { method: string; params: unknown; result: unknown }[])
+          exchanges.push({ method: record.method, params: record.params, response: { ...body, result: record.result } });
+    }, () => undefined));
   });
   await openApp(page, app, "#/discover/build");
-  await page.getByRole("button", { name: "Add concept", exact: true }).click();
-  await page.getByRole("textbox", { name: "Free term" }).fill("mesh");
-  await page.getByRole("textbox", { name: "Free term" }).press("Enter");
+  await page.getByRole("combobox", { name: "Add a term" }).fill("mesh");
+  await page.getByRole("combobox", { name: "Add a term" }).press("Enter");
   await page.getByRole("button", { name: "Run search", exact: true }).click();
   await expect(page.getByText("Offline: no network grant", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /^From sources/ }).click();
@@ -31,7 +38,8 @@ test("Discover public protocol walk imports a dropped file, searches and expands
     element.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer }));
   });
   await expect(page.locator(".report-head")).toContainText("refs.bib");
-  await expect(page.locator(".report-line")).toContainText("4 entries · 2 admitted · 1 matched existing · 1 in conflict");
+  // S14: a bibliography file goes to the documents to review, so this call admits, matches and conflicts nothing.
+  await expect(page.locator(".report-line")).toContainText("4 entries · 0 admitted · 0 matched existing · 0 in conflict");
   await expect(page.locator(".report-prov summary")).toContainText("no provider coverage data");
   await page.getByRole("button", { name: "Expand", exact: true }).click();
   await expect(page.locator(".frontier")).toContainText("stopped: offline");

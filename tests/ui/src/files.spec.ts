@@ -156,7 +156,7 @@ test("the tree with a CSV and its column summary passes every check", async ({
   await openApp(page, app, "#/files");
   await openFile(page, ["data/"], "coupons.csv");
   await expect(item(page, "new-notes.txt")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Column summary" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Column summary" })).toBeVisible();
   await checkScreen(page, seen, info, "files-csv");
 });
 
@@ -165,7 +165,7 @@ test("an image tab passes every check", async ({ page, app }, info) => {
   const seen = await watch(page, app.origin);
   await openApp(page, app, "#/files");
   await openFile(page, ["figures/"], "setup.png");
-  await expect(viewer(page).getByRole("img", { name: "setup.png" })).toBeVisible();
+  await expect(viewer(page).getByRole("img", { name: "setup.png", exact: true })).toBeVisible();
   await checkScreen(page, seen, info, "files-image");
 });
 
@@ -181,20 +181,34 @@ test("the renderer CSS, with the Files styles, holds the static colours and toke
   expect(hrefs.length).toBeGreaterThan(0);
   const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
   const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
+  // A lazy view's CSS is its own sheet; the page loads every sheet into one document, so a `var(--x)` is defined when
+  // some loaded sheet defines `--x`. A token no sheet defines still fails.
+  const sheets = new Map<string, string>();
+  for (const href of hrefs) sheets.set(href, await (await page.context().request.get(href)).text());
+  const loadedTokens = new Set(
+    [...sheets.values()].flatMap((css) => [...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string)),
+  );
   let builtSelectors = "";
-  for (const href of hrefs) {
-    const css = await (await page.context().request.get(href)).text();
-    expect(checkCss(css, new Set()), `built ${href}`).toEqual([]);
+  for (const [href, css] of sheets) {
+    expect(checkCss(css, loadedTokens), `built ${href}`).toEqual([]);
     builtSelectors += css;
   }
+  expect(loadedTokens.has("--paper"), "a built stylesheet defines the tokens").toBe(true);
   expect(builtSelectors, "the mockup's Files rules are part of the built CSS").toContain(
     ".grid-wrap",
   );
   const sources = (await readdir(`${root}packages/workbench-app/src/renderer`, { recursive: true }))
     .filter((file) => file.endsWith(".css"))
     .map((file) => `${root}packages/workbench-app/src/renderer/${file}`);
+  // A property the code itself sets on an element (pdf.js's `--total-scale-factor`) is defined at run time.
+  const setByCode = new Set<string>();
+  for (const file of await readdir(`${root}packages/workbench-app/src/renderer`, { recursive: true })) {
+    if (!/\.tsx?$/.test(file)) continue;
+    const text = await readFile(`${root}packages/workbench-app/src/renderer/${file}`, "utf8");
+    for (const match of text.matchAll(/setProperty\(\s*["'`](--[\w-]+)/g)) setByCode.add(match[1] as string);
+  }
   for (const file of sources) {
-    expect(checkCss(await readFile(file, "utf8"), defined), file).toEqual([]);
+    expect(checkCss(await readFile(file, "utf8"), new Set([...defined, ...setByCode])), file).toEqual([]);
   }
   expect(rendererDir).toContain("dist/renderer");
 });
@@ -276,10 +290,10 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
   ).toBeVisible();
 
   await openFile(page, ["figures/"], "setup.png");
-  const png = viewer(page).getByRole("img", { name: "setup.png" });
+  const png = viewer(page).getByRole("img", { name: "setup.png", exact: true });
   await expect(png).toHaveAttribute("src", /^data:image\/png;base64,/);
   await openFile(page, [], "curve.svg");
-  await expect(viewer(page).getByRole("img", { name: "curve.svg" })).toHaveAttribute(
+  await expect(viewer(page).getByRole("img", { name: "curve.svg", exact: true })).toHaveAttribute(
     "src",
     /^data:image\/svg\+xml/,
   );
@@ -293,7 +307,7 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
 
   await openFile(page, ["bin/"], "blob.bin");
   await expect(panel).toContainText("8 B");
-  await expect(panel.getByRole("button", { name: /^(?!Close )/ })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: /^(?!Copy path)/ })).toHaveCount(0);
   await expect(panel.getByRole("img")).toHaveCount(0);
 });
 
@@ -312,23 +326,18 @@ test("the CSV summary reads its denominators", async ({ page, app }) => {
   await seeded(app);
   await openApp(page, app, "#/files");
   await openFile(page, ["data/"], "coupons.csv");
-  await expect(viewer(page)).toContainText("Rows 1 to 6 of 6");
+  await expect(viewer(page)).toContainText("Rows 1–6 of 6");
 
-  const columns = page.locator('ul[aria-label="Column summary"] > li');
-  await expect(columns).toHaveCount(4);
-  const stress = columns.filter({ hasText: "stress_mpa" });
-  await expect(stress).toContainText("n = 5, missing = 1");
-  await expect(stress).toContainText(/Min\s*44/);
-  await expect(stress).toContainText(/Max\s*60/);
-  await expect(stress).toContainText(/Mean\s*52/);
-  await expect(stress).toContainText(/Median\s*52/);
-  const cycles = columns.filter({ hasText: "cycles" });
-  await expect(cycles).toContainText("n = 6, missing = 0");
-  await expect(cycles).toContainText(/Mean\s*35298\.333/);
-  const batch = columns.filter({ hasText: "batch" });
-  await expect(batch).toContainText("n = 6, missing = 0");
-  await expect(batch).toContainText("3 distinct");
-  await expect(batch).toContainText("B1 (2)");
+  // One column each: sample, batch, stress_mpa, cycles. The summary shares them with the table below.
+  const summary = viewer(page).getByRole("table", { name: "Column summary" });
+  const row = (name: string) => summary.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
+  await expect(row("type").getByRole("cell")).toHaveText(["text", "text", "number", "number"]);
+  await expect(row("missing").getByRole("cell")).toHaveText(["0", "0", "1", "0"]);
+  await expect(row("min").getByRole("cell")).toHaveText(["", "", "44", "4870"]);
+  await expect(row("max").getByRole("cell")).toHaveText(["", "", "60", "97800"]);
+  // The server sends no distribution, and the spread row says so.
+  await expect(row("spread").getByRole("img")).toHaveCount(4);
+  await expect(row("spread").getByRole("img").first()).toHaveAccessibleName(/not yet available/);
 
   // The missing cell is written out in the table, and the header stays in view.
   await expect(viewer(page).getByRole("table").getByText("NA")).toHaveCount(1);
@@ -340,9 +349,59 @@ test("the CSV summary reads its denominators", async ({ page, app }) => {
 
   // Other kinds do not pretend to have a summary.
   await openFile(page, ["notes/"], "readme.md");
-  await expect(page.getByRole("complementary", { name: "Dock" })).toContainText(
-    "Open a CSV file to see its column summary",
+  await expect(viewer(page).getByRole("table", { name: "Column summary" })).toHaveCount(0);
+});
+
+test("Find in table keeps the rows that match and counts them", async ({ page, app }) => {
+  await seeded(app);
+  await openApp(page, app, "#/files");
+  await openFile(page, ["data/"], "coupons.csv");
+  const find = viewer(page).getByRole("searchbox", { name: "Find in table" });
+  await find.fill("b2");
+  await expect(
+    viewer(page).getByRole("table", { name: "coupons.csv, 2 matching rows of 6" }),
+  ).toBeVisible();
+  await expect(viewer(page)).toContainText("2 of 6 rows match");
+  await find.fill("");
+  await expect(viewer(page).getByRole("table", { name: /^coupons\.csv, rows 1 to 6 of 6$/ })).toBeVisible();
+});
+
+test("the controls the mockup draws are there, and those without a method say so", async ({
+  page,
+  app,
+}) => {
+  await seeded(app);
+  await openApp(page, app, "#/files");
+  await openFile(page, ["data/"], "coupons.csv");
+  const panel = page.getByRole("complementary", { name: "Files side panel" });
+  await expect(panel.getByRole("button", { name: "New file" })).toHaveAttribute("aria-disabled", "true");
+  await expect(panel.getByRole("button", { name: "New folder" })).toHaveAttribute("aria-disabled", "true");
+  await expect(panel.getByRole("button", { name: "Refresh" })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(viewer(page).getByRole("button", { name: "Open in notebook" })).toHaveAttribute(
+    "title",
+    /not yet available/,
   );
+
+  // Copy path copies the project path of the open file.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await viewer(page).getByRole("button", { name: "Copy path" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("data/coupons.csv");
+
+  // The dock: Agent, Review and Claim; the agent has no proposal on a data file yet.
+  const dock = page.getByRole("complementary", { name: "Dock" });
+  await expect(dock.getByRole("tab")).toHaveText(["Agent", "Review", "Claim"]);
+  await expect(dock.getByRole("heading", { level: 2, name: "Check coupons.csv" })).toBeVisible();
+  for (const name of ["Accept", "Reject", "Discuss", "Send message"])
+    await expect(dock.getByRole("button", { name })).toHaveAttribute("title", /not yet available/);
+  await dock.getByRole("tab", { name: "Review" }).click();
+  await expect(dock).toContainText("Review: not yet available");
+
+  // The status bar says what the open file is.
+  const bar = page.getByRole("contentinfo", { name: "Status bar" });
+  await expect(bar.getByRole("button", { name: "6 × 4" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "UTF-8" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "CSV" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: /^\d+ changed$/ })).toBeVisible();
 });
 
 test("modified and new files carry an icon and a name, not only colour", async ({ page, app }) => {
@@ -371,7 +430,7 @@ test("a project with no VCS shows no markers and no error", async ({ page, app }
   await expect(page.getByText("Modified", { exact: true })).toHaveCount(0);
 });
 
-test("tabs roll their tabindex, close with their button, and close with Ctrl+W", async ({
+test("tabs roll their tabindex, close with their mark, and close with Ctrl+W", async ({
   page,
   app,
 }) => {
@@ -398,7 +457,7 @@ test("tabs roll their tabindex, close with their button, and close with Ctrl+W",
   await expect(tabs.getByRole("tab")).toHaveCount(1);
   await expect(tabs.getByRole("tab", { name: "coupons.csv", selected: true })).toBeVisible();
 
-  await viewer(page).getByRole("button", { name: "Close coupons.csv" }).click(); // the real button
+  await tabs.getByRole("tab", { name: "coupons.csv" }).getByRole("img", { name: "Close coupons.csv" }).click(); // the mark is named inside its tab
   await expect(tabs.getByRole("tab")).toHaveCount(0);
   await expect(viewer(page)).toContainText("Open a file from the tree");
 });

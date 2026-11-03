@@ -1,14 +1,23 @@
 import { STARTUP_PARITY_STATES } from "./startup-parity.ts";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { openApp, test, watch } from "./library-app.ts";
-import { seedKeywordParity, seedReviewQueueParity, seedTaxonomyParity } from "./keyword-parity.ts";
+import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelCounts, seedQueuePair, seedReviewQueueParity, seedTaxonomyParity, seedThemeProposalsParity } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
+import { seedMapParity } from "./map-parity.ts";
+import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
+import { seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
+import { openFilesParity, seedFilesParity } from "./files-parity.ts";
+import { seedSettingsModelsParity } from "./settings-parity.ts";
+import { agentParityScript, openAgentParity } from "./agent-parity.ts";
+import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
+import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
 
 /**
  * The mockups draw a few icons with two geometries under one name (for example `i-download`). The
@@ -39,8 +48,8 @@ const screens = [
   { screen: "keywords", mockup: "keywords.html", route: "#/library/keywords" },
   { screen: "bibliometrics", mockup: "library-bibliometrics.html", route: "#/library/bibliometrics" },
   { screen: "library manager", mockup: "library-manager.html", route: "#/library/manage" },
-  { screen: "same work", mockup: "library-manager.html", route: "#/library/same-work" },
   { screen: "folder import", mockup: "folder-import.html", route: "#/library/import" },
+  { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
   { screen: "files", mockup: "files.html", route: "#/files" },
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
   { screen: "discover", mockup: "discover.html", route: "#/discover" },
@@ -50,9 +59,25 @@ const screens = [
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
   { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
   { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
-  ...["library-chart", "ledger", "environments", "reader", "keyword-map", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
+  { screen: "vocabulary-map", mockup: "vocabulary-map.html", route: "#/library/vocabulary-map" },
+  // The Keywords screen while the project still holds its own vocabulary (ADR-0038 decision 6).
+  { screen: "vocabulary migration", mockup: "vocabulary-migration.html", route: "#/library/keywords" },
+  { screen: "reader", mockup: "reader.html", route: "#/reader?path=papers%2Fokonkwo-2019.pdf" },
+  ...["library-chart", "ledger", "environments", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
+/** files.html draws "5 changed" (3 modified, 2 new) and the legend with them: a git project with that many changes. */
+async function seedFilesChanges(dir: string): Promise<void> {
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, stdio: "ignore", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
+  const notes = ["batch-notes.txt", "spectrum-notes.txt", "results-notes.txt"];
+  for (const name of notes) writeFileSync(join(dir, name), "first\n");
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-q", "-m", "first");
+  for (const name of notes) appendFileSync(join(dir, name), "second\n");
+  for (const name of ["sn-curve.txt", "fractograph-notes.txt"]) writeFileSync(join(dir, name), "new\n");
+}
+
 interface Result { screen: string; theme: string; status: string; missing: number; extra: number; unavailable: number; honestUnavailable: HonestUnavailable[]; differences: Difference[]; error?: string }
 
 function report(): void {
@@ -75,6 +100,48 @@ function report(): void {
 
 test.afterAll(() => report());
 
+/** The Library pages whose mockups draw the side panel's "Documents to review" row with its waiting chip (14). */
+const INBOX_PANEL = ["imports inbox", "library", "bibliometrics", "library manager", "folder import", "discover", "keyword-review", "keywords", "taxonomy", "vocabulary-map", "vocabulary migration", "reader"];
+
+/** The fourteen documents imports-inbox.html draws, in its order, recorded the way the server records an import. */
+async function seedInboxParity(app: { fixture: { projectDir: string } }): Promise<void> {
+  const pdf = (source: string, fields: InboxDraft["entry"]["fields"], resolved = false): InboxDraft => ({
+    format: "pdf", source, libraryId: "thesis", adapterVersion: "parity", payloadHash: `pdf-${source}`,
+    entry: { position: 0, raw: JSON.stringify(fields), rawHash: `h-${source}`, fields, problems: [] },
+    ...(resolved ? { resolved: true } : {}),
+  });
+  const bib = (source: string, key: string, fields: InboxDraft["entry"]["fields"]): InboxDraft => ({
+    format: "bibtex", source, libraryId: "thesis", adapterVersion: "parity", payloadHash: `bib-${source}`,
+    entry: { position: 0, key, raw: JSON.stringify(fields), rawHash: `h-${key}`, fields, problems: [] },
+  });
+  const rows: [InboxDraft, string][] = [
+    [pdf("papers/fatigue/ruiz2020-cohesive.pdf", { title: "Cohesive-zone calibration under spectrum loading in joints", authors: ["Ruiz, J.", "Perez, A.", "Lee, K."], year: "2020", container: "Int. J. Fatigue", doi: "10.5555/ijf.2020.014", entryType: "article" }, true), "2026-10-25T10:12:00.000Z"],
+    [pdf("papers/fatigue/lindqvist2021-mixed.pdf", { title: "Mode-mixity effects on fatigue delamination in bonded laminates", authors: ["Lindqvist, A."], year: "2021", container: "Eng. Fract. Mech.", doi: "10.5555/efm.2021.088", entryType: "article" }, true), "2026-10-25T10:13:00.000Z"],
+    [pdf("papers/fatigue/adler2017-scarf.pdf", { title: "Scarf repair under constant and variable amplitude fatigue", authors: ["Adler, K.", "Brandt, M."], year: "2017", container: "Compos. Part B", doi: "10.5555/cpb.2017.231", entryType: "article" }, true), "2026-10-25T10:14:00.000Z"],
+    [bib("referencias.bib", "brandt2016bond", { title: "Bond-line thickness and static strength of scarf joints", authors: ["Brandt, M.", "Ito, S.", "Mora, R."], year: "2016", container: "J. Adhes.", doi: "10.5555/jad.2016.007", entryType: "article" }), "2026-10-26T09:02:00.000Z"],
+    [bib("referencias.bib", "sato2015chapter", { title: "Fatigue life prediction of bonded joints from coupon data", authors: ["Sato, T."], year: "2015", container: "Fatigue of adhesive joints", isbn: "978-0-5555-0456-7", entryType: "incollection" }), "2026-10-26T09:02:00.000Z"],
+    [bib("referencias.bib", "nkeng2019book", { title: "Environmental ageing of structural adhesives", authors: ["Nkeng, E."], year: "2019", container: "Adhesion series", isbn: "978-1-5555-0789-0", entryType: "book" }), "2026-10-26T09:03:00.000Z"],
+    [bib("referencias.bib", "wu2022preprint", { title: "Learned cohesive laws from digital image correlation", authors: ["Wu, L.", "Park, H.", "Ortiz, M."], year: "2022", container: "Preprint", url: "https://repository.example.org/preprints/wu-2022", entryType: "preprint" }), "2026-10-26T09:03:00.000Z"],
+    [pdf("papers/review/hassan2023-review.pdf", { title: "A review of cohesive-zone models for fatigue of bonded joints", authors: ["Hassan, R."], year: "2023", container: "Int. J. Adhes. Adhes.", doi: "10.5555/ijaa.2023.112", entryType: "article" }, true), "2026-10-25T10:20:00.000Z"],
+    [pdf("papers/fatigue/tanaka2014.pdf", { title: "Fatigue crack growth rates in epoxy adhesives at low temperature", authors: ["Tanaka, H."], year: "2014", container: "Polym. Test.", doi: "10.5555/pt.2014.019", entryType: "article" }, true), "2026-10-25T10:21:00.000Z"],
+    [pdf("papers/misc/smith2019.pdf", { title: "Fatigue behaviour of adhesively bonded scarf repairs", authors: ["Smith, J."], year: "2019", doi: "10.5555/misc.2019.501" }), "2026-10-25T10:22:00.000Z"],
+    [pdf("papers/misc/draft-2019.pdf", { title: "Fatigue model draft, version 3" }), "2026-10-25T10:23:00.000Z"],
+    [pdf("scans/scan-0042.pdf", {}), "2026-10-25T10:24:00.000Z"],
+    [pdf("scans/scan-0043.pdf", {}), "2026-10-25T10:24:00.000Z"],
+    [bib("referencias.bib", "rep2009", { title: "Report on bonded joint testing", authors: ["Ferreira, L."], year: "2009", container: "Technical report" }), "2026-10-26T09:04:00.000Z"],
+  ];
+  rows.forEach(([draft, ts], position) => {
+    recordInboxDocuments(app.fixture.projectDir, [{ ...draft, entry: { ...draft.entry, position } }], "parity", ts);
+  });
+}
+
+/** A person opens a reference from the table; the dock then shows it, whichever Library view they go to next. */
+async function openReference(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "References", exact: true }).click();
+  await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
+  await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
+}
+
 test("Literature parity seed matches the manager path and import preview", async ({ app }) => {
   await seedLiteratureParity(app, { includeImport: true });
   const libraries = await app.call("library.libraries", {}) as {
@@ -91,39 +158,68 @@ test("Literature parity seed matches the manager path and import preview", async
   expect(preview).toEqual({ pdfs: 52, nonPdf: 4, alreadyKnown: 2 });
 });
 
-test("Same work mockup renders every project duplicate group", async ({ page, app }, info) => {
-  const server = await startServer();
-  const blocked: string[] = [];
-  try {
-    await guardNetwork(page.context(), server.origin, blocked);
-    await page.goto(`${server.origin}/mockups/library-manager.html?theme=${info.project.name}#same-work`, { waitUntil: "networkidle" });
-    await expect(page.locator("#panel-same")).toBeVisible();
-    const { groups } = await app.call("library.sameWork", {}) as { groups: { doi: string }[] };
-    const expectedTables = groups.map(({ doi }) => `Records of the work with DOI ${doi}, side by side`);
-    const tables = page.locator("#panel-same table.cmp");
-    await expect(tables).toHaveCount(expectedTables.length);
-    expect(await tables.evaluateAll((elements) => elements.map((table) => table.getAttribute("aria-label")))).toEqual(expectedTables);
-    expect(blocked).toEqual([]);
-  } finally {
-    await server.close();
-  }
-});
-
 // Reuse the existing offline scripted driver so Agent is compared as an open
 // session, not an unrelated no-provider empty state.
 test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/src/fixtures/agent-demo.json"), "utf8")) });
 
 for (const pair of screens) {
   if (!("route" in pair)) continue;
-  test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
+  // The agent screen replays its own script, so that the session is the one agent.html draws.
+  const group = (register: () => void) => (pair.screen === "agent" ? test.describe("agent session", () => { test.use({ agent: agentParityScript }); register(); }) : register());
+  group(() => test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
+    let readerRoute: string | undefined;
     if (pair.screen === "keywords") {
       await seedKeywordParity(app);
     }
-    if (pair.screen === "keyword-review") await seedReviewQueueParity(app);
-    if (pair.screen === "taxonomy") await seedTaxonomyParity(app);
-    if (["library manager", "same work", "folder import"].includes(pair.screen)) {
+    if (pair.screen === "vocabulary-map") {
+      await seedKeywordMapParity(app, { select: true, fixture: true });
+      await seedReviewQueueParity(app);
+    }
+    if (pair.screen === "keyword-review") {
+      await seedReviewQueueParity(app);
+      await seedInferredParity(app);
+      // keyword-review.html draws the Taxonomy count in the side panel: a taxonomy exists.
+      await seedTaxonomyParity(app);
+    }
+    if (pair.screen === "map") await seedMapParity(app);
+    if (pair.screen === "vocabulary migration") {
+      await seedLegacyVocabulary(app);
+      // vocabulary-migration.html draws the Review queue chip in the side panel: a proposal waits.
+      await seedQueuePair(app);
+    }
+    if (pair.screen === "notebook") await seedNotebookParity(app);
+    if (pair.screen === "taxonomy") {
+      await seedTaxonomyParity(app);
+      // taxonomy.html draws the Review queue chip in the side panel: a proposal waits.
+      await seedQueuePair(app);
+      // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
+      await seedThemeProposalsParity(app);
+    }
+    if (pair.screen === "files") {
+      await seedFilesParity(app);
+      await seedFilesChanges(app.fixture.projectDir);
+    }
+    // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
+    if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
+    if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
+    if (pair.screen === "manuscript") await seedManuscriptParity(app);
+    // reader.html reads a PDF: the project holds one (a two-page fixture).
+    if (pair.screen === "reader") {
+      mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+      copyFileSync(join(root, "tests/ui/fixtures/reader/okonkwo-2019.pdf"), join(app.fixture.projectDir, "papers/okonkwo-2019.pdf"));
+      // The mockup's dock shows a reference: a person opens the PDF of a reference (Open PDF), so one reference gets the file.
+      const listed = (await app.call("library.sources", {})) as { rows: { qualifiedRef: string; libraryId: string; sourceId: string; attachments: unknown[] }[] };
+      const row = listed.rows.find((r) => r.attachments.length === 0);
+      if (row === undefined) throw new Error("the fixture has no reference without a file");
+      const attached = (await app.call("library.attachFile", { libraryId: row.libraryId, sourceId: row.sourceId, path: join(app.fixture.projectDir, "papers/okonkwo-2019.pdf") })) as { accepted: boolean };
+      expect(attached.accepted).toBe(true);
+      readerRoute = `#/reader?ref=${encodeURIComponent(row.qualifiedRef)}`;
+    }
+    if (["library manager", "folder import"].includes(pair.screen)) {
       await seedLiteratureParity(app, { includeImport: pair.screen === "folder import" });
     }
+    // Every Library mockup draws the same side panel, with a count on Review queue and on Taxonomy.
+    if (["library", "bibliometrics", "library manager", "folder import", "discover", "imports inbox", "reader"].includes(pair.screen)) await seedPanelCounts(app);
     const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
     const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", serviceWorkers: "block" });
@@ -134,25 +230,38 @@ for (const pair of screens) {
       await guardNetwork(context, server.origin, blocked);
       const mockup = await context.newPage();
       await mockup.goto(`${server.origin}/mockups/${pair.mockup}?theme=${info.project.name}`, { waitUntil: "networkidle" });
+      // reader.html is read on its Annotations tab, where the open note's row is (the app's driver below opens that tab).
+      if (pair.screen === "reader") await mockup.evaluate(() => { location.hash = "#annotations"; });
       await mockup.evaluate(() => document.fonts.ready);
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
-      await openApp(page, app, pair.route);
+      await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
       if (pair.screen === "keywords") {
-        const table = page.getByRole("table", { name: "Keyword groups in All libraries in the path", exact: true });
-        await expect(table.locator("tbody tr").first().locator("td").first()).toHaveText("cohesive zone model");
-        await expect(page.getByRole("heading", { level: 2, name: "cohesive zone model", exact: true })).toBeVisible();
+        const table = page.getByRole("table", { name: "Keywords in All libraries in the path", exact: true });
+        await expect(table.locator("tbody tr").first().locator("td").first()).toContainText("FEM");
+        await expect(page.getByRole("heading", { level: 2, name: "FEM", exact: true })).toBeVisible();
         await expect(page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Keywords/ }).locator(".badge-count")).toBeVisible();
+      } else if (pair.screen === "vocabulary-map") {
+        const nodes = page.getByRole("figure", { name: /^Vocabulary map:/ }).locator(".gc-node");
+        await expect(nodes.first()).toBeVisible();
+        // The mockup shows "cohesive zone model" selected: a person clicks it.
+        await nodes.filter({ hasText: "cohesive zone model" }).locator("circle").click();
+        await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2, name: "cohesive zone model" })).toBeVisible();
+      } else if (pair.screen === "vocabulary migration") {
+        await expect(page.getByRole("heading", { name: "This project has its own vocabulary from before" })).toBeVisible();
       } else if (pair.screen === "keyword-review") {
         await expect(page.getByRole("article").first()).toBeVisible();
       } else if (pair.screen === "taxonomy") {
-        await expect(page.getByRole("table", { name: /^Sources by theme in v3$/ }).locator("tbody tr").nth(1)).toBeVisible();
-        await expect(page.getByRole("complementary", { name: "Reassessment", exact: true })).toBeVisible();
+        const themes = page.getByRole("table", { name: "Themes and their sources", exact: true });
+        await expect(themes.locator("tbody tr").nth(1)).toBeVisible();
         // The mockup's dock describes Variable-amplitude loading: a person selects it.
-        await page.getByRole("tree", { name: "Themes of v3" }).getByRole("treeitem", { name: /^Variable-amplitude loading/ }).click();
-        await expect(page.getByRole("list", { name: "Sources in this theme" }).getByRole("listitem")).toHaveCount(3);
+        await themes.getByRole("row", { name: /^Variable-amplitude loading/ }).click();
+        await expect(page.getByRole("list", { name: "Articles in this theme" }).getByRole("listitem")).toHaveCount(5);
+      } else if (pair.screen === "imports inbox") {
+        await expect(page.getByRole("table", { name: "Documents waiting for a library", exact: true })).toBeVisible();
+        await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
       } else if (pair.screen === "library") {
         const grid = page.getByRole("grid", { name: /^References in/ });
         // ADR-0013 defaults References to the ordered project-path aggregate (12 + 6 sources).
@@ -165,26 +274,78 @@ for (const pair of screens) {
         await expect(mockup.getByRole("searchbox", { name: "Filter this library" })).toBeVisible();
         await mockupAll.click();
         await expect(mockup.getByRole("grid", { name: "References in All libraries in the path" }).getByRole("row")).toHaveCount(9);
-        await grid.getByRole("row").nth(1).click();
-        await expect(page.getByRole("region", { name: "Selected reference" }).getByRole("heading", { level: 2 })).toBeVisible();
+        await openReference(page);
       } else if (pair.screen === "bibliometrics") {
+        await openReference(page);
+        await page.getByRole("tab", { name: "Bibliometrics", exact: true }).click();
         await expect(page.locator("#scope-note")).toContainText("selected works");
         await expect(page.locator("#network-note")).toContainText("Provider completeness unknown");
       } else if (pair.screen === "folder import") {
         await page.getByRole("textbox", { name: "Folder", exact: true }).fill("papers");
         await page.getByRole("button", { name: "Start import", exact: true }).click();
-        await expect(page.getByRole("table", { name: "One row per file" })).toBeVisible();
+        const review = page.getByRole("table", { name: "One row per file" });
+        await expect(review).toBeVisible({ timeout: 60_000 });
+        // The mockup's dock shows an imported reference: a person opens one from the review.
+        await review.getByRole("link", { name: /^\S+:S-\d+$/ }).first().click();
+        await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
       } else if (pair.screen === "files") {
-        const tree = page.getByRole("tree", { name: "Project files" });
-        await tree.getByRole("treeitem", { name: /^data\// }).click();
-        await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
-        await expect(page.getByRole("heading", { name: /coupons\.csv/ })).toBeVisible();
+        await openFilesParity(page);
+        await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
       } else if (pair.screen === "manuscript") {
-        await expect(page.getByRole("textbox", { name: "LaTeX source of main.tex" })).toBeVisible();
+        await openManuscriptParity(page);
+        await expect(page.getByRole("textbox", { name: "main.tex source" })).toBeVisible();
+      } else if (pair.screen === "reader") {
+        await expect(page.locator('.rd-slot[data-page="1"] .rd-text')).toContainText("Fatigue tests");
+        // The mockup is on page 2 with one highlight selected: a person goes to page 2, marks a passage and opens its row.
+        const number = page.getByRole("textbox", { name: "Page number" });
+        await number.fill("2");
+        await number.press("Enter");
+        await expect(page.getByRole("article", { name: /^Page 2 of / })).toBeVisible();
+        await expect(page.locator('.rd-slot[data-page="2"] .rd-text')).toContainText("Life to failure");
+        // Reading is the default tool: the person turns Highlight on to mark the passage and off again (the mockup has Hand on, and the note's card open).
+        const tools = page.getByRole("group", { name: "Annotation tool" });
+        await tools.getByRole("button", { name: "Highlight" }).click();
+        await page.evaluate(() => {
+          const spans = [...document.querySelectorAll<HTMLElement>(".rd-text > span")];
+          const first = spans.find((s) => s.textContent?.includes("Life to failure"));
+          if (!first?.firstChild) throw new Error("text not found");
+          const range = document.createRange();
+          range.setStart(first.firstChild, 0);
+          range.setEnd(first.firstChild, (first.textContent as string).length);
+          window.getSelection()?.removeAllRanges();
+          window.getSelection()?.addRange(range);
+          first.closest(".rd-page")?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        });
+        // The notes are in the dock's Annotations tab; the mockup is read on its Annotations tab (reader.html#annotations), where the open note's row is.
+        const dockTabs = page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("tab");
+        await dockTabs.getByText("Annotations").click();
+        const list = page.getByRole("list", { name: "Notes on this source" });
+        await expect(list.getByRole("listitem")).toHaveCount(1);
+        await tools.getByRole("button", { name: "Highlight" }).click();
+        await list.getByRole("listitem").first().click();
+        // The mockup's note has text: the person adds it from the card, saves, and the read-only card is what shows.
+        await page.getByRole("dialog", { name: "Note", exact: true }).getByRole("button", { name: "Add note" }).click();
+        await page.getByRole("textbox", { name: "Note text" }).fill("The 38 % gain holds only for spectrum B. Check it against [[C-004]] before citing it");
+        await page.getByRole("dialog", { name: "Selected passage" }).getByRole("button", { name: "Save" }).click();
+        await expect(page.getByRole("dialog", { name: "Note", exact: true })).toBeVisible();
+        // The mockup's highlight is green: the card's swatch row changes it.
+        await page.getByRole("dialog", { name: "Note", exact: true }).getByRole("radio", { name: "Green" }).click();
+        await expect(page.getByRole("dialog", { name: "Note", exact: true }).getByRole("radio", { name: "Green" })).toHaveAttribute("aria-checked", "true");
       } else if (pair.screen === "map") {
-        await expect(page.locator(".react-flow__node")).toHaveCount(4);
+        await expect(page.locator(".react-flow__node")).toHaveCount(10);
+        // The mockup reads the note spectrum-loading-hypotheses: a person opens it from the Notes tree.
+        await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /spectrum-loading-hypotheses/ }).click();
+        await expect(page.getByRole("heading", { level: 1, name: "Spectrum loading hypotheses" })).toBeVisible();
       } else if (pair.screen === "notebook") {
-        await expect(page.locator(".cell").first()).toBeVisible();
+        // The mockup has one notebook open, fatigue-sn-fit, selected, with its second code cell selected.
+        const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
+        // The first notebook opens by itself; the mockup has only fatigue-sn-fit open, so that one is closed and fatigue-sn-fit opened.
+        await page.getByRole("img", { name: "Close coupon-cleaning.ipynb" }).click();
+        await notebooks.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
+        await page.getByRole("tab", { name: /^fatigue-sn-fit\.ipynb/ }).click();
+        await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
+        await page.getByRole("region", { name: "Code cell, run 2" }).getByLabel("Python source").click();
+        await expect(page.getByRole("region", { name: "Code cell, run 2, selected" })).toBeVisible();
       } else if (pair.screen.startsWith("Settings")) {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         // The mockup shows the Scopus key box open: that is a state, reached by pressing "Set key…".
@@ -198,18 +359,27 @@ for (const pair of screens) {
           await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();
       } else if (pair.screen === "library manager") {
         await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
-      } else if (pair.screen === "same work") {
-        await mockup.getByRole("tab", { name: "Same work", exact: true }).click();
-        await expect(mockup.locator("#panel-same")).toBeVisible();
-        await expect(page.getByRole("heading", { name: "Same work in several libraries" })).toBeVisible();
+        await openReference(page);
+        await page.getByRole("tab", { name: "Libraries", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "Registered libraries" })).toBeVisible();
+        // The mockup shows the path being edited: the list of libraries to add open, and an edit waiting to be saved.
+        await page.getByRole("button", { name: "Add a library to the path", exact: true }).click();
+        await page.getByRole("combobox", { name: "Share personal-notes" }).selectOption("group");
+        await expect(page.getByRole("button", { name: "Save path", exact: true })).toBeEnabled();
       } else if (pair.screen === "discover") {
         await expect(page.getByRole("tab", { name: /Ask the agent/ })).toBeVisible();
       } else if (pair.screen === "agent") {
-        await page.getByRole("button", { name: "New session", exact: true }).click();
-        await page.getByRole("menuitem", { name: "Code session", exact: true }).click();
-        await expect(page.getByRole("textbox", { name: "Message the agent", exact: true })).toBeVisible();
+        await openAgentParity(page);
       }
       await page.evaluate(() => document.fonts.ready);
+      // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.
+      if (process.env.PARITY_SHOTS) {
+        const slug = pair.screen.replaceAll(" ", "-");
+        // The reader is on page 2 (the page number follows the scroll): scrolling it back would change what is compared.
+        if (pair.screen !== "reader") await page.evaluate(() => { for (const element of document.querySelectorAll("*")) if (element.scrollTop > 0) element.scrollTop = 0; });
+        await page.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-app-${info.project.name}.png`) });
+        await mockup.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-mockup-${info.project.name}.png`) });
+      }
       const infoResult = await app.call("app.info", {}) as { projectName: string };
       const mock = await inventory(mockup, infoResult.projectName);
       const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });
@@ -234,7 +404,7 @@ for (const pair of screens) {
       await context.close();
       await server.close();
     }
-  });
+  }));
 }
 
 // Mutations affect only disposable browser DOMs: no mockup, app source or baseline
@@ -277,7 +447,7 @@ test("parity detector treats a count or version badge on an unavailable row as d
   // An enabled row that lost its badge, or a renamed one, is still a difference.
   await page.setContent('<nav aria-label="Vocabulary"><a href="#">Keywords</a><a href="#">Taxonomy</a></nav>');
   expect(compare(mock, (await inventory(page, "Fixture")).items)).not.toEqual([]);
-  await page.setContent('<nav aria-label="Vocabulary"><a href="#" aria-disabled="true" title="Not yet available">Keyword map</a><a href="#" aria-disabled="true" title="Not yet available">Taxonomy</a></nav>');
+  await page.setContent('<nav aria-label="Vocabulary"><a href="#" aria-disabled="true" title="Not yet available">Vocabulary map</a><a href="#" aria-disabled="true" title="Not yet available">Taxonomy</a></nav>');
   expect(compare(mock, (await inventory(page, "Fixture")).items)).not.toEqual([]);
 });
 

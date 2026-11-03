@@ -1,75 +1,106 @@
 import { expect } from "@playwright/test";
 import { openApp, test } from "./library-app.ts";
-import { IEA_TURBINE, IEA_WIND_TURBINE, seedIeaGroups } from "./keyword-parity.ts";
+import { IEA_TURBINE, IEA_WIND_TURBINE, seedIeaGroups, seedKeywordParity } from "./keyword-parity.ts";
 
-test("Keywords groups use the selected library scope and open their detail in the dock", async ({ page, app }) => {
+test("Keywords use the selected library scope and open their detail in the dock", async ({ page, app }) => {
   await openApp(page, app, "#/library/keywords");
 
   const side = page.getByRole("complementary", { name: "Library side panel", exact: true });
+  // The side panel order of every Library screen (library-sidepanel.js): Libraries, Vocabulary, Imports, Discover, Saved searches.
+  await expect(side.locator(".panel-section:not([hidden]) > .section-label")).toHaveText(["Libraries", "Vocabulary", "Imports", "Discover", "Saved searches"]);
   const vocabulary = side.getByRole("navigation", { name: "Vocabulary", exact: true });
+  await expect(vocabulary.getByRole("link")).toHaveText([/^Keywords/, /^Review queue/, /^Taxonomy/, /^Vocabulary map$/]);
   const keywordsLink = vocabulary.getByRole("link", { name: /Keywords/ });
   await expect(keywordsLink).toHaveAttribute("aria-current", "page");
   await expect(keywordsLink.locator(".badge-count")).not.toHaveText("—");
+  await expect(page.getByRole("link", { name: "Library", exact: true })).toHaveAttribute("aria-current", "page");
 
   const main = page.getByRole("main", { name: "Keywords", exact: true });
-  const openViews = main.getByRole("tablist", { name: "Open views", exact: true });
-  await expect(openViews.getByRole("tab")).toHaveCount(1);
-  await expect(openViews.getByRole("tab")).toHaveAttribute("aria-selected", "true");
+  // The keyword map is its own entry of the side panel (vocabulary-map.html), no longer a tab of Keywords.
+  await expect(main.getByRole("tablist")).toHaveCount(0);
+  await expect(vocabulary.getByRole("link", { name: "Vocabulary map", exact: true })).toHaveAttribute("href", "#/library/vocabulary-map");
 
   const tree = side.getByRole("tree", { name: "Libraries and collections", exact: true });
   const allLibraries = tree.getByRole("treeitem", { name: /All libraries in the path/ });
-  await expect(allLibraries).toHaveAttribute("aria-selected", "true");
-  const table = main.getByRole("table", { name: "Keyword groups in All libraries in the path", exact: true });
-  await expect(table.getByRole("columnheader")).toHaveText([
-    "Normal form",
-    "Labels as printed",
-    "Sources",
-    "Declared / inferred",
-    "Bound concept",
-    "Origin",
-    "Status",
-  ]);
+  // Keywords does not mark a scope: a library row opens References with that scope.
+  await expect(allLibraries).toHaveAttribute("aria-selected", "false");
+  const table = main.getByRole("table", { name: "Keywords in All libraries in the path", exact: true });
+  await expect(table.getByRole("columnheader")).toHaveText(["Keyword", "Documents", "Provenance", "Project"]);
   const rows = table.locator("tbody tr");
   await expect(rows.first().locator("td").first()).toBeVisible();
   expect(await rows.count()).toBeGreaterThan(1);
 
+  // From Keywords a library row opens References with that scope; the Keywords row then lists that library only.
   const thesis = tree.getByRole("treeitem", { name: /^Thesis/ });
   await thesis.click();
-  await expect(page.getByRole("table", { name: "Keyword groups in Thesis", exact: true })).toBeVisible();
+  await expect(page.getByRole("grid", { name: /^References in Thesis/ })).toBeVisible();
+  await side.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /^Keywords/ }).click();
+  await expect(page.getByRole("table", { name: "Keywords in Thesis", exact: true })).toBeVisible();
   await allLibraries.click();
+  await side.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /^Keywords/ }).click();
   await expect(table).toBeVisible();
 
   const secondRow = rows.nth(1);
-  const selectedGroup = (await secondRow.locator("td").first().innerText()).trim();
+  const selected = (await secondRow.locator(".cell-title").innerText()).trim();
   await secondRow.click();
   const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   await expect(dock.getByRole("tab")).toHaveText(["Agent", "Keyword", "Review", "Claim"]);
-  await expect(dock.getByRole("heading", { level: 2, name: selectedGroup, exact: true })).toBeVisible();
-  const concept = dock.getByRole("region", { name: "Bound concept", exact: true });
-  await expect(concept.getByText("No concept holds this group.", { exact: true })).toBeVisible();
-  await expect(concept.getByRole("button", { name: "Split binding…", exact: true })).toBeDisabled();
+  await expect(dock.getByRole("heading", { level: 2, name: selected, exact: true })).toBeVisible();
+  const summary = dock.getByRole("region", { name: "Summary", exact: true });
+  await expect(summary).toContainText("Documents");
+  await expect(summary).toContainText("Provenance");
+  await expect(summary).toContainText("extracted");
+  await expect(dock.getByRole("region", { name: /^(Variants|Printed as)/ })).toBeVisible();
+  await expect(dock.getByRole("region", { name: /^Documents/ })).toBeVisible();
   const history = dock.getByRole("region", { name: /^History/ });
   await expect(history.locator("ul.hist")).toBeAttached();
-  await expect(dock.getByRole("link", { name: "proposals in the queue", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(dock.getByRole("link", { name: "proposals in the queue", exact: true })).toHaveAttribute("href", "#/library/review-queue");
+  // With no model connected the server refuses; the dock says why in words and stays unavailable.
+  const ask = dock.getByRole("button", { name: "Ask the agent for variants", exact: true });
+  await expect(ask).toBeEnabled();
+  await ask.click();
+  await expect(dock.getByRole("alert")).not.toBeEmpty();
+  await expect(ask).toHaveAttribute("aria-disabled", "true");
+  await expect(ask).toHaveAttribute("title", await dock.getByRole("alert").innerText());
 
   const toolbar = main.getByRole("toolbar", { name: "Keyword filters", exact: true });
-  await expect(toolbar.getByRole("button", { name: "Sort: sources", exact: true })).toBeVisible();
-  const expansion = main.getByRole("group", { name: "Query expansion", exact: true });
-  await expect(expansion.getByRole("button")).toHaveCount(3);
-  for (const button of await expansion.getByRole("button").all()) {
-    await expect(button).toBeDisabled();
-    await expect(button).toHaveAttribute("title", /not yet available/i);
-  }
+  await expect(toolbar.getByRole("button", { name: "Sort: documents", exact: true })).toBeVisible();
+  await expect(toolbar.getByRole("switch", { name: "Show variants", exact: true })).toHaveAttribute("aria-checked", "false");
+  // One primary "New" with a menu of the two things to make.
+  await toolbar.getByRole("button", { name: "New", exact: true }).click();
+  await expect(page.getByRole("menu", { name: "New", exact: true }).getByRole("menuitem")).toHaveText(["New preferred term…", "New keyword…"]);
+  await page.keyboard.press("Escape");
+  // The project's selection (ADR-0038) is live: the scope control counts it and the Project cell adds a row.
+  const scope = toolbar.getByRole("group", { name: "Show keywords from", exact: true });
+  await expect(scope.getByRole("button")).toHaveText([/^All in .* \d+$/, /^In project \d+$/]);
+  // The project holds no keyword yet: the view opens on the library.
+  await expect(scope.getByRole("button", { name: /^All in/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(scope.getByRole("button", { name: /^In project/ })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(table.getByRole("columnheader")).toHaveText(["Keyword", "Documents", "Provenance", "Project"]);
+  await rows.nth(1).getByRole("button", { name: /^Add .* to the project$/ }).click();
+  await expect(rows.nth(1).getByRole("button", { name: /is in the project\. Remove it$/ })).toBeVisible();
+  await expect(scope.getByRole("button", { name: /^In project/ })).toContainText("1");
+  await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+  // Every entry works: the server records the origin of each keyword (keywords.provenance) and the proposals that wait.
+  await toolbar.getByRole("button", { name: "Filter", exact: true }).click();
+  const menu = page.getByRole("menu", { name: "Filter keywords by", exact: true });
+  await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["Extracted from sources", "Inferred by the agent", "Written by you", "Not in a preferred term", "Has a pending proposal", "Selected by you", "Cited in the project"]);
+  for (const name of ["Extracted from sources", "Inferred by the agent", "Written by you", "Has a pending proposal"])
+    await expect(menu.getByRole("menuitemcheckbox", { name })).toBeEnabled();
+  await menu.getByRole("menuitemcheckbox", { name: "Not in a preferred term" }).click();
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Not in a preferred term" })).toHaveAttribute("aria-checked", "true");
+  await expect(toolbar.getByRole("button", { name: "Filter · 1", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
   const statusItems = page.locator(".statusbar > div:first-child .sb-group button");
   await expect(statusItems).toHaveCount(2);
-  await expect(statusItems.nth(0)).toContainText("groups");
+  await expect(statusItems.nth(0)).toContainText("keywords");
   await expect(statusItems.nth(1)).toContainText("pending");
-  await expect(toolbar.getByRole("button", { name: "Declared", exact: true })).toBeDisabled();
-  await expect(toolbar.getByRole("button", { name: "Declared", exact: true })).toHaveAttribute("title", /not yet available/i);
-  const filter = toolbar.getByRole("searchbox", { name: "Filter keyword groups", exact: true });
-  await filter.fill("__no_matching_keyword_group__");
+  const filter = toolbar.getByRole("searchbox", { name: "Filter keywords", exact: true });
+  await filter.fill("__no_matching_keyword__");
   await expect(rows).toHaveCount(0);
-  await filter.fill(selectedGroup);
+  await filter.fill(selected);
   await expect(rows).toHaveCount(1);
 
   await dock.getByRole("tab", { name: "Review", exact: true }).click();
@@ -79,19 +110,20 @@ test("Keywords groups use the selected library scope and open their detail in th
 test("Keywords status support does not change the References library status", async ({ page, app }) => {
   await openApp(page, app, "#/library");
   const statusItems = page.locator(".statusbar > div:first-child .sb-group button");
-  await expect(statusItems).toHaveCount(1);
-  await expect(statusItems.first()).toContainText("libraries in this path");
+  await expect(statusItems).toHaveCount(2);
+  await expect(statusItems.first()).toContainText("records");
+  await expect(statusItems.last()).toContainText("without year");
   await expect(statusItems.first()).not.toHaveAttribute("aria-disabled", "true");
 });
 
-test("Keywords rows select like a desktop list and bind several groups into one concept", async ({ page, app }) => {
+test("Keywords rows select like a desktop list and make several keywords one preferred term", async ({ page, app }) => {
   await seedIeaGroups(app);
   await openApp(page, app, "#/library/keywords");
   const main = page.getByRole("main", { name: "Keywords", exact: true });
-  const table = main.getByRole("table", { name: "Keyword groups in All libraries in the path", exact: true });
-  await expect(table).toHaveAttribute("aria-multiselectable", "true");
+  const table = main.getByRole("table", { name: "Keywords in All libraries in the path", exact: true });
+  await expect(table).not.toHaveAttribute("aria-multiselectable", /.*/);
   const rows = table.locator("tbody tr");
-  const row = (form: string) => rows.filter({ has: page.locator("td.nf", { hasText: new RegExp(`^${form}$`) }) });
+  const row = (form: string) => rows.filter({ has: page.locator(".cell-title", { hasText: new RegExp(`^${form}$`, "i") }) });
   const dock = page.getByRole("complementary", { name: "Dock", exact: true });
   const selection = () => page.evaluate(() => window.getSelection()?.toString() ?? "");
   const turbine = row(IEA_TURBINE);
@@ -101,7 +133,7 @@ test("Keywords rows select like a desktop list and bind several groups into one 
   await rows.first().click();
   await rows.nth(2).click({ modifiers: ["Shift"] });
   await expect(rows.locator("xpath=self::*[@aria-selected='true']")).toHaveCount(3);
-  await expect(dock.getByRole("heading", { level: 2, name: "3 groups selected", exact: true })).toBeVisible();
+  await expect(dock.getByRole("heading", { level: 2, name: "3 keywords selected", exact: true })).toBeVisible();
   expect(await selection()).toBe("");
 
   // Ctrl+click picks the two spellings of the owner's case.
@@ -109,48 +141,43 @@ test("Keywords rows select like a desktop list and bind several groups into one 
   await wind.click({ modifiers: ["Control"] });
   await expect(turbine).toHaveAttribute("aria-selected", "true");
   await expect(wind).toHaveAttribute("aria-selected", "true");
-  await expect(dock.getByRole("heading", { level: 2, name: "2 groups selected", exact: true })).toBeVisible();
-  const groups = dock.getByRole("region", { name: "Groups", exact: false }).first();
-  await expect(groups).toContainText(IEA_TURBINE);
-  await expect(groups).toContainText(IEA_WIND_TURBINE);
+  await expect(dock.getByRole("heading", { level: 2, name: "2 keywords selected", exact: true })).toBeVisible();
+  const selected = dock.getByRole("region", { name: /^Selected/ });
+  await expect(selected).toContainText(IEA_TURBINE, { ignoreCase: true });
+  await expect(selected).toContainText(IEA_WIND_TURBINE, { ignoreCase: true });
   expect(await selection()).toBe("");
 
-  const name = dock.getByRole("textbox", { name: "Concept name", exact: true });
-  await expect(name).toHaveValue("IEA 15 MW reference turbine");
-  await name.fill("IEA 15 MW reference turbine (concept)");
-  await dock.getByRole("button", { name: "Bind as one concept", exact: true }).click();
-  await expect(dock.getByRole("status")).toContainText("2 groups are bound as one concept.");
-  for (const bound of [turbine, wind]) {
-    await expect(bound.getByRole("link", { name: "IEA 15 MW reference turbine (concept)" })).toBeVisible();
-    await expect(bound.locator(".st")).toHaveText("Bound");
-  }
-  await expect(row("floating platform").locator(".st")).toHaveText("Unbound");
+  await dock.getByRole("button", { name: "Make a preferred term…", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New preferred term", exact: true });
+  await dialog.getByRole("textbox", { name: "Preferred term", exact: true }).fill("IEA 15 MW reference turbine (term)");
+  await dialog.getByRole("button", { name: "Save preferred term", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 
-  await turbine.click();
-  const concept = dock.getByRole("region", { name: "Bound concept", exact: true });
-  await expect(concept.getByRole("link", { name: "IEA 15 MW reference turbine (concept)", exact: true })).toBeVisible();
-  await expect(concept).toContainText(`The concept also holds ${IEA_WIND_TURBINE}`);
-  await expect(concept).toContainText(/2 groups, \d+ labels, 5 sources\./);
-  await expect(dock.getByRole("region", { name: /^History/ })).toContainText("Bound 2 forms as \"IEA 15 MW reference turbine (concept)\"");
-
-  const unbound = main.getByRole("toolbar", { name: "Keyword filters", exact: true }).getByRole("button", { name: "Unbound", exact: true });
-  await unbound.click();
-  await expect(unbound).toHaveAttribute("aria-pressed", "true");
+  // The two spellings are now one keyword: they never show separately again.
   await expect(turbine).toHaveCount(0);
-  await expect(row("floating platform")).toHaveCount(1);
-  await unbound.click();
+  await expect(wind).toHaveCount(0);
+  const term = row("IEA 15 MW reference turbine \\(term\\)");
+  await expect(term).toHaveCount(1);
+  await expect(term.locator(".cell-meta")).toHaveText("2 variants");
+  await expect(term.locator("td").nth(1)).toHaveText("5");
+  await term.click();
+  await expect(dock.getByRole("region", { name: "Summary", exact: true })).toContainText("Preferred term · 2 variants");
+  const variants = dock.getByRole("region", { name: /^Variants/ });
+  await expect(variants).toContainText(IEA_TURBINE, { ignoreCase: true });
+  await expect(variants).toContainText(IEA_WIND_TURBINE, { ignoreCase: true });
+  await expect(dock.getByRole("region", { name: /^History/ })).toContainText("Bound 2 forms as \"IEA 15 MW reference turbine (term)\"");
 
-  await turbine.click();
-  await concept.getByRole("button", { name: "Split binding…", exact: true }).click();
-  await expect(turbine.locator(".st")).toHaveText("Unbound");
-  // A concept holds at least two groups: taking one out dissolves it.
-  await expect(wind.locator(".st")).toHaveText("Unbound");
+  const toolbar = main.getByRole("toolbar", { name: "Keyword filters", exact: true });
+  await toolbar.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Not in a preferred term" }).click();
+  await expect(term).toHaveCount(0);
+  await expect(row("floating platform")).toHaveCount(1);
 });
 
 test("Keywords arrow keys move and extend the selection", async ({ page, app }) => {
   await seedIeaGroups(app);
   await openApp(page, app, "#/library/keywords");
-  const rows = page.getByRole("table", { name: /Keyword groups in/ }).locator("tbody tr");
+  const rows = page.getByRole("table", { name: /^Keywords in/ }).locator("tbody tr");
   await rows.nth(0).click();
   await rows.nth(0).press("ArrowDown");
   await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
@@ -159,5 +186,25 @@ test("Keywords arrow keys move and extend the selection", async ({ page, app }) 
   await rows.nth(1).press("Shift+ArrowDown");
   await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
   await expect(rows.nth(2)).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2, name: "2 groups selected" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2, name: "2 keywords selected" })).toBeVisible();
+});
+
+test("Keywords dock shows five documents and Show all expands them in place, collapsing when the selection changes", async ({ page, app }) => {
+  await seedKeywordParity(app);
+  await openApp(page, app, "#/library/keywords");
+  const dock = page.getByRole("complementary", { name: "Dock", exact: true });
+  const list = dock.getByRole("list").filter({ has: page.locator(".kt-doc") });
+  const more = dock.getByRole("button", { name: /^Show all \d+$/ });
+  await expect(list.locator(".kt-doc")).toHaveCount(5);
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(more).toHaveAttribute("aria-controls", "group-documents");
+  await more.click();
+  const total = Number((await dock.getByRole("button", { name: "Show fewer" }).getAttribute("aria-expanded")) === "true" ? await list.locator(".kt-doc").count() : 0);
+  expect(total).toBeGreaterThan(5);
+  await dock.getByRole("button", { name: "Show fewer" }).click();
+  await expect(list.locator(".kt-doc")).toHaveCount(5);
+  await more.click();
+  await page.getByRole("table", { name: /^Keywords in/ }).locator("tbody tr").nth(1).click();
+  await expect(list.locator(".kt-doc")).toHaveCount(5);
+  await expect(dock.getByRole("button", { name: /^Show all \d+$/ })).toHaveAttribute("aria-expanded", "false");
 });

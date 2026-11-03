@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -18,9 +18,11 @@ import { APP_ROUTE, type LibraryApp, openApp, test, type Watch, watch } from "./
 
 const FILE = "manuscript/main.tex";
 
-const source = (page: Page) => page.getByRole("textbox", { name: "LaTeX source of main.tex" });
+const source = (page: Page) => page.getByRole("textbox", { name: "main.tex source" });
 const outline = (page: Page) => page.getByRole("list", { name: "Outline of main.tex" });
 const review = (page: Page) => page.getByRole("complementary", { name: "Dock" });
+/** The dot that says a file has unsaved changes: on the tab, in the source pane's head, and in the tree. */
+const unsaved = (page: Page) => page.getByRole("img", { name: "Unsaved changes" });
 const disk = (app: LibraryApp) => readFileSync(join(app.fixture.projectDir, FILE), "utf8");
 const writeDisk = (app: LibraryApp, text: string) =>
   writeFileSync(join(app.fixture.projectDir, FILE), text);
@@ -115,7 +117,7 @@ test("a conflict shows the warning card and keeps the person's text, and passes 
   await openManuscript(page, app);
   await typeAtEnd(page, " mine");
   writeDisk(app, `${disk(app)}% theirs\n`);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("Control+s");
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Reload theirs" })).toBeVisible();
@@ -183,23 +185,24 @@ test("the editor shows the file exactly as it is on disk, highlighted with the s
   await expect(page.locator(".cm-content")).toHaveCSS("font-family", /Plex Mono|monospace/);
 });
 
-test("typing and saving writes the file, with Save and with Ctrl+S", async ({ page, app }) => {
+test("typing and saving writes the file with Ctrl+S, and the unsaved dot follows", async ({
+  page,
+  app,
+}) => {
   await openManuscript(page, app);
   const before = disk(app);
-  const save = page.getByRole("button", { name: "Save", exact: true });
-  await expect(save).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   await typeAtEnd(page, "% one");
-  await expect(save).toBeEnabled();
-  await expect(page.getByRole("img", { name: "Unsaved changes" })).toBeVisible();
-  await save.click();
-  await expect(save).toBeDisabled();
-  await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
+  // On the tab, in the head of the source pane and in the tree.
+  await expect(unsaved(page)).toHaveCount(3);
+  await page.keyboard.press("Control+s");
+  await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toBe(`${before}% one`);
 
   await typeAtEnd(page, " two");
-  await expect(save).toBeEnabled();
+  await expect(unsaved(page).first()).toBeVisible();
   await page.keyboard.press("Control+s");
-  await expect(save).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toBe(`${before}% one two`);
 });
 
@@ -209,7 +212,7 @@ test("a file with Windows line breaks goes back to disk with them", async ({ pag
   await openManuscript(page, app);
   await typeAtEnd(page, "\nNew line");
   await page.keyboard.press("Control+s");
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toBe(`${crlf}\r\nNew line`);
 });
 
@@ -221,14 +224,14 @@ test("an outside write and then a save asks what to do; Keep mine overwrites", a
   await typeAtEnd(page, "% mine");
   const theirs = `${disk(app)}% theirs\n`;
   writeDisk(app, theirs);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("Control+s");
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await expect(card).toBeVisible();
   expect(disk(app), "nothing is overwritten before the person chooses").toBe(theirs);
 
   await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
   await expect(card).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toContain("% mine");
   expect(disk(app)).not.toContain("% theirs");
 });
@@ -241,14 +244,14 @@ test("an outside write and then a save asks what to do; Reload theirs replaces t
   await typeAtEnd(page, "% mine");
   const theirs = `${disk(app)}% theirs\n`;
   writeDisk(app, theirs);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.keyboard.press("Control+s");
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await card.getByRole("button", { name: "Reload theirs" }).click();
   await expect(card).toHaveCount(0);
   await expect(source(page)).toContainText("% theirs");
   await expect(source(page)).not.toContainText("% mine");
   expect(disk(app)).toBe(theirs);
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
 });
 
 test("an outside write while nothing is unsaved reloads the editor on its own", async ({
@@ -316,7 +319,7 @@ test("Build says the TeX toolchain is not available, with the reason, in the PDF
   await openManuscript(page, app);
   const pane = page.getByRole("region", { name: "PDF preview" });
   await expect(pane).not.toBeEmpty();
-  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await page.getByRole("button", { name: "Build PDF", exact: true }).click();
   await expect(pane.getByText("TeX toolchain not available in this build")).toBeVisible();
   await expect(pane.getByText(/ships no TeX toolchain/)).toBeVisible();
 });
@@ -346,6 +349,63 @@ test("the outline moves the editor by keyboard: arrows move along it, Enter goes
     return root?.getSelection()?.anchorNode?.parentElement?.closest(".cm-line")?.textContent;
   });
   expect(line).toBe("\\section{Methods}");
+});
+
+test("several files are open as tabs, each keeps its own text, and a bibliography is only read", async ({
+  page,
+  app,
+}) => {
+  mkdirSync(join(app.fixture.projectDir, "manuscript", "sections"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "manuscript", "sections", "results.tex"), "\\section{Results}\n");
+  writeFileSync(join(app.fixture.projectDir, "manuscript", "refs.bib"), "@article{a, title={A}}\n");
+  await openManuscript(page, app);
+  const tabs = page.getByRole("tablist", { name: "Open files" });
+  const tree = page.getByRole("tree", { name: "Project files" });
+  await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/]);
+
+  await tree.getByRole("treeitem", { name: "sections" }).click();
+  await tree.getByRole("treeitem", { name: "results.tex" }).click();
+  await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/, /sections\/results\.tex/]);
+  const results = page.getByRole("textbox", { name: "sections/results.tex source" });
+  await expect(results).toContainText("\\section{Results}");
+  await results.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("% draft");
+  await expect(tabs.getByRole("tab", { name: /results\.tex/ }).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
+
+  // The bibliography opens too, and only for reading.
+  await tree.getByRole("treeitem", { name: "refs.bib" }).click();
+  const bib = page.getByRole("textbox", { name: "refs.bib source" });
+  await expect(bib).toContainText("@article{a");
+  await expect(bib).toHaveAttribute("aria-readonly", "true");
+
+  // Back to the first file and to the second: the unsaved text is still there, and nothing was written.
+  await tabs.getByRole("tab", { name: /main\.tex/ }).click();
+  await expect(source(page)).toContainText("Fatigue life of bonded joints");
+  await tabs.getByRole("tab", { name: /results\.tex/ }).click();
+  await expect(results).toContainText("% draft");
+  expect(readFileSync(join(app.fixture.projectDir, "manuscript", "sections", "results.tex"), "utf8")).toBe("\\section{Results}\n");
+
+  // Closing a file with unsaved text asks first; the close mark is on the tab being read.
+  await tabs.getByRole("tab", { name: /results\.tex/ }).getByRole("img", { name: "Close sections/results.tex" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Leave without saving?" });
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(tabs.getByRole("tab")).toHaveCount(3);
+  await tabs.getByRole("tab", { name: /results\.tex/ }).getByRole("img", { name: "Close sections/results.tex" }).click();
+  await page.getByRole("alertdialog", { name: "Leave without saving?" }).getByRole("button", { name: "Discard changes" }).click();
+  await expect(tabs.getByRole("tab")).toHaveCount(2);
+});
+
+test("the status bar follows the cursor and says what has no data behind it", async ({ page, app }) => {
+  await openManuscript(page, app);
+  const bar = page.getByRole("contentinfo", { name: "Status bar" });
+  await expect(bar.getByRole("button", { name: "Ln 1, Col 1" })).toBeVisible();
+  await source(page).click();
+  await page.keyboard.press("Control+End");
+  await expect(bar.getByRole("button", { name: /^Ln \d+, Col \d+$/ })).not.toHaveText("Ln 1, Col 1");
+  await expect(bar.getByRole("button", { name: "LaTeX" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "grammar: not yet available" })).toHaveAttribute("aria-disabled", "true");
+  await expect(bar.getByRole("button", { name: /agent proposals? pending/ })).toBeVisible();
 });
 
 test("the Manuscripts entry of the activity bar is the current page on #/manuscript", async ({
@@ -443,7 +503,7 @@ test("in the real app a conflict reaches the renderer with its code and revision
       await page.keyboard.press("Control+End");
       await page.keyboard.type("% mine");
       writeFileSync(join(fixture.projectDir, FILE), `${readFileSync(join(fixture.projectDir, FILE), "utf8")}% theirs\n`);
-      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page.keyboard.press("Control+s");
       const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
       await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
       await expect(card).toHaveCount(0);
