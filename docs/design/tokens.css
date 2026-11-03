@@ -63,6 +63,20 @@
   --pdf-rule: #c7c7c7;
   --pdf-fill: #f0f0f0;
 
+  /* PDF highlights (ADR-0056 decision 15): a person's five colours. The page is white in both themes, so the
+     fills are the same in both; each is a pastel under the page's dark text (>= 4.5:1) with a darker rule that is
+     the highlight's non-colour mark. Never used for anything but a highlight and its swatch. */
+  --hl-yellow: #ffe566;
+  --hl-yellow-rule: #9a7a00;
+  --hl-green: #b8ecb0;
+  --hl-green-rule: #2f7d3a;
+  --hl-blue: #b5d9ff;
+  --hl-blue-rule: #2a6fb8;
+  --hl-pink: #ffc2df;
+  --hl-pink-rule: #b83a79;
+  --hl-orange: #ffcf99;
+  --hl-orange-rule: #b8600f;
+
   /* LaTeX syntax: quiet tints of ink; never a role colour (teal, indigo, states) */
   --syn-cmd: color-mix(in srgb, var(--ink) 45%, var(--author-5));
   --syn-math: color-mix(in srgb, var(--ink) 40%, var(--author-3));

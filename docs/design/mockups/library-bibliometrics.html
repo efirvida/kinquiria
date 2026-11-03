@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=1600">
 <title>Bibliometrics — project libraries — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
@@ -102,14 +103,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -128,64 +122,20 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Library side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Library</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add reference" title="Add reference"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body">
-        <div class="panel-section">
-          <div class="section-label">Libraries</div>
-          <ul class="tree" role="tree" aria-label="Libraries and collections">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" aria-selected="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">All libraries in the path</span><span class="trail"><span class="badge-count">2</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" aria-expanded="true" style="--lvl:1"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="3" style="--lvl:2"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Bonded joints</span><span class="trail"><span class="badge-count">61</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="3" style="--lvl:2"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fatigue models</span><span class="trail"><span class="badge-count">47</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="3" style="--lvl:2"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Test standards</span><span class="trail"><span class="badge-count">18</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="3" style="--lvl:2"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">FE validation</span><span class="trail"><span class="badge-count">39</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" aria-expanded="false" style="--lvl:1" aria-disabled="true" aria-describedby="library-context-unavailable" tabindex="0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Group shared</span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0" aria-disabled="true" aria-describedby="library-context-unavailable" tabindex="0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg><span class="label">Inbox</span><span class="trail"><span class="badge-count">12</span></span></li>
-          </ul>
-          <p class="meta" id="library-context-unavailable">Group shared is included in the project path but unavailable; its records are omitted and project totals are incomplete. Inbox is registered but not selected in project.yaml, so it is excluded. Switching context keeps the active functional view; it never opens another tab.</p>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Discover</div>
-          <nav class="tree" aria-label="Discover">
-            <a class="tree-row" href="discover.html"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg><span class="label">Search literature</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Vocabulary</div>
-          <nav class="tree" aria-label="Vocabulary">
-            <a class="tree-row" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="label">Keywords</span><span class="trail"><span class="badge-count" title="318 keyword groups">318</span></span></a>
-            <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Review queue</span><span class="trail"><span class="chip chip-selected" title="14 proposals pending a person">14</span></span></a>
-            <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Taxonomy</span><span class="trail"><span class="badge-count" title="Current version">v3</span></span></a>
-            <a class="tree-row" href="keyword-map.html"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="label">Keyword map</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Saved searches</div>
-          <ul class="tree" aria-label="Saved searches">
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">rainflow counting joints</span><span class="trail"><span class="badge-count">9</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">adhesive ageing standards</span><span class="trail"><span class="badge-count">24</span></span></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
+    <script src="library-sidepanel.js"></script>
 
     <main class="main bibliometrics literature-main" aria-label="Library">
             <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
         <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
-        <a class="tab" role="tab" id="tab-same" href="library-manager.html#same-work" aria-label="Same work" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" aria-hidden="true" title="3 groups share an identifier">3</span></a>
         <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
       </nav>
 
       <!-- dashboard:start -->
       <div class="dashboard-scroll" tabindex="0" aria-label="Bibliometrics dashboard">
+        <div class="dashboard-loading" role="progressbar" aria-label="Loading bibliometrics" hidden><span></span></div>
         <header class="dashboard-heading">
           <div><h1>Bibliometrics</h1><p>All libraries in this project <span aria-hidden="true">/</span> project analysis</p></div>
           <button class="btn btn-sm" id="dashboard-export" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Export selection · JSON</button>
@@ -463,7 +413,7 @@
   </div></details>
 </article></section>
       </div>
-      <dialog id="work-dialog" aria-labelledby="work-dialog-title" aria-describedby="work-dialog-context work-dialog-range"><div class="analysis-head"><h2 id="work-dialog-title">Selected works</h2><form method="dialog"><button class="btn btn-sm" autofocus>Close</button></form></div><p class="meta" id="work-dialog-context"></p><p class="meta" id="work-dialog-range" role="status" aria-live="polite"></p><ul id="work-dialog-body" aria-label="Matching works"></ul><button class="btn btn-ghost btn-sm rank-disclosure" type="button" data-rank-toggle="work-dialog-body" aria-expanded="false" aria-controls="work-dialog-body" hidden>Show all</button><nav id="work-dialog-paging" aria-label="Work result pages" hidden><span class="meta" id="work-dialog-page"></span><button class="btn btn-sm" id="work-dialog-prev" type="button" aria-controls="work-dialog-body">Previous page</button><button class="btn btn-sm" id="work-dialog-next" type="button" aria-controls="work-dialog-body">Next page</button></nav><p class="meta">Design fixture only · select a title to inspect its reference · no library mutation or live lookup</p></dialog>
+      <dialog id="work-dialog" aria-labelledby="work-dialog-title" aria-describedby="work-dialog-context work-dialog-range"><div class="analysis-head"><h2 id="work-dialog-title">Selected works</h2><form method="dialog"><button class="btn btn-ghost btn-icon btn-sm dialog-close" autofocus aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></form></div><p class="meta" id="work-dialog-context"></p><p class="meta" id="work-dialog-range" role="status" aria-live="polite"></p><ul id="work-dialog-body" aria-label="Matching works"></ul><button class="btn btn-ghost btn-sm rank-disclosure" type="button" data-rank-toggle="work-dialog-body" aria-expanded="false" aria-controls="work-dialog-body" hidden>Show all</button><nav id="work-dialog-paging" aria-label="Work result pages" hidden><span class="meta" id="work-dialog-page"></span><button class="btn btn-sm" id="work-dialog-prev" type="button" aria-controls="work-dialog-body">Previous page</button><button class="btn btn-sm" id="work-dialog-next" type="button" aria-controls="work-dialog-body">Next page</button></nav><p class="meta">Design fixture only · select a title to inspect its reference · no library mutation or live lookup</p></dialog>
       <!-- dashboard:end -->
     </main>
 
@@ -565,6 +515,8 @@
         </div>
 
         <div class="dock-foot">
+          <button class="btn btn-sm" type="button" id="ref-edit" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata</button>
+          <span class="menu-anchor" id="ref-remove-anchor"></span>
           <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task with this reference as context"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent about this</button>
         </div>
       </div>
@@ -876,11 +828,11 @@
   function moveGraph() { const g=$('network-transform');if(g)g.setAttribute('transform','translate('+dx+' '+dy+') translate(300 165) scale('+zoom+') translate(-300 -165)'); }
   $('net-chart').addEventListener('keydown',e=>{if(!['+','=','-','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();if(e.key==='+'||e.key==='=')zoom=Math.min(3,zoom+.2);if(e.key==='-')zoom=Math.max(.4,zoom-.2);if(e.key==='ArrowLeft')dx-=20;if(e.key==='ArrowRight')dx+=20;if(e.key==='ArrowUp')dy-=20;if(e.key==='ArrowDown')dy+=20;moveGraph();});
   $('net-fit').addEventListener('click',()=>{zoom=1;dx=0;dy=0;moveGraph();});
-  document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||document.querySelector('[role="menu"]:not([hidden]), .nc:not([hidden]), #tasks:not([hidden])'))return;
-    if($('work-dialog').open){$('work-dialog').close();return;}
+  $('work-dialog').addEventListener('cancel',e=>e.preventDefault());
+  SharedUI.escape(e=>{
+    if($('work-dialog').open){e.preventDefault();return;}
     if(maximized){e.preventDefault();setMax(false);}
-  });
+  },'[role="menu"]:not([hidden]), .nc:not([hidden]), #tasks:not([hidden])');
   $('dashboard-export').addEventListener('click',()=>{
     const data={caption:'Synthetic design fixture, not current-library data',filters:Object.fromEntries(filters.map(id=>[id,$(id).value])),unit:'distinct source works; authorship metrics version-level',provider:$('citation-provider').value,asOf:'2026-10-24',works:selected};
     download('bibliometrics-sample.json',JSON.stringify(data,null,2),'application/json');
@@ -906,16 +858,7 @@
 <script>
 /* Mockup only: switch dock tabs and expand the abstract. */
 (function () {
-  var tabs = document.querySelectorAll('.dock [role="tab"][aria-controls]');
-  tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      tabs.forEach(function (other) {
-        var on = other === tab;
-        other.setAttribute('aria-selected', on ? 'true' : 'false');
-        document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
-      });
-    });
-  });
+  SharedUI.dockTabs();
   /* Keywords: chips are chosen one by one, then added to the project's keywords together. */
   var kwList = document.getElementById('kw-list'), kwAdd = document.getElementById('kw-add');
   kwList.addEventListener('click', function (event) {
@@ -941,6 +884,11 @@
     more.firstChild.nodeValue = open ? 'Show more' : 'Show less';
   });
   /* #two-files shows a reference with a PDF and the publisher's XML: one chip per attached file. */
+  // #loading draws the moment while the selection is being read: the bar across the top, the panels dimmed.
+  if (location.hash === '#loading') {
+    document.querySelector('.dashboard-loading').hidden = false;
+    document.querySelector('.dashboard-scroll').setAttribute('aria-busy', 'true');
+  }
   if (location.hash === '#two-files') {
     document.getElementById('ft-chips').insertAdjacentHTML('beforeend', '<span class="chip"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>XML attached</span>');
   }
@@ -965,39 +913,29 @@
   'use strict';
   var nav = document.querySelector('.library-views');
   if (!nav) return;
-  var links = Array.prototype.slice.call(nav.querySelectorAll('[role="tab"]'));
-  links.forEach(function (link, index) {
-    link.addEventListener('keydown', function (event) {
-      var next = null;
-      if (event.key === 'ArrowRight') next = (index + 1) % links.length;
-      else if (event.key === 'ArrowLeft') next = (index + links.length - 1) % links.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = links.length - 1;
-      if (next !== null) {
-        event.preventDefault();
-        links.forEach(function (item, i) { item.tabIndex = i === next ? 0 : -1; });
-        links[next].focus();
-      }
-      // Enter follows the real link. Arrows move focus without changing the route.
-    });
-  });
+  var links = SharedUI.rovingTabs(nav);
   if (!document.getElementById('panel-libraries')) return;
   function syncManager() {
-    var same = location.hash === '#same-work';
     links.forEach(function (link) {
-      var on = link.id === (same ? 'tab-same' : 'tab-libraries');
+      var on = link.id === 'tab-libraries';
       link.setAttribute('aria-selected', String(on));
       link.tabIndex = on ? 0 : -1;
       if (on) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.getElementById('panel-libraries').hidden = same;
-    document.getElementById('panel-same').hidden = !same;
   }
   window.addEventListener('hashchange', syncManager);
   syncManager();
 })();
 
+</script>
+<script src="remove-dialogs.js"></script>
+<script>
+/* The Remove… menu of the dock (remove-dialogs.js), as in library.html. The sample reference is in the library "Thesis". */
+RemoveDialogs.mountMenu(document.getElementById('ref-remove-anchor'), {
+  id: 'ref-remove', noteId: 'edit-readonly-1', library: 'Thesis', title: function () { return document.getElementById('ref-title').textContent; },
+  onExclude: function () { RemoveDialogs.exclude(document.querySelector('#panel-reference .dock-foot'), { library: 'Thesis', dependants: null }); }
+});
 </script>
 </body>
 </html>

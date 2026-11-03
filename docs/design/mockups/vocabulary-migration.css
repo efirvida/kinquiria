@@ -1,0 +1,28 @@
+/* Vocabulary migration: the banner in the Keywords view and the three-step dialog (ADR-0038 decision 6). */
+.vm-banner { display: flex; align-items: flex-start; gap: var(--s-3); margin: var(--s-3) var(--s-4) 0; padding: var(--s-3) var(--s-4); border: 1px solid var(--inconclusive); border-radius: var(--radius-card); background: var(--inconclusive-soft); }
+.vm-banner > .i { flex: none; margin-top: 2px; color: var(--inconclusive); }
+.vm-banner h2 { font-size: var(--text-md); font-weight: 600; }
+.vm-banner p { margin-top: 2px; max-width: 76ch; font-size: var(--text-sm); line-height: 1.5; color: var(--ink-muted); }
+.vm-banner .vm-actions { display: flex; gap: var(--s-2); margin-left: auto; flex: none; }
+.vm-banner.is-done { border-color: var(--supported); background: var(--supported-soft); }
+.vm-banner.is-done > .i { color: var(--supported); }
+.vm-empty { display: grid; place-items: center; flex: 1; padding: var(--s-6); text-align: center; color: var(--ink-muted); font-size: var(--text-sm); }
+.vm-empty p { max-width: 54ch; line-height: 1.5; }
+
+.vm-dialog { display: flex; flex-direction: column; width: min(760px, calc(100vw - 64px)); max-height: calc(100vh - 64px); }
+.vm-steps { display: flex; gap: var(--s-4); margin: var(--s-3) 0 var(--s-2); padding: 0; list-style: none; font-size: var(--text-sm); color: var(--ink-muted); }
+.vm-steps li { display: inline-flex; align-items: center; gap: 6px; }
+.vm-steps .n { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--border-strong); border-radius: 50%; font-size: 11px; font-variant-numeric: tabular-nums; }
+.vm-steps li[aria-current="step"] { color: var(--ink); font-weight: 500; }
+.vm-steps li[aria-current="step"] .n { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.vm-steps li.is-done .n { border-color: var(--supported); color: var(--supported); }
+.vm-body { overflow: auto; min-height: 0; }
+.vm-body h3 { margin: var(--s-4) 0 var(--s-1); font-size: var(--text-sm); font-weight: 600; }
+.vm-body h3 .count { margin-left: 6px; color: var(--ink-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.vm-panel[hidden] { display: none; }
+.vm-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.vm-list li { display: flex; align-items: baseline; gap: var(--s-2); padding: 6px var(--s-2); font-size: var(--text-sm); }
+.vm-list li + li { border-top: 1px solid var(--border); }
+.vm-list .why { margin-left: auto; color: var(--ink-muted); text-align: right; }
+.vm-check { display: flex; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-3); font-size: var(--text-sm); line-height: 1.45; }
+.vm-foot-note { margin-right: auto; align-self: center; font-size: var(--text-sm); color: var(--ink-muted); }

@@ -105,14 +105,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -131,31 +124,8 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Settings sections">
-      <div class="panel-head">
-        <h2 class="panel-title">Settings</h2>
-      </div>
-      <div class="panel-tools">
-        <div class="field">
-          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-          <label class="sr-only" for="settings-search">Search settings</label>
-          <input class="input" id="settings-search" type="search" placeholder="Search settings">
-        </div>
-      </div>
-      <div class="panel-body">
-        <nav class="tree" aria-label="Settings sections">
-          <a class="tree-row" href="settings-models.html"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg><span class="label">Models</span><span class="trail"><span class="tag">2 connected</span></span></a>
-          <a class="tree-row" href="settings-sources.html"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg><span class="label">Data sources</span><span class="trail"><span class="tag">2 keys set</span></span></a>
-          <a class="tree-row" href="settings-tools.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg><span class="label">Tools and packages</span><span class="trail"><span class="tag">1 installing</span></span></a>
-          <a class="tree-row" href="environments.html"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="label">Environments</span></a>
-          <a class="tree-row" href="settings.html"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="label">Permissions and sandbox</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">Editor and LaTeX</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span class="label">Appearance</span></a>
-          <a class="tree-row" href="settings-notifications.html"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="label">Notifications</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="label">About</span></a>
-        </nav>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Settings sections" data-current="tools"></aside>
+    <script src="settings-sidepanel.js"></script>
 
     <main class="main" aria-label="Settings">
       <div class="tabbar" role="tablist" aria-label="Open views">
@@ -187,15 +157,15 @@
               <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button>
             </div>
             <div class="tbl">
-              <table class="table tall" aria-label="Tools and packages">
+              <table class="table is-two-line is-wrap" aria-label="Tools and packages">
                 <colgroup><col style="width:330px"><col style="width:150px"><col style="width:68px"><col style="width:100px"><col style="width:132px"><col style="width:120px"><col></colgroup>
                 <thead>
                   <tr><th scope="col">Tool</th><th scope="col">State</th><th scope="col">Version</th><th scope="col">Size</th><th scope="col">Licence</th><th scope="col">Source</th><th scope="col" class="r">Actions</th></tr>
                 </thead>
                 <tbody>
-                <tr class="tool-group"><td class="grp" colspan="7">Writing</td></tr>
+                <tr class="is-group"><td colspan="7">Writing</td></tr>
                 <tr>
-                  <td><span class="cell-title">TeX distribution: Tectonic</span> <span class="tag tag-over">default engine</span><span class="sub">Light engine, fetches packages on demand. Used for builds by default.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">TeX distribution: Tectonic</span> <span class="tag tag-over">default engine</span></span><span class="cell-meta" title="Light engine, fetches packages on demand. Used for builds by default.">Light engine, fetches packages on demand. Used for builds by default.</span></td>
                   <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span></td>
                   <td class="tnum">0.15.0</td>
                   <td class="tnum">62 MB</td>
@@ -204,7 +174,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Remove</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">TeX distribution: TeX Live (full)</span><span class="sub">Needed for documents that use <code class="mono">--shell-escape</code> or minted.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">TeX distribution: TeX Live (full)</span></span><span class="cell-meta">Needed for documents that use <code class="mono">--shell-escape</code> or minted.</span></td>
                   <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not installed</span></td>
                   <td class="tnum">—</td>
                   <td class="tnum">~4 GB</td>
@@ -213,7 +183,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">LTeX+</span><span class="sub">Grammar and spelling for LaTeX, offline. Bundles Java.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">LTeX+</span></span><span class="cell-meta" title="Grammar and spelling for LaTeX, offline. Bundles Java.">Grammar and spelling for LaTeX, offline. Bundles Java.</span></td>
                   <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span></td>
                   <td class="tnum">18.5.1</td>
                   <td class="tnum">280 MB</td>
@@ -222,8 +192,8 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Remove</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">texlab</span><span class="tag">separate process</span><span class="sub">LaTeX language server: completion for \ref and \cite, labels, outline.</span></td>
-                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span><span class="sub">Update to 5.22.0</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">texlab</span><span class="tag">separate process</span></span><span class="cell-meta" title="LaTeX language server: completion for \ref and \cite, labels, outline.">LaTeX language server: completion for \ref and \cite, labels, outline.</span></td>
+                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span><span class="cell-meta" title="Update to 5.22.0">Update to 5.22.0</span></td>
                   <td class="tnum">5.21.0</td>
                   <td class="tnum">14 MB</td>
                   <td class="lic">GPL-3.0-or-later</td>
@@ -231,7 +201,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Update</button><button class="btn btn-sm btn-ghost" type="button">Remove</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">Pandoc</span><span class="tag">separate process</span><span class="sub">Optional. Only for DOCX export.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">Pandoc</span><span class="tag">separate process</span></span><span class="cell-meta" title="Optional. Only for DOCX export.">Optional. Only for DOCX export.</span></td>
                   <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not installed</span></td>
                   <td class="tnum">—</td>
                   <td class="tnum">190 MB</td>
@@ -239,9 +209,9 @@
                   <td class="muted">conda-forge</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install</button></div></td>
                 </tr>
-                <tr class="tool-group"><td class="grp" colspan="7">Kernels</td></tr>
+                <tr class="is-group"><td colspan="7">Kernels</td></tr>
                 <tr>
-                  <td><span class="cell-title">ipykernel</span><span class="sub">Python kernel for notebooks.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">ipykernel</span></span><span class="cell-meta" title="Python kernel for notebooks.">Python kernel for notebooks.</span></td>
                   <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span></td>
                   <td class="tnum">6.29.5</td>
                   <td class="tnum">4 MB</td>
@@ -250,7 +220,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Remove</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">IRkernel</span><span class="sub">R kernel for notebooks.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">IRkernel</span></span><span class="cell-meta" title="R kernel for notebooks.">R kernel for notebooks.</span></td>
                   <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span></td>
                   <td class="tnum">1.3.2</td>
                   <td class="tnum">2 MB</td>
@@ -259,7 +229,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Remove</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">IJulia</span><span class="sub">Julia kernel for notebooks. Needs a Julia environment.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">IJulia</span></span><span class="cell-meta" title="Julia kernel for notebooks. Needs a Julia environment.">Julia kernel for notebooks. Needs a Julia environment.</span></td>
                   <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not installed</span></td>
                   <td class="tnum">—</td>
                   <td class="tnum">24 MB</td>
@@ -267,19 +237,19 @@
                   <td class="muted">julia-forge</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install</button></div></td>
                 </tr>
-                <tr class="tool-group"><td class="grp" colspan="7">Extraction</td></tr>
+                <tr class="is-group"><td colspan="7">Extraction</td></tr>
                 <tr>
-                  <td><span class="cell-title">GROBID</span><span class="sub">Reads PDFs into structured text and reference lists, locally.</span></td>
-                  <td><div class="tool-prog"><span class="progress" role="progressbar" aria-label="GROBID install" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38"><span style="width:38%"></span></span><span class="tnum">38%</span></div><span class="sub">Installing · about 3 min left</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">GROBID</span></span><span class="cell-meta" title="Reads PDFs into structured text and reference lists, locally.">Reads PDFs into structured text and reference lists, locally.</span></td>
+                  <td><div class="tool-prog"><span class="progress" role="progressbar" aria-label="GROBID install" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38"><span style="width:38%"></span></span><span class="tnum">38%</span></div><span class="cell-meta" title="Installing · about 3 min left">Installing · about 3 min left</span></td>
                   <td class="tnum">0.8.1</td>
                   <td class="tnum">~640 MB</td>
                   <td class="lic">Apache-2.0</td>
                   <td class="muted">Managed environment</td>
                   <td class="r"><div class="acts"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Cancel GROBID install" title="Cancel install"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div></td>
                 </tr>
-                <tr class="tool-group"><td class="grp" colspan="7">Viewers</td></tr>
+                <tr class="is-group"><td colspan="7">Viewers</td></tr>
                 <tr>
-                  <td><span class="cell-title">Meshes and fields (VTK)</span><span class="sub">For structural mechanics, fluid dynamics and geophysics.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">Meshes and fields (VTK)</span></span><span class="cell-meta" title="For structural mechanics, fluid dynamics and geophysics.">For structural mechanics, fluid dynamics and geophysics.</span></td>
                   <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Available</span></td>
                   <td class="tnum">—</td>
                   <td class="tnum">12 MB</td>
@@ -288,7 +258,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">Molecules</span><span class="sub">For chemistry, structural biology and materials.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">Molecules</span></span><span class="cell-meta" title="For chemistry, structural biology and materials.">For chemistry, structural biology and materials.</span></td>
                   <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Available</span></td>
                   <td class="tnum">—</td>
                   <td class="tnum">8 MB</td>
@@ -297,7 +267,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">FITS images</span><span class="sub">For astronomy and astrophysics.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">FITS images</span></span><span class="cell-meta" title="For astronomy and astrophysics.">For astronomy and astrophysics.</span></td>
                   <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Available</span></td>
                   <td class="tnum">—</td>
                   <td class="tnum">3 MB</td>
@@ -306,7 +276,7 @@
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">HDF5 and NetCDF</span><span class="sub">For climate, earth observation and simulation output.</span></td>
+                  <td><span class="cell-lead"><span class="cell-title">HDF5 and NetCDF</span></span><span class="cell-meta" title="For climate, earth observation and simulation output.">For climate, earth observation and simulation output.</span></td>
                   <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Installed</span></td>
                   <td class="tnum">0.3.0</td>
                   <td class="tnum">5 MB</td>
@@ -336,6 +306,36 @@
                 <label class="sr-only" id="src0">Use conda-forge</label>
                 <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src0"></button>
               </li>
+              <li>
+                <div class="grow"><p class="row-title">julia-forge</p><p class="meta">Julia, repackaged from the official binary, unmodified · <span class="mono">conda.anaconda.org/julia-forge</span></p></div>
+                <label class="sr-only" id="src1">Use julia-forge</label>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src1"></button>
+              </li>
+              <li>
+                <div class="grow"><p class="row-title">PyPI</p><p class="meta">Python packages that are not on conda-forge · <span class="mono">pypi.org</span></p></div>
+                <label class="sr-only" id="src2">Use PyPI</label>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src2"></button>
+              </li>
+              <li>
+                <div class="grow"><p class="row-title">CRAN and Bioconductor <span class="tag tag-over">overridden</span></p><p class="meta">R packages · <span class="mono">cran.r-project.org · bioconductor.org</span> · Off in the defaults</p></div>
+                <label class="sr-only" id="src3">Use CRAN and Bioconductor</label>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src3"></button>
+              </li>
+            </ul>
+            <div class="card set-row" style="margin-top:var(--s-3)">
+              <div>
+                <p class="row-title">Use an internal mirror</p>
+                <p class="meta">For networks that block public package hosts. Downloads go through your mirror instead. Leave it empty to use the sources above.</p>
+              </div>
+              <div class="ctl">
+                <label class="sr-only" for="mirror">Mirror address</label>
+                <input class="input" id="mirror" type="url" placeholder="https://mirror.example.org/conda" autocomplete="off">
+                <button class="btn btn-sm" type="button">Test</button>
+                <button class="btn btn-sm" type="button">Save</button>
+              </div>
+            </div>
+          </section>
+
           <section class="set-section" aria-labelledby="kern-title">
             <div class="sec-head">
               <div class="grow">
@@ -409,36 +409,6 @@
             </ul>
           </section>
 
-              <li>
-                <div class="grow"><p class="row-title">julia-forge</p><p class="meta">Julia, repackaged from the official binary, unmodified · <span class="mono">conda.anaconda.org/julia-forge</span></p></div>
-                <label class="sr-only" id="src1">Use julia-forge</label>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src1"></button>
-              </li>
-              <li>
-                <div class="grow"><p class="row-title">PyPI</p><p class="meta">Python packages that are not on conda-forge · <span class="mono">pypi.org</span></p></div>
-                <label class="sr-only" id="src2">Use PyPI</label>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src2"></button>
-              </li>
-              <li>
-                <div class="grow"><p class="row-title">CRAN and Bioconductor <span class="tag tag-over">overridden</span></p><p class="meta">R packages · <span class="mono">cran.r-project.org · bioconductor.org</span> · Off in the defaults</p></div>
-                <label class="sr-only" id="src3">Use CRAN and Bioconductor</label>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="src3"></button>
-              </li>
-            </ul>
-            <div class="card set-row" style="margin-top:var(--s-3)">
-              <div>
-                <p class="row-title">Use an internal mirror</p>
-                <p class="meta">For networks that block public package hosts. Downloads go through your mirror instead. Leave it empty to use the sources above.</p>
-              </div>
-              <div class="ctl">
-                <label class="sr-only" for="mirror">Mirror address</label>
-                <input class="input" id="mirror" type="url" placeholder="https://mirror.example.org/conda" autocomplete="off">
-                <button class="btn btn-sm" type="button">Test</button>
-                <button class="btn btn-sm" type="button">Save</button>
-              </div>
-            </div>
-          </section>
-
           <section class="set-section" aria-labelledby="idx-title">
             <div class="sec-head">
               <div class="grow">
@@ -446,7 +416,7 @@
                 <p class="meta">What the agent searches when it retrieves passages from your library and ledger. Coverage is also shown where results are used: in the Library and in the agent’s answers.</p>
               </div>
             </div>
-            <div class="card status-card">
+            <div class="card status-card" id="idx-card" data-model="missing">
               <div class="status-top">
                 <span class="status-ico"><svg class="i i-lg" aria-hidden="true"><use href="#i-database"/></svg></span>
                 <div class="grow">
@@ -456,12 +426,58 @@
                 <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Rebuild</button>
               </div>
               <dl class="facts">
-                <div><dt>Backend</dt><dd>Lexical (SQLite FTS5)</dd></div>
+                <div><dt>Backend</dt><dd><span data-when="missing downloading">Lexical (SQLite FTS5)</span><span data-when="embedding ready">Lexical (SQLite FTS5) + meaning</span></dd></div>
                 <div><dt>Size</dt><dd class="tnum">38 MB</dd></div>
                 <div><dt>Sources</dt><dd class="tnum">214 in the library</dd></div>
+                <div><dt>Languages</dt><dd class="tnum">Spanish 148 · English 66</dd></div>
               </dl>
               <div class="diskbar" role="img" aria-label="Coverage of 214 sources: 202 full text, 12 abstract only, 0 not indexed"><span style="width:94.4%"></span><span style="width:5.6%"></span><span style="width:0%"></span></div>
               <div class="disk-legend"><span><i></i>Full text <b class="tnum">202</b></span><span><i></i>Abstract only <b class="tnum">12</b></span><span><i></i>Not indexed <b class="tnum">0</b></span><span class="muted">of 214 sources</span></div>
+
+              <div class="idx-model">
+                <div class="idx-model-row">
+                  <span class="tile"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg></span>
+                  <div class="grow">
+                    <p class="row-title">Search by meaning</p>
+                    <p class="meta">Finds passages that say the same thing in other words, and across Spanish and English. It runs on this computer; no text leaves it. Without it, search matches words only.</p>
+                    <p class="meta idx-model-facts"><span class="mono">multilingual-e5-small</span> · <span class="tnum">118 MB</span> · MIT · downloaded once from huggingface.co</p>
+                  </div>
+                  <div class="idx-model-state">
+                    <p class="st is-off" data-when="missing"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Not installed</p>
+                    <p class="st is-on" data-when="downloading"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Downloading</p>
+                    <p class="st is-on" data-when="embedding"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Preparing passages</p>
+                    <p class="st is-on" data-when="ready"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</p>
+                  </div>
+                  <div class="acts">
+                    <button class="btn btn-sm" type="button" data-when="missing" data-go="consent"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download…</button>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" data-when="downloading" data-go="missing" aria-label="Cancel download" title="Cancel download"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+                    <button class="btn btn-sm btn-ghost" type="button" data-when="ready" data-go="missing">Remove</button>
+                  </div>
+                </div>
+
+                <aside class="callout is-tight" id="idx-consent" aria-label="Download consent" hidden>
+                  <svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>
+                  <div class="grow">
+                    <p>This downloads <b>118 MB</b> from huggingface.co. Nothing from your library is sent; the file is only fetched. After that it works offline. Embedding the 214 sources takes about 10 minutes on this computer and you can keep working meanwhile.</p>
+                    <div class="dialog-actions idx-consent-actions">
+                      <button class="btn btn-sm btn-ghost" type="button" data-go="missing">Cancel</button>
+                      <button class="btn btn-sm btn-primary" type="button" data-go="downloading"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download and prepare</button>
+                    </div>
+                  </div>
+                </aside>
+
+                <div class="idx-prog" data-when="downloading">
+                  <div class="tool-prog"><span class="progress" role="progressbar" aria-label="Model download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"><span style="width:42%"></span></span><span class="tnum">42%</span></div>
+                  <p class="meta">Downloading the model · 50 of 118 MB</p>
+                </div>
+
+                <div class="idx-prog" data-when="embedding">
+                  <div class="tool-prog"><span class="progress" role="progressbar" aria-label="Preparing passages" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"><span style="width:60%"></span></span><span class="tnum">60%</span><button class="btn btn-ghost btn-sm" type="button" data-go="ready">Cancel</button></div>
+                  <p class="meta">Preparing 1,402 of 2,351 passages · about 4 min left. Search keeps working: passages not prepared yet are matched by words only, and an answer says so.</p>
+                </div>
+
+                <p class="meta idx-prog" data-when="ready">All 2,351 passages are prepared. New sources are prepared a few minutes after they are imported.</p>
+              </div>
             </div>
           </section>
 
@@ -504,6 +520,24 @@
       sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
     });
   });
+
+  var card = document.getElementById('idx-card');
+  var consent = document.getElementById('idx-consent');
+  function setModel(state) {
+    var showConsent = state === 'consent';
+    consent.hidden = !showConsent;
+    card.setAttribute('data-model', showConsent ? 'missing' : state);
+    Array.prototype.forEach.call(card.querySelectorAll('[data-when]'), function (el) {
+      el.hidden = el.getAttribute('data-when').split(' ').indexOf(card.getAttribute('data-model')) < 0;
+    });
+    if (state === 'downloading') { window.setTimeout(function () { if (card.getAttribute('data-model') === 'downloading') setModel('embedding'); }, 2500); }
+  }
+  Array.prototype.forEach.call(card.querySelectorAll('[data-go]'), function (b) {
+    b.addEventListener('click', function () { setModel(b.getAttribute('data-go')); });
+  });
+  // A mockup state can be opened directly: settings-tools.html#model=embedding (missing, downloading, embedding, ready).
+  var m = /model=(missing|downloading|embedding|ready)/.exec(location.hash);
+  setModel(m ? m[1] : 'missing');
   var scope = document.querySelectorAll('.scope-bar .seg button');
   Array.prototype.forEach.call(scope, function (b) {
     b.addEventListener('click', function () {

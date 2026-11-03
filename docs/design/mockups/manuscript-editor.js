@@ -1235,25 +1235,23 @@ function buildMenuModel(view, hit) {
 }
 
 const menus = {
-  layer: null, stack: [], view: null, hoverTimer: 0, returnFocus: true,
+  stack: [], view: null, hoverTimer: 0, returnFocus: true,
 };
 
-function closeMenu({ refocus = true } = {}) {
-  if (!menus.layer) return;
-  clearTimeout(menus.hoverTimer);
-  menus.layer.remove();
-  menus.layer = null;
-  document.documentElement.classList.remove("has-ctx-menu");
-  menus.stack = [];
-  document.removeEventListener("keydown", onMenuKey, true);
-  document.removeEventListener("mousedown", onOutside, true);
-  window.removeEventListener("blur", closeMenu);
-  window.removeEventListener("resize", closeMenu);
-  if (refocus && menus.view) menus.view.focus();
-}
+/* Menu.session (menu.js) mounts the layer and closes it on a press outside, blur and resize. A blur or a resize puts
+   focus back on the editor, like Escape does. */
+const menuSession = Menu.session({
+  pointer: "mousedown",
+  refocusOnWindow: true,
+  onClose() {
+    clearTimeout(menus.hoverTimer);
+    document.documentElement.classList.remove("has-ctx-menu");
+    menus.stack = [];
+  },
+});
 
-function onOutside(e) {
-  if (!menus.layer?.contains(e.target)) closeMenu({ refocus: false });
+function closeMenu({ refocus = true } = {}) {
+  menuSession.close(refocus);
 }
 
 function renderMenu(items, label) {
@@ -1274,23 +1272,6 @@ function renderMenu(items, label) {
     menu.append(row);
   }
   return menu;
-}
-
-/* Place a fixed menu at x, y; flip to the other side of the anchor (or clamp) so it stays inside the viewport. */
-function place(menu, x, y, anchorRect) {
-  menu.style.left = "0px";
-  menu.style.top = "0px";
-  const w = menu.offsetWidth;
-  const h = menu.offsetHeight;
-  const pad = 6;
-  let left = x;
-  if (left + w > innerWidth - pad) left = anchorRect ? anchorRect.left - w + 4 : x - w;
-  left = Math.max(pad, Math.min(left, innerWidth - w - pad));
-  let top = y;
-  if (top + h > innerHeight - pad) top = anchorRect ? innerHeight - h - pad : y - h;
-  top = Math.max(pad, Math.min(top, innerHeight - h - pad));
-  menu.style.left = `${left}px`;
-  menu.style.top = `${top}px`;
 }
 
 function enabledRows(menu) {
@@ -1318,11 +1299,11 @@ function openSubmenu(row, { focus = false } = {}) {
   closeFrom(depth);
   const sub = renderMenu(item.children, item.label);
   sub.classList.add("ctx-sub");
-  menus.layer.append(sub);
+  menuSession.element.append(sub);
   menus.stack.push({ el: sub, opener: row });
   row.setAttribute("aria-expanded", "true");
   const r = row.getBoundingClientRect();
-  place(sub, r.right - 2, r.top - 5, r);
+  Menu.place(sub, r.right - 2, r.top - 5, { anchor: r });
   if (focus) focusRow(enabledRows(sub)[0]);
 }
 
@@ -1337,30 +1318,24 @@ function activate(row) {
 }
 
 function onMenuKey(e) {
-  if (!menus.layer) return;
+  if (!menuSession.isOpen()) return;
   const active = document.activeElement;
   const menu = active?.closest?.(".ctx-menu") ?? menus.stack[0].el;
   const depth = Math.max(0, menus.stack.findIndex((m) => m.el === menu));
-  const rows = enabledRows(menu);
-  const i = rows.indexOf(active);
-  let handled = true;
-  switch (e.key) {
-    case "ArrowDown": focusRow(rows[(i + 1) % rows.length]); break;
-    case "ArrowUp": focusRow(rows[(i <= 0 ? rows.length : i) - 1]); break;
-    case "Home": focusRow(rows[0]); break;
-    case "End": focusRow(rows[rows.length - 1]); break;
-    case "ArrowRight": if (active?._item?.children) openSubmenu(active, { focus: true }); break;
-    case "ArrowLeft":
-      if (depth > 0) { const opener = menus.stack[depth].opener; closeFrom(depth); focusRow(opener); }
-      break;
-    case "Enter": case " ": if (active?._item) activate(active); break;
-    case "Escape":
-      if (depth > 0) { const opener = menus.stack[depth].opener; closeFrom(depth); focusRow(opener); } else closeMenu();
-      break;
-    case "Tab": break;
-    default: handled = false;
-  }
-  if (handled) { e.preventDefault(); e.stopPropagation(); }
+  const handled = Menu.key(e, {
+    rows: enabledRows(menu),
+    active,
+    depth,
+    hasSub: (row) => row._item?.children,
+    openSub: (row) => openSubmenu(row, { focus: true }),
+    closeSub: (at) => { const opener = menus.stack[at].opener; closeFrom(at); focusRow(opener); },
+    closeAll: (refocus) => closeMenu({ refocus }),
+    activate: (row) => { if (row._item) activate(row); },
+    escape: "sub",
+    tab: "swallow",
+    swallow: true,
+  });
+  if (handled) e.stopPropagation();
 }
 
 function openMenu(view, x, y, hit, { keyboard = false } = {}) {
@@ -1370,11 +1345,10 @@ function openMenu(view, x, y, hit, { keyboard = false } = {}) {
   const layer = el("div", { class: "ctx-layer" });
   const root = renderMenu(buildMenuModel(view, hit), "Editor context menu");
   layer.append(root);
-  document.body.append(layer);
-  menus.layer = layer;
+  menuSession.open(layer, view, { keys: { on: "document", handler: onMenuKey } });
   document.documentElement.classList.add("has-ctx-menu");
   menus.stack = [{ el: root, opener: null }];
-  place(root, x, y);
+  Menu.place(root, x, y);
 
   root.addEventListener("mouseover", (e) => {
     const row = e.target.closest(".menu-item");
@@ -1399,10 +1373,6 @@ function openMenu(view, x, y, hit, { keyboard = false } = {}) {
   });
   layer.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  document.addEventListener("keydown", onMenuKey, true);
-  document.addEventListener("mousedown", onOutside, true);
-  window.addEventListener("blur", closeMenu);
-  window.addEventListener("resize", closeMenu);
   if (keyboard) focusRow(enabledRows(root)[0]); else root.focus({ preventScroll: true });
 }
 
@@ -1476,7 +1446,7 @@ try {
   $("#add-note")?.addEventListener("click", () => startNote(view));
   /* Escape also cancels from the composer or the popover, where the editor does not have focus */
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !e.defaultPrevented && !menus.layer) cancelPending(view);
+    if (e.key === "Escape" && !e.defaultPrevented && !menuSession.isOpen()) cancelPending(view);
   });
   view.scrollDOM.addEventListener("scroll", () => placeNote(view), { passive: true });
   addEventListener("resize", () => placeNote(view));

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=1440">
 <title>Discover — Library — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="keyword-suggest.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
@@ -120,14 +122,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -146,58 +141,14 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Library side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Library</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add reference" title="Add reference"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body">
-        <div class="panel-section">
-          <div class="section-label">Libraries</div>
-          <ul class="tree" role="tree" aria-label="Libraries and collections">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" aria-selected="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Bonded joints</span><span class="trail"><span class="badge-count">61</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fatigue models</span><span class="trail"><span class="badge-count">47</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Test standards</span><span class="trail"><span class="badge-count">18</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">FE validation</span><span class="trail"><span class="badge-count">39</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0" aria-disabled="true" aria-describedby="library-context-unavailable" tabindex="0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Group shared</span><span class="trail"><span class="badge-count">1,082</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0" aria-disabled="true" aria-describedby="library-context-unavailable" tabindex="0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg><span class="label">Inbox</span><span class="trail"><span class="badge-count">12</span></span></li>
-          </ul>
-          <p class="meta" id="library-context-unavailable">Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab.</p>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Discover</div>
-          <nav class="tree" aria-label="Discover">
-            <a class="tree-row" href="discover.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg><span class="label">Search literature</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Vocabulary</div>
-          <nav class="tree" aria-label="Vocabulary">
-            <a class="tree-row" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="label">Keywords</span><span class="trail"><span class="badge-count" title="318 keyword groups">318</span></span></a>
-            <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Review queue</span><span class="trail"><span class="chip chip-selected" title="14 proposals pending a person">14</span></span></a>
-            <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Taxonomy</span><span class="trail"><span class="badge-count" title="Current version">v3</span></span></a>
-            <a class="tree-row" href="keyword-map.html"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="label">Keyword map</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Saved searches</div>
-          <ul class="tree" aria-label="Saved searches">
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">rainflow counting joints</span><span class="trail"><span class="badge-count">9</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">adhesive ageing standards</span><span class="trail"><span class="badge-count">24</span></span></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Library side panel" data-current="discover"></aside>
+    <script src="library-sidepanel.js"></script>
 
     <main class="main literature-main" aria-label="Discover">
             <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
         <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
-        <a class="tab" role="tab" id="tab-same" href="library-manager.html#same-work" aria-label="Same work" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" aria-hidden="true" title="3 groups share an identifier">3</span></a>
         <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
       </nav>
 
@@ -205,6 +156,7 @@
         <button class="mode" data-mode="ask" id="mode-tab-ask" role="tab" aria-selected="true" aria-controls="mode-ask" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="mode-text"><span class="mode-name">Ask the agent</span><span class="mode-sub">Your research question</span></span></button>
         <button class="mode" data-mode="sources" id="mode-tab-sources" role="tab" aria-selected="false" aria-controls="mode-sources" type="button" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-network"/></svg><span class="mode-text"><span class="mode-name">From sources</span><span class="mode-sub">Sources you already have</span></span></button>
         <button class="mode" data-mode="build" id="mode-tab-build" role="tab" aria-selected="false" aria-controls="mode-build" type="button" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="mode-text"><span class="mode-name">Build the query</span><span class="mode-sub">Keywords and concepts</span></span></button>
+        <a class="mode" data-mode="citations" id="mode-tab-citations" role="tab" aria-selected="false" href="discover-citations.html" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg><span class="mode-text"><span class="mode-name">Citations</span><span class="mode-sub">Citing your articles</span></span></a>
       </div>
 
       <div id="mode-ask" role="tabpanel" aria-labelledby="mode-tab-ask">
@@ -281,13 +233,25 @@
       <section class="dq" id="builder" aria-label="Search built from the vocabulary">
         <div class="dq-col">
           <div>
-            <div class="ref-label"><h3 style="font:inherit">Concepts and logic</h3><span class="count" id="qb-count">5 concepts</span>
-              <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add concept</button></div>
-            <div class="qb" id="qb">
-            <div class="qb-row "><span class="qb-op "></span><div class="qb-group"><span class="cc"><span class="cc-name">cohesive zone model</span><span class="cc-labels" title="Labels used: CZM · cohesive zone modelling">CZM · cohesive zone modelling</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove cohesive zone model from the query" title="Remove"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="qb-or" aria-label="or">OR</span><span class="cc"><span class="cc-name">S–N curve</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove S–N curve from the query" title="Remove"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></div></div>
-            <div class="qb-row "><span class="qb-op ">AND</span><div class="qb-group"><span class="cc"><span class="cc-name">variable amplitude loading</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove variable amplitude loading from the query" title="Remove"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></div></div>
-            <div class="qb-row "><span class="qb-op ">AND</span><div class="qb-group"><span class="cc"><span class="cc-name">adhesive joint</span><span class="cc-labels" title="Labels used: bonded joint">bonded joint</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove adhesive joint from the query" title="Remove"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></div></div>
-            <div class="qb-row is-not"><span class="qb-op is-not">NOT</span><div class="qb-group"><span class="cc"><span class="cc-name">bolted joint</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove bolted joint from the query" title="Remove"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></div></div>
+            <div class="ref-label"><h3 style="font:inherit">Concepts and logic</h3><span class="count" id="qb-count">5 concepts</span></div>
+            <p class="dq-hint" id="qb-help">Terms in a group are alternatives (OR). Groups are required together (AND): click the AND between two groups to make it OR.</p>
+            <div class="qb" id="qb"></div>
+            <div class="qb-empty" id="qb-empty" hidden><b>Start with one word or phrase.</b> Type it in “Add a term”, or pick a keyword, a theme or an author from the suggestions. Example: type <code>cohesive zone</code> and press Enter, choose <b>Add group</b>, type <code>fatigue</code> and press Enter: the query reads <code>"cohesive zone" AND fatigue</code>.</div>
+            <div class="qb-field">
+              <div class="qb-actions">
+                <label class="field-label" for="add-term">Add a term</label>
+                <span class="meta" id="add-target" role="status">to a new group</span>
+                <span class="grow"></span>
+                <button class="btn btn-sm" type="button" id="add-group"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add group</button>
+              </div>
+              <div class="menu-anchor">
+                <input class="input" id="add-term" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="add-list" aria-describedby="add-hint" autocomplete="off" placeholder="Type text, or search keywords, themes, authors">
+                <div class="menu" id="add-menu" style="left:0;right:0" hidden>
+                  <div id="add-list" role="listbox" aria-label="Suggestions"></div>
+                  <p class="menu-note" id="add-more" hidden></p>
+                </div>
+              </div>
+              <p class="meta" id="add-hint">Enter adds what you typed as a free term. Choose a suggestion to add a keyword, a theme or an author instead.</p>
             </div>
           </div>
         </div>
@@ -310,7 +274,7 @@
                 <button type="button" aria-pressed="true">concepts</button>
               </div>
             </div>
-            <p class="dq-hint">Declared with the query and recorded with the results: 5 concepts → 8 labels. 2 pending proposals are not used.</p>
+            <p class="dq-hint" id="exp-hint">Declared with the query and recorded with the results: 5 concepts → 8 labels. 2 pending proposals are not used.</p>
           </div>
           <div class="prov" role="group" aria-label="Providers">
             <label><input type="checkbox" checked>OpenAlex</label>
@@ -338,62 +302,62 @@
           <span class="res-line is-note"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><span>Agent judgments are proposals. Nothing is imported until you choose.</span></span>
         </div>
         <div class="table-scroll">
-          <table class="table dc" aria-label="Search results">
-            <colgroup><col><col style="width:128px"><col style="width:132px"></colgroup>
+          <table class="table is-two-line dc" aria-label="Search results">
+            <colgroup><col><col style="width:158px"><col style="width:132px"></colgroup>
             <thead><tr><th scope="col">Title</th><th scope="col" title="Relevance to the question">Relevance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
             <tr data-id="r1" aria-selected="true" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Cohesive-zone calibration under spectrum loading in joints">Cohesive-zone calibration under spectrum loading in joints</span><span class="meta-line">2023 · Int. J. Fatigue · OpenAlex, Crossref</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Cohesive-zone calibration under spectrum loading in joints">Cohesive-zone calibration under spectrum loading in joints</span></span><span class="cell-meta">2023 · Int. J. Fatigue · OpenAlex, Crossref</span></td>
               <td><span class="rel-main" title="Proposed by the agent, titles only"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Import</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="r2" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Nonlinear damage accumulation in adhesively bonded T-joints">Nonlinear damage accumulation in adhesively bonded T-joints</span><span class="meta-line">2023 · Eng. Struct. · Crossref</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Nonlinear damage accumulation in adhesively bonded T-joints">Nonlinear damage accumulation in adhesively bonded T-joints</span></span><span class="cell-meta">2023 · Eng. Struct. · Crossref</span></td>
               <td><span class="rel-main" title="Proposed by the agent, with abstract"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Import</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="r3" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Mode-mixity effects on fatigue delamination in bonded laminates">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="meta-line">2022 · Compos. Part B · Semantic Scholar</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Mode-mixity effects on fatigue delamination in bonded laminates">Mode-mixity effects on fatigue delamination in bonded laminates</span></span><span class="cell-meta">2022 · Compos. Part B · Semantic Scholar</span></td>
               <td><span class="rel-main is-relevant"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Relevant<span class="rel-you">you</span></span></td>
               <td><span class="act-cell"><button class="btn btn-sm btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Import</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="r4" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</span><span class="meta-line">2018 · Fatigue Fract. Eng. M. · OpenAlex</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</span></span><span class="cell-meta">2018 · Fatigue Fract. Eng. M. · OpenAlex</span></td>
               <td><span class="rel-main" title="Proposed by the agent, with abstract"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>In library</span></span></td>
             </tr>
             <tr data-id="r5" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Residual strength of bonded repairs after block loading">Residual strength of bonded repairs after block loading</span><span class="meta-line">2020 · Int. J. Adhes. Adhes. · Crossref</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Residual strength of bonded repairs after block loading">Residual strength of bonded repairs after block loading</span></span><span class="cell-meta">2020 · Int. J. Adhes. Adhes. · Crossref</span></td>
               <td><span class="rel-main" title="Proposed by the agent, titles only"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Unclear<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Import</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="r6" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Machine-learning surrogate for S–N curves of adhesive joints">Machine-learning surrogate for S–N curves of adhesive joints</span><span class="meta-line">2024 · Comput. Mater. Sci. · Semantic Scholar</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Machine-learning surrogate for S–N curves of adhesive joints">Machine-learning surrogate for S–N curves of adhesive joints</span></span><span class="cell-meta">2024 · Comput. Mater. Sci. · Semantic Scholar</span></td>
               <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>Unclear<span class="rel-you">you</span></span></td>
               <td><span class="act-cell"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Import</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="r7" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Spectrum fatigue testing of single-lap joints: round-robin results">Spectrum fatigue testing of single-lap joints: round-robin results</span><span class="meta-line">2021 · Exp. Mech. · OpenAlex</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Spectrum fatigue testing of single-lap joints: round-robin results">Spectrum fatigue testing of single-lap joints: round-robin results</span></span><span class="cell-meta">2021 · Exp. Mech. · OpenAlex</span></td>
               <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
               <td><span class="act-cell"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Import</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="r8" class="is-skipped" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Fatigue of bolted composite joints under random loading">Fatigue of bolted composite joints under random loading</span><span class="meta-line">2021 · Compos. Struct. · Crossref</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Fatigue of bolted composite joints under random loading">Fatigue of bolted composite joints under random loading</span></span><span class="cell-meta">2021 · Compos. Struct. · Crossref</span></td>
               <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Not relevant<span class="rel-you">you</span></span></td>
               <td><span class="act-cell"><span class="st st-sm is-off" title="Skipped on acquisition and listed"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Skipped</span></span></td>
             </tr>
             <tr data-id="r9" class="is-skipped" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Thermal fatigue of solder joints in power electronics">Thermal fatigue of solder joints in power electronics</span><span class="meta-line">2022 · Microelectron. Reliab. · OpenAlex</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Thermal fatigue of solder joints in power electronics">Thermal fatigue of solder joints in power electronics</span></span><span class="cell-meta">2022 · Microelectron. Reliab. · OpenAlex</span></td>
               <td><span class="rel-main" title="Proposed by the agent, titles only"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Not relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><span class="st st-sm is-off" title="Skipped on acquisition and listed"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Skipped</span></span></td>
             </tr>
             <tr data-id="r10" class="is-skipped is-invalid" tabindex="0" hidden>
-              <td class="title-cell"><span class="cell-title clamp2" title="Adaptive fatigue envelopes for bonded joints">Adaptive fatigue envelopes for bonded joints</span><span class="meta-line">2021 · J. Adhes. Sci. Technol. · OpenAlex · DOI 10.1000/not-registered</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Adaptive fatigue envelopes for bonded joints">Adaptive fatigue envelopes for bonded joints</span></span><span class="cell-meta">2021 · J. Adhes. Sci. Technol. · OpenAlex · DOI 10.1000/not-registered</span></td>
               <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
               <td><span class="act-cell"><span class="st st-sm is-off" title="The DOI is not registered, so the work cannot be imported"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>DOI not found</span></span></td>
             </tr>
             <tr data-id="r11" class="is-skipped is-invalid" tabindex="0" hidden>
-              <td class="title-cell"><span class="cell-title clamp2" title="Stiffness degradation of adhesive joints under spectrum loading">Stiffness degradation of adhesive joints under spectrum loading</span><span class="meta-line">2020 · Compos. Struct. · OpenAlex · DOI 10.1000/no-such-doi</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Stiffness degradation of adhesive joints under spectrum loading">Stiffness degradation of adhesive joints under spectrum loading</span></span><span class="cell-meta">2020 · Compos. Struct. · OpenAlex · DOI 10.1000/no-such-doi</span></td>
               <td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
               <td><span class="act-cell"><span class="st st-sm is-off" title="The DOI is not registered, so the work cannot be imported"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>DOI not found</span></span></td>
             </tr>
@@ -409,42 +373,42 @@
           <span class="res-line is-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Reaching a candidate is not relevance; only accepted candidates seed the next round.</span></span>
         </div>
         <div class="table-scroll">
-          <table class="table dc" aria-label="Expansion candidates">
+          <table class="table is-two-line dc" aria-label="Expansion candidates">
             <colgroup><col><col style="width:96px"><col style="width:128px"><col style="width:132px"></colgroup>
             <thead><tr><th scope="col">Candidate</th><th scope="col" title="How many of your seeds link to it">Seeds</th><th scope="col" title="Relevance to the question">Relevance</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>
             <tr data-id="s1" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="A unified cohesive-zone framework for static and fatigue debonding">A unified cohesive-zone framework for static and fatigue debonding</span><span class="meta-line">2021 · J. Mech. Phys. Solids</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="A unified cohesive-zone framework for static and fatigue debonding">A unified cohesive-zone framework for static and fatigue debonding</span></span><span class="cell-meta">2021 · J. Mech. Phys. Solids</span></td>
               <td><span class="seed" title="Cited by 9 of your seeds"><span class="seed-n"><b>9</b> cite it</span></span></td><td><span class="rel-main" title="Proposed by the agent, with abstract"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><button class="btn btn-sm btn-primary" type="button" title="Accept as a seed for the next round"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="s2" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Fatigue life prediction of adhesively bonded joints: a review">Fatigue life prediction of adhesively bonded joints: a review</span><span class="meta-line">2019 · Int. J. Adhes. Adhes.</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Fatigue life prediction of adhesively bonded joints: a review">Fatigue life prediction of adhesively bonded joints: a review</span></span><span class="cell-meta">2019 · Int. J. Adhes. Adhes.</span></td>
               <td><span class="seed" title="Cited by 8 of your seeds"><span class="seed-n"><b>8</b> cite it</span><span class="seed-n is-2"><b>2</b> cited by it</span></span></td><td><span class="rel-main is-relevant"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Relevant<span class="rel-you">you</span></span></td>
               <td><span class="act-cell"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Accepted</span></span></td>
             </tr>
             <tr data-id="s3" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Load sequence effects on fatigue crack growth in bonded joints">Load sequence effects on fatigue crack growth in bonded joints</span><span class="meta-line">2016 · Eng. Fract. Mech.</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Load sequence effects on fatigue crack growth in bonded joints">Load sequence effects on fatigue crack growth in bonded joints</span></span><span class="cell-meta">2016 · Eng. Fract. Mech.</span></td>
               <td><span class="seed" title="Cited by 7 of your seeds"><span class="seed-n"><b>7</b> cite it</span></span></td><td><span class="rel-main" title="Proposed by the agent, titles only"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><button class="btn btn-sm btn-primary" type="button" title="Accept as a seed for the next round"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="s4" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Rate-dependent cohesive law for adhesive fatigue crack growth">Rate-dependent cohesive law for adhesive fatigue crack growth</span><span class="meta-line">2024 · Eng. Fract. Mech.</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Rate-dependent cohesive law for adhesive fatigue crack growth">Rate-dependent cohesive law for adhesive fatigue crack growth</span></span><span class="cell-meta">2024 · Eng. Fract. Mech.</span></td>
               <td><span class="seed" title="Cites 6 of your seeds"><span class="seed-n"><b>6</b> cited by it</span></span></td><td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
               <td><span class="act-cell"><button class="btn btn-sm" type="button" title="Accept as a seed for the next round"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="s5" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Probabilistic S–N modelling of bonded composite joints">Probabilistic S–N modelling of bonded composite joints</span><span class="meta-line">2022 · Compos. Struct.</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Probabilistic S–N modelling of bonded composite joints">Probabilistic S–N modelling of bonded composite joints</span></span><span class="cell-meta">2022 · Compos. Struct.</span></td>
               <td><span class="seed" title="Cites 5 of your seeds"><span class="seed-n"><b>5</b> cited by it</span></span></td><td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
               <td><span class="act-cell"><button class="btn btn-sm" type="button" title="Accept as a seed for the next round"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
             <tr data-id="s6" class="is-skipped" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Test standards for adhesive fracture: a comparison">Test standards for adhesive fracture: a comparison</span><span class="meta-line">2018 · J. Adhes. Sci. Technol.</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Test standards for adhesive fracture: a comparison">Test standards for adhesive fracture: a comparison</span></span><span class="cell-meta">2018 · J. Adhes. Sci. Technol.</span></td>
               <td><span class="seed" title="Cited by 4 of your seeds"><span class="seed-n"><b>4</b> cite it</span></span></td><td><span class="rel-main" title="Proposed by the agent, titles only"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Not relevant<span class="sr-only"> proposed by agent</span></span></td>
               <td><span class="act-cell"><span class="st st-sm is-off" title="Skipped on acquisition and listed"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>Skipped</span></span></td>
             </tr>
             <tr data-id="s7" tabindex="0">
-              <td class="title-cell"><span class="cell-title clamp2" title="Machine-learning surrogate for S–N curves of adhesive joints">Machine-learning surrogate for S–N curves of adhesive joints</span><span class="meta-line">2024 · Comput. Mater. Sci.</span></td>
+              <td><span class="cell-lead"><span class="cell-title" title="Machine-learning surrogate for S–N curves of adhesive joints">Machine-learning surrogate for S–N curves of adhesive joints</span></span><span class="cell-meta">2024 · Comput. Mater. Sci.</span></td>
               <td><span class="seed" title="Cites 3 of your seeds"><span class="seed-n"><b>3</b> cited by it</span></span></td><td><span class="rel-main is-neutral"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Not assessed</span></td>
               <td><span class="act-cell"><button class="btn btn-sm" type="button" title="Accept as a seed for the next round"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Skip" title="Skip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></span></td>
             </tr>
@@ -613,17 +577,7 @@
   };
 
   /* Dock tabs */
-  var dockTabs = document.querySelectorAll('.dock [role="tab"][aria-controls]');
-  function showDock(id) {
-    dockTabs.forEach(function (tab) {
-      var on = tab.getAttribute('aria-controls') === id;
-      tab.setAttribute('aria-selected', on ? 'true' : 'false');
-      $(tab.getAttribute('aria-controls')).hidden = !on;
-    });
-  }
-  dockTabs.forEach(function (tab) {
-    tab.addEventListener('click', function () { showDock(tab.getAttribute('aria-controls')); });
-  });
+  var showDock = SharedUI.dockTabs();
 
   /* Segmented controls */
   document.querySelectorAll('.seg').forEach(function (seg) {
@@ -697,6 +651,7 @@
   var modeTabs = document.querySelectorAll('.modes [role="tab"]');
   function setMode(mode, keepDetail) {
     modeTabs.forEach(function (tab) {
+      if (tab.tagName !== 'BUTTON') return; // Citations is a link to its own page
       var on = tab.getAttribute('data-mode') === mode;
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
       tab.tabIndex = on ? 0 : -1;
@@ -704,36 +659,201 @@
     });
     var seeds = mode === 'sources';
     $('res-main').hidden = seeds; $('res-sources').hidden = !seeds;
-    closePop();
+    optPop.set(false);
     if (!keepDetail) showDetail(seeds ? 's1' : 'r1');
   }
   modeTabs.forEach(function (tab, index) {
-    tab.addEventListener('click', function () { setMode(tab.getAttribute('data-mode')); });
+    tab.addEventListener('click', function () { if (tab.tagName === 'BUTTON') setMode(tab.getAttribute('data-mode')); });
     tab.addEventListener('keydown', function (event) {
       var next = event.key === 'ArrowRight' ? index + 1 : event.key === 'ArrowLeft' ? index - 1 : null;
       if (next === null) return;
       event.preventDefault();
       var target = modeTabs[(next + modeTabs.length) % modeTabs.length];
-      setMode(target.getAttribute('data-mode'));
+      if (target.tagName === 'BUTTON') setMode(target.getAttribute('data-mode'));
       target.focus();
     });
   });
 
   /* Options popover */
-  var optButton = $('opt-button'), pop = $('opt-pop');
-  function openPop() { pop.hidden = false; optButton.setAttribute('aria-expanded', 'true'); }
-  function closePop() { pop.hidden = true; optButton.setAttribute('aria-expanded', 'false'); }
-  optButton.addEventListener('click', function () { if (pop.hidden) openPop(); else closePop(); });
-  document.addEventListener('click', function (event) {
-    if (!pop.hidden && !pop.contains(event.target) && !optButton.contains(event.target)) closePop();
-  });
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !pop.hidden) { closePop(); optButton.focus(); } });
+  var optPop = SharedUI.popover({ button: $('opt-button'), panel: $('opt-pop') });
 
   /* Last run: Details opens the stage breakdown in the dock */
   function openDetails() { showDock('panel-agent'); $('run-details').open = true; $('run-details').scrollIntoView({ block: 'start' }); }
   $('run-details-open').addEventListener('click', openDetails);
 
-  /* "Edit in builder": the agent's three queries as concept groups, [operator, not, terms]. A term is [text, isConcept]. */
+  /* ---------- Build the query: groups of alternatives, joined by AND or OR; a term can be left out with NOT ----------
+     A group is a set of alternatives (OR). Each group after the first is joined to the one before it by AND or OR: the
+     word between two groups is a button that flips it. A NOT group leaves out the works that have any of its terms; the
+     NOT button on a term moves it there and back. ONE field adds terms: free text as typed, or a suggestion of a kind
+     (preferred term, keyword, theme, author). The matching is keyword-suggest.js, the one of the reference editor. */
+  var SAMPLE = {
+    concept: [{ form: 'cohesive zone model', count: 38, variants: ['CZM', 'cohesive zone modelling'] }, { form: 'adhesive joint', count: 54, variants: ['bonded joint'] },
+              { form: 'variable amplitude loading', count: 21, variants: [] }, { form: 'S–N curve', count: 33, variants: ['Wöhler curve'] }, { form: 'bolted joint', count: 12, variants: [] }],
+    keyword: [{ form: 'fatigue', count: 120 }, { form: 'spectrum loading', count: 19 }, { form: 'rainflow counting', count: 17 }, { form: 'Palmgren–Miner', count: 9 }, { form: 'delamination', count: 25 }],
+    theme: [{ form: 'Fatigue of bonded joints', count: 3, variants: [], members: ['adhesive joint', 'bonded joint', 'fatigue'] },
+            { form: 'Damage models', count: 3, variants: [], members: ['cohesive zone model', 'CZM', 'damage accumulation'] }],
+    author: [{ form: 'Brandt, A.', count: 6 }, { form: 'Okafor, L.', count: 4 }, { form: 'Ito, M.', count: 3 }]
+  };
+  var KINDS = [['concept', 'Preferred terms', 'Preferred term', 'layers'], ['keyword', 'Keywords', 'Keyword', 'tag'], ['theme', 'Themes', 'Theme', 'list-tree'], ['author', 'Authors', 'Author', 'user']];
+  var AS_TYPED = [['free', 'Free text', 'anywhere in the title and abstract'], ['title', 'In the title', 'title only'], ['abstract', 'In the abstract', 'abstract only'], ['author', 'As an author name', 'author name as typed']];
+  var KS = window.KeywordSuggest, PER_KIND = 3;
+  var qb = $('qb'), qcode = $('qcode'), count = $('qb-count'), input = $('add-term'), menu = $('add-menu'), list = $('add-list');
+  var x = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
+  /* groups: [{ join: 'AND'|'OR', not: bool, terms: [{ name, kind, labels, members }] }]; target: group index or -1 (a new group) */
+  var groups = [], target = -1, expansion = 'concepts', yFrom = 2015, yTo = 2026;
+  function term(name, kind, labels, members) { return { name: name, kind: kind, labels: labels || [], members: members || [] }; }
+  var example = function () { return [
+    { join: 'AND', not: false, terms: [term('cohesive zone model', 'concept', ['CZM', 'cohesive zone modelling']), term('S–N curve', 'concept')] },
+    { join: 'AND', not: false, terms: [term('variable amplitude loading', 'concept')] },
+    { join: 'AND', not: false, terms: [term('adhesive joint', 'concept', ['bonded joint'])] },
+    { join: 'AND', not: true, terms: [term('bolted joint', 'concept')] }]; };
+  var FIELD = { free: '', title: 'title:', abstract: 'abstract:', author: 'author:' };
+  function fieldOf(t) { return t.kind === 'title' || t.kind === 'abstract' || t.kind === 'author' ? FIELD[t.kind] : ''; }
+  function quote(text) { return /^[^\s()":]+$/.test(text) && !/^(AND|OR|NOT)$/.test(text) ? text : '"' + text + '"'; }
+  /* The distinct texts one term sends: a theme sends its keywords, a preferred term its labels when Expansion is concepts. */
+  function textsOf(t) {
+    var all = t.kind === 'theme' ? t.members : expansion === 'concepts' && t.kind === 'concept' ? [t.name].concat(t.labels) : [t.name];
+    var seen = {}; return all.filter(function (text) { var k = fieldOf(t) + text; if (seen[k]) return false; seen[k] = 1; return true; }).map(function (text) { return fieldOf(t) + quote(text); });
+  }
+  function groupText(g) {
+    var seen = {}, texts = [];
+    g.terms.forEach(function (t) { textsOf(t).forEach(function (text) { if (!seen[text]) { seen[text] = 1; texts.push(text); } }); });
+    return texts;
+  }
+  function render() {
+    var rows = '', lines = [], total = 0, concepts = 0, labels = 0, positives = [], negatives = [];
+    groups.forEach(function (g, row) { (g.not ? negatives : positives).push(row); });
+    var mixed = negatives.length && positives.some(function (row, i) { return i > 0 && groups[row].join === 'OR'; });
+    groups.forEach(function (g, row) {
+      var first = row === positives[0] && !g.not;
+      var chips = g.terms.map(function (t, i) {
+        total += 1; if (t.kind === 'concept') concepts += 1;
+        var shown = t.kind === 'theme' ? t.members : t.labels.filter(function (l) { return l !== t.name; });
+        var label = shown.length && (t.kind === 'theme' || expansion === 'concepts') ? '<span class="cc-labels" title="' + (t.kind === 'theme' ? 'Keywords of the theme: ' : 'Labels used: ') + shown.join(' · ') + '">' + shown.join(' · ') + '</span>' : '';
+        var hint = t.kind === 'free' ? ' title="A free term: not a concept of the vocabulary"' : t.kind === 'theme' ? ' title="A theme: it searches its keywords"' : '';
+        return (i ? '<span class="qb-or" aria-label="or">OR</span>' : '') + '<span class="cc' + (t.kind === 'free' || t.kind === 'title' || t.kind === 'abstract' ? ' is-free' : '') + '"' + hint + '><span class="cc-name">' + fieldOf(t) + t.name + '</span>' + label
+          + '<button class="cc-not" type="button" aria-pressed="' + (g.not ? 'true' : 'false') + '" aria-label="Leave out works with ' + t.name + ' (NOT)" title="' + (g.not ? 'Put it back as a term to search' : 'Leave out the works that have this term') + '">NOT</button>'
+          + '<button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove ' + t.name + ' from the query" title="Remove">' + x + '</button></span>';
+      }).join('');
+      var op = g.not ? '<span class="qb-op is-not">NOT</span>' : first ? '<span class="qb-op"></span>'
+        : '<button class="qb-op qb-join" type="button" aria-label="Group ' + (row + 1) + ' is joined to the group before by ' + g.join + '. Switch to ' + (g.join === 'AND' ? 'OR' : 'AND') + '" title="Switch between AND and OR">' + g.join + '<svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg></button>';
+      var add = g.not ? '' : '<button class="btn btn-sm btn-ghost qb-addterm" type="button" aria-label="Add term to this group: group ' + (row + 1) + '"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add term to this group</button>';
+      rows += '<div class="qb-row' + (g.not ? ' is-not' : '') + (target === row ? ' is-target' : '') + '" data-row="' + row + '">' + op + '<div class="qb-group" role="group" aria-label="' + (g.not ? 'Left out: group ' : 'Group ') + (row + 1) + '">' + chips + add + '</div></div>';
+      var t = groupText(g), body = t.length > 1 ? '<span class="opt">(</span>' + t.join(' <span class="op">OR</span> ') + '<span class="opt">)</span>' : t[0];
+      lines.push((g.not ? '<span class="op">NOT</span> ' : first ? '' : '<span class="op">' + g.join + '</span> ') + body);
+      labels += t.length;
+    });
+    qb.innerHTML = rows;
+    $('qb-empty').hidden = groups.length > 0;
+    var code = lines.join('\n');
+    if (mixed) code = '<span class="opt">(</span>' + code.replace('\n<span class="op">NOT</span>', '<span class="opt">)</span>\n<span class="op">NOT</span>') ;
+    qcode.innerHTML = code + (code ? '\n' : '') + '<span class="opt">in: title, abstract · years: ' + yFrom + '–' + yTo + '</span>';
+    count.textContent = total + (concepts === total ? ' concepts' : ' terms');
+    $('exp-hint').textContent = 'Declared with the query and recorded with the results: ' + concepts + ' concepts → ' + labels + ' labels. 2 pending proposals are not used.';
+    $('add-target').textContent = target >= 0 && groups[target] ? 'to group ' + (target + 1) : 'to a new group';
+  }
+  function addTerm(t) {
+    if (target >= 0 && groups[target] && !groups[target].not) groups[target].terms.push(t);
+    else {
+      var at = groups.length; while (at > 0 && groups[at - 1].not) at -= 1; // a new group goes before the NOT groups
+      groups.splice(at, 0, { join: 'AND', not: false, terms: [t] });
+    }
+    target = -1; render();
+  }
+  qb.addEventListener('click', function (event) {
+    var row = event.target.closest('.qb-row'); if (!row) return;
+    var g = groups[+row.getAttribute('data-row')];
+    var chip = event.target.closest('.cc');
+    if (event.target.closest('.qb-join')) { g.join = g.join === 'AND' ? 'OR' : 'AND'; render(); }
+    else if (event.target.closest('.qb-addterm')) { target = +row.getAttribute('data-row'); render(); input.focus(); }
+    else if (event.target.closest('.cc-not') && chip) {
+      var i = Array.prototype.indexOf.call(row.querySelectorAll('.cc'), chip), t = g.terms.splice(i, 1)[0];
+      if (!g.terms.length) groups.splice(+row.getAttribute('data-row'), 1);
+      if (g.not) { var at = groups.length; while (at > 0 && groups[at - 1].not) at -= 1; groups.splice(at, 0, { join: 'AND', not: false, terms: [t] }); }
+      else { var n = groups.filter(function (o) { return o.not; })[0]; if (n) n.terms.push(t); else groups.push({ join: 'AND', not: true, terms: [t] }); }
+      target = -1; render();
+    } else if (event.target.closest('.btn-icon') && chip) {
+      var j = Array.prototype.indexOf.call(row.querySelectorAll('.cc'), chip); g.terms.splice(j, 1);
+      if (!g.terms.length) groups.splice(+row.getAttribute('data-row'), 1);
+      target = -1; render();
+    }
+  });
+  $('add-group').addEventListener('click', function () { target = -1; render(); input.focus(); });
+
+  /* The one field: suggestions of every kind, then the text as typed. Choosing is never required. */
+  var shown = [], active = -1;
+  function held(t) { return []; }
+  function suggestions(typed) {
+    var query = typed.trim(), out = [], more = 0;
+    if (!query) return { rows: [], more: 0 };
+    KINDS.forEach(function (kind) {
+      var r = KS.suggestFor(SAMPLE[kind[0]], query, held(), PER_KIND);
+      more += r.more;
+      if (r.shown.length) out.push({ label: kind[1], rows: r.shown.map(function (item) { return { kind: kind, item: item }; }) });
+    });
+    out.push({ label: 'As typed', rows: AS_TYPED.map(function (k) { return { kind: [k[0], k[1], k[1], null], typed: query, note: k[2] }; }) });
+    return { rows: out, more: more };
+  }
+  function closeMenu() { shown = []; active = -1; menu.hidden = true; list.innerHTML = ''; $('add-more').hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+  function openMenu() {
+    var found = suggestions(input.value);
+    if (!found.rows.length) return closeMenu();
+    shown = []; var html = '';
+    found.rows.forEach(function (g, gi) {
+      html += '<div role="group" aria-label="' + g.label + '"><div class="menu-head" aria-hidden="true">' + g.label + '</div>';
+      g.rows.forEach(function (r) {
+        var id = 'add-opt-' + shown.length; shown.push(r);
+        var variants = r.item ? KS.matchedVariants(r.item, input.value) : [];
+        var name = r.typed ? '“' + r.typed + '”' : r.item.form;
+        html += '<div class="menu-item" role="option" id="' + id + '" aria-selected="false">' + (r.kind[3] ? '<svg class="i" aria-hidden="true"><use href="#i-' + r.kind[3] + '"/></svg>' : '')
+          + '<span>' + name + '</span>' + (variants.length ? '<span class="meta">· ' + variants.join(', ') + '</span>' : '')
+          + (r.item && r.kind[0] === 'theme' ? '<span class="meta">· ' + r.item.members.length + ' keywords</span>' : '')
+          + '<span class="tag">' + (r.typed ? r.note : r.kind[2]) + '</span>' + (r.item ? '<span class="hint tnum">' + r.item.count + '</span>' : '') + '</div>';
+      });
+      html += '</div>';
+    });
+    list.innerHTML = html; active = -1;
+    $('add-more').hidden = !found.more; $('add-more').textContent = found.more ? found.more + ' more. Keep typing to narrow them.' : '';
+    menu.hidden = false; input.setAttribute('aria-expanded', 'true'); input.removeAttribute('aria-activedescendant');
+  }
+  function paintActive() {
+    list.querySelectorAll('[role="option"]').forEach(function (o, i) { o.setAttribute('aria-selected', i === active ? 'true' : 'false'); });
+    if (active >= 0) input.setAttribute('aria-activedescendant', 'add-opt-' + active); else input.removeAttribute('aria-activedescendant');
+  }
+  function choose(r) {
+    var t = r.typed ? term(r.typed, r.kind[0]) : r.kind[0] === 'theme' ? term(r.item.form, 'theme', [], r.item.members) : term(r.item.form, r.kind[0], r.item.variants || []);
+    input.value = ''; closeMenu(); addTerm(t); input.focus();
+  }
+  input.addEventListener('input', openMenu);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') { if (!menu.hidden) { closeMenu(); event.stopPropagation(); } return; }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!menu.hidden && active >= 0) choose(shown[active]);
+      else if (input.value.trim()) choose({ typed: input.value.trim(), kind: ['free'] });
+      return;
+    }
+    if (menu.hidden) { if (event.key === 'ArrowDown' && input.value.trim()) openMenu(); return; }
+    if (event.key === 'ArrowDown') { event.preventDefault(); active = (active + 1) % shown.length; paintActive(); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); active = active <= 0 ? shown.length - 1 : active - 1; paintActive(); }
+    else if (event.key === 'Tab') closeMenu();
+  });
+  input.addEventListener('blur', closeMenu);
+  list.addEventListener('mousedown', function (event) { event.preventDefault(); });
+  list.addEventListener('click', function (event) {
+    var o = event.target.closest('[role="option"]'); if (o) choose(shown[Array.prototype.indexOf.call(list.querySelectorAll('[role="option"]'), o)]);
+  });
+  document.querySelectorAll('#mode-build .seg[aria-labelledby="exp-l"] button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      expansion = b.textContent.trim();
+      document.querySelectorAll('#mode-build .seg[aria-labelledby="exp-l"] button').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      render();
+    });
+  });
+  $('y-from').addEventListener('change', function () { yFrom = +this.value; render(); });
+  $('y-to').addEventListener('change', function () { yTo = +this.value; render(); });
+
+  /* "Edit in builder": the agent's three queries as groups. A term is [text, isConcept]; the word is the join. */
   var plan = {
     1: [['', 0, [['fatigue model', 0], ['damage accumulation', 1]]],
         ['AND', 0, [['adhesive joint', 1], ['bonded joint', 1]]],
@@ -746,31 +866,17 @@
         ['AND', 0, [['adhesive joint', 1], ['bonded joint', 1]]],
         ['AND', 0, [['validation', 0], ['experimental', 0]]]]
   };
-  var qb = $('qb'), qcode = $('qcode'), count = $('qb-count');
-  var mine = { qb: qb.innerHTML, qcode: qcode.innerHTML, count: count.textContent };
-  var x = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
-  function render(groups) {
-    var rows = '', code = '', terms = 0;
-    groups.forEach(function (g) {
-      var chips = g[2].map(function (t) {
-        terms += 1;
-        return '<span class="cc' + (t[1] ? '' : ' is-free') + '"' + (t[1] ? '' : ' title="A free term: not a concept of the vocabulary"') + '><span class="cc-name">' + t[0] + '</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Remove ' + t[0] + ' from the query" title="Remove">' + x + '</button></span>';
-      }).join('<span class="qb-or" aria-label="or">OR</span>');
-      rows += '<div class="qb-row' + (g[1] ? ' is-not' : '') + '"><span class="qb-op' + (g[1] ? ' is-not' : '') + '">' + g[0] + '</span><div class="qb-group">' + chips + '</div></div>';
-      var list = g[2].map(function (t) { return '"' + t[0] + '"'; }).join(' <span class="op">OR</span> ');
-      code += (g[0] ? '<span class="op">' + g[0] + '</span> ' : '') + (g[2].length > 1 ? '<span class="opt">(</span>' + list + '<span class="opt">)</span>' : list) + '\n';
-    });
-    qb.innerHTML = rows;
-    qcode.innerHTML = code + '<span class="opt">in: title, abstract · years: 2015–2026</span>';
-    count.textContent = terms + ' terms';
-  }
-  function restore() { qb.innerHTML = mine.qb; qcode.innerHTML = mine.qcode; count.textContent = mine.count; $('loaded').hidden = true; }
+  var mine = null;
+  function restore() { if (mine) { groups = mine; mine = null; } target = -1; $('loaded').hidden = true; render(); }
   function loadQuery(n) {
-    render(plan[n]);
+    if (!mine) mine = groups;
+    groups = plan[n].map(function (g) { return { join: g[0] === 'OR' ? 'OR' : 'AND', not: !!g[1], terms: g[2].map(function (t) { return term(t[0], t[1] ? 'concept' : 'free'); }) }; });
+    target = -1; render();
     $('loaded-text').textContent = 'Loaded from the agent’s plan · query ' + n + ' of 3';
     $('loaded').hidden = false;
     setMode('build', true);
   }
+  groups = example(); render();
   document.querySelectorAll('[data-load]').forEach(function (button) {
     button.addEventListener('click', function () { loadQuery(button.getAttribute('data-load')); });
   });
@@ -854,7 +960,7 @@
   if (h === '#sources') setMode('sources');
   else if (h === '#build') setMode('build');
   else if (/^#build-[123]$/.test(h)) loadQuery(h.slice(-1));
-  else if (h === '#options') openPop();
+  else if (h === '#options') optPop.set(true);
   else if (h === '#details') openDetails();
 })();
 
@@ -865,34 +971,16 @@
   'use strict';
   var nav = document.querySelector('.library-views');
   if (!nav) return;
-  var links = Array.prototype.slice.call(nav.querySelectorAll('[role="tab"]'));
-  links.forEach(function (link, index) {
-    link.addEventListener('keydown', function (event) {
-      var next = null;
-      if (event.key === 'ArrowRight') next = (index + 1) % links.length;
-      else if (event.key === 'ArrowLeft') next = (index + links.length - 1) % links.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = links.length - 1;
-      if (next !== null) {
-        event.preventDefault();
-        links.forEach(function (item, i) { item.tabIndex = i === next ? 0 : -1; });
-        links[next].focus();
-      }
-      // Enter follows the real link. Arrows move focus without changing the route.
-    });
-  });
+  var links = SharedUI.rovingTabs(nav);
   if (!document.getElementById('panel-libraries')) return;
   function syncManager() {
-    var same = location.hash === '#same-work';
     links.forEach(function (link) {
-      var on = link.id === (same ? 'tab-same' : 'tab-libraries');
+      var on = link.id === 'tab-libraries';
       link.setAttribute('aria-selected', String(on));
       link.tabIndex = on ? 0 : -1;
       if (on) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.getElementById('panel-libraries').hidden = same;
-    document.getElementById('panel-same').hidden = !same;
   }
   window.addEventListener('hashchange', syncManager);
   syncManager();

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=1440">
 <title>Notifications and tasks — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
@@ -70,14 +71,7 @@
         <button class="btn btn-ghost btn-icon" id="bell-button" type="button" aria-haspopup="dialog" aria-expanded="true" aria-controls="nc" aria-label="Notifications: 3 need you" title="Notifications: 3 need you"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></button>
         <span class="bell-badge" aria-hidden="true">3</span>
       </div>
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -510,12 +504,7 @@
   var all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   var nc = $('#nc'), bell = $('#bell-button');
-  function setNc(open) { nc.hidden = !open; bell.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  bell.addEventListener('click', function () { setNc(nc.hidden); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !nc.hidden) { setNc(false); bell.focus(); } });
-  document.addEventListener('click', function (e) {
-    if (!nc.hidden && !nc.contains(e.target) && !bell.contains(e.target)) setNc(false);
-  });
+  var center = SharedUI.popover({ button: bell, panel: nc });
 
   var tasks = $('#tasks'), tb = $('#tasks-button');
   function setTasks(open) { tasks.hidden = !open; tb.setAttribute('aria-expanded', open ? 'true' : 'false'); }

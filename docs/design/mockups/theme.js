@@ -3,6 +3,8 @@
  * Loaded in <head>, without defer, so the stored theme is applied before first paint.
  * "system" removes data-theme, so the prefers-color-scheme rules in tokens.css apply.
  * Mockup convenience: ?theme=system|light|dark applies a theme for this load only.
+ * The menu itself is written once, here: a page keeps an empty <div class="theme-select"></div> in
+ * its titlebar and this script fills it in before wiring it.
  */
 (function () {
   'use strict';
@@ -12,6 +14,16 @@
   var LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
   var ICONS = { system: '#i-monitor', light: '#i-sun', dark: '#i-moon' };
   var root = document.documentElement;
+
+  function template() {
+    return '\n' +
+      '        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>\n' +
+      '        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>\n' +
+      MODES.map(function (value, index) {
+        return '          <button class="menu-item" type="button" role="menuitemradio" aria-checked="' + (index === 0) + '" data-theme-value="' + value + '" tabindex="' + (index === 0 ? 0 : -1) + '"><svg class="i" aria-hidden="true"><use href="' + ICONS[value] + '"/></svg>' + LABELS[value] + '<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>\n';
+      }).join('') +
+      '        </div>\n      ';
+  }
 
   function valid(value) { return MODES.indexOf(value) !== -1; }
 
@@ -38,6 +50,8 @@
   apply(mode);
 
   document.addEventListener('DOMContentLoaded', function () {
+    var host = document.querySelector('.theme-select');
+    if (host && !host.firstElementChild) host.innerHTML = template();
     var button = document.getElementById('theme-button');
     var menu = document.getElementById('theme-menu');
     if (!button || !menu) return;

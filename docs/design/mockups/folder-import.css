@@ -55,15 +55,10 @@ button.tree-row { width: 100%; border: 0; background: transparent; font: inherit
 .filters .chip { height: 24px; }
 .filters .chip b { font-weight: 600; }
 .filters .chip[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
-.rev th, .rev td { white-space: normal; height: auto; padding-top: 6px; padding-bottom: 6px; vertical-align: top; }
-.rev td { overflow: visible; }
-.rev .file { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
-.rev .file code { overflow-wrap: anywhere; font-size: var(--text-sm); color: var(--ink); }
-.rev .file .btn { flex: none; margin: -2px 0 0 -6px; }
-.rev .why { color: var(--ink-muted); }
-.rev .why b { color: var(--ink); font-weight: 500; }
-.rev .act { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.rev .detail-cell { background: var(--paper); padding: var(--s-3) var(--s-4); }
+.rev .file { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.rev .file .btn { flex: none; margin: 0 0 0 -6px; }
+.rev .cell-meta b { color: var(--ink); font-weight: 500; }
+.rev .rev-acts { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .rev tr[hidden] { display: none; }
 .cands { display: flex; flex-direction: column; gap: var(--s-2); margin: var(--s-2) 0; }
 .cand { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
@@ -72,9 +67,25 @@ button.tree-row { width: 100%; border: 0; background: transparent; font: inherit
 .cand-meta code { font-size: var(--text-sm); color: var(--ink); }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .id-field { display: flex; align-items: center; gap: var(--s-2); }
+.id-field { flex: 1; min-width: 92px; }
+.rev .rev-acts .st { flex: none; }
 .id-field .input { width: 100%; }
 
 /* The reference's origin in the dock */
 .origin { margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink); line-height: 1.5; }
 .origin code { font-size: var(--text-sm); }
 .search-row { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
+
+/* Typed identification: the field refuses in words, and what was typed carries its mark. */
+.id-field { min-width: 200px; }
+.id-field .btn { flex: none; }
+.field-msg { white-space: normal; max-width: 280px; display: flex; align-items: flex-start; gap: 6px; margin: var(--s-1) 0 0; font-size: var(--text-sm); color: var(--refuted); }
+.field-msg[hidden] { display: none; }
+.field-msg .i { width: 14px; height: 14px; margin-top: 1px; flex: none; }
+.typed-line { margin-top: 4px; }
+.rev-acts:has(.id-field) { flex-wrap: wrap; }
+.typed-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-4); margin: var(--s-2) 0; }
+.typed-dl dt { color: var(--ink-muted); }
+.typed-dl dd { margin: 0; }
+.decision:empty { display: none; }
+.decision { margin-top: var(--s-2); }

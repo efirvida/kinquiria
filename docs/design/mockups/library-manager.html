@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=1440">
 <title>Libraries — Library</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
@@ -84,14 +85,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -110,44 +104,14 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Library side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Library</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add to the library" title="Add to the library"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body" role="region" aria-label="Libraries in this project" tabindex="0">
-        <div class="panel-section">
-          <div class="section-label" id="libs-label">Libraries</div>
-          <ul class="lib-list" aria-labelledby="libs-label">
-            <li><button class="lib-row" type="button" aria-disabled="true" aria-describedby="library-context-unavailable">
-              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="lib-name">All libraries in the path</span><span class="lib-count" title="1,246 sources in the 2 readable libraries">1,246</span></span>
-              <span class="lib-sub">3 in path order, 2 readable</span>
-            </button></li>
-            <li><button class="lib-row" type="button" aria-current="true">
-              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-name">thesis</span><span class="lib-count">214</span></span>
-              <span class="lib-sub"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span></span>
-            </button></li>
-            <li><button class="lib-row" type="button" aria-disabled="true" aria-describedby="library-context-unavailable">
-              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-name">lab-shared</span><span class="lib-count">1,032</span></span>
-              <span class="lib-sub"><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Ready</span><span class="lock" title="This project reads it and never writes to it"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Read-only</span></span>
-            </button></li>
-            <li><button class="lib-row" type="button" aria-disabled="true" aria-describedby="library-context-unavailable">
-              <span class="lib-line"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-name">personal</span><span class="lib-count" title="The folder is missing, so the sources cannot be counted">—</span></span>
-              <span class="lib-sub"><span class="st st-sm is-error"><svg class="i" aria-hidden="true"><use href="#i-link-off"/></svg>Missing</span></span>
-            </button></li>
-          </ul>
-          <p class="meta" id="library-context-unavailable">Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab. Registry and Same work show project-wide library metadata.</p>
-          <div class="panel-actions"><button class="btn btn-sm" type="button" id="manage-libraries"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Manage libraries…</button></div>
-        </div>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
+    <script src="library-sidepanel.js"></script>
 
     <main class="main literature-main" aria-label="Libraries">
             <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
         <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="true" tabindex="0" aria-current="page" aria-controls="libraries"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
-        <a class="tab" role="tab" id="tab-same" href="library-manager.html#same-work" aria-label="Same work" aria-selected="false" tabindex="-1" aria-controls="same-work"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" aria-hidden="true" title="3 groups share an identifier">3</span></a>
         <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
       </nav>
 
@@ -262,195 +226,8 @@
             <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Save path</button>
           </div>
         </section>
-
-        <section class="mgr-sec" aria-labelledby="refs-title">
-          <div class="mgr-head">
-            <h2 id="refs-title">References in all libraries in the path</h2>
-            <span class="meta tnum" style="margin-left:auto">4 of 1,246 shown</span>
-          </div>
-          <div class="tbl">
-            <table class="table" aria-label="References from all libraries in the path">
-              <colgroup><col><col style="width:128px"><col style="width:56px"><col style="width:112px"></colgroup>
-              <thead>
-                <tr><th scope="col">Title</th><th scope="col">Library</th><th scope="col" class="r">Year</th><th scope="col">Searchable</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</td>
-                  <td><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span></td>
-                  <td class="r">2019</td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
-                </tr>
-                <tr>
-                  <td class="cell-title" title="A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</td>
-                  <td><span class="chip lib-chip" title="lab-shared · id lab-shared"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>lab-shared</span></td>
-                  <td class="r">2019</td>
-                  <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
-                </tr>
-                <tr>
-                  <td class="cell-title" title="Rainflow counting versus cycle-block approaches for variable-amplitude joint tests">Rainflow counting versus cycle-block approaches for variable-amplitude joint tests</td>
-                  <td><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span></td>
-                  <td class="r">2018</td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
-                </tr>
-                <tr>
-                  <td class="cell-title" title="Impact damage tolerance of sandwich panels with bonded stiffeners">Impact damage tolerance of sandwich panels with bonded stiffeners</td>
-                  <td><span class="chip lib-chip" title="lab-shared · id lab-shared"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>lab-shared</span></td>
-                  <td class="r">2020</td>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>The Library column says which library a source comes from; its id is in the tooltip. The same DOI in two libraries is two rows.</span></p>
-        </section>
       </div>
 
-      <div class="mgr" role="tabpanel" id="same-work" aria-labelledby="tab-same" tabindex="0" hidden>
-        <div class="mgr-head">
-          <h1>Same work in several libraries</h1>
-        </div>
-        <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Groups are found by a shared identifier, here the DOI. Each library keeps its own record. Nothing is merged, and there is no merge action.</span></p>
-
-        <section class="mgr-sec" aria-labelledby="same-0">
-          <div class="mgr-head">
-            <h2 id="same-0">DOI <code>10.5555/thesis.1</code></h2>
-            <span class="meta tnum">Group 1 of 2</span>
-          </div>
-          <div class="tbl">
-            <table class="table cmp" aria-label="Records of the work with DOI 10.5555/thesis.1, side by side">
-              <colgroup><col style="width:84px"><col><col><col style="width:84px"></colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">Field</th>
-                  <th scope="col"><span class="cmp-lib"><span class="chip lib-chip"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Thesis</span><code class="id">thesis:S-0001</code></span></th>
-                  <th scope="col"><span class="cmp-lib"><span class="chip lib-chip"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Lab shared</span><code class="id">lab-shared:S-0001</code></span></th>
-                  <th scope="col">Compare</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Title</th>
-                  <td>Adaptive mesh refinement for wave propagation</td>
-                  <td>Adaptive mesh refinement for wave propagation</td>
-                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Authors</th>
-                  <td>Ada Lovelace</td>
-                  <td>Ada Lovelace</td>
-                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Venue</th>
-                  <td>Journal of Meshes</td>
-                  <td>Journal of Meshes</td>
-                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Year</th>
-                  <td class="is-diff-cell">2019</td><td class="is-diff-cell">2020</td>
-                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Pages</th>
-                  <td><span class="muted" title="Not yet available: page ranges are not exposed by library.source">Not yet available</span></td>
-                  <td><span class="muted" title="Not yet available: page ranges are not exposed by library.source">Not yet available</span></td>
-                  <td><span class="muted" title="Not yet available: Page ranges are not exposed by library.source">—</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Full text</th>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
-                  <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
-                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Actions</th>
-                  <td><div class="cmp-actions">
-                    <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open thesis:S-0001</button>
-                    <div class="na"><button class="btn btn-sm" type="button" disabled title="Not yet available: copying a source into another library has no server method">Copy into another library…</button><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Not yet available</span></div>
-                  </div></td>
-                  <td><div class="cmp-actions">
-                    <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open lab-shared:S-0001</button>
-                    <div class="na"><button class="btn btn-sm" type="button" disabled title="Not yet available: copying a source into another library has no server method">Copy into another library…</button><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Not yet available</span></div>
-                  </div></td>
-                  <td></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="mgr-sec" aria-labelledby="same-1">
-          <div class="mgr-head">
-            <h2 id="same-1">DOI <code>10.5555/thesis.2</code></h2>
-            <span class="meta tnum">Group 2 of 2</span>
-          </div>
-          <div class="tbl">
-            <table class="table cmp" aria-label="Records of the work with DOI 10.5555/thesis.2, side by side">
-              <colgroup><col style="width:84px"><col><col><col style="width:84px"></colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">Field</th>
-                  <th scope="col"><span class="cmp-lib"><span class="chip lib-chip"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Thesis</span><code class="id">thesis:S-0002</code></span></th>
-                  <th scope="col"><span class="cmp-lib"><span class="chip lib-chip"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Lab shared</span><code class="id">lab-shared:S-0002</code></span></th>
-                  <th scope="col">Compare</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Title</th>
-                  <td>A discontinuous Galerkin scheme for conservation laws</td>
-                  <td>A discontinuous Galerkin scheme for conservation laws</td>
-                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Authors</th>
-                  <td>Grace Hopper</td>
-                  <td>Grace Hopper</td>
-                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Venue</th>
-                  <td class="is-diff-cell">Numerical Methods</td>
-                  <td class="is-diff-cell">Numerics Quarterly</td>
-                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Year</th>
-                  <td>2020</td><td>2020</td>
-                  <td><span class="same-mark"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>same</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Pages</th>
-                  <td><span class="muted" title="Not yet available: page ranges are not exposed by library.source">Not yet available</span></td>
-                  <td><span class="muted" title="Not yet available: page ranges are not exposed by library.source">Not yet available</span></td>
-                  <td><span class="muted" title="Not yet available: Page ranges are not exposed by library.source">—</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Full text</th>
-                  <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Full text</span></td>
-                  <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Abstract only</span></td>
-                  <td><span class="diff-mark"><svg class="i" aria-hidden="true"><use href="#i-not-equal"/></svg>differs</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Actions</th>
-                  <td><div class="cmp-actions">
-                    <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open thesis:S-0002</button>
-                    <div class="na"><button class="btn btn-sm" type="button" disabled title="Not yet available: copying a source into another library has no server method">Copy into another library…</button><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Not yet available</span></div>
-                  </div></td>
-                  <td><div class="cmp-actions">
-                    <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Open lab-shared:S-0002</button>
-                    <div class="na"><button class="btn btn-sm" type="button" disabled title="Not yet available: copying a source into another library has no server method">Copy into another library…</button><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Not yet available</span></div>
-                  </div></td>
-                  <td></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <p class="mgr-note"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>A copy would create a new source in the target library, with provenance <i>copied from</i> the original. It is never a link and never a merge. The library operation it needs is not built yet.</span></p>
-      </div>
     </main>
 
     <aside class="dock" aria-label="Dock">
@@ -472,15 +249,6 @@
               <dt>Library</dt><dd><span class="chip lib-chip" title="thesis · id thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis</span><span class="meta">first in this path</span></dd>
               <dt>DOI</dt><dd><span class="id">10.1016/j.compstruct.2019.04.071</span></dd>
             </dl>
-          </section>
-
-          <section class="ref-sec" aria-labelledby="also-label">
-            <h3 class="ref-label" id="also-label">Same work in other libraries</h3>
-            <dl class="ref-dl is-wide">
-              <dt>Reference</dt><dd><span class="id">lab-shared:S-0431</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy the qualified reference lab-shared:S-0431" title="Copy the qualified reference"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
-              <dt>Library</dt><dd><span class="chip lib-chip" title="lab-shared · id lab-shared"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>lab-shared</span><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Read-only</span></dd>
-            </dl>
-            <p class="note-caption">Two records, not one. Compare them in the Same work tab.</p>
           </section>
 
           <section class="ref-sec" aria-labelledby="ft-label">
@@ -537,6 +305,7 @@
 
 <div class="scrim" id="af-scrim" hidden></div>
 <div class="dialog is-modal" id="add-folder" role="dialog" aria-modal="true" aria-labelledby="af-title" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <div class="dialog-head">
     <svg class="i i-lg" aria-hidden="true"><use href="#i-folder-open"/></svg>
     <div>
@@ -557,41 +326,29 @@
 <script>
 /* Mockup only: dock tabs and folder dialog. Functional navigation follows real links/hashes. */
 (function () {
-  function wire(tabs) {
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () { select(tabs, tab); });
-    });
-  }
-  function select(tabs, tab) {
-    tabs.forEach(function (other) {
-      var on = other === tab;
-      other.setAttribute('aria-selected', on ? 'true' : 'false');
-      document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
-    });
-  }
-  var dock = Array.prototype.slice.call(document.querySelectorAll('.dock [role="tab"][aria-controls]'));
-  wire(dock);
-  document.getElementById('manage-libraries').addEventListener('click', function () { location.hash = 'libraries'; });
+  SharedUI.dockTabs();
   /* Add an existing folder…: the folder is chosen with the system chooser, never typed. #folder-ok and #folder-bad show the two outcomes. */
   var dlg = document.getElementById('add-folder'), scrim = document.getElementById('af-scrim');
   var chosen = document.getElementById('af-chosen'), addButton = document.getElementById('af-add');
   function icon(name) { return '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
-  function openDialog() { dlg.hidden = false; scrim.hidden = false; document.getElementById('af-choose').focus(); }
-  function closeDialog() { dlg.hidden = true; scrim.hidden = true; chosen.innerHTML = '<span class="meta">No folder chosen.</span>'; addButton.disabled = true; }
+  var folderDialog = SharedUI.modal({
+    root: dlg, layers: [dlg, scrim], initial: document.getElementById('af-choose'),
+    onClose: function () { chosen.innerHTML = '<span class="meta">No folder chosen.</span>'; addButton.disabled = true; }
+  });
   function choose(ok) {
     chosen.innerHTML = '<b class="mono">thesis-2019</b><span class="meta mono">/home/ada/Research/libraries/thesis-2019</span>' + (ok
       ? '<span class="st st-sm is-on">' + icon('check-circle') + 'Library · 214 sources</span>'
       : '<span class="st st-sm is-error">' + icon('alert') + 'This folder is not a library: an existing named library is required.</span>');
     addButton.disabled = !ok;
   }
-  document.querySelector('.mgr-head .btn:not(.btn-primary)').addEventListener('click', openDialog);
+  document.querySelector('.mgr-head .btn:not(.btn-primary)').addEventListener('click', function () { folderDialog.open(); });
   document.getElementById('af-choose').addEventListener('click', function () { choose(true); });
-  document.getElementById('af-cancel').addEventListener('click', closeDialog);
-  addButton.addEventListener('click', closeDialog);
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !dlg.hidden) closeDialog(); });
-  if (location.hash === '#folder-ok') { openDialog(); choose(true); }
-  if (location.hash === '#folder-bad') { openDialog(); choose(false); }
-  if (location.hash === '#folder') openDialog();
+  dlg.querySelector('.dialog-close').addEventListener('click', folderDialog.close);
+  document.getElementById('af-cancel').addEventListener('click', folderDialog.close);
+  addButton.addEventListener('click', folderDialog.close);
+  if (location.hash === '#folder-ok') { folderDialog.open(); choose(true); }
+  if (location.hash === '#folder-bad') { folderDialog.open(); choose(false); }
+  if (location.hash === '#folder') folderDialog.open();
 })();
 </script>
 <script>
@@ -600,36 +357,17 @@
   'use strict';
   var nav = document.querySelector('.library-views');
   if (!nav) return;
-  var links = Array.prototype.slice.call(nav.querySelectorAll('[role="tab"]'));
-  links.forEach(function (link, index) {
-    link.addEventListener('keydown', function (event) {
-      var next = null;
-      if (event.key === 'ArrowRight') next = (index + 1) % links.length;
-      else if (event.key === 'ArrowLeft') next = (index + links.length - 1) % links.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = links.length - 1;
-      if (next !== null) {
-        event.preventDefault();
-        links.forEach(function (item, i) { item.tabIndex = i === next ? 0 : -1; });
-        links[next].focus();
-      }
-      // Enter follows the real link. Arrows move focus without changing the route.
-    });
-  });
+  var links = SharedUI.rovingTabs(nav);
   if (!document.getElementById('libraries')) return;
   function syncManager() {
-    var same = location.hash === '#same-work';
     links.forEach(function (link) {
-      var on = link.id === (same ? 'tab-same' : 'tab-libraries');
+      var on = link.id === 'tab-libraries';
       link.setAttribute('aria-selected', String(on));
       link.tabIndex = on ? 0 : -1;
       if (on) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.getElementById('libraries').hidden = same;
-    document.getElementById('same-work').hidden = !same;
   }
-  window.addEventListener('hashchange', syncManager);
   syncManager();
 })();
 

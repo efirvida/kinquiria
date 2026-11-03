@@ -40,8 +40,7 @@
   var zTop = 10;
   var touched = false;
   var frame = 0;
-  var menu = null;
-  var menuReturn = null;
+  var menuSession = Menu.session();
 
   /* ---------- Registry ---------- */
 
@@ -508,7 +507,7 @@
   }
 
   cv.addEventListener('pointerdown', function (ev) {
-    if (ev.button !== 0 || menu) return;
+    if (ev.button !== 0 || menuSession.isOpen()) return;
     var inEdge = ev.target.closest('.edge-hit, .edge-label');
     if (inEdge) {
       if (!inEdge.hasAttribute('contenteditable')) select('edge', inEdge.getAttribute('data-edge'));
@@ -573,7 +572,7 @@
 
   cv.addEventListener('wheel', function (ev) {
     ev.preventDefault();
-    if (menu) closeMenu(false);
+    menuSession.close(false);
     var dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
     zoomAt(Math.exp(-dy * (ev.ctrlKey ? 0.01 : 0.0015)), ev.clientX, ev.clientY);
   }, { passive: false });
@@ -647,7 +646,7 @@
   /* ---------- Keyboard ---------- */
 
   cv.addEventListener('keydown', function (ev) {
-    if (menu || ev.target.closest('[contenteditable="true"], input, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (menuSession.isOpen() || ev.target.closest('[contenteditable="true"], input, textarea') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var n = nodeFrom(ev.target);
     var rect = cv.getBoundingClientRect();
     var cx = rect.left + rect.width / 2;
@@ -817,45 +816,33 @@
 
   function menuKey(ev) {
     var current = ev.target.closest('.menu');
-    var list = items(current);
-    var i = list.indexOf(ev.target.closest('.menu-item'));
-    var key = ev.key;
-    if (key === 'ArrowDown') { ev.preventDefault(); list[(i + 1) % list.length].focus(); }
-    else if (key === 'ArrowUp') { ev.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
-    else if (key === 'Home') { ev.preventDefault(); list[0].focus(); }
-    else if (key === 'End') { ev.preventDefault(); list[list.length - 1].focus(); }
-    else if (key === 'ArrowRight' && list[i] && list[i].hasAttribute('aria-haspopup')) { ev.preventDefault(); openSub(list[i]); }
-    else if (key === 'ArrowLeft' && current !== menu) {
-      ev.preventDefault();
-      var parent = current.parentNode;
-      current.hidden = true;
-      parent.setAttribute('aria-expanded', 'false');
-      parent.focus();
-    }
-    else if (key === 'Escape') { ev.preventDefault(); closeMenu(true); }
-    else if (key === 'Tab') { closeMenu(false); }
+    Menu.key(ev, {
+      rows: items(current),
+      active: ev.target.closest('.menu-item'),
+      depth: current !== menuSession.element ? 1 : 0,
+      hasSub: function (row) { return row.hasAttribute('aria-haspopup'); },
+      openSub: openSub,
+      closeSub: function () {
+        var parent = current.parentNode;
+        current.hidden = true;
+        parent.setAttribute('aria-expanded', 'false');
+        parent.focus();
+      },
+      closeAll: closeMenu,
+      escape: 'all',
+      tab: 'close'
+    });
   }
 
   function openMenu(list, x, y, returnTo) {
-    closeMenu(false);
-    menu = buildMenu(list, true);
-    menuReturn = returnTo;
-    document.body.appendChild(menu);
-    var r = menu.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
-    menu.addEventListener('keydown', menuKey);
+    var menu = buildMenu(list, true);
+    menuSession.open(menu, returnTo, { keys: { on: 'menu', handler: menuKey } });
+    Menu.place(menu, x, y, { pad: 8, flip: false, rect: true });
     var first = items(menu)[0];
     if (first) first.focus();
   }
 
-  function closeMenu(restore) {
-    if (!menu) return;
-    menu.remove();
-    menu = null;
-    if (restore && menuReturn) menuReturn.focus();
-    menuReturn = null;
-  }
+  function closeMenu(restore) { menuSession.close(restore); }
 
   cv.addEventListener('contextmenu', function (ev) {
     ev.preventDefault();
@@ -876,9 +863,6 @@
     }
   });
 
-  document.addEventListener('pointerdown', function (ev) { if (menu && !menu.contains(ev.target)) closeMenu(false); }, true);
-  window.addEventListener('blur', function () { closeMenu(false); });
-  window.addEventListener('resize', function () { closeMenu(false); });
 
   /* ---------- Start ---------- */
 

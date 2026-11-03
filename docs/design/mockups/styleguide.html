@@ -144,14 +144,7 @@
     <span class="muted">Style guide</span>
   </div>
   <div class="titlebar-end">
-    <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+    <div class="theme-select"></div>
   </div>
 </header>
 
@@ -579,6 +572,7 @@
           </details>
         </div>
         <section class="dialog" role="group" aria-labelledby="g-confirm">
+          <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
           <div class="dialog-head">
             <svg class="i i-lg" aria-hidden="true"><use href="#i-check-circle"/></svg>
             <div>
@@ -683,7 +677,7 @@
       </div>
     </div>
 
-    <h3>Graph legend <span class="meta">one graph view for every network: <a href="keyword-map.html">keyword map</a> and <a href="notes.html#graph">notes graph</a> are drawn by the same component (ADR-0013 decision 15)</span></h3>
+    <h3>Graph legend <span class="meta">one graph view for every network: <a href="vocabulary-map.html">vocabulary map</a> and <a href="notes.html#graph">notes graph</a> are drawn by the same component (ADR-0013 decision 15)</span></h3>
     <div class="demo">
       <div class="row" style="color:var(--ink-muted);font-size:var(--text-sm)">
         <span class="row" style="gap:6px"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><circle cx="8" cy="7" r="3.5" fill="var(--ink-muted)"/><circle cx="24" cy="7" r="6" fill="var(--ink-muted)"/></svg>Size: count</span>

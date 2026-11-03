@@ -1,6 +1,5 @@
 /* Project selector, new-project form and preparation progress. Used with welcome.css. */
 dialog.startup-dialog { color: var(--ink); width: min(680px, calc(100vw - 48px)); max-height: calc(100vh - 120px); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-float); overflow: auto; font: 400 var(--text-md) / var(--leading-ui) var(--font-sans); }
-dialog.startup-dialog::backdrop { background: var(--paper); opacity: .72; }
 .startup-dialog .dialog-top { display: flex; align-items: center; gap: 12px; padding: 24px 24px 16px; border-bottom: 1px solid var(--border); }
 .startup-dialog .dialog-title { font-size: 20px; }
 .startup-dialog .dialog-top .grow p { margin-top: 4px; }
@@ -20,10 +19,15 @@ dialog.startup-dialog::backdrop { background: var(--paper); opacity: .72; }
 .startup-dialog .form-view .input { width: 100%; }
 .startup-dialog .card-actions { justify-content: flex-end; }
 .startup-dialog .error { color: var(--refuted); margin-top: 8px; }
-.startup-dialog .progress { display: block; height: 4px; background: var(--border); border-radius: var(--radius-full); overflow: hidden; margin: 16px 0; }
-.startup-dialog .progress > span { display: block; height: 100%; background: var(--primary); }
-.startup-dialog .phase-list li { padding: 16px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; }
-.startup-dialog .phase-list .done { color: var(--primary); }
-.startup-dialog .load-view h3 { font-size: 16px; }
-.startup-dialog .load-view .meta { margin-top: 8px; }
+.startup-dialog .progress { display: block; height: 4px; background: var(--border); border-radius: var(--radius-full); overflow: hidden; }
+.startup-dialog .progress > span { display: block; height: 100%; background: var(--primary); border-radius: inherit; transition: width var(--dur-base) var(--ease); }
+/* Opening a project: a small card with the name, one bar and the stage in hand. */
+dialog.startup-dialog.is-loading { width: min(340px, calc(100vw - 48px)); border-radius: 16px; box-shadow: var(--shadow-float); }
+.startup-dialog.is-loading .dialog-top, .startup-dialog.is-loading > .dialog-close { display: none; }
+.startup-dialog .load-view { display: grid; gap: 14px; padding: 28px 24px 16px; }
+.startup-dialog .load-name { font-size: var(--text-xl); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.startup-dialog .load-step { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.startup-dialog .load-count { font-variant-numeric: tabular-nums; }
+.startup-dialog .load-view .card-actions { justify-content: center; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .startup-dialog .progress > span { transition: none; } }
 .descriptor-note { margin-top: 16px; }

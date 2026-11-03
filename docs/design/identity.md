@@ -24,7 +24,7 @@ Four rules follow from that:
 - **Lockups:** *vertical* (K, quill and axes above the name, the name centred under the vertical axis) and *horizontal* (the name alone written along the x axis, the quill closing the final “a” as the end of the writing). Light and dark variants of each. The logo is raster artwork, so it is used at 16 px and up only as the icon; the lockups are for the start screen, About and documents.
 - **Welcome headline:** “From first question to scientific work. Human-led. AI-assisted.” It replaces the literature/evidence-focused tagline in Welcome and its startup background without adding controls or regions.
 - **Alternatives (superseded):** the earlier vector open quill, deliberate nib and quill monogram remain as studies only. Compare all three in [`mockups/mark-options.html`](mockups/mark-options.html). Their tradeoffs and monochrome/small-size samples are visible there.
-- **Scope:** the name and mark are applied to the mockups and the app. Package scope (`@kinquiria/*`), environment variables (`KINQUIRIA_*`), the app home (`~/.kinquiria`) and the project schema (`kinquiria.project/1`) carry the new name; a home left under `~/.gentle-science` and `gentle-science.project/1` descriptors are still read. The GitHub repository is `efirvida/kinquiria`.
+- **Scope:** the name and mark are applied to the mockups and the app. Package scope (`@kinquiria/*`), environment variables (`KINQUIRIA_*`), the app's folders (configuration in `~/.config/kinquiria` on Linux, the operating system's place for an application's files; shared data such as libraries in `~/.kinquiria`) and the project schema (`kinquiria.project/1`) carry the name.
 
 The logo sources (K, quill and word layers, the build scripts and the offline identity boards) live in the local `design/` working folder of the design tool, which is not versioned. What is versioned is its output: the files in [`mockups/assets/`](mockups/assets/), the in-app mark and the window icon.
 
@@ -120,7 +120,29 @@ Smaller rules that came out of building the pages. They keep the signature compo
 - **One agent in the UI.** The trace shows the work, not which internal agent does it ("Literature search · background", "Independent review · 2 reviewers", "Writing and testing code"). Which model did what is in the run's detail view. Settings name kinds of work, never agents.
 - **Discovery modes keep detail out of the way.** Each mode shows one input and one primary action. Options, stages and the reasons behind a verdict open on demand, from a popover, a disclosure or the dock, and are never all on screen at once.
 - **Round nodes only in data graphs.** Categories are told apart by series colour, legend label and position, never by squashed or mixed shapes.
+- **Themes on the keyword map are hubs.** A *Theme links* switch (on when the project has themes) draws each theme that has a keyword in view as a small teal rounded square labelled with its name, the only non-round node in a data graph: the theme is the app's own structure, not a category, so teal and a second shape are allowed here and nowhere else. A keyword or preferred term hangs from the hub of each theme that lists it in its own Includes (never inherited) by a thin dotted teal line, and a child theme's hub hangs from its parent's hub by a dash-dot teal line. Keyword–keyword lines stay co-occurrence only, so a pair never has two lines, and a parent's keywords never link to its children's. Hubs are not keywords: they stay out of the keyword counts. A selected or focused hub or line is drawn in `--ink`, heavier, and the other lines fade. Hubs and lines are derived from the taxonomy on every draw and never stored.
 - **Labels on data graphs.** The selected item is always labelled. Of the others, those that are large or adjacent to the selection are labelled too, and the rest show their label on hover, so a dense graph stays readable.
+
+## Side panel counts
+
+The Library side panel is one component (`mockups/library-sidepanel.js`, the app's `LibrarySwitcher`), drawn the same in every Library view; only the current row changes.
+
+- **A row's number counts what the row opens**, in `.badge-count`: sources in a library or document kind, keywords, themes, results of a saved search. Never a version, a state or a date.
+- **Only what waits for a person uses the teal chip**: proposals in the review queue, new results of a saved search. The chip's title says what waits.
+- **Nothing is shown when a count is unknown**; a zero is shown as 0.
+
+## Tables
+
+Every list table looks the same, wherever it is. The reference is the Library's references table.
+
+- **Rows:** 34 px for a one-line row. A row that carries a second line of metadata is 48 px; nothing in between.
+- **The identity column** (the title, the keyword, the library, the claim) is IBM Plex Sans 13 px, weight 500, in ink, and teal when the row is selected. Other cells are 13 px regular; metadata inside a cell is 12 px muted.
+- **A leading icon** goes before the identity text when it tells kinds of row apart (a preferred term and a keyword, a folder and a file). It is 16 px, muted, teal when the row is selected, and keeps the row at its height.
+- **Header:** 12 px semibold, muted, sticky, on the paper colour.
+- **Padding:** 8 px at the cell edges in a table that fills a pane (`.table-scroll`), 16 px in a table inside a card (`.tbl`).
+- **Numbers** are right-aligned in tabular figures. Selection is the teal soft row with a 3 px teal bar on the first cell; hover is the sunken colour.
+- **One stylesheet.** The table style lives only in the Table section of [`mockups/mockup.css`](mockups/mockup.css): `.table`, `.table.is-two-line`, `.cell-title`, `.cell-lead` (leading icon, title and inline meta), `.cell-meta`, `tr.is-child`, `tr.is-group` (a group heading row), `tr.is-expand` (a row that expands under its parent), `.is-wrap` (a cell or table whose text may wrap instead of being cut) and the `.tbl` and `.table-scroll` wrappers. A page never sets its own row height, cell font, weight, header or padding; what it needs and the shared classes lack is added there, once.
+- **Not list tables:** data grids (a CSV, a notebook output, a table inside a PDF or the reader) and chart tables (bibliometrics, the taxonomy heatmap) follow their data, not this rule.
 
 ## Workbench layout
 
@@ -142,7 +164,7 @@ Smaller rules that came out of building the pages. They keep the signature compo
 - **Activity bar** (48 px, left): Agent, Files, Manuscripts, Library, Maps & notes, Notebooks, Ledger, Environments; settings at the bottom. Each item is a link, and the active one is marked with a teal bar and `aria-current`.
 - **Side panel** (resizable, 240–320 px): the tree or list of the active activity.
 - **Main area:** tabs and splits. A manuscript opens as source and PDF side by side by default, a notebook full width.
-- **Dock** (right, resizable, 340–420 px): **Agent**, **Review** and **Claim** tabs. The agent is always one click away from any view, and the agent's progress is visible even when another tab is in front. The Agent tab's selection indicator is indigo; every other tab's is teal.
+- **Dock** (right, resizable, 340–800 px, 480 px by default so the five tabs of the reader fit): **Agent**, **Review** and **Claim** tabs. The agent is always one click away from any view, and the agent's progress is visible even when another tab is in front. The Agent tab's selection indicator is indigo; every other tab's is teal.
 - **Status bar:** build, grammar, kernel, environment and sandbox state, each clickable.
 - **Command palette** (⌘K / Ctrl-K): files, claims, references, actions and agent prompts in one search.
 - **Theme:** System, Light or Dark, chosen from the title bar and remembered. System follows the operating system.
@@ -163,6 +185,16 @@ The dock is hidden, and the agent sits in the centre instead.
    - reproduce a result.
 
 The side panel shows a drop zone for PDFs, data and `.bib` files. On first run the status bar says whether pixi, the tool that creates notebook environments, is found. Nothing is downloaded until a notebook asks for its environment.
+
+### Modals
+
+One style for every modal (owner rule, L119), shared as `.dialog-close` and `.scrim` in `mockups/mockup.css` and shown in `styleguide.html`.
+
+- **Close is a corner icon button.** Top-right of the dialog, like a normal window: an icon-only `btn btn-ghost btn-icon btn-sm dialog-close` with the x icon, accessible name and title "Close", and no visible text. It is the only way to dismiss a modal besides the modal's own decision buttons.
+- **The scrim is soft.** A light tint of the ink token (14 %) with a 2 px blur, so the page behind stays readable.
+- **Never a text "Close" button, never Esc.** A modal is not dismissed by the Escape key and says nothing about Esc. Tab stays inside the dialog and focus returns to the opener.
+- **Cancel stays** on dialogs that ask for a decision: it declines a pending action, which is not the same as closing. An informational dialog has the corner button only.
+- Menus and popovers are not modals: Escape still closes them.
 
 ## Context menus
 
@@ -200,6 +232,14 @@ This is a desktop app, so every object answers a right-click (and the keyboard M
 | Agent message / tool call | Copy text; Copy as Markdown; Open result; Show what it read (ADR-0014); Retry from here; Report a problem |
 | Review card | Reply, Resolve, Go to anchor; Re-anchor… (when orphaned); Copy link; Delete (own comments only) |
 | Editor tab | Close, Close others, Close to the right; Split right / down; Reveal in file tree; Copy path |
+
+## Desktop behaviour
+
+This is a desktop application, not a web page. Three rules apply to every screen and every mockup, and are written once in `mockups/mockup.css`:
+
+- **Selection.** Only text a person reads or edits can be selected: fields, the editor, messages, rendered notes and documents, outputs, quotes, code. Controls, labels, trees, tabs, menus and every other piece of chrome cannot, even when they sit inside selectable content. `tests/ui/src/selection.spec.ts` audits every mockup and every view.
+- **Pointer.** Anything that can be clicked shows the pointer cursor; what cannot be clicked now (disabled, `aria-disabled`) keeps the arrow, it does not announce itself with another cursor; text fields show the text cursor; the rest keeps the arrow.
+- **Launch.** The app opens on the Welcome screen and opens nothing by itself, however it was used last time ([ADR-0037](../decisions/0037-launch-shows-welcome-and-never-reopens-the-last-project.md)). Welcome lists the recent projects, the last one used first. The history lives in one place, the data folder (`~/.kinquiria/projects.json`), and does not depend on how the app was started. Opening a project shows a compact card with its name, one progress bar and the stage in hand (`startup.html#loading`); the project list in a dialog (`startup.html#selector`) belongs to switching projects.
 
 ## Accessibility
 

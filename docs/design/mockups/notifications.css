@@ -119,12 +119,8 @@
 .drawer.is-overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; box-shadow: var(--shadow-float); }
 .drawer .pane-head h2 { font-size: var(--text-lg); font-weight: 600; color: var(--ink); }
 .drawer .pane-head .meta { white-space: nowrap; }
-.tasks th { padding-left: var(--s-2); padding-right: var(--s-2); }
-.tasks th:first-child, .tasks td:first-child { padding-left: var(--s-3); }
-.tasks td { height: 33px; padding: 0 var(--s-2); }
 .tasks tbody tr td:first-child { box-shadow: inset 3px 0 0 var(--bar, var(--primary)); }
 .tasks tr.is-agent-item { --bar: var(--agent); }
-.tasks .cell-title { display: inline-block; max-width: 100%; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
 .tasks .st, .tasks .owner { vertical-align: middle; }
 .owner { display: inline-flex; align-items: center; gap: 6px; }
 .pdot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--primary); }
@@ -145,8 +141,6 @@ a.sb-item[href="notifications.html"] { text-decoration: none; }
 
 /* ---------- Settings page: the kinds x channels table ---------- */
 .channels td, .channels th { text-align: left; }
-.tbl .table.channels td { height: 48px; padding-top: 6px; padding-bottom: 6px; }
-.channels td.ch { white-space: normal; }
 .channels .ch-cell { display: flex; align-items: center; gap: var(--s-2); min-height: 24px; }
 .channels .always { white-space: nowrap; }
 .kind-ico { color: var(--primary); }

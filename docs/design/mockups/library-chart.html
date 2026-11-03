@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=1440">
 <title>Publications per year — thesis — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
@@ -95,14 +96,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -121,43 +115,14 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Library side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Library</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add reference" title="Add reference"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body">
-        <div class="panel-section">
-          <div class="section-label">Libraries</div>
-          <ul class="tree" role="tree" aria-label="Libraries and collections">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" aria-selected="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Bonded joints</span><span class="trail"><span class="badge-count">61</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fatigue models</span><span class="trail"><span class="badge-count">47</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Test standards</span><span class="trail"><span class="badge-count">18</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">FE validation</span><span class="trail"><span class="badge-count">39</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0" aria-disabled="true" aria-describedby="library-context-unavailable" tabindex="0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Group shared</span><span class="trail"><span class="badge-count">1,082</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0" aria-disabled="true" aria-describedby="library-context-unavailable" tabindex="0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg><span class="label">Inbox</span><span class="trail"><span class="badge-count">12</span></span></li>
-          </ul>
-          <p class="meta" id="library-context-unavailable">Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab.</p>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Saved searches</div>
-          <ul class="tree" aria-label="Saved searches">
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">rainflow counting joints</span><span class="trail"><span class="badge-count">9</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">adhesive ageing standards</span><span class="trail"><span class="badge-count">24</span></span></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Library side panel" data-current="references"></aside>
+    <script src="library-sidepanel.js"></script>
 
     <main class="main literature-main" aria-label="Library, expanded chart">
             <nav class="tabbar library-views" role="tablist" aria-label="Library views">
         <a class="tab" role="tab" id="tab-references" href="library.html" aria-label="References" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>References</a>
         <a class="tab" role="tab" id="tab-bibliometrics" href="library-bibliometrics.html" aria-label="Bibliometrics" aria-selected="true" tabindex="0" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg>Bibliometrics</a>
         <a class="tab" role="tab" id="tab-libraries" href="library-manager.html#libraries" aria-label="Libraries" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Libraries</a>
-        <a class="tab" role="tab" id="tab-same" href="library-manager.html#same-work" aria-label="Same work" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Same work<span class="tab-count" aria-hidden="true" title="3 groups share an identifier">3</span></a>
         <a class="tab" role="tab" id="tab-import" href="folder-import.html" aria-label="Import" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import</a>
       </nav>
 
@@ -372,11 +337,10 @@
   document.addEventListener('click', function (event) {
     if (!exportMenu.hidden && !exportMenu.contains(event.target) && !exportButton.contains(event.target)) closeExport(false);
   });
-  document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape' || document.querySelector('#theme-menu:not([hidden]), .nc:not([hidden]), #tasks:not([hidden])')) return;
+  SharedUI.escape(function (event) {
     if (!exportMenu.hidden) { event.preventDefault(); closeExport(true); }
     else location.href = 'library-bibliometrics.html';
-  });
+  }, '#theme-menu:not([hidden]), .nc:not([hidden]), #tasks:not([hidden])');
 
   var captionBox = document.getElementById('export-caption');
   var status = document.getElementById('export-status');
@@ -408,34 +372,16 @@
   'use strict';
   var nav = document.querySelector('.library-views');
   if (!nav) return;
-  var links = Array.prototype.slice.call(nav.querySelectorAll('[role="tab"]'));
-  links.forEach(function (link, index) {
-    link.addEventListener('keydown', function (event) {
-      var next = null;
-      if (event.key === 'ArrowRight') next = (index + 1) % links.length;
-      else if (event.key === 'ArrowLeft') next = (index + links.length - 1) % links.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = links.length - 1;
-      if (next !== null) {
-        event.preventDefault();
-        links.forEach(function (item, i) { item.tabIndex = i === next ? 0 : -1; });
-        links[next].focus();
-      }
-      // Enter follows the real link. Arrows move focus without changing the route.
-    });
-  });
+  var links = SharedUI.rovingTabs(nav);
   if (!document.getElementById('panel-libraries')) return;
   function syncManager() {
-    var same = location.hash === '#same-work';
     links.forEach(function (link) {
-      var on = link.id === (same ? 'tab-same' : 'tab-libraries');
+      var on = link.id === 'tab-libraries';
       link.setAttribute('aria-selected', String(on));
       link.tabIndex = on ? 0 : -1;
       if (on) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    document.getElementById('panel-libraries').hidden = same;
-    document.getElementById('panel-same').hidden = !same;
   }
   window.addEventListener('hashchange', syncManager);
   syncManager();

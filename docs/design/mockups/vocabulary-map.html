@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Keyword map — Library — Kinquiria</title>
+<title>Vocabulary map — Library — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="vocabulary.css">
+<link rel="stylesheet" href="vocabulary-map.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
 </head>
@@ -89,12 +91,12 @@
     <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.2-7a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 13h4.5l1 2.5h5l1-2.5H20"/></symbol>
     <symbol id="i-list-tree" viewBox="0 0 24 24"><path d="M4 5h4M4 5v10a2 2 0 0 0 2 2h2M4 10h4M11 5h9M11 10h9M11 17h9"/></symbol>
     <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2 5.6-5.6 2 2-5.6z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4.5h6M10 4.5v5L7 13h10l-3-3.5v-5M12 13v6.5"/></symbol>
     <symbol id="i-scatter" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"/><circle cx="17.5" cy="6" r="1.5"/><circle cx="14" cy="16" r="3"/><circle cx="5.5" cy="18" r="1.3"/><path d="M7.8 7.6l4.4 6.4M15.6 7.3l-1 5.6M6.7 17.5l4.3-.9"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1"/></symbol>
     <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-frame" viewBox="0 0 24 24"><path d="M3.5 8.5V6A2.5 2.5 0 0 1 6 3.5h2.5M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5"/></symbol>
-    <symbol id="i-diff" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v6M9 11h6M9 16.5h6"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
     <symbol id="i-help-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 16.8v.1"/></symbol>
     <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 21v-8M12 13L6.5 7M12 13l5.5-6M6.5 7H10M6.5 7v3.5M17.5 7H14M17.5 7v3.5"/></symbol>
@@ -119,14 +121,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -145,78 +140,44 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Library side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Library</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add reference" title="Add reference"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body">
-        <div class="panel-section">
-          <div class="section-label">Libraries</div>
-          <ul class="tree" role="tree" aria-label="Libraries and collections">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Bonded joints</span><span class="trail"><span class="badge-count">61</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fatigue models</span><span class="trail"><span class="badge-count">47</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Test standards</span><span class="trail"><span class="badge-count">18</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">FE validation</span><span class="trail"><span class="badge-count">39</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Group shared</span><span class="trail"><span class="badge-count">1,082</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg><span class="label">Inbox</span><span class="trail"><span class="badge-count">12</span></span></li>
-          </ul>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Discover</div>
-          <nav class="tree" aria-label="Discover">
-            <a class="tree-row" href="discover.html"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg><span class="label">Search literature</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Vocabulary</div>
-          <nav class="tree" aria-label="Vocabulary">
-            <a class="tree-row" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="label">Keywords</span><span class="trail"><span class="badge-count" title="318 keyword groups">318</span></span></a>
-            <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Review queue</span><span class="trail"><span class="chip chip-selected" title="14 proposals pending a person">14</span></span></a>
-            <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Taxonomy</span><span class="trail"><span class="badge-count" title="Current version">v3</span></span></a>
-            <a class="tree-row" href="keyword-map.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="label">Keyword map</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Saved searches</div>
-          <ul class="tree" aria-label="Saved searches">
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">rainflow counting joints</span><span class="trail"><span class="badge-count">9</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">adhesive ageing standards</span><span class="trail"><span class="badge-count">24</span></span></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Library side panel" data-current="vocabulary-map"></aside>
+    <script src="library-sidepanel.js"></script>
 
-    <main class="main" aria-label="Keyword map">
-      <div class="tabbar" role="tablist" aria-label="Open views">
-        <button class="tab" role="tab" aria-selected="true" type="button"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Keyword map · thesis <span class="tab-close" role="img" aria-label="Close Keyword map · thesis"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button>
-      </div>
-
+    <main class="main" aria-label="Vocabulary map">
       <div class="map-controls" role="toolbar" aria-label="Map controls">
-        <label class="ctl" for="vv"><span>Vocabulary</span><select class="select" id="vv"><option selected>v3 · current</option><option>v2</option><option>v1</option></select></label>
-        <span class="vsep" aria-hidden="true"></span>
-        <span class="ctl"><span id="exp-m">Expansion</span>
-          <div class="seg" role="group" aria-labelledby="exp-m">
-            <button type="button" aria-pressed="false">none</button>
-            <button type="button" aria-pressed="false">normal-form</button>
-            <button type="button" aria-pressed="true">concepts</button>
-          </div>
-        </span>
+        <div id="km-scope"></div>
         <span class="vsep" aria-hidden="true"></span>
         <span class="ctl"><span id="inf-l">Inferred keywords</span><button class="switch" id="inf" type="button" role="switch" aria-checked="false" aria-labelledby="inf-l"></button></span>
+        <span class="ctl"><span id="thm-l">Theme links</span><button class="switch" id="thm" type="button" role="switch" aria-checked="true" aria-labelledby="thm-l"></button></span>
         <button class="btn btn-icon btn-sm km-export" type="button" id="km-export" aria-label="Export as SVG, with caption and denominators" title="Export as SVG, with caption and denominators"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
       </div>
       <div class="map-denom">
         <span class="ctl"><label for="minco">Min. co-occurrence</label><input id="minco" type="range" min="1" max="10" value="3"><b class="tnum" id="minco-val">3</b> sources</span>
         <span class="grow"></span>
-        <span class="tnum" id="km-denom" role="status" aria-live="polite"><b>38</b> concepts shown of <b>112</b> · <b>214</b> sources · <b>12</b> without keywords · <b>0</b> links</span>
+        <span class="tnum" id="km-denom" role="status" aria-live="polite"><b>38</b> keywords shown of <b>112</b> · <b>214</b> sources · <b>12</b> without keywords · <b>0</b> links</span>
       </div>
 
-      <div class="cv km-chart" id="kmap" role="figure" aria-label="Keyword map: concepts linked by co-occurrence. Scroll to zoom, drag to pan, click a concept to select it.">
+      <div class="cv km-chart" id="kmap" role="figure" aria-label="Vocabulary map: keywords linked by co-occurrence. Scroll to zoom, drag to pan, click a keyword to select it.">
         <div class="km-canvas" id="km-chart"></div>
+        <div class="sr-only" id="km-links" role="group" aria-label="Themes and connections. Arrow keys move between them, Enter selects one, Escape clears it."></div>
+        <div class="km-legend" role="group" aria-label="Legend">
+          <p class="lg-h">Nodes</p>
+          <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><circle class="nd-k" cx="9" cy="7" r="5"/><line class="ln-label" x1="19" y1="7" x2="32" y2="7"/></svg>Keyword</span>
+          <span class="lg lg-theme" hidden><svg viewBox="0 0 34 14" aria-hidden="true"><rect class="hub" x="1" y="1" width="12" height="12" rx="3"/><rect class="hub-pill" x="16" y="3.5" width="17" height="7" rx="3.5"/></svg>Theme</span>
+          <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><circle class="nd-s" cx="8" cy="7" r="3.5"/><circle class="nd-s" cx="24" cy="7" r="6"/></svg>Size: sources</span>
+          <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><circle class="nd-s is-sel" cx="17" cy="7" r="5.5"/></svg>Selected keyword</span>
+          <p class="lg-h">Lines</p>
+          <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln" x1="2" y1="7" x2="32" y2="7" stroke-width="2"/></svg>Co-occur in articles</span>
+          <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln" x1="2" y1="4" x2="32" y2="4" stroke-width="1"/><line class="ln" x1="2" y1="10" x2="32" y2="10" stroke-width="4"/></svg>Width: shared sources</span>
+          <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln is-inferred" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Dashed: inferred</span>
+          <span class="lg lg-theme" hidden><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln is-same" x1="2" y1="7" x2="32" y2="7"/></svg>Includes (theme)</span>
+          <span class="lg lg-theme" hidden><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln is-parent" x1="2" y1="7" x2="32" y2="7"/></svg>Parent theme</span>
+          <p class="lg-h">Colour: top-level theme</p>
+          <span class="lg-themes" role="group" aria-label="Themes: press to hide or show">
+            <button class="lg lg-btn" type="button" aria-pressed="true" data-theme-i="-1" title="Keywords that no theme includes"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-none" cx="7" cy="7" r="5"/></svg><span class="lg-name">No theme</span><span class="lg-n tnum" data-n="-1"></span></button>
+          </span>
+          <p class="lg-note" id="lg-note" hidden>Colours repeat after 8 themes.</p>
+        </div>
         <div class="cv-zoom cv-top" role="group" aria-label="Zoom">
           <button class="btn btn-ghost btn-icon btn-sm" type="button" id="km-zoom-out" aria-label="Zoom out" title="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
           <span class="tnum" id="km-zoom-pct">100%</span>
@@ -227,21 +188,8 @@
         </div>
       </div>
 
-      <div class="foot-denom map-legend-bar" aria-label="Legend">
-        <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><circle class="nd-s" cx="8" cy="7" r="3.5"/><circle class="nd-s" cx="24" cy="7" r="6"/></svg>Size: sources</span>
-        <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln" x1="2" y1="4" x2="32" y2="4" stroke-width="1"/><line class="ln" x1="2" y1="10" x2="32" y2="10" stroke-width="4"/></svg>Width: shared sources</span>
-        <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><line class="ln is-inferred" x1="2" y1="7" x2="32" y2="7" stroke-width="1.5"/></svg>Dashed: inferred</span>
-        <span class="lg"><svg viewBox="0 0 34 14" aria-hidden="true"><circle class="nd-s is-sel" cx="17" cy="7" r="5.5"/></svg>Selected concept</span>
-        <span class="lg-themes" role="group" aria-label="Themes: press to hide or show">
-          <button class="lg lg-btn" type="button" aria-pressed="true" data-theme-i="0" title="Joints and materials"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-1" cx="7" cy="7" r="5"/></svg>Joints</button>
-          <button class="lg lg-btn" type="button" aria-pressed="true" data-theme-i="1" title="Fatigue and loading"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-2" cx="7" cy="7" r="5"/></svg>Fatigue</button>
-          <button class="lg lg-btn" type="button" aria-pressed="true" data-theme-i="2" title="Numerical modelling"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-3" cx="7" cy="7" r="5"/></svg>Modelling</button>
-          <button class="lg lg-btn" type="button" aria-pressed="true" data-theme-i="3" title="Testing and measurement"><svg viewBox="0 0 14 14" aria-hidden="true"><circle class="sw sw-4" cx="7" cy="7" r="5"/></svg>Testing</button>
-        </span>
-      </div>
-
       <div class="map-save">
-        <p><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span><b>Saves an editable snapshot marked with vocabulary v3.</b> Editing the map never changes the vocabulary.</span></p>
+        <p><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span><b>Saves an editable snapshot of this map.</b> Editing the map never changes the vocabulary.</span></p>
         <button class="btn btn-primary" type="button"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save as canvas</button>
       </div>
     </main>
@@ -249,28 +197,28 @@
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-concept" aria-controls="panel-concept"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Concept</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-concept" aria-controls="panel-concept"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Keyword</button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Review</button>
         <button class="tab" role="tab" aria-selected="false" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Claim</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-concept" aria-labelledby="tab-concept">
         <div class="dock-head">
           <h2 class="kd-title" id="kd-title" title="cohesive zone model">cohesive zone model</h2>
-          <span class="chip">Concept</span>
+          <span class="chip">Keyword</span>
           <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="More actions" title="More actions"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
         </div>
         <div class="dock-scroll ref-scroll">
           <section class="ref-sec" aria-labelledby="mc-stats">
-            <h3 class="ref-label" id="mc-stats">In the vocabulary (v3)</h3>
+            <h3 class="ref-label" id="mc-stats">In the vocabulary</h3>
             <dl class="ref-dl is-wide" style="margin-top:2px">
               <dt>Sources</dt><dd class="tnum" id="kd-sources">31 of 214</dd>
-              <dt id="kd-kg-dt">Keyword groups</dt><dd class="tnum" id="kd-kg-dd">3 · <span class="muted">5 labels as printed</span></dd>
-              <dt>Co-occurs with</dt><dd class="tnum" id="kd-co">7 concepts, at least 3 sources</dd>
+              <dt id="kd-kg-dt">Variants</dt><dd class="tnum" id="kd-kg-dd">3 · <span class="muted">5 labels as printed</span></dd>
+              <dt>Co-occurs with</dt><dd class="tnum" id="kd-co">7 keywords, at least 3 sources</dd>
             </dl>
           </section>
 
           <section class="ref-sec" aria-labelledby="mc-co">
-            <h3 class="ref-label" id="mc-co">Co-occurring concepts <span class="count" id="co-count">top 5 of 7</span></h3>
+            <h3 class="ref-label" id="mc-co">Co-occurring keywords <span class="count" id="co-count">top 5 of 7</span></h3>
             <ul class="co-list" id="co-list">
               <li><a class="wikilink-text" href="#">finite element method</a><span class="bar" aria-hidden="true"><span style="width:100%"></span></span><span class="n">14</span></li>
               <li><a class="wikilink-text" href="#">adhesive joint</a><span class="bar" aria-hidden="true"><span style="width:86%"></span></span><span class="n">12</span></li>
@@ -292,7 +240,7 @@
           </section>
 
           <section class="ref-sec">
-            <p class="append-note" style="margin-top:0"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>This map is a derived view of vocabulary v3, with its denominator. Moving or deleting a node here never edits a keyword, a concept or a binding.</span></p>
+            <p class="append-note" style="margin-top:0"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>This map is a derived view of the vocabulary, with its denominator. Moving or deleting a node here never edits a keyword, a preferred term or a binding.</span></p>
           </section>
         </div>
 
@@ -300,6 +248,51 @@
           <a class="btn" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Open in Keywords</a>
           <span class="grow"></span>
           <button class="btn btn-ghost btn-ask" type="button" title="Starts an agent task. Suggestions arrive as proposals in the review queue."><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Ask the agent</button>
+        </div>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-connection" aria-labelledby="tab-concept" hidden>
+        <div class="dock-head">
+          <h2 class="kc-title" id="kc-title"><button class="chip" type="button" id="kc-a"></button><span class="kc-mid" id="kc-mid" aria-hidden="true">—</span><button class="chip" type="button" id="kc-b"></button></h2>
+        </div>
+        <div class="dock-scroll ref-scroll">
+          <section class="ref-sec" aria-labelledby="kc-why-l">
+            <h3 class="ref-label" id="kc-why-l">Why they are linked</h3>
+            <ul class="sat-list" id="kc-why"></ul>
+          </section>
+          <section class="ref-sec" id="kc-docs-sec" aria-labelledby="kc-docs-l">
+            <h3 class="ref-label" id="kc-docs-l">Articles that relate them <span class="count" id="kc-docs-count">0</span></h3>
+            <ul class="kt-docs" id="kc-docs"></ul>
+            <button class="btn btn-ghost btn-sm abstract-more" type="button" id="kc-docs-more" aria-expanded="false" aria-controls="kc-docs" hidden><span>Show all</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          </section>
+          <section class="ref-sec" id="kc-hist-sec" aria-labelledby="kc-hist-l" hidden>
+            <h3 class="ref-label" id="kc-hist-l">Added to the theme <span class="count" id="kc-hist-count">0</span></h3>
+            <ul class="hist" id="kc-hist"></ul>
+          </section>
+        </div>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-theme" aria-labelledby="tab-concept" hidden>
+        <div class="dock-head">
+          <h2 class="kt-title"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span id="kth-title">Theme</span></h2>
+          <span class="chip">Theme</span>
+        </div>
+        <div class="dock-scroll ref-scroll">
+          <section class="ref-sec kt-summary" aria-label="Summary">
+            <dl class="kt-facts">
+              <div><dt>Path</dt><dd id="kth-path"></dd></div>
+              <div><dt>Definition</dt><dd id="kth-def"></dd></div>
+            </dl>
+          </section>
+          <section class="ref-sec" aria-labelledby="kth-inc-l">
+            <h3 class="ref-label" id="kth-inc-l">Includes <span class="count" id="kth-inc-count">0</span></h3>
+            <ul class="th-chips" id="kth-includes"></ul>
+          </section>
+          <section class="ref-sec" aria-labelledby="kth-kids-l">
+            <h3 class="ref-label" id="kth-kids-l">Child themes <span class="count" id="kth-kids-count">0</span></h3>
+            <ul class="th-chips" id="kth-kids"></ul>
+          </section>
+        </div>
+        <div class="dock-foot">
+          <a class="btn" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Open in Taxonomy</a>
         </div>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
@@ -311,17 +304,17 @@
         <div class="dock-scroll">
           <div class="msg msg-user">
             <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:31</span></div>
-            <div class="msg-body"><p>Which concepts are close to “cohesive zone model” but not linked to it yet?</p></div>
+            <div class="msg-body"><p>Which keywords are close to “cohesive zone model” but not linked to it yet?</p></div>
           </div>
           <div class="msg msg-agent">
             <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:31</span></div>
-            <div class="msg-body"><p>Two concepts share sources with it but fall below the minimum of 3: “surrogate model” (2) and “digital image correlation” (2). I changed nothing. If you want them linked as related concepts, I can send that as a proposal to the review queue.</p></div>
+            <div class="msg-body"><p>Two keywords share sources with it but fall below the minimum of 3: “surrogate model” (2) and “digital image correlation” (2). I changed nothing. If you want them linked as related keywords, I can send that as a proposal to the review queue.</p></div>
           </div>
         </div>
         <div class="composer">
           <div class="composer-box">
             <label class="sr-only" for="prompt">Message the agent</label>
-            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a keyword, concept or reference."></textarea>
+            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a keyword, preferred term or reference."></textarea>
             <div class="composer-bar">
               <label class="sr-only" for="model">Model</label>
               <select class="select" id="model"><option>Sonnet 5.5</option><option>Opus 5.5</option><option>Fable 5.1</option><option>Haiku 5.5</option></select>
@@ -337,9 +330,9 @@
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="The map is generated from vocabulary v3"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Vocabulary v3 · 112 concepts</button>
+      <button class="sb-item" type="button" title="The map is generated from the vocabulary"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Vocabulary · 112 keywords</button>
       <span class="sb-sep" aria-hidden="true"></span>
-      <button class="sb-item" type="button" title="Concepts shown and the minimum co-occurrence"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span id="sb-shown">38 shown · min. 3 sources</span></button>
+      <button class="sb-item" type="button" title="Keywords shown and the minimum co-occurrence"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span id="sb-shown">38 shown · min. 3 sources</span></button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="Notebook kernel"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>kernel idle</button>
       <span class="sb-sep" aria-hidden="true"></span>
@@ -357,20 +350,15 @@
 <script src="https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js" integrity="sha384-uk5Wbjq1+KqUdHO30w7N7GrEGdzBhaJeW9o/ANF6v9+yx3M/cBmoX51C000JNCUf" crossorigin="anonymous"></script>
 <script>cytoscape.use(cytoscapeFcose);</script>
 <script src="graph-view.js"></script>
-<script src="keyword-map.js"></script>
+<script src="keyword-scope.js"></script>
+<script src="vocabulary-fixture.js"></script>
+<script src="reference-modal.js"></script>
+<script src="keyword-dock.js"></script>
+<script src="vocabulary-map.js"></script>
 <script>
 /* Mockup only: switch dock tabs, the segmented controls and the taxonomy mode. */
 (function () {
-  var tabs = document.querySelectorAll('.dock [role="tab"][aria-controls]');
-  tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      tabs.forEach(function (other) {
-        var on = other === tab;
-        other.setAttribute('aria-selected', on ? 'true' : 'false');
-        document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
-      });
-    });
-  });
+  SharedUI.dockTabs();
   document.querySelectorAll('.seg').forEach(function (seg) {
     seg.addEventListener('click', function (event) {
       var button = event.target.closest('button');

@@ -60,14 +60,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -86,31 +79,8 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Settings sections">
-      <div class="panel-head">
-        <h2 class="panel-title">Settings</h2>
-      </div>
-      <div class="panel-tools">
-        <div class="field">
-          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-          <label class="sr-only" for="settings-search">Search settings</label>
-          <input class="input" id="settings-search" type="search" placeholder="Search settings">
-        </div>
-      </div>
-      <div class="panel-body">
-        <nav class="tree" aria-label="Settings sections">
-          <a class="tree-row" href="settings-models.html"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg><span class="label">Models</span><span class="trail"><span class="tag">2 connected</span></span></a>
-          <a class="tree-row" href="settings-sources.html"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg><span class="label">Data sources</span><span class="trail"><span class="tag">2 keys set</span></span></a>
-          <a class="tree-row" href="settings-tools.html"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg><span class="label">Tools and packages</span><span class="trail"><span class="tag">1 installing</span></span></a>
-          <a class="tree-row" href="environments.html"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="label">Environments</span></a>
-          <a class="tree-row" href="settings.html"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="label">Permissions and sandbox</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">Editor and LaTeX</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span class="label">Appearance</span></a>
-          <a class="tree-row" href="settings-notifications.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="label">Notifications</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="label">About</span></a>
-        </nav>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Settings sections" data-current="notifications"></aside>
+    <script src="settings-sidepanel.js"></script>
 
     <main class="main" aria-label="Settings">
       <div class="tabbar" role="tablist" aria-label="Open views">
@@ -148,42 +118,42 @@
               </div>
             </div>
             <div class="tbl">
-              <table class="table tall channels" aria-label="Channels for each kind of notification">
+              <table class="table is-two-line channels" aria-label="Channels for each kind of notification">
                 <colgroup><col style="width:450px"><col style="width:160px"><col style="width:110px"><col style="width:150px"><col></colgroup>
                 <thead>
                   <tr><th scope="col">Event</th><th scope="col">In app</th><th scope="col">Toast</th><th scope="col">OS notification</th><th scope="col">Sound</th></tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico" aria-hidden="true"><use href="#i-bell"/></svg><div><span class="cell-title">Needs you</span><span class="sub">A confirmation, a proposal or a key. Stays until handled.</span></div></div></td>
+                    <td><div class="cell-kind"><svg class="i kind-ico" aria-hidden="true"><use href="#i-bell"/></svg><div><span class="cell-lead"><span class="cell-title">Needs you</span></span><span class="cell-meta" title="A confirmation, a proposal or a key. Stays until handled.">A confirmation, a proposal or a key. Stays until handled.</span></div></div></td>
                     <td class="ch"><div class="ch-cell"><span class="always"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Always on</span><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Needs you, in app" disabled></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Needs you, toast"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Needs you, OS notification"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Needs you, sound"></button></div></td>
                   </tr>
                   <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico is-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><div><span class="cell-title">Agent task finished</span><span class="sub">A delegated sweep, an independent review, a literature search.</span></div></div></td>
+                    <td><div class="cell-kind"><svg class="i kind-ico is-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><div><span class="cell-lead"><span class="cell-title">Agent task finished</span></span><span class="cell-meta" title="A delegated sweep, an independent review, a literature search.">A delegated sweep, an independent review, a literature search.</span></div></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Agent task finished, in app"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Agent task finished, toast"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Agent task finished, OS notification"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Agent task finished, sound"></button></div></td>
                   </tr>
                   <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico" aria-hidden="true"><use href="#i-check-circle"/></svg><div><span class="cell-title">App task finished</span><span class="sub">A build, an install, an acquisition or a notebook run.</span></div></div></td>
+                    <td><div class="cell-kind"><svg class="i kind-ico" aria-hidden="true"><use href="#i-check-circle"/></svg><div><span class="cell-lead"><span class="cell-title">App task finished</span></span><span class="cell-meta" title="A build, an install, an acquisition or a notebook run.">A build, an install, an acquisition or a notebook run.</span></div></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="App task finished, in app"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="App task finished, toast"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="App task finished, OS notification"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="App task finished, sound"></button></div></td>
                   </tr>
                   <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico is-failed" aria-hidden="true"><use href="#i-alert"/></svg><div><span class="cell-title">Task failed</span><span class="sub">Says why and links to the log; the toast stays.</span></div></div></td>
+                    <td><div class="cell-kind"><svg class="i kind-ico is-failed" aria-hidden="true"><use href="#i-alert"/></svg><div><span class="cell-lead"><span class="cell-title">Task failed</span></span><span class="cell-meta" title="Says why and links to the log; the toast stays.">Says why and links to the log; the toast stays.</span></div></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Task failed, in app"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Task failed, toast"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Task failed, OS notification"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Task failed, sound"></button></div></td>
                   </tr>
                   <tr>
-                    <td><div class="cell-kind"><svg class="i kind-ico is-agent" aria-hidden="true"><use href="#i-bot"/></svg><div><span class="cell-title">Background task started</span><span class="sub">The agent handed work off and carries on while it runs.</span></div></div></td>
+                    <td><div class="cell-kind"><svg class="i kind-ico is-agent" aria-hidden="true"><use href="#i-bot"/></svg><div><span class="cell-lead"><span class="cell-title">Background task started</span></span><span class="cell-meta" title="The agent handed work off and carries on while it runs.">The agent handed work off and carries on while it runs.</span></div></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Background task started, in app"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Background task started, toast"></button></div></td>
                     <td class="ch"><div class="ch-cell"><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Background task started, OS notification"></button></div></td>

@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Documents to review — Library — Kinquiria</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
+    <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
+      <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
+      <image href="assets/kinquiria-icon-dark.png" width="24" height="24" style="display:var(--mark-dark)"/>
+    </symbol>
+
+    <!-- Icons: 24 grid, 1.5 stroke, round caps (Lucide-like, drawn for this project) -->
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4.5M12 11.5l-6 5.5M12 11.5l6 5.5"/></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+    <symbol id="i-minus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2M12 7.8v.1"/></symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l4-1L19.5 7.5a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="11" rx="3"/><path d="M12 8.5V5"/><circle cx="12" cy="3.8" r="1.2"/><path d="M9 13.5v1.2M15 13.5v1.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.8V19l-4 2v-8.2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-link-off" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.5.5l3-3a4 4 0 0 0-5.7-5.6l-1 1M14 10a4 4 0 0 0-5.5-.5l-3 3a4 4 0 0 0 5.7 5.6l1-1M4 4l16 16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 5v4h4M4 13a8 8 0 0 0 14 4l2-2M20 19v-4h-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6.5 7.5h4v5a4 4 0 0 1-4 4M14.5 7.5h4v5a4 4 0 0 1-4 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></symbol>
+    <symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M5 20l8-8M11.5 5.5l5-2 4 4-2 5-3-1-1.5 1.5-4.5-4.5L10.5 7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></symbol>
+    <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7l8.2-8.2a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.2a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-orcid" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="fill:currentColor;stroke:none"/><path d="M8.6 10.8v5.6M12 10.8h1.8a2.8 2.8 0 0 1 0 5.6H12z" style="stroke:var(--surface)"/><circle cx="8.6" cy="8" r=".4" style="fill:var(--surface);stroke:var(--surface)"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M6 20v-5M12 20V6M18 20v-9"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 4.5a1 1 0 0 1 1-1h6.6a1 1 0 0 1 .7.3l8.4 8.4a1 1 0 0 1 0 1.4l-6.6 6.6a1 1 0 0 1-1.4 0L3.8 11.8a1 1 0 0 1-.3-.7z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.2-7a1.5 1.5 0 0 1 1.4-1h8.8a1.5 1.5 0 0 1 1.4 1L20 13v4.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 13h4.5l1 2.5h5l1-2.5H20"/></symbol>
+    <symbol id="i-list-tree" viewBox="0 0 24 24"><path d="M4 5h4M4 5v10a2 2 0 0 0 2 2h2M4 10h4M11 5h9M11 10h9M11 17h9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.8 8.2l-2 5.6-5.6 2 2-5.6z"/></symbol>
+    <symbol id="i-scatter" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"/><circle cx="17.5" cy="6" r="1.5"/><circle cx="14" cy="16" r="3"/><circle cx="5.5" cy="18" r="1.3"/><path d="M7.8 7.6l4.4 6.4M15.6 7.3l-1 5.6M6.7 17.5l4.3-.9"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
+    <div class="titlebar-end">
+      <div class="theme-select"></div>
+    </div>
+  </header>
+
+  <div class="workbench">
+
+    <nav class="activitybar" aria-label="Activities">
+      <a class="act" href="agent.html" aria-label="Agent" title="Agent"><svg class="i i-lg" aria-hidden="true"><use href="#i-sparkle"/></svg></a>
+      <a class="act" href="files.html" aria-label="Files" title="Files"><svg class="i i-lg" aria-hidden="true"><use href="#i-folder"/></svg></a>
+      <a class="act" href="manuscript.html" aria-label="Manuscripts" title="Manuscripts"><svg class="i i-lg" aria-hidden="true"><use href="#i-file-text"/></svg></a>
+      <a class="act" href="library.html" aria-label="Library" title="Library" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg></a>
+      <a class="act" href="map.html" aria-label="Maps and notes" title="Maps and notes"><svg class="i i-lg" aria-hidden="true"><use href="#i-network"/></svg></a>
+      <a class="act" href="notebook.html" aria-label="Notebooks" title="Notebooks"><svg class="i i-lg" aria-hidden="true"><use href="#i-notebook"/></svg></a>
+      <a class="act" href="ledger.html" aria-label="Ledger" title="Ledger"><svg class="i i-lg" aria-hidden="true"><use href="#i-list-checks"/></svg></a>
+      <a class="act" href="environments.html" aria-label="Environments" title="Environments"><svg class="i i-lg" aria-hidden="true"><use href="#i-box"/></svg></a>
+      <span class="spacer"></span>
+      <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
+    </nav>
+
+    <aside class="sidepanel" aria-label="Library side panel" data-current="imports"></aside>
+    <script src="library-sidepanel.js"></script>
+
+    <main class="main literature-main inbox" aria-label="Documents to review">
+      <div class="inbox-body">
+        <header class="inbox-head">
+          <h1>Documents to review</h1>
+          <p class="muted">Every document imported from a folder of PDFs or from a .bib file lands here, with the metadata that could be read. Nothing enters a library by itself: you add each document to a library yourself, one at a time.</p>
+        </header>
+
+        <dl class="inbox-counts" aria-label="Documents waiting">
+          <div><dt>Waiting for a library</dt><dd id="count-waiting">14</dd></div>
+          <div><dt><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span></dt><dd id="count-identified">9</dd></div>
+          <div><dt><span class="st st-sm is-warn"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Not identified</span></dt><dd id="count-unidentified">5</dd></div>
+        </dl>
+
+        <div class="table-scroll inbox-scroll" role="region" aria-label="Documents to review" tabindex="0">
+          <table class="table is-two-line inbox-table" id="inbox-table" aria-label="Documents waiting for a library">
+            <colgroup><col><col style="width:140px"><col style="width:140px"><col style="width:276px"></colgroup>
+            <thead>
+              <tr><th scope="col">Document</th><th scope="col">Where it came from</th><th scope="col">Outcome</th><th scope="col">Actions</th></tr>
+            </thead>
+            <tbody>
+              <!-- Identified: the metadata comes from a record found by DOI, ISSN, ISBN, URL or title. -->
+              <tr aria-selected="true" data-doc="ruiz2020" data-state="waiting" data-outcome="identified" data-from="pdf" data-kind="Journal article" data-title="Cohesive-zone calibration under spectrum loading in joints" data-authors="Ruiz, J. et al." data-year="2020" data-venue="Int. J. Fatigue" data-doi="10.5555/ijf.2020.014" data-isbn="" data-issn="" data-url="" data-source="papers/fatigue/ruiz2020-cohesive.pdf" data-imported="2026-10-25 10:12">
+                <td><span class="cell-title" title="Cohesive-zone calibration under spectrum loading in joints">Cohesive-zone calibration under spectrum loading in joints</span><span class="cell-meta" title="Ruiz, J. et al. · 2020 · Int. J. Fatigue">Ruiz, J. et al. · 2020 · Int. J. Fatigue</span></td>
+                <td><span class="cell-title" title="papers/fatigue/ruiz2020-cohesive.pdf">papers/fatigue/ruiz2020-cohesive.pdf</span><span class="cell-meta">Imported 2026-10-25 10:12</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by DOI 10.5555/ijf.2020.014">Found by DOI <code>10.5555/ijf.2020.014</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="lindqvist2021" data-state="waiting" data-outcome="identified" data-from="pdf" data-kind="Journal article" data-title="Mode-mixity effects on fatigue delamination in bonded laminates" data-authors="Lindqvist, A." data-year="2021" data-venue="Eng. Fract. Mech." data-doi="10.5555/efm.2021.088" data-isbn="" data-issn="" data-url="" data-source="papers/fatigue/lindqvist2021-mixed.pdf" data-imported="2026-10-25 10:13">
+                <td><span class="cell-title" title="Mode-mixity effects on fatigue delamination in bonded laminates">Mode-mixity effects on fatigue delamination in bonded laminates</span><span class="cell-meta" title="Lindqvist, A. · 2021 · Eng. Fract. Mech.">Lindqvist, A. · 2021 · Eng. Fract. Mech.</span></td>
+                <td><span class="cell-title" title="papers/fatigue/lindqvist2021-mixed.pdf">papers/fatigue/lindqvist2021-mixed.pdf</span><span class="cell-meta">Imported 2026-10-25 10:13</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by DOI 10.5555/efm.2021.088">Found by DOI <code>10.5555/efm.2021.088</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="adler2017" data-state="waiting" data-outcome="identified" data-from="pdf" data-kind="Journal article" data-title="Scarf repair under constant and variable amplitude fatigue" data-authors="Adler, K. and Brandt, M." data-year="2017" data-venue="Compos. Part B" data-doi="10.5555/cpb.2017.231" data-isbn="" data-issn="" data-url="" data-source="papers/fatigue/adler2017-scarf.pdf" data-imported="2026-10-25 10:14">
+                <td><span class="cell-title" title="Scarf repair under constant and variable amplitude fatigue">Scarf repair under constant and variable amplitude fatigue</span><span class="cell-meta" title="Adler, K. and Brandt, M. · 2017 · Compos. Part B">Adler, K. and Brandt, M. · 2017 · Compos. Part B</span></td>
+                <td><span class="cell-title" title="papers/fatigue/adler2017-scarf.pdf">papers/fatigue/adler2017-scarf.pdf</span><span class="cell-meta">Imported 2026-10-25 10:14</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by DOI 10.5555/cpb.2017.231">Found by DOI <code>10.5555/cpb.2017.231</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="brandt2016" data-state="waiting" data-outcome="identified" data-from="bib" data-kind="Journal article" data-title="Bond-line thickness and static strength of scarf joints" data-authors="Brandt, M. et al." data-year="2016" data-venue="J. Adhes." data-doi="10.5555/jad.2016.007" data-isbn="" data-issn="" data-url="" data-source="referencias.bib · brandt2016bond" data-imported="2026-10-26 09:02">
+                <td><span class="cell-title" title="Bond-line thickness and static strength of scarf joints">Bond-line thickness and static strength of scarf joints</span><span class="cell-meta" title="Brandt, M. et al. · 2016 · J. Adhes.">Brandt, M. et al. · 2016 · J. Adhes.</span></td>
+                <td><span class="cell-title" title="referencias.bib">referencias.bib</span><span class="cell-meta">Entry brandt2016bond · imported 2026-10-26 09:02</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by DOI 10.5555/jad.2016.007">Found by DOI <code>10.5555/jad.2016.007</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><button class="btn btn-ghost btn-icon btn-sm inbox-open" type="button" aria-disabled="true" disabled title="Open PDF: no PDF is attached"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></button><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="sato2015" data-state="waiting" data-outcome="identified" data-from="bib" data-kind="Book chapter" data-title="Fatigue life prediction of bonded joints from coupon data" data-authors="Sato, T." data-year="2015" data-venue="Fatigue of adhesive joints" data-doi="" data-isbn="978-0-5555-0456-7" data-issn="" data-url="" data-source="referencias.bib · sato2015chapter" data-imported="2026-10-26 09:02">
+                <td><span class="cell-title" title="Fatigue life prediction of bonded joints from coupon data">Fatigue life prediction of bonded joints from coupon data</span><span class="cell-meta" title="Sato, T. · 2015 · Fatigue of adhesive joints">Sato, T. · 2015 · Fatigue of adhesive joints</span></td>
+                <td><span class="cell-title" title="referencias.bib">referencias.bib</span><span class="cell-meta">Entry sato2015chapter · imported 2026-10-26 09:02</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by ISBN 978-0-5555-0456-7">Found by ISBN <code>978-0-5555-0456-7</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><button class="btn btn-ghost btn-icon btn-sm inbox-open" type="button" aria-disabled="true" disabled title="Open PDF: no PDF is attached"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></button><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="nkeng2019" data-state="waiting" data-outcome="identified" data-from="bib" data-kind="Book" data-title="Environmental ageing of structural adhesives" data-authors="Nkeng, E." data-year="2019" data-venue="Adhesion series" data-doi="" data-isbn="978-1-5555-0789-0" data-issn="" data-url="" data-source="referencias.bib · nkeng2019book" data-imported="2026-10-26 09:03">
+                <td><span class="cell-title" title="Environmental ageing of structural adhesives">Environmental ageing of structural adhesives</span><span class="cell-meta" title="Nkeng, E. · 2019 · Adhesion series">Nkeng, E. · 2019 · Adhesion series</span></td>
+                <td><span class="cell-title" title="referencias.bib">referencias.bib</span><span class="cell-meta">Entry nkeng2019book · imported 2026-10-26 09:03</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by ISBN 978-1-5555-0789-0">Found by ISBN <code>978-1-5555-0789-0</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><button class="btn btn-ghost btn-icon btn-sm inbox-open" type="button" aria-disabled="true" disabled title="Open PDF: no PDF is attached"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></button><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="wu2022" data-state="waiting" data-outcome="identified" data-from="bib" data-kind="Preprint" data-title="Learned cohesive laws from digital image correlation" data-authors="Wu, L. et al." data-year="2022" data-venue="Preprint" data-doi="" data-isbn="" data-issn="" data-url="https://repository.example.org/preprints/wu-2022" data-source="referencias.bib · wu2022preprint" data-imported="2026-10-26 09:03">
+                <td><span class="cell-title" title="Learned cohesive laws from digital image correlation">Learned cohesive laws from digital image correlation</span><span class="cell-meta" title="Wu, L. et al. · 2022 · Preprint">Wu, L. et al. · 2022 · Preprint</span></td>
+                <td><span class="cell-title" title="referencias.bib">referencias.bib</span><span class="cell-meta">Entry wu2022preprint · imported 2026-10-26 09:03</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by URL https://repository.example.org/preprints/wu-2022">Found by URL <code>repository.example.org/preprints/wu-2022</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><button class="btn btn-ghost btn-icon btn-sm inbox-open" type="button" aria-disabled="true" disabled title="Open PDF: no PDF is attached"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></button><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="hassan2023" data-state="waiting" data-outcome="identified" data-from="pdf" data-kind="Journal article" data-title="A review of cohesive-zone models for fatigue of bonded joints" data-authors="Hassan, R." data-year="2023" data-venue="Int. J. Adhes. Adhes." data-doi="10.5555/ijaa.2023.112" data-isbn="" data-issn="" data-url="" data-source="papers/review/hassan2023-review.pdf" data-imported="2026-10-25 10:20">
+                <td><span class="cell-title" title="A review of cohesive-zone models for fatigue of bonded joints">A review of cohesive-zone models for fatigue of bonded joints</span><span class="cell-meta" title="Hassan, R. · 2023 · Int. J. Adhes. Adhes.">Hassan, R. · 2023 · Int. J. Adhes. Adhes.</span></td>
+                <td><span class="cell-title" title="papers/review/hassan2023-review.pdf">papers/review/hassan2023-review.pdf</span><span class="cell-meta">Imported 2026-10-25 10:20</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by DOI 10.5555/ijaa.2023.112">Found by DOI <code>10.5555/ijaa.2023.112</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="tanaka2014" data-excluded="thesis" data-state="waiting" data-outcome="identified" data-from="pdf" data-kind="Journal article" data-title="Fatigue crack growth rates in epoxy adhesives at low temperature" data-authors="Tanaka, H." data-year="2014" data-venue="Polym. Test." data-doi="10.5555/pt.2014.019" data-isbn="" data-issn="" data-url="" data-source="thesis:S-0003" data-imported="2026-11-02 09:40">
+                <td><span class="cell-title" title="Fatigue crack growth rates in epoxy adhesives at low temperature">Fatigue crack growth rates in epoxy adhesives at low temperature</span><span class="cell-meta" title="Tanaka, H. · 2014 · Polym. Test.">Tanaka, H. · 2014 · Polym. Test.</span></td>
+                <td><span class="cell-title" title="Excluded from Thesis">Excluded from Thesis</span><span class="cell-meta">Was <code>thesis:S-0003</code> · excluded 2026-11-02 09:40</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Identified</span><span class="cell-meta" title="Found by DOI 10.5555/pt.2014.019">Found by DOI <code>10.5555/pt.2014.019</code></span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <!-- Not identified: the metadata is what the file itself holds, or the entry as written. -->
+              <tr aria-selected="false" data-doc="smith2019" data-state="waiting" data-outcome="from-header" data-from="pdf" data-kind="Unknown" data-title="Fatigue behaviour of adhesively bonded scarf repairs" data-authors="Smith, J." data-year="2019" data-venue="" data-doi="10.5555/misc.2019.501" data-isbn="" data-issn="" data-url="" data-source="papers/misc/smith2019.pdf" data-imported="2026-10-25 10:22">
+                <td><span class="cell-title" title="Fatigue behaviour of adhesively bonded scarf repairs">Fatigue behaviour of adhesively bonded scarf repairs</span><span class="cell-meta" title="Smith, J. · 2019 · venue not read">Smith, J. · 2019 · venue not read</span></td>
+                <td><span class="cell-title" title="papers/misc/smith2019.pdf">papers/misc/smith2019.pdf</span><span class="cell-meta">Imported 2026-10-25 10:22</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>From PDF header</span><span class="cell-meta" title="DOI 10.5555/misc.2019.501 in the text, not resolved: lookup is off">DOI <code>10.5555/misc.2019.501</code> in the text, not resolved</span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="draft2019" data-state="waiting" data-outcome="from-header" data-from="pdf" data-kind="Unknown" data-title="Fatigue model draft, version 3" data-authors="" data-year="" data-venue="" data-doi="" data-isbn="" data-issn="" data-url="" data-source="papers/misc/draft-2019.pdf" data-imported="2026-10-25 10:23">
+                <td><span class="cell-title" title="Fatigue model draft, version 3">Fatigue model draft, version 3</span><span class="cell-meta" title="Title only: no author, year or venue read">Title only: no author, year or venue read</span></td>
+                <td><span class="cell-title" title="papers/misc/draft-2019.pdf">papers/misc/draft-2019.pdf</span><span class="cell-meta">Imported 2026-10-25 10:23</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>From PDF header</span><span class="cell-meta">No DOI in the text</span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="scan0042" data-state="waiting" data-outcome="nothing" data-from="pdf" data-kind="Unknown" data-title="" data-authors="" data-year="" data-venue="" data-doi="" data-isbn="" data-issn="" data-url="" data-source="scans/scan-0042.pdf" data-imported="2026-10-25 10:24">
+                <td><span class="cell-title" title="scans/scan-0042.pdf">scan-0042.pdf</span><span class="cell-meta">No title or DOI could be read from the file.</span></td>
+                <td><span class="cell-title" title="scans/scan-0042.pdf">scans/scan-0042.pdf</span><span class="cell-meta">Imported 2026-10-25 10:24</span></td>
+                <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Nothing could be read</span><span class="cell-meta">The source keeps the file and its name.</span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="scan0043" data-state="waiting" data-outcome="nothing" data-from="pdf" data-kind="Unknown" data-title="" data-authors="" data-year="" data-venue="" data-doi="" data-isbn="" data-issn="" data-url="" data-source="scans/scan-0043.pdf" data-imported="2026-10-25 10:24">
+                <td><span class="cell-title" title="scans/scan-0043.pdf">scan-0043.pdf</span><span class="cell-meta">No title or DOI could be read from the file.</span></td>
+                <td><span class="cell-title" title="scans/scan-0043.pdf">scans/scan-0043.pdf</span><span class="cell-meta">Imported 2026-10-25 10:24</span></td>
+                <td><span class="st st-sm is-off"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Nothing could be read</span><span class="cell-meta">The source keeps the file and its name.</span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><a class="btn btn-ghost btn-icon btn-sm inbox-open" href="reader.html" title="Open PDF: opens in the reader inside the app"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></a><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+              <tr aria-selected="false" data-doc="ferreira2009" data-state="waiting" data-outcome="from-bib" data-from="bib" data-kind="Unknown" data-title="Report on bonded joint testing" data-authors="Ferreira, L." data-year="2009" data-venue="Technical report" data-doi="" data-isbn="" data-issn="" data-url="" data-source="referencias.bib · rep2009" data-imported="2026-10-26 09:04">
+                <td><span class="cell-title" title="Report on bonded joint testing">Report on bonded joint testing</span><span class="cell-meta" title="Ferreira, L. · 2009 · Technical report">Ferreira, L. · 2009 · Technical report</span></td>
+                <td><span class="cell-title" title="referencias.bib">referencias.bib</span><span class="cell-meta">Entry rep2009 · imported 2026-10-26 09:04</span></td>
+                <td><span class="st st-sm is-on"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>From the .bib entry</span><span class="cell-meta">Nothing matched by DOI, ISSN, ISBN, URL or title</span></td>
+                <td><div class="inbox-actions"><button class="btn btn-sm inbox-edit" type="button"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><button class="btn btn-ghost btn-icon btn-sm inbox-open" type="button" aria-disabled="true" disabled title="Open PDF: no PDF is attached"><span class="sr-only">Open PDF</span><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></button><button class="btn btn-sm inbox-add" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button><button class="btn btn-ghost btn-icon btn-sm inbox-discard" type="button" title="Discard"><span class="sr-only">Discard</span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div><p class="inbox-result" hidden></p></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="meta" id="discard-result" role="status" hidden></p>
+
+        <section class="inbox-empty" aria-labelledby="empty-title" hidden>
+          <h2 id="empty-title">Nothing waits for a library</h2>
+          <p class="muted">Documents imported from a folder of PDFs or from a .bib file appear here until you add them to a library.</p>
+          <div class="inbox-actions"><a class="btn" href="folder-import.html"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import a folder of PDFs…</a></div>
+        </section>
+
+        <div class="notice is-error inbox-offline" role="alert" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span>Documents to review cannot be read: the workbench server did not answer. Nothing was changed.</span></div>
+      </div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-reference" aria-controls="panel-reference"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Document</button>
+      </div>
+
+      <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
+        <p class="meta dock-none" id="ref-none" hidden>No document is selected.</p>
+        <div class="dock-scroll ref-scroll" role="region" aria-label="Selected document" tabindex="0">
+          <section class="ref-sec" aria-labelledby="ref-title">
+            <div class="ref-kind">
+              <span class="chip" id="ref-kind"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>
+              <span class="st st-sm is-off" id="ref-state"><svg class="i" aria-hidden="true"><use href="#i-minus-circle"/></svg>Not in a library yet</span>
+            </div>
+            <h2 class="ref-title" id="ref-title">Cohesive-zone calibration under spectrum loading in joints</h2>
+            <dl class="ref-dl is-wide">
+              <dt>DOI</dt><dd><span class="id" id="ref-doi">10.5555/ijf.2020.014</span></dd>
+              <dt>From</dt><dd><span class="id" id="ref-source">papers/fatigue/ruiz2020-cohesive.pdf</span></dd>
+              <dt>Imported</dt><dd><span class="meta" id="ref-imported">2026-10-25 10:12</span></dd>
+            </dl>
+            <p class="note-caption" id="ref-caption">Not in a library yet. Nothing adds it for you: choose a library, and it becomes one reference there.</p>
+          </section>
+
+          <section class="ref-sec" aria-labelledby="inbox-act-label">
+            <h3 class="ref-label" id="inbox-act-label">This document</h3>
+            <div class="ref-block-actions">
+              <button class="btn btn-sm" type="button" id="ref-edit"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata</button>
+              <a class="btn btn-sm" id="ref-open" href="reader.html" title="Opens in the reader inside the app"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Open PDF</a>
+              <button class="btn btn-sm btn-primary" type="button" id="ref-add" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library…</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="ref-discard"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Discard</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden>
+        <div class="dock-head">
+          <h2>Documents to review</h2>
+          <span class="chip chip-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Idle</span>
+        </div>
+        <div class="dock-scroll" role="region" aria-label="Agent session" tabindex="0">
+          <div class="msg msg-user">
+            <div class="msg-head"><svg class="i" style="color:var(--primary)" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">10:42</span></div>
+            <div class="msg-body"><p>Can you add the identified ones to Review 2024?</p></div>
+          </div>
+          <div class="msg msg-agent">
+            <div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">10:42</span></div>
+            <div class="msg-body"><p>9 of 14 documents were identified, but I will not add any of them to a library. Each one stays here until you choose its library.</p></div>
+          </div>
+        </div>
+        <div class="composer">
+          <div class="composer-box">
+            <label class="sr-only" for="prompt">Message the agent</label>
+            <textarea class="textarea" id="prompt" rows="2" placeholder="Message the agent. Type @ to mention a file, claim or reference."></textarea>
+            <div class="composer-bar">
+              <button class="btn btn-sm btn-primary btn-icon send" type="button" aria-label="Send message" title="Send (Enter)"><svg class="i" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div>
+      <button class="sb-item" type="button" id="sb-review" title="Documents waiting for a library"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>14 documents to review</button>
+      <span class="sb-sep" aria-hidden="true"></span>
+      <button class="sb-item" type="button" title="Library thesis"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>thesis · 214 records</button>
+    </div>
+    <div>
+      <button class="sb-item sandbox is-ok" type="button" title="Agent commands run in a sandbox"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Sandboxed</button>
+    </div>
+  </footer>
+</div>
+
+<div class="scrim" id="ed-scrim" hidden></div>
+<div class="dialog is-modal edit-ref" id="edit-ref" role="dialog" aria-modal="true" aria-labelledby="ed-title" aria-describedby="ed-note" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="dialog-head">
+    <svg class="i i-lg" aria-hidden="true"><use href="#i-pencil"/></svg>
+    <div>
+      <h2 class="dialog-title" id="ed-title">Edit metadata</h2>
+      <p class="dialog-note" id="ed-note"></p>
+    </div>
+  </div>
+  <form id="ed-form" novalidate>
+    <div class="notice is-error" id="ed-refusal" role="alert" hidden></div>
+    <div class="ed-grid">
+      <div class="ed-row"><label class="field-label" for="ed-title-in">Title</label><input class="input" id="ed-title-in" name="title" autocomplete="off"><span class="ed-prov" data-prov="title"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-authors-in">Authors</label><input class="input" id="ed-authors-in" name="authors" autocomplete="off"><span class="ed-prov" data-prov="authors"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-year-in">Year</label><input class="input ed-short" id="ed-year-in" name="year" inputmode="numeric" autocomplete="off"><span class="ed-prov" data-prov="year"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-venue-in">Venue</label><input class="input" id="ed-venue-in" name="venue" autocomplete="off"><span class="ed-prov" data-prov="venue"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-doi-in">DOI</label><div class="ed-doi-line"><input class="input mono" id="ed-doi-in" name="doi" autocomplete="off" aria-describedby="ed-fill-msg"><button class="btn btn-sm ed-fill" type="button" id="ed-fill" aria-describedby="ed-fill-msg" title="Ask Crossref and OpenAlex for every field this DOI knows"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span id="ed-fill-label">Fill the other fields</span></button></div><span class="ed-prov" data-prov="doi"></span><p class="ed-msg" id="ed-fill-msg" role="status" hidden></p></div>
+      <div class="ed-row"><label class="field-label" for="ed-issn-in">ISSN</label><input class="input mono" id="ed-issn-in" name="issn" autocomplete="off"><span class="ed-prov" data-prov="issn"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-isbn-in">ISBN</label><input class="input mono" id="ed-isbn-in" name="isbn" autocomplete="off"><span class="ed-prov" data-prov="isbn"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-url-in">URL</label><input class="input mono" id="ed-url-in" name="url" autocomplete="off"><span class="ed-prov" data-prov="url"></span></div>
+      <div class="ed-row ed-row-wide"><label class="field-label" for="ed-abstract-in">Abstract</label><textarea class="textarea" id="ed-abstract-in" name="abstract" rows="3"></textarea><span class="ed-prov" data-prov="abstract"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-keywords-in">Keywords</label><div class="ed-control"><div class="menu-anchor"><input class="input" id="ed-keywords-in" name="keywords" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ed-keywords-list" autocomplete="off" aria-describedby="ed-keywords-hint ed-keywords-note"><div class="menu" id="ed-keywords-menu" style="left:0;right:0" hidden><div id="ed-keywords-list" role="listbox" aria-label="Keywords in the library"></div><p class="menu-note" id="ed-keywords-more" hidden></p></div></div><p class="meta ed-hint" id="ed-keywords-hint">Separate them with commas or semicolons. The library’s keywords are suggested as you type; a new one stays as typed.</p><p class="meta ed-hint" id="ed-keywords-note" hidden></p></div><span class="ed-prov" data-prov="keywords"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-volume-in">Volume</label><input class="input ed-short" id="ed-volume-in" name="volume" autocomplete="off"><span class="ed-prov" data-prov="volume"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-pages-in">Pages</label><input class="input ed-short" id="ed-pages-in" name="pages" autocomplete="off"><span class="ed-prov" data-prov="pages"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-publisher-in">Publisher</label><input class="input" id="ed-publisher-in" name="publisher" autocomplete="off"><span class="ed-prov" data-prov="publisher"></span></div>
+      <div class="ed-row"><label class="field-label" for="ed-type-in">Type</label><select class="select" id="ed-type-in" name="type"><option>Journal article</option><option>Book</option><option>Book chapter</option><option>Preprint</option><option>Conference paper</option><option>Report</option><option>Unknown</option></select><span class="ed-prov" data-prov="type"></span></div>
+    </div>
+    <div class="dialog-actions"><button class="btn" type="button" id="ed-cancel">Cancel</button><button class="btn btn-primary" type="submit" id="ed-save">Save</button></div>
+  </form>
+</div>
+
+<div class="scrim" id="al-scrim" hidden></div>
+<div class="dialog is-modal" id="add-lib" role="dialog" aria-modal="true" aria-labelledby="al-title" aria-describedby="al-note" hidden>
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="dialog-head">
+    <svg class="i i-lg" aria-hidden="true"><use href="#i-library"/></svg>
+    <div>
+      <h2 class="dialog-title" id="al-title">Add to a library</h2>
+      <p class="dialog-note" id="al-note">Adding <b id="al-doc"></b> is your decision. It becomes one reference in the library you choose. Nothing else is added, and it leaves the documents to review.</p>
+    </div>
+  </div>
+  <p class="dialog-note" id="al-targets-label">Target library</p>
+  <div class="choices" role="radiogroup" aria-labelledby="al-targets-label" id="al-targets">
+    <label class="choice"><input type="radio" name="al-target" value="thesis"><span><b>Thesis</b><span class="meta mono">thesis</span></span></label>
+    <label class="choice"><input type="radio" name="al-target" value="review-2024"><span><b>Review 2024</b><span class="meta mono">review-2024</span></span></label>
+    <label class="choice"><input type="radio" name="al-target" value="survey-2022"><span><b>Survey 2022</b><span class="meta mono">survey-2022</span></span></label>
+    <label class="choice"><input type="radio" name="al-target" value="lab-shared" disabled><span><b>Lab shared</b><span class="meta mono">lab-shared</span><span class="meta">Read-only: nothing can be added to it.</span></span></label>
+    <label class="choice"><input type="radio" name="al-target" value="archive-2019" disabled><span><b>Archive 2019</b><span class="meta mono">archive-2019</span><span class="meta">Read-only: nothing can be added to it.</span></span></label>
+  </div>
+  <div class="dialog-actions">
+    <button class="btn" type="button" id="al-cancel">Cancel</button>
+    <button class="btn btn-primary" type="button" id="al-add" disabled><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add to library</button>
+  </div>
+</div>
+
+<script src="vocabulary-fixture.js"></script>
+<script src="keyword-suggest.js"></script>
+<script src="remove-dialogs.js"></script>
+<script src="imports-inbox.js"></script>
+</body>
+</html>

@@ -236,6 +236,11 @@ kbd {
 
 .dock-head .claim-chip { height: 22px; }
 .dock-foot { flex: none; display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-top: 1px solid var(--border); background: var(--surface); }
+/* The agent's action always sits at the right of a dock foot. A note about it goes under it, small. */
+.dock-foot .btn-ask { margin-left: auto; }
+.dock-foot.has-note { flex-direction: column; align-items: flex-end; gap: 0; padding-top: var(--s-1); padding-bottom: var(--s-1); }
+.dock-foot.has-note .btn-ask { margin-left: 0; }
+.dock-foot.has-note .meta { font-size: var(--text-xs); text-align: right; }
 .claim-statement { font: 400 15px / 1.5 var(--font-serif); color: var(--ink); }
 .claim-scope { display: flex; align-items: flex-start; gap: 6px; margin-top: var(--s-2); font-size: var(--text-sm); color: var(--ink-muted); }
 .claim-scope .i { width: 14px; height: 14px; margin-top: 2px; }
@@ -283,10 +288,13 @@ kbd {
 .btn:hover, .btn.is-hover { background: var(--sunken); }
 .btn:active, .btn.is-active { background: var(--border); }
 .btn.is-focus { box-shadow: var(--focus-ring); }
-.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn-primary:hover, .btn-primary.is-hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .btn-primary:active, .btn-primary.is-active { background: var(--primary-hover); }
+.btn-danger { background: var(--refuted); border-color: var(--refuted); color: var(--on-primary); }
+.btn-danger:hover, .btn-danger.is-hover { background: color-mix(in srgb, var(--refuted) 86%, var(--ink)); border-color: color-mix(in srgb, var(--refuted) 86%, var(--ink)); }
+.btn-danger:active, .btn-danger.is-active { background: color-mix(in srgb, var(--refuted) 86%, var(--ink)); }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--ink-muted); }
 .btn-ghost:hover, .btn-ghost.is-hover { background: var(--sunken); color: var(--ink); }
 .btn-ghost:active, .btn-ghost.is-active { background: var(--border); }
@@ -316,6 +324,8 @@ a.btn { text-decoration: none; }
 .chip-inconclusive { background: var(--inconclusive-soft); border-color: var(--inconclusive); color: var(--inconclusive); }
 .chip-notrun { background: var(--not-run-soft); border-color: var(--not-run); color: var(--ink-muted); }
 button.chip:hover { border-color: var(--ink-muted); }
+/* Marks a title or DOI a person typed: it was kept as written and never looked up. One definition for every page. */
+.chip.typed-chip { flex: none; color: var(--ink); }
 
 .input, .select, .textarea {
   height: 28px; padding: 0 var(--s-2);
@@ -325,7 +335,7 @@ button.chip:hover { border-color: var(--ink-muted); }
 .input::placeholder, .textarea::placeholder { color: var(--ink-muted); }
 .input:hover, .select:hover, .textarea:hover { border-color: var(--border-strong); }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { border-color: var(--primary); }
-.input:disabled { opacity: 0.5; cursor: not-allowed; }
+.input:disabled { opacity: 0.5; cursor: default; }
 .input[aria-invalid="true"] { border-color: var(--refuted); }
 .select { padding-right: var(--s-1); }
 .textarea { height: auto; min-height: 56px; padding: var(--s-2); resize: none; line-height: 1.45; }
@@ -354,7 +364,7 @@ button.chip:hover { border-color: var(--ink-muted); }
 }
 .switch[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
 .switch[aria-checked="true"]::after { transform: translateX(14px); background: var(--on-primary); }
-.switch:disabled { opacity: 0.6; cursor: not-allowed; }
+.switch:disabled { opacity: 0.6; cursor: default; }
 
 /* A control the app keeps locked because it protects the record: lock icon and a label, never colour alone */
 .always { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--ink-muted); }
@@ -400,14 +410,39 @@ button.chip:hover { border-color: var(--ink-muted); }
 .table tbody tr:hover td { background: var(--sunken); }
 .table tbody tr[aria-selected="true"] td { background: var(--primary-soft); }
 .table tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
-.table .cell-title { color: var(--ink); font-weight: 500; }
+.table tbody tr[aria-selected] { cursor: pointer; user-select: none; }
+/* One table style for every list table (identity.md, Tables). Pages use these classes, never their own row,
+   cell or header rules. A row with a second line of metadata uses .is-two-line on the table. */
+.table.is-two-line td { height: 48px; }
+.table .cell-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-weight: 500; }
 .table tr[aria-selected="true"] .cell-title { color: var(--primary); }
+.table .cell-meta { flex: none; font-size: var(--text-sm); font-weight: 400; color: var(--ink-muted); }
+.table.is-two-line .cell-meta { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Leading icon + identity + inline meta. The icon tells kinds of row apart. */
+.table .cell-lead { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: calc(var(--lvl, 0) * 20px); }
+/* Nudged 1 px: the icon is centred on the text's x-height, not on its line box, so they read as one line. */
+.table .cell-lead > .i { flex: none; position: relative; top: 1px; color: var(--ink-muted); }
+.table tr[aria-selected="true"] .cell-lead > .i { color: var(--primary); }
+/* A child row under its parent, shown on demand (variants under a preferred term). */
+.table tr.is-child { cursor: default; }
+.table tr.is-child td { font-size: var(--text-sm); }
+.table tr.is-child .cell-lead { padding-left: 18px; }
+.table tr.is-child .cell-title { font-weight: 400; color: var(--ink-muted); }
+/* A group heading row inside a list (a section of tools). */
+.table tr.is-group td { height: 30px; padding-top: 0; padding-bottom: 0; background: var(--paper); font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+.table tbody tr.is-group:hover td { background: var(--paper); }
+/* A row that expands under its parent and holds free content (a form, a detail). */
+.table tr.is-expand td { height: auto; padding-top: 0; padding-bottom: var(--s-4); white-space: normal; background: var(--paper); }
+.table tbody tr.is-expand:hover td { background: var(--paper); }
+/* A cell, or a whole table, whose text may wrap onto a second line instead of being cut. */
+.table td.is-wrap, .table.is-wrap td { white-space: normal; }
 
 /* Rounded wrapper around a .table */
 .tbl { min-height: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .tbl.is-scroll { overflow: auto; }
 .tbl.is-free { overflow: visible; }
 .tbl .table th:first-child, .tbl .table td:first-child { padding-left: var(--s-4); }
+.tbl .table th:last-child, .tbl .table td:last-child { padding-right: var(--s-4); }
 .tbl .table tbody tr:last-child td { border-bottom: 0; }
 .tbl .table tr[hidden] { display: none; }
 /* A table under a toolbar that fills the pane and scrolls */
@@ -662,6 +697,14 @@ del.tc { text-decoration-line: line-through; }
   background: var(--surface); box-shadow: var(--shadow-float); padding: var(--s-4);
 }
 .dialog.is-inline { box-shadow: none; }
+.dialog:not(.is-modal):not(dialog) { position: relative; }
+/* Modals (identity.md, Modals): one corner Close icon button, one soft blurred scrim, never a text Close, never Esc. */
+.dialog-close { position: absolute; top: var(--s-2); right: var(--s-2); z-index: 1; }
+.dialog-close ~ .dialog-head, .dialog-close ~ .dialog-title, .dialog-close ~ .th-editor-head, .dialog-close ~ .dialog-top { padding-right: 36px; }
+.scrim { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--ink) 14%, transparent); backdrop-filter: blur(2px); }
+.scrim[hidden] { display: none; }
+.scrim:not([hidden]) { display: grid; place-items: center; }
+dialog::backdrop { background: color-mix(in srgb, var(--ink) 14%, transparent); backdrop-filter: blur(2px); }
 .dialog-head { display: flex; align-items: flex-start; gap: var(--s-2); }
 .dialog-head .i { margin-top: 1px; color: var(--primary); }
 .dialog-title { font-size: var(--text-lg); font-weight: 600; }
@@ -692,8 +735,11 @@ del.tc { text-decoration-line: line-through; }
 .choice { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; }
 .choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
 .choice input { margin: 2px 0 0; accent-color: var(--primary); }
+.choice b { font-weight: 500; }
 .choice .meta { display: block; margin-top: 1px; }
 .choice code { font-size: var(--text-sm); }
+.choice:has(input:disabled) { cursor: default; }
+.choice:has(input:disabled) > span { opacity: 0.6; }
 .never { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.5; }
 .never .i { margin-top: 1px; }
 .never strong { color: var(--ink); font-weight: 500; }
@@ -749,17 +795,18 @@ del.tc { text-decoration-line: line-through; }
 .trace > summary .trunc { flex: 1 1 auto; min-width: 0; }
 
 /* ---------- Theme selector (title bar popover menu) ---------- */
-.theme-select { position: relative; }
+.theme-select, .menu-anchor { position: relative; }
 .menu {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 50; min-width: 168px;
   padding: var(--s-1); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float);
 }
 .menu[hidden] { display: none; }
+.menu.is-up { top: auto; bottom: calc(100% + 4px); right: auto; left: 0; }
 .menu-item {
   display: flex; align-items: center; gap: var(--s-2); width: 100%; height: 28px; padding: 0 var(--s-2);
   border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink);
-  font-size: var(--text-md); text-align: left;
+  font-size: var(--text-md); text-align: left; text-decoration: none; white-space: nowrap;
 }
 .menu-item:hover { background: var(--sunken); }
 .menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
@@ -781,7 +828,7 @@ del.tc { text-decoration-line: line-through; }
 .menu-item[aria-checked="true"] .box { background: var(--primary); border-color: var(--primary); }
 .menu-item[aria-checked="true"] .box .i { visibility: visible; }
 /* Items that do not apply: greyed, with no hover, because greying explains something */
-.menu-item[aria-disabled="true"] { color: var(--ink-faint); cursor: not-allowed; }
+.menu-item[aria-disabled="true"] { color: var(--ink-faint); cursor: default; }
 .menu-item[aria-disabled="true"]:hover { background: transparent; }
 /* The agent's items carry the indigo sparkle */
 .menu-item .ico-agent { color: var(--agent); }
@@ -887,3 +934,44 @@ del.tc { text-decoration-line: line-through; }
 :root[data-theme="dark"] .faint, :root[data-theme="dark"] .code-line .ln { color: var(--ink-muted); }
 :root[data-theme="dark"] .lg-retracted .lg-stmt, :root[data-theme="dark"] .lg-retracted td:not(:first-child):not(:last-child) { color: var(--ink-muted); }
 :root[data-theme="dark"] .lg-trail { color: color-mix(in srgb, var(--ink-faint) 50%, var(--ink-muted)); }
+
+/* ---------- Selection (desktop application, not a web page) ----------
+   Only text a person reads or edits can be selected: fields, the editor, messages, rendered notes and
+   documents, outputs, quotes, code. Controls, labels, trees, tabs, menus, tables of records and every other
+   piece of chrome cannot, and the pointer stays an arrow. */
+html, body { -webkit-user-select: none; user-select: none; cursor: default; }
+input, textarea, [contenteditable]:not([contenteditable="false"]), .cm-content, .pdf-page,
+.msg-body, .md, .abstract, .quote, .evidence, .out-text, .out-table, .codeblock, pre, code,
+.trace-note, .read, .map-notes, .selectable {
+  -webkit-user-select: text; user-select: text; cursor: text;
+}
+/* Controls are never selectable, even when they sit inside selectable content, and anything that can be clicked
+   shows the pointer; what cannot be clicked right now (disabled, aria-disabled) says so. */
+input[type="checkbox"], input[type="radio"], input[type="range"], input[type="button"], input[type="submit"],
+button, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"],
+[role="treeitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], select, summary, .btn, .tab {
+  -webkit-user-select: none; user-select: none;
+}
+button, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"],
+[role="treeitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="link"], select, summary,
+a[href], label[for], .btn, .tab, .tree-row, .menu-item, .switch, .env-row, tbody tr[aria-selected], [role="row"][aria-selected], .literature-main .table-scroll tbody tr, input[type="checkbox"], input[type="radio"], input[type="range"],
+input[type="button"], input[type="submit"] { cursor: pointer; }
+:disabled, input:disabled, button:disabled, select:disabled, :is(button, a, summary, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="treeitem"], [role="option"], [role="switch"], [role="link"], .btn)[aria-disabled="true"], :is(button, a, summary, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="treeitem"], [role="option"], [role="switch"], [role="link"], .btn)[aria-disabled="true"] * { cursor: default; }
+.code-line .ln, .cm-gutters, .cm-gutterElement, .pdf-pageno { -webkit-user-select: none; user-select: none; }
+
+/* The dock collapsed to a rail: one icon per tab; pressing one opens the dock on that tab (notebook.html, and every dock in the app). */
+.dock-rail {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s-2) 0;
+  background: var(--paper); border-left: 1px solid var(--border);
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink-muted);
+}
+.rail-btn:hover { background: var(--sunken); color: var(--ink); }
+.rail-badge {
+  position: absolute; top: 2px; right: 1px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: var(--radius-full);
+  background: var(--agent); color: var(--on-agent); font-size: 10px; font-weight: 600; line-height: 14px; text-align: center;
+}
+.rail-btn.is-agent { color: var(--agent); }
+.rail-btn .i { width: 20px; height: 20px; }

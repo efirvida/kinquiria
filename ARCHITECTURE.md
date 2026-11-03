@@ -1754,7 +1754,7 @@ Metadatos y cobertura de [Crossref](https://www.crossref.org/documentation/retri
 | Referencia extraída y entrada API/BibTeX de la misma obra | Mismo resolver/Source; un edge por relación tipada, menciones distintas conservadas con locators | Pendiente |
 | Referencia inicialmente no resuelta | Raw/pending sin Source ni edge canónico inventado; al resolver, vínculo explícito y auditable, sin duplicación | Pendiente |
 | Mismo citekey, obras diferentes | Sources distintos tras resolución; aliases por import sin sobrescritura ni unión por clave | Pendiente |
-| Sin ID / título parecido / ID ambiguo | Candidatos pending, no inserción duplicada automática; Sources/autorías/edges y campos canónicos sin cambio | Pendiente |
+| Sin ID / título parecido / ID ambiguo | Un título parecido propone candidatos pending; un título normalizado igual con año concordante o declarado en una sola parte reutiliza el Source existente sin insertar duplicado; un ID ambiguo queda pending sin elegir entre Sources. Sources/autorías/edges y campos canónicos sin cambio | Pendiente |
 | DOI idéntico con metadata incompatible | Conflicto visible/pending, no merge ni reemplazo de campos; conteos canónicos sin cambio | Pendiente |
 | Homónimos/iniciales; ORCID incompatible | No merge mecánico; aliases/provenance preservados y conflicto pendiente sin alterar autorías previas | Pendiente |
 | Etiquetas similares/sinónimos | Raw conservado, conceptos no colapsados sin equivalencia explícita; consulta sin expansión implícita | Pendiente |

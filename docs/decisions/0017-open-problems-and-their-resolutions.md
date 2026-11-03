@@ -36,7 +36,7 @@ Four constraints carry the weight:
    - an id;
    - a statement;
    - a **required** `scope`, the single reading under which resolutions are judged (ADR-0001 amendment, rule 1);
-   - the themes it belongs to, bound to a taxonomy version (#174);
+   - the themes it belongs to, bound to the taxonomy (#174; a taxonomy has no versions, superseded by [ADR-0040](0040-taxonomy-has-no-versions-only-a-change-log.md));
    - one or more `poses` links: the source version, the locator and the quoted passage where it is stated as open.
 
    It lives in the ledger because it is something the project believes, and the ledger is the only epistemic authority (ADR-0016).

@@ -1,0 +1,40 @@
+/* The vocabulary map's legend (vocabulary-map.html): a panel in the top-right corner of the map canvas.
+   The canvas leaves its column free, so the legend never covers a node; the scope and minimum controls sit above the figure. */
+:root { --km-legend-w: 212px; }
+.km-chart .km-canvas { right: calc(var(--km-legend-w) + var(--s-3) * 2); }
+.km-legend {
+  position: absolute; z-index: 5; top: var(--s-3); right: var(--s-3); width: var(--km-legend-w); max-height: calc(100% - var(--s-3) * 2); overflow: auto;
+  display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3) var(--s-3);
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+  font-size: var(--text-sm); color: var(--ink-muted); cursor: default;
+}
+.km-legend .lg-h { margin: var(--s-2) 0 2px; font-size: var(--text-xs, 11px); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+.km-legend .lg-h:first-child { margin-top: 0; }
+.km-legend .lg { display: flex; align-items: center; gap: 8px; min-height: 22px; white-space: nowrap; }
+.km-legend svg { width: 34px; height: 14px; flex: none; }
+.km-legend .nd-s { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
+.km-legend .nd-s.is-sel { stroke: var(--primary); stroke-width: 2.5; }
+.km-legend .nd-k { fill: var(--series-1); stroke: var(--surface); stroke-width: 1.2; }
+.km-legend .ln-label { stroke: var(--ink-muted); stroke-width: 2; stroke-linecap: round; }
+.km-legend .ln { stroke: var(--ink-faint); stroke-linecap: round; }
+.km-legend .ln.is-inferred { stroke-dasharray: 4 3; }
+.km-legend .hub { fill: var(--primary); stroke: var(--surface); stroke-width: 1.2; }
+.km-legend .hub-pill { fill: var(--surface); stroke: var(--primary); stroke-width: 1.5; }
+.km-legend .ln.is-same { stroke: var(--primary); stroke-width: 2.4; stroke-dasharray: 0.1 4.5; }
+.km-legend .ln.is-parent { stroke: var(--primary); stroke-width: 2; stroke-dasharray: 9 3 2 3; }
+.km-legend .lg[hidden] { display: none; }
+.km-legend .lg-themes { display: flex; flex-direction: column; margin: 0 calc(var(--s-1) * -1); }
+.km-legend .lg-btn { height: 24px; padding: 0 6px; gap: 6px; border: 0; border-radius: var(--radius-control); background: transparent; font: inherit; color: var(--ink-muted); cursor: pointer; }
+.km-legend .lg-btn svg { width: 14px; }
+.km-legend .lg-btn:hover { background: var(--sunken); color: var(--ink); }
+.km-legend .lg-btn[aria-pressed="false"] { opacity: 0.55; text-decoration: line-through; }
+.km-legend .sw { stroke-width: 1.5; stroke-linejoin: round; }
+.km-legend .lg-btn .lg-name { flex: 1; text-align: left; }
+.km-legend .lg-btn .lg-n { color: var(--ink-muted); }
+.km-legend .sw-5 { fill: var(--series-5); stroke: var(--surface); }
+.km-legend .sw-6 { fill: var(--series-6); stroke: var(--surface); }
+.km-legend .sw-7 { fill: var(--series-7); stroke: var(--surface); }
+.km-legend .sw-8 { fill: var(--series-8); stroke: var(--surface); }
+.km-legend .sw-none { fill: var(--ink-muted); stroke: var(--surface); }
+.km-legend .lg-note { margin: 2px 0 0; font-size: var(--text-xs); color: var(--ink-muted); }
+.km-legend .lg-note[hidden] { display: none; }

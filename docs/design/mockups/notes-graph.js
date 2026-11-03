@@ -128,7 +128,7 @@
     requestAnimationFrame(function () { if (gv && !section.hidden) { gv.resize(); gv.fit(); } });
   }
   maxBtn.addEventListener('click', function () { setMax(!workbench.classList.contains('is-chart-max')); });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && workbench.classList.contains('is-chart-max') && !document.querySelector('[role="menu"]:not([hidden]), .nc:not([hidden])')) setMax(false); });
+  SharedUI.escape(function () { if (workbench.classList.contains('is-chart-max')) setMax(false); }, '[role="menu"]:not([hidden]), .nc:not([hidden])');
   el('ng-zoom-in').addEventListener('click', function () { if (gv) gv.zoomBy(1.25); });
   el('ng-zoom-out').addEventListener('click', function () { if (gv) gv.zoomBy(0.8); });
   el('ng-fit').addEventListener('click', function () { if (gv) gv.fit(); });

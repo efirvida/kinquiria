@@ -36,7 +36,7 @@
 .mgr-note { display: flex; align-items: flex-start; gap: 6px; font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.45; }
 .mgr-note .i { width: 14px; height: 14px; margin-top: 1px; flex: none; }
 .mgr-note code, .mgr code { font-size: var(--text-sm); }
-.cell-mono { font: 400 var(--text-sm) / 1.4 var(--font-mono); }
+.cell-mono { font-family: var(--font-mono); }
 .cell-actions { display: flex; align-items: center; gap: 2px; }
 .pos-cell { display: inline-flex; align-items: center; gap: 6px; }
 .pos-cell .i { width: 12px; height: 12px; color: var(--ink-muted); }
@@ -62,27 +62,11 @@
 .add-path { border: 1px dashed var(--border-strong); border-radius: var(--radius-card); padding: var(--s-2) var(--s-3); display: flex; align-items: center; gap: var(--s-3); }
 .add-path .meta { flex: 1; min-width: 0; }
 
-/* ---------- Same work: one group, one column per library ---------- */
-.cmp { table-layout: fixed; }
-.cmp th, .cmp td { white-space: normal; height: auto; padding-top: 6px; padding-bottom: 6px; vertical-align: top; }
-.cmp thead th { position: static; }
-.cmp th[scope="row"] { position: static; background: transparent; color: var(--ink-muted); font-weight: 600; border-bottom: 1px solid var(--border); }
-.cmp .id { font: 400 var(--text-sm) / 1.4 var(--font-mono); }
-.cmp-lib { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
-.cmp .is-diff-cell { background: var(--sunken); box-shadow: inset 3px 0 0 var(--ink-muted); }
-.diff-mark { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); font-weight: 600; color: var(--ink); white-space: nowrap; }
-.diff-mark .i { width: 14px; height: 14px; }
-.same-mark { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--ink-muted); white-space: nowrap; }
-.same-mark .i { width: 12px; height: 12px; }
-.cmp-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
-.cmp-actions .na { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-
 /* ---------- Reference excerpt: the Library column ---------- */
 .lib-chip { max-width: 100%; }
 .lib-chip .i { width: 12px; height: 12px; }
 
 /* Add an existing library: a modal dialog; the folder is chosen, not typed. */
-.scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 35%, transparent); z-index: 20; }
 .dialog.is-modal { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); z-index: 21; }
 .af-pick { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); margin-top: var(--s-4); }
 .af-chosen { display: flex; flex-direction: column; gap: 4px; min-height: 40px; width: 100%; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); overflow-wrap: anywhere; }

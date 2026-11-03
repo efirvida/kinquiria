@@ -9,8 +9,6 @@
 .step > .meta { margin-top: var(--s-2); }
 
 .methods { margin-top: 0; }
-.choice:has(input:disabled) { cursor: not-allowed; }
-.choice:has(input:disabled) > span { opacity: 0.6; }
 
 .method { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--border); }
 .method .choices { margin-top: 0; }

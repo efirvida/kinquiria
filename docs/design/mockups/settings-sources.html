@@ -105,14 +105,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -131,31 +124,8 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings" aria-current="page"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Settings sections">
-      <div class="panel-head">
-        <h2 class="panel-title">Settings</h2>
-      </div>
-      <div class="panel-tools">
-        <div class="field">
-          <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-          <label class="sr-only" for="settings-search">Search settings</label>
-          <input class="input" id="settings-search" type="search" placeholder="Search settings">
-        </div>
-      </div>
-      <div class="panel-body">
-        <nav class="tree" aria-label="Settings sections">
-          <a class="tree-row" href="settings-models.html"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg><span class="label">Models</span><span class="trail"><span class="tag">2 connected</span></span></a>
-          <a class="tree-row" href="settings-sources.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg><span class="label">Data sources</span><span class="trail"><span class="tag">2 keys set</span></span></a>
-          <a class="tree-row" href="settings-tools.html"><svg class="i" aria-hidden="true"><use href="#i-hammer"/></svg><span class="label">Tools and packages</span><span class="trail"><span class="tag">1 installing</span></span></a>
-          <a class="tree-row" href="environments.html"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="label">Environments</span></a>
-          <a class="tree-row" href="settings.html"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="label">Permissions and sandbox</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">Editor and LaTeX</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span class="label">Appearance</span></a>
-          <a class="tree-row" href="settings-notifications.html"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="label">Notifications</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="label">About</span></a>
-        </nav>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Settings sections" data-current="sources"></aside>
+    <script src="settings-sidepanel.js"></script>
 
     <main class="main" aria-label="Settings">
       <div class="tabbar" role="tablist" aria-label="Open views">
@@ -186,65 +156,65 @@
               </div>
             </div>
             <div class="tbl">
-              <table class="table tall" aria-label="Literature connectors">
+              <table class="table is-two-line" aria-label="Literature connectors">
                 <colgroup><col style="width:206px"><col style="width:222px"><col style="width:104px"><col style="width:204px"><col style="width:136px"><col></colgroup>
                 <thead>
                   <tr><th scope="col">Connector</th><th scope="col">Covers</th><th scope="col">Access</th><th scope="col">Status</th><th scope="col">Rate limit</th><th scope="col" class="r">Actions</th></tr>
                 </thead>
                 <tbody>
                 <tr>
-                  <td><span class="cell-title">OpenAlex</span><span class="sub mono">OPENALEX_API_KEY</span></td>
-                  <td class="muted">Works, authors, institutions and citations across all fields</td>
+                  <td><span class="cell-lead"><span class="cell-title">OpenAlex</span></span><span class="cell-meta mono" title="OPENALEX_API_KEY">OPENALEX_API_KEY</span></td>
+                  <td class="muted" title="Works, authors, institutions and citations across all fields">Works, authors, institutions and citations across all fields</td>
                   <td>Key optional</td>
-                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="sub">works without a key</span></td>
+                  <td title="Activeworks without a key"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="cell-meta" title="works without a key">works without a key</span></td>
                   <td class="muted">150 ms apart</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>
                 <tr class="is-over">
-                  <td><span class="cell-title">Crossref</span> <span class="tag tag-over">overridden</span><span class="sub">No credential</span></td>
-                  <td class="muted">DOIs and metadata for publisher-registered works</td>
+                  <td><span class="cell-lead"><span class="cell-title">Crossref</span> <span class="tag tag-over">overridden</span></span><span class="cell-meta" title="No credential">No credential</span></td>
+                  <td class="muted" title="DOIs and metadata for publisher-registered works">DOIs and metadata for publisher-registered works</td>
                   <td>Open</td>
-                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span></td>
-                  <td class="muted">250 ms apart <span class="sub">Default 100 ms</span></td>
+                  <td title="Active"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span></td>
+                  <td class="muted">250 ms apart <span class="cell-meta" title="Default 100 ms">Default 100 ms</span></td>
                   <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">arXiv</span><span class="sub">No credential</span></td>
-                  <td class="muted">Preprints in physics, mathematics, computer science and biology</td>
+                  <td><span class="cell-lead"><span class="cell-title">arXiv</span></span><span class="cell-meta" title="No credential">No credential</span></td>
+                  <td class="muted" title="Preprints in physics, mathematics, computer science and biology">Preprints in physics, mathematics, computer science and biology</td>
                   <td>Open</td>
-                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span></td>
-                  <td class="muted">3 s apart, as the service asks</td>
+                  <td title="Active"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span></td>
+                  <td class="muted" title="3 s apart, as the service asks">3 s apart, as the service asks</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">Semantic Scholar</span><span class="sub mono">SEMANTIC_SCHOLAR_API_KEY</span></td>
-                  <td class="muted">Papers across fields, with citation links</td>
+                  <td><span class="cell-lead"><span class="cell-title">Semantic Scholar</span></span><span class="cell-meta mono" title="SEMANTIC_SCHOLAR_API_KEY">SEMANTIC_SCHOLAR_API_KEY</span></td>
+                  <td class="muted" title="Papers across fields, with citation links">Papers across fields, with citation links</td>
                   <td>Key optional</td>
-                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="sub">works without a key</span></td>
-                  <td class="muted">1.1 s apart; a key raises the limit</td>
+                  <td title="Activeworks without a key"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="cell-meta" title="works without a key">works without a key</span></td>
+                  <td class="muted" title="1.1 s apart; a key raises the limit">1.1 s apart; a key raises the limit</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">PubMed</span><span class="sub mono">NCBI_API_KEY</span></td>
-                  <td class="muted">Biomedicine and life sciences, through NCBI E-utilities</td>
+                  <td><span class="cell-lead"><span class="cell-title">PubMed</span></span><span class="cell-meta mono" title="NCBI_API_KEY">NCBI_API_KEY</span></td>
+                  <td class="muted" title="Biomedicine and life sciences, through NCBI E-utilities">Biomedicine and life sciences, through NCBI E-utilities</td>
                   <td>Key optional</td>
-                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="sub">works without a key</span></td>
-                  <td class="muted">340 ms apart; a key raises the limit</td>
+                  <td title="Activeworks without a key"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg>Active</span><span class="cell-meta" title="works without a key">works without a key</span></td>
+                  <td class="muted" title="340 ms apart; a key raises the limit">340 ms apart; a key raises the limit</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">IEEE Xplore</span><span class="sub mono">IEEE_XPLORE_API_KEY</span></td>
-                  <td class="muted">Engineering, electronics and computing; metadata search</td>
+                  <td><span class="cell-lead"><span class="cell-title">IEEE Xplore</span></span><span class="cell-meta mono" title="IEEE_XPLORE_API_KEY">IEEE_XPLORE_API_KEY</span></td>
+                  <td class="muted" title="Engineering, electronics and computing; metadata search">Engineering, electronics and computing; metadata search</td>
                   <td>Key required</td>
-                  <td><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Key set</span><span class="sub">tested 2026-10-24</span></td>
+                  <td title="Key settested 2026-10-24"><span class="st is-on"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Key set</span><span class="cell-meta" title="tested 2026-10-24">tested 2026-10-24</span></td>
                   <td class="muted">500 ms apart</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm btn-ghost" type="button">Test</button><button class="btn btn-sm btn-ghost" type="button">Remove key</button></div></td>
                 </tr>
                 <tr class="is-open">
-                  <td><span class="cell-title">Scopus</span><span class="sub mono">SCOPUS_API_KEY</span></td>
-                  <td class="muted">Multidisciplinary abstracts and citations (Elsevier)</td>
+                  <td><span class="cell-lead"><span class="cell-title">Scopus</span></span><span class="cell-meta mono" title="SCOPUS_API_KEY">SCOPUS_API_KEY</span></td>
+                  <td class="muted" title="Multidisciplinary abstracts and citations (Elsevier)">Multidisciplinary abstracts and citations (Elsevier)</td>
                   <td>Key required</td>
-                  <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Inactive — no key</span></td>
+                  <td title="Inactive — no key"><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Inactive — no key</span></td>
                   <td class="muted">500 ms apart</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>
@@ -274,18 +244,18 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">Web of Science</span><span class="sub mono">WOS_API_KEY</span></td>
-                  <td class="muted">Multidisciplinary citation index (Clarivate)</td>
+                  <td><span class="cell-lead"><span class="cell-title">Web of Science</span></span><span class="cell-meta mono" title="WOS_API_KEY">WOS_API_KEY</span></td>
+                  <td class="muted" title="Multidisciplinary citation index (Clarivate)">Multidisciplinary citation index (Clarivate)</td>
                   <td>Key required</td>
-                  <td><span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error — key rejected</span><span class="sub">401 · tested 2026-10-24</span></td>
+                  <td title="Error — key rejected401 · tested 2026-10-24"><span class="st is-error"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Error — key rejected</span><span class="cell-meta" title="401 · tested 2026-10-24">401 · tested 2026-10-24</span></td>
                   <td class="muted">1 s apart</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Replace key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>
                 <tr>
-                  <td><span class="cell-title">Springer Open Access</span><span class="sub mono">SPRINGER_OA_API_KEY</span></td>
-                  <td class="muted">Open-access full texts by DOI, used when fetching papers</td>
+                  <td><span class="cell-lead"><span class="cell-title">Springer Open Access</span></span><span class="cell-meta mono" title="SPRINGER_OA_API_KEY">SPRINGER_OA_API_KEY</span></td>
+                  <td class="muted" title="Open-access full texts by DOI, used when fetching papers">Open-access full texts by DOI, used when fetching papers</td>
                   <td>Key required</td>
-                  <td><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Inactive — no key</span></td>
+                  <td title="Inactive — no key"><span class="st is-off"><svg class="i" aria-hidden="true"><use href="#i-circle-dashed"/></svg>Inactive — no key</span></td>
                   <td class="muted">Not set yet</td>
                   <td class="r"><div class="acts"><button class="btn btn-sm" type="button">Set key…</button><button class="btn btn-sm btn-ghost" type="button">Test</button></div></td>
                 </tr>

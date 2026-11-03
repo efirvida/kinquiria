@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=1440">
 <title>Review queue — Library — Kinquiria</title>
 <script src="theme.js"></script>
+<script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="mockup.css">
@@ -12,6 +13,10 @@
 <link rel="stylesheet" href="vocabulary.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
+<script src="keyword-picker.js"></script>
+<script src="term-editor.js"></script>
+<script src="theme-editor.js"></script>
+<script src="vocabulary-fixture.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -118,14 +123,7 @@
     </div>
     <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>⌘K</kbd></button>
     <div class="titlebar-end">
-      <div class="theme-select">
-        <button class="btn btn-ghost btn-icon" id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme: System" title="Theme: System"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></button>
-        <div class="menu" id="theme-menu" role="menu" aria-label="Theme" hidden>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>System<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-          <button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark<svg class="i check" aria-hidden="true"><use href="#i-check"/></svg></button>
-        </div>
-      </div>
+      <div class="theme-select"></div>
     </div>
   </header>
 
@@ -144,50 +142,8 @@
       <a class="act" href="settings-models.html" aria-label="Settings" title="Settings"><svg class="i i-lg" aria-hidden="true"><use href="#i-sliders"/></svg></a>
     </nav>
 
-    <aside class="sidepanel" aria-label="Library side panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Library</h2>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Add reference" title="Add reference"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-      </div>
-      <div class="panel-body">
-        <div class="panel-section">
-          <div class="section-label">Libraries</div>
-          <ul class="tree" role="tree" aria-label="Libraries and collections">
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="true" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-down"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Bonded joints</span><span class="trail"><span class="badge-count">61</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Fatigue models</span><span class="trail"><span class="badge-count">47</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Test standards</span><span class="trail"><span class="badge-count">18</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="2" style="--lvl:1"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">FE validation</span><span class="trail"><span class="badge-count">39</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" style="--lvl:0"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">Group shared</span><span class="trail"><span class="badge-count">1,082</span></span></li>
-            <li class="tree-row" role="treeitem" aria-level="1" style="--lvl:0"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-file-down"/></svg><span class="label">Inbox</span><span class="trail"><span class="badge-count">12</span></span></li>
-          </ul>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Discover</div>
-          <nav class="tree" aria-label="Discover">
-            <a class="tree-row" href="discover.html"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg><span class="label">Search literature</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Vocabulary</div>
-          <nav class="tree" aria-label="Vocabulary">
-            <a class="tree-row" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="label">Keywords</span><span class="trail"><span class="badge-count" title="318 keyword groups">318</span></span></a>
-            <a class="tree-row" href="keyword-review.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Review queue</span><span class="trail"><span class="chip chip-selected" title="14 proposals pending a person">14</span></span></a>
-            <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Taxonomy</span><span class="trail"><span class="badge-count" title="Current version">v3</span></span></a>
-            <a class="tree-row" href="keyword-map.html"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="label">Keyword map</span></a>
-          </nav>
-        </div>
-        <div class="panel-section">
-          <div class="section-label">Saved searches</div>
-          <ul class="tree" aria-label="Saved searches">
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">cohesive zone fatigue, 2019+</span><span class="trail"><span class="chip chip-selected" title="3 new results since the last visit">3 new</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">scarf repair, review articles</span><span class="trail"><span class="badge-count">17</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">rainflow counting joints</span><span class="trail"><span class="badge-count">9</span></span></li>
-            <li class="tree-row"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">adhesive ageing standards</span><span class="trail"><span class="badge-count">24</span></span></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
+    <aside class="sidepanel" aria-label="Library side panel" data-current="review"></aside>
+    <script src="library-sidepanel.js"></script>
 
     <main class="main" aria-label="Review queue">
       <div class="tabbar" role="tablist" aria-label="Open views">
@@ -195,15 +151,16 @@
       </div>
 
       <div class="subbar" role="group" aria-label="Queue summary">
-        <span class="note"><b class="tnum">14 pending</b><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>3</b> unstable</span><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>2</b> cannot tell</span><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>1</b> blocked by rule</span></span>
+        <span class="note"><b class="tnum">16 pending</b><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>3</b> unstable</span><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>2</b> cannot tell</span><span class="sep" aria-hidden="true">·</span><span class="tnum"><b>1</b> blocked by rule</span></span>
         <span class="grow"></span>
         <span class="note"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>Only a person accepts, rejects or splits.</span>
       </div>
       <div class="toolbar is-chips" role="toolbar" aria-label="Queue filters">
-        <button class="chip chip-selected" type="button" aria-pressed="true">All <span class="num">14</span></button>
+        <button class="chip chip-selected" type="button" aria-pressed="true">All <span class="num">16</span></button>
         <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Same concept <span class="num">10</span></button>
         <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>Inferred keywords <span class="num">2</span></button>
         <button class="chip" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Vocabulary imports <span class="num">2</span></button>
+        <button class="chip" type="button" aria-pressed="false" id="tp-chip"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Proposed themes <span class="num">2</span></button>
         <span class="vsep" aria-hidden="true"></span>
         <button class="chip" type="button" aria-pressed="false" title="Flipped when the label order was swapped"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Unstable <span class="num">3</span></button>
         <button class="chip" type="button" aria-pressed="false" title="The model abstained"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>Cannot tell <span class="num">2</span></button>
@@ -302,10 +259,13 @@
           </div>
           <div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" title="Accept: adds the label with your name and the date"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Accept</button><button class="btn btn-sm" type="button" title="Reject: the proposal is kept in history as rejected"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Reject</button></div>
         </article>
+
+        <div class="rq-group-head"><h2 id="tp-head">Proposed themes</h2><span class="count" id="tp-count">2</span><span class="meta">Accepting opens the theme editor; nothing is created until you save</span></div>
+        <div id="tp-list" aria-labelledby="tp-head"></div>
       </div>
 
       <div class="foot-denom">
-        <span class="grow">Showing <b>11</b> of <b>14</b> pending · decisions are recorded with who and when · rejected proposals stay in history</span>
+        <span class="grow">Showing <b>13</b> of <b>16</b> pending · decisions are recorded with who and when · rejected proposals stay in history</span>
       </div>
     </main>
 
@@ -403,7 +363,7 @@
 
   <footer class="statusbar" aria-label="Status bar">
     <div>
-      <button class="sb-item" type="button" title="Proposals waiting for a person"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>14 pending · 3 unstable · 2 cannot tell</button>
+      <button class="sb-item" type="button" title="Proposals waiting for a person"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>16 pending · 3 unstable · 2 cannot tell</button>
       <span class="sb-sep" aria-hidden="true"></span>
       <button class="sb-item" type="button" title="Keyword groups and concepts in thesis"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>318 groups · 112 concepts</button>
       <span class="sb-sep" aria-hidden="true"></span>
@@ -420,16 +380,7 @@
 <script>
 /* Mockup only: switch dock tabs, the segmented controls and the taxonomy mode. */
 (function () {
-  var tabs = document.querySelectorAll('.dock [role="tab"][aria-controls]');
-  tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      tabs.forEach(function (other) {
-        var on = other === tab;
-        other.setAttribute('aria-selected', on ? 'true' : 'false');
-        document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
-      });
-    });
-  });
+  SharedUI.dockTabs();
   document.querySelectorAll('.seg').forEach(function (seg) {
     seg.addEventListener('click', function (event) {
       var button = event.target.closest('button');
@@ -445,6 +396,150 @@
           : '<b>Mode: all.</b> Person-confirmed and model-proposed assignments are both shown, in separate columns.';
       }
     });
+  });
+})();
+</script>
+<script>
+/* Accept on a pairing opens the preferred term editor (term-editor.js), the same dialog as Keywords:
+   the person confirms the preferred term and may add or remove variants before anything is recorded.
+   Accepting an inferred keyword or a new imported concept binds nothing, so it stays a direct action. */
+(() => {
+  const normalize = value => value.trim().toLowerCase().replace(/[–—]/g, '-');
+  const icon = name => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  const counts = new Map();
+  const pairs = [];
+  document.querySelectorAll('article.rq').forEach(article => {
+    const labels = [...article.querySelectorAll('.rq-title .lb')].map(label => label.textContent.trim());
+    const sources = [...article.querySelectorAll('.rq-meta span')].map(span => span.textContent.match(/^(\d+) and (\d+) sources/)).find(Boolean);
+    if (labels.length === 2) {
+      labels.forEach((label, i) => counts.set(normalize(label), sources ? Number(sources[i + 1]) : 0));
+      pairs.push({ article, labels, name: sources && Number(sources[1]) > Number(sources[2]) ? labels[0] : labels[1] });
+    }
+  });
+  /* The OpenAlex topic proposed as a label of an existing concept is a pairing too. */
+  const topic = document.querySelector('#rq-11')?.closest('article');
+  if (topic) {
+    const concept = topic.querySelector('.rq-meta .wikilink-text').textContent.trim();
+    const label = topic.querySelector('.rq-title .lb').textContent.trim();
+    counts.set(normalize(label), 38); if (!counts.has(normalize(concept))) counts.set(normalize(concept), 41);
+    pairs.push({ article: topic, labels: [concept, label], name: concept });
+  }
+  [['spectrum loading', 11], ['stiffness degradation', 8], ['finite element method', 31], ['cohesive zone model', 23], ['scarf repair', 3]]
+    .forEach(([form, count]) => { if (!counts.has(form)) counts.set(form, count); });
+  const keywords = [...counts].map(([form, count]) => ({ form, count })).sort((a, b) => b.count - a.count);
+  const accepted = new Map();
+  function accept(pair, button) {
+    TermEditor.open({
+      title: 'Accept as a preferred term',
+      submit: 'Accept',
+      name: pair.name,
+      chosen: pair.labels.map(normalize),
+      keywords,
+      ownerOf: form => accepted.get(form),
+      onSave: ({ name, variants }) => {
+        variants.forEach(form => accepted.set(form, name));
+        const actions = pair.article.querySelector('.rq-actions');
+        actions.innerHTML = '<span class="st st-sm is-on">' + icon('check-circle') + 'Accepted as <b>' + name.replace(/[<&]/g, '') + '</b> · ' + variants.length + ' variants</span>';
+        pair.article.classList.add('is-decided');
+      },
+    });
+  }
+  pairs.forEach(pair => {
+    const button = pair.article.querySelector('.rq-actions .btn-primary');
+    if (!button || button.disabled) return;
+    button.lastChild.nodeValue = 'Accept…';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.title = 'Accept: choose the preferred term and its variants, then it is recorded with your name and the date';
+    button.onclick = () => accept(pair, button);
+  });
+  /* The dock shows the selected proposal; its Accept is the same action. */
+  const dockAccept = [...document.querySelectorAll('.dock button.btn-primary')].find(button => button.textContent.trim() === 'Accept');
+  const dockLabels = [...document.querySelectorAll('.dock .rq-title .lb')].map(label => label.textContent.trim()).join('|');
+  const dockPair = pairs.find(pair => pair.labels.join('|') === dockLabels);
+  if (dockAccept && dockPair) {
+    dockAccept.lastChild.nodeValue = 'Accept…';
+    dockAccept.setAttribute('aria-haspopup', 'dialog');
+    dockAccept.onclick = () => accept(dockPair, dockAccept);
+  }
+})();
+</script>
+<script>
+/* Proposed themes (taxonomy.themes.list, state pending): the agent's answer to "Ask the agent to propose themes" in Taxonomy.
+   Accept… opens the shared theme editor (theme-editor.js) prefilled from the proposal; Save records the theme with the proposal id.
+   Reject records who and when and the row leaves the queue; a rejection is not theme history. Rows are drawn from VocabularyFixture.themeProposals. */
+(() => {
+  const fixture = VocabularyFixture;
+  const icon = name => '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+  const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const host = document.getElementById('tp-list');
+  const vocabulary = fixture.entries().map(row => ({ form: row.name, count: row.count, term: row.kind === 'term' }));
+  const themeNames = fixture.themes.map(theme => theme.name);
+  const pending = fixture.themeProposals.filter(proposal => proposal.state === 'pending');
+  let left = pending.length;
+
+  function row(proposal) {
+    const id = 'rq-' + proposal.id, evidence = proposal.evidence;
+    const quote = (item, hidden, n) => '<p class="rq-meta"' + (hidden ? ' hidden id="' + id + '-q' + n + '"' : '') + '><span class="rq-why"><q>' + esc(item.quote) + '</q></span><span>' + esc(fixture.proposalRefs[item.ref]) + ' · ' + esc(item.field) + '</span></p>';
+    const chips = (label, forms) => forms.length ? '<p class="rq-meta"><span>' + label + '</span>' + forms.map(form => '<span class="tag">' + esc(form) + '</span>').join('') + '</p>' : '';
+    const extra = evidence.slice(1).map((_, i) => id + '-q' + (i + 1)).join(' ');
+    return '<article class="rq is-agent-item" aria-labelledby="' + id + '" data-proposal="' + proposal.id + '">'
+      + '<div class="rq-main">'
+      + '<h3 class="rq-title" id="' + id + '">' + icon('list-tree') + 'Add theme <span class="lb">' + esc(proposal.name) + '</span></h3>'
+      + '<p class="rq-meta"><span class="tag tag-agent">' + icon('sparkle') + 'agent · ' + esc(proposal.model) + '</span><span>' + (proposal.parentThemeId ? 'under ' + fixture.themePath(proposal.parentThemeId).map(esc).join(' › ') : 'top level') + '</span><span>proposed ' + proposal.ts.slice(0, 10) + '</span></p>'
+      + '<p class="rq-why">' + esc(proposal.definition) + '</p>'
+      + chips('Includes', proposal.includes) + chips('Excludes', proposal.excludes || [])
+      + '<p class="rq-why"><span class="tag">rationale</span> ' + esc(proposal.rationale) + '</p>'
+      + '<p class="rq-meta"><span>checked against: ' + evidence.length + (evidence.length === 1 ? ' source' : ' sources') + '</span></p>'
+      + quote(evidence[0], false, 0) + evidence.slice(1).map((item, i) => quote(item, true, i + 1)).join('')
+      + (evidence.length > 1 ? '<button class="btn btn-ghost btn-sm abstract-more" type="button" aria-expanded="false" aria-controls="' + extra + '"><span>Show all ' + evidence.length + '</span>' + icon('chevron-down') + '</button>' : '')
+      + '</div>'
+      + '<div class="rq-actions" role="group" aria-label="Decide (a person only)"><button class="btn btn-sm btn-primary" type="button" aria-haspopup="dialog" title="Accept: choose the name, parent, Includes and Excludes in the theme editor, then it is recorded with your name and the date">' + icon('check') + 'Accept…</button><button class="btn btn-sm" type="button" title="Reject: the proposal leaves the queue; who and when are recorded">' + icon('x') + 'Reject</button></div>'
+      + '</article>';
+  }
+  host.innerHTML = pending.map(row).join('');
+
+  /* Every count of the queue moves together: the section, its chip, All, the summary, the footer, the status bar and the side panel. */
+  const bump = (element, delta) => { if (element) element.textContent = element.textContent.replace(/\d+/, n => Number(n) + delta); };
+  function decided(article) {
+    left -= 1;
+    [document.getElementById('tp-count'), document.querySelector('#tp-chip .num'), document.querySelector('.is-chips .chip:first-child .num'),
+      document.querySelector('.subbar b.tnum'), ...document.querySelectorAll('.foot-denom b'), ...document.querySelectorAll('.statusbar .sb-item'),
+      document.querySelector('.sidepanel a[href="keyword-review.html"] .chip')]
+      .filter(element => element && (element.matches('.statusbar .sb-item') ? /pending/.test(element.textContent) : true))
+      .forEach(element => bump(element, -1));
+    const chip = document.querySelector('.sidepanel a[href="keyword-review.html"] .chip');
+    if (chip) chip.title = chip.textContent + ' proposals wait for a person';
+    if (!host.querySelector('article[data-proposal]')) host.innerHTML = '<article class="rq"><div class="rq-main"><p class="rq-note is-plain">' + icon('info') + '<span>No theme proposals. Ask the agent from <a href="taxonomy.html">Taxonomy</a>.</span></p></div></article>';
+  }
+  /* The footer counts the rows shown (13 of 16): its first number moves with each row that leaves, its second with the queue. */
+  host.addEventListener('click', event => {
+    const more = event.target.closest('.abstract-more');
+    if (more) {
+      const open = more.getAttribute('aria-expanded') !== 'true', total = more.getAttribute('aria-controls').split(' ').length + 1;
+      more.getAttribute('aria-controls').split(' ').forEach(id => { document.getElementById(id).hidden = !open; });
+      more.setAttribute('aria-expanded', String(open));
+      more.querySelector('span').textContent = open ? 'Show fewer' : 'Show all ' + total;
+      return;
+    }
+    const article = event.target.closest('article[data-proposal]');
+    if (!article) return;
+    const proposal = pending.find(item => item.id === article.dataset.proposal);
+    const button = event.target.closest('.rq-actions .btn');
+    if (!button) return;
+    if (button.classList.contains('btn-primary')) {
+      ThemeEditor.open({
+        title: 'Accept ' + proposal.name + ' as a theme',
+        note: 'Proposed by the agent. Nothing is created until you save; saving records you and the date.',
+        name: proposal.name, parent: proposal.parentThemeId, definition: proposal.definition,
+        includes: proposal.includes, excludes: proposal.excludes || [], themes: themeNames, vocabulary,
+        onSave: theme => {
+          article.querySelector('.rq-actions').innerHTML = '<span class="st st-sm is-on">' + icon('check-circle') + 'Accepted as theme <b>' + esc(theme.name) + '</b> · E. Firvida · 2026-10-31</span>';
+          article.classList.add('is-decided'); decided(article);
+        },
+      });
+    } else {
+      article.remove(); decided(article);
+    }
   });
 })();
 </script>

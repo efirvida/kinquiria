@@ -4,13 +4,16 @@
  */
 
 /* ---------- Library layout ---------- */
-.literature-main > .library-views { overflow-x: auto; overflow-y: hidden; }
-.literature-main > .library-views .tab { text-decoration: none; flex-shrink: 0; }
-.literature-main > .library-views .tab[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 500; }
-.literature-main > .library-views .tab[aria-current="page"]::after {
+.main > .library-views { overflow-x: auto; overflow-y: hidden; }
+.main > .library-views .tab { text-decoration: none; flex-shrink: 0; }
+.main > .library-views .tab[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 500; }
+.main > .library-views .tab[aria-current="page"]::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--primary);
 }
-.sidepanel [aria-describedby="library-context-unavailable"] { color: var(--ink-faint); cursor: not-allowed; }
+.sidepanel [aria-describedby="library-context-unavailable"] { color: var(--ink-faint); cursor: default; }
+.sidepanel .tree-row.literature-collection { padding-left: calc(var(--s-2) + 16px); }
+.sidepanel .tree-row.literature-collection[hidden] { display: none; }
+.sidepanel .tree-row.literature-collection:not([aria-disabled="true"]) { cursor: pointer; }
 .strip { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); padding: var(--s-3); border-top: 1px solid var(--border); background: var(--paper); }
 .strip .card { display: flex; flex-direction: column; min-width: 0; }
 .card-head { display: flex; align-items: flex-start; gap: var(--s-2); }
@@ -168,7 +171,6 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .fta .note { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.45; }
 .fta .note .i { width: 14px; height: 14px; margin-top: 1px; flex: none; }
 .fta .dialog-actions { margin-top: 0; }
-.scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--ink) 35%, transparent); z-index: 20; }
 .dialog.is-modal { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); z-index: 21; }
 .ft-chips { display: inline-flex; flex-wrap: wrap; gap: var(--s-1); }
 .fta .dialog-list .meta { white-space: nowrap; }
@@ -176,13 +178,13 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .fta-acts { display: flex; flex-direction: column; align-items: stretch; gap: 2px; flex: none; }
 
 .dialog.is-modal[hidden] { display: none; }
-/* The dialog's notices: a failure, and a site waiting for the person (ADR-0028 decision 4). */
-.fta .notice { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); font-size: var(--text-md); }
-.fta .notice > .i { flex: none; margin-top: 2px; }
-.fta .notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
-.fta .notice.is-error > .i { color: var(--refuted); }
-.fta .notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
-.fta .notice.is-warn > .i { color: var(--inconclusive); }
+/* Notices: a failure, a site waiting for the person (ADR-0028 decision 4), a copy result in the Same work table. */
+:is(.fta, .cmp-actions, .detail-cell) .notice { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); font-size: var(--text-md); }
+:is(.fta, .cmp-actions, .detail-cell) .notice > .i { flex: none; margin-top: 2px; }
+:is(.fta, .cmp-actions, .detail-cell) .notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
+:is(.fta, .cmp-actions, .detail-cell) .notice.is-error > .i { color: var(--refuted); }
+:is(.fta, .cmp-actions, .detail-cell) .notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
+:is(.fta, .cmp-actions, .detail-cell) .notice.is-warn > .i { color: var(--inconclusive); }
 .fta-wait > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
 .fta-wait p { margin: 0; }
 
@@ -196,6 +198,23 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
   padding: var(--s-5) var(--s-4) var(--s-8);
   background: var(--paper);
   scrollbar-gutter: stable;
+}
+/* Loading: a slim bar across the top while the selection is being read, the panels dimmed; both go when it arrives. */
+.bibliometrics .dashboard-loading {
+  position: sticky; top: calc(-1 * var(--s-5)); z-index: 3; height: 3px; overflow: hidden;
+  margin: calc(-1 * var(--s-5)) calc(-1 * var(--s-4)) var(--s-5);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+.bibliometrics .dashboard-loading > span {
+  display: block; width: 34%; height: 100%; border-radius: 3px; background: var(--primary);
+  animation: dashboard-loading 1.1s var(--ease) infinite;
+}
+@keyframes dashboard-loading { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.bibliometrics .dashboard-scroll[aria-busy="true"] > :not(.dashboard-loading):not(.dashboard-heading):not(.dashboard-filters) {
+  opacity: 0.5; transition: opacity var(--dur-base) var(--ease); pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bibliometrics .dashboard-loading > span { width: 100%; animation: none; opacity: 0.6; }
 }
 .bibliometrics .dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .bibliometrics h1 { font-size: var(--text-2xl); font-weight: 600; line-height: 1.3; }
@@ -277,7 +296,6 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .bibliometrics .provenance-copy p { margin: var(--s-2) 0; }
 .bibliometrics .dashboard-empty { padding: var(--s-6); color: var(--ink-muted); }
 .bibliometrics dialog { max-width: 720px; width: calc(100vw - 64px); max-height: 80vh; overflow: auto; padding: var(--s-5); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }
-.bibliometrics dialog::backdrop { background: color-mix(in srgb, var(--ink) 35%, transparent); }
 .bibliometrics #work-dialog-body li { padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
 .bibliometrics #work-dialog-body p { color: var(--ink-muted); font-size: var(--text-sm); margin-top: var(--s-1); }
 .workbench.is-dashboard-max { grid-template-columns: var(--activitybar-w) minmax(0,1fr); }
@@ -291,3 +309,135 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
   .bibliometrics .span-two { grid-column: auto; }
   .bibliometrics .dashboard-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
+/* Attachments column: a paperclip and how many files the reference holds; nothing when it holds none. */
+.table .att { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-muted); font-size: var(--text-sm); }
+.table .att .i { width: 13px; height: 13px; }
+.abstract-more[aria-expanded="true"] .i { transform: rotate(180deg); }
+
+/* Documents to review (imports-inbox.html): the inbox of documents imported from PDFs and .bib files that no library holds yet. */
+.inbox-body { flex: 1; min-height: 0; overflow: auto; padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); }
+.inbox-head h1 { font-size: var(--text-xl); font-weight: 600; line-height: 1.3; }
+.inbox-head p { margin-top: 2px; }
+.inbox-counts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; }
+.inbox-counts > div { display: flex; align-items: baseline; gap: var(--s-2); }
+.inbox-counts dt { font-size: var(--text-sm); color: var(--ink-muted); }
+.inbox-counts dd { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.inbox-scroll { flex: none; }
+.inbox-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.inbox-result { margin: 2px 0 0; font-size: var(--text-sm); color: var(--ink-muted); white-space: normal; }
+.inbox-result .i { color: var(--primary); }
+.inbox-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+/* The empty state is drawn only when nothing waits: the flex rule above must not win over the hidden attribute. */
+.inbox-empty[hidden] { display: none; }
+.inbox-empty h2 { font-size: var(--text-lg); font-weight: 600; }
+/* reference-editor.js: pages that do not load this file (Keywords, Taxonomy) take the rules from here to the end of the file. */
+:is(.inbox-body, .edit-ref) .notice[hidden] { display: none; }
+:is(.inbox-body, .edit-ref) .notice { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-sm); }
+:is(.inbox-body, .edit-ref) .notice > .i { flex: none; margin-top: 2px; }
+:is(.inbox-body, .edit-ref) .notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
+:is(.inbox-body, .edit-ref) .notice.is-error > .i { color: var(--refuted); }
+:is(.inbox-body, .edit-ref) .notice p { margin: 0; }
+.notice .refusal-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* The reference edit form (edit-ref dialog): the reference panel's field names, one row per field, with what was read and what was typed. */
+.dialog.is-modal.edit-ref { top: 4vh; width: min(720px, calc(100vw - 32px)); max-height: 92vh; overflow-y: auto; }
+.edit-ref form { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-3); }
+.ed-grid { display: grid; grid-template-columns: 112px minmax(0, 1fr) 160px; gap: var(--s-2) var(--s-3); align-items: center; }
+.ed-row { display: contents; }
+.ed-row .field-label { margin: 0; }
+/* A label starts at the top of its row, not the middle: .ed-grid centres every cell, so a tall control (the keywords picker, the abstract) pulled its label down. The label keeps one control line and centres its text on that line. */
+.edit-ref .ed-row > .field-label { align-self: start; display: flex; align-items: center; min-height: 28px; }
+.ed-row .input, .ed-row .select, .ed-row .textarea { width: 100%; min-width: 0; }
+.ed-row .input.ed-short { width: 120px; justify-self: start; }
+.ed-row .textarea { min-height: 72px; }
+.ed-control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ed-prov { display: flex; align-items: center; min-width: 0; }
+.ed-prov .chip { max-width: 100%; overflow: hidden; white-space: nowrap; }
+.ed-prov .meta { font-size: var(--text-sm); }
+/* A refresh proposes new values: each changed field says what it was and waits for Accept or Keep previous. */
+.edit-ref.is-accepted .ed-prov { flex-wrap: wrap; }
+.ed-prov .chip.is-pending { border-style: dashed; }
+.ed-prov .ed-was { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-msg .btn { flex: none; }
+.ed-hint { margin: 0; }
+/* The DOI row: the DOI and, beside it, the control that asks the providers for every field the DOI knows.
+   The line under it spans the whole row, so the DOI's own provenance chip stays beside the DOI. */
+.ed-doi-line { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.ed-doi-line .input { flex: 1 1 auto; min-width: 0; }
+.ed-doi-line .ed-fill { flex: none; white-space: nowrap; }
+.ed-doi-line .ed-fill[disabled] { cursor: default; }
+.ed-msg { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: var(--s-1); margin: 0; padding-left: calc(112px + var(--s-3)); font-size: var(--text-sm); color: var(--ink-muted); }
+.ed-msg[hidden] { display: none; }
+.ed-msg .i { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.ed-msg.is-ok { color: var(--supported); }
+.ed-msg.is-warn { color: var(--inconclusive); }
+/* The keyword picker in this dialog (keyword-picker.js). Its look is the .kt-* rules of vocabulary.css, repeated here
+   under .edit-ref because vocabulary.css also restyles the Library side panel, which this page must not change. */
+.edit-ref .kt-picked { min-height: 34px; background: var(--surface); }
+.edit-ref .kt-picked .tag { height: 22px; font-size: var(--text-sm); color: var(--ink); }
+.edit-ref .kt-pick-filter { margin-top: var(--s-2); }
+.edit-ref .kt-pick { margin-top: 6px; max-height: 232px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.edit-ref .kt-pick label { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2); font-size: var(--text-sm); cursor: pointer; }
+.edit-ref .kt-pick label + label { border-top: 1px solid var(--border); }
+.edit-ref .kt-pick label:hover { background: var(--sunken); }
+.edit-ref .kt-pick input { accent-color: var(--primary); cursor: inherit; }
+.edit-ref .kt-li-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 400; overflow-wrap: anywhere; }
+.edit-ref .kt-li-name .i { flex: none; color: var(--ink-muted); }
+.edit-ref .kt-count { margin-left: auto; font-size: var(--text-sm); color: var(--ink-muted); white-space: nowrap; }
+.edit-ref .kt-empty { padding: var(--s-2); }
+.dock-none { padding: var(--s-3); }
+.ref-scroll[hidden] { display: none; }
+
+/* The reference editor for a reference already in a library: a field can be cleared, keywords can only be added. */
+.edit-ref.is-accepted .ed-grid { grid-template-columns: 112px minmax(0, 1fr) 232px; }
+.edit-ref.is-accepted .ed-prov { gap: var(--s-1); }
+.edit-ref.is-accepted .ed-prov .ed-clear { flex: none; }
+.edit-ref .ed-held { margin-top: 0; }
+.dock-foot:has(.edit-note) { flex-wrap: wrap; }
+.dock-foot .edit-note { flex: 1 0 100%; margin: 0; font-size: var(--text-sm); }
+
+/* Removing a reference (remove-dialogs.js): the Remove… menu in a dock or modal foot, the notice after Exclude, the confirmation. */
+.rm-anchor { display: inline-flex; }
+.dock-foot:has(.rm-anchor) { flex-wrap: wrap; }
+.dock-foot .rm-notice { flex: 1 0 100%; }
+.rm-notice { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); font-size: var(--text-sm); }
+.rm-notice > .i { flex: none; margin-top: 2px; color: var(--primary); }
+.rm-notice.is-error { border-color: var(--refuted); background: var(--refuted-soft); }
+.rm-notice.is-error > .i { color: var(--refuted); }
+.rm-notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
+.rm-notice.is-warn > .i { color: var(--inconclusive); }
+.rm-notice-text { flex: 1 1 auto; min-width: 0; }
+.rm-notice-text p { margin: 0; }
+.rm-deps { margin: 2px 0 0; padding-left: var(--s-4); list-style: disc; }
+.rm-undo { flex: none; margin-left: auto; }
+.rm-dialog .rm-effects { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1) var(--s-3); margin: var(--s-3) 0 0; font-size: var(--text-sm); }
+.rm-dialog .rm-effects dt { color: var(--ink-muted); }
+.rm-dialog .rm-effects dd { margin: 0; }
+.rm-dialog .rm-refusal { display: flex; align-items: flex-start; gap: var(--s-2); margin: var(--s-3) 0 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--refuted); border-radius: var(--radius-control); background: var(--refuted-soft); font-size: var(--text-sm); }
+.rm-dialog .rm-refusal[hidden] { display: none; }
+.rm-dialog .rm-refusal > .i { flex: none; margin-top: 2px; color: var(--refuted); }
+.rm-dialog .rm-refusal p { margin: 0; }
+.inbox-excluded { color: var(--ink-muted); }
+
+/* The editor drawn inline in the reader's dock (layout inline): one column sized to the dock, the label above its control, the mark and
+   Clear on the line under it. The "use the selected text" button sits at the end of the label line. No scrim: the PDF stays beside it. */
+.edit-ref.is-inline { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.edit-ref.is-inline .ed-head { display: flex; flex-direction: column; gap: var(--s-1); }
+.edit-ref.is-inline .ed-head .ref-label { margin: 0; }
+.edit-ref.is-inline .dialog-note { margin: 0; }
+.edit-ref.is-inline form { margin-top: 0; }
+.edit-ref.is-inline .ed-grid { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-3); }
+.edit-ref.is-inline .ed-head .ref-label:focus, .edit-ref.is-inline .ed-head .ref-label:focus-visible { outline: none; box-shadow: none; }
+.edit-ref.is-inline .ed-row { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+.edit-ref.is-inline .ed-row > .field-label, .edit-ref.is-inline .ed-label-line > .field-label { min-height: 0; align-self: auto; }
+.ed-label-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 24px; }
+.ed-label-line .field-label { margin: 0; }
+.ed-use[disabled] { cursor: default; }
+.edit-ref.is-inline .ed-prov { flex-wrap: wrap; gap: var(--s-1); min-height: 24px; }
+.edit-ref.is-inline .ed-msg { padding-left: 0; }
+.edit-ref.is-inline .ed-doi-line { flex-wrap: wrap; }
+
+/* The Library's filter toolbar keeps its controls on one row; when the dock leaves less room (480 px by default) the row scrolls
+   sideways, so Get full texts… and the sort button are never left under the dock. */
+.toolbar[aria-label="Library filters"] { overflow-x: auto; scrollbar-width: none; }
+.toolbar[aria-label="Library filters"] > :not(.grow) { flex: none; }

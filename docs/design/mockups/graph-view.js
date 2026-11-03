@@ -1,13 +1,14 @@
 /*
  * Kinquiria mockups — GraphView, the one component that draws every data graph (ADR-0013 decision 15).
  *
- * Mockup only. A view (keyword-map.js, notes-graph.js) gives it data and callbacks; it owns the engine
+ * Mockup only. A view (vocabulary-map.js, notes-graph.js) gives it data and callbacks; it owns the engine
  * (Cytoscape.js with the fcose layout), the look read from the page's CSS variables and read again on a
  * theme change, the node and edge grammar, selection and labelling, zoom, and the exports.
  * Nodes are points (circles sized by a value) or read-only cards (an SVG card drawn from one template).
  * Cytoscape draws on a canvas, so labels are not selectable text; the pages keep their figure label.
  *
  *   var gv = GraphView.create(host, config);
+ *   config.labelEvents: true makes a node's label as clickable as the node (pointer cursor too); the notes graph leaves it off.
  *   gv.setData({ nodes, edges, groups });     nodes: { id, label, value, group, pos, card, tip }
  *                                             edges: { source, target, weight, kind, inferred, tip }
  *   gv.select(id)  gv.setLook('points'|'cards')  gv.fit()  gv.zoomBy(f)  gv.resize()  gv.exportSvg(caption)  gv.exportPng()
@@ -94,6 +95,7 @@
           label: 'data(label)', 'font-family': P.font, 'font-size': 'data(fs)', color: P.ink, 'text-outline-color': P.surface, 'text-outline-width': 3,
           'text-valign': 'center', 'text-halign': 'right', 'text-margin-x': 5, 'text-opacity': 0, 'overlay-opacity': 0, 'z-index': 10,
           'transition-property': 'background-opacity opacity text-opacity border-width width height', 'transition-duration': '240ms', 'transition-timing-function': 'ease-out' } },
+        /* Option labelEvents: a click or hover on a node's label counts as one on the node (off by default; the notes graph keeps it off). */
         { selector: 'node:childless.labelled, node:childless.near, node:childless.hover', style: { 'text-opacity': 1 } },
         { selector: 'node.near', style: { 'font-weight': 500 } },
         { selector: 'node.dim', style: { 'background-opacity': 0.28, color: P.muted } },
@@ -112,6 +114,10 @@
         { selector: 'edge.faded', style: { 'line-opacity': 0.12 } },
         { selector: 'edge.inc', style: { 'line-opacity': 0.75, width: 'data(wInc)' } }
       ];
+      if (cfg.labelEvents) rules.push({ selector: 'node:childless', style: { 'text-events': 'yes' } });
+      /* Group -1 is "no group": a neutral grey, the same as the page's legend swatch (only a page that uses it gets it). */
+      rules.push({ selector: 'node[group = -1]', style: { 'background-color': P.muted } });
+      rules.push({ selector: 'edge[group = -1]', style: { 'line-color': P.faint } });
       for (var i = 0; i < P.series.length; i++) {
         rules.push({ selector: 'node[group = ' + i + ']', style: { 'background-color': P.series[i] } });
         rules.push({ selector: 'node:parent[group = ' + i + ']', style: { 'background-color': P.series[i], 'border-color': P.series[i] } });
@@ -316,8 +322,8 @@
     cy.on('tap', 'node', function (ev) { var n = ev.target; if (n.isParent()) return; api.select(n.id()); });
     cy.on('zoom', zoomPct);
     cy.on('dragfree', 'node', function (ev) { var n = ev.target; if (!n.isParent()) state.pos[n.id()] = [n.position('x'), n.position('y')]; curves(); });
-    cy.on('mouseover', 'node', function (ev) { var n = ev.target; if (n.isParent()) return; n.addClass('hover'); showTip(ev, nodeTip(n.id())); });
-    cy.on('mouseout', 'node', function (ev) { ev.target.removeClass('hover'); tip.style.display = 'none'; });
+    cy.on('mouseover', 'node', function (ev) { var n = ev.target; if (n.isParent()) return; n.addClass('hover'); if (cfg.labelEvents) host.style.cursor = 'pointer'; showTip(ev, nodeTip(n.id())); });
+    cy.on('mouseout', 'node', function (ev) { ev.target.removeClass('hover'); if (cfg.labelEvents) host.style.cursor = ''; tip.style.display = 'none'; });
     cy.on('mouseover', 'edge', function (ev) { if (ev.target.data('tip')) showTip(ev, ev.target.data('tip')); });
     cy.on('mouseout', 'edge', function () { tip.style.display = 'none'; });
     function nodeTip(id) { var n = state.nodes.filter(function (x) { return x.id === id; })[0]; return n && n.tip ? n.tip : ''; }
