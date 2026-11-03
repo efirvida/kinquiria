@@ -935,6 +935,7 @@ export const METHODS = {
     params: empty,
     result: object({
       path: array(location),
+    languages: array(object({ language: nonEmpty(), sources: int() })),
       registered: array(location),
       defaultUnnamed: bool(),
     }),

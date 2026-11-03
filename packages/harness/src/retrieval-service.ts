@@ -445,6 +445,8 @@ export async function embedLibraryIndex(
 }
 
 export interface LibraryIndexStatus {
+  /** The languages of the indexed sources, most sources first; empty until the index is built. */
+  readonly languages: readonly { readonly language: string; readonly sources: number }[];
   /** `not_built`: no index file yet (the first retrieval or embedding builds it). */
   readonly state: "not_built" | "built";
   /** When the file was last written, ISO 8601. */
@@ -477,6 +479,7 @@ export async function libraryIndexStatus(
   const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
   const total = loadCatalogState(root).state.sources.length;
   const model = options.provider?.model ?? DEFAULT_EMBEDDING_MODEL;
+      languages: [],
   const dimension = options.provider?.dimension ?? embeddingDimension(model);
   if (!existsSync(path)) {
     return {
@@ -507,6 +510,7 @@ export async function libraryIndexStatus(
       const fullText = indexed(0);
       const abstractOnly = indexed(1);
       return {
+        languages: languageCounts(index),
         state: "built" as const,
         builtAt: file.mtime.toISOString(),
         sizeBytes: file.size,

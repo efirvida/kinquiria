@@ -1,8 +1,8 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexes are checked by the surrounding length guards
-import { useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { useEffect, useState } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { Unavailable, unavailable } from "../../ui/Unavailable";
+import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { NotebookKernel } from "./NotebookKernel";
 import { NotebookPermissions } from "./NotebookPermissions";
 import { Head, Section, Toggle, useSettings } from "./shared";
@@ -155,7 +155,9 @@ function SearchIndex({ index }: { index: ReturnType<typeof useRequest<"settings.
         <div>
           <dt>Backend</dt>
           <dd>
-            {data.backend === "hybrid" ? "Lexical and vectors (SQLite)" : "Lexical (SQLite FTS5)"}
+            {data.backend === "hybrid"
+              ? "Lexical (SQLite FTS5) + meaning"
+              : "Lexical (SQLite FTS5)"}
           </dd>
         </div>
         <div>
@@ -165,6 +167,10 @@ function SearchIndex({ index }: { index: ReturnType<typeof useRequest<"settings.
         <div>
           <dt>Sources</dt>
           <dd className="tnum">{total} in the library</dd>
+        </div>
+        <div>
+          <dt>Languages</dt>
+          <dd className="tnum">{languageList(data.languages ?? [])}</dd>
         </div>
       </dl>
       <div
@@ -191,6 +197,280 @@ function SearchIndex({ index }: { index: ReturnType<typeof useRequest<"settings.
         </span>
         <span className="muted">of {total} sources</span>
       </div>
+      <MeaningSearch data={data} sources={total} reload={index.reload} />
+    </div>
+  );
+}
+
+type IndexData = NonNullable<ReturnType<typeof useRequest<"settings.index">>["data"]>;
+type EmbeddingTask = Extract<
+  NonNullable<ReturnType<typeof useRequest<"tasks.list">>["data"]>["tasks"][number],
+  { kind: "embedding" }
+>;
+
+const languageName = (code: string): string => {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
+const languageList = (languages: readonly { language: string; sources: number }[]): string =>
+  languages.length === 0
+    ? "—"
+    : languages.map((entry) => `${languageName(entry.language)} ${entry.sources}`).join(" · ");
+
+/** The optional meaning-search model: consent, download, and the vectors being prepared (ADR-0018 decisions 9 and 13). */
+function MeaningSearch({
+  data,
+  sources,
+  reload,
+}: {
+  data: IndexData;
+  sources: number;
+  reload: () => void;
+}) {
+  const bridge = useBridge();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  const [tasks, setTasks] = useState<Record<string, EmbeddingTask>>({});
+  const listed = useRequest("tasks.list", {});
+  useEffect(() => {
+    const known = (listed.data?.tasks ?? []).filter(
+      (task): task is EmbeddingTask => task.kind === "embedding",
+    );
+    setTasks((current) => ({ ...Object.fromEntries(known.map((t) => [t.id, t])), ...current }));
+  }, [listed.data]);
+  useEvent("task.updated", ({ task }) => {
+    if (task.kind !== "embedding") return;
+    setTasks((current) => ({ ...current, [task.id]: task }));
+    if (task.state !== "queued" && task.state !== "running") reload();
+  });
+  const embedding = data.embedding;
+  if (embedding === undefined) return null;
+  const live = Object.values(tasks).filter(
+    (task) => task.state === "queued" || task.state === "running",
+  );
+  const downloading = live.find((task) => task.phase === "downloading_model");
+  const preparing = live.find((task) => task.phase === "embedding");
+  const ready = embedding.modelInstalled && embedding.state === "ready";
+  const state: "missing" | "downloading" | "embedding" | "ready" =
+    downloading !== undefined
+      ? "downloading"
+      : ready
+        ? "ready"
+        : embedding.modelInstalled
+          ? "embedding"
+          : "missing";
+  const runtimeMissing = !embedding.runtimeAvailable;
+  const percent = (done: number, total: number) =>
+    total <= 0 ? 0 : Math.min(100, Math.round((done / total) * 100));
+  const stop = async (task: EmbeddingTask | undefined) => {
+    if (task === undefined) return;
+    try {
+      await bridge.request("settings.index.embed.cancel", { taskId: task.id });
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  };
+  const download = async () => {
+    setBusy(true);
+    setFailure(undefined);
+    try {
+      const started = await bridge.request("settings.index.model.download", { consent: true });
+      setAsking(false);
+      void started;
+      listed.reload();
+    } catch (error) {
+      setFailure(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const chunks = embedding.chunks;
+  const done = preparing?.progress?.done ?? embedding.embedded;
+  const total = preparing?.progress?.total ?? chunks;
+  const fetched = downloading?.progress?.done ?? 0;
+  const expected = downloading?.progress?.total ?? 0;
+  const mb = (bytes: number) => Math.round(bytes / 1_000_000);
+  const pace = percent(done, total);
+  const pull = percent(fetched, expected);
+  return (
+    <div className="idx-model">
+      <div className="idx-model-row">
+        <span className="tile">
+          <Icon name="sparkle" />
+        </span>
+        <div className="grow">
+          <p className="row-title">Search by meaning</p>
+          <p className="meta">
+            Finds passages that say the same thing in other words, and across Spanish and English.
+            It runs on this computer; no text leaves it. Without it, search matches words only.
+          </p>
+          <p className="meta idx-model-facts">
+            <span className="mono">{embedding.model.replace(/^.*\//, "")}</span> ·{" "}
+            <span className="tnum">118 MB</span> · MIT · downloaded once from huggingface.co
+          </p>
+        </div>
+        <div className="idx-model-state">
+          {state === "missing" && (
+            <p className="st is-off">
+              <Icon name="minus-circle" />
+              Not installed
+            </p>
+          )}
+          {state === "downloading" && (
+            <p className="st is-on">
+              <Icon name="download" />
+              Downloading
+            </p>
+          )}
+          {state === "embedding" && (
+            <p className="st is-on">
+              <Icon name="refresh" />
+              Preparing passages
+            </p>
+          )}
+          {state === "ready" && (
+            <p className="st is-on">
+              <Icon name="check-circle" />
+              Ready
+            </p>
+          )}
+        </div>
+        <div className="acts">
+          {state === "missing" && (
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={busy}
+              onClick={() => setAsking(true)}
+              {...(runtimeMissing
+                ? {
+                    "aria-disabled": true,
+                    title: unavailableBecause("the runtime that reads the model is not installed"),
+                  }
+                : {})}
+            >
+              <Icon name="download" />
+              Download…
+            </button>
+          )}
+          {state === "downloading" && (
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label="Cancel download"
+              title="Cancel download"
+              onClick={() => void stop(downloading)}
+            >
+              <Icon name="x" />
+            </button>
+          )}
+          {state === "ready" && (
+            <button
+              className="btn btn-sm btn-ghost"
+              type="button"
+              {...unavailable("Removing the model has no server method")}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      {failure !== undefined && (
+        <p className="meta" role="alert">
+          {failure}
+        </p>
+      )}
+      {asking && state === "missing" && (
+        <aside className="callout is-tight" aria-label="Download consent">
+          <Icon name="globe" />
+          <div className="grow">
+            <p>
+              This downloads <b>118 MB</b> from huggingface.co. Nothing from your library is sent;
+              the file is only fetched. After that it works offline. Embedding the {sources} sources
+              takes about 10 minutes on this computer and you can keep working meanwhile.
+            </p>
+            <div className="dialog-actions idx-consent-actions">
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                onClick={() => setAsking(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-sm btn-primary"
+                type="button"
+                disabled={busy}
+                onClick={() => void download()}
+              >
+                <Icon name="download" />
+                Download and prepare
+              </button>
+            </div>
+          </div>
+        </aside>
+      )}
+      {state === "downloading" && (
+        <div className="idx-prog">
+          <div className="tool-prog">
+            <span
+              className="progress"
+              role="progressbar"
+              aria-label="Model download"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pull}
+            >
+              <span style={{ width: `${pull}%` }} />
+            </span>
+            <span className="tnum">{pull}%</span>
+          </div>
+          <p className="meta">
+            Downloading the model · {mb(fetched)} of {expected > 0 ? mb(expected) : 118} MB
+          </p>
+        </div>
+      )}
+      {state === "embedding" && (
+        <div className="idx-prog">
+          <div className="tool-prog">
+            <span
+              className="progress"
+              role="progressbar"
+              aria-label="Preparing passages"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pace}
+            >
+              <span style={{ width: `${pace}%` }} />
+            </span>
+            <span className="tnum">{pace}%</span>
+            {preparing !== undefined && (
+              <button
+                className="btn btn-ghost btn-sm"
+                type="button"
+                onClick={() => void stop(preparing)}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+          <p className="meta">
+            Preparing {done.toLocaleString("en")} of {total.toLocaleString("en")} passages. Search
+            keeps working: passages not prepared yet are matched by words only, and an answer says
+            so.
+          </p>
+        </div>
+      )}
+      {state === "ready" && (
+        <p className="meta idx-prog">
+          All {chunks.toLocaleString("en")} passages are prepared. New sources are prepared a few
+          minutes after they are imported.
+        </p>
+      )}
     </div>
   );
 }

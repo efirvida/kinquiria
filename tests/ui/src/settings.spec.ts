@@ -230,3 +230,16 @@ test("Search index shows the coverage of the searched library and Rebuild derive
   await section.getByRole("button", { name: "Rebuild", exact: true }).click();
   await expect(section.getByText(/^Up to date · rebuilt \d{4}-\d\d-\d\d \d\d:\d\d$/)).toBeVisible({ timeout: 20000 });
 });
+
+test("Search by meaning asks for consent before it downloads the model", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/tools");
+  const section = page.getByRole("region", { name: "Search index" });
+  await expect(section.getByText("Search by meaning")).toBeVisible({ timeout: 10000 });
+  await expect(section.getByText("Not installed")).toBeVisible();
+  await expect(section.getByRole("complementary", { name: "Download consent" })).toHaveCount(0);
+  await section.getByRole("button", { name: "Download…" }).click();
+  const consent = section.getByRole("complementary", { name: "Download consent" });
+  await expect(consent).toContainText("118 MB");
+  await consent.getByRole("button", { name: "Cancel" }).click();
+  await expect(consent).toHaveCount(0);
+});

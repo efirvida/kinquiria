@@ -546,6 +546,7 @@ test("a project without configured libraries shows one unnamed default library",
     assert.deepEqual(dup.ok && dup.result, { groups: [] });
     createLibrary({ root: join(dir, "other"), id: "other", name: "Other", ts });
   } finally {
+    assert.deepEqual(before.languages, []);
     await server.close();
     await rm(dir, { recursive: true, force: true });
   }
@@ -555,6 +556,8 @@ test("settings.index reports coverage of the searched library and rebuild derive
   withHarness(async ({ call }) => {
     const before = await call("settings.index", {});
     assert.equal(before.status, "available");
+    // The languages of the indexed sources, as the retrieval answers list them for the agent.
+    assert.ok((rebuilt.languages ?? []).reduce((sum, entry) => sum + entry.sources, 0) <= 12);
     assert.equal(before.libraryId, "thesis");
     assert.equal(before.sources, 12);
     const rebuilt = await call("settings.index.rebuild", {});

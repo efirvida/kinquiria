@@ -149,4 +149,17 @@
 .settings-main .disk-legend b { color: var(--ink); font-weight: 600; }
 .settings-main .disk-legend span:nth-child(1) i { background: color-mix(in srgb, var(--ink-muted) 80%, var(--surface)); }
 .settings-main .disk-legend span:nth-child(2) i { background: color-mix(in srgb, var(--ink-muted) 50%, var(--surface)); }
+
+/* Search index: the optional meaning-search model and its preparation (mirrors settings-tools.html) */
+.settings-main .tool-prog { display: flex; align-items: center; gap: var(--s-2); }
+.settings-main .idx-model { margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.settings-main .idx-model-row { display: flex; align-items: flex-start; gap: var(--s-3); }
+.settings-main .idx-model-row .meta { max-width: 68ch; margin-top: 2px; }
+.settings-main .idx-model-state { min-width: 150px; padding-top: 2px; }
+.settings-main .idx-model-row .acts { display: flex; gap: var(--s-2); min-width: 104px; justify-content: flex-end; }
+.settings-main .idx-model .callout { margin-top: var(--s-3); }
+.settings-main .idx-consent-actions { margin-top: var(--s-3); }
+.settings-main .idx-prog { margin-top: var(--s-3); padding-left: calc(32px + var(--s-3)); }
+.settings-main .idx-prog .tool-prog { max-width: 420px; }
+.settings-main .idx-prog .meta { margin-top: var(--s-1); }
 .settings-main .disk-legend span:nth-child(3) i { background: color-mix(in srgb, var(--ink-muted) 25%, var(--surface)); }
