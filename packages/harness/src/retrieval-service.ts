@@ -456,6 +456,29 @@ export interface LibraryIndexStatus {
 }
 
 /**
+ * The languages of the indexed sources of a library, most sources first (ISO 639-1; `und` is undetermined).
+ * Empty when the library has no index yet. Read without syncing, so it is cheap enough for every turn.
+ */
+export async function libraryLanguages(
+  request: { workspace: string; libraryRoot: string },
+  options: RetrievalServiceOptions = {},
+): Promise<readonly { language: string; sources: number }[]> {
+  checkedRoot(request);
+  const path = retrievalIndexPath(request.workspace, request.libraryRoot);
+  if (!existsSync(path)) return [];
+  return exclusive(path, async () => {
+    const index = await openRetrievalIndex(path, {
+      ...(options.sqliteVec === undefined ? {} : { sqliteVec: options.sqliteVec }),
+    });
+    try {
+      return languageCounts(index);
+    } finally {
+      index.close();
+    }
+  });
+}
+
+/**
  * What the library's index holds, read without syncing it: coverage is the catalogue against the file, so a
  * source added after the last sync shows as not indexed until the next retrieval or a rebuild.
  */

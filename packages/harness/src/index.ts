@@ -226,6 +226,7 @@ export {
   EMBEDDINGS_DIR_ENV,
   embedLibraryIndex,
   libraryIndexStatus,
+  libraryLanguages,
   rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,

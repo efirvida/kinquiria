@@ -18,6 +18,7 @@ import {
 import {
   embedLibraryIndex,
   libraryIndexStatus,
+  libraryLanguages,
   rebuildLibraryIndex,
   retrievalIndexPath,
   retrieveFromLibraryIndexed,
@@ -339,6 +340,19 @@ describe("libraryIndexStatus and rebuildLibraryIndex", () => {
     assert.equal(status.sources, 4);
     assert.equal(status.notIndexed, 4);
     assert.equal(existsSync(retrievalIndexPath(library, ".")), false);
+  });
+
+  it("lists the languages of the indexed sources, and nothing before an index exists", async () => {
+    assert.deepEqual(await libraryLanguages(request(), { sqliteVec: false }), []);
+    assert.equal(existsSync(retrievalIndexPath(library, ".")), false);
+    await ask("adaptive refinement");
+    const held = await libraryLanguages(request(), { sqliteVec: false });
+    assert.ok(held.length > 0);
+    assert.equal(
+      held.reduce((sum, one) => sum + one.sources, 0),
+      (await libraryIndexStatus(request(), { sqliteVec: false })).fullText +
+        (await libraryIndexStatus(request(), { sqliteVec: false })).abstractOnly,
+    );
   });
 
   it("counts full text, abstract only and not indexed after a retrieval, and is hybrid once vectors exist", async () => {

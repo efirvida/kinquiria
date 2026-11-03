@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { GROUNDING_RULE } from "../dist/delegation/grounding.js";
-import { checkProject, deriveProject, describeProject, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
+import { checkProject, deriveProject, describeProject, libraryLanguages, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
@@ -42,7 +42,7 @@ export default function project(pi) {
     },
   });
   /** What this turn knows of the project: the grounding rule (when there are libraries) and the brief. */
-  function turn(ctx) {
+  async function turn(ctx) {
     // The workbench runs the agent in the project directory; GS_UI_STATE, when written, names it too.
     const file = process.env.GS_UI_STATE;
     const state = file ? JSON.parse(readFileSync(file, "utf8")) : undefined;
@@ -54,7 +54,18 @@ export default function project(pi) {
       const { descriptor, derived } = load(workspace);
       // The rule leads the whole prompt, outside the brief and its cap, so nothing can cut it or push it down.
       if ((descriptor.libraries ?? []).length > 0) rule = `${GROUNDING_RULE}\n`;
-      brief = renderProjectBrief(descriptor, derived ? "derived from the folder, no project.yaml" : undefined);
+      // What each library holds, by language: from the index when there is one, nothing when there is not or it cannot be read.
+      const languages = {};
+      for (const entry of descriptor.libraries ?? []) {
+        if (entry.root === undefined) continue;
+        try {
+          const held = await libraryLanguages({ workspace, libraryRoot: entry.root });
+          if (held.length > 0) languages[entry.id] = held;
+        } catch {
+          // A library that cannot be read has no languages to say; the brief still names it.
+        }
+      }
+      brief = renderProjectBrief(descriptor, derived ? "derived from the folder, no project.yaml" : undefined, languages);
       // Entries that point to nothing are said every turn, not discovered by surprise (ADR-0025 decision 5).
       const problems = checkProject(workspace, descriptor);
       if (problems.length > 0) brief += `\nMissing on disk: ${problems.map((p) => `${p.where} (${p.path})`).join(", ")}. Tell the person.`;
@@ -64,8 +75,8 @@ export default function project(pi) {
     }
     return { rule, text: `${BRIEF_HEAD}\n${brief}` };
   }
-  pi.on("before_agent_start", (event, ctx) => {
-    const t = turn(ctx);
+  pi.on("before_agent_start", async (event, ctx) => {
+    const t = await turn(ctx);
     if (!t) return undefined;
     // A provider may forward only part of the system prompt (the Claude bridge forwards none of it, tests/live/retrieval-agent.mjs
     // --reach), so the rule also joins the turn as a message, which every provider sends. Uncapped, first-hand, one line.
@@ -75,8 +86,8 @@ export default function project(pi) {
   // The brief joins the session as a message too, once, not each turn (issue #245): the history would grow by the brief every turn.
   // Pi keeps one message per handler result, so this is its own handler. The session itself says whether the brief is already
   // there (a resumed session holds it); a changed brief is sent again, an unchanged one never.
-  pi.on("before_agent_start", (_event, ctx) => {
-    const t = turn(ctx);
+  pi.on("before_agent_start", async (_event, ctx) => {
+    const t = await turn(ctx);
     if (!t) return undefined;
     const sent = (ctx?.sessionManager?.getBranch?.() ?? []).filter((e) => e.type === "custom_message" && e.customType === BRIEF_TYPE);
     if (sent.at(-1)?.content === t.text) return undefined;

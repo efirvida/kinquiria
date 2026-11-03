@@ -152,6 +152,18 @@ describe("project descriptor (ADR-0025)", () => {
     assert.ok(renderProjectBrief(big).length <= 2000);
   });
 
+  it("says in which languages each library holds its sources, so the first search asks in them", () => {
+    const d = deriveProject({ workspace, registry, title: "Fatigue" });
+    const brief = renderProjectBrief(d, undefined, {
+      thesis: [
+        { language: "es", sources: 148 },
+        { language: "en", sources: 66 },
+      ],
+    });
+    assert.match(brief, /thesis.*\[sources in: es 148, en 66\]/);
+    assert.ok(!renderProjectBrief(d).includes("sources in:"), "nothing is said without an index");
+  });
+
   it("keeps the passage-search guidance in the brief, within the cap", () => {
     const d = deriveProject({ workspace, registry, title: "Fatigue" });
     const brief = renderProjectBrief(d);

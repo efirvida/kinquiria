@@ -262,7 +262,12 @@ export function checkProject(workspace: string, descriptor: ProjectDescriptor): 
 const BRIEF_CHARS = 2000; // about 500 tokens
 
 /** The compact text the orchestrator receives each turn. Paths and descriptions only. */
-export function renderProjectBrief(descriptor: ProjectDescriptor, note?: string): string {
+export function renderProjectBrief(
+  descriptor: ProjectDescriptor,
+  note?: string,
+  /** The languages each library holds by library id, so the agent asks in them from its first search. */
+  languages: Readonly<Record<string, readonly { language: string; sources: number }[]>> = {},
+): string {
   const lines: string[] = [`Project: ${descriptor.project.title}${note ? ` (${note})` : ""}`];
   if (descriptor.project.field) lines.push(`Field: ${descriptor.project.field}`);
   if (descriptor.project.languages?.length)
@@ -276,8 +281,13 @@ export function renderProjectBrief(descriptor: ProjectDescriptor, note?: string)
     );
     for (const entry of libraries) {
       const label = [entry.name, entry.role].filter(Boolean).join(", ");
+      const held = languages[entry.id] ?? [];
+      const spoken =
+        held.length === 0
+          ? ""
+          : ` [sources in: ${held.map((one) => `${one.language} ${one.sources}`).join(", ")}]`;
       lines.push(
-        `- ${entry.id}${label ? ` (${label})` : ""}: ${entry.root ?? "unregistered"}${entry.description ? ` — ${entry.description}` : ""}`,
+        `- ${entry.id}${label ? ` (${label})` : ""}: ${entry.root ?? "unregistered"}${entry.description ? ` — ${entry.description}` : ""}${spoken}`,
       );
     }
   }
