@@ -736,6 +736,29 @@ test("a kernel per notebook: made on its first run, kept for its next runs, neve
   });
 });
 
+test("restart asks the host to stop that notebook's kernel; a host that cannot, or no kernel, answers false", async () => {
+  const host = fakeHost();
+  const stopped: string[] = [];
+  host.restart = (path) => {
+    stopped.push(path);
+    return host.made.includes(path);
+  };
+  await withService({ kernels: host }, async ({ service, ran }) => {
+    assert.deepEqual(service.restart({ path: NB }), { restarted: false });
+    await ran(NB);
+    assert.deepEqual(service.restart({ path: NB }), { restarted: true });
+    assert.deepEqual(stopped, [NB, NB]);
+    assert.throws(() => service.restart({ path: "../outside.ipynb" }));
+  });
+  await withService({ kernels: fakeHost() }, async ({ service, ran }) => {
+    await ran(NB);
+    assert.deepEqual(service.restart({ path: NB }), { restarted: false });
+  });
+  await withService({}, async ({ service }) => {
+    assert.deepEqual(service.restart({ path: NB }), { restarted: false });
+  });
+});
+
 test("closing the service disposes every kernel it made, once", () => {
   const host = fakeHost();
   return withService({ kernels: host }, async ({ service, ran }) => {

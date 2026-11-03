@@ -51,14 +51,26 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     latest.current = { sinkOf, path };
   });
 
-  const finish = useCallback((entry: RunEntry, status: Phase) => {
-    entry.phase = status;
-    // The run's own notebook, shown or not: its outputs are saved there (ADR-0051, decision 4).
-    const sink = latest.current.sinkOf(entry.path);
-    if (endsEmpty(entry, status)) sink?.settleEmpty(entry.ref);
-    sink?.saveOutputs();
-    render();
+  // Whoever waits for a run to end (Run all) is answered when its entry leaves "running".
+  const waiters = useRef(new Map<RunEntry, (phase: Phase) => void>());
+  const settle = useCallback((entry: RunEntry, phase: Phase) => {
+    const waiting = waiters.current.get(entry);
+    waiters.current.delete(entry);
+    waiting?.(phase);
   }, []);
+
+  const finish = useCallback(
+    (entry: RunEntry, status: Phase) => {
+      entry.phase = status;
+      settle(entry, status);
+      // The run's own notebook, shown or not: its outputs are saved there (ADR-0051, decision 4).
+      const sink = latest.current.sinkOf(entry.path);
+      if (endsEmpty(entry, status)) sink?.settleEmpty(entry.ref);
+      sink?.saveOutputs();
+      render();
+    },
+    [settle],
+  );
 
   useEvent("notebook.output", ({ runId, cellId, output }) => {
     const arrived = outputArrived(table.current, runId, cellId);
@@ -85,16 +97,18 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     [bridge],
   );
 
-  const run = useCallback(
-    async (row: Row) => {
+  /** Starts a cell's run once the notebook is saved; the entry it began, or nothing if none began. */
+  const start = useCallback(
+    async (row: Row): Promise<RunEntry | undefined> => {
       const target = latest.current.path;
       const ref = refOf(row);
-      if (target === undefined || entryOf(table.current, target, ref)?.phase === "running") return;
+      if (target === undefined || entryOf(table.current, target, ref)?.phase === "running")
+        return undefined;
       const saved = await latest.current.sinkOf(target)?.saveForRun(row.key);
       // The tab may have been closed while it saved: that run is not theirs now.
-      if (!saved || latest.current.sinkOf(target) === undefined) return;
+      if (!saved || latest.current.sinkOf(target) === undefined) return undefined;
       const entry = begin(table.current, target, ref, saved.id ?? String(saved.index));
-      if (!entry) return;
+      if (!entry) return undefined;
       render();
       try {
         const result = await bridge.request(
@@ -105,23 +119,44 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
         );
         if (!isLive(table.current, entry)) {
           if (entry.discarded && !isUnavailable(result)) cancelRun(entry, result.runId);
-          return;
+          return entry;
         }
         if (isUnavailable(result)) {
           entry.phase = "unavailable";
           entry.message = result.reason;
+          settle(entry, "unavailable");
         } else {
           const ended = runAnswered(table.current, entry, result.runId);
           if (ended !== undefined) finish(entry, ended);
         }
       } catch (error) {
-        if (!isLive(table.current, entry)) return;
+        if (!isLive(table.current, entry)) return entry;
         entry.phase = "failed";
         entry.message = messageOf(error);
+        settle(entry, "failed");
       }
       render();
+      return entry;
     },
-    [bridge, cancelRun, finish],
+    [bridge, cancelRun, finish, settle],
+  );
+
+  const run = useCallback(
+    async (row: Row) => {
+      await start(row);
+    },
+    [start],
+  );
+
+  /** Runs a cell as its own Run does and answers how the run ended; nothing when it did not start. */
+  const runToEnd = useCallback(
+    async (row: Row): Promise<Phase | undefined> => {
+      const entry = await start(row);
+      if (entry === undefined) return undefined;
+      if (entry.phase !== "running") return entry.phase;
+      return new Promise<Phase>((resolve) => waiters.current.set(entry, resolve));
+    },
+    [start],
   );
 
   const cancel = useCallback(
@@ -144,10 +179,11 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
       if (entry.phase === "running") {
         entry.discarded = true;
         if (entry.runId !== undefined) cancelRun(entry, entry.runId);
+        settle(entry, "cancelled");
       }
       render();
     },
-    [cancelRun],
+    [cancelRun, settle],
   );
 
   /** The shown notebook's runs; another tab's runs go on without showing here. */
@@ -174,10 +210,11 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
         if (entry.phase !== "running") continue;
         entry.discarded = true;
         if (entry.runId !== undefined) cancelRun(entry, entry.runId);
+        settle(entry, "cancelled");
       }
       render();
     },
-    [cancelRun],
+    [cancelRun, settle],
   );
   // A snapshot that stays the same object while the run does not change, so a cell can be memoised on it.
   const shown = useRef(new WeakMap<RunEntry, RunInfo>());
@@ -202,5 +239,5 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     shown.current.set(entry, info);
     return info;
   };
-  return { of, running, interruptible, interrupt, run, cancel, discard, closeNotebook };
+  return { of, running, interruptible, interrupt, run, runToEnd, cancel, discard, closeNotebook };
 }

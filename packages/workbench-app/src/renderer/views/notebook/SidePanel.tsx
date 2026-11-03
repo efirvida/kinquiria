@@ -11,18 +11,22 @@ export function SidePanel({
   error,
   kernel,
   interruptible,
+  restartBlocked,
   onSelect,
   onCreate,
   onInterrupt,
+  onRestart,
 }: {
   notebooks: readonly NotebookFile[] | undefined;
   active: string | undefined;
   error: string | undefined;
   kernel: KernelState | undefined;
   interruptible: boolean;
+  restartBlocked: string | undefined;
   onSelect(path: string): void;
   onCreate(): void;
   onInterrupt(): void;
+  onRestart(): void;
 }) {
   return (
     <aside className="sidepanel" aria-label="Notebooks side panel">
@@ -77,7 +81,13 @@ export function SidePanel({
           </div>
         </div>
       </div>
-      <KernelCard state={kernel} interruptible={interruptible} onInterrupt={onInterrupt} />
+      <KernelCard
+        state={kernel}
+        interruptible={interruptible}
+        restartBlocked={restartBlocked}
+        onInterrupt={onInterrupt}
+        onRestart={onRestart}
+      />
       <JobsCard />
     </aside>
   );

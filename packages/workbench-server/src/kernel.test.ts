@@ -383,6 +383,66 @@ describe("python kernel: starting", { skip: availability.ok ? false : availabili
   });
 });
 
+describe("python kernel: limits read from the settings (ADR-0053)", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  it("ends a slow cell at the limit the callback gives and keeps its partial output", async () => {
+    const kernel = make({ cwd: dir, limits: () => ({ wallSeconds: 2 }) });
+    const outputs = await collect(
+      kernel,
+      "import time\nprint('partial', flush=True)\ntime.sleep(60)",
+    );
+    assert.equal(text(outputs, "stdout"), "partial\n");
+    const failure = outputs.find((output) => output.output_type === "error");
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "TimeoutError");
+    assert.match(failure.evalue, /2 s/);
+  });
+
+  it("honours a change of limit between cells, and a running cell keeps the one it started with", async () => {
+    let wall = 60;
+    const kernel = make({ cwd: dir, limits: () => ({ wallSeconds: wall }) });
+    assert.equal(text(await collect(kernel, "print('a')"), "stdout"), "a\n");
+    wall = 2;
+    const slow = await collect(kernel, "import time\ntime.sleep(60)");
+    assert.ok(slow.some((o) => o.output_type === "error" && o.ename === "TimeoutError"));
+    // Raising it mid-cell does not stretch the cell already running.
+    wall = 2;
+    const running = collect(kernel, "import time\ntime.sleep(60)");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    wall = 600;
+    const ended = await running;
+    assert.ok(ended.some((o) => o.output_type === "error" && o.ename === "TimeoutError"));
+  });
+
+  it("stops idle at the callback's limit and the next cell has a fresh namespace", async () => {
+    let idle = 3600;
+    const kernel = make({ cwd: dir, limits: () => ({ idleSeconds: idle }) });
+    await collect(kernel, "w = 1");
+    idle = 1;
+    await collect(kernel, "w2 = 2");
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const outputs = await collect(kernel, "print('w' in globals())");
+    assert.equal(text(outputs, "stdout"), "False\n");
+  });
+
+  it("restarts one notebook's kernel through the host: fresh namespace, false without a kernel", async () => {
+    const host = createPythonKernelHost({ cwd: dir });
+    try {
+      assert.equal(host.restart?.("a.ipynb"), false);
+      const a = host.kernelFor("a.ipynb") as DisposableKernel;
+      const b = host.kernelFor("b.ipynb") as DisposableKernel;
+      await collect(a, "keep = 1");
+      await collect(b, "keep = 2");
+      assert.equal(host.restart?.("a.ipynb"), true);
+      assert.ok((await collect(a, "print(keep)")).some((o) => o.output_type === "error"));
+      assert.equal(text(await collect(b, "print(keep)"), "stdout"), "2\n");
+    } finally {
+      host.dispose();
+    }
+  });
+});
+
 describe("python kernel host", { skip: availability.ok ? false : availability.reason }, () => {
   it("gives each notebook its own namespace, the same one back, and stops all on dispose", async () => {
     const host = createPythonKernelHost({ cwd: dir });

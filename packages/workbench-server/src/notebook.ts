@@ -42,6 +42,8 @@ export interface Kernel {
 export interface KernelHost {
   readonly language: string;
   kernelFor(path: string): Kernel;
+  /** Stop this notebook's kernel so its next run starts fresh; false when it has none. Optional. */
+  restart?(path: string): boolean;
   dispose(): void;
 }
 
@@ -299,7 +301,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     );
   }
 
-  const runs = new Map<string, AbortController>();
+  const runs = new Map<string, { readonly controller: AbortController; readonly path: string }>();
 
   /** Pass the kernel's outputs on, in order, until it ends, fails, is cancelled or says something invalid. */
   async function execute(
@@ -382,17 +384,26 @@ export function createNotebookService(options: NotebookServiceOptions) {
       if (active === undefined) throw new MethodError("rejected", NO_KERNEL_REASON);
       const runId = randomUUID();
       const controller = new AbortController();
-      runs.set(runId, controller);
+      runs.set(runId, { controller, path: rel });
       void execute(runId, address, sourceText(cell), active, controller);
       return { runId };
     });
   }
 
   function cancel(params: Methods["notebook.cancel"]["params"]): Record<string, never> {
-    const controller = runs.get(params.runId);
-    if (controller === undefined) throw new MethodError("not_found", "no such run");
-    controller.abort();
+    const entry = runs.get(params.runId);
+    if (entry === undefined) throw new MethodError("not_found", "no such run");
+    entry.controller.abort();
     return {};
+  }
+
+  /** Cancel the notebook's runs and stop its kernel: the namespace is lost, the next run starts fresh. */
+  function restart(
+    params: Methods["notebook.restart"]["params"],
+  ): Methods["notebook.restart"]["result"] {
+    const { rel } = confine(params.path);
+    for (const entry of runs.values()) if (entry.path === rel) entry.controller.abort();
+    return { restarted: kernels?.restart?.(rel) ?? false };
   }
 
   /** The watcher saw these project paths change: announce the `.ipynb` ones that are new to us. */
@@ -414,10 +425,10 @@ export function createNotebookService(options: NotebookServiceOptions) {
 
   /** Stop every run still going (each ends as cancelled), then stop the kernels. */
   function close(): void {
-    for (const controller of runs.values()) controller.abort();
+    for (const entry of runs.values()) entry.controller.abort();
     perNotebook.clear();
     kernels?.dispose();
   }
 
-  return { list, read, save, create, run, cancel, noteChanged, close };
+  return { list, read, save, create, run, cancel, restart, noteChanged, close };
 }

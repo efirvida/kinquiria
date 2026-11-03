@@ -84,14 +84,15 @@ test.describe("with a kernel", () => {
     await expect(bar.getByRole("button", { name: /^Cell 3 of 4$/ })).toHaveAttribute("aria-disabled", "true");
     const toolbar = page.getByRole("toolbar", { name: "Notebook actions" });
     await expect(toolbar.getByText("2 of 3 code cells run")).toBeVisible();
-    await expect(toolbar.getByRole("button", { name: "Run all" })).toHaveAttribute("title", /^Not yet available: .+/);
-    await expect(toolbar.getByRole("button", { name: "Restart kernel" })).toHaveAttribute("title", "Not yet available: restarting the kernel is not built yet");
+    // Run all and Restart are live with a kernel (notebook-restart-runall.spec.ts runs them).
+    await expect(toolbar.getByRole("button", { name: "Run all" })).not.toHaveAttribute("aria-disabled", "true");
+    await expect(toolbar.getByRole("button", { name: "Restart kernel" })).not.toHaveAttribute("aria-disabled", "true");
     await expect(toolbar.getByRole("button", { name: "Interrupt kernel" })).toBeDisabled();
     await expect(toolbar.getByRole("button", { name: "Interrupt kernel" })).toHaveAttribute("title", "Not available: no cell is running");
     const kernel = page.getByRole("region", { name: "Kernel" });
     await expect(kernel.getByText("Idle", { exact: true })).toBeVisible();
     await expect(kernel.getByRole("button", { name: "Interrupt" })).toBeDisabled();
-    await expect(kernel.getByRole("button", { name: "Restart" })).toHaveAttribute("aria-disabled", "true");
+    await expect(kernel.getByRole("button", { name: "Restart" })).not.toHaveAttribute("aria-disabled", "true");
     const jobs = page.getByRole("region", { name: "Jobs" });
     await expect(jobs).toContainText("not yet available");
     const rail = page.getByRole("complementary", { name: "Dock, collapsed" });

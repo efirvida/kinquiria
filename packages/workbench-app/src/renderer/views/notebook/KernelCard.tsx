@@ -1,6 +1,6 @@
 import { Icon } from "../../ui/Icon";
 import type { KernelState } from "./chrome";
-import { NOTHING_RUNNING, notBuilt } from "./controls";
+import { NOTHING_RUNNING, notAvailable } from "./controls";
 
 const WORDS: Record<KernelState, string> = { idle: "Idle", running: "Running", none: "No kernel" };
 
@@ -11,11 +11,16 @@ const NOT_REPORTED = "Not yet available: the server does not report it";
 export function KernelCard({
   state,
   interruptible,
+  restartBlocked,
   onInterrupt,
+  onRestart,
 }: {
   state: KernelState | undefined;
   interruptible: boolean;
+  /** Why Restart cannot act now, in words; nothing when it can. */
+  restartBlocked: string | undefined;
   onInterrupt(): void;
+  onRestart(): void;
 }) {
   return (
     <section className="card kernel-card" aria-labelledby="kernel-title">
@@ -77,7 +82,10 @@ export function KernelCard({
         <button
           className="btn btn-sm"
           type="button"
-          {...notBuilt("restarting the kernel is not built yet")}
+          title={restartBlocked === undefined ? "Restart the kernel" : undefined}
+          {...(restartBlocked === undefined
+            ? { onClick: onRestart }
+            : notAvailable(restartBlocked))}
         >
           <Icon name="refresh" />
           Restart

@@ -1328,6 +1328,11 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
+  // Cancels the notebook's runs and stops its kernel (namespace lost); false when it has no kernel (ADR-0053).
+  "notebook.restart": {
+    params: object({ path: nonEmpty() }),
+    result: object({ restarted: bool() }),
+  },
   // What the person chose to stop being asked about (ADR-0052); granted only by an answer to a confirmation.
   "notebook.permissions.list": {
     params: empty,

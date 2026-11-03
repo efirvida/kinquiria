@@ -315,6 +315,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path, revision) => emit({ event: "map.changed", data: { path, revision } }),
   });
 
+  // ADR-0053: the stored limits (project value, else user, else the default), read as each cell starts.
+  const notebookLimits = (): { wallSeconds?: number; idleSeconds?: number } => {
+    try {
+      const { values } = settings.get({ scope: "project" });
+      const wall = values["notebook.cellSeconds"]?.value;
+      const idle = values["notebook.idleSeconds"]?.value;
+      return {
+        ...(typeof wall === "number" ? { wallSeconds: wall } : {}),
+        ...(typeof idle === "number" ? { idleSeconds: idle } : {}),
+      };
+
   const hosted: { readonly kernels?: KernelHost; readonly reason?: string } | undefined =
     options.pythonKernel === undefined || options.kernel !== undefined
       ? undefined
@@ -323,7 +334,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           if (!availability.ok)
             return { reason: availability.reason ?? "the local Python kernel is unavailable" };
           return {
-            kernels: createPythonKernelHost({ ...options.pythonKernel, cwd: options.projectDir }),
+            kernels: createPythonKernelHost({
+              ...options.pythonKernel,
+              cwd: options.projectDir,
+              limits: () => notebookLimits(),
+            }),
           };
         })();
 
@@ -529,6 +544,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.save": (params) => notebook.save(params),
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
+    "notebook.restart": (params) => notebook.restart(params),
     "tasks.list": () => ({
       tasks: [...imports.list().tasks, ...fullText.list(), ...embeddings.list()],
     }),

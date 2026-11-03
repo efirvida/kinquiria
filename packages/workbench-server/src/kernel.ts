@@ -29,8 +29,14 @@ export type DisposableKernel = Kernel & { dispose(): void };
 export interface PythonKernelRequest {
   readonly python?: string;
   readonly wallSeconds?: number;
-  /** Stop the process after this many seconds without a cell. Default 300. */
+  /** Stop the process after this many seconds without a cell. Default 1800 (ADR-0053). */
   readonly idleSeconds?: number;
+  /**
+   * The limits as they stand now (ADR-0053: the settings). Read when a cell starts and each time
+   * the idle timer is armed, so a change takes effect without a restart; a field it leaves out
+   * falls back to `wallSeconds` / `idleSeconds`, then the default. A running cell keeps its limit.
+   */
+  readonly limits?: () => { readonly wallSeconds?: number; readonly idleSeconds?: number };
 }
 
 export interface PythonKernelOptions extends PythonKernelRequest {
@@ -49,6 +55,7 @@ export interface KernelAvailability {
 }
 
 const DEFAULT_WALL_SECONDS = 120;
+const DEFAULT_IDLE_SECONDS = 1800;
 /** A worker's own start (interpreter, imports) has its own ceiling; it is never charged to a cell. */
 const STARTUP_SECONDS = 60;
 /** Ceiling on the wait for a worker to answer an interrupt; it ends sooner when the worker answers or exits. */
@@ -234,8 +241,10 @@ const signalGroup = (child: ChildProcessWithoutNullStreams, signal: NodeJS.Signa
 
 export function createPythonKernel(options: PythonKernelOptions): DisposableKernel {
   const python = pythonOf(options);
-  const wallSeconds = options.wallSeconds ?? DEFAULT_WALL_SECONDS;
-  const idleMs = (options.idleSeconds ?? 300) * 1000;
+  const wallLimit = (): number =>
+    options.limits?.().wallSeconds ?? options.wallSeconds ?? DEFAULT_WALL_SECONDS;
+  const idleLimitMs = (): number =>
+    (options.limits?.().idleSeconds ?? options.idleSeconds ?? DEFAULT_IDLE_SECONDS) * 1000;
   const gate = new Gate();
   let session: Session | undefined;
   let idle: NodeJS.Timeout | undefined;
@@ -255,6 +264,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
   /** An idle process is a resource nobody is using: it goes away, and the next cell starts a new one. */
   const arm = (): void => {
     disarm();
+    const idleMs = idleLimitMs();
     if (session === undefined || idleMs <= 0 || idleMs === Number.POSITIVE_INFINITY) return;
     idle = setTimeout(stop, idleMs);
     idle.unref();
@@ -455,6 +465,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       ];
     }
     const id = randomUUID();
+    const wallSeconds = wallLimit();
     // A running cell is not idle: the timer is off until it ends.
     disarm();
     try {
@@ -535,6 +546,13 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
 export function createPythonKernelHost(options: PythonKernelOptions): KernelHost {
   const made = new Map<string, DisposableKernel>();
   return {
+    /** Stops the notebook's process, so its next cell starts a fresh namespace; false when it never had a kernel. */
+    restart(path) {
+      const kernel = made.get(path);
+      if (kernel === undefined) return false;
+      kernel.dispose();
+      return true;
+    },
     language: "python",
     kernelFor(path) {
       let kernel = made.get(path);

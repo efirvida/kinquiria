@@ -140,6 +140,86 @@ describe("the server's opt-in python kernel", {
     ));
 });
 
+/** The run's error outputs (name and value), once the run ended. */
+async function errorsOf(h: Harness, runId: string): Promise<string[]> {
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
+    const events = cellEvents(h);
+    if (events.some((e) => e.event === "notebook.run.done" && e.data.runId === runId))
+      return events
+        .filter((e) => e.event === "notebook.output" && e.data.runId === runId)
+        .map((e) => e.data.output as { output_type?: string; ename?: string; evalue?: string })
+        .filter((o) => o.output_type === "error")
+        .map((o) => `${o.ename}: ${o.evalue}`);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error("the run did not finish");
+}
+
+describe("the server's kernel limits come from the settings (ADR-0053)", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  it("ends a cell at the stored cell limit (the project's value wins over the user's)", () =>
+    withHarness(
+      async (h) => {
+        await seed(h.fixture.projectDir, "import time\ntime.sleep(120)");
+        await h.call("settings.set", { scope: "user", key: "notebook.cellSeconds", value: 3600 });
+        await h.call("settings.set", { scope: "project", key: "notebook.cellSeconds", value: 10 });
+        const { runId } = (await h.call("notebook.run", { path: NOTEBOOK, cellId: "run" })) as {
+          runId: string;
+        };
+        const errors = await errorsOf(h, runId);
+        assert.deepEqual(errors, ["TimeoutError: cell exceeded 10 s"]);
+      },
+      { pythonKernel: {} },
+    ));
+
+  it("restarts a notebook's kernel: the namespace is lost, and an unused notebook answers false", () =>
+    withHarness(
+      async (h) => {
+        const before = (await h.call("notebook.restart", { path: NOTEBOOK })) as {
+          restarted: boolean;
+        };
+        assert.equal(before.restarted, false);
+        await seed(h.fixture.projectDir, "value = 5");
+        await runCell(h);
+        await seed(h.fixture.projectDir, "print(value)");
+        assert.equal(await runCell(h), "5\n");
+        const after = (await h.call("notebook.restart", { path: NOTEBOOK })) as {
+          restarted: boolean;
+        };
+        assert.equal(after.restarted, true);
+        const { runId } = (await h.call("notebook.run", { path: NOTEBOOK, cellId: "run" })) as {
+          runId: string;
+        };
+        assert.match((await errorsOf(h, runId)).join(), /NameError/);
+      },
+      { pythonKernel: {} },
+    ));
+
+  it("restart cancels the notebook's running cell", () =>
+    withHarness(
+      async (h) => {
+        await seed(h.fixture.projectDir, "import time\ntime.sleep(120)");
+        const { runId } = (await h.call("notebook.run", { path: NOTEBOOK, cellId: "run" })) as {
+          runId: string;
+        };
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await h.call("notebook.restart", { path: NOTEBOOK });
+        const deadline = Date.now() + 20_000;
+        let status: string | undefined;
+        while (status === undefined && Date.now() < deadline) {
+          status = cellEvents(h).find(
+            (e) => e.event === "notebook.run.done" && e.data.runId === runId,
+          )?.data.status;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        assert.equal(status, "cancelled");
+      },
+      { pythonKernel: {} },
+    ));
+});
+
 describe("the server without a usable python", () => {
   it("answers kernel_unavailable with the interpreter as the reason", () =>
     withHarness(

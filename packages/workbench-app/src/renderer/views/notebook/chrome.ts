@@ -12,10 +12,16 @@ export function isAgentCell(cell: NbCell): boolean {
 const isCode = (row: Row): boolean => row.cell.cell_type === "code";
 const hasRun = (row: Row): boolean => row.ran || (row.cell as NbCell).execution_count != null;
 
-/** "3 of 4 code cells run": the code cells that have run, among the code cells. */
-export function runCount(rows: readonly Row[]): { run: number; code: number } {
+/**
+ * "3 of 4 code cells run": the code cells that have run, among the code cells. A cell whose run
+ * ended in this session (`finishedHere`) counts even when it printed nothing and so left no mark in the file.
+ */
+export function runCount(
+  rows: readonly Row[],
+  finishedHere: (row: Row) => boolean = () => false,
+): { run: number; code: number } {
   const code = rows.filter(isCode);
-  return { run: code.filter(hasRun).length, code: code.length };
+  return { run: code.filter((row) => hasRun(row) || finishedHere(row)).length, code: code.length };
 }
 
 /** How many cells the agent wrote, and how many of those have not run. */

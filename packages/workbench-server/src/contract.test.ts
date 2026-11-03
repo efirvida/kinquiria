@@ -407,6 +407,8 @@ test("every method's real response and every emitted event pass the protocol val
         baseRevision: notebook.revision,
       });
       await exercise("notebook.create", {});
+      // No kernel here: a restart answers restarted:false, not an error.
+      await exercise("notebook.restart", { path: fixture.notebook });
       // Writes, in an order that leaves the fixture usable.
       await copyFile(
         fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
@@ -603,6 +605,7 @@ test("every notebook method's real response and every notebook event pass the pr
     )
       await new Promise((resolve) => setTimeout(resolve, 10));
     await exercise("notebook.cancel", { runId });
+    await exercise("notebook.restart", { path: fixture.notebook });
     await exercise("notebook.create", {});
     for (
       let attempt = 0;

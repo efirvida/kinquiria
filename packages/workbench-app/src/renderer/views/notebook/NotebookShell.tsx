@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useBridge } from "../../bridge/bridge";
+import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import type { ViewStatus } from "../../ui/StatusBar";
@@ -15,9 +15,11 @@ import {
   notebookStatus,
   runCount,
 } from "./chrome";
+import { NO_KERNEL_TO_RESTART } from "./controls";
 import { createNotebook } from "./create";
 import { DockRail } from "./DockRail";
 import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
+import { cellsToRun, runAll } from "./runAll";
 import { SidePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
 import { baseName, notebookName } from "./types";
@@ -35,7 +37,10 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
 
   const kernel = kernelLine(doc.kernel, runs.running);
   const state = kernelState(doc.kernel, runs.running);
-  const counts = runCount(doc.rows);
+  const counts = runCount(doc.rows, (row) => {
+    const phase = runs.of(row)?.phase;
+    return phase === "ok" || phase === "error";
+  });
   const agent = agentCount(doc.rows);
   const cells = doc.rows.length;
   const open = doc.notebook !== undefined;
@@ -102,7 +107,66 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   };
 
   const { remove: removeRow, move, setText, clearOutput } = doc;
-  const { run, cancel, discard } = runs;
+  const { run, cancel, discard, runToEnd } = runs;
+
+  // Run all (ADR-0051): the cells run one after another through each cell's own Run. Interrupt and
+  // Restart raise `stopRunAll`, which ends the sequence after the cell that is running.
+  const [runningAll, setRunningAll] = useState(false);
+  const stopRunAll = useRef(false);
+  const runningAllRef = useRef(false);
+  const runAllNotebook = useCallback(async () => {
+    if (runningAllRef.current) return;
+    runningAllRef.current = true;
+    stopRunAll.current = false;
+    setRunningAll(true);
+    try {
+      await runAll({
+        keys: cellsToRun(rowsRef.current),
+        rowOf: (key) => rowsRef.current.find((row) => row.key === key),
+        run: runToEnd,
+        stopped: () => stopRunAll.current,
+      });
+    } finally {
+      runningAllRef.current = false;
+      setRunningAll(false);
+    }
+  }, [runToEnd]);
+  const { interrupt } = runs;
+  const interruptKernel = useCallback(() => {
+    stopRunAll.current = true;
+    interrupt();
+  }, [interrupt]);
+
+  const [restarting, setRestarting] = useState(false);
+  const [restartFailure, setRestartFailure] = useState<string>();
+  const restartPath = doc.path;
+  const restartKernel = useCallback(async () => {
+    if (restartPath === undefined) return;
+    stopRunAll.current = true;
+    setRestarting(true);
+    setRestartFailure(undefined);
+    try {
+      await bridge.request("notebook.restart", { path: restartPath });
+    } catch (error) {
+      setRestartFailure(messageOf(error));
+    } finally {
+      setRestarting(false);
+    }
+  }, [bridge, restartPath]);
+  const restartBlocked =
+    doc.kernel === undefined || !doc.kernel.available
+      ? NO_KERNEL_TO_RESTART
+      : restarting
+        ? "the kernel is restarting"
+        : undefined;
+  const runAllBlocked =
+    doc.kernel === undefined || !doc.kernel.available
+      ? (doc.kernel?.reason ?? "no kernel is attached")
+      : counts.code === 0 || cellsToRun(doc.rows).length === 0
+        ? "the notebook has no code cell to run"
+        : runningAll || runs.running
+          ? "cells are running"
+          : undefined;
   const remove = useCallback(
     (key: string, index: number) => {
       // The focus goes to the cell that takes its place, or the one before it.
@@ -168,8 +232,10 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         onCreate={() => void newNotebook()}
         kernel={state}
         interruptible={runs.interruptible}
+        restartBlocked={restartBlocked}
         onSelect={openNotebook}
-        onInterrupt={runs.interrupt}
+        onInterrupt={interruptKernel}
+        onRestart={() => void restartKernel()}
       />
       <main
         className="main"
@@ -210,15 +276,19 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
               runs={counts}
               kernel={kernel}
               interruptible={runs.interruptible}
+              runAllBlocked={runAllBlocked}
+              restartBlocked={restartBlocked}
               onSave={() => void saveAndReturn()}
-              onInterrupt={runs.interrupt}
+              onRunAll={() => void runAllNotebook()}
+              onInterrupt={interruptKernel}
+              onRestart={() => void restartKernel()}
               onAdd={add}
               onClearAll={clearAll}
             />
-            {doc.failure !== undefined && (
+            {(doc.failure ?? restartFailure) !== undefined && (
               <p className="notice is-error nb-notice" role="alert">
                 <Icon name="alert" />
-                {doc.failure}
+                {doc.failure ?? restartFailure}
               </p>
             )}
             {doc.conflict && (

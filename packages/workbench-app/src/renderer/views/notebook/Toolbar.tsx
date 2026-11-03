@@ -1,5 +1,5 @@
 import { Icon } from "../../ui/Icon";
-import { NOTHING_RUNNING, notBuilt } from "./controls";
+import { NOTHING_RUNNING, notAvailable } from "./controls";
 
 /** The notebook's actions above the cells, as the mockup draws them, after the path and Save the view already had. */
 export function Toolbar({
@@ -9,8 +9,12 @@ export function Toolbar({
   runs,
   kernel,
   interruptible,
+  runAllBlocked,
+  restartBlocked,
   onSave,
+  onRunAll,
   onInterrupt,
+  onRestart,
   onAdd,
   onClearAll,
 }: {
@@ -21,8 +25,14 @@ export function Toolbar({
   /** The kernel in one line; the chip says it. */
   kernel: string | undefined;
   interruptible: boolean;
+  /** Why Run all cannot run now, in words; nothing when it can. */
+  runAllBlocked: string | undefined;
+  /** Why Restart cannot act now, in words; nothing when it can. */
+  restartBlocked: string | undefined;
   onSave(): void;
+  onRunAll(): void;
   onInterrupt(): void;
+  onRestart(): void;
   onAdd(kind: "code" | "markdown"): void;
   onClearAll(): void;
 }) {
@@ -45,7 +55,7 @@ export function Toolbar({
       <button
         className="btn btn-sm"
         type="button"
-        {...notBuilt("running every cell in order is not built yet")}
+        {...(runAllBlocked === undefined ? { onClick: onRunAll } : notAvailable(runAllBlocked))}
       >
         <Icon name="play" />
         Run all
@@ -65,7 +75,8 @@ export function Toolbar({
         className="btn btn-sm btn-icon btn-ghost"
         type="button"
         aria-label="Restart kernel"
-        {...notBuilt("restarting the kernel is not built yet")}
+        title={restartBlocked === undefined ? "Restart kernel" : undefined}
+        {...(restartBlocked === undefined ? { onClick: onRestart } : notAvailable(restartBlocked))}
       >
         <Icon name="refresh" />
       </button>
