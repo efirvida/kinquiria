@@ -209,3 +209,12 @@
 .ask-card .meta { margin-top: var(--s-2); }
 .ask-card .diff .ctx { display: block; }
 .ask-card .diff .c { color: var(--ink-muted); }
+
+/* Notes, references and kept artifacts made from a cell or an output (notebook-note-artifact.html only).
+   The dialog and the confirmation line are the ones of the Agent view; here they sit inside the cell. */
+.nb-note-artifact .cell-main > .dialog.is-inline, .nb-note-artifact .out > .dialog.is-inline { margin-top: var(--s-2); max-width: 640px; }
+.nb-note-artifact .out > .saved-line, .nb-note-artifact .out > .kept { margin-top: 0; }
+.nb-note-artifact .saved-line { align-items: center; }
+.nb-note-artifact .saved-line .i { margin-top: 0; }
+.nb-note-artifact .saved-line .btn { margin-left: var(--s-2); }
+.nb-note-artifact .kept .captured-hash { margin-left: calc(var(--s-1) * -1); }
