@@ -5,6 +5,8 @@ import { labelled, pythonExtensions, stateOf } from "./python";
 
 export interface FocusHandle {
   focus(): void;
+  /** Focuses the editor with line `line` (1-based) selected and in view; false when the cell has no such line. */
+  goTo?(line: number): boolean;
 }
 
 /**
@@ -49,7 +51,21 @@ export function CodeEditor({
       ),
     });
     view.current = created;
-    handle.current = { focus: () => created.focus() };
+    handle.current = {
+      focus: () => created.focus(),
+      goTo: (line) => {
+        const { doc } = created.state;
+        if (!Number.isInteger(line) || line < 1 || line > doc.lines) return false;
+        const at = doc.line(line);
+        // The head is at the start of the line, so the cursor sits there and the line is selected.
+        created.dispatch({
+          selection: { anchor: at.to, head: at.from },
+          effects: EditorView.scrollIntoView(at.from, { y: "center" }),
+        });
+        created.focus();
+        return true;
+      },
+    };
     return () => {
       handle.current = null;
       view.current = null;

@@ -163,7 +163,7 @@ test.describe("with a kernel", () => {
     await expect(ran).not.toHaveClass(/is-agent/);
   });
 
-  test("a failed cell says so in its name, its output names the error and Go to line is drawn unavailable", async ({ page, app }, info) => {
+  test("a failed cell says so in its name, its output names the error and Go to line says the error names no line", async ({ page, app }, info) => {
     await seedNotebookParity(app);
     await open(page, app, info.project.name);
     // The fake kernel raises ValueError for a source that holds `polyfit`: the fit cell (cell 3 of the file).
@@ -174,6 +174,9 @@ test.describe("with a kernel", () => {
     await expect(boom.locator(".cell-state.is-fail")).toBeVisible();
     const output = boom.getByRole("group", { name: "Output of cell 3" });
     await expect(output.locator(".out-text.is-error")).toContainText("ValueError");
-    await unavailable(output.getByRole("button", { name: /^Go to line/ }));
+    // The fake kernel's traceback names no frame of the cell, so there is no line to go to.
+    const go = output.getByRole("button", { name: /^Go to line/ });
+    await expect(go).toHaveAttribute("aria-disabled", "true");
+    await expect(go).toHaveAttribute("title", "Not available: the error does not name a line");
   });
 });

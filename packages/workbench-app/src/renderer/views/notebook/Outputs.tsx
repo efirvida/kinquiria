@@ -1,8 +1,8 @@
 import { Fragment } from "react";
 import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
-import { failingLine, richKind } from "./cellchrome";
-import { notBuilt } from "./controls";
+import { failingLine, gotoBlocked, richKind } from "./cellchrome";
+import { notAvailable, notBuilt } from "./controls";
 import type { NbOutput } from "./types";
 
 const ESCAPE = String.fromCharCode(27);
@@ -59,7 +59,15 @@ function Bundle({ data }: { data: Readonly<Record<string, unknown>> }) {
   );
 }
 
-function One({ output }: { output: NbOutput }) {
+function One({
+  output,
+  lineCount,
+  onGoTo,
+}: {
+  output: NbOutput;
+  lineCount: number;
+  onGoTo(line: number): void;
+}) {
   switch (output.output_type) {
     case "stream":
       return output.name === "stderr" ? (
@@ -72,6 +80,7 @@ function One({ output }: { output: NbOutput }) {
       );
     case "error": {
       const line = failingLine([output]);
+      const blocked = gotoBlocked(line, lineCount);
       return (
         <>
           <pre className="out-text is-error nb-error">
@@ -83,7 +92,10 @@ function One({ output }: { output: NbOutput }) {
             <button
               className="btn btn-sm"
               type="button"
-              {...notBuilt("jumping from an error to its line is not built yet")}
+              {...(blocked === undefined ? {} : notAvailable(blocked))}
+              onClick={() => {
+                if (line !== undefined && blocked === undefined) onGoTo(line);
+              }}
             >
               <Icon name="corner-down" />
               {line === undefined ? "Go to line" : `Go to line ${line}`}
@@ -159,7 +171,18 @@ function Captured() {
 }
 
 /** A cell's outputs. Nothing here is ever inserted as markup: text is text and an image is an `<img>`. */
-export function Outputs({ outputs, cell }: { outputs: readonly NbOutput[]; cell: number }) {
+export function Outputs({
+  outputs,
+  cell,
+  lineCount,
+  onGoTo,
+}: {
+  outputs: readonly NbOutput[];
+  cell: number;
+  /** The lines the cell's source has now, so a line from an earlier run can be told from one that still exists. */
+  lineCount: number;
+  onGoTo(line: number): void;
+}) {
   if (outputs.length === 0) return null;
   return (
     <fieldset className="out" aria-label={`Output of cell ${cell}`}>
@@ -168,7 +191,7 @@ export function Outputs({ outputs, cell }: { outputs: readonly NbOutput[]; cell:
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: outputs have no identity of their own; they only ever append or clear
           <Fragment key={index}>
-            <One output={output} />
+            <One output={output} lineCount={lineCount} onGoTo={onGoTo} />
             {rich !== undefined && <OutActions kind={rich} />}
             {rich === "figure" && (
               <>

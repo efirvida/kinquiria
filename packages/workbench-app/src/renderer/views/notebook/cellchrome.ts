@@ -64,17 +64,37 @@ export function cellLabel(input: {
 export const agentWaiting = (agent: boolean, cell: NbCell, ran: boolean): boolean =>
   agent && cell.cell_type === "code" && !hasRun(cell, ran);
 
-const LINE = /(?:Cell In\[\d+\]|<ipython-input-[^>]*>|<cell[^>]*>)[^\n]*?,? line (\d+)/;
+/**
+ * Where an error points in its own cell: the line the traceback names in a frame of the cell
+ * (`File "<cell>", line N`, ADR-0044 decision 4; the forms IPython writes are read too). Pure.
+ */
+const FRAME = /(?:Cell In\[\d+\]|<ipython-input-[^>]*>|<cell[^>]*>)[^\n]*?,? line (\d+)/g;
 const ESCAPE = String.fromCharCode(27);
 const ANSI = new RegExp(`${ESCAPE}\\[[0-9;]*[A-Za-z]`, "g");
+
+/** The line of the LAST frame of the cell in a traceback (the innermost one the cell owns), or undefined. */
+export function cellLine(traceback: readonly string[]): number | undefined {
+  const text = traceback.join("\n").replace(ANSI, "");
+  let line: number | undefined;
+  for (const found of text.matchAll(FRAME)) {
+    const n = Number(found[1]);
+    line = Number.isSafeInteger(n) && n >= 1 ? n : undefined;
+  }
+  return line;
+}
+
+/** Why the control cannot act, or undefined when it can: the line must exist in the cell as it is now. */
+export function gotoBlocked(line: number | undefined, lineCount: number): string | undefined {
+  if (line === undefined) return "the error does not name a line";
+  return line > lineCount ? "the cell was edited since this run" : undefined;
+}
 
 /** The line of the cell that raised, when the traceback names one of the cell's own frames. */
 export function failingLine(outputs: readonly NbOutput[]): number | undefined {
   for (const output of outputs) {
     if (output.output_type !== "error") continue;
-    const text = output.traceback.join("\n").replace(ANSI, "");
-    const found = LINE.exec(text);
-    if (found?.[1] !== undefined) return Number(found[1]);
+    const found = cellLine(output.traceback);
+    if (found !== undefined) return found;
   }
   return undefined;
 }

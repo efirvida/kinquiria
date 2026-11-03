@@ -385,7 +385,12 @@ export const CellView = memo(function CellView({
             full={hasRun(cell, row.ran) || RAN.has(run?.phase as Phase)}
           />
         )}
-        <Outputs outputs={outputs} cell={number} />
+        <Outputs
+          outputs={outputs}
+          cell={number}
+          lineCount={source.split("\n").length}
+          onGoTo={(line) => editor.current?.goTo?.(line)}
+        />
         {row.ran && dirty && outputs.length > 0 && (
           <p className="meta nb-note">Outputs are kept when you save</p>
         )}
