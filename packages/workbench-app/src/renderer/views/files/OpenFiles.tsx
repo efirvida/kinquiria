@@ -72,6 +72,7 @@ export function OpenFiles({
             {name}{" "}
             {/* files.html: the mark is an image named "Close <file>" inside the tab, so the tab's name carries it.
                 A button cannot live inside a tab; the keyboard closes with Delete or Ctrl+W. */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes the tab with Delete or Ctrl+W (files.html) */}
             <span
               className="tab-close"
               role="img"

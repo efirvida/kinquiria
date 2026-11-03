@@ -20,6 +20,7 @@ export function KeywordScope({
   onChange(value: KeywordScopeValue): void;
 }) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it
     <div className="seg" id="kt-scope" role="group" aria-label="Show keywords from">
       <button type="button" aria-pressed={value === "library"} onClick={() => onChange("library")}>
         All in {library}

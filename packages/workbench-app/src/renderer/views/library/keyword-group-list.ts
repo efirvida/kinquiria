@@ -3,7 +3,7 @@ import {
   conceptByForm,
   conceptTotals,
   type KeywordGroupView,
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 } from "./keywords.ts";
 import type { ProjectState } from "./project-selection.ts";
 

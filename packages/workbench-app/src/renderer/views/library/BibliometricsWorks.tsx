@@ -43,6 +43,7 @@ export function BibliometricsWorks({
           <button
             className="btn btn-ghost btn-icon btn-sm dialog-close"
             type="submit"
+            // biome-ignore lint/a11y/noAutofocus: focus moves into the dialog when it opens
             autoFocus
             aria-label="Close"
             title="Close"

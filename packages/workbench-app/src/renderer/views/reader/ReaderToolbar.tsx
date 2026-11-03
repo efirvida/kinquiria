@@ -144,6 +144,7 @@ export function ReaderToolbar({
         <Icon name="maximize" />
       </button>
       <span className="rd-sep" aria-hidden="true" />
+      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
       <div className="seg" role="group" aria-label="Annotation tool">
         <button type="button" aria-pressed={tool === "hand"} onClick={() => onTool("hand")}>
           <Icon name="hand" />

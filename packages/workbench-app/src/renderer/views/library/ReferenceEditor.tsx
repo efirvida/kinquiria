@@ -276,10 +276,12 @@ function EditorFrame({
     );
   return (
     <>
+      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it */}
       <div
         className="dock-scroll ref-scroll rd-edit"
         role="region"
         aria-label="Edit metadata"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
         tabIndex={0}
       >
         <section className={`edit-ref is-inline${accepted ? " is-accepted" : ""}`}>

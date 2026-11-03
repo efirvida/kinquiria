@@ -156,6 +156,7 @@ export function ReaderAnnotations({
         {outline !== undefined && outline.length === 0 && (
           <p className="empty">This PDF has no outline.</p>
         )}
+        {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the outline is a tree, as docs/design/mockups/reader.html draws it */}
         <ul className="tree" role="tree" aria-label={`Outline of ${label}`}>
           {rows.map(({ node, count }, index) => {
             if (hidden(index)) return null;
@@ -196,6 +197,7 @@ export function ReaderAnnotations({
             );
           })}
           {(["Figures", "Tables"] as const).map((name) => (
+            // biome-ignore lint/a11y/useFocusableInteractive: these rows are drawn unavailable and take no focus
             <li
               key={name}
               className="tree-row"
@@ -229,6 +231,7 @@ export function ReaderAnnotations({
               <li
                 key={item.id}
                 className={`rd-hl item-bar${item.id === editingId || item.id === openId ? " is-linking" : ""}`}
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: the row is the tree item the keyboard moves through
                 tabIndex={0}
                 data-annotation={item.id}
                 onClick={open}

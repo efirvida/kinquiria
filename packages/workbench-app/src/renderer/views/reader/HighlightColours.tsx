@@ -71,6 +71,8 @@ export function Swatches({
   };
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the group as a role=radiogroup / menu of buttons
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is a radiogroup or a menu, both of which take a label
+    // biome-ignore lint/a11y/noStaticElementInteractions: the group handles the arrow keys of its roving tabindex
     <div
       className="rd-swatches"
       role={menu ? "menu" : "radiogroup"}
@@ -79,6 +81,7 @@ export function Swatches({
       onKeyDown={onKeyDown}
     >
       {ANNOTATION_COLORS.map((color) => (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is radio or menuitemradio, both of which take aria-checked
         <button
           key={color}
           className="rd-swatch"
@@ -121,7 +124,7 @@ export function ColourControl({
       )
         setOpen(false);
     };
-    const escape = (event: globalThis.KeyboardEvent) => {
+    const onEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
         setOpen(false);
@@ -129,10 +132,10 @@ export function ColourControl({
       }
     };
     document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", escape, true);
+    document.addEventListener("keydown", onEscape, true);
     return () => {
       document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", escape, true);
+      document.removeEventListener("keydown", onEscape, true);
     };
   }, [open]);
   const name = `Highlight colour: ${COLOUR_NAME[color]}`;

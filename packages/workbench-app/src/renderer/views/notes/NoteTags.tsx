@@ -167,6 +167,7 @@ export function NoteTags({
                     </p>
                   )}
                   {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard route is the combobox's arrows and Enter */}
+                  {/* biome-ignore lint/a11y/useFocusableInteractive: options are reached with the combobox's aria-activedescendant, not by focus */}
                   <div
                     className="menu-item"
                     role="option"

@@ -104,7 +104,7 @@ export function ReaderMenu({
     >
       {rows.map((row) => (
         <div key={row.label} style={{ display: "contents" }}>
-          {row.before === true && <hr className="menu-sep" role="separator" />}
+          {row.before === true && <hr className="menu-sep" />}
           <div
             className={row.children === undefined ? undefined : "cm-host"}
             style={row.children === undefined ? { display: "contents" } : undefined}

@@ -276,6 +276,7 @@ export const GraphCanvas = forwardRef<
           {...(edge.kind === "co" ? {} : { strokeDasharray: DASH[edge.kind].join(" ") })}
           style={style}
         />
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer hit area over a drawn edge; the figure is described by its label (docs/design/mockups/library-chart.html) */}
         <path
           className="gc-hit"
           d={curve}
@@ -290,6 +291,8 @@ export const GraphCanvas = forwardRef<
   };
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: a click on the empty canvas only clears the selection; every item has its own keyboard route
+    // biome-ignore lint/a11y/noStaticElementInteractions: the canvas is a drawing that pans with the pointer; its label says what it is (docs/design/mockups/library-chart.html)
     <div
       ref={host}
       className={`gc-canvas${panning ? " is-panning" : ""}`}

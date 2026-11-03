@@ -14,14 +14,14 @@ export function useDismiss(
     const away = (event: MouseEvent) => {
       if (!(event.target instanceof Node) || !anchor.current?.contains(event.target)) close();
     };
-    const escape = (event: KeyboardEvent) => {
+    const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
     document.addEventListener("click", away);
-    document.addEventListener("keydown", escape);
+    document.addEventListener("keydown", onEscape);
     return () => {
       document.removeEventListener("click", away);
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", onEscape);
     };
   }, [open, anchor, close]);
 }

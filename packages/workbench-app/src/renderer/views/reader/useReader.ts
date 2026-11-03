@@ -72,6 +72,7 @@ export function useAnnotations(target: ReaderTarget | undefined, byteHash: strin
     [target],
   );
   const whereKey = JSON.stringify(where);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `whereKey` stands for `where`.
   const reload = useCallback(async () => {
     if (where === undefined || byteHash === undefined) return;
     try {
@@ -80,7 +81,6 @@ export function useAnnotations(target: ReaderTarget | undefined, byteHash: strin
     } catch (failure) {
       setError(messageOf(failure));
     }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: `whereKey` stands for `where`.
   }, [bridge, whereKey, byteHash]);
   useEffect(() => {
     void reload();
@@ -101,6 +101,7 @@ export function usePageTexts(doc: PDFDocumentProxy | undefined, enabled: boolean
   const texts = useRef(new Map<number, PageText>());
   const [scanned, setScanned] = useState(0);
   const [withText, setWithText] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new document resets the text map.
   useEffect(() => {
     texts.current = new Map();
     setScanned(0);

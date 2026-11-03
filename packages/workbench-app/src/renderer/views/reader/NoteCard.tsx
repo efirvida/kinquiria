@@ -68,14 +68,14 @@ export function NoteCard({
       )
         onClose();
     };
-    const escape = (event: KeyboardEvent) => {
+    const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", escape);
+    document.addEventListener("keydown", onEscape);
     return () => {
       document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", escape);
+      document.removeEventListener("keydown", onEscape);
     };
   }, [onClose]);
   return (
@@ -106,11 +106,13 @@ export function NoteCard({
       {bare ? (
         <p className="meta">No note on this highlight</p>
       ) : (
+        // biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it
         <div className="rd-card-note" role="group" aria-label="Note, rendered">
           <MarkdownText text={item.text} wikilinks />
         </div>
       )}
       {(item.tags ?? []).length > 0 && (
+        // biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it
         <div className="rd-card-tags" role="group" aria-label="Tags">
           {(item.tags ?? []).map((label) => {
             const vocabulary = kindOf(label, suggestions) === "vocabulary";

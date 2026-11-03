@@ -295,6 +295,7 @@ export function ImportProgress({
           <p className="meta" id="progress-done-label">
             When the import is finished
           </p>
+          {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
           <div
             className="stage-actions"
             id="progress-done-actions"

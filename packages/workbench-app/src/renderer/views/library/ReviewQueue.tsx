@@ -696,6 +696,7 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
                 Accepting opens the theme editor; nothing is created until you save
               </span>
             </div>
+            {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the list by its heading */}
             <div id="tp-list" aria-labelledby="tp-head">
               {queue.themes.shown.map((proposal) => (
                 <ThemeProposalRow

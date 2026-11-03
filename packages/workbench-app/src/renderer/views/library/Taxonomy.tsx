@@ -917,6 +917,7 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
             {shownHistory.map((entry, at) => {
               const line = historyLine(entry);
               return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: two entries can share a time and a kind
                 <li key={`${entry.ts}|${entry.kind}|${at}`}>
                   <time>{line.time}</time>
                   <span className={at === 0 ? "is-now" : undefined}>{line.text}</span>

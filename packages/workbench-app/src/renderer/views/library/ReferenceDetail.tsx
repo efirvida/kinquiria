@@ -89,8 +89,10 @@ export function ReferenceDetail({
               <span
                 className="author"
                 role="listitem"
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
                 tabIndex={0}
                 aria-describedby={`tip-a${index}`}
+                // biome-ignore lint/suspicious/noArrayIndexKey: the same author can appear twice
                 key={`${author}:${index}`}
               >
                 {author}

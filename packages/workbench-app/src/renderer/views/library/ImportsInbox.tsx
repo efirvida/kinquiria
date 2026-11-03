@@ -149,6 +149,7 @@ function OpenPdf({ row, hidden }: { row: InboxRow; hidden?: boolean }) {
   ) : (
     <a
       className="btn btn-ghost btn-icon btn-sm inbox-open"
+      // biome-ignore lint/a11y/noRedundantRoles: an anchor without href has no link role; the mockup draws a disabled link
       role="link"
       href={readerHref(target)}
       title="Open PDF: opens in the reader inside the app"
@@ -507,10 +508,12 @@ export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly
         </section>
       ) : (
         inbox.documents.length > 0 && (
+          // biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it
           <div
             className="table-scroll inbox-scroll"
             role="region"
             aria-label="Documents to review"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
             tabIndex={0}
           >
             <table
@@ -623,6 +626,7 @@ export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly
 function DockOpenPdf({ row }: { row: InboxRow }) {
   const target = inboxReaderTarget(row);
   return target === undefined ? (
+    // biome-ignore lint/a11y/useValidAnchor: an anchor without href has no link role; the mockup draws a disabled link
     <a className="btn btn-sm" id="ref-open" role="link" aria-disabled="true" title={NO_PDF_TITLE}>
       <Icon name="book-open" />
       Open PDF
@@ -631,6 +635,7 @@ function DockOpenPdf({ row }: { row: InboxRow }) {
     <a
       className="btn btn-sm"
       id="ref-open"
+      // biome-ignore lint/a11y/noRedundantRoles: an anchor without href has no link role; the mockup draws a disabled link
       role="link"
       href={readerHref(target)}
       title="Opens in the reader inside the app"
@@ -723,6 +728,8 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
             Not available
           </span>
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it */}
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
         <div className="dock-scroll" role="region" aria-label="Agent session" tabIndex={0}>
           <Unavailable title="Agent">
             Agent sessions about documents to review have no server method.
@@ -767,10 +774,12 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
         {selected === undefined ? (
           <p className="meta dock-none">No document is selected.</p>
         ) : (
+          // biome-ignore lint/a11y/useSemanticElements: the mockup draws a div with role=region; a section would restyle it
           <div
             className="dock-scroll ref-scroll"
             role="region"
             aria-label="Selected document"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
             tabIndex={0}
           >
             <InboxSummary row={selected} path={path} />

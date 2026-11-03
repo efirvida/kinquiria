@@ -103,8 +103,9 @@ describe("createTransformersEmbedder", () => {
     const { module, loaded } = fake();
     const embedder = createTransformersEmbedder({ cacheDir: cache, load: async () => module });
     await embedder.embedQueries(["q"]);
-    const threads = (loaded.options?.session_options as { intraOpNumThreads: number })
-      .intraOpNumThreads;
+    const threads = (loaded.options?.session_options as { intraOpNumThreads: number } | undefined)
+      ?.intraOpNumThreads;
+    assert.ok(threads !== undefined);
     assert.ok(threads >= 1 && threads === defaultEmbeddingThreads());
     assert.ok(threads <= Math.max(1, availableParallelism() / 2));
   });

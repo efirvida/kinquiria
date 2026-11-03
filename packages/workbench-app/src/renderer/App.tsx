@@ -169,8 +169,8 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
     void controller.start();
     return () => controller.dispose();
   }, [controller]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new project session (generation) resets the navigation.
   const firstGeneration = useRef(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new project session (generation) resets the navigation.
   useEffect(() => {
     resetProjectNavigation();
     // A reload keeps the open PDFs; a different project starts with none.

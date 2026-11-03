@@ -103,6 +103,7 @@ export function SelectionPopover({
           Needs claims, which are not built yet (ADR-0033)
         </span>
       </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
       <div className="rd-editor" role="group" aria-label="Note, Markdown">
         <div className="rd-ed-bar">
           <span className="meta">Markdown</span>

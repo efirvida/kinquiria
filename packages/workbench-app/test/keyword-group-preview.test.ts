@@ -14,7 +14,7 @@ const scripts = ["shared-ui.js", "keyword-picker.js", "term-editor.js"].map((fil
 );
 const preview = readFileSync(new URL("keyword-group.html", dir), "utf8");
 
-const unescape = (value: string) =>
+const unescapeHtml = (value: string) =>
   value
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -45,7 +45,7 @@ class Control {
   }
   set innerHTML(value: string) {
     this.html = value;
-    this.text = unescape(
+    this.text = unescapeHtml(
       value
         .replace(/<[^>]*>/g, " ")
         .replace(/\s+/g, " ")
@@ -55,7 +55,7 @@ class Control {
       ...[...value.matchAll(/<label([^>]*)><input type="checkbox" value="([^"]*)"([^>]*)>/g)].map(
         ([, label, form, flags]) => {
           const box = new Control(this.page);
-          box.value = unescape(form!);
+          box.value = unescapeHtml(form!);
           box.checked = flags!.includes("checked");
           box.disabled = flags!.includes("disabled");
           box.dataset.taken = String(label!.includes("is-taken"));
@@ -64,7 +64,7 @@ class Control {
       ),
       ...[...value.matchAll(/class="tag-x"[^>]*data-form="([^"]*)"/g)].map(([, form]) => {
         const button = new Control(this.page);
-        button.dataset.form = unescape(form!);
+        button.dataset.form = unescapeHtml(form!);
         return button;
       }),
     ];

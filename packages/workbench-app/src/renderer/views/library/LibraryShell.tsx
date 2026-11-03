@@ -367,6 +367,7 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
   };
   const openFromElsewhere = (ref: string) => open(ref);
   // A reference sent here from the documents to review arrives while this shell is already mounted.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `open` is re-created every render; the effect runs when the route becomes the library.
   useEffect(() => {
     if (route !== "library") return;
     const ref = takePendingReference();

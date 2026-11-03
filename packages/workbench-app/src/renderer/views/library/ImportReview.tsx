@@ -526,6 +526,7 @@ export function ImportReview({
         <b>{summary.slice(0, colon)}</b>
         {summary.slice(colon)}
       </p>
+      {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div with role=group; a fieldset would restyle it */}
       <div className="filters" role="group" aria-label="Filter by outcome">
         <button
           className="chip"

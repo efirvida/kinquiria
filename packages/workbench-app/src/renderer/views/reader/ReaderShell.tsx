@@ -200,6 +200,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   }, [key]);
 
   // ---- find in document ----
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed as pages are read.
   const hits = useMemo(() => {
     const found: { page: number; match: Match }[] = [];
     if (!findOpen || query.trim() === "") return found;
@@ -207,7 +208,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       for (const match of findMatches(text.text, query)) found.push({ page: number, match });
     return found.sort((a, b) => a.page - b.page || a.match.start - b.match.start);
     // `scanned` stands for the growing text map.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed as pages are read.
   }, [findOpen, query, texts, scanned]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new query starts at its first hit.
   useEffect(() => setCurrentHit(0), [query]);
@@ -488,6 +488,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   ];
 
   // ---- keyboard ----
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `stepZoom` only calls `setZoom` with a function, so a stale closure is harmless; the listener re-binds with the PDF.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const typing =
@@ -539,6 +540,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   }, [pdf, goTo]);
 
   // Ctrl+wheel (and a trackpad pinch, which arrives as a Ctrl+wheel) zooms the page instead of the window.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `clampZoom` is a pure function; the listener re-binds when another PDF mounts the gutter.
   useEffect(() => {
     const box = gutter.current;
     if (box === null) return;

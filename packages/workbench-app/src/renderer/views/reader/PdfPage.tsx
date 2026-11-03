@@ -295,6 +295,7 @@ export function PdfPage({
     onPending({ page: number, rects: [rect], words: "" });
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed when the page is drawn at a new size.
   const matchRects = useMemo(() => {
     const box = article.current?.getBoundingClientRect();
     if (info === undefined || box === undefined) return [];
@@ -302,7 +303,6 @@ export function PdfPage({
       pageRects(rectsOfTextRange(info.divs, info.text, match.start, match.end), box, scale),
     );
     // The page box does not move while the matches are computed; `pageBox` is its dependency.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed when the page is drawn at a new size.
   }, [info, matches, scale, pageBox.width, pageBox.height]);
 
   const px = (value: number) => value * scale;
@@ -352,6 +352,7 @@ export function PdfPage({
           {annotations.map((item) =>
             item.anchor.rects.map((rect, line) => (
               <mark
+                // biome-ignore lint/suspicious/noArrayIndexKey: a text line can repeat on a page
                 key={`${item.id}-${line}`}
                 className={`hl hl-person hl-${item.color ?? "yellow"}${item.id === activeId ? " is-active" : ""}${item.kind === "note" ? " is-note" : ""}`}
                 style={{

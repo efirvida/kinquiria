@@ -38,6 +38,7 @@ function ClaimPanel() {
           <Icon name="more" />
         </button>
       </div>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region */}
       <div className="dock-scroll" tabIndex={0}>
         <section aria-label="Statement and scope">
           <Unavailable title="Claim">{CLAIM_WHY}</Unavailable>

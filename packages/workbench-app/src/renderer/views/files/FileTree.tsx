@@ -153,6 +153,7 @@ export function TreeLegend({
 }) {
   if (vcs !== "git") return null;
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: files.html names the legend with aria-label
     <div className="tree-legend" aria-label="Legend">
       <span title="Modified since the last snapshot">
         <span className="vc vc-mod" aria-hidden="true" />
