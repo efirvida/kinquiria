@@ -140,7 +140,10 @@ export function Results({
 }) {
   return (
     <div className="table-scroll">
-      <table className="table dc" aria-label={sources ? "Expansion candidates" : "Search results"}>
+      <table
+        className="table is-two-line dc"
+        aria-label={sources ? "Expansion candidates" : "Search results"}
+      >
         <colgroup>
           <col />
           {sources && <col className="disc-seeds" />}
@@ -184,11 +187,13 @@ export function Results({
                   }
                 }}
               >
-                <td className="title-cell">
-                  <span className="cell-title clamp2" title={work.title}>
-                    {work.title ?? "Untitled"}
+                <td>
+                  <span className="cell-lead">
+                    <span className="cell-title" title={work.title}>
+                      {work.title ?? "Untitled"}
+                    </span>
                   </span>
-                  <span className="meta-line">
+                  <span className="cell-meta">
                     {[work.year, work.venue, providersOf(work, providerNames)]
                       .filter(Boolean)
                       .join(" · ")}
@@ -282,11 +287,13 @@ export function Results({
               tabIndex={0}
               hidden={!showHidden}
             >
-              <td className="title-cell">
-                <span className="cell-title clamp2" title={work.title}>
-                  {work.title ?? "Untitled"}
+              <td>
+                <span className="cell-lead">
+                  <span className="cell-title" title={work.title}>
+                    {work.title ?? "Untitled"}
+                  </span>
                 </span>
-                <span className="meta-line">
+                <span className="cell-meta">
                   {[
                     work.year,
                     work.venue,

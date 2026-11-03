@@ -15,7 +15,13 @@ async function load() {
   );
   const js = stripTypeScriptTypes(source)
     .replace(/from "react"/, `from "${pathToFileURL(join(dir, "react.mjs"))}"`)
-    .replace(/from "\.\/project-cache"/, `from "${pathToFileURL(join(dir, "cache.mjs"))}"`);
+    .replace(/from "\.\/project-cache"/, `from "${pathToFileURL(join(dir, "cache.mjs"))}"`)
+    .replace(/from "\.\/refusal"/g, `from "${pathToFileURL(join(dir, "refusal.mjs"))}"`);
+  // The refusal helpers are their own pure module: bridge.tsx imports and re-exports them.
+  writeFileSync(
+    join(dir, "refusal.mjs"),
+    stripTypeScriptTypes(readFileSync(new URL("../src/renderer/bridge/refusal.ts", import.meta.url), "utf8")),
+  );
   writeFileSync(
     join(dir, "react.mjs"),
     `
@@ -49,7 +55,7 @@ export function mount(use, provided) {
   );
   writeFileSync(
     join(dir, "cache.mjs"),
-    "export const projectCache = (bridge) => ({ bridge, invalidate() {} });\n",
+    "export const projectCache = (bridge) => ({ bridge, invalidate() {}, peek() { return undefined; } });\n",
   );
   writeFileSync(join(dir, "bridge.mjs"), js);
   const react = await import(pathToFileURL(join(dir, "react.mjs")).href);

@@ -28,9 +28,9 @@ This runs `tsc --build` (which also builds the server) and `vite build`. The out
 The short way, from the repository root:
 
 ```sh
-pnpm ui                   # build, then open a demo project in ~/gs-demo (created from the test fixture if missing)
+pnpm ui                   # build, then open the app on its Welcome screen (no project is loaded)
+pnpm ui <path/to/project.yaml>   # build, then open that project
 pnpm ui --agent           # the same, replaying the recorded demo agent (no model is called)
-pnpm ui /path/to/project  # build and open your own project
 pnpm ui --no-build        # open what is already built
 pnpm ui --help            # every option
 ```
@@ -47,9 +47,9 @@ WORKBENCH_PROJECT=/path/to/project pnpm --filter @kinquiria/workbench-app start
 
 | Variable | Meaning |
 | --- | --- |
-| `WORKBENCH_PROJECT` | Explicit startup project. `--project <dir>` takes precedence. Without either, restore the last successful project, or start with no active project; never use cwd implicitly. |
-| `WORKBENCH_REGISTRY` | The libraries file. Default: `~/.kinquiria/libraries.json`, or `libraries.json` under `KINQUIRIA_HOME`. Its parent directory also isolates project history when explicitly supplied. |
-| `KINQUIRIA_HOME` | Optional user-global application data location. Also isolates project history when no explicit registry is supplied. |
+| `WORKBENCH_PROJECT` | Explicit startup project. `--project <dir>` takes precedence. Without either, the app opens on the Welcome screen with the recent projects (last used first) and loads nothing by itself; never uses cwd implicitly. `pnpm ui` follows the same rule: `pnpm ui <dir>` opens that folder,  |
+| `WORKBENCH_REGISTRY` | The libraries file. Default: `libraries.json` in the data folder (`~/.kinquiria`), or `libraries.json` under `KINQUIRIA_HOME`. Its parent directory also isolates project history when explicitly supplied. |
+| `KINQUIRIA_HOME`, `KINQUIRIA_CONFIG_HOME`, `KINQUIRIA_DATA_HOME` | The app keeps configuration (settings, keys, providers, its Pi, Electron's state) in the OS configuration folder (`~/.config/kinquiria` on Linux) and shared data (libraries, the embedding model, recent projects) in `~/.kinquiria`. `KINQUIRIA_HOME` puts both in one folder; the other two name each. |
 | `WORKBENCH_AGENT_SCRIPT` | A recorded agent script to replay. Without it the agent is unavailable. |
 | `WORKBENCH_TEST` | `1` keeps the window hidden. Used by the tests. |
 
@@ -159,6 +159,20 @@ Each view works with no model and no network. The routes are hash routes (`#/lib
 | Maps and notes | JSON Canvas editor on xyflow with text, file, link and group nodes, a nodes list, wikilinks, save with a conflict card. | No agent proposals. `[[C-004]]` links show as unchecked. No Notes list, node resizing, minimap or context menu. |
 
 The Notebook view edits `.ipynb` cells and saves them with a conflict check. There is no kernel in this build, so *Run* says so; runs are tested with a fake kernel only.
+
+### Reference document-type filter
+
+The library tree's children use the same document kinds, labels and per-library counts as
+Bibliometrics → Document types. Only kinds present in that library appear. Selecting a child
+opens References for that library and kind; selecting a library parent or All libraries clears
+the kind without clearing the reference search. Counts describe the whole library, independently
+of search and pagination. Hosting containers such as journals and repositories do not split
+journal articles into separate document kinds.
+
+`library.sources` accepts optional `workKind` (a nonblank, case-sensitive string). It matches
+the existing source work kind; `unknown` matches sources without one, just as Bibliometrics does.
+Omitting it preserves the existing response and behavior. Counts come from the existing
+`library.bibliometrics` query, not an additional classification API.
 
 ## Security model
 

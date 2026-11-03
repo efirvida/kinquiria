@@ -3,6 +3,8 @@
 .bibliometrics .analysis-ranking .rank-track > span { max-width: 100%; }
 .workbench.is-dashboard-max > .splitter,
 .workbench.is-dashboard-max > .panel-strip,
+.workbench.is-dashboard-max > .panel-rail,
+.workbench.is-year-max > .panel-rail,
 .workbench.is-year-max > .splitter,
 .workbench.is-year-max > .panel-strip { display: none; }
 
@@ -54,3 +56,21 @@
 .workbench.is-year-max .production-grid > :not(#production-panel) { display: none; }
 .workbench.is-year-max .analytical-columns { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
 .workbench.is-year-max #production-chart svg { height: calc(100vh - 400px); min-height: 300px; }
+
+/* Loading: a slim bar across the top while the selection is being read, the panels dimmed (library.css in the mockups). */
+.bibliometrics .dashboard-loading {
+  position: sticky; top: calc(-1 * var(--s-5)); z-index: 3; height: 3px; overflow: hidden;
+  margin: calc(-1 * var(--s-5)) calc(-1 * var(--s-4)) var(--s-5);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+.bibliometrics .dashboard-loading > span {
+  display: block; width: 34%; height: 100%; border-radius: 3px; background: var(--primary);
+  animation: dashboard-loading 1.1s var(--ease) infinite;
+}
+@keyframes dashboard-loading { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.bibliometrics .dashboard-scroll[aria-busy="true"] > :not(.dashboard-loading):not(.dashboard-heading):not(.dashboard-filters) {
+  opacity: 0.5; transition: opacity var(--dur-base) var(--ease); pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bibliometrics .dashboard-loading > span { width: 100%; animation: none; opacity: 0.6; }
+}

@@ -1,10 +1,14 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
-import { KIND_WORDS, kindIcon, type StartableKind } from "./types";
+import { kindIcon, type StartableKind } from "./types";
 
-const KINDS: readonly StartableKind[] = ["research", "code"];
+// The mockup's words: "Code session…" announces a repository step that the app does not have yet.
+const KINDS: readonly { kind: StartableKind; words: string }[] = [
+  { kind: "research", words: "Research session" },
+  { kind: "code", words: "Code session…" },
+];
 
-/** *New session* asks for the kind: a button that opens a small menu. */
+/** *New session* starts a research session; its caret opens the menu of kinds (agent.html's split button). */
 export function NewSessionMenu({ onCreate }: { onCreate(kind: StartableKind): void }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -49,16 +53,25 @@ export function NewSessionMenu({ onCreate }: { onCreate(kind: StartableKind): vo
     <div className="newsess-wrap">
       <div className="newsess">
         <button
-          ref={button}
           className="btn btn-primary newsess-main"
+          type="button"
+          onClick={() => onCreate("research")}
+        >
+          <Icon name="plus" />
+          New session
+        </button>
+        <button
+          ref={button}
+          className="btn btn-primary newsess-caret"
           type="button"
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? id : undefined}
+          aria-label="Choose the kind of session"
+          title="Choose the kind of session"
           onClick={() => setOpen(!open)}
         >
-          <Icon name="plus" />
-          New session
+          <Icon name="chevron-down" />
         </button>
       </div>
       {open && (
@@ -67,11 +80,11 @@ export function NewSessionMenu({ onCreate }: { onCreate(kind: StartableKind): vo
           className="menu"
           id={id}
           role="menu"
-          aria-label="Kind of session"
+          aria-label="New session"
           ref={menu}
           onKeyDown={onKeyDown}
         >
-          {KINDS.map((kind) => (
+          {KINDS.map(({ kind, words }) => (
             <button
               key={kind}
               className="menu-item"
@@ -84,9 +97,16 @@ export function NewSessionMenu({ onCreate }: { onCreate(kind: StartableKind): vo
               }}
             >
               <Icon name={kindIcon(kind)} />
-              {KIND_WORDS[kind].one}
+              {words}
             </button>
           ))}
+          <hr className="menu-sep" />
+          <p className="menu-note">
+            A code session starts by choosing the code subject's repository.
+          </p>
+          <p className="menu-note">
+            Choosing the repository: not yet available. A code session is not bound to one.
+          </p>
         </div>
       )}
     </div>

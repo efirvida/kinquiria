@@ -1,28 +1,36 @@
+import { Icon } from "./Icon";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * An in-app dialog. Focus moves in and is trapped, Escape cancels, and focus goes back to
+ * An in-app dialog. Focus moves in and is trapped, a corner Close button cancels (Escape does not, identity.md Modals), and focus goes back to
  * whatever opened it. Use `alert` for a confirmation that changes existing data.
  */
 export function Modal({
   title,
   alert,
+  labelledBy,
   onCancel,
   children,
   header,
   className,
+  closeId,
 }: {
+  /** The dialog's name. Rendered as the heading unless `labelledBy` names the caller's own heading. */
   title: string;
   alert?: boolean;
+  /** The id of a heading in `children`; the dialog is named by it and Modal renders no heading of its own. */
+  labelledBy?: string;
   onCancel(): void;
   children: ReactNode;
-  /** A mockup-shaped header and placement, retaining the shared focus and Escape behavior. */
-  header?: { icon: ReactNode; note: string };
+  /** A mockup-shaped header and placement, retaining the shared focus behavior. */
+  header?: { icon: ReactNode; note: ReactNode };
   /** A mockup's own dialog class, beside `dialog is-modal` (for example `fta`). */
   className?: string;
+  /** The id the mockup gives its corner Close button, when a script or test names it. */
+  closeId?: string;
 }) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -41,11 +49,6 @@ export function Modal({
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onCancelRef.current();
-      return;
-    }
     if (event.key !== "Tab") return;
     const items = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
     const firstItem = items[0];
@@ -61,17 +64,27 @@ export function Modal({
   };
 
   return (
-    <div className={header ? "scrim af-scrim" : "scrim"}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a dialog traps focus and closes on Escape */}
+    <div className="scrim">
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a dialog traps focus */}
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is alertdialog or dialog, both support aria-modal */}
       <div
         className={`${header ? "dialog is-modal" : "dialog modal"}${className ? ` ${className}` : ""}`}
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={labelledBy ?? titleId}
         ref={box}
         onKeyDown={onKeyDown}
       >
+        <button
+          className="btn btn-ghost btn-icon btn-sm dialog-close"
+          id={closeId}
+          type="button"
+          aria-label="Close"
+          title="Close"
+          onClick={() => onCancelRef.current()}
+        >
+          <Icon name="x" />
+        </button>
         {header ? (
           <div className="dialog-head">
             {header.icon}
@@ -82,11 +95,11 @@ export function Modal({
               <p className="dialog-note">{header.note}</p>
             </div>
           </div>
-        ) : (
+        ) : labelledBy === undefined ? (
           <h2 className="dialog-title" id={titleId}>
             {title}
           </h2>
-        )}
+        ) : null}
         {children}
       </div>
     </div>

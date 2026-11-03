@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Width and visibility of the side panel and the dock. docs/design/identity.md fixes the ranges
- * (side panel 240-320 px, dock 340-420 px). The state lives in client storage, like the theme, and
+ * (side panel 240-320 px, dock 340-800 px). The state lives in client storage, like the theme, and
  * reaches the layout through the two grid custom properties on :root, written to an adopted
  * stylesheet (the CSP forbids inline style attributes).
  */
@@ -10,12 +10,12 @@ export type PanelId = "side" | "dock";
 
 export const LIMITS: Record<PanelId, { min: number; max: number; fallback: number }> = {
   side: { min: 240, max: 320, fallback: 264 },
-  dock: { min: 340, max: 420, fallback: 380 },
+  dock: { min: 340, max: 800, fallback: 480 },
 };
 const VARIABLE: Record<PanelId, string> = { side: "--sidepanel-w", dock: "--dock-w" };
 const KEY = "gs-panels";
 /** A hidden dock keeps this much of its column for the strip that shows it again. */
-const STRIP = 28;
+const STRIP = 44;
 
 interface PanelState {
   width: number;

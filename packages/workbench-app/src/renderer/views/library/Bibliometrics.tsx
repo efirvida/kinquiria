@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import { BibliometricsCountries } from "./BibliometricsCountries";
@@ -104,7 +105,7 @@ function BibliometricsSelection({
   const [drill, setDrill] = useState<{ title: string; query: ProjectWorkQuery }>();
   const [yearMax, setYearMax] = useState(false);
   const [citationsExpanded, setCitationsExpanded] = useState(false);
-  const yearButton = useRef<HTMLButtonElement>(null);
+  const yearButton = useRef<HTMLAnchorElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => () => exportController.current?.abort(), []);
   useExpanded(scroll, yearMax, "is-year-max", () => setYearMax(false), yearButton);
@@ -168,8 +169,14 @@ function BibliometricsSelection({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region; the mockup keeps it focusable (docs/design/mockups/library-bibliometrics.html)
         tabIndex={0}
         aria-label="Bibliometrics dashboard"
+        aria-busy={request.loading}
         ref={scroll}
       >
+        {request.loading && (
+          <div className="dashboard-loading" role="progressbar" aria-label="Loading bibliometrics">
+            <span />
+          </div>
+        )}
         <header className="dashboard-heading">
           <div>
             <h1>Bibliometrics</h1>
@@ -312,16 +319,24 @@ function BibliometricsSelection({
                 subtitle="When was the selected literature published?"
               >
                 <div className="analysis-actions">
-                  <button
+                  {/* A link, as in library-bibliometrics.html; ADR-0031 expands the same panel in place instead of leaving. */}
+                  <a
                     className="btn btn-ghost btn-sm"
-                    type="button"
+                    href={HREF.bibliometrics}
                     ref={yearButton}
-                    aria-pressed={yearMax}
-                    onClick={() => setYearMax((value) => !value)}
+                    title={
+                      yearMax
+                        ? "Return to Bibliometrics; the filters stay"
+                        : "Expand this chart here; the filters stay"
+                    }
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setYearMax((value) => !value);
+                    }}
                   >
                     <Icon name={yearMax ? "minimize" : "maximize"} />
                     {yearMax ? "Collapse chart and return to Bibliometrics" : "Expand year chart"}
-                  </button>
+                  </a>
                 </div>
                 <YearChart data={production} />
                 <p className="denominator" id="production-note">
@@ -365,6 +380,12 @@ function BibliometricsSelection({
                 id="keywords"
                 title="Keyword themes"
                 subtitle="Which declared keyword normal forms recur?"
+                action={
+                  <a className="btn btn-ghost btn-sm" id="manage-keywords" href={HREF.keywords}>
+                    <Icon name="tag" />
+                    Manage keywords
+                  </a>
+                }
                 data={table(data?.byKeyword)}
                 denominator={count}
                 unit="works"
@@ -659,12 +680,15 @@ export function Block({
   title,
   subtitle,
   wide,
+  action,
   children,
 }: {
   id: string;
   title: string;
   subtitle: string;
   wide?: boolean;
+  /** A control at the right of the heading (library-bibliometrics.html: Keyword themes › Manage keywords). */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -678,6 +702,7 @@ export function Block({
           <h3 id={`${id}-title`}>{title}</h3>
           <p>{subtitle}</p>
         </div>
+        {action}
       </header>
       {children}
     </article>
@@ -758,6 +783,7 @@ function Ranking({
   title,
   subtitle,
   wide,
+  action,
   data,
   denominator,
   unit,
@@ -769,6 +795,7 @@ function Ranking({
   title: string;
   subtitle: string;
   wide?: boolean;
+  action?: ReactNode;
   data: CountTable;
   denominator: number;
   unit: string;
@@ -780,7 +807,7 @@ function Ranking({
   // These summary tables do not expose a total entity count or a truncation flag.
   const limited = limit !== undefined && data.rows.length >= limit;
   return (
-    <Block id={id} title={title} subtitle={subtitle} wide={wide ?? false}>
+    <Block id={id} title={title} subtitle={subtitle} wide={wide ?? false} action={action}>
       <RankRows
         id={`${id}-list`}
         data={data.rows.slice(0, expanded ? undefined : 10)}
@@ -849,7 +876,7 @@ export function useExpanded(
   expanded: boolean,
   className: string,
   collapse: () => void,
-  toggle: React.RefObject<HTMLButtonElement | null>,
+  toggle: React.RefObject<HTMLElement | null>,
 ) {
   const previous = useRef(0);
   const latestCollapse = useRef(collapse);

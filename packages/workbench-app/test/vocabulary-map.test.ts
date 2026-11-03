@@ -1,0 +1,291 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { keywordGroupList } from "../src/renderer/views/library/keyword-group-list.ts";
+import {
+  boundsOf,
+  cooccurrence,
+  diameter,
+  exportSvg,
+  fitView,
+  layout,
+  hubKey,
+  itemName,
+  itemsOf,
+  neighbours,
+  projectItemsOf,
+  themeGroups,
+  themeHistory,
+  themeInputs,
+  visibleGraph,
+} from "../src/renderer/views/library/vocabulary-map.ts";
+import { buildKeywordIndex, type ConceptView } from "../src/renderer/views/library/keywords.ts";
+import type { SourceRow } from "../src/renderer/views/library/types.ts";
+
+const row = (qualifiedRef: string, keywords: string[]) => ({ qualifiedRef, keywords }) as SourceRow;
+const fem: ConceptView = {
+  id: "c-fem",
+  preferredLabel: "FEM",
+  forms: ["finite element method", "fem", "finite-element method"],
+  createdBy: "human",
+  createdTs: "2026-01-01",
+  history: [],
+};
+const sources = [
+  row("l:1", ["finite element method", "cohesive zone model"]),
+  row("l:2", ["FEM", "cohesive zone model"]),
+  row("l:3", ["finite-element method", "FEM", "cohesive zone model"]),
+  row("l:4", ["cohesive zone model", "adhesive joint"]),
+  row("l:5", ["adhesive joint"]),
+];
+const index = buildKeywordIndex(sources);
+const rows = keywordGroupList(index.groups, [fem]);
+const keywords = rows.map((r) => ({ id: r.id, label: r.label, sources: r.sources }));
+
+test("a preferred term is one node: its variants never separate nodes, and a source that carries two variants counts once", () => {
+  assert.equal(rows.filter((r) => r.kind === "term").length, 1);
+  const edges = cooccurrence(keywords);
+  const term = rows.find((r) => r.kind === "term")!;
+  const cohesive = rows.find((r) => r.label === "cohesive zone model")!;
+  const link = edges.find((e) => [e.a, e.b].includes(term.id) && [e.a, e.b].includes(cohesive.id));
+  assert.equal(
+    link?.weight,
+    3,
+    "l:1, l:2 and l:3 each carry FEM and the cohesive zone model, l:3 with two variants",
+  );
+  const graph = visibleGraph(keywords, edges, () => undefined, {
+    min: 1,
+    hidden: new Set(),
+    inScope: () => true,
+  });
+  assert.equal(graph.nodes.filter((n) => n.label === "FEM").length, 1);
+  assert.equal(graph.nodes.find((n) => n.label === "FEM")?.value, 3);
+  assert.equal(
+    graph.nodes.some((n) => n.label.toLowerCase().includes("finite")),
+    false,
+    "no variant node",
+  );
+});
+
+test("the minimum co-occurrence leaves out weak links and the keywords left with none", () => {
+  const edges = cooccurrence(keywords);
+  const graph = visibleGraph(keywords, edges, () => undefined, {
+    min: 2,
+    hidden: new Set(),
+    inScope: () => true,
+  });
+  assert.deepEqual(graph.nodes.map((n) => n.label).sort(), ["FEM", "cohesive zone model"]);
+  assert.equal(graph.edges.length, 1);
+  assert.equal(
+    visibleGraph(keywords, edges, () => undefined, {
+      min: 4,
+      hidden: new Set(),
+      inScope: () => true,
+    }).nodes.length,
+    0,
+  );
+});
+
+test("the scope and the hidden themes filter nodes, and a link needs both of its ends", () => {
+  const edges = cooccurrence(keywords);
+  const cohesive = rows.find((r) => r.label === "cohesive zone model")!;
+  const onlyCohesive = visibleGraph(keywords, edges, () => undefined, {
+    min: 1,
+    hidden: new Set(),
+    inScope: (id) => id !== cohesive.id,
+  });
+  assert.equal(
+    onlyCohesive.nodes.some((n) => n.id === cohesive.id),
+    false,
+  );
+  assert.equal(
+    onlyCohesive.edges.every((e) => e.a !== cohesive.id && e.b !== cohesive.id),
+    true,
+  );
+  const groupOf = (id: string) => (id === cohesive.id ? 1 : 0);
+  const hidden = visibleGraph(keywords, edges, groupOf, {
+    min: 1,
+    hidden: new Set([1]),
+    inScope: () => true,
+  });
+  assert.equal(
+    hidden.nodes.some((n) => n.id === cohesive.id),
+    false,
+  );
+});
+
+test("neighbours are listed most shared first", () => {
+  const edges = cooccurrence(keywords);
+  const cohesive = rows.find((r) => r.label === "cohesive zone model")!;
+  const list = neighbours(edges, cohesive.id);
+  assert.deepEqual(
+    list.map((n) => n.weight),
+    [...list.map((n) => n.weight)].sort((a, b) => b - a),
+  );
+  assert.equal(list[0]?.weight, 3);
+});
+
+test("themes colour by the top-level theme of a keyword; a subtheme takes its parent's colour", () => {
+  const themes = [
+    { id: "t1", label: "Modelling", reserved: false, includes: ["FEM"] },
+    {
+      id: "t1a",
+      label: "Cohesive",
+      parentId: "t1",
+      reserved: false,
+      includes: ["Cohesive zone model"],
+    },
+    { id: "t2", label: "Joints", reserved: false, includes: ["adhesive joint"] },
+    { id: "none", label: "Other", reserved: true, includes: ["other"] },
+  ];
+  const { names, groupOf } = themeGroups(
+    themes,
+    rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms })),
+  );
+  assert.deepEqual(names, ["Modelling", "Joints"]);
+  assert.equal(groupOf.get(rows.find((r) => r.label === "FEM")!.id), 0);
+  assert.equal(groupOf.get(rows.find((r) => r.label === "cohesive zone model")!.id), 0);
+  assert.equal(groupOf.get(rows.find((r) => r.label === "adhesive joint")!.id), 1);
+});
+
+test("project items follow the Keywords list: a term has its own state, a keyword the state of its libraries", () => {
+  const selected = { selected: true, cited: [] };
+  const withState = rows.map((r) =>
+    r.concept === undefined ? r : { ...r, concept: { ...r.concept, inProject: selected } },
+  );
+  const items = projectItemsOf(withState, "thesis", undefined, null);
+  assert.equal(items.get(rows.find((r) => r.kind === "term")!.id)?.state.selected, true);
+  assert.equal(
+    items.get(rows.find((r) => r.label === "adhesive joint")!.id)?.state.selected,
+    false,
+  );
+});
+
+test("the layout is deterministic and gives every node a finite place", () => {
+  const edges = cooccurrence(keywords);
+  const graph = visibleGraph(keywords, edges, () => undefined, {
+    min: 1,
+    hidden: new Set(),
+    inScope: () => true,
+  });
+  const first = layout(graph);
+  const second = layout(graph);
+  assert.deepEqual([...first], [...second]);
+  assert.equal(first.size, graph.nodes.length);
+  for (const p of first.values()) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+  assert.equal(layout({ nodes: [], edges: [], hubs: [], links: [] }).size, 0);
+});
+
+test("fit puts the box in the view; sizes grow with the square root of the sources", () => {
+  const view = fitView({ x1: 0, y1: 0, x2: 200, y2: 100 }, 400, 300, 0);
+  assert.equal(view.zoom, 2);
+  assert.equal(view.x, 0);
+  assert.equal(view.y, 50);
+  assert.deepEqual(boundsOf([]), { x1: -1, y1: -1, x2: 1, y2: 1 });
+  assert.ok(diameter(58) > diameter(5));
+});
+
+test("the SVG export carries the caption with its denominators and escapes names", () => {
+  const graph = { nodes: [{ id: "a", label: "A <b> & c", value: 4 }], edges: [], hubs: [], links: [] };
+  const svg = exportSvg(
+    graph,
+    new Map([["a", { x: 0, y: 0 }]]),
+    { title: "Vocabulary map", lines: ["1 keywords shown of 3"] },
+    {
+      ink: "#000",
+      muted: "#666",
+      surface: "#fff",
+      edge: "#999",
+      primary: "#0a7",
+      series: ["#f00"],
+      font: "sans-serif",
+    },
+  );
+  assert.match(svg, /1 keywords shown of 3/);
+  assert.match(svg, /A &lt;b&gt; &amp; c/);
+});
+
+const themes = [
+  { id: "t1", label: "Modelling", definition: "Models.", reserved: false, includes: ["c-fem", "adhesive joint"] },
+  { id: "t1a", label: "Cohesive", definition: "CZM.", parentId: "t1", reserved: false, includes: ["cohesive zone model"] },
+  { id: "t2", label: "Empty", definition: "Nothing on the map.", reserved: false, includes: ["not a keyword"] },
+  { id: "none", label: "Other", definition: "", reserved: true, includes: ["adhesive joint"] },
+];
+const everything = {
+  min: 3,
+  hidden: new Set<number>(),
+  inScope: () => true,
+};
+
+test("a theme hub hangs from the keywords of its own Includes, never from a child theme's, and a preferred term is one node", () => {
+  const edges = cooccurrence(keywords);
+  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const modelling = inputs.find((t) => t.themeId === "t1")!;
+  const term = rows.find((r) => r.kind === "term")!;
+  assert.deepEqual(modelling.includes, [term.id, rows.find((r) => r.label === "adhesive joint")!.id], "the concept id and a keyword resolve to rows");
+  const graph = visibleGraph(keywords, edges, () => undefined, everything, inputs);
+  const hub = graph.hubs.find((h) => h.themeId === "t1")!;
+  assert.deepEqual(new Set(hub.includes), new Set(modelling.includes), "own Includes only");
+  assert.equal(hub.includes.includes(rows.find((r) => r.label === "cohesive zone model")!.id), false, "not inherited from the child");
+  assert.equal(graph.hubs.some((h) => h.themeId === "t2"), false, "a theme with nothing on the map has no hub");
+  assert.equal(graph.hubs.some((h) => h.themeId === "none"), false, "a reserved route is not a theme hub");
+  assert.equal(graph.nodes.filter((n) => n.id.startsWith("theme:")).length, 0, "hubs are not keywords");
+  const includes = graph.links.filter((l) => l.kind === "includes");
+  assert.equal(includes.length, graph.hubs.reduce((n, h) => n + h.includes.length, 0));
+  assert.deepEqual(graph.links.filter((l) => l.kind === "parent").map((l) => l.key), ["p:t1a||t1"]);
+  assert.equal(graph.edges.every((e) => e.kind === "co"), true, "co-occurrence lines join keywords only");
+  assert.deepEqual(visibleGraph(keywords, edges, () => undefined, everything, []).hubs, []);
+});
+
+test("a hub is shown with its ancestors when one of its Includes is on the map, and the scope can take them all off", () => {
+  const edges = cooccurrence(keywords);
+  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const cohesive = rows.find((r) => r.label === "cohesive zone model")!;
+  const only = visibleGraph(keywords, edges, () => undefined, { ...everything, inScope: (id) => id === cohesive.id }, inputs);
+  assert.deepEqual(only.hubs.map((h) => h.themeId).sort(), ["t1", "t1a"], "the child's Includes keep the parent connected");
+  assert.deepEqual(only.hubs.find((h) => h.themeId === "t1")!.includes, [], "the parent includes none of what is in view");
+  const none = visibleGraph(keywords, edges, () => undefined, { ...everything, inScope: () => false }, inputs);
+  assert.deepEqual(none.hubs, []);
+  const themeOnly = visibleGraph(keywords, [], () => undefined, { ...everything, min: 99 }, inputs);
+  assert.ok(themeOnly.nodes.length > 0, "with Theme links on a keyword some theme includes is on the map without a co-occurrence link");
+});
+
+test("the keyboard group lists the hubs, the parent lines, the include lines and the co-occurrence lines with their names", () => {
+  const edges = cooccurrence(keywords);
+  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const graph = visibleGraph(keywords, edges, () => undefined, everything, inputs);
+  const items = itemsOf(graph);
+  const kinds = items.map((i) => i.kind);
+  assert.deepEqual(kinds.filter((k, at) => k !== kinds[at - 1]), ["hub", "parent", "includes", "co"]);
+  const label = (id: string) => [...rows, ...graph.hubs].find((x) => x.id === id)?.label ?? id;
+  const hub = items.find((i) => i.kind === "hub")!;
+  assert.match(itemName(hub, label), /^Theme: .+, \d+ keywords? in view$/);
+  assert.equal(hub.key, hubKey(graph.hubs[0]!));
+  assert.match(itemName(items.find((i) => i.kind === "parent")!, label), /^Connection: Cohesive is a child of theme Modelling$/);
+  assert.match(itemName(items.find((i) => i.kind === "includes")!, label), /^Connection: .+ is an include of theme .+$/);
+  assert.match(itemName(items.find((i) => i.kind === "co")!, label), /^Connection: .+ and .+, \d+ shared articles?$/);
+});
+
+test("the layout places the hubs among what they include, deterministically", () => {
+  const edges = cooccurrence(keywords);
+  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const graph = visibleGraph(keywords, edges, () => undefined, everything, inputs);
+  const first = layout(graph);
+  assert.deepEqual([...first], [...layout(graph)]);
+  assert.equal(first.size, graph.nodes.length + graph.hubs.length);
+  for (const hub of graph.hubs) assert.ok(first.has(hub.id));
+});
+
+test("a theme's history lists its change log; with a keyword, only the changes that added it", () => {
+  const change = (themeId: string, what: string, before: string[] | undefined, after: string[], ts: string) =>
+    ({ kind: "taxonomy.theme.saved", themeId, what, ...(before ? { before: { id: themeId, label: themeId, definition: "", includes: before, excludes: [] } } : {}), after: { id: themeId, label: themeId, definition: "", includes: after, excludes: [] }, by: "human:E. Firvida", ts }) as never;
+  const log = [
+    change("t1", "NREL Phase VI added to Includes", ["wind"], ["wind", "nrel"], "2026-10-26T10:00:00Z"),
+    change("t1", "Created", undefined, ["wind"], "2026-10-19T10:00:00Z"),
+    change("t2", "Created", undefined, ["nrel"], "2026-10-01T10:00:00Z"),
+  ];
+  assert.deepEqual(themeHistory(log, { id: "t1", label: "Wind turbines" }).map((r) => r.text), [
+    "Wind turbines: NREL Phase VI added to Includes · E. Firvida",
+    "Wind turbines: Created · E. Firvida",
+  ]);
+  assert.deepEqual(themeHistory(log, { id: "t1", label: "Wind turbines" }, (entry) => entry === "nrel").map((r) => r.time), ["2026-10-26"]);
+});

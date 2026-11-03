@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import type { WorkbenchEvent } from "@kinquiria/workbench-server/protocol";
 import { createProjectLifecycle } from "../src/main/project-lifecycle.ts";
 
 const snapshot = (path: string) => ({
@@ -27,7 +28,7 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
   mkdirSync(a);
   mkdirSync(b);
   const history = join(root, "user", "projects.json");
-  const callbacks = new Map<string, (event: any) => void>();
+  const callbacks = new Map<string, (event: WorkbenchEvent) => void>();
   const requested: string[] = [];
   const closed: string[] = [];
   let mode = "ready";
@@ -45,7 +46,7 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
         requested.push(method);
         if (method === "project.prepare") {
           assert.ok(callbacks.has(path), "subscribe before preparation begins");
-          callbacks.get(path)!({
+          defined(callbacks.get(path))({
             event: "project.preparing",
             data: { projectPath: path, stage: { stage: "libraries", status: "loading" } },
           });
@@ -59,7 +60,7 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
           return snapshot(path);
         }
         if (mode === "changed" && method === "app.info")
-          callbacks.get(path)!({ event: "library.changed", data: { libraryId: "test" } });
+          defined(callbacks.get(path))({ event: "library.changed", data: { libraryId: "test" } });
         return method === "app.info" ? { protocol: 1, projectName: path, serverPid: 1 } : { path };
       },
       close() {
@@ -74,20 +75,20 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
   let id = 0;
   const call = (method: string, params = {}) =>
     service.handle({ id: String(++id), method, params });
-  const events: any[] = [];
-  service.subscribe((event) => events.push(event));
+  const events: Seen[] = [];
+  service.subscribe((event) => events.push(event as Seen));
   assert.equal((await call("project.open", { path: a })).ok, true);
   assert.deepEqual(requested, ["project.prepare", "app.info"]);
-  assert.equal(events[0].event, "project.preparing");
-  assert.deepEqual(events.at(-1).data.prepared, snapshot(a));
+  assert.equal(defined(events[0]).event, "project.preparing");
+  assert.deepEqual(defined(events.at(-1)).data.prepared, snapshot(a));
   const before = await call("project.session");
   const disk = readFileSync(history, "utf8");
   mode = "failed";
   assert.equal((await call("project.open", { path: b })).ok, false);
-  assert.deepEqual(((await call("project.session")) as any).result, (before as any).result);
+  assert.deepEqual(resultOf(await call("project.session")), resultOf(before));
   assert.equal(readFileSync(history, "utf8"), disk);
   const failedCount = events.length;
-  callbacks.get(b)!({
+  defined(callbacks.get(b))({
     event: "project.preparing",
     data: { projectPath: b, stage: { stage: "keywords", status: "loaded" } },
   });
@@ -108,7 +109,7 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
   await call("project.cancel");
   assert.equal((await opening).ok, false);
   const count = events.length;
-  callbacks.get(b)!({
+  defined(callbacks.get(b))({
     event: "project.preparing",
     data: { projectPath: b, stage: { stage: "keywords", status: "loaded" } },
   });
@@ -116,6 +117,17 @@ test("candidate progress is subscribed before prepare; only a validated snapshot
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(events.length, count);
   assert.equal(readFileSync(history, "utf8"), disk);
-  assert.deepEqual(((await call("files.tree")) as any).result, { path: a });
+  assert.deepEqual(resultOf(await call("files.tree")), { path: a });
   assert.ok(!closed.includes(a));
 });
+
+interface Seen {
+  event: string;
+  data: { prepared?: unknown };
+}
+const resultOf = (response: unknown) => (response as { result: unknown }).result;
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}

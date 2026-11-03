@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { kindLabel } from "./bibliometrics";
 import { FullTextBlock } from "./FullTextBlock";
 import { KeywordPicker } from "./KeywordPicker";
+import { TypedChip, typedCaption } from "./TypedChip";
 import type { SourceDetail } from "./types";
 
 /** `sha256:3f9a1c4e…7d21`: the algorithm, the first eight digits and the last four. */
@@ -12,14 +16,13 @@ export function hashLabel(hash: string): string {
 export function ReferenceDetail({
   detail,
   error,
-  copied,
   onCopy,
 }: {
   detail: SourceDetail | undefined;
   error: string | undefined;
-  copied: string | undefined;
-  onCopy(ref: string): void;
+  onCopy(text: string): void;
 }) {
+  const [open, setOpen] = useState(false);
   if (error !== undefined) {
     return (
       <p className="notice is-error" role="alert">
@@ -33,77 +36,184 @@ export function ReferenceDetail({
       <p className="empty">Select a reference and press Enter, or click it, to see it here.</p>
     );
   }
-  const { metadata, provenance } = detail;
+  const { metadata } = detail;
+  const doi = metadata.identifiers.find((identifier) => identifier.scheme === "doi")?.value;
+  const openAlex = metadata.identifiers.find(
+    (identifier) => identifier.scheme === "openalex",
+  )?.value;
+  const arxiv = metadata.identifiers.find((identifier) => identifier.scheme === "arxiv")?.value;
+  const copyButton = (label: string, value: string | undefined, absent: string) => (
+    <button
+      className="btn btn-ghost btn-icon btn-sm"
+      type="button"
+      aria-label={label}
+      {...(value === undefined
+        ? { "aria-disabled": true, title: unavailableBecause(absent) }
+        : { title: label })}
+      onClick={() => value !== undefined && onCopy(value)}
+    >
+      <Icon name="copy" />
+    </button>
+  );
   return (
     <>
       <section className="ref-sec" aria-labelledby="ref-title">
+        <div className="ref-kind">
+          <span className="chip">
+            <Icon name="file-text" />
+            {kindLabel(metadata.workKind ?? "unknown")}
+          </span>
+          <span className="meta">
+            Added {metadata.added === undefined ? "—" : metadata.added.slice(0, 10)}
+          </span>
+          <button
+            className="btn btn-ghost btn-icon btn-sm"
+            type="button"
+            aria-label="Copy citation"
+            {...unavailable("Copy citation has no server method")}
+          >
+            <Icon name="quote" />
+          </button>
+        </div>
         <h2 className="ref-title" id="ref-title">
           {metadata.title}
         </h2>
-        {metadata.authors.length > 0 && (
-          <ul className="authors" aria-label="Authors">
-            {metadata.authors.map((author) => (
-              <li className="author" key={author}>
+        {/* biome-ignore lint/a11y/useSemanticElements: the mockup's author list is a div with role list */}
+        <div className="authors" role="list" aria-label="Authors">
+          {metadata.authors.map((author, index) => {
+            const known = metadata.authorDetails?.[index];
+            return (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a name can repeat
+              // biome-ignore lint/a11y/useSemanticElements: the mockup's author is a span with role listitem
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: the affiliation tooltip opens on focus
+              <span
+                className="author"
+                role="listitem"
+                tabIndex={0}
+                aria-describedby={`tip-a${index}`}
+                key={`${author}:${index}`}
+              >
                 {author}
-              </li>
-            ))}
-          </ul>
-        )}
-        <dl className="ref-dl is-wide">
-          <dt>Reference</dt>
+                {known?.orcid !== undefined && (
+                  <span role="img" aria-label="ORCID known">
+                    <Icon name="orcid" className="orcid" />
+                  </span>
+                )}
+                <span className="tip" role="tooltip" id={`tip-a${index}`}>
+                  <b>{author}</b>
+                  {known?.affiliations !== undefined && ` · ${known.affiliations.join("; ")}`}
+                  <span className="orcid-id">
+                    {known?.orcid !== undefined
+                      ? `ORCID ${known.orcid}`
+                      : known?.affiliations === undefined
+                        ? "Affiliation and ORCID are not recorded"
+                        : "No ORCID on record"}
+                  </span>
+                </span>
+              </span>
+            );
+          })}
+        </div>
+
+        <dl className="ref-dl">
+          <dt>Venue</dt>
           <dd>
-            <span className="id">{detail.qualifiedRef}</span>
+            {metadata.venue === undefined ? (
+              <span className="faint">none</span>
+            ) : (
+              <span className="trunc">{metadata.venue}</span>
+            )}
+          </dd>
+          <dt>Year</dt>
+          <dd className="tnum">
+            {metadata.year === undefined ? (
+              <span className="faint">none</span>
+            ) : (
+              [
+                metadata.year,
+                ...(metadata.volume === undefined ? [] : [`Vol. ${metadata.volume}`]),
+                ...(metadata.pages === undefined
+                  ? []
+                  : [`pp. ${metadata.pages.replace("--", "–")}`]),
+              ].join(" · ")
+            )}
+          </dd>
+          <dt>DOI</dt>
+          <dd>
+            {doi === undefined ? (
+              <span className="faint">none</span>
+            ) : (
+              <>
+                <span className="id" title={doi}>
+                  {doi}
+                </span>
+                {copyButton("Copy DOI", doi, "this reference has no DOI")}
+              </>
+            )}
+            {metadata.typed?.fields.includes("doi") && <TypedChip typed={metadata.typed} />}
+          </dd>
+          <dt>Other IDs</dt>
+          <dd>
+            <span className="muted">OpenAlex</span>
+            {openAlex === undefined ? (
+              <span className="faint">none</span>
+            ) : (
+              <span className="id">{openAlex}</span>
+            )}
+            {copyButton("Copy OpenAlex id", openAlex, "this reference has no OpenAlex id")}
+            <span className="muted">· arXiv</span>
+            {arxiv === undefined ? (
+              <span className="faint">none</span>
+            ) : (
+              <span className="id">{arxiv}</span>
+            )}
+          </dd>
+          <dt>Cited by</dt>
+          <dd className="tnum">
+            {metadata.citedBy === undefined ? (
+              <span className="trunc faint">—</span>
+            ) : (
+              <span className="trunc">
+                <b>{metadata.citedBy.count}</b> · {metadata.citedBy.provider} ·{" "}
+                {metadata.citedBy.asOf.slice(0, 10)}
+              </span>
+            )}
             <button
               className="btn btn-ghost btn-icon btn-sm"
               type="button"
-              aria-label={`Copy the qualified reference ${detail.qualifiedRef}`}
-              title="Copy the qualified reference"
-              onClick={() => onCopy(detail.qualifiedRef)}
+              aria-label="Refresh citation counts"
+              style={{ marginLeft: "auto" }}
+              {...unavailable("Refreshing citation counts has no server method")}
             >
-              <Icon name="copy" />
+              <Icon name="refresh" />
             </button>
-            {copied === detail.qualifiedRef && <span className="meta">Copied</span>}
           </dd>
-          <dt>Library</dt>
-          <dd>
-            <span
-              className="chip lib-chip"
-              title={`${detail.libraryName} · id ${detail.libraryId}`}
-            >
-              <Icon name="library" />
-              {detail.libraryName}
-            </span>
-          </dd>
-          {metadata.venue !== undefined && (
-            <>
-              <dt>Venue</dt>
-              <dd>
-                <span className="trunc">{metadata.venue}</span>
-              </dd>
-            </>
-          )}
-          {metadata.year !== undefined && (
-            <>
-              <dt>Year</dt>
-              <dd className="tnum">{metadata.year}</dd>
-            </>
-          )}
-          {metadata.identifiers.map((identifier) => (
-            <div className="ref-dl-row" key={`${identifier.scheme}:${identifier.value}`}>
-              <dt>{identifier.scheme.toUpperCase()}</dt>
-              <dd>
-                <span className="id">{identifier.value}</span>
-              </dd>
-            </div>
-          ))}
         </dl>
+        {metadata.typed !== undefined && (
+          <p className="note-caption">{typedCaption(metadata.typed)}</p>
+        )}
       </section>
 
       <section className="ref-sec" aria-labelledby="abs-label">
         <h3 className="ref-label" id="abs-label">
           Abstract
         </h3>
-        {metadata.abstract !== undefined && <p className="abstract">{metadata.abstract}</p>}
+        <p className={`abstract${open ? "" : " is-clamped"}`} id="abstract-text">
+          {metadata.abstract}
+        </p>
+        <button
+          className="btn btn-ghost btn-sm abstract-more"
+          type="button"
+          aria-expanded={open}
+          aria-controls="abstract-text"
+          {...(metadata.abstract === undefined
+            ? { "aria-disabled": true, title: unavailableBecause("this reference has no abstract") }
+            : {})}
+          onClick={() => metadata.abstract !== undefined && setOpen(!open)}
+        >
+          {open ? "Show less" : "Show more"}
+          <Icon name="chevron-down" />
+        </button>
         <KeywordPicker
           key={detail.qualifiedRef}
           labels={metadata.keywords}
@@ -114,38 +224,45 @@ export function ReferenceDetail({
 
       <FullTextBlock detail={detail} />
 
-      <section className="ref-sec" aria-labelledby="prov-label">
-        <h3 className="ref-label" id="prov-label">
-          Provenance
+      <section className="ref-sec" aria-labelledby="notes-label">
+        <div className="ref-label">
+          <h3 id="notes-label" style={{ font: "inherit" }}>
+            Notes on this reference
+          </h3>
+          <span className="count">—</span>
+          <button
+            className="btn btn-sm"
+            type="button"
+            {...unavailable("Notes on a reference have no server method")}
+          >
+            <Icon name="plus" />
+            New note
+          </button>
+        </div>
+        <ul className="note-list" />
+        <p className="note-caption">
+          Notes on a reference are not yet available: no server method.
+        </p>
+      </section>
+
+      <section className="ref-sec" aria-labelledby="used-label">
+        <h3 className="ref-label" id="used-label">
+          Used in
         </h3>
-        <dl className="ref-dl is-wide">
-          <dt>Source</dt>
-          <dd>
-            <span className="id">{provenance.sourceId}</span>
+        <dl className="ref-dl is-wide" style={{ marginTop: 2 }}>
+          <dt>Claims</dt>
+          <dd {...unavailable("Claim bindings have no server method")}>
+            <span className="faint">—</span>
           </dd>
-          <dt>Versions</dt>
-          <dd>{provenance.versions.map((version) => version.versionKind).join(", ") || "none"}</dd>
-          <dt>Asserted</dt>
-          <dd>
-            {provenance.assertions.length === 0
-              ? "none"
-              : `${provenance.assertions.length} ${provenance.assertions.length === 1 ? "assertion" : "assertions"}`}
+          <dt>Maps</dt>
+          <dd {...unavailable("Where a reference is used in maps has no server method")}>
+            <span className="faint">—</span>
           </dd>
-          <dt>Imports</dt>
-          <dd>{provenance.importIds.join(", ") || "none"}</dd>
+          <dt>Manuscripts</dt>
+          <dd {...unavailable("Where a reference is used in manuscripts has no server method")}>
+            <span className="faint">—</span>
+          </dd>
         </dl>
-        {provenance.assertions.length > 0 && (
-          <ul className="prov-list" aria-label="Assertions">
-            {provenance.assertions.map((assertion) => (
-              <li key={`${assertion.scheme}:${assertion.value}:${assertion.origin}`}>
-                <code>
-                  {assertion.scheme} {assertion.value}
-                </code>
-                <span className="meta"> · {assertion.origin}</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
     </>
   );

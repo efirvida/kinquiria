@@ -72,7 +72,7 @@ export function createStartup(bridge: WorkbenchBridge) {
       update({ stages: [...state.stages.filter((s) => s.stage !== data.stage.stage), data.stage] });
     }
   });
-  async function run(restoring = false) {
+  async function run() {
     if (!operation) return;
     const version = ++epoch;
     update({ view: "loading", stages: [], error: undefined });
@@ -80,7 +80,7 @@ export function createStartup(bridge: WorkbenchBridge) {
       const session = await operation();
       if (version !== epoch) return;
       adopt(session);
-      update({ view: restoring ? "selector" : "closed", error: session.error ?? undefined });
+      update({ view: "closed", error: session.error ?? undefined });
     } catch (e) {
       if (version === epoch) update({ error: message(e) });
     }
@@ -98,17 +98,13 @@ export function createStartup(bridge: WorkbenchBridge) {
         try {
           const session = await bridge.request("project.session", {});
           adopt(session);
+          // Launch never opens a project on its own (ADR-0037): Welcome shows the recent list.
+          // Only a history failure opens the selector, so its error is visible.
           update({
             desktop: true,
-            view: session.active ? "closed" : "selector",
+            view: !session.active && session.error ? "selector" : "closed",
             error: session.error ?? undefined,
           });
-          if (!session.active && session.last && !session.error) {
-            const { last } = session;
-            update({ target: last });
-            operation = () => bridge.request("project.open", { path: last.path });
-            await run(true);
-          }
         } catch (e) {
           const code = (e as { code?: string }).code;
           // Only the explicit unsupported-method refusal identifies a fixed HTTP workspace.

@@ -71,6 +71,7 @@ export function Tabs<Id extends string>({
           data-kind={tab.id === "agent" ? "agent" : undefined}
           data-mode={look === "modes" ? tab.id : undefined}
           role="tab"
+          data-icon={tab.icon}
           type="button"
           id={tabId(prefix, tab.id)}
           aria-selected={tab.id === selected}

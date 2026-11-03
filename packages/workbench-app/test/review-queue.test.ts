@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  fieldsPhrase,
   filterCounts,
+  type InferredView,
+  inferredGroups,
   originTag,
   PAGE,
   type ProposalView,
@@ -46,7 +49,7 @@ test("only pending proposals are in the queue; decided ones stay in history", ()
   );
 });
 
-test("the six filters count the pending proposals they would show", () => {
+test("the seven filters count the pending proposals they would show", () => {
   const list = [
     proposal(),
     proposal({ id: "P-2", verdict: "unstable", origin: "agent", model: "Sonnet 5.5" }),
@@ -58,6 +61,7 @@ test("the six filters count the pending proposals they would show", () => {
     "same-concept": 3,
     inferred: 0,
     imports: 0,
+    themes: 0,
     unstable: 1,
     "cannot-tell": 1,
   });
@@ -194,4 +198,45 @@ test("a decision model's proposal is named as such, its stability is read from t
     outcomes: ["same_concept", "different"],
   });
   assert.equal(stability(proposal()), undefined);
+});
+
+const inferred = (overrides: Partial<InferredView> = {}): InferredView => ({
+  id: "KI-0001",
+  libraryId: "thesis",
+  label: "Stiffness degradation",
+  normalForm: "stiffness degradation",
+  ref: "thesis:S-0001",
+  field: "abstract",
+  quote: "joint compliance grows",
+  model: "claude-haiku-5-5",
+  ts: "2026-10-31T10:00:00Z",
+  state: "pending",
+  ...overrides,
+});
+
+test("inferred proposals are grouped per keyword and library, pending only, because a decision takes the keyword", () => {
+  const groups = inferredGroups([
+    inferred(),
+    inferred({ id: "KI-0002", ref: "thesis:S-0002", field: "title" }),
+    inferred({ id: "KI-0003", libraryId: "lab" }),
+    inferred({ id: "KI-0004", normalForm: "old", label: "Old", state: "rejected" }),
+  ]);
+  assert.deepEqual(
+    groups.map((g) => [g.libraryId, g.normalForm, g.grounds.length]),
+    [
+      ["thesis", "stiffness degradation", 2],
+      ["lab", "stiffness degradation", 1],
+    ],
+  );
+  assert.equal(fieldsPhrase(groups[0] as (typeof groups)[number]), "abstract and title");
+});
+
+test("the inferred count joins All and the pending total, and leaves the pair filters alone", () => {
+  assert.equal(filterCounts([], 2).all, 2);
+  assert.equal(filterCounts([], 2).inferred, 2);
+  assert.equal(filterCounts([], 2)["same-concept"], 0);
+  assert.equal(
+    summaryParts({ pending: 10, unstable: 1, cannotTell: 1, blocked: 1 } as never, 2)[0]?.[0],
+    "12",
+  );
 });

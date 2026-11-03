@@ -30,23 +30,6 @@ function excludedDestinationNote(path: readonly Location[]): string {
     : `Read-only libraries are not offered: ${reasons.join(", and ")}.`;
 }
 
-// A task does not say which folder or library it was for, so this tab remembers the runs it started,
-// to show them again and to resume them after the window reloads.
-const KEY = "workbench.import.run.";
-const remember = (taskId: string, run: Run) =>
-  sessionStorage.setItem(KEY + taskId, JSON.stringify(run));
-function recall(taskId: string): Run | undefined {
-  try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem(KEY + taskId) ?? "null");
-    const run = stored as Partial<Run> | null;
-    return typeof run?.folder === "string" && typeof run.libraryId === "string"
-      ? { folder: run.folder, libraryId: run.libraryId }
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 type Chooser = { request(method: "dialog.chooseFolder", params: object): Promise<string | null> };
 
 export function ImportContainer({
@@ -62,7 +45,6 @@ export function ImportContainer({
   const [folder, setFolder] = useState(() => pendingImportFolder() ?? "");
   useEffect(clearImportFolder, []);
   const [chosen, setChosen] = useState("");
-  const [lookupOnline, setLookupOnline] = useState(false);
   const [startError, setStartError] = useState<string>();
   const [filter, setFilter] = useState<Outcome | "all">("all");
   const [tasks, setTasks] = useState<Record<string, Task>>({});
@@ -89,7 +71,9 @@ export function ImportContainer({
   const latest = Object.values(tasks)
     .sort((a, b) => a.id.localeCompare(b.id))
     .at(-1);
-  const run = latest === undefined ? undefined : recall(latest.id);
+  // The task row says which folder and library it was for: a reloaded window remembers nothing.
+  const run: Run | undefined =
+    latest === undefined ? undefined : { folder: latest.folder, libraryId: latest.libraryId };
 
   // After a reload, show where the running import was pointed.
   const [restored, setRestored] = useState(false);
@@ -111,20 +95,18 @@ export function ImportContainer({
     if (latestState === "done" || latestState === "cancelled") preview.reload();
   }, [latestState]);
 
-  const begin = async (target: Run, online: boolean) => {
+  const begin = async (target: Run) => {
     setStartError(undefined);
     try {
-      const { taskId } = await bridge.request("import.folder.start", {
+      await bridge.request("import.folder.start", {
         folder: target.folder,
         libraryId: target.libraryId,
-        lookupOnline: online,
+        lookupOnline: false,
       });
-      remember(taskId, target);
       setFilter("all");
       listed.reload();
     } catch (error) {
       setStartError(messageOf(error));
-      setLookupOnline(false);
     }
   };
 
@@ -147,7 +129,6 @@ export function ImportContainer({
         canChoose={window.workbench !== undefined}
         destinations={destinations}
         destination={destination}
-        lookupOnline={lookupOnline}
         preview={preview.data}
         previewError={settled === "" ? undefined : preview.error}
         startError={startError}
@@ -160,8 +141,7 @@ export function ImportContainer({
           )
         }
         onDestination={setChosen}
-        onLookup={setLookupOnline}
-        onStart={() => begin(here, lookupOnline)}
+        onStart={() => begin(here)}
       />
       {latest !== undefined && (
         <ImportProgress
@@ -172,17 +152,18 @@ export function ImportContainer({
               .request("import.folder.cancel", { taskId: latest.id })
               .catch((error: unknown) => setStartError(messageOf(error)));
           }}
-          onResume={() => again && begin(again, false)}
+          onResume={() => again && begin(again)}
         />
       )}
       {result !== undefined && (
         <ImportReview
           result={result}
+          folder={latest?.folder ?? ""}
           libraryId={run?.libraryId}
           filter={filter}
           onFilter={setFilter}
           onOpen={onOpen}
-          onRetry={() => again && begin(again, false)}
+          onRetry={() => again && begin(again)}
         />
       )}
     </>

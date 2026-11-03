@@ -1,7 +1,12 @@
 /* Live Discover uses the mockup's own styles; these restore its rules after shared view overrides. */
 .disc > [role="tabpanel"] { flex: none; }
 .disc [hidden] { display: none; }
-.disc .ask { display: block; }
+.disc .ask { display: block; border: 0; border-radius: 0; background: var(--surface); }
+/* startup.css styles the Start screen's .ask card; Discover's .ask is a plain section (discover.css). */
+.disc .ask:focus-within { box-shadow: none; }
+.disc .ask .textarea { display: inline-block; min-height: 60px; padding: var(--s-2); border: 1px solid var(--border); background: var(--sunken); box-shadow: none; line-height: 1.4; }
+.disc .ask .textarea:hover { border-color: var(--border-strong); }
+.disc .ask .textarea:focus-visible { border-color: var(--agent); box-shadow: var(--focus-ring); }
 .disc .ask .ask-go { margin-top: var(--s-2); }
 .disc .expand { padding-top: var(--s-3); }
 .disc .ref-label h3 { font: inherit; }
@@ -10,7 +15,8 @@
 .disc .concept-menu .menu-item { flex: none; }
 .disc .destination-choice { position: relative; display: inline-flex; }
 .disc .drop .destination-choice .menu { top: calc(100% + 4px); }
-.disc .disc-relevance { width: 128px; }
+.disc .disc-relevance { width: 158px; }
+.disc .disc-seeds + .disc-relevance { width: 128px; }
 .disc .disc-actions { width: 132px; }
 .disc .disc-seeds { width: 96px; }
 .disc .report .report-line { margin: 0; }

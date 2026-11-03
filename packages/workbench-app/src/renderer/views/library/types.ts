@@ -11,9 +11,13 @@ export type Libraries = Methods["library.libraries"]["result"];
 export type Location = Libraries["path"][number];
 export type SourceRow = Methods["library.sources"]["result"]["rows"][number];
 export type SourceDetail = Methods["library.source"]["result"];
-export type SameWorkGroup = Methods["library.sameWork"]["result"]["groups"][number];
+/** A document waiting in the imports inbox (`imports.list`): one row per document, waiting or promoted. */
+export type InboxRow = Methods["imports.list"]["result"]["documents"][number];
 export type Share = NonNullable<NonNullable<Location["policy"]>["share"]>;
 export type Searchable = SourceRow["searchable"];
+
+/** The scope name when no single library is selected and the path holds several. */
+export const ALL_LIBRARIES = "All libraries in the path";
 
 export const SHARES: readonly Share[] = ["never", "group", "user", "public"];
 

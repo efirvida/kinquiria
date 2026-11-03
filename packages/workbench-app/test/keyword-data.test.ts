@@ -5,13 +5,18 @@ import {
   collectKeywordSources,
 } from "../src/renderer/views/library/keywords.ts";
 
+type KeywordRow = Parameters<typeof buildKeywordIndex>[0][number];
+type Bridge = Parameters<typeof collectKeywordSources>[0];
+/** The fake transports implement only the two methods the loader calls. */
+const asBridge = (fake: object) => fake as unknown as Bridge;
+
 const row = (qualifiedRef: string, keywords: string[], title = "Shared title") =>
   ({
     qualifiedRef,
     libraryId: qualifiedRef.split(":")[0],
     title,
     keywords,
-  }) as any;
+  }) as unknown as KeywordRow;
 
 test("Keyword index groups only by deterministic normal form and counts distinct source records", () => {
   const index = buildKeywordIndex([
@@ -42,13 +47,13 @@ test("Keyword index groups only by deterministic normal form and counts distinct
 });
 
 test("Keyword source loading pages the selected scope and refuses mixed snapshots", async () => {
-  let listener: ((event: any) => void) | undefined;
+  let listener: ((event: unknown) => void) | undefined;
   const calls: object[] = [];
   const rows = Array.from({ length: 501 }, (_, index) =>
     row(`thesis:S-${index + 1}`, index === 2 ? [] : ["FEM"]),
   );
   const bridge = {
-    subscribe(fn: (event: any) => void) {
+    subscribe(fn: (event: unknown) => void) {
       listener = fn;
       return () => {
         listener = undefined;
@@ -62,7 +67,7 @@ test("Keyword source loading pages the selected scope and refuses mixed snapshot
     },
   };
   const loaded = await collectKeywordSources(
-    bridge as any,
+    asBridge(bridge),
     { libraryId: "thesis" },
     ["thesis", "lab"],
     new AbortController().signal,
@@ -77,14 +82,14 @@ test("Keyword source loading pages the selected scope and refuses mixed snapshot
   const changed = {
     ...bridge,
     async request(method: string, params: object) {
-      const page = await bridge.request(method as any, params as any);
+      const page = await bridge.request(method, params);
       listener?.({ event: "library.changed", data: { libraryId: "thesis" } });
       return page;
     },
   };
   await assert.rejects(
     collectKeywordSources(
-      changed as any,
+      asBridge(changed),
       { libraryId: "thesis" },
       ["thesis", "lab"],
       new AbortController().signal,
@@ -106,7 +111,7 @@ test("Keyword source loading refuses pages missing the requested labels", async 
     },
   };
   await assert.rejects(
-    collectKeywordSources(bridge as any, {}, ["thesis"], new AbortController().signal),
+    collectKeywordSources(asBridge(bridge), {}, ["thesis"], new AbortController().signal),
     /requested keyword labels/,
   );
 });

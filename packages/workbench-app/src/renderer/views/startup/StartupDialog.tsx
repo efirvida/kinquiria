@@ -91,12 +91,18 @@ export function StartupDialog({
       id="startup"
       aria-labelledby="dialog-title"
       aria-describedby="dialog-description"
-      onCancel={(e) => {
-        e.preventDefault();
-        void controller.cancel();
-      }}
+      onCancel={(e) => e.preventDefault()}
     >
       <section className="proposed-surface" aria-label="Proposed startup surface">
+        <button
+          className="btn btn-ghost btn-icon btn-sm dialog-close"
+          type="button"
+          aria-label="Close"
+          title="Close"
+          onClick={() => void controller.cancel()}
+        >
+          <Icon name="x" />
+        </button>
         <header className="dialog-top">
           <div className="grow">
             <h2 className="dialog-title" id="dialog-title">
@@ -116,14 +122,6 @@ export function StartupDialog({
                   : "Choose the project name and location."}
             </p>
           </div>
-          <button
-            className="btn btn-ghost"
-            type="button"
-            aria-label="Close project selector"
-            onClick={() => void controller.cancel()}
-          >
-            Close · Esc
-          </button>
         </header>
         <div id="dialog-body">
           {state.view === "selector" && (

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { HREF, parseRoute } from "../src/renderer/route.ts";
 
+type Bridge = Pick<WorkbenchBridge, "request" | "subscribe">;
+/** The fake transports implement only the two methods the helpers call. */
+const asBridge = (fake: object) => fake as unknown as Bridge;
 const helpers = () => import("../src/renderer/views/library/bibliometrics.ts");
 
 test("Bibliometrics has a distinct route; existing routes and unknown fallback are preserved", () => {
@@ -103,7 +107,7 @@ test("Coverage explanation uses work coverage, including missing and empty selec
 });
 
 function transport(pages: object[], onPage?: (n: number, emit: (event: object) => void) => void) {
-  let listener: ((event: any) => void) | undefined;
+  let listener: ((event: unknown) => void) | undefined;
   let calls = 0,
     disposed = false;
   const params: object[] = [];
@@ -113,7 +117,7 @@ function transport(pages: object[], onPage?: (n: number, emit: (event: object) =
     },
     params,
     bridge: {
-      subscribe(fn: (event: any) => void) {
+      subscribe(fn: (event: unknown) => void) {
         listener = fn;
         return () => {
           disposed = true;
@@ -148,7 +152,7 @@ test("Selection export fetches every bounded page and preserves provenance, with
     page(1, null, [{ sourceId: "S-0002" }]),
   ]);
   const params = { libraryId: "thesis", provider: "openalex" };
-  const result = await collectSelection(t.bridge as any, params, new AbortController().signal);
+  const result = await collectSelection(asBridge(t.bridge), params, new AbortController().signal);
   assert.deepEqual(result.rows, [{ sourceId: "S-0001" }, { sourceId: "S-0002" }]);
   assert.deepEqual(t.params, [
     { ...params, offset: 0, limit: 500 },
@@ -168,7 +172,7 @@ test("Bounded period export forwards both bounds to every page without changing 
   ]);
   const params = { libraryId: "thesis", yearFrom: 2017, yearTo: 2021, provider: "openalex" };
   assert.equal(
-    (await collectSelection(t.bridge as any, params, new AbortController().signal)).rows.length,
+    (await collectSelection(asBridge(t.bridge), params, new AbortController().signal)).rows.length,
     2,
   );
   assert.deepEqual(t.params, [
@@ -184,7 +188,7 @@ test("Export handles empty selections, errors and cancellation, always unsubscri
   assert.deepEqual(
     (
       await collectSelection(
-        empty.bridge as any,
+        asBridge(empty.bridge),
         { libraryId: "thesis" },
         new AbortController().signal,
       )
@@ -194,14 +198,18 @@ test("Export handles empty selections, errors and cancellation, always unsubscri
   assert.equal(empty.disposed, true);
   const failed = transport([new Error("read failed")]);
   await assert.rejects(
-    collectSelection(failed.bridge as any, { libraryId: "thesis" }, new AbortController().signal),
+    collectSelection(
+      asBridge(failed.bridge),
+      { libraryId: "thesis" },
+      new AbortController().signal,
+    ),
     /read failed/,
   );
   assert.equal(failed.disposed, true);
   const controller = new AbortController();
   const cancelled = transport([page(0, 1, [{}])], () => controller.abort());
   await assert.rejects(
-    collectSelection(cancelled.bridge as any, { libraryId: "thesis" }, controller.signal),
+    collectSelection(asBridge(cancelled.bridge), { libraryId: "thesis" }, controller.signal),
     /cancelled/,
   );
   assert.equal(cancelled.params.length, 1);
@@ -224,7 +232,7 @@ test("Cancelling export stops an unresolved transport read and immediately relea
       return new Promise(() => {});
     },
   };
-  const pending = collectSelection(bridge as any, { libraryId: "thesis" }, controller.signal);
+  const pending = collectSelection(asBridge(bridge), { libraryId: "thesis" }, controller.signal);
   controller.abort();
   await assert.rejects(pending, /cancelled/);
   assert.equal(disposed, true);
@@ -238,7 +246,7 @@ test("Export refuses changed libraries and inconsistent pages rather than claimi
   ]) {
     const t = transport([page(0, 1, [{}])], (_, emit) => emit(event));
     await assert.rejects(
-      collectSelection(t.bridge as any, { libraryId: "thesis" }, new AbortController().signal),
+      collectSelection(asBridge(t.bridge), { libraryId: "thesis" }, new AbortController().signal),
       /changed during export/,
     );
     assert.equal(t.params.length, 1);
@@ -250,7 +258,7 @@ test("Export refuses changed libraries and inconsistent pages rather than claimi
   assert.equal(
     (
       await collectSelection(
-        other.bridge as any,
+        asBridge(other.bridge),
         { libraryId: "thesis" },
         new AbortController().signal,
       )
@@ -264,7 +272,7 @@ test("Export refuses changed libraries and inconsistent pages rather than claimi
   ]) {
     const t = transport(pages);
     await assert.rejects(
-      collectSelection(t.bridge as any, { libraryId: "thesis" }, new AbortController().signal),
+      collectSelection(asBridge(t.bridge), { libraryId: "thesis" }, new AbortController().signal),
       /inconsistent/,
     );
     assert.equal(t.disposed, true);
@@ -275,7 +283,7 @@ function projectTransport(
   pages: object[],
   onPage?: (n: number, emit: (event: object) => void) => void,
 ) {
-  let listener: ((event: any) => void) | undefined;
+  let listener: ((event: unknown) => void) | undefined;
   let calls = 0,
     disposed = false;
   const params: object[] = [];
@@ -285,7 +293,7 @@ function projectTransport(
     },
     params,
     bridge: {
-      subscribe(fn: (event: any) => void) {
+      subscribe(fn: (event: unknown) => void) {
         listener = fn;
         return () => {
           disposed = true;
@@ -336,7 +344,7 @@ test("Project export globally pages winner rows with qualified filters and dupli
   };
   const params = projectSelectionParams(filters);
   const result = await collectProjectSelection(
-    t.bridge as any,
+    asBridge(t.bridge),
     params,
     ["thesis", "lab-shared", "ghost"],
     new AbortController().signal,
@@ -367,7 +375,7 @@ test("Project export ignores unselected-library changes and refuses selected or 
   assert.equal(
     (
       await collectProjectSelection(
-        unrelated.bridge as any,
+        asBridge(unrelated.bridge),
         {},
         ["thesis", "lab-shared"],
         new AbortController().signal,
@@ -383,7 +391,7 @@ test("Project export ignores unselected-library changes and refuses selected or 
     const t = projectTransport([projectPage(0, null, [], 0)], (_, emit) => emit(event));
     await assert.rejects(
       collectProjectSelection(
-        t.bridge as any,
+        asBridge(t.bridge),
         {},
         ["thesis", "lab-shared"],
         new AbortController().signal,

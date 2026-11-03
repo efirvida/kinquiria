@@ -1,5 +1,6 @@
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import type { ProjectState } from "./project-selection";
 import type { SourceRow } from "./types";
 
 const PAGE_SIZE = 500;
@@ -214,6 +215,8 @@ export interface ConceptView {
   readonly forms: readonly string[];
   readonly createdBy: string;
   readonly createdTs: string;
+  /** Selected by the project and where the project cites it; set by the server. */
+  readonly inProject?: ProjectState;
   readonly history: readonly {
     readonly type: string;
     readonly ts: string;

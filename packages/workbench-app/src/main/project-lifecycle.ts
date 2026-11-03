@@ -11,7 +11,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { homedir } from "node:os";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Resolve the server's existing harness dependency through its public package export. The app
@@ -20,9 +21,13 @@ const serverRequire = createRequire(import.meta.resolve("@kinquiria/workbench-se
 const {
   readProject,
   syncProject,
+  appConfigHome,
+  appDataHome,
 }: {
   readProject(workspace: string): unknown;
   syncProject(options: { workspace: string; registry: string }): unknown;
+  appConfigHome(env?: NodeJS.ProcessEnv, home?: string): string;
+  appDataHome(env?: NodeJS.ProcessEnv, home?: string): string;
 } = await import(pathToFileURL(serverRequire.resolve("@kinquiria/harness")).href);
 
 import {
@@ -108,20 +113,38 @@ function writeHistory(path: string, history: History): void {
   }
 }
 
-export function projectHistoryPath(env: NodeJS.ProcessEnv, userData: string): string {
+/** The app's two folders, the same rule as the server's (`appConfigHome` / `appDataHome` in the harness). */
+export const appConfigDirectory = (
+  env: NodeJS.ProcessEnv = process.env,
+  home = homedir(),
+): string => appConfigHome(env, home);
+export const appDataDirectory = (env: NodeJS.ProcessEnv = process.env, home = homedir()): string =>
+  appDataHome(env, home);
+
+/**
+ * Where the recent projects live. One stable place that does not depend on how the app was started or on the
+ * Electron application name (which names its `userData` folder and changed with the product): the data folder. An explicit libraries registry (tests, `pnpm ui --demo`) keeps its history beside it.
+ */
+export function projectHistoryPath(
+  env: NodeJS.ProcessEnv,
+  _userData: string,
+  home = homedir(),
+): string {
   return join(
-    env.WORKBENCH_REGISTRY
-      ? dirname(resolve(env.WORKBENCH_REGISTRY))
-      : (env.KINQUIRIA_HOME ?? userData),
+    env.WORKBENCH_REGISTRY ? dirname(resolve(env.WORKBENCH_REGISTRY)) : appDataDirectory(env, home),
     "projects.json",
   );
 }
+
 export function explicitProject(argv: string[], env: NodeJS.ProcessEnv): string | undefined {
   const at = argv.indexOf("--project");
   if (at >= 0 && (!argv[at + 1] || argv[at + 1]?.startsWith("--")))
     throw new Error("--project needs a folder");
   const path = at >= 0 ? argv[at + 1] : env.WORKBENCH_PROJECT;
-  return path ? resolve(path) : undefined;
+  if (!path) return undefined;
+  // A project is named by its descriptor; a folder that holds one is accepted too.
+  const resolved = resolve(path);
+  return basename(resolved) === "project.yaml" ? dirname(resolved) : resolved;
 }
 
 /** Put a project descriptor back as it was before an open that did not commit: absent, or its old text. */
@@ -370,11 +393,16 @@ export function createProjectLifecycle(options: Options) {
           return session();
         });
       case "project.open":
-        return enqueue((signal) => open(params.path!, signal));
+        return enqueue((signal) => {
+          const path = params.path;
+          if (path === undefined) throw new ProjectError("invalid_params", "path is required");
+          return open(path, signal);
+        });
       case "project.create":
         return enqueue(async (signal) => {
           writable();
-          const name = params.name!;
+          const name = params.name;
+          if (name === undefined) throw new ProjectError("invalid_params", "name is required");
           if (
             name.trim() !== name ||
             !name.trim() ||
@@ -386,7 +414,7 @@ export function createProjectLifecycle(options: Options) {
             throw new ProjectError("invalid_params", "name must be a single folder name");
           let parent: string;
           try {
-            parent = realpathSync(params.parent!);
+            parent = realpathSync(params.parent ?? "");
             if (!statSync(parent).isDirectory()) throw new Error();
           } catch {
             throw new ProjectError(
@@ -432,7 +460,8 @@ export function createProjectLifecycle(options: Options) {
         let result: unknown;
         if (isHostProjectMethod(method)) {
           const problems = validateParams(method, params);
-          if (problems.length) throw new ProjectError("invalid_params", problems[0]!);
+          const [problem] = problems;
+          if (problem !== undefined) throw new ProjectError("invalid_params", problem);
           result = await host(method, params as Record<string, string>);
         } else {
           if (!backend) throw new ProjectError("no_project", "Open or create a project first");

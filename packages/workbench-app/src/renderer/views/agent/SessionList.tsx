@@ -1,6 +1,7 @@
 import { Icon } from "../../ui/Icon";
-import { SessionState } from "./SessionState";
+import { SessionSub } from "./SessionState";
 import { KIND_WORDS, type Kind, kindIcon, type Session } from "./types";
+import { sessionWhen } from "./when";
 
 const KINDS: readonly Kind[] = ["research", "literature", "code"];
 
@@ -18,7 +19,6 @@ export function SessionList({
     <>
       {KINDS.map((kind) => {
         const group = sessions.filter((session) => session.kind === kind);
-        if (group.length === 0) return null;
         const label =
           kind === "literature" ? KIND_WORDS[kind].group : `${KIND_WORDS[kind].group} sessions`;
         const icon = kindIcon(kind);
@@ -29,28 +29,29 @@ export function SessionList({
               {KIND_WORDS[kind].group}
               <span className="count">{group.length}</span>
             </div>
-            <ul className="sess-list" aria-label={label}>
+            <div className="sess-list" role="listbox" aria-label={label}>
               {group.map((session) => (
-                <li key={session.id}>
-                  <button
-                    className="sess"
-                    type="button"
-                    aria-current={session.id === selected}
-                    onClick={() => onSelect(session.id)}
-                  >
-                    <Icon name={icon} />
-                    <span className="sess-title">{session.title}</span>
-                    <span className="sess-sub">
-                      {session.kind === "literature" && session.run !== undefined ? (
-                        <span>{`${session.run.queries} queries · ${session.run.found} found · ${session.run.screened} screened`}</span>
-                      ) : (
-                        <SessionState state={session.state} />
-                      )}
-                    </span>
-                  </button>
-                </li>
+                <button
+                  key={session.id}
+                  className="sess"
+                  type="button"
+                  role="option"
+                  aria-selected={session.id === selected}
+                  onClick={() => onSelect(session.id)}
+                >
+                  <Icon name={icon} />
+                  <span className="sess-title">{session.title}</span>
+                  <span className="sess-when">{sessionWhen(session.createdAt)}</span>
+                  <span className="sess-sub">
+                    {session.kind === "literature" && session.run !== undefined ? (
+                      <span>{`${session.run.queries} queries · ${session.run.found} found · ${session.run.screened} screened`}</span>
+                    ) : (
+                      <SessionSub state={session.state} />
+                    )}
+                  </span>
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
         );
       })}

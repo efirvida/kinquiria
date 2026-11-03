@@ -94,5 +94,25 @@ export function useFileTree() {
     [load],
   );
 
-  return { rows: flatten(listings, expanded), vcs, error, ready, expand, collapse, refresh };
+  // What the listed folders say changed: a file, or a folder that is new as a whole (the legend and the status bar).
+  const marked = Object.values(listings)
+    .flat()
+    .filter((entry) => entry.kind === "file" || entry.status === "new");
+  const changes = {
+    modified: marked.filter((entry) => entry.status === "modified").length,
+    new: marked.filter((entry) => entry.status === "new").length,
+  };
+
+  return {
+    rows: flatten(listings, expanded),
+    vcs,
+    changes,
+    error,
+    ready,
+    expand,
+    collapse,
+    refresh,
+    /** Read the root and every folder that is open again (the Refresh button). */
+    reload: () => void Promise.all(["", ...open.current].map((dir) => load(dir))),
+  };
 }

@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  buildPageText,
+  excerpt,
+  findMatches,
+  indexOfPoint,
+  itemAt,
+  pageRects,
+  selectionRange,
+  shortName,
+} from "../src/renderer/views/reader/anchor.ts";
+
+const items = [
+  { str: "Under spectrum B the " },
+  { str: "mean life to failure", hasEOL: true },
+  { str: "of adhesive T1 was 231 400 cycles." },
+];
+const page = buildPageText(items);
+
+test("a page's text joins the items and puts a space where a line ends", () => {
+  assert.equal(page.text, "Under spectrum B the mean life to failure of adhesive T1 was 231 400 cycles.");
+  assert.deepEqual(page.starts, [0, 21, 42]);
+  // No double space when the item already ends with one.
+  assert.equal(buildPageText([{ str: "a ", hasEOL: true }, { str: "b" }]).text, "a b");
+});
+
+test("points and indexes map both ways, and an index past the last start belongs to the last item", () => {
+  assert.equal(indexOfPoint(page, { item: 1, offset: 5 }), 26);
+  assert.equal(itemAt(page, 26), 1);
+  assert.equal(itemAt(page, 0), 0);
+  assert.equal(itemAt(page, 999), 2);
+});
+
+test("a selection becomes an ordered, trimmed range; an empty one is nothing", () => {
+  const range = selectionRange(page, { item: 1, offset: 20 }, { item: 0, offset: 16 });
+  assert.deepEqual(range, { start: 17, end: 41 });
+  assert.equal(page.text.slice(17, 41), "the mean life to failure");
+  const trimmed = selectionRange(page, { item: 0, offset: 15 }, { item: 1, offset: 20 });
+  assert.equal(page.text.slice(trimmed?.start, trimmed?.end), "B the mean life to failure");
+  assert.equal(selectionRange(page, { item: 0, offset: 5 }, { item: 0, offset: 5 }), undefined);
+  assert.equal(selectionRange(page, { item: 0, offset: 20 }, { item: 1, offset: 0 }), undefined);
+});
+
+test("search ignores case and treats blanks alike, and finds every occurrence", () => {
+  assert.deepEqual(findMatches("Life, life and LIFE", "life"), [
+    { start: 0, end: 4 },
+    { start: 6, end: 10 },
+    { start: 15, end: 19 },
+  ]);
+  assert.deepEqual(findMatches(page.text, "to   failure of"), [{ start: 31, end: 44 }]);
+  assert.deepEqual(findMatches("a.b a+b", "a.b"), [{ start: 0, end: 3 }]);
+  assert.deepEqual(findMatches("abc", "  "), []);
+  assert.deepEqual(findMatches("İstanbul istanbul", "istanbul").length >= 1, true);
+});
+
+test("selection rectangles become page points, one per line", () => {
+  // Scale 2, page at (100, 50): two pieces on one line touch and merge; a second line stays apart.
+  const boxes = [
+    { left: 120, top: 70, width: 40, height: 24 },
+    { left: 160, top: 71, width: 60, height: 24 },
+    { left: 120, top: 100, width: 80, height: 24 },
+    { left: 0, top: 0, width: 0, height: 10 },
+  ];
+  assert.deepEqual(pageRects(boxes, { left: 100, top: 50 }, 2), [
+    [10, 10, 50, 12.5],
+    [10, 25, 40, 12],
+  ]);
+});
+
+test("excerpt keeps short text and cuts long text with an ellipsis", () => {
+  assert.equal(excerpt("  one\ntwo  "), "one two");
+  assert.equal(excerpt("x".repeat(100), 10), "xxxxxxxxx…");
+});
+
+test("a PDF's short name is the first author's family name and the year, else its title, else its file", () => {
+  assert.equal(shortName({ authors: ["Okonkwo, N.", "Brandt, M."], year: 2019 }, {}), "Okonkwo 2019");
+  assert.equal(shortName({ authors: ["Ngozi Okonkwo"], year: 2019 }, {}), "Okonkwo 2019");
+  assert.equal(shortName({ authors: [], year: 2019 }, { title: "A title", name: "a.pdf" }), "A title");
+  assert.equal(shortName(undefined, { name: "okonkwo-2019.pdf" }), "okonkwo-2019");
+  assert.equal(shortName(undefined, {}), "PDF");
+});

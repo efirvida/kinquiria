@@ -16,7 +16,7 @@ function rig(timeoutMs = 1000) {
     },
   });
   const port = Object.assign(new EventEmitter(), {
-    sent: [] as any[],
+    sent: [] as unknown[],
     closed: false,
     postMessage(message: unknown) {
       this.sent.push(message);
@@ -51,7 +51,9 @@ test("shutdown waits for flush acknowledgement before killing; pending work is r
   await rejected;
   assert.equal(server.killed, true);
   assert.equal(port.closed, true);
-  port.emit("message", { data: { id: port.sent[0].id, ok: true, result: "stale" } });
+  port.emit("message", {
+    data: { id: (port.sent[0] as { id: string }).id, ok: true, result: "stale" },
+  });
   await backend.close();
 });
 
@@ -75,7 +77,7 @@ test("ordinary replies/events work, readiness times out, and unexpected exits re
   const events: unknown[] = [];
   backend.subscribe((event) => events.push(event));
   const result = backend.request("app.ping", {});
-  const id = port.sent[0].id;
+  const id = (port.sent[0] as { id: string }).id;
   port.emit("message", { data: { id, ok: true, result: { pong: true } } });
   assert.deepEqual(await result, { pong: true });
   port.emit("message", { data: { event: "app.pinged", data: { at: "now" } } });

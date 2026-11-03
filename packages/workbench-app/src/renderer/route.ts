@@ -7,15 +7,17 @@ export type Route =
   | "keywords"
   | "review-queue"
   | "taxonomy"
+  | "vocabulary-map"
   | "manage"
-  | "same-work"
   | "import"
+  | "imports"
   | "files"
   | "agent"
   | "discover"
   | "manuscript"
   | "map"
   | "notebook"
+  | "reader"
   | "settings"
   | "settings-models"
   | "settings-providers"
@@ -30,15 +32,17 @@ export const HREF: Record<Route, string> = {
   keywords: "#/library/keywords",
   "review-queue": "#/library/review-queue",
   taxonomy: "#/library/taxonomy",
+  "vocabulary-map": "#/library/vocabulary-map",
   manage: "#/library/manage",
-  "same-work": "#/library/same-work",
   import: "#/library/import",
+  imports: "#/library/imports",
   files: "#/files",
   agent: "#/agent",
   discover: "#/discover",
   manuscript: "#/manuscript",
   map: "#/map",
   notebook: "#/notebook",
+  reader: "#/reader",
   settings: "#/settings",
   "settings-models": "#/settings/models",
   "settings-providers": "#/settings/providers",
@@ -49,9 +53,26 @@ export const HREF: Record<Route, string> = {
 
 /** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
 export function parseRoute(hash: string): Route {
-  if (/^#\/discover\/(ask|sources|build|build-\d+|options|details)$/.test(hash)) return "discover";
+  // The reader's target travels in the hash (views/reader/target.ts), so a reload reopens the same PDF.
+  if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
+  if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash)) return "discover";
   return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === hash) ?? "library";
 }
+
+/**
+ * The Library page the person was on before a PDF tab (the reader is a tab of the Library, ADR-0056):
+ * closing that tab returns there. It is any Library address except the reader's own.
+ */
+let lastLibraryHash = HREF.library;
+const rememberLibraryPage = (): void => {
+  const { hash } = window.location;
+  if (hash.startsWith("#/library") || parseRoute(hash) === "discover") lastLibraryHash = hash;
+};
+if (typeof window !== "undefined") {
+  rememberLibraryPage();
+  window.addEventListener("hashchange", rememberLibraryPage);
+}
+export const previousLibraryHash = (): string => lastLibraryHash;
 
 const subscribe = (listener: () => void) => {
   window.addEventListener("hashchange", listener);

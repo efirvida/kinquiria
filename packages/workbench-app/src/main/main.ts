@@ -1,6 +1,4 @@
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   app,
@@ -15,6 +13,8 @@ import {
 } from "electron";
 import { connectBrowser } from "./browser.js";
 import {
+  appConfigDirectory,
+  appDataDirectory,
   createProjectLifecycle,
   explicitProject,
   type ProjectBackend,
@@ -23,18 +23,16 @@ import {
 import { createProjectProcess } from "./project-process.js";
 
 const projectDir = explicitProject(process.argv, process.env);
+// Settings and Electron's own state live in the configuration folder, the person's libraries and shared data in the
+// data folder.
+if (!process.env.WORKBENCH_REGISTRY) {
+  app.setName("kinquiria");
+  app.setPath("userData", appConfigDirectory());
+}
 const testMode = process.env.WORKBENCH_TEST === "1";
-// Tests point at a registry of their own; otherwise it lives in the app's own hidden folder, ~/.kinquiria.
-// A home left under the name used before the product was named (~/.gentle-science) is kept while no ~/.kinquiria exists.
-const appHomeDirectory = (): string => {
-  const set = process.env.KINQUIRIA_HOME;
-  if (set !== undefined && set !== "") return set;
-  const home = join(homedir(), ".kinquiria");
-  const legacy = join(homedir(), ".gentle-science");
-  return !existsSync(home) && existsSync(legacy) ? legacy : home;
-};
+// Tests point at a registry of their own; otherwise it lives in the data folder (appDataHome in the harness).
 const registryPath = (): string =>
-  resolve(process.env.WORKBENCH_REGISTRY ?? join(appHomeDirectory(), "libraries.json"));
+  resolve(process.env.WORKBENCH_REGISTRY ?? join(appDataDirectory(), "libraries.json"));
 
 const rendererIndex = resolve(import.meta.dirname, "../renderer/index.html");
 // The mark of the mockups; packaging will derive the platform icons from it.
@@ -77,6 +75,22 @@ async function start(): Promise<void> {
       ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
     });
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
+  // A project is opened by its descriptor: the person picks `project.yaml`, the window receives the folder that
+  // holds it (or null), so the file browser lands on the project and the rest of the app keeps working with folders.
+  ipcMain.handle("dialog.chooseProject", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile"],
+      ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
+      filters: [
+        { name: "Kinquiria project", extensions: ["yaml"] },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    const file = chosen.canceled ? undefined : chosen.filePaths[0];
+    return file !== undefined && basename(file) === "project.yaml" ? dirname(file) : null;
   });
 
   // Likewise for a file of references: the window asks, and receives a path or null.
@@ -135,8 +149,9 @@ async function start(): Promise<void> {
     if (!isHome(url)) event.preventDefault();
   });
 
+  const historyFile = projectHistoryPath(process.env, app.getPath("userData"));
   const projects = createProjectLifecycle({
-    history: projectHistoryPath(process.env, app.getPath("userData")),
+    history: historyFile,
     registry: registryPath(),
     start: (path, signal) => startProjectServer(path, signal, window),
     explicit: projectDir !== undefined,
@@ -207,6 +222,8 @@ async function startProjectServer(
       path,
       "--registry",
       registryPath(),
+      // With a registry of its own (tests) everything stays beside it; otherwise settings and keys are configuration.
+      ...(process.env.WORKBENCH_REGISTRY ? [] : ["--config-dir", appConfigDirectory()]),
       ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
     ],
     { serviceName: "workbench-server" },

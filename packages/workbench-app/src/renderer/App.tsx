@@ -1,5 +1,5 @@
 import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
-import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
 import { go, resetProjectNavigation, useRoute } from "./route";
@@ -12,6 +12,7 @@ import { TitleBar } from "./ui/TitleBar";
 import { AgentShell } from "./views/agent/AgentShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
+import { forgetOpenPdfs } from "./views/reader/openPdfs";
 import { SettingsShell } from "./views/settings/SettingsShell";
 import { createStartup, type Project } from "./views/startup/controller";
 import { Start } from "./views/startup/Start";
@@ -152,7 +153,7 @@ function Workbench({
                 ? notebookStatus.items
                 : extra === undefined
                   ? []
-                  : [{ icon: "library", text: extra, title: extra }]
+                  : [{ icon: view === "agent" ? "sparkle" : "library", text: extra, title: extra }]
         }
         afterEnvironment={view === "notebook" ? notebookStatus.afterEnvironment : undefined}
         endItems={view === "notebook" ? notebookStatus.end : undefined}
@@ -169,8 +170,12 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
     return () => controller.dispose();
   }, [controller]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new project session (generation) resets the navigation.
+  const firstGeneration = useRef(true);
   useEffect(() => {
     resetProjectNavigation();
+    // A reload keeps the open PDFs; a different project starts with none.
+    if (!firstGeneration.current) forgetOpenPdfs();
+    firstGeneration.current = false;
   }, [state.generation]);
   if (state.desktop === false) return <Workbench />;
   return (

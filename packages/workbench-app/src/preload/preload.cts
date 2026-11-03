@@ -78,6 +78,7 @@ const bridge: WorkbenchBridge = {
     // The requests that are not for the server: main shows the native folder or file dialog.
     if (
       (method as string) === "dialog.chooseFolder" ||
+      (method as string) === "dialog.chooseProject" ||
       (method as string) === "dialog.chooseFile" ||
       (method as string) === "dialog.chooseDocument"
     ) {

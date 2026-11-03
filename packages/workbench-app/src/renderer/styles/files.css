@@ -1,0 +1,13 @@
+/*
+ * Files view: what the mockup's own stylesheet (docs/design/mockups/files.css, imported by app.css)
+ * does not need to say for real data. Tokens only; no colours of its own.
+ */
+
+/* The summary and the rows share the columns, whatever the file has: both fill the width. */
+.grid-wrap .table { width: 100%; }
+
+/* The spread of a column is not available: a dotted baseline stands where the mockup draws bars. */
+.spark line { stroke: var(--ink-faint); }
+
+/* The import review's `.summary` is a line of text capped at 80ch (folder-import.css); the CSV's summary is a table. */
+.grid-wrap .summary { max-width: none; }

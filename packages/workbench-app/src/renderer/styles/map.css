@@ -143,7 +143,7 @@
 .map-split .tab { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
 .map-split .seg button { padding: 0 5px; }
 .map-split .seg button .i { width: 14px; height: 14px; }
-.map-split .seg button[aria-disabled="true"] { color: var(--ink-faint); cursor: not-allowed; }
+.map-split .seg button[aria-disabled="true"] { color: var(--ink-faint); }
 .map-close { align-self: center; flex: none; }
 .map-notes { padding: var(--s-3); }
 .map-list-region { margin-top: var(--s-3); }

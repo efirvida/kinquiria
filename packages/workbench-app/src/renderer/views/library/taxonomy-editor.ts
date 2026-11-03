@@ -1,12 +1,13 @@
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import type { ThemeView } from "./taxonomy";
+import type { KeywordPickerItem } from "./KeywordPicker";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { nameOfPerson, type ThemeView } from "./taxonomy.ts";
 
 export type AssignmentRow = Methods["taxonomy.theme.assignments"]["result"]["assignments"][number];
 export type ReservedRoute = "none" | "other" | "unclear";
 export const RESERVED_ROUTES: readonly ReservedRoute[] = ["none", "other", "unclear"];
 
-const nameOfPerson = (by: string) => (by.startsWith("human:") ? by.slice("human:".length) : by);
 const CONCEPT_ID = /^c-\d+$/;
 
 /**
@@ -47,12 +48,13 @@ export function parentChoices(themes: readonly ThemeView[], id: string | undefin
   return themes.filter((theme) => !theme.reserved && !below.has(theme.id));
 }
 
+/** The theme editor's draft: Includes and Excludes are the entries the picker chose (keyword forms or concept ids). */
 export interface EditorDraft {
   readonly label: string;
   readonly parentId: string | undefined;
   readonly definition: string;
-  readonly includes: string;
-  readonly excludes: string;
+  readonly includes: readonly string[];
+  readonly excludes: readonly string[];
 }
 
 /** The first thing wrong with a draft, in words; nothing when it can be saved. */
@@ -92,31 +94,53 @@ export function saveParams(
     theme: {
       label: draft.label.trim(),
       definition: draft.definition.trim(),
-      includes: parseEntries(draft.includes),
-      excludes: parseEntries(draft.excludes),
+      includes: [...new Set(draft.includes)],
+      excludes: [...new Set(draft.excludes)],
       ...(id === undefined ? {} : { id }),
       ...(draft.parentId === undefined ? {} : { parentId: draft.parentId }),
     },
   };
 }
 
+/** "Okonkwo 2019" from the first author's surname and the year; what is not recorded is left out. */
+export function authorYear(
+  firstAuthor: string | undefined,
+  year: number | string | undefined,
+): string {
+  const surname = firstAuthor?.trim().split(/\s+/).at(-1) ?? "";
+  const when = year === undefined ? "" : `${year}`;
+  return [surname, when].filter((part) => part !== "").join(" ");
+}
+
+/** The picker's items for a library's keywords: a preferred term is one item (its concept id, marked a term). */
+export function pickerItems(
+  groups: readonly {
+    readonly normalForm: string;
+    readonly label: string;
+    readonly sourceCount: number;
+    readonly concept?: { readonly id: string };
+  }[],
+): KeywordPickerItem[] {
+  return groups.map((group): KeywordPickerItem => {
+    const concept = group.concept;
+    return concept === undefined
+      ? { form: group.normalForm, label: group.label, count: group.sourceCount }
+      : { form: concept.id, label: group.label, count: group.sourceCount, term: true };
+  });
+}
+
 export interface RowView {
-  readonly tag: "tag tag-warn" | "tag" | "tag tag-solid";
-  readonly icon: "alert" | "sparkle" | "user";
-  readonly label: "Unstable" | "Proposed" | "Confirmed";
+  readonly tag: "tag" | "tag tag-solid";
+  readonly icon: "sparkle" | "user";
+  readonly label: "Proposed" | "Confirmed";
   readonly tagTitle: string;
   readonly meta: string;
   readonly confirmTitle: string | undefined;
 }
 
 /** How a source row of a theme reads: the tag, the line under the title and the title of Confirm (none when confirmed). */
-export function rowView(row: AssignmentRow, current: number): RowView {
-  const who = [
-    row.firstAuthor?.trim().split(/\s+/).at(-1) ?? "",
-    row.year === undefined ? "" : `${row.year}`,
-  ]
-    .filter((part) => part !== "")
-    .join(" ");
+export function rowView(row: AssignmentRow): RowView {
+  const who = authorYear(row.firstAuthor, row.year);
   const lead = who === "" ? "" : `${who} · `;
   if (row.state === "confirmed")
     return {
@@ -126,15 +150,6 @@ export function rowView(row: AssignmentRow, current: number): RowView {
       tagTitle: "Confirmed by a person",
       meta: `${lead}confirmed by ${nameOfPerson(row.by)}`,
       confirmTitle: undefined,
-    };
-  if (row.state === "unstable")
-    return {
-      tag: "tag tag-warn",
-      icon: "alert",
-      label: "Unstable",
-      tagTitle: `Made under v${row.version}`,
-      meta: `${lead}made under v${row.version}`,
-      confirmTitle: `Confirm this source in the theme under v${current}. Only a person can confirm.`,
     };
   return {
     tag: "tag",
@@ -160,12 +175,10 @@ export function moveChoices(
 }
 
 const ORDER: Record<AssignmentRow["state"], number> = {
-  unstable: 0,
-  proposed: 1,
-  confirmed: 2,
-  overridden: 3,
+  proposed: 0,
+  confirmed: 1,
 };
-/** What waits for a person first: unstable, then proposed, then confirmed; the server's order within each. */
+/** What waits for a person first: proposed, then confirmed; the server's order within each. */
 export const byState = (rows: readonly AssignmentRow[]): AssignmentRow[] =>
   rows
     .map((row, at) => ({ row, at }))

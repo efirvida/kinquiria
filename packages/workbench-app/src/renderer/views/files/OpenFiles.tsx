@@ -63,19 +63,19 @@ export function OpenFiles({
             key={path}
             id={tabId(PREFIX, path)}
             title={path}
-            aria-label={name}
             aria-selected={path === active}
             aria-controls={viewerPanelId(path)}
             tabIndex={path === active ? 0 : -1}
             onClick={() => onSelect(path)}
           >
             <Icon name={iconOf({ kind: "file", name })} />
-            {name}
-            {/* For the pointer only: a button cannot live inside a tab. The keyboard closes with Delete or
-                Ctrl+W, and the viewer's heading has a real Close button. */}
+            {name}{" "}
+            {/* files.html: the mark is an image named "Close <file>" inside the tab, so the tab's name carries it.
+                A button cannot live inside a tab; the keyboard closes with Delete or Ctrl+W. */}
             <span
               className="tab-close"
-              aria-hidden="true"
+              role="img"
+              aria-label={`Close ${name}`}
               title={`Close ${name}`}
               onClick={(event) => {
                 event.stopPropagation();

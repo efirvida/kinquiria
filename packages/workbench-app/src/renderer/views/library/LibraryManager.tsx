@@ -1,8 +1,7 @@
 import { Icon } from "../../ui/Icon";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { unavailable } from "../../ui/Unavailable";
-import { SEARCHABLE } from "./LibraryTable";
-import { isReadOnly, type Location, nameOf, type SourceRow } from "./types";
+import { isReadOnly, type Location, nameOf } from "./types";
 
 const STATE = {
   ok: { tone: "on", icon: "check-circle", words: "Ready" },
@@ -14,9 +13,6 @@ const STATE = {
 export function LibraryManager({
   registered,
   path,
-  references,
-  referenceTotal,
-  referencesError,
   onNew,
   onAddFolder,
   onRename,
@@ -24,9 +20,6 @@ export function LibraryManager({
 }: {
   registered: readonly Location[];
   path: readonly Location[];
-  references: readonly SourceRow[];
-  referenceTotal: number;
-  referencesError: string | undefined;
   onNew(): void;
   onAddFolder(): void;
   onRename(location: Location): void;
@@ -148,75 +141,6 @@ export function LibraryManager({
             <b>Rename…</b> asks you to confirm, because it changes existing metadata.{" "}
             <b>Remove from the list</b> deletes no file. This table shows this project only: the
             registry does not record which other projects use a library.
-          </span>
-        </p>
-      </section>
-      <section className="mgr-sec" aria-labelledby="refs-title">
-        <div className="mgr-head">
-          <h2 id="refs-title">References in all libraries in the path</h2>
-          <span className="grow" />
-          <span className="meta tnum">
-            {references.length} of {referenceTotal.toLocaleString()} shown
-          </span>
-        </div>
-        {referencesError !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {referencesError}
-          </p>
-        )}
-        <div className="tbl">
-          <table className="table" aria-label="References from all libraries in the path">
-            <colgroup>
-              <col />
-              <col style={{ width: 128 }} />
-              <col style={{ width: 56 }} />
-              <col style={{ width: 112 }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col">Title</th>
-                <th scope="col">Library</th>
-                <th scope="col" className="r">
-                  Year
-                </th>
-                <th scope="col">Searchable</th>
-              </tr>
-            </thead>
-            <tbody>
-              {references.map((row) => {
-                const searchable = SEARCHABLE[row.searchable];
-                return (
-                  <tr key={row.qualifiedRef}>
-                    <td className="cell-title" title={row.title}>
-                      {row.title}
-                    </td>
-                    <td>
-                      <span
-                        className="chip lib-chip"
-                        title={`${row.libraryName} · id ${row.libraryId}`}
-                      >
-                        <Icon name="library" />
-                        {row.libraryName}
-                      </span>
-                    </td>
-                    <td className="r">{row.year ?? "—"}</td>
-                    <td>
-                      <StatusLabel tone={searchable.tone} icon={searchable.icon}>
-                        {searchable.words}
-                      </StatusLabel>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="mgr-note">
-          <Icon name="info" />
-          <span>
-            The Library column says which library a source comes from; its id is in the tooltip. The
-            same DOI in two libraries is two rows.
           </span>
         </p>
       </section>

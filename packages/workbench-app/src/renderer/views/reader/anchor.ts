@@ -1,0 +1,171 @@
+/**
+ * The pure part of anchoring (ADR-0056): a page's text built from the items pdf.js extracts, a
+ * selection turned into offsets of that text, the rectangles of a selection turned into page points,
+ * and search. No DOM and no pdf.js here, so it is tested with plain data.
+ */
+import type { Rect } from "@kinquiria/library/annotations";
+
+export interface TextItem {
+  readonly str: string;
+  readonly hasEOL?: boolean;
+}
+
+export interface PageText {
+  /** The page's text: each item's string, and a space where a line ends (unless one is there). */
+  readonly text: string;
+  /** Where each item starts in `text`. */
+  readonly starts: readonly number[];
+}
+
+/** The same text for a page whether it is on screen or only read (re-anchoring and search use this). */
+export function buildPageText(items: readonly TextItem[]): PageText {
+  let text = "";
+  const starts: number[] = [];
+  for (const item of items) {
+    starts.push(text.length);
+    text += item.str;
+    if (item.hasEOL === true && !/\s$/.test(item.str)) text += " ";
+  }
+  return { text, starts };
+}
+
+export interface TextPoint {
+  readonly item: number;
+  /** A character offset inside that item's string. */
+  readonly offset: number;
+}
+
+/** The index in the page text of a point in an item. */
+export function indexOfPoint(page: PageText, point: TextPoint): number {
+  const start = page.starts[point.item];
+  return start === undefined ? 0 : start + point.offset;
+}
+
+/** The item a text index falls in. */
+export function itemAt(page: PageText, index: number): number {
+  let found = 0;
+  for (let i = 0; i < page.starts.length; i++) {
+    if ((page.starts[i] ?? 0) <= index) found = i;
+    else break;
+  }
+  return found;
+}
+
+/** A selection's two ends as a range of the page text: ordered, clamped and trimmed of blanks. */
+export function selectionRange(
+  page: PageText,
+  a: TextPoint,
+  b: TextPoint,
+): { start: number; end: number } | undefined {
+  let start = indexOfPoint(page, a);
+  let end = indexOfPoint(page, b);
+  if (start > end) [start, end] = [end, start];
+  start = Math.max(0, start);
+  end = Math.min(page.text.length, end);
+  while (start < end && /\s/.test(page.text[start] ?? "")) start += 1;
+  while (end > start && /\s/.test(page.text[end - 1] ?? "")) end -= 1;
+  return end > start ? { start, end } : undefined;
+}
+
+/** Case folding that never changes the length of the text, so offsets stay valid. */
+const fold = (text: string): string =>
+  Array.from(text, (char) => {
+    const lower = char.toLowerCase();
+    return lower.length === char.length ? lower : char;
+  }).join("");
+
+export interface Match {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Every place `query` occurs in a page's text, ignoring case; runs of blanks in the query match any blanks. */
+export function findMatches(text: string, query: string): Match[] {
+  const terms = query.trim().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return [];
+  const haystack = fold(text);
+  const pattern = terms
+    .map((term) => fold(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s+");
+  const found: Match[] = [];
+  for (const match of haystack.matchAll(new RegExp(pattern, "g"))) {
+    found.push({ start: match.index ?? 0, end: (match.index ?? 0) + match[0].length });
+  }
+  return found;
+}
+
+export interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The client rectangles of a selection as page points at scale 1, origin at the top left of the page,
+ * one rectangle per line: pieces that sit on one line and touch are merged, and one inside another is dropped.
+ */
+export function pageRects(boxes: readonly Box[], page: { left: number; top: number }, scale: number): Rect[] {
+  const points = boxes
+    .filter((box) => box.width > 0.5 && box.height > 0.5)
+    .map((box) => ({
+      x: (box.left - page.left) / scale,
+      y: (box.top - page.top) / scale,
+      w: box.width / scale,
+      h: box.height / scale,
+    }))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+  const lines: { x: number; y: number; w: number; h: number }[] = [];
+  for (const piece of points) {
+    const last = lines.at(-1);
+    const sameLine =
+      last !== undefined &&
+      Math.abs(last.y + last.h / 2 - (piece.y + piece.h / 2)) < Math.min(last.h, piece.h) / 2;
+    if (last !== undefined && sameLine && piece.x <= last.x + last.w + 2) {
+      const right = Math.max(last.x + last.w, piece.x + piece.w);
+      const top = Math.min(last.y, piece.y);
+      const bottom = Math.max(last.y + last.h, piece.y + piece.h);
+      last.x = Math.min(last.x, piece.x);
+      last.w = right - last.x;
+      last.y = top;
+      last.h = bottom - top;
+    } else lines.push({ ...piece });
+  }
+  return lines.map(({ x, y, w, h }) => [x, y, w, h] as const);
+}
+
+/** The first words of a text, for a name that does not need the whole note. */
+export function excerpt(text: string, max = 80): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Page and section label of a note row, as the mockup writes it ("p. 3"); the section is not known without an outline. */
+export const pageLabel = (page: number): string => `p. ${page}`;
+
+/** The fragment (`page=N&viewrect=…`) of an annotation, for "Copy with locator". */
+export function locatorText(anchor: {
+  page: number;
+  selectors: readonly { type: string; value?: string; exact?: string }[];
+}): string {
+  const fragment = anchor.selectors.find((s) => s.type === "FragmentSelector")?.value;
+  return fragment ?? `page=${anchor.page}`;
+}
+
+/**
+ * The short name a tab, the outline and the status bar give a PDF (reader.html: "Okonkwo 2019"): the first
+ * author's family name and the year; without them the PDF's title, else its file name without `.pdf`.
+ */
+export function shortName(
+  meta: { authors: readonly string[]; year?: number | undefined } | undefined,
+  fallback: { title?: string | undefined; name?: string | undefined },
+): string {
+  const first = meta?.authors[0]?.trim();
+  if (first !== undefined && first !== "" && meta?.year !== undefined) {
+    const family = first.includes(",") ? first.split(",")[0] : first.split(/\s+/).at(-1);
+    if (family !== undefined && family.trim() !== "") return `${family.trim()} ${meta.year}`;
+  }
+  const title = fallback.title?.trim();
+  if (title !== undefined && title !== "") return title;
+  return (fallback.name ?? "PDF").replace(/\.pdf$/i, "");
+}

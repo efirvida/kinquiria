@@ -252,22 +252,19 @@ export function FullTextsDialog({
         <Icon name="info" />
         <span>
           Several references are looked up at once, never more than two at the same site.{" "}
-          <b>Close</b> keeps it running; the task lives in the server. <b>Cancel</b> stops after the
+          Closing this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the
           references in progress; what was stored stays. Running it again skips what already has a
           full text.
         </span>
       </p>
-      <div className="dialog-actions">
-        {!finished && (
+      {!finished && (
+        <div className="dialog-actions">
           <button className="btn" type="button" onClick={onCancel}>
             <Icon name="x" />
             Cancel
           </button>
-        )}
-        <button className="btn btn-primary" type="button" data-autofocus onClick={onClose}>
-          Close
-        </button>
-      </div>
+        </div>
+      )}
     </Modal>
   );
 }

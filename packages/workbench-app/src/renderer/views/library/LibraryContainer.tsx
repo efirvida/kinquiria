@@ -10,12 +10,14 @@ const PAGE = 100;
 export function LibraryContainer({
   path,
   libraryId,
+  workKind,
   selected,
   onSelect,
   onOpen,
 }: {
   path: readonly Location[];
   libraryId: string | null;
+  workKind?: string | undefined;
   selected: string | undefined;
   onSelect(ref: string): void;
   onOpen(ref: string): void;
@@ -25,6 +27,7 @@ export function LibraryContainer({
   const deferred = useDeferredValue(filter);
   const sources = useRequest("library.sources", {
     ...(libraryId === null ? {} : { libraryId }),
+    ...(workKind === undefined ? {} : { workKind }),
     ...(deferred.trim() === "" ? {} : { filter: deferred.trim() }),
     limit,
   });

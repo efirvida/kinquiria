@@ -52,8 +52,8 @@ test("real public RPC preparation serves screen reads/revisits and refreshes aft
       12,
     );
     assert.ok(
-      (await request("library.source", { qualifiedRef: first.rows[0]!.qualifiedRef })).metadata
-        .title,
+      (await request("library.source", { qualifiedRef: defined(first.rows[0]).qualifiedRef }))
+        .metadata.title,
     );
     await request("discover.saved.list", {});
     await request("discover.runs", {});
@@ -65,13 +65,16 @@ test("real public RPC preparation serves screen reads/revisits and refreshes aft
       "all screen reads came from actual prepared public records",
     );
     await request("keywords.project.add", { labels: [{ label: "Fatigue" }] });
-    assert.equal((await request("keywords.project.list", {})).keywords[0]!.label, "Fatigue");
+    assert.equal(
+      defined((await request("keywords.project.list", {})).keywords[0]).label,
+      "Fatigue",
+    );
     await request("discover.saved.save", {
       name: "Saved",
       query: "fatigue",
       providers: ["openalex"],
     });
-    assert.equal((await request("discover.saved.list", {})).saved[0]!.name, "Saved");
+    assert.equal(defined((await request("discover.saved.list", {})).saved[0]).name, "Saved");
     await request("library.path.save", { resolution: ["thesis"] });
     assert.equal((await request("library.sources", { limit: 100 })).total, 12);
     assert.equal(calls.filter((m) => m === "project.prepare").length, 4);
@@ -91,3 +94,8 @@ test("real public RPC preparation serves screen reads/revisits and refreshes aft
     await rm(root, { recursive: true, force: true });
   }
 });
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}

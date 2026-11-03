@@ -8,7 +8,6 @@ import { Unavailable } from "../../ui/Unavailable";
 import { ConflictCard } from "../manuscript/ConflictCard";
 import { CanvasTools, MapCanvas, type Tool } from "./MapCanvas";
 import { NewMapDialog } from "./NewMapDialog";
-import { NodesList } from "./NodesList";
 import { MapActionsContext } from "./nodes";
 import { mapName, SidePanel } from "./SidePanel";
 import { useMap } from "./useMap";
@@ -71,8 +70,6 @@ export function MapShell({ onStatus }: { onStatus(items: StatusItem[]): void }) 
       setBusy(false);
     }
   };
-  const connect = (from: string, to: string) =>
-    map.connect({ source: from, target: to, sourceHandle: null, targetHandle: null });
   const name = map.path === undefined ? undefined : mapName(map.path);
   return (
     <>
@@ -175,21 +172,6 @@ export function MapShell({ onStatus }: { onStatus(items: StatusItem[]): void }) 
                 The notes index, reading, editing and backlinks are not yet available (ADR-0013
                 decision 8).
               </Unavailable>
-              {map.path !== undefined && (
-                <details className="map-list-region">
-                  <summary>Edit as list</summary>
-                  <section aria-label="Map content">
-                    <NodesList
-                      nodes={map.nodes}
-                      edges={map.edges}
-                      onText={map.setText}
-                      onDeleteNode={map.removeNode}
-                      onDeleteEdge={map.removeEdge}
-                      onConnect={connect}
-                    />
-                  </section>
-                </details>
-              )}
             </div>
           </section>
         </div>

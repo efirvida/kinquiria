@@ -9,6 +9,9 @@ import { Icon } from "./Icon";
 export const unavailable = (what: string) =>
   ({ "aria-disabled": true, title: `${what}: not yet available` }) as const;
 
+/** The title of a control that is drawn but cannot act yet, with the reason in words. */
+export const unavailableBecause = (reason: string): string => `Not yet available: ${reason}`;
+
 /** A whole region that has no data source yet, in words, with the reason underneath. */
 export function Unavailable({ title, children }: { title: string; children?: ReactNode }) {
   return (

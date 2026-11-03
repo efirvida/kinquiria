@@ -1,7 +1,7 @@
 import { Icon, type IconName } from "../../ui/Icon";
 import { StatusLabel, type Tone } from "../../ui/StatusLabel";
 import { unavailable } from "../../ui/Unavailable";
-import { ORDER, OUTCOMES } from "./outcomes";
+import { ORDER, OUTCOMES, progressLine } from "./outcomes";
 import { type Location, nameOf, type Task } from "./types";
 
 export interface Preview {
@@ -16,7 +16,6 @@ export function FolderImport({
   destinationNote,
   destinations,
   destination,
-  lookupOnline,
   preview,
   previewError,
   startError,
@@ -24,7 +23,6 @@ export function FolderImport({
   onFolder,
   onChoose,
   onDestination,
-  onLookup,
   onStart,
 }: {
   folder: string;
@@ -33,7 +31,6 @@ export function FolderImport({
   destinationNote: string;
   destinations: readonly Location[];
   destination: string;
-  lookupOnline: boolean;
   preview: Preview | undefined;
   previewError: string | undefined;
   startError: string | undefined;
@@ -41,7 +38,6 @@ export function FolderImport({
   onFolder(value: string): void;
   onChoose(): void;
   onDestination(id: string): void;
-  onLookup(on: boolean): void;
   onStart(): void;
 }) {
   const where = folder.trim() === "" ? "the folder" : `${folder.trim().replace(/\/$/, "")}/`;
@@ -81,9 +77,7 @@ export function FolderImport({
           </div>
           <p className="note">
             <Icon name="info" />
-            <span>
-              A folder inside the project. Subfolders are included. Symbolic links are not followed.
-            </span>
+            <span>Subfolders are included. Symbolic links are not followed.</span>
           </p>
         </dd>
         <dt id="dest-label">Destination library</dt>
@@ -116,12 +110,12 @@ export function FolderImport({
               className="switch"
               type="button"
               role="switch"
-              aria-checked={lookupOnline}
+              aria-checked="false"
               aria-labelledby="doi-label"
-              onClick={() => onLookup(!lookupOnline)}
+              {...unavailable("Look up DOIs online needs a network grant, and this build has none")}
             />
             <StatusLabel tone="off" icon="link-off">
-              {lookupOnline ? "Requested" : "Off"}
+              Off
             </StatusLabel>
             <span className="chip">
               <Icon name="lock" />
@@ -219,11 +213,9 @@ export function ImportProgress({
   const done = progress?.done ?? 0;
   const active = task.state === "queued" || task.state === "running";
   const counts = task.result?.counts ?? progress?.counts;
-  const fileCount = active
-    ? task.state === "queued" || progress === undefined
-      ? "Waiting to start"
-      : `File ${Math.min(done + 1, Math.max(total, 1))} of ${total}`
-    : `${done} of ${total} files read`;
+  const fileCount = progressLine(task.state, progress);
+  const current = active ? progress?.current : undefined;
+  const folder = task.folder.endsWith("/") ? task.folder : `${task.folder}/`;
   return (
     <section className="card stage" aria-labelledby="progress-title">
       <div className="stage-head">
@@ -241,12 +233,24 @@ export function ImportProgress({
         <b data-testid="file-count">{fileCount}</b>
         <span className="meta">{total > 0 ? `${Math.round((done / total) * 100)} %` : ""}</span>
       </div>
-      <progress
-        className="bar"
-        aria-label={`Folder import ${task.id}`}
-        max={Math.max(total, 1)}
-        value={done}
-      />
+      <span
+        className="progress"
+        role="progressbar"
+        aria-label={`Importing ${folder}`}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(total, 1)}
+        aria-valuenow={done}
+        aria-valuetext={fileCount}
+      >
+        <span style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%` }} />
+      </span>
+      {current !== undefined && (
+        <p className="current-file">
+          <Icon name="file-text" />
+          <span>Reading</span>
+          <code>{current.path}</code>
+        </p>
+      )}
       {task.error !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />
@@ -265,16 +269,18 @@ export function ImportProgress({
           </div>
         ))}
       </dl>
-      <div className="stage-actions">
-        <button className="btn" type="button" disabled={active || !canResume} onClick={onResume}>
-          <Icon name="refresh" />
-          Resume
-        </button>
-        <button className="btn" type="button" disabled={!active} onClick={onCancel}>
-          <Icon name="x" />
-          Cancel
-        </button>
-      </div>
+      {active ? (
+        <div className="stage-actions">
+          <button className="btn" type="button" disabled>
+            <Icon name="refresh" />
+            Resume
+          </button>
+          <button className="btn" type="button" onClick={onCancel}>
+            <Icon name="x" />
+            Cancel
+          </button>
+        </div>
+      ) : null}
       <p className="note">
         <Icon name="info" />
         <span>
@@ -284,6 +290,34 @@ export function ImportProgress({
           reloading the window keeps it.
         </span>
       </p>
+      {!active && (
+        <>
+          <p className="meta" id="progress-done-label">
+            When the import is finished
+          </p>
+          <div
+            className="stage-actions"
+            id="progress-done-actions"
+            role="group"
+            aria-labelledby="progress-done-label"
+          >
+            <button
+              className="btn"
+              type="button"
+              disabled={task.state === "done" || !canResume}
+              title={task.state === "done" ? "The import is finished" : undefined}
+              onClick={onResume}
+            >
+              <Icon name="refresh" />
+              Resume
+            </button>
+            <button className="btn" type="button" disabled title="The import is finished">
+              <Icon name="x" />
+              Cancel
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

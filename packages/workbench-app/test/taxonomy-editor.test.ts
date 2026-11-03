@@ -7,7 +7,7 @@ import {
   type EditorDraft,
   moveChoices,
   parentChoices,
-  parseEntries,
+  pickerItems,
   rowView,
   saveParams,
   validateDraft,
@@ -22,7 +22,7 @@ const theme = (id: string, label: string, extra: Record<string, unknown> = {}): 
     excludes: [],
     reserved: false,
     isNew: false,
-    counts: { confirmed: 0, proposed: 0, unstable: 0 },
+    counts: { confirmed: 0, proposed: 0 },
     ...extra,
   }) as ThemeView;
 const themes = [
@@ -36,20 +36,23 @@ const draft = (extra: Partial<EditorDraft> = {}): EditorDraft => ({
   label: "New one",
   parentId: undefined,
   definition: "About it",
-  includes: "",
-  excludes: "",
+  includes: [],
+  excludes: [],
   ...extra,
 });
 
-test("entries: one per line, trimmed, empties and repeats dropped, stored as normal forms", () => {
+test("the picker lists keywords by normal form and preferred terms by concept id", () => {
+  const group = (extra: Record<string, unknown>) => ({ normalForm: "", label: "", sourceCount: 0, kind: "keyword", ...extra }) as never;
   assert.deepEqual(
-    parseEntries("  Spectrum Loading \n\n\r\nspectrum-loading\nrainflow counting\n"),
-    ["spectrum loading", "rainflow counting"],
+    pickerItems([
+      group({ normalForm: "s n curve", label: "S–N curve", sourceCount: 19 }),
+      group({ normalForm: "fem", label: "FEM", sourceCount: 52, kind: "term", concept: { id: "C-0001" } }),
+    ]),
+    [
+      { form: "s n curve", label: "S–N curve", count: 19 },
+      { form: "C-0001", label: "FEM", count: 52, term: true },
+    ],
   );
-  // A concept id is kept as typed; anything else becomes its normal form.
-  assert.deepEqual(parseEntries("c-12\nC-12"), ["c-12", "c 12"]);
-  assert.deepEqual(parseEntries("   \n"), []);
-  assert.deepEqual(parseEntries("§§"), ["§§"]);
 });
 
 test("parent choices leave out reserved routes, the theme and everything below it", () => {
@@ -84,8 +87,8 @@ test("validation: name, definition, reserved parent, cycles, sibling twin", () =
 });
 
 test("save params: an edit carries the id, a new theme does not; none is a top level theme", () => {
-  assert.deepEqual(saveParams(draft({ includes: "A b\nA b", excludes: "x" }), undefined), {
-    theme: { label: "New one", definition: "About it", includes: ["a b"], excludes: ["x"] },
+  assert.deepEqual(saveParams(draft({ includes: ["a b", "C-0001"], excludes: ["x"] }), undefined), {
+    theme: { label: "New one", definition: "About it", includes: ["a b", "C-0001"], excludes: ["x"] },
   });
   assert.deepEqual(saveParams(draft({ parentId: "a" }), "a.b").theme, {
     label: "New one",
@@ -102,29 +105,17 @@ const source = (extra: Partial<AssignmentRow>): AssignmentRow => ({
   title: "T",
   state: "proposed",
   origin: "rule",
-  version: 2,
   by: "procedure:concept-rules",
   ts: "2026-10-20T09:00:00.000Z",
   ...extra,
 });
 
 test("row state maps to tag, line and Confirm title; a confirmed row has no Confirm", () => {
-  const unstable = rowView(
-    source({ state: "unstable", firstAuthor: "Anna Whitfield", year: 2021 }),
-    3,
-  );
-  assert.deepEqual(
-    [unstable.tag, unstable.icon, unstable.label],
-    ["tag tag-warn", "alert", "Unstable"],
-  );
-  assert.equal(unstable.meta, "Whitfield 2021 · made under v2");
-  assert.match(unstable.confirmTitle ?? "", /under v3/);
-  const proposed = rowView(source({}), 3);
+  const proposed = rowView(source({}));
   assert.deepEqual([proposed.tag, proposed.icon, proposed.label], ["tag", "sparkle", "Proposed"]);
   assert.equal(proposed.meta, "proposed by rule");
   const confirmed = rowView(
     source({ state: "confirmed", by: "human:E. Firvida", year: 2019, firstAuthor: "Okonkwo" }),
-    3,
   );
   assert.deepEqual(
     [confirmed.tag, confirmed.icon, confirmed.label],
@@ -141,15 +132,14 @@ test("move choices: other themes, then the reserved routes", () => {
   );
 });
 
-test("source rows: unstable first, then proposed, then confirmed, stable within a state", () => {
+test("source rows: proposed first, then confirmed, stable within a state", () => {
   const rows = [
     source({ sourceRef: "1", state: "confirmed" }),
     source({ sourceRef: "2", state: "proposed" }),
-    source({ sourceRef: "3", state: "unstable" }),
     source({ sourceRef: "4", state: "proposed" }),
   ];
   assert.deepEqual(
     byState(rows).map((r) => r.sourceRef),
-    ["3", "2", "4", "1"],
+    ["2", "4", "1"],
   );
 });

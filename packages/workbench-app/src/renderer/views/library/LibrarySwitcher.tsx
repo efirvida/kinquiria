@@ -1,243 +1,248 @@
-import { Fragment, useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
-import { go, HREF, useRoute } from "../../route";
+import { Fragment, useCallback, useRef, useState } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { HREF, useRoute } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { StatusLabel, type Tone } from "../../ui/StatusLabel";
 import { unavailable } from "../../ui/Unavailable";
+import { useDismiss } from "../../ui/useDismiss";
+import { kindLabel } from "./bibliometrics";
 import { isReadOnly, isWritable, type Location, nameOf } from "./types";
 
-const STATE: Record<
-  Location["status"],
-  { tone: Tone; icon: "check-circle" | "link-off" | "alert" | "info"; words: string }
-> = {
-  ok: { tone: "on", icon: "check-circle", words: "Ready" },
-  missing: { tone: "warn", icon: "link-off", words: "Missing" },
-  id_mismatch: { tone: "warn", icon: "alert", words: "Id mismatch" },
-  unnamed: { tone: "off", icon: "info", words: "Unnamed" },
+const STATE: Record<Location["status"], string> = {
+  ok: "Ready",
+  missing: "Missing",
+  id_mismatch: "Id mismatch",
+  unnamed: "Unnamed",
 };
+
+/** The pages that draw the library tree's selection: those whose mockup has data-current="references". */
+const REFERENCE_ROUTES: ReadonlySet<string> = new Set([
+  "library",
+  "bibliometrics",
+  "manage",
+  "import",
+  "reader",
+]);
+
+/** Arrow keys, Home and End move the roving focus inside a tree; Enter and Space activate the row. */
+function treeKeys(event: React.KeyboardEvent<HTMLElement>, activate: () => void) {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    activate();
+    return;
+  }
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const items = Array.from(
+    event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [],
+  );
+  const index = items.indexOf(event.currentTarget);
+  const next =
+    event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? items.length - 1
+        : Math.max(0, Math.min(items.length - 1, index + (event.key === "ArrowDown" ? 1 : -1)));
+  items.forEach((item, i) => {
+    item.tabIndex = i === next ? 0 : -1;
+  });
+  items[next]?.focus();
+}
 
 export function LibrarySwitcher({
   path,
   selected,
+  workKind,
   onSelect,
   onSaved,
   keywordGroupCount,
   pendingProposals,
-  taxonomyVersion,
+  waitingDocuments,
+  taxonomyCount,
 }: {
   path: readonly Location[];
   selected: string | null;
-  onSelect(id: string | null): void;
+  /** The document kind chosen under the selected library (Bibliometrics' key), or none. */
+  workKind?: string | undefined;
+  onSelect(id: string | null, workKind?: string): void;
   onSaved?(id: string): void;
   keywordGroupCount?: number | undefined;
   /** Proposals waiting for a person in the project's vocabulary queue. */
   pendingProposals?: number | undefined;
-  taxonomyVersion?: number | undefined;
+  /** Documents waiting for a person to add them to a library (the Imports section's count). */
+  waitingDocuments?: number | undefined;
+  /** Themes in the project's taxonomy (the number the Taxonomy row opens). */
+  taxonomyCount?: number | undefined;
 }) {
   const route = useRoute();
-  const importView = route === "import";
-  const registryView = route === "manage" || route === "same-work";
-  const contextPanel = importView || registryView;
-  const [addOpen, setAddOpen] = useState(true);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addFailure, setAddFailure] = useState<string>();
+  const bridge = useBridge();
+  const addAnchor = useRef<HTMLDivElement>(null);
+  const closeAdd = useCallback(() => setAddOpen(false), []);
+  useDismiss(addOpen, addAnchor, closeAdd);
+  // The .bib file goes to the library the side panel has selected, or else the first one that accepts imports.
+  const destination =
+    path.find((location) => location.id === selected && isWritable(location)) ??
+    path.find(isWritable);
+  // The menu stays open, so the reason or the report is read in it.
+  const [addReport, setAddReport] = useState<string>();
+  const importBib = async (libraryId: string) => {
+    setAddFailure(undefined);
+    setAddReport(undefined);
+    // The file chooser exists only in the desktop app: the browser build says so in words.
+    if (window.workbench === undefined) {
+      setAddFailure("Importing a .bib file is not yet available here: it needs the desktop app");
+      return;
+    }
+    try {
+      const picked = await (
+        bridge as unknown as {
+          request(method: "dialog.chooseFile", params: object): Promise<string | null>;
+        }
+      ).request("dialog.chooseFile", {});
+      if (picked === null) return;
+      const done = await bridge.request("library.importFile", { path: picked, libraryId });
+      const name = picked.split(/[\\/]/).pop() ?? picked;
+      setAddReport(
+        `${name}: ${done.entries} ${done.entries === 1 ? "entry" : "entries"}, ${done.identified} identified, ${done.alreadyInInbox} already in Documents to review, ${done.nothingRead} nothing read.`,
+      );
+    } catch (failure) {
+      setAddFailure(messageOf(failure));
+    }
+  };
   const saved = useRequest("discover.saved.list", {});
   useEvent("discover.changed", saved.reload);
-  const analytical =
-    route === "library" ||
-    route === "bibliometrics" ||
-    route === "keywords" ||
-    route === "discover";
   const active = path.find((location) => location.id === selected);
-  const contextActive =
-    path.find((location) => location.id === selected && isWritable(location)) ??
-    (contextPanel ? path.find(isWritable) : undefined);
-  const contextId = contextActive?.id;
-  const collections = useRequest(
+  // The document kinds of the open library, counted as Bibliometrics counts them.
+  const kinds = useRequest(
     "library.bibliometrics",
-    analytical && active?.status === "ok" ? { libraryId: active.id } : null,
+    active?.status === "ok" ? { libraryId: active.id } : null,
   );
-  useEvent("library.changed", collections.reload);
-  const collectionIds =
-    collections.data?.libraryId === selected ? collections.data.choices.collections : [];
+  useEvent("library.changed", kinds.reload);
+  const kindRows =
+    kinds.data?.libraryId === selected
+      ? kinds.data.byKind.rows.filter((row) => row.count > 0)
+      : undefined;
   const aggregateCount = path.every((location) => location.sourceCount !== undefined)
     ? path.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
     : undefined;
-  const pathCount = path.some((location) => location.sourceCount !== undefined)
-    ? path.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
-    : undefined;
-  const readableCount = path.filter((location) => location.status === "ok").length;
+  const showSelection = REFERENCE_ROUTES.has(route);
+  const rovingKey = !showSelection || selected === null ? "all" : `${selected}/${workKind ?? ""}`;
   return (
     <>
       <div className="panel-head">
         <h2 className="panel-title">Library</h2>
-        <button
-          className="btn btn-ghost btn-icon btn-sm"
-          type="button"
-          aria-label={contextPanel ? "Add to the library" : "Add reference"}
-          aria-expanded={importView ? addOpen : undefined}
-          aria-controls={importView ? "add-menu" : undefined}
-          onClick={importView ? () => setAddOpen((open) => !open) : undefined}
-          {...(importView ? {} : unavailable("Adding one reference has no server method"))}
-        >
-          <Icon name="plus" />
-        </button>
-      </div>
-      <div
-        className="panel-body"
-        {...(importView
-          ? { role: "region", "aria-label": "Libraries and add menu", tabIndex: 0 }
-          : registryView
-            ? { role: "region", "aria-label": "Libraries in this project", tabIndex: 0 }
-            : {})}
-      >
-        {importView && (
-          <div className="panel-section" hidden={!addOpen}>
-            <div className="section-label" id="add-label">
-              Add to the library
-            </div>
-            {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this menu group as role=group (docs/design/mockups/library.html) */}
-            <div className="tree" id="add-menu" role="group" aria-labelledby="add-label">
-              <button
-                className="tree-row"
-                type="button"
-                {...unavailable("Adding a reference has no server method")}
-              >
-                <Icon name="plus" />
-                <span className="label">Add a reference…</span>
-              </button>
-              <button
-                className="tree-row"
-                type="button"
-                {...unavailable("BibTeX file import has no server method")}
-              >
-                <Icon name="upload" />
-                <span className="label">Import a .bib file…</span>
-              </button>
-              <button
-                className="tree-row"
-                type="button"
-                aria-current="true"
-                onClick={() => go("import")}
-              >
-                <Icon name="folder-open" />
-                <span className="label">Import a folder of PDFs…</span>
-              </button>
-            </div>
+        <div className="menu-anchor" ref={addAnchor}>
+          <button
+            className="btn btn-ghost btn-icon btn-sm"
+            type="button"
+            id="lib-add"
+            aria-haspopup="menu"
+            aria-expanded={addOpen}
+            aria-controls="lib-add-menu"
+            aria-label="Add to the library"
+            title="Add to the library"
+            onClick={() => setAddOpen((open) => !open)}
+          >
+            <Icon name="plus" />
+          </button>
+          <div
+            className="menu"
+            id="lib-add-menu"
+            role="menu"
+            aria-label="Add to the library"
+            hidden={!addOpen}
+          >
+            <button
+              className="menu-item"
+              type="button"
+              role="menuitem"
+              {...unavailable("Adding a reference has no server method")}
+            >
+              <Icon name="plus" />
+              Add a reference…
+            </button>
+            <button
+              className="menu-item"
+              type="button"
+              role="menuitem"
+              {...(destination === undefined
+                ? unavailable("No library in the path accepts imports.")
+                : {})}
+              onClick={() => {
+                if (destination !== undefined) void importBib(destination.id);
+              }}
+            >
+              <Icon name="upload" />
+              Import a .bib file…
+            </button>
+            <a
+              className="menu-item"
+              role="menuitem"
+              href={HREF.import}
+              onClick={() => setAddOpen(false)}
+            >
+              <Icon name="folder-open" />
+              Import a folder of PDFs…
+            </a>
+            {addFailure !== undefined && (
+              <p className="menu-note" role="alert">
+                {addFailure}
+              </p>
+            )}
+            {addReport !== undefined && (
+              <p className="menu-note" role="status">
+                {addReport}
+              </p>
+            )}
           </div>
-        )}
+        </div>
+      </div>
+      <div className="panel-body">
         <div className="panel-section">
           <div className="section-label" id="libs-label">
             Libraries
           </div>
-          {analytical ? (
-            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this list as role=tree (docs/design/mockups/library.html)
-            <ul className="tree" role="tree" aria-label="Libraries and collections">
-              <li
-                className="tree-row"
-                role="treeitem"
-                aria-level={1}
-                aria-selected={selected === null}
-                tabIndex={selected === null ? 0 : -1}
-                onClick={() => onSelect(null)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onSelect(null);
-                  }
-                  if (
-                    event.key === "ArrowDown" ||
-                    event.key === "ArrowUp" ||
-                    event.key === "Home" ||
-                    event.key === "End"
-                  ) {
-                    event.preventDefault();
-                    const items = Array.from(
-                      event.currentTarget.parentElement!.querySelectorAll<HTMLElement>(
-                        '[role="treeitem"]',
-                      ),
-                    );
-                    const index = items.indexOf(event.currentTarget);
-                    const next =
-                      event.key === "Home"
-                        ? 0
-                        : event.key === "End"
-                          ? items.length - 1
-                          : Math.max(
-                              0,
-                              Math.min(
-                                items.length - 1,
-                                index + (event.key === "ArrowDown" ? 1 : -1),
-                              ),
-                            );
-                    items.forEach((item, i) => {
-                      item.tabIndex = i === next ? 0 : -1;
-                    });
-                    items[next]?.focus();
-                  }
-                }}
-              >
-                <span className="twisty-gap" />
-                <Icon name="library" />
-                <span className="label">All libraries in the path</span>
-                <span className="trail">
-                  <span className="badge-count">{aggregateCount ?? "—"}</span>
-                </span>
-              </li>
-              {path.map((location) => (
+          {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws this list as role=tree (docs/design/mockups/library-sidepanel.js) */}
+          <ul className="tree" role="tree" aria-label="Libraries and collections">
+            <li
+              className="tree-row"
+              role="treeitem"
+              aria-level={1}
+              aria-selected={showSelection && selected === null}
+              tabIndex={rovingKey === "all" ? 0 : -1}
+              onClick={() => onSelect(null)}
+              onKeyDown={(event) => treeKeys(event, () => onSelect(null))}
+            >
+              <span className="twisty-gap" />
+              <Icon name="library" />
+              <span className="label">All libraries in the path</span>
+              <span className="trail">
+                <span className="badge-count">{aggregateCount ?? "—"}</span>
+              </span>
+            </li>
+            {path.map((location) => {
+              const open = location.id === selected;
+              const activate = () => {
+                if (location.status === "ok") onSelect(location.id);
+              };
+              return (
                 <Fragment key={location.id}>
                   <li
                     className="tree-row"
                     role="treeitem"
                     aria-level={1}
-                    aria-expanded={location.id === selected}
-                    aria-selected={location.id === selected}
-                    tabIndex={location.id === selected ? 0 : -1}
+                    aria-expanded={open}
+                    aria-selected={showSelection && open && workKind === undefined}
+                    tabIndex={rovingKey === `${location.id}/` ? 0 : -1}
                     {...(location.status === "ok"
                       ? {}
-                      : unavailable(`${nameOf(location)}: ${STATE[location.status].words}`))}
-                    onClick={() => {
-                      if (location.status === "ok") onSelect(location.id);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        if (location.status === "ok") onSelect(location.id);
-                      }
-                      if (
-                        event.key === "ArrowDown" ||
-                        event.key === "ArrowUp" ||
-                        event.key === "Home" ||
-                        event.key === "End"
-                      ) {
-                        event.preventDefault();
-                        const items = Array.from(
-                          event.currentTarget.parentElement!.querySelectorAll<HTMLElement>(
-                            '[role="treeitem"]',
-                          ),
-                        );
-                        const index = items.indexOf(event.currentTarget);
-                        const next =
-                          event.key === "Home"
-                            ? 0
-                            : event.key === "End"
-                              ? items.length - 1
-                              : Math.max(
-                                  0,
-                                  Math.min(
-                                    items.length - 1,
-                                    index + (event.key === "ArrowDown" ? 1 : -1),
-                                  ),
-                                );
-                        items.forEach((item, i) => {
-                          item.tabIndex = i === next ? 0 : -1;
-                        });
-                        items[next]?.focus();
-                      }
-                    }}
+                      : unavailable(`${nameOf(location)}: ${STATE[location.status]}`))}
+                    {...(isReadOnly(location) ? { title: "Read-only" } : {})}
+                    onClick={activate}
+                    onKeyDown={(event) => treeKeys(event, activate)}
                   >
-                    <Icon
-                      name={location.id === selected ? "chevron-down" : "chevron-right"}
-                      className="twisty"
-                    />
+                    <Icon name={open ? "chevron-down" : "chevron-right"} className="twisty" />
                     <Icon name="library" />
                     <span className="label">{nameOf(location)}</span>
                     <span className="trail">
@@ -245,210 +250,176 @@ export function LibrarySwitcher({
                       <span className="badge-count">{location.sourceCount ?? "—"}</span>
                     </span>
                   </li>
-                  {location.id === selected &&
-                    collectionIds.map((id) => (
-                      <li
-                        key={id}
-                        className="tree-row literature-collection"
-                        role="treeitem"
-                        aria-level={2}
-                        tabIndex={0}
-                        {...unavailable(
-                          `Collection ${id}: collection names and sidebar scoping have no server method`,
-                        )}
-                      >
-                        <span className="twisty-gap" />
-                        <Icon name="folder" />
-                        <span className="label">{id}</span>
-                      </li>
-                    ))}
-                </Fragment>
-              ))}
-            </ul>
-          ) : (
-            <>
-              <ul className="lib-list" aria-labelledby="libs-label">
-                <li>
-                  <button
-                    className="lib-row"
-                    type="button"
-                    aria-disabled="true"
-                    aria-describedby="library-context-unavailable"
-                  >
-                    <span className="lib-line">
-                      <Icon name="layers" />
-                      <span className="lib-name">All libraries in the path</span>
-                      <span className="lib-count">{pathCount ?? "—"}</span>
-                    </span>
-                    <span className="lib-sub">
-                      {path.length} in path order, {readableCount} readable
-                    </span>
-                  </button>
-                </li>
-                {path.map((location) => {
-                  const state = STATE[location.status];
-                  const reason =
-                    location.status !== "ok"
-                      ? `${nameOf(location)}: ${state.words}`
-                      : isReadOnly(location)
-                        ? `${nameOf(location)} is read-only`
-                        : undefined;
-                  return (
-                    <li key={location.id}>
-                      <button
-                        className="lib-row"
-                        type="button"
-                        aria-current={contextId === location.id ? "true" : undefined}
-                        title={`${nameOf(location)} · id ${location.id}`}
-                        {...(reason === undefined ? {} : unavailable(reason))}
-                        onClick={() => {
-                          if (isWritable(location)) onSelect(location.id);
-                        }}
-                      >
-                        <span className="lib-line">
-                          <Icon name="library" />
-                          <span className="lib-name">{nameOf(location)}</span>
-                          <span className="lib-count">{location.sourceCount ?? "—"}</span>
-                        </span>
-                        <span className="lib-sub">
-                          <StatusLabel tone={state.tone} icon={state.icon}>
-                            {state.words}
-                          </StatusLabel>
-                          {isReadOnly(location) && (
-                            <span
-                              className="lock"
-                              title="This project reads it and never writes to it"
-                            >
-                              <Icon name="lock" />
-                              Read-only
-                            </span>
-                          )}
-                          {importView && contextId === location.id && isWritable(location) && (
-                            <span className="lock">Import destination</span>
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="meta" id="library-context-unavailable">
-                Other library contexts are unavailable in this mockup. Switching context keeps the
-                active functional view; it never opens another tab.
-                {registryView ? " Registry and Same work show project-wide library metadata." : ""}
-              </p>
-            </>
-          )}
-          {registryView && (
-            <div className="panel-actions">
-              <button className="btn btn-sm" type="button" onClick={() => go("manage")}>
-                <Icon name="sliders" />
-                Manage libraries…
-              </button>
-            </div>
-          )}
-        </div>
-        {!contextPanel && (
-          <>
-            <div className="panel-section">
-              <div className="section-label">Discover</div>
-              <nav className="tree" aria-label="Discover">
-                <a
-                  className="tree-row"
-                  href={HREF.discover}
-                  aria-current={route === "discover" ? "page" : undefined}
-                >
-                  <Icon name="compass" />
-                  <span className="label">Search literature</span>
-                </a>
-              </nav>
-            </div>
-            <div className="panel-section">
-              <div className="section-label">Vocabulary</div>
-              <nav className="tree" aria-label="Vocabulary">
-                {(
-                  [
-                    { name: "Keywords", icon: "tag", route: "keywords" },
-                    { name: "Review queue", icon: "inbox", route: "review-queue" },
-                    { name: "Taxonomy", icon: "list-tree", route: "taxonomy" },
-                    { name: "Keyword map", icon: "scatter", route: null },
-                  ] as const
-                ).map((item) => (
-                  <a
-                    key={item.name}
-                    className="tree-row"
-                    href={item.route === null ? undefined : HREF[item.route]}
-                    aria-current={route === item.route ? "page" : undefined}
-                    {...(item.route === null
-                      ? { role: "link", ...unavailable(`${item.name} view`) }
-                      : {})}
-                  >
-                    <Icon name={item.icon} />
-                    <span className="label">{item.name}</span>
-                    {item.route === "review-queue" && pendingProposals !== undefined && (
-                      <span className="trail">
-                        <span
-                          className="chip chip-selected"
-                          title={`${pendingProposals} proposals pending a person`}
-                        >
-                          {pendingProposals}
-                        </span>
-                      </span>
-                    )}
-                    {item.route === "taxonomy" && taxonomyVersion !== undefined && (
-                      <span className="trail">
-                        <span className="badge-count" title="Current version">
-                          v{taxonomyVersion}
-                        </span>
-                      </span>
-                    )}
-                    {item.route === "keywords" &&
-                      (route === "keywords" || route === "review-queue") &&
-                      keywordGroupCount !== undefined && (
-                        <span className="trail">
-                          <span
-                            className="badge-count"
-                            title={`${keywordGroupCount} keyword groups`}
-                          >
-                            {keywordGroupCount}
-                          </span>
-                        </span>
-                      )}
-                  </a>
-                ))}
-              </nav>
-            </div>
-            <div className="panel-section">
-              <div className="section-label">Saved searches</div>
-              <ul className="tree" aria-label="Saved searches">
-                {saved.data?.saved.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      className="tree-row saved-search"
-                      type="button"
-                      onClick={() => onSaved?.(item.id)}
+                  {open && location.status === "ok" && kindRows === undefined && (
+                    <li
+                      className="tree-row literature-collection"
+                      role="treeitem"
+                      aria-level={2}
+                      tabIndex={-1}
+                      aria-selected={false}
+                      {...(kinds.error === undefined
+                        ? unavailable("Document types")
+                        : { "aria-disabled": true, title: kinds.error })}
                     >
-                      <Icon name="bookmark" />
-                      <span className="label">{item.name}</span>
-                      <span className="trail">
-                        {item.newCount ? (
-                          <span
-                            className="chip chip-selected"
-                            title={`${item.newCount} new results since the last visit`}
-                          >
-                            {item.newCount} new
-                          </span>
-                        ) : (
-                          <span className="badge-count">{item.count ?? 0}</span>
-                        )}
+                      <span className="twisty-gap" />
+                      <Icon name="folder" />
+                      <span className="label">
+                        {kinds.error === undefined
+                          ? "Loading document types…"
+                          : "Document types unavailable"}
                       </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </>
-        )}
+                    </li>
+                  )}
+                  {open &&
+                    kindRows?.map((row) => {
+                      const choose = () => onSelect(location.id, row.key);
+                      return (
+                        <li
+                          key={row.key}
+                          className="tree-row literature-collection"
+                          role="treeitem"
+                          aria-level={2}
+                          aria-selected={showSelection && workKind === row.key}
+                          tabIndex={rovingKey === `${location.id}/${row.key}` ? 0 : -1}
+                          onClick={choose}
+                          onKeyDown={(event) => treeKeys(event, choose)}
+                        >
+                          <span className="twisty-gap" />
+                          <Icon name="folder" />
+                          <span className="label">{kindLabel(row.key)}</span>
+                          <span className="trail">
+                            <span className="badge-count">{row.count}</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                </Fragment>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="panel-section">
+          <div className="section-label">Vocabulary</div>
+          <nav className="tree" aria-label="Vocabulary">
+            {(
+              [
+                { name: "Keywords", icon: "tag", route: "keywords" },
+                { name: "Review queue", icon: "inbox", route: "review-queue" },
+                { name: "Taxonomy", icon: "list-tree", route: "taxonomy" },
+                { name: "Vocabulary map", icon: "scatter", route: "vocabulary-map" },
+              ] as const
+            ).map((item) => (
+              <a
+                key={item.name}
+                className="tree-row"
+                href={HREF[item.route]}
+                aria-current={route === item.route ? "page" : undefined}
+              >
+                <Icon name={item.icon} />
+                <span className="label">{item.name}</span>
+                {item.route === "review-queue" && pendingProposals !== undefined && (
+                  <span className="trail">
+                    <span
+                      className="chip chip-selected"
+                      title={`${pendingProposals} ${pendingProposals === 1 ? "proposal waits" : "proposals wait"} for a person`}
+                    >
+                      {pendingProposals}
+                    </span>
+                  </span>
+                )}
+                {item.route === "taxonomy" && taxonomyCount !== undefined && (
+                  <span className="trail">
+                    <span
+                      className="badge-count"
+                      title={`${taxonomyCount} ${taxonomyCount === 1 ? "theme" : "themes"}`}
+                    >
+                      {taxonomyCount}
+                    </span>
+                  </span>
+                )}
+                {item.route === "keywords" && keywordGroupCount !== undefined && (
+                  <span className="trail">
+                    <span
+                      className="badge-count"
+                      title={`${keywordGroupCount} ${keywordGroupCount === 1 ? "keyword" : "keywords"}`}
+                    >
+                      {keywordGroupCount}
+                    </span>
+                  </span>
+                )}
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div className="panel-section">
+          <div className="section-label">Imports</div>
+          <nav className="tree" aria-label="Imports">
+            <a
+              className="tree-row"
+              href={HREF.imports}
+              aria-current={route === "imports" ? "page" : undefined}
+            >
+              <Icon name="file-text" />
+              <span className="label">Documents to review</span>
+              {waitingDocuments !== undefined && (
+                <span className="trail">
+                  <span
+                    className="chip chip-selected"
+                    title={
+                      waitingDocuments === 1
+                        ? "1 document waits for a person to add it to a library"
+                        : `${waitingDocuments} documents wait for a person to add them to a library`
+                    }
+                  >
+                    {waitingDocuments}
+                  </span>
+                </span>
+              )}
+            </a>
+          </nav>
+        </div>
+        <div className="panel-section">
+          <div className="section-label">Discover</div>
+          <nav className="tree" aria-label="Discover">
+            <a
+              className="tree-row"
+              href={HREF.discover}
+              aria-current={route === "discover" ? "page" : undefined}
+            >
+              <Icon name="compass" />
+              <span className="label">Search literature</span>
+            </a>
+          </nav>
+        </div>
+        <div className="panel-section">
+          <div className="section-label">Saved searches</div>
+          <ul className="tree" aria-label="Saved searches">
+            {saved.data?.saved.map((item) => (
+              <li key={item.id}>
+                <button
+                  className="tree-row saved-search"
+                  type="button"
+                  onClick={() => onSaved?.(item.id)}
+                >
+                  <Icon name="bookmark" />
+                  <span className="label">{item.name}</span>
+                  <span className="trail">
+                    {item.newCount ? (
+                      <span
+                        className="chip chip-selected"
+                        title={`${item.newCount} new results since the last visit`}
+                      >
+                        {item.newCount} new
+                      </span>
+                    ) : (
+                      <span className="badge-count">{item.count ?? 0}</span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </>
   );

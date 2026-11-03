@@ -6,11 +6,12 @@ type Bridge = Parameters<typeof createStartup>[0];
 type Session = ReturnType<typeof session>;
 type BridgeEvent = { event: string; data: unknown };
 
+type Project = { name: string; path: string };
 const session = (name: string | null) => ({
-  active: name ? { name, path: `/${name}` } : null,
-  last: name ? { name, path: `/${name}` } : null,
-  recent: [],
-  error: null,
+  active: name ? { name, path: `/${name}` } : (null as Project | null),
+  last: name ? { name, path: `/${name}` } : (null as Project | null),
+  recent: [] as Project[],
+  error: null as string | null,
 });
 function fixture(initial = session(null)) {
   const calls: string[] = [];
@@ -47,7 +48,7 @@ test("first launch has no implicit workspace; unsupported host methods preserve 
   const f = fixture();
   await f.controller.start();
   assert.equal(f.controller.getSnapshot().session?.active, null);
-  assert.equal(f.controller.getSnapshot().view, "selector");
+  assert.equal(f.controller.getSnapshot().view, "closed");
   assert.deepEqual(f.calls, ["project.session"]);
   const http = createStartup({
     subscribe: () => () => {},
@@ -104,22 +105,36 @@ test("successful open and project.changed reset workspace generation, but cleari
   assert.equal(f.controller.getSnapshot().generation, before + 2);
 });
 
-test("ordinary restored startup prepares visibly then leaves the compact selector open", async () => {
-  const f = fixture({ ...session(null), last: { path: "/A", name: "A" } });
-  const initial = f.controller.start();
-  await Promise.resolve();
-  assert.equal(f.controller.getSnapshot().view, "loading");
-  assert.equal(f.controller.getSnapshot().session?.active, null);
-  f.finish(session("A"));
-  await initial;
+// A regression that reopens `last` waits on a project.open this fixture never answers: fail fast, do not hang.
+test("launch never reopens the last project: Welcome shows, with the recent projects as the host keeps them", { timeout: 5_000 }, async () => {
+  const recent = [
+    { path: "/B", name: "B" },
+    { path: "/A", name: "A" },
+  ];
+  const f = fixture({ ...session(null), last: recent[0] ?? null, recent });
+  await f.controller.start();
+  const state = f.controller.getSnapshot();
+  assert.equal(state.view, "closed");
+  assert.equal(state.session?.active, null);
+  assert.deepEqual(
+    state.session?.recent.map((p) => p.name),
+    ["B", "A"],
+  );
+  assert.deepEqual(f.calls, ["project.session"]);
+});
+
+test("a history failure at launch still opens the selector so the error is visible", async () => {
+  const f = fixture({ ...session(null), error: "history unreadable" });
+  await f.controller.start();
   assert.equal(f.controller.getSnapshot().view, "selector");
-  assert.equal(f.controller.getSnapshot().session?.active?.name, "A");
+  assert.equal(f.controller.getSnapshot().error, "history unreadable");
+  assert.deepEqual(f.calls, ["project.session"]);
 });
 
 test("a project main opens on its own shows its progress, then the workspace, never a blank window", async () => {
   const f = fixture();
   await f.controller.start();
-  assert.equal(f.controller.getSnapshot().view, "selector");
+  assert.equal(f.controller.getSnapshot().view, "closed");
   f.event("project.preparing", {
     projectPath: "/demo/project",
     stage: { stage: "libraries", status: "loading" },

@@ -1,14 +1,26 @@
-import { useRef, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { type Expansion, fromQuery, type Group, type Term, typedQuery } from "./query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { useKeywordLibrary } from "../library/KeywordDock";
+import { keywordChoices } from "../library/ReferenceEditor";
+import type { Location } from "../library/types";
+import {
+  addTerm,
+  type Candidates,
+  type Expansion,
+  flipJoin,
+  fromQuery,
+  type Group,
+  removeTerm,
+  type Term,
+  toggleNot,
+  typedQuery,
+} from "./query";
 import type { SearchState } from "./types";
 
 /** Builder state stays alive across modes. Loading is transactional: an unreadable plan changes nothing. */
-export function useBuild() {
+export function useBuild(path: readonly Location[], libraryId?: string, active = false) {
   const bridge = useBridge();
   const providers = useRequest("discover.providers", {});
-  const vocabulary = useRequest("discover.concepts", {});
-  useEvent("library.changed", vocabulary.reload);
   const [groups, setGroups] = useState<readonly Group[]>([]);
   const [expansion, setExpansion] = useState<Expansion>("concepts");
   const [yearFrom, setYearFrom] = useState(2015);
@@ -21,11 +33,69 @@ export function useBuild() {
     { groups: readonly Group[]; expansion: Expansion; from: number; to: number } | undefined
   >(undefined);
   const loadVersion = useRef(0);
-  const concepts: Term[] = (vocabulary.data?.concepts ?? []).map((c) => ({
-    name: c.name,
-    labels: c.labels,
-    conceptId: c.id,
+  // The field's kinds are read once the person is on this tab: the library's keywords and preferred terms the way the
+  // reference editor reads them, its themes, and its authors. Each kind that cannot be read says why.
+  const [wanted, setWanted] = useState(false);
+  const keyword = useKeywordLibrary(path, wanted ? libraryId : undefined).state;
+  const taxonomy = useRequest("taxonomy.get", wanted && libraryId ? { libraryId } : null);
+  const authors = useRequest("library.bibliometrics", wanted && libraryId ? { libraryId } : null);
+  const proposals = useRequest(
+    "vocabulary.proposals.list",
+    wanted && libraryId ? { libraryId } : null,
+  );
+  const choices = useMemo(
+    () => keywordChoices(keyword.index, keyword.concepts, keyword.provenance),
+    [keyword.index, keyword.concepts, keyword.provenance],
+  );
+  const preferred = choices.filter((c) => c.term === true);
+  /** What a theme searches: the printed spellings of its keywords, and every form of the preferred terms it includes. */
+  const spellings = new Map(
+    (keyword.index?.groups ?? []).map((g) => [g.normalForm, g.labels.map((l) => l.label)]),
+  );
+  const formsOf = new Map(preferred.map((c) => [c.form, [c.form, ...(c.variants ?? [])]]));
+  const candidates: Candidates = {
+    concept: preferred,
+    keyword: choices.filter((c) => c.term !== true),
+    theme: (taxonomy.data?.themes ?? [])
+      .map((t) => ({
+        form: t.label,
+        count: t.counts.confirmed,
+        members: [
+          ...new Set(
+            t.includeForms.flatMap((f) =>
+              f.kind === "concept"
+                ? (formsOf.get(f.label) ?? [f.label])
+                : (spellings.get(f.entry) ?? [f.label]),
+            ),
+          ),
+        ],
+      }))
+      .filter((t) => t.members.length > 0),
+    author: (authors.data?.byAuthor.rows ?? []).map((a) => ({
+      form: a.label ?? a.key,
+      count: a.count,
+    })),
+  };
+  /** The preferred terms, to recognise a plan's words as concepts. */
+  const concepts: Term[] = candidates.concept.map((c) => ({
+    name: c.form,
+    kind: "concept" as const,
+    labels: c.variants ?? [],
   }));
+  /** Kinds the library could not give, with the reason in words. */
+  const unavailableKinds = wanted
+    ? ([
+        (keyword.error ?? keyword.conceptsError) &&
+          `Keywords and preferred terms are unavailable: ${keyword.error ?? keyword.conceptsError}`,
+        taxonomy.error && `Themes are unavailable: ${taxonomy.error}`,
+        authors.error && `Authors are unavailable: ${authors.error}`,
+        !libraryId && "Keywords, themes and authors are unavailable: no library accepts imports.",
+      ].filter(Boolean) as string[])
+    : [];
+  const [target, setTarget] = useState<number>();
+  useEffect(() => {
+    if (active) setWanted(true);
+  }, [active]);
   const all = providers.data?.providers ?? [];
   const selected = all.filter((p) => p.keyState !== "missing" && !left.has(p.id));
   let text = "";
@@ -44,16 +114,20 @@ export function useBuild() {
     });
   const add = (term: Term) => {
     setError(undefined);
-    setGroups((previous) => [...previous, { not: false, terms: [term] }]);
+    setGroups((previous) => addTerm(previous, term, target));
+    setTarget(undefined);
   };
   const remove = (row: number, index: number) => {
     setError(undefined);
-    setGroups((previous) =>
-      previous
-        .map((g, n) => (n === row ? { ...g, terms: g.terms.filter((_, i) => i !== index) } : g))
-        .filter((g) => g.terms.length),
-    );
+    setTarget(undefined);
+    setGroups((previous) => removeTerm(previous, row, index));
   };
+  const toggleLeaveOut = (row: number, index: number) => {
+    setError(undefined);
+    setTarget(undefined);
+    setGroups((previous) => toggleNot(previous, row, index));
+  };
+  const flip = (row: number) => setGroups((previous) => flipJoin(previous, row));
   const run = async () => {
     if (!text || syntax || !selected.length || search.state === "running") return;
     setError(undefined);
@@ -85,6 +159,7 @@ export function useBuild() {
   };
   const loadQuery = async (runId: string, n: number): Promise<boolean> => {
     const version = ++loadVersion.current;
+    setWanted(true);
     try {
       const { run } = await bridge.request("discover.run", { runId });
       const query = run.queries[n - 1];
@@ -95,6 +170,7 @@ export function useBuild() {
       if (version !== loadVersion.current) return false;
       if (!loaded) mine.current = { groups, expansion, from: yearFrom, to: yearTo };
       setGroups(next);
+      setTarget(undefined);
       setExpansion("none"); // A plan's recorded text already contains its expanded labels.
       setYearFrom(query.yearFrom ?? yearFrom);
       setYearTo(query.yearTo ?? yearTo);
@@ -115,13 +191,14 @@ export function useBuild() {
       setYearTo(mine.current.to);
     }
     mine.current = undefined;
+    setTarget(undefined);
     setLoaded(undefined);
     setError(undefined);
   };
   return {
     groups,
     concepts,
-    pending: vocabulary.data?.pending ?? 0,
+    pending: proposals.data?.counts.pending ?? 0,
     expansion,
     setExpansion,
     yearFrom,
@@ -134,6 +211,12 @@ export function useBuild() {
     text,
     add,
     remove,
+    toggleLeaveOut,
+    flip,
+    target: target !== undefined && groups[target] && !groups[target].not ? target : undefined,
+    setTarget,
+    candidates,
+    unavailableKinds,
     canSearch: !!text && !syntax && selected.length > 0 && search.state !== "running",
     search,
     run,
@@ -146,7 +229,7 @@ export function useBuild() {
         setSearch({ state: "failed", error: messageOf(failure) });
       }
     },
-    error: error ?? syntax ?? providers.error ?? vocabulary.error,
+    error: error ?? syntax ?? providers.error,
     loaded,
     loadQuery,
     discard,

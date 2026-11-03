@@ -1,0 +1,3 @@
+/* The import review's columns, as folder-import.html sets them inline (the page's CSP allows none). */
+.rev .col-outcome { width: 160px; }
+.rev .col-act { width: 236px; }

@@ -1,15 +1,77 @@
-import { defineConfig } from "vite";
+import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { defineConfig, type Plugin } from "vite";
+
+/**
+ * The PDF reader draws standard fonts and decodes CJK CMaps from data files that ship with pdf.js. They are
+ * served and emitted as same-origin files under `pdfjs/`, so the Content-Security-Policy stays as it is and
+ * nothing is fetched from outside (ADR-0056 decision 5).
+ */
+function pdfjsData(): Plugin {
+  const root = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
+  const folders = ["standard_fonts", "cmaps"];
+  const listing = () =>
+    folders.flatMap((folder) =>
+      readdirSync(join(root, folder)).map((name) => ({ folder, name, path: join(root, folder, name) })),
+    );
+  return {
+    name: "pdfjs-data",
+    configureServer(server) {
+      server.middlewares.use("/pdfjs", (request, response, next) => {
+        const [, folder, name] = /^\/(standard_fonts|cmaps)\/([\w.-]+)$/.exec(request.url ?? "") ?? [];
+        const found = listing().find((file) => file.folder === folder && file.name === name);
+        if (found === undefined) return next();
+        response.setHeader("Content-Type", "application/octet-stream");
+        response.end(readFileSync(found.path));
+      });
+    },
+    generateBundle() {
+      for (const file of listing())
+        this.emitFile({
+          type: "asset",
+          fileName: `pdfjs/${file.folder}/${file.name}`,
+          source: readFileSync(file.path),
+        });
+    },
+  };
+}
 
 // The renderer is a plain static build: Electron loads it over file://, and browser mode serves it over HTTP.
 export default defineConfig({
   root: "src/renderer",
   base: "./",
+  plugins: [pdfjsData()],
   build: {
     outDir: "../../dist/renderer",
     emptyOutDir: true,
     // Minifying rewrites \`transparent\` as \`#0000\`; the UI tests check the shipped CSS for hard-coded colours.
     cssMinify: false,
-    rollupOptions: {
+    rolldownOptions: {
+      output: {
+        // The browser-mode server (transport-http.ts) knows `.js` but not `.mjs` as JavaScript; a module worker
+        // served as application/octet-stream is refused. pdf.js's worker is emitted as `.js` for that reason.
+        assetFileNames: (asset) =>
+          asset.names.some((name) => name.endsWith(".mjs")) ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]",
+        codeSplitting: {
+          // Keep the shared runtime, text pipeline and library workspace independently cacheable.
+          groups: [
+            { name: "react", test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+            {
+              name: "markdown",
+              test: /node_modules[\\/](?:react-markdown|remark-[^/\\]+|rehype-[^/\\]+|micromark[^/\\]*|mdast-[^/\\]+|hast-[^/\\]+|unist-[^/\\]+|unified)[\\/]/,
+            },
+            // The world map's outlines are 119 kB of path data: they stay out of the library workspace chunk.
+            { name: "country-map", test: /views[\\/]library[\\/]country-map-data/ },
+            // The vocabulary screens (keywords, review queue, taxonomy, the map) are their own chunk, apart from the references.
+            {
+              name: "vocabulary",
+              test: /src[\\/]renderer[\\/]views[\\/]library[\\/](?:[Vv]ocabulary|[Tt]axonomy|[Kk]eyword|[Rr]eview|[Tt]heme|[Gg]rouping)/,
+            },
+            { name: "library", test: /src[\\/]renderer[\\/]views[\\/]library[\\/]/ },
+          ],
+        },
+      },
       // Dependencies such as xyflow ship "use client" for React Server Components; a static build has no use for it.
       onwarn(warning, defaultHandler) {
         if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.id?.includes("node_modules"))

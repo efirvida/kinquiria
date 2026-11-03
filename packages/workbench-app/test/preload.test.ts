@@ -71,9 +71,9 @@ describe("the preload bridge", () => {
     const events: unknown[] = [];
     const stop = bridge.subscribe((event) => events.push(event));
     const request = bridge.request("project.open", { path: "/chosen" });
-    const message = port.sent.at(-1) as { id: string };
-    assert.equal((message as any).method, "project.open");
-    assert.equal(JSON.stringify((message as any).params), JSON.stringify({ path: "/chosen" }));
+    const message = port.sent.at(-1) as { id: string; method: string; params: unknown };
+    assert.equal(message.method, "project.open");
+    assert.equal(JSON.stringify(message.params), JSON.stringify({ path: "/chosen" }));
     const state = {
       active: { path: "/chosen", name: "Chosen" },
       recent: [],

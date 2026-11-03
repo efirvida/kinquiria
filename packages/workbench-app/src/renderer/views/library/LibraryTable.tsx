@@ -1,7 +1,10 @@
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { unavailable } from "../../ui/Unavailable";
+import { readerHref } from "../reader/target";
+import { ReferenceModal } from "./ReferenceModal";
+import { TypedChip } from "./TypedChip";
 import type { Searchable, SourceRow } from "./types";
 
 export const SEARCHABLE: Record<
@@ -12,6 +15,12 @@ export const SEARCHABLE: Record<
   abstract_only: { words: "Abstract only", tone: "off", icon: "file" },
   not_indexed: { words: "Not indexed", tone: "off", icon: "file" },
 };
+
+/** The paperclip's words: `2 attachments: PDF, XML`, as library.html writes them. */
+export const attachmentsLabel = (row: Pick<SourceRow, "attachments">): string =>
+  `${row.attachments.length} ${row.attachments.length === 1 ? "attachment" : "attachments"}: ${row.attachments
+    .map((file) => file.kind.toUpperCase())
+    .join(", ")}`;
 
 export function LibraryTable({
   title,
@@ -44,6 +53,14 @@ export function LibraryTable({
   const body = useRef<HTMLTableSectionElement>(null);
   const current = rows.find((row) => row.qualifiedRef === selected) ?? rows[0];
   const filterLabel = allLibraries ? "Filter all libraries in the path" : "Filter this library";
+
+  // A double click opens the reference: the PDF in the reader when it has one, its metadata in a modal when it has none.
+  const [metadata, setMetadata] = useState<string>();
+  const openTwice = (row: SourceRow) => {
+    const pdf = row.attachments.find((file) => file.kind === "pdf");
+    if (pdf === undefined) setMetadata(row.qualifiedRef);
+    else window.location.hash = readerHref({ ref: row.qualifiedRef });
+  };
 
   const move = (event: KeyboardEvent<HTMLTableRowElement>, row: SourceRow) => {
     const index = rows.findIndex((candidate) => candidate.qualifiedRef === row.qualifiedRef);
@@ -98,10 +115,10 @@ export function LibraryTable({
         <button
           className="chip"
           type="button"
-          {...unavailable("PDF filtering has no library.sources server option")}
+          {...unavailable("Attachment filtering has no library.sources server option")}
         >
-          <Icon name="file-text" />
-          Has PDF
+          <Icon name="paperclip" />
+          Has attachments
         </button>
         <button
           className="chip"
@@ -178,7 +195,9 @@ export function LibraryTable({
               <th scope="col" className="r">
                 Cited by
               </th>
-              <th scope="col">PDF</th>
+              <th scope="col" className="r" aria-label="Attachments" title="Attachments">
+                <Icon name="paperclip" />
+              </th>
               <th scope="col">Searchable</th>
               <th scope="col" className="r">
                 Claims
@@ -196,12 +215,24 @@ export function LibraryTable({
                   aria-selected={isSelected}
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => onOpen(row.qualifiedRef)}
+                  onDoubleClick={() => openTwice(row)}
                   onKeyDown={(event) => move(event, row)}
                   onFocus={() => onSelect(row.qualifiedRef)}
                 >
-                  <td className="cell-title" title={row.title}>
-                    {row.title}
-                  </td>
+                  {row.typed === undefined ? (
+                    <td className="cell-title" data-work-kind={row.workKind} title={row.title}>
+                      {row.title}
+                    </td>
+                  ) : (
+                    <td data-work-kind={row.workKind}>
+                      <div className="cell-lead">
+                        <span className="cell-title" title={row.title}>
+                          {row.title}
+                        </span>
+                        <TypedChip typed={row.typed} icon />
+                      </div>
+                    </td>
+                  )}
                   <td title={row.libraryId}>
                     <span className="chip lib-chip" title={row.libraryId}>
                       {row.libraryName}
@@ -216,15 +247,18 @@ export function LibraryTable({
                   >
                     —
                   </td>
-                  <td>
-                    <span
-                      className="chip chip-icon"
-                      role="img"
-                      aria-label={`PDF: ${row.pdf === "attached" ? "Attached" : "No PDF"}`}
-                      title={row.pdf === "attached" ? "Attached" : "No PDF"}
-                    >
-                      <Icon name={row.pdf === "attached" ? "file-text" : "file"} />
-                    </span>
+                  <td className="r">
+                    {row.attachments.length > 0 && (
+                      <span
+                        className="att"
+                        role="img"
+                        aria-label={attachmentsLabel(row)}
+                        title={attachmentsLabel(row)}
+                      >
+                        <Icon name="paperclip" />
+                        {row.attachments.length}
+                      </span>
+                    )}
                   </td>
                   <td>
                     <StatusLabel tone={state.tone} icon={state.icon}>
@@ -259,6 +293,9 @@ export function LibraryTable({
           </p>
         )}
       </section>
+      {metadata !== undefined && (
+        <ReferenceModal qualifiedRef={metadata} onClose={() => setMetadata(undefined)} />
+      )}
     </>
   );
 }

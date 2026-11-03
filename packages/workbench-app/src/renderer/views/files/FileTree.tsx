@@ -144,17 +144,23 @@ export function FileTree({
 }
 
 /** What the markers mean. Shown only for a project under git. */
-export function TreeLegend({ vcs }: { vcs: Vcs | undefined }) {
+export function TreeLegend({
+  vcs,
+  changes,
+}: {
+  vcs: Vcs | undefined;
+  changes: { modified: number; new: number };
+}) {
   if (vcs !== "git") return null;
   return (
-    <div className="tree-legend">
-      <span>
+    <div className="tree-legend" aria-label="Legend">
+      <span title="Modified since the last snapshot">
         <span className="vc vc-mod" aria-hidden="true" />
-        Modified
+        Modified {changes.modified}
       </span>
-      <span>
+      <span title="New since the last snapshot">
         <span className="vc vc-new" aria-hidden="true" />
-        New
+        New {changes.new}
       </span>
     </div>
   );

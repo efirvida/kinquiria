@@ -2,6 +2,7 @@ import { type KeyboardEvent, useId, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
+import { type Kind, kindIcon } from "./types";
 
 /**
  * The message box. Enter sends and Shift+Enter makes a new line. When it is disabled, the reason
@@ -15,9 +16,12 @@ export function Composer({
   onSend,
   onStop,
   dock = false,
+  kind,
 }: {
   disabled: boolean;
   dock?: boolean;
+  /** The kind of the open session: the Agent view's composer draws agent.html's model bar for it. */
+  kind?: Kind;
   reasonId?: string;
   hint?: string;
   /** The agent is busy: sending waits, and Stop is offered. */
@@ -28,12 +32,17 @@ export function Composer({
 }) {
   const id = useId();
   // The conversation's model is chosen in Settings; the box shows which one the agent uses.
-  const routing = useRequest("routing.get", dock ? { scope: "project" } : null);
+  const routing = useRequest(
+    "routing.get",
+    dock || kind !== undefined ? { scope: "project" } : null,
+  );
   const model = routing.data?.rows.find((row) => row.kind === "conversation")?.model.value;
   const hintId = `${id}-hint`;
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const canSend = !disabled && !working && !sending && text.trim() !== "";
+  // As in agent.html the send button is always there; an empty message is simply not sent.
+  const ready = !disabled && !working && !sending;
+  const canSend = ready && text.trim() !== "";
 
   const send = async () => {
     if (!canSend) return;
@@ -63,7 +72,7 @@ export function Composer({
             placeholder={
               dock
                 ? "Message the agent. Type @ to mention a keyword, concept or reference."
-                : undefined
+                : "Message the agent"
             }
             value={text}
             disabled={disabled}
@@ -88,6 +97,50 @@ export function Composer({
                   <option>{model ? model.id : "No model chosen"}</option>
                 </select>
               </>
+            ) : kind !== undefined ? (
+              <>
+                <span className="composer-for">
+                  <Icon name={kindIcon(kind)} />
+                  {model ? `Agent · ${model.id}` : "Agent · no model chosen"}
+                </span>
+                {kind === "literature" ? (
+                  <span className="grow" />
+                ) : (
+                  <>
+                    <label className="sr-only" htmlFor={`${id}-model`}>
+                      Model
+                    </label>
+                    <select
+                      className="select"
+                      id={`${id}-model`}
+                      {...unavailable("Choosing the model for this session")}
+                      disabled
+                    >
+                      <option>{model ? model.id : "No model chosen"}</option>
+                    </select>
+                    <label className="sr-only" htmlFor={`${id}-thinking`}>
+                      Thinking level
+                    </label>
+                    <select
+                      className="select"
+                      id={`${id}-thinking`}
+                      {...unavailable("Choosing the thinking level")}
+                      disabled
+                    >
+                      <option>Thinking: not available</option>
+                    </select>
+                    <button
+                      className="btn btn-ghost btn-icon btn-sm"
+                      type="button"
+                      aria-label="Attach a file"
+                      {...unavailable("Attaching a file")}
+                      disabled
+                    >
+                      <Icon name="paperclip" />
+                    </button>
+                  </>
+                )}
+              </>
             ) : (
               <span className="grow" />
             )}
@@ -98,15 +151,14 @@ export function Composer({
               </button>
             )}
             <button
-              className={dock ? "btn btn-sm btn-primary btn-icon send" : "btn btn-sm btn-primary"}
+              className="btn btn-sm btn-primary btn-icon send"
               type="button"
-              aria-label={dock ? "Send message" : undefined}
-              title={dock ? "Send (Enter)" : undefined}
-              disabled={!canSend}
+              aria-label="Send message"
+              title="Send (Enter)"
+              disabled={!ready}
               onClick={() => void send()}
             >
               <Icon name="arrow-up" />
-              {!dock && "Send"}
             </button>
           </div>
         </div>

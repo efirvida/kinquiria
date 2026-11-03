@@ -6,19 +6,23 @@ import { unavailable } from "../../ui/Unavailable";
 import type { Location } from "../library/types";
 import { AskMode } from "./AskMode";
 import { BuildMode } from "./BuildMode";
+import { CitationsMode } from "./CitationsMode";
+import { publishCitations } from "./citations-store";
 import { Notice } from "./controls";
 import { ProviderStatus, ResultSummary, Results } from "./SearchResults";
 import { DestinationChoice, SourcesMode } from "./SourcesMode";
 import type { Found } from "./types";
 import { useBuild } from "./useBuild";
+import { useCitations } from "./useCitations";
 import { useSearchProgress } from "./useSearchProgress";
 import { useSources } from "./useSources";
 
-type Mode = "ask" | "sources" | "build";
+type Mode = "ask" | "sources" | "build" | "citations";
 const MODES: readonly TabSpec<Mode>[] = [
   { id: "ask", label: "Ask the agent", icon: "sparkle", hint: "Your research question" },
   { id: "sources", label: "From sources", icon: "network", hint: "Sources you already have" },
   { id: "build", label: "Build the query", icon: "search", hint: "Keywords and concepts" },
+  { id: "citations", label: "Citations", icon: "quote", hint: "Citing your articles" },
 ];
 export interface DiscoverHandle {
   loadQuery(runId: string, n: number): Promise<boolean>;
@@ -53,8 +57,8 @@ export function DiscoverContainer({
 }) {
   const bridge = useBridge();
   const [mode, setMode] = useState<Mode>("ask");
-  const build = useBuild();
   const sources = useSources(path);
+  const build = useBuild(path, sources.destination || undefined, mode === "build");
   const runs = useRequest("discover.runs", {});
   const refreshRuns = () => runs.reload();
   useEvent("discover.changed", refreshRuns);
@@ -70,23 +74,33 @@ export function DiscoverContainer({
     refreshRuns();
     detail.reload();
   });
+  const citations = useCitations(sources.destination, mode === "citations");
   const works =
-    mode === "sources"
-      ? sources.candidates
-      : mode === "build" && search?.status === "offline"
-        ? search.results
-        : detail.data && detail.data.run.id === runId
-          ? detail.data.results
-          : (search?.results ?? []);
+    mode === "citations"
+      ? (citations.data?.works ?? [])
+      : mode === "sources"
+        ? sources.candidates
+        : mode === "build" && search?.status === "offline"
+          ? search.results
+          : detail.data && detail.data.run.id === runId
+            ? detail.data.results
+            : (search?.results ?? []);
   const hidden =
-    mode === "sources"
-      ? sources.hidden
-      : mode === "build" && search?.status === "offline"
-        ? search.hidden
-        : detail.data && detail.data.run.id === runId
-          ? detail.data.hidden
-          : (search?.hidden ?? []);
+    mode === "citations"
+      ? []
+      : mode === "sources"
+        ? sources.hidden
+        : mode === "build" && search?.status === "offline"
+          ? search.hidden
+          : detail.data && detail.data.run.id === runId
+            ? detail.data.hidden
+            : (search?.hidden ?? []);
   const [showHidden, setShowHidden] = useState(false);
+  const citationsView = citations.data;
+  useEffect(() => {
+    publishCitations({ active: mode === "citations", view: citationsView });
+  }, [mode, citationsView]);
+  useEffect(() => () => publishCitations({ active: false, view: undefined }), []);
   // Stable server arrays avoid publishing a fresh empty selection on every render.
   const worksKey = JSON.stringify(works);
   // biome-ignore lint/correctness/useExhaustiveDependencies: serialized server data is the equality boundary
@@ -130,7 +144,8 @@ export function DiscoverContainer({
   // biome-ignore lint/correctness/useExhaustiveDependencies: hash loading must not repeat when builder edits recreate loadQuery
   useEffect(() => {
     const state = hash.replace(/^#\/discover\/?/, "");
-    if (state === "sources" || state === "build" || state === "ask") setMode(state);
+    if (state === "sources" || state === "build" || state === "ask" || state === "citations")
+      setMode(state);
     if (/^build-\d+$/.test(state) && lastAgent && loadHash !== hash) {
       setLoadHash(hash);
       void loadQuery(lastAgent.id, Number(state.slice(6)));
@@ -164,6 +179,7 @@ export function DiscoverContainer({
       detail.reload();
       sources.reloadExpansion();
       runs.reload();
+      citations.reload();
     } catch (failure) {
       setError(messageOf(failure));
     } finally {
@@ -190,7 +206,7 @@ export function DiscoverContainer({
           id={panelId("mode", tab.id)}
           role="tabpanel"
           aria-labelledby={tabId("mode", tab.id)}
-          hidden={mode !== tab.id}
+          hidden={mode !== tab.id || tab.id === "citations"}
         >
           {tab.id === "ask" && (
             <AskMode
@@ -214,7 +230,19 @@ export function DiscoverContainer({
           )}
         </div>
       ))}
-      <div id={mode === "sources" ? "res-sources" : "res-main"}>
+      {mode === "citations" && (
+        <CitationsMode
+          citations={citations}
+          works={works}
+          selected={selected}
+          onSelect={onSelect}
+          onImport={(work) => void action(work, false)}
+          busy={busy}
+          destination={sources.destination}
+          error={<Notice error={error ?? runs.error ?? citations.error} />}
+        />
+      )}
+      <div id={mode === "sources" ? "res-sources" : "res-main"} hidden={mode === "citations"}>
         <div className="res-bar" role="status">
           <span className="res-line">
             <span>

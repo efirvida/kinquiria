@@ -138,9 +138,10 @@ export function ResolutionPathEditor({
             <span className="meta">Every registered library is in this path.</span>
           ) : (
             adding &&
-            candidates.map((location) => (
+            candidates.map((location, index) => (
               <span className="add-item" key={location.id}>
                 <span className="meta">
+                  {index === 0 && "Not in this path: "}
                   <b>{nameOf(location)}</b> · {location.sourceCount ?? "—"} sources
                 </span>
                 <button

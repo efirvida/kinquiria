@@ -1,12 +1,19 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { type TabSpec, Tabs } from "../../ui/Tabs";
-import { Unavailable } from "../../ui/Unavailable";
+import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { askGroupings } from "./ask-variants";
+import { type GroupingTask, GroupingStatus } from "./GroupingProposals";
+import { InferredRow } from "./InferredProposals";
+import { keywordOptions, provenanceIndex } from "./keyword-group-list";
 import {
   applyFilter,
   filterCounts,
+  type InferredGroup,
+  type InferredView,
+  inferredGroups,
   originTag,
   PAGE,
   type ProposalView,
@@ -19,17 +26,22 @@ import {
   stability,
   summaryParts,
 } from "./review-queue";
+import { acceptTerm, inLibrary, leadingLabel, termDraft } from "./term-editor";
+import { TermEditor } from "./TermEditor";
+import { AcceptTheme, NoThemeProposals, ThemeProposalRow, type ThemeProposalsState, useThemeProposals } from "./ThemeProposals";
+import { isReadOnly, type Location, nameOf } from "./types";
 
 const FILTERS: readonly (readonly [
   QueueFilter,
   string,
-  "filter" | "link" | "tag" | "book-open" | "alert" | "help-circle",
+  "filter" | "link" | "tag" | "book-open" | "list-tree" | "alert" | "help-circle",
   string?,
 ])[] = [
   ["all", "All", "filter"],
   ["same-concept", "Same concept", "link"],
   ["inferred", "Inferred keywords", "tag"],
   ["imports", "Vocabulary imports", "book-open"],
+  ["themes", "Proposed themes", "list-tree"],
   ["unstable", "Unstable", "alert", "Flipped when the label order was swapped"],
   ["cannot-tell", "Cannot tell", "help-circle", "The model abstained"],
 ];
@@ -44,15 +56,35 @@ const DOCK_TABS: readonly TabSpec<DockTab>[] = [
 
 export interface ReviewQueueState {
   readonly proposals: readonly ProposalView[] | undefined;
+  /** What waits for a person: `pending` counts the pairs, the inferred keywords and the proposed themes as one number. */
   readonly counts: QueueCounts | undefined;
   readonly error: string | undefined;
   /** Keyword groups the last generation looked at. */
   readonly groups: number | undefined;
   readonly selected: string | undefined;
   readonly busy: boolean;
+  /** The pending inferred keywords, one group per keyword; undefined until the first answer. */
+  readonly inferred: readonly InferredGroup[] | undefined;
+  readonly themes: ThemeProposalsState;
+  /** The agent task behind "Ask the agent", once asked. */
+  readonly grouping: GroupingTask | undefined;
+  /** The pairs a person accepted in this visit: the row stays to say how (the mockup's "Accepted as …"). */
+  readonly decided: ReadonlyMap<string, { readonly name: string; readonly variants: number }>;
+  /** The pair whose Accept… editor is open. */
+  readonly accepting: ProposalView | undefined;
+  /** The library the proposals belong to (the project's destination library unless one is asked for). */
+  readonly libraryId: string | undefined;
+  readonly path: readonly Location[];
+  /** Why nothing can be decided here, when that library is read-only. */
+  readonly readOnly: string | undefined;
   select(id: string): void;
   generate(): void;
   decide(kind: "accept" | "reject" | "split", proposal: ProposalView): void;
+  accept(proposal: ProposalView): void;
+  closeAccept(): void;
+  accepted(proposal: ProposalView, name: string, variants: number): void;
+  decideInferred(group: InferredGroup, decision: "accept" | "reject"): void;
+  ask(): void;
 }
 
 /**
@@ -63,13 +95,34 @@ export function useReviewQueue(): ReviewQueueState {
   const bridge = useBridge();
   const list = useRequest("vocabulary.proposals.list", {});
   useEvent("vocabulary.proposals.changed", list.reload);
+  const libraries = useRequest("library.libraries", {});
+  const inferredList = useRequest("keywords.infer.list", { state: "pending" });
+  useEvent("vocabulary.proposals.changed", inferredList.reload);
+  useEvent("keywords.changed", inferredList.reload);
+  const themes = useThemeProposals(undefined);
   const [selection, setSelection] = useState<string>();
   const [groups, setGroups] = useState<number>();
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [decided, setDecided] = useState<ReadonlyMap<string, { readonly name: string; readonly variants: number }>>(new Map());
+  const [accepting, setAccepting] = useState<ProposalView>();
+  const [grouping, setGrouping] = useState<GroupingTask>();
   const running = useRef(false);
   const pending = pendingOf(list.data?.proposals ?? []);
   const selected = reconcileSelection(selection, pending);
+  const libraryId = list.data?.libraryId;
+  const path = libraries.data?.path ?? [];
+  const location = libraryId === undefined ? undefined : path.find((item) => item.id === libraryId);
+  const readOnly = location !== undefined && isReadOnly(location) ? `${nameOf(location)} is read-only: this project reads it and never writes to it.` : undefined;
+  const inferred = useMemo(
+    () => (inferredList.data === undefined ? undefined : inferredGroups(inferredList.data.proposals as readonly InferredView[])),
+    [inferredList.data],
+  );
+  const counts = useMemo<QueueCounts | undefined>(() => {
+    const base = list.data?.counts;
+    if (base === undefined) return undefined;
+    return { ...base, pending: base.pending + (inferred?.length ?? 0) + (themes.pending?.length ?? 0) };
+  }, [list.data, inferred, themes.pending]);
 
   const generate = useCallback(() => {
     if (running.current) return;
@@ -109,16 +162,66 @@ export function useReviewQueue(): ReviewQueueState {
     [bridge, list.reload],
   );
 
+  const decideInferred = useCallback(
+    (group: InferredGroup, decision: "accept" | "reject") => {
+      setBusy(true);
+      setFailure(undefined);
+      bridge
+        .request("keywords.infer.decide", { normalForm: group.normalForm, decision, libraryId: group.libraryId })
+        .then(
+          () => inferredList.reload(),
+          (error: unknown) => {
+            setFailure(messageOf(error));
+            inferredList.reload();
+          },
+        )
+        .finally(() => setBusy(false));
+    },
+    [bridge, inferredList.reload],
+  );
+
+  const ask = useCallback(() => {
+    setGrouping({ state: "asking" });
+    void askGroupings((method, params) => bridge.request(method, params), libraryId ?? null).then((outcome) => setGrouping(outcome.state === "started" ? { ...outcome, session: "working" } : outcome));
+  }, [bridge, libraryId]);
+  // The task's session says whether it is still working.
+  useEvent("agent.state", (event) =>
+    setGrouping((task) => (task?.state === "started" && task.taskId === event.sessionId ? { ...task, session: event.state, ...(event.message === undefined ? {} : { message: event.message }) } : task)),
+  );
+
   return {
     proposals: list.data?.proposals,
-    counts: list.data?.counts,
+    counts,
     error: failure ?? list.error,
     groups,
     selected,
     busy,
+    inferred,
+    themes,
+    grouping,
+    decided,
+    accepting,
+    libraryId,
+    path,
+    readOnly,
     select: setSelection,
     generate,
     decide,
+    accept: useCallback((proposal) => {
+      setFailure(undefined);
+      setAccepting(proposal);
+    }, []),
+    closeAccept: useCallback(() => setAccepting(undefined), []),
+    accepted: useCallback(
+      (proposal, name, variants) => {
+        setDecided((current) => new Map(current).set(proposal.id, { name, variants }));
+        setAccepting(undefined);
+        list.reload();
+      },
+      [list.reload],
+    ),
+    decideInferred,
+    ask,
   };
 }
 
@@ -212,11 +315,12 @@ function Row({
   const sources = sourcesPhrase(proposal);
   const read = stability(proposal);
   const blocked = proposal.blocked !== undefined;
-  const disabled = queue.busy;
+  const disabled = queue.busy || queue.readOnly !== undefined;
+  const done = queue.decided.get(proposal.id);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: a click selects the row for the dock; keyboard users reach the same selection by focusing a button inside it (onFocusCapture).
     <article
-      className={`rq${tag.agent ? " is-agent-item" : ""}${blocked ? " is-blocked" : ""}${selected ? " is-selected" : ""}`}
+      className={`rq${tag.agent ? " is-agent-item" : ""}${blocked ? " is-blocked" : ""}${selected ? " is-selected" : ""}${done === undefined ? "" : " is-decided"}`}
       aria-current={selected ? "true" : undefined}
       aria-labelledby={`rq-${proposal.id}`}
       onClick={() => queue.select(proposal.id)}
@@ -260,42 +364,101 @@ function Row({
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div; a fieldset would add its own box and legend. */}
       <div className="rq-actions" role="group" aria-label="Decide (a person only)">
-        <button
-          className="btn btn-sm btn-primary"
-          type="button"
-          disabled={blocked || disabled}
-          title={
-            blocked
-              ? "Blocked by a rule; it cannot be accepted"
-              : "Accept: records the binding with your name and the date"
-          }
-          onClick={() => queue.decide("accept", proposal)}
-        >
-          <Icon name="check" />
-          Accept
-        </button>
-        <button
-          className="btn btn-sm"
-          type="button"
-          disabled={disabled}
-          title="Reject: the proposal is kept in history as rejected"
-          onClick={() => queue.decide("reject", proposal)}
-        >
-          <Icon name="x" />
-          Reject
-        </button>
-        <button
-          className="btn btn-sm"
-          type="button"
-          disabled={blocked || disabled}
-          title={blocked ? "Nothing to split" : "Split: keep the labels apart and record why"}
-          onClick={() => queue.decide("split", proposal)}
-        >
-          <Icon name="split" />
-          Split
-        </button>
+        {done !== undefined ? (
+          <span className="st st-sm is-on">
+            <Icon name="check-circle" />
+            Accepted as <b>{done.name}</b> · {done.variants} variants
+          </span>
+        ) : (
+          <>
+            <button
+              className="btn btn-sm btn-primary"
+              type="button"
+              disabled={blocked || disabled}
+              {...(blocked ? {} : { "aria-haspopup": "dialog" as const })}
+              title={
+                blocked
+                  ? "Blocked by a rule; it cannot be accepted"
+                  : (queue.readOnly ??
+                    "Accept: choose the preferred term and its variants, then it is recorded with your name and the date")
+              }
+              onClick={() => queue.accept(proposal)}
+            >
+              <Icon name="check" />
+              {blocked ? "Accept" : "Accept…"}
+            </button>
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={disabled}
+              title={queue.readOnly ?? "Reject: the proposal is kept in history as rejected"}
+              onClick={() => queue.decide("reject", proposal)}
+            >
+              <Icon name="x" />
+              Reject
+            </button>
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={blocked || disabled}
+              title={queue.readOnly ?? (blocked ? "Nothing to split" : "Split: keep the labels apart and record why")}
+              onClick={() => queue.decide("split", proposal)}
+            >
+              <Icon name="split" />
+              Split
+            </button>
+          </>
+        )}
       </div>
     </article>
+  );
+}
+
+/**
+ * Accept… on a pair opens the one preferred term editor (TermEditor, as Keywords does), prefilled from the pair: the
+ * term is the label more sources print and the variants are the pair's keywords. Nothing is recorded until a person saves;
+ * a pair with a form the person took out is split, never accepted as proposed (acceptTerm).
+ */
+function AcceptPair({ queue, proposal }: { queue: ReviewQueueState; proposal: ProposalView }) {
+  const bridge = useBridge();
+  const { libraryId } = queue;
+  const scoped = libraryId === undefined ? {} : { libraryId };
+  const origins = useRequest("keywords.provenance", scoped);
+  const concepts = useRequest("vocabulary.concepts.list", scoped);
+  const keywords = useMemo(() => {
+    if (origins.data === undefined || concepts.data === undefined) return undefined;
+    const known = keywordOptions([], concepts.data.concepts, provenanceIndex(origins.data.keywords));
+    const held = new Set(known.map((option) => option.form));
+    // A form of the pair that the provenance does not list is still pickable: the pair names it and its documents.
+    const extra = proposal.forms.flatMap((form, at) =>
+      held.has(form) ? [] : [{ form, label: proposal.labels[at] ?? form, count: proposal.sourceCounts[at] ?? 0 }],
+    );
+    return [...known, ...extra].sort((a, b) => b.count - a.count || (a.form < b.form ? -1 : 1));
+  }, [origins.data, concepts.data, proposal]);
+  if (keywords === undefined || concepts.data === undefined) return null;
+  const held = concepts.data.concepts;
+  const base = termDraft(proposal.forms, held);
+  const draft = { ...base, name: base.name || leadingLabel(proposal.labels, proposal.sourceCounts) };
+  const location = libraryId === undefined ? undefined : queue.path.find((item) => item.id === libraryId);
+  return (
+    <TermEditor
+      title="Accept as a preferred term"
+      submit="Accept"
+      draft={draft}
+      keywords={keywords}
+      concepts={held}
+      scope={location === undefined ? (libraryId ?? "the project") : nameOf(location)}
+      onCancel={queue.closeAccept}
+      onSave={async ({ name, variants }) => {
+        await acceptTerm(
+          inLibrary((method, params) => bridge.request(method as "vocabulary.concept.bind", params as never), libraryId),
+          { id: proposal.id, forms: proposal.forms },
+          { ...draft, name, variants },
+          held,
+        );
+        queue.accepted(proposal, name, variants.length);
+      }}
+    />
   );
 }
 
@@ -306,17 +469,27 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
   // The mockup has no "generate" control: looking for proposals happens when the view opens.
   useEffect(() => generate(), [generate]);
   const pending = pendingOf(queue.proposals ?? []);
-  const counts = filterCounts(pending);
-  const rows = applyFilter(pending, filter);
+  const inferredCount = queue.inferred?.length ?? 0;
+  const themeCount = queue.themes.pending?.length ?? 0;
+  const counts = filterCounts(pending, inferredCount, themeCount);
+  // The pairs listed: the ones that wait, and the ones accepted in this visit (their row says how).
+  const listed = (queue.proposals ?? []).filter((proposal) => proposal.state === "pending" || queue.decided.has(proposal.id));
+  const rows = applyFilter(listed, filter);
+  const waiting = rows.filter((proposal) => proposal.state === "pending");
   const visible = rows.slice(0, shown);
   const hidden = rows.slice(shown);
-  const pairs = filter !== "inferred" && filter !== "imports";
-  const dash = (value: number | string) => (queue.proposals === undefined ? "—" : value);
+  const loaded = queue.proposals !== undefined;
+  const dash = (value: number | string) => (loaded ? value : "—");
   const hiddenUnstable = hidden.filter((p) => p.verdict === "unstable").length;
   const hiddenCannotTell = hidden.filter((p) => p.verdict === "cannot-tell").length;
-  const showGroup = (name: "pairs" | "inferred" | "imports") =>
-    filter === "all" || (name === "pairs" ? pairs : filter === name);
-  const shownTotal = showGroup("pairs") ? visible.length : 0;
+  type Group = "pairs" | "inferred" | "imports" | "themes";
+  const showGroup = (name: Group) => filter === "all" || (name === "pairs" ? filter === "same-concept" || filter === "unstable" || filter === "cannot-tell" : filter === name);
+  const inferred = queue.inferred ?? [];
+  const shownTotal =
+    (showGroup("pairs") ? visible.filter((proposal) => proposal.state === "pending").length : 0) +
+    (showGroup("inferred") ? inferred.length : 0) +
+    (showGroup("themes") ? themeCount : 0);
+  const locked = queue.busy || queue.readOnly !== undefined;
   return (
     <div className="review-queue">
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div; a fieldset would add its own box and legend. */}
@@ -354,11 +527,12 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
       <div className="toolbar is-chips" role="toolbar" aria-label="Queue filters">
         {FILTERS.map(([id, label, icon, title], at) => (
           <Fragment key={id}>
-            {at === 4 && <span className="vsep" aria-hidden="true" />}
+            {at === 5 && <span className="vsep" aria-hidden="true" />}
             <button
               className={`chip${filter === id ? " chip-selected" : ""}`}
               type="button"
               aria-pressed={filter === id}
+              {...(id === "themes" ? { id: "tp-chip" } : {})}
               {...(title === undefined ? {} : { title })}
               onClick={() => {
                 setFilter(id);
@@ -377,14 +551,15 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
           {queue.error}
         </p>
       )}
+      {queue.grouping !== undefined && <GroupingStatus task={queue.grouping} />}
       <div className="rq-list">
         {showGroup("pairs") && (
           <>
             <div className="rq-group-head">
               <h2>Same concept (pairs)</h2>
-              <span className="count">{dash(rows.length)}</span>
+              <span className="count">{dash(waiting.length)}</span>
               <span className="meta">
-                Showing {visible.length} of {rows.length}
+                Showing {visible.filter((proposal) => proposal.state === "pending").length} of {waiting.length}
               </span>
             </div>
             {visible.map((proposal) => (
@@ -395,7 +570,7 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
                 queue={queue}
               />
             ))}
-            {queue.proposals !== undefined && rows.length === 0 && (
+            {loaded && waiting.length === 0 && (
               <p className="rq-empty">No pair waits for a person.</p>
             )}
             {hidden.length > 0 && (
@@ -422,14 +597,17 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
           <>
             <div className="rq-group-head">
               <h2>Inferred keywords</h2>
-              <span className="count">{dash(0)}</span>
+              <span className="count">{queue.inferred === undefined ? "—" : inferred.length}</span>
               <span className="meta">
                 Phrase checked against the source text: addressed · not_stated · other
               </span>
             </div>
-            <Unavailable title="Inferred keyword proposals">
-              No procedure or agent task proposes keywords for a source yet, so none can wait here.
-            </Unavailable>
+            {inferred.map((group) => (
+              <InferredRow key={group.key} group={group} locked={locked} reason={queue.readOnly} onDecide={queue.decideInferred} />
+            ))}
+            {queue.inferred !== undefined && inferred.length === 0 && (
+              <p className="rq-empty">No inferred keyword waits for a person.</p>
+            )}
           </>
         )}
         {showGroup("imports") && (
@@ -445,14 +623,37 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
             </Unavailable>
           </>
         )}
+        {showGroup("themes") && (
+          <>
+            <div className="rq-group-head">
+              <h2 id="tp-head">Proposed themes</h2>
+              <span className="count" id="tp-count">
+                {queue.themes.pending === undefined ? "—" : themeCount}
+              </span>
+              <span className="meta">
+                Accepting opens the theme editor; nothing is created until you save
+              </span>
+            </div>
+            <div id="tp-list" aria-labelledby="tp-head">
+              {queue.themes.shown.map((proposal) => (
+                <ThemeProposalRow key={proposal.id} proposal={proposal} state={queue.themes} locked={queue.readOnly !== undefined} reason={queue.readOnly === undefined ? undefined : unavailableBecause(queue.readOnly)} />
+              ))}
+              {queue.themes.pending !== undefined && queue.themes.shown.length === 0 && <NoThemeProposals />}
+            </div>
+          </>
+        )}
       </div>
       <div className="foot-denom">
         <span className="grow">
-          Showing <b>{queue.proposals === undefined ? "—" : shownTotal}</b> of{" "}
-          <b>{dash(pending.length)}</b> pending · decisions are recorded with who and when ·
-          rejected proposals stay in history
+          Showing <b>{loaded ? shownTotal : "—"}</b> of{" "}
+          <b>{queue.counts === undefined ? "—" : queue.counts.pending}</b> pending · decisions are
+          recorded with who and when · rejected proposals stay in history
         </span>
       </div>
+      {queue.accepting !== undefined && <AcceptPair queue={queue} proposal={queue.accepting} />}
+      {queue.themes.accepting !== undefined && (
+        <AcceptTheme proposal={queue.themes.accepting} state={queue.themes} path={queue.path} />
+      )}
     </div>
   );
 }
@@ -688,11 +889,13 @@ function ProposalPanel({
         <button
           className="btn btn-sm btn-primary"
           type="button"
-          disabled={proposal === undefined || blocked || queue.busy}
-          {...(proposal === undefined ? {} : { onClick: () => queue.decide("accept", proposal) })}
+          disabled={proposal === undefined || blocked || queue.busy || queue.readOnly !== undefined}
+          aria-haspopup="dialog"
+          title={queue.readOnly ?? "Accept: choose the preferred term and its variants, then it is recorded with your name and the date"}
+          {...(proposal === undefined ? {} : { onClick: () => queue.accept(proposal) })}
         >
           <Icon name="check" />
-          Accept
+          Accept…
         </button>
         <button
           className="btn btn-sm"
@@ -716,9 +919,9 @@ function ProposalPanel({
         <button
           className="btn btn-ghost btn-sm btn-ask"
           type="button"
-          aria-disabled="true"
-          disabled
-          title="Starts an agent task: not yet available"
+          disabled={queue.grouping?.state === "asking" || queue.readOnly !== undefined}
+          title={queue.readOnly ?? "Starts an agent task that groups the library’s keywords into preferred terms. Its proposals arrive in this queue; nothing is bound."}
+          onClick={queue.ask}
         >
           <Icon name="sparkle" />
           Ask the agent

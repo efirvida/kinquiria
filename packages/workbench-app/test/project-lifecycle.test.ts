@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  appDataDirectory,
   createProjectLifecycle,
   explicitProject,
   projectHistoryPath,
@@ -48,10 +49,10 @@ async function fixture(t: import("node:test").TestContext) {
   let id = 0;
   const call = (method: string, params: unknown = {}) =>
     service.handle({ id: String(++id), method, params });
-  const ok = async (method: string, params: unknown = {}) => {
+  const ok = async <T = Session>(method: string, params: unknown = {}): Promise<T> => {
     const response = await call(method, params);
     assert.equal(response.ok, true, JSON.stringify(response));
-    return (response as { result: any }).result;
+    return (response as { result: T }).result;
   };
   const folder = (name: string) => {
     const path = join(root, name);
@@ -81,8 +82,15 @@ async function fixture(t: import("node:test").TestContext) {
   };
 }
 
+/** What the tests read from a project session; the server validates the full shape. */
+interface Session {
+  active: { path: string; name: string };
+  recent: { path: string }[];
+  last: { path: string };
+}
+
 const failure = (response: unknown, code: string, message: string) => {
-  const { id: _id, ...rest } = response as any;
+  const { id: _id, ...rest } = response as Record<string, unknown>;
   assert.deepEqual(rest, { ok: false, error: { code, message } });
 };
 
@@ -99,12 +107,19 @@ test("first launch has no cwd project; explicit flags/env and isolated history l
   assert.equal(explicitProject(["--project", f.root], { WORKBENCH_PROJECT: "/other" }), f.root);
   assert.equal(explicitProject([], { WORKBENCH_PROJECT: f.root }), f.root);
   assert.throws(() => explicitProject(["--project"], {}), /--project needs a folder/);
+  // The descriptor names the project: its folder is what opens.
+  assert.equal(explicitProject(["--project", join(f.root, "project.yaml")], {}), f.root);
+  assert.equal(explicitProject([], { WORKBENCH_PROJECT: join(f.root, "project.yaml") }), f.root);
   assert.equal(projectHistoryPath({ WORKBENCH_REGISTRY: f.registry }, "/unused"), f.history);
   assert.equal(
     projectHistoryPath({ KINQUIRIA_HOME: f.root }, "/unused"),
     join(f.root, "projects.json"),
   );
-  assert.equal(projectHistoryPath({}, f.root), join(f.root, "projects.json"));
+  // With nothing set, the history lives in the app's own folder, whatever Electron calls its userData.
+  assert.equal(
+    projectHistoryPath({}, "/some/userData", f.root),
+    join(appDataDirectory({}, f.root), "projects.json"),
+  );
   failure(await f.call("app.info"), "no_project", "Open or create a project first");
 });
 
@@ -137,8 +152,8 @@ test("create writes a validated descriptor, open syncs locations, history restor
   t.after(() => other.close());
   await other.restore();
   const restored = await other.handle({ id: "s", method: "project.session", params: {} });
-  assert.equal((restored as any).result.active.path, path);
-  assert.equal((restored as any).result.recent.length, 1);
+  assert.equal((restored as { result: { active: { path: string } } }).result.active.path, path);
+  assert.equal((restored as { result: { recent: unknown[] } }).result.recent.length, 1);
   assert.deepEqual(await f.ok("files.tree"), { path });
   await f.ok("project.clearRecent");
   assert.deepEqual((await f.ok("project.session")).recent, []);
@@ -241,7 +256,7 @@ test("concurrent opens serialize; committed switch rejects old replies and stops
   assert.deepEqual(f.started, [first, second]);
   assert.deepEqual(f.closed, [first]);
   assert.deepEqual(
-    (await f.ok("project.session")).recent.map((p: any) => p.path),
+    (await f.ok<{ recent: { path: string }[] }>("project.session")).recent.map((p) => p.path),
     [second, first],
   );
   assert.equal(f.listeners.has(first), false);
@@ -263,8 +278,11 @@ test("malformed history is visible and never overwritten", async (t) => {
   t.after(() => s.close());
   await s.restore();
   const result = await s.handle({ id: "s", method: "project.session", params: {} });
-  assert.equal((result as any).result.active, null);
-  assert.equal((result as any).result.error, "Project history is invalid");
+  assert.equal((result as { result: { active: unknown } }).result.active, null);
+  assert.equal(
+    (result as { result: { error: string } }).result.error,
+    "Project history is invalid",
+  );
   failure(
     await s.handle({ id: "o", method: "project.open", params: { path: f.folder("Valid") } }),
     "invalid_history",
@@ -390,4 +408,17 @@ test("a project that changes while it is prepared is prepared again, a few times
     /changed during preparation/,
   );
   assert.equal((await f.ok("project.session")).active.name, "Busy");
+});
+
+test("the history file keeps to the data folder, not the configuration one, which a reset may delete", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "gs-home-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  assert.equal(
+    projectHistoryPath({}, "/x", home),
+    join(appDataDirectory({}, home), "projects.json"),
+  );
+  assert.equal(
+    projectHistoryPath({ KINQUIRIA_HOME: "/data/app" }, "/x", home),
+    join("/data/app", "projects.json"),
+  );
 });

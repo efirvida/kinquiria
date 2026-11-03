@@ -397,6 +397,22 @@ const PATHS = {
       <path d="M14 3v5h5M12 11.5v5.5M9.5 14.8l2.5 2.5 2.5-2.5" />
     </>
   ),
+  "text-cursor": (
+    <>
+      <path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/>
+      <path d="M7 22h1a4 4 0 0 0 4-4v-1"/>
+      <path d="M7 2h1a4 4 0 0 1 4 4v1"/>
+    </>
+  ),
+  "square-dashed": (
+    <>
+      <path d="M5 3a2 2 0 0 0-2 2"/>
+      <path d="M19 3a2 2 0 0 1 2 2"/>
+      <path d="M21 19a2 2 0 0 1-2 2"/>
+      <path d="M5 21a2 2 0 0 1-2-2"/>
+      <path d="M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1"/>
+    </>
+  ),
   "circle-dashed": (
     <>
       <circle cx="12" cy="12" r="9" strokeDasharray="3.2 3.4" />
@@ -732,6 +748,9 @@ const PATHS = {
       <path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9l-5 6H7a2 2 0 0 1-2-2z" />
       <path d="M14 20v-4a2 2 0 0 1 2-2h3M9 8.5h6M9 12h3" />
     </>
+  ),
+  hand: (
+    <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" />
   ),
   database: (
     <>

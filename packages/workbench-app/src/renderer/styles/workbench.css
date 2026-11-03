@@ -52,16 +52,11 @@ a.btn { text-decoration: none; }
 .add-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); min-width: 0; }
 .add-item { display: inline-flex; align-items: center; gap: var(--s-2); }
 
-/* In-app dialogs sit over a scrim made of the ink token at low opacity. */
-.scrim { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; }
-.scrim::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.4; }
+/* In-app dialogs: the one soft blurred .scrim comes from the mockup stylesheet (identity.md, Modals). */
 .modal { position: relative; width: min(440px, calc(100vw - 2 * var(--s-6))); }
 .modal .dialog-title { margin-bottom: var(--s-2); }
 .dialog-field { margin-top: var(--s-3); }
 .dialog-field .input { width: 100%; }
-/* The Add Folder mockup supplies its own scrim tint and fixed dialog placement. */
-.af-scrim { z-index: 20; }
-.af-scrim::before { content: none; }
 
 /* Native <progress>, drawn as the app's own (teal) bar. */
 progress.bar {
@@ -177,7 +172,6 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 .i .knockout-fill { fill: var(--surface); }
 .sb-group { display: contents; }
 .act[aria-disabled="true"], .sb-item[aria-disabled="true"], .project-switch[aria-disabled="true"],
-.palette-trigger[aria-disabled="true"], .btn[aria-disabled="true"] { cursor: not-allowed; }
 .act[aria-disabled="true"] { opacity: .55; }
 .act[aria-disabled="true"]:hover { background: transparent; color: inherit; }
 .unavailable { display: grid; gap: var(--s-1); padding: var(--s-3); color: var(--ink-muted); }
@@ -186,6 +180,7 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* Table text is not an editing surface: every table shows the arrow, rows that open something included */
 table, th, td { cursor: default; }
+.table tbody tr[aria-selected], .table tbody tr[aria-selected] td { cursor: pointer; }
 
 /* ---------- Resizable and hideable panels (ui/panels.ts, ui/Splitter.tsx) ---------- */
 .workbench { position: relative; }
@@ -204,7 +199,7 @@ table, th, td { cursor: default; }
 
 /* A link inside a sentence is told apart by more than colour (WCAG 1.4.1), the unbuilt ones included */
 p a, .meta a, .muted a { text-decoration: underline; text-underline-offset: 2px; }
-p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled="true"] { text-decoration-style: dotted; cursor: not-allowed; }
+p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled="true"] { text-decoration-style: dotted; }
 
 /* The hide and show buttons live in the panels (ui/PanelToggles.tsx) */
 .tabbar .panel-toggle { margin-left: auto; flex: none; }
@@ -232,3 +227,6 @@ p a[aria-disabled="true"], .meta a[aria-disabled="true"], .muted a[aria-disabled
 .md th, .md td { padding: 4px var(--s-2); border: 1px solid var(--border); text-align: left; }
 .md th { background: var(--sunken); font-weight: 600; }
 .md input[type="checkbox"] { margin-right: var(--s-1); }
+
+/* The collapsed dock's rail takes the dock's column, at the right edge (its look is mockup.css: .dock-rail, .rail-btn). */
+.panel-rail { position: absolute; top: 0; bottom: 0; right: 0; z-index: 10; width: 44px; }

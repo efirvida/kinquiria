@@ -225,7 +225,7 @@ describe("canvas editing operations", () => {
     assert.deepEqual(nodes[1]?.position, { x: 0, y: 0 });
     assert.deepEqual(moveGroup(nodes, "missing", { x: 0, y: 0 }), nodes);
     const outside = addTextNode("outside", { x: 900, y: 900 });
-    const otherGroup = { ...nodes[0]!, id: "other" };
+    const otherGroup = { ...defined(nodes[0]), id: "other" };
     const result = moveGroup([...nodes, outside, otherGroup], "g", { x: 0, y: 0 });
     assert.deepEqual(result.at(-2), outside);
     assert.deepEqual(result.at(-1), otherGroup);
@@ -323,3 +323,8 @@ describe("wikilinks in a text", () => {
     assert.deepEqual(splitWikilinks(""), []);
   });
 });
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}

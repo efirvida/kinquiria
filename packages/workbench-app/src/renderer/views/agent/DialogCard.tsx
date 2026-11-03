@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { Unavailable } from "../../ui/Unavailable";
 import { DialogRemember } from "./DialogRemember";
 import type { Answer, OpenDialog } from "./types";
 
@@ -52,6 +53,9 @@ function PlainDialogCard({
       {request.kind === "confirm" ? (
         <>
           <p className="dialog-message">{request.message}</p>
+          <Unavailable title="What it asks about">
+            The request carries a title and a message only, not the items.
+          </Unavailable>
           <div className="dialog-actions">
             <button className="btn" type="button" disabled={busy} onClick={() => onAnswer(false)}>
               Cancel

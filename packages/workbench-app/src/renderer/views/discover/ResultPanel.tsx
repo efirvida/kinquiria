@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import { KeywordPicker } from "../library/KeywordPicker";
+import { useCitationsPublished } from "./citations-store";
 import type { DiscoverHandle } from "./DiscoverContainer";
 import { useDiscoverSelection } from "./selection";
 import { type Found, NO_LIBRARY } from "./types";
@@ -187,6 +188,156 @@ function Access({ work }: { work: Found }) {
   );
 }
 
+/** The Result tab in Citations: one citing work, the library articles it cites, and the one action. */
+function CitingResult({
+  work,
+  handle,
+  canImport,
+  working,
+  providerNames,
+}: {
+  work: Found | undefined;
+  handle: DiscoverHandle | null;
+  canImport: boolean;
+  working: boolean;
+  providerNames: ReadonlyMap<string, string>;
+}) {
+  const [more, setMore] = useState(false);
+  const inLibrary = !!work?.library;
+  const cites = work?.citing?.cites ?? [];
+  const provider = work?.providers?.[0];
+  const name = (id: string) => providerNames.get(id) ?? (id === "openalex" ? "OpenAlex" : id);
+  const rows: [string, ReactNode][] = [];
+  if (work?.doi)
+    rows.push([
+      "DOI",
+      <>
+        {work.doi}
+        <a
+          className="btn btn-ghost btn-icon btn-sm"
+          href={`https://doi.org/${work.doi}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open DOI in browser"
+          title="Open DOI in browser"
+        >
+          <Icon name="external" />
+        </a>
+      </>,
+    ]);
+  if (work?.venue) rows.push(["Venue", work.venue]);
+  if (work?.year) rows.push(["Year", work.year]);
+  if (work?.details?.citations !== undefined)
+    rows.push(["Cited by", `${work.details.citations}${provider ? ` · ${name(provider)}` : ""}`]);
+  return (
+    <>
+      <div className="dock-head">
+        <h2>Result</h2>
+        <span className={`st st-sm ${inLibrary ? "is-on" : "is-off"}`} id="rs-lib">
+          <Icon name={inLibrary ? "check" : "circle-dashed"} />
+          {inLibrary ? "In library" : "Not in library"}
+        </span>
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label="More actions"
+          {...unavailable("More actions menu is not defined in the mockup")}
+        >
+          <Icon name="more" />
+        </button>
+      </div>
+      <div className="dock-scroll ref-scroll" id="rs-body">
+        <section className="ref-sec" aria-labelledby="rs-title">
+          <h3 className="ref-title" id="rs-title">
+            {work?.title}
+          </h3>
+          <p className="meta" id="rs-meta" style={{ marginTop: 4 }}>
+            {[work?.authors?.join(", "), work?.venue, work?.year].filter(Boolean).join(" · ")}
+          </p>
+          <p
+            className={`abstract${work?.abstract && !more ? " is-clamped" : ""}`}
+            id="rs-abs"
+            style={{ marginTop: 8 }}
+          >
+            {work?.abstract ?? "No abstract from the providers."}
+          </p>
+          <p className="meta" id="rs-abs-by">
+            {work?.abstract && provider ? `Abstract from ${name(provider)}` : ""}
+          </p>
+          {work?.abstract && (
+            <button
+              className="btn btn-ghost btn-sm abstract-more"
+              type="button"
+              id="rs-more"
+              aria-expanded={more}
+              aria-controls="rs-abs"
+              onClick={() => setMore(!more)}
+            >
+              {more ? "Show less" : "Show more"}
+              <Icon name="chevron-down" size="sm" />
+            </button>
+          )}
+        </section>
+        <section className="ref-sec" aria-labelledby="rs-cites">
+          <h3 className="ref-label" id="rs-cites">
+            Cites in your library <span className="count">{cites.length}</span>
+          </h3>
+          <ul className="cit-cites" aria-label="Library articles this work cites">
+            {cites.map((article) => (
+              <li key={article.sourceId}>
+                <span className="cit-article">{article.title}</span>
+                {article.doi && <span className="meta mono">{article.doi}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="ref-sec" aria-labelledby="rs-det">
+          <h3 className="ref-label" id="rs-det">
+            Details
+          </h3>
+          <dl className="ref-dl is-wide" id="rs-dl">
+            {rows.map(([label, value]) => (
+              <div className="ref-dl-row" key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="ref-sec" aria-labelledby="rs-q">
+          <h3 className="ref-label" id="rs-q">
+            Found by
+          </h3>
+          <p className="meta" id="rs-found">
+            {(work?.providers ?? []).map(name).join(" and ")} · from the DOIs of {cites.length} of
+            your articles.
+          </p>
+        </section>
+      </div>
+      <div className="dock-foot" id="rs-foot">
+        <button
+          className="btn btn-primary"
+          type="button"
+          id="rs-import"
+          disabled={!work || inLibrary || working}
+          aria-busy={working || undefined}
+          {...(!canImport ? unavailable(NO_LIBRARY) : {})}
+          onClick={() => {
+            if (work && canImport) void handle?.importWork(work.key);
+          }}
+        >
+          <Icon name={working ? "refresh" : "download"} />
+          {working ? "Importing…" : "Import"}
+        </button>
+        <span className="grow" />
+        <span className="meta" id="rs-foot-note">
+          {inLibrary ? "Already in the library." : "Nothing is imported until you choose."}
+        </span>
+      </div>
+    </>
+  );
+}
+
 export function ResultPanel({
   handle,
   canImport,
@@ -208,6 +359,43 @@ export function ResultPanel({
   const found = work?.foundBy[0];
   const [more, setMore] = useState(false);
   const working = work !== undefined && selection.busy.has(work.key);
+  const citations = useCitationsPublished();
+  if (citations.active && citations.view?.blocked === "no-doi")
+    return (
+      <>
+        <div className="dock-head">
+          <h2>Result</h2>
+          <span className="st st-sm is-off" id="rs-lib">
+            <Icon name="circle-dashed" />
+            Not in library
+          </span>
+          <button
+            className="btn btn-ghost btn-icon btn-sm"
+            type="button"
+            aria-label="More actions"
+            {...unavailable("More actions menu is not defined in the mockup")}
+          >
+            <Icon name="more" />
+          </button>
+        </div>
+        <div className="dock-scroll" id="rs-empty">
+          <p className="cit-note is-warn">
+            <Icon name="alert" />
+            <span>No citing work to show. No article in the library has a DOI to ask about.</span>
+          </p>
+        </div>
+      </>
+    );
+  if (citations.active && (work?.citing || citations.view))
+    return (
+      <CitingResult
+        work={work?.citing ? work : undefined}
+        handle={handle}
+        canImport={canImport}
+        working={working}
+        providerNames={providerNames}
+      />
+    );
   return (
     <>
       <div className="dock-head">

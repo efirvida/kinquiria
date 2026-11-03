@@ -13,4 +13,7 @@ export interface Loaded {
   outline: readonly OutlineItem[];
 }
 
+/** A LaTeX source: the file the editor reads as TeX. */
+export const isTex = (path: string): boolean => /\.tex$/i.test(path);
+
 export const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { unavailable } from "../../ui/Unavailable";
+import { unavailableBecause } from "../../ui/Unavailable";
+import { readerHref } from "../reader/target";
 import { FullTextAction } from "./FullTextAction";
 import type { SourceDetail } from "./types";
 
@@ -26,7 +27,14 @@ const hashLabel = (hash: string) => {
  * the newest file's hash and size, and what the person can do. Where a file came from is not shown:
  * it is in the provenance below.
  */
-export function FullTextBlock({ detail }: { detail: SourceDetail }) {
+export function FullTextBlock({
+  detail,
+  actions = true,
+}: {
+  detail: SourceDetail;
+  /** library-manager.html and folder-import.html draw the block without its buttons. */
+  actions?: boolean;
+}) {
   const bridge = useBridge();
   const native = bridge as unknown as Native;
   const canNative = window.workbench !== undefined;
@@ -34,9 +42,11 @@ export function FullTextBlock({ detail }: { detail: SourceDetail }) {
   const files = detail.files;
   const newest = files[0];
   const doi = detail.metadata.identifiers.find((id) => id.scheme === "doi")?.value;
-  const hasPdf = files.some((file) => file.kind === "PDF");
+  const pdfs = files.filter((file) => file.kind === "PDF");
+  const hasPdf = pdfs.length > 0;
 
   const attach = async () => {
+    if (!canNative) return;
     setError(undefined);
     const path = await native.request("dialog.chooseDocument", {});
     if (path === null) return;
@@ -51,18 +61,21 @@ export function FullTextBlock({ detail }: { detail: SourceDetail }) {
       setError(messageOf(failure));
     }
   };
+  // Drawn as the mockup draws it, honestly unavailable outside the desktop app (ui/Unavailable.tsx).
   const nativeOnly = (what: string) =>
-    canNative ? {} : { disabled: true, title: `${what} needs the desktop app` };
+    canNative
+      ? {}
+      : { "aria-disabled": true, title: unavailableBecause(`${what} needs the desktop app`) };
 
   const openDoi = (
     <button
       className="btn btn-ghost btn-sm"
       type="button"
       {...(doi === undefined
-        ? { disabled: true, title: "This reference has no DOI" }
+        ? { "aria-disabled": true, title: unavailableBecause("this reference has no DOI") }
         : nativeOnly("Opening a browser"))}
       onClick={() => {
-        if (doi !== undefined)
+        if (doi !== undefined && canNative)
           void native.request("shell.openExternal", { url: `https://doi.org/${doi}` });
       }}
     >
@@ -107,10 +120,13 @@ export function FullTextBlock({ detail }: { detail: SourceDetail }) {
             <span className="hash" title={newest.byteHash}>
               {hashLabel(newest.byteHash)}
             </span>
-            <span>{size(newest.bytes)}</span>
+            <span>
+              {size(newest.bytes)}
+              {detail.fullText?.pages !== undefined && ` · ${detail.fullText.pages} pages`}
+            </span>
           </div>
         )}
-        {files.length === 0 ? (
+        {!actions ? null : files.length === 0 ? (
           <FullTextAction
             libraryId={detail.libraryId}
             sourceId={detail.sourceId}
@@ -123,13 +139,18 @@ export function FullTextBlock({ detail }: { detail: SourceDetail }) {
           />
         ) : (
           <div className="ref-block-actions">
-            {/* A link, as in library.html; the reader does not exist yet, so it leads nowhere. */}
+            {/* A link, as in library.html: the reader, on the newest PDF (named by its hash when there are several). */}
             <a
               className="btn btn-primary"
               role="link"
               {...(hasPdf
-                ? unavailable("The PDF reader")
-                : { "aria-disabled": true, title: "No PDF is attached" })}
+                ? {
+                    href: readerHref({
+                      ref: detail.qualifiedRef,
+                      ...(pdfs.length > 1 && pdfs[0] !== undefined ? { byteHash: pdfs[0].byteHash } : {}),
+                    }),
+                  }
+                : { "aria-disabled": true, title: unavailableBecause("no PDF is attached") })}
             >
               <Icon name="book-open" />
               Open PDF

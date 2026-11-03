@@ -107,6 +107,10 @@ export function AgentShell({ onStatus }: { onStatus(text: string | undefined): v
             <p className="empty">Sessions appear here once the agent is connected.</p>
           )}
         </div>
+        <div className="panel-foot">
+          <Icon name="info" />
+          <span>The dock's Agent tab follows the session you open here.</span>
+        </div>
       </aside>
       <main className="agent-main" aria-label="Agent session">
         {main}

@@ -1,0 +1,320 @@
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { Match } from "./anchor";
+import { PdfPage } from "./PdfPage";
+import type { Annotation, DetectedObject, Pending, Tool } from "./types";
+
+/** The gap between two pages in the column, and how many pages beyond the ones in view are kept drawn. */
+export const PAGE_GAP = 12;
+const OVERSCAN = 1;
+/** A jump shorter than this many screens scrolls smoothly; a longer one lands at once, so a far page does not draw the pages between. */
+const SMOOTH_SCREENS = 3;
+
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+export const FALLBACK_SIZE: Size = { width: 612, height: 792 };
+
+interface View {
+  /** The pages that touch the viewport, and the one with most of its area in it. */
+  readonly first: number;
+  readonly last: number;
+  readonly current: number;
+}
+
+/** The first index whose `tops[i] + heights[i]` passes `y` (binary search over a sorted column). */
+function firstBelow(tops: readonly number[], heights: readonly number[], y: number): number {
+  let low = 0;
+  let high = tops.length - 1;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((tops[middle] ?? 0) + (heights[middle] ?? 0) > y) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+
+/**
+ * The pages one after another in a scrolling column (reader.html, ADR-0056 decision 13). Every page has its
+ * place from the start, so the scroll bar is the whole file's; only the pages near the viewport are drawn
+ * (canvas, text layer, marks) and the others are empty slots of the same size.
+ */
+export function ReaderPages({
+  doc,
+  pages,
+  name,
+  zoom,
+  tool,
+  scroller,
+  sizeOf,
+  jump,
+  annotationsOf,
+  matchesOf,
+  activeId,
+  pending,
+  onPage,
+  onSize,
+  onPending,
+  onMenu,
+  objectsOf,
+  onOpenAnnotation,
+  overlay,
+}: {
+  doc: PDFDocumentProxy;
+  pages: number;
+  name: string;
+  zoom: number;
+  tool: Tool;
+  /** The scrolling element the column lives in. */
+  scroller: RefObject<HTMLDivElement | null>;
+  /** A page's size at scale 1. */
+  sizeOf(page: number): Size;
+  /** Asks the column to scroll a page to the top; a new `n` is a new request. */
+  jump: { readonly page: number; readonly n: number } | undefined;
+  annotationsOf(page: number): readonly Annotation[];
+  matchesOf(page: number): { matches: readonly Match[]; current: number | undefined };
+  activeId: string | undefined;
+  pending: Pending | undefined;
+  /** The page with most of its area in view, as the person scrolls. */
+  onPage(page: number): void;
+  onSize(page: number, size: Size): void;
+  onPending(pending: Pending): void;
+  onMenu(made: Pending | undefined, x: number, y: number): void;
+  /** The figures, tables and formulas found on a page. */
+  objectsOf(number: number): readonly DetectedObject[];
+  onOpenAnnotation(id: string): void;
+  /** What floats over one page (the Selected passage panel). */
+  overlay(page: number): ReactNode;
+}) {
+  const column = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>({ first: 1, last: 1, current: 1 });
+  const locked = useRef(false);
+  const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const anchor = useRef({ page: 1, fraction: 0 });
+
+  const { tops, heights } = useMemo(() => {
+    const tops: number[] = [];
+    const heights: number[] = [];
+    let at = 0;
+    for (let page = 1; page <= pages; page++) {
+      const height = sizeOf(page).height * zoom;
+      tops.push(at);
+      heights.push(height);
+      at += height + PAGE_GAP;
+    }
+    return { tops, heights };
+  }, [pages, zoom, sizeOf]);
+
+  /** Where the column starts inside the scrolling element's content. */
+  const base = useCallback((): number => {
+    const box = scroller.current;
+    const host = column.current;
+    if (box === null || host === null) return 0;
+    return host.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+  }, [scroller]);
+
+  const measure = useCallback(() => {
+    const box = scroller.current;
+    if (box === null || tops.length === 0) return;
+    const top = box.scrollTop - base();
+    const bottom = top + box.clientHeight;
+    const first = firstBelow(tops, heights, top);
+    let last = first;
+    let current = first;
+    let best = -1;
+    for (let index = first; index < tops.length && (tops[index] ?? 0) < bottom; index++) {
+      last = index;
+      const from = Math.max(top, tops[index] ?? 0);
+      const to = Math.min(bottom, (tops[index] ?? 0) + (heights[index] ?? 0));
+      if (to - from > best) {
+        best = to - from;
+        current = index;
+      }
+    }
+    if (!locked.current) {
+      const height = heights[current] ?? 1;
+      anchor.current = { page: current + 1, fraction: Math.max(0, (top - (tops[current] ?? 0)) / height) };
+    }
+    setView((now) =>
+      now.first === first + 1 && now.last === last + 1 && (locked.current || now.current === current + 1)
+        ? now
+        : { first: first + 1, last: last + 1, current: locked.current ? now.current : current + 1 },
+    );
+  }, [scroller, tops, heights, base]);
+
+  // The Hand tool moves the page: dragging it scrolls the column both ways, as a hand on paper. A drag is never a click on what it
+  // started over (a highlight, a note), and a press on a control or a card is left to it.
+  useEffect(() => {
+    const box = scroller.current;
+    if (box === null || tool !== "hand") return;
+    let from: { x: number; y: number; left: number; top: number; id: number } | undefined;
+    let moved = false;
+    const onDown = (event: PointerEvent) => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return;
+      if (event.target.closest("button, a, input, textarea, select, [role=dialog], [role=menu], .rd-pop")) return;
+      from = { x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop, id: event.pointerId };
+      moved = false;
+    };
+    const onMove = (event: PointerEvent) => {
+      if (from === undefined || event.pointerId !== from.id) return;
+      const dx = event.clientX - from.x;
+      const dy = event.clientY - from.y;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      if (!moved) {
+        moved = true;
+        box.setPointerCapture(from.id);
+        box.classList.add("is-panning");
+      }
+      box.scrollLeft = from.left - dx;
+      box.scrollTop = from.top - dy;
+    };
+    const onUp = (event: PointerEvent) => {
+      if (from === undefined || event.pointerId !== from.id) return;
+      if (moved) {
+        box.releasePointerCapture(from.id);
+        box.classList.remove("is-panning");
+        const swallow = (click: Event) => {
+          click.stopPropagation();
+          click.preventDefault();
+        };
+        box.addEventListener("click", swallow, { capture: true, once: true });
+        // A drag that ends with no click event leaves the listener behind: it goes with the next turn.
+        setTimeout(() => box.removeEventListener("click", swallow, { capture: true }), 0);
+      }
+      from = undefined;
+    };
+    box.addEventListener("pointerdown", onDown);
+    box.addEventListener("pointermove", onMove);
+    box.addEventListener("pointerup", onUp);
+    box.addEventListener("pointercancel", onUp);
+    return () => {
+      box.removeEventListener("pointerdown", onDown);
+      box.removeEventListener("pointermove", onMove);
+      box.removeEventListener("pointerup", onUp);
+      box.removeEventListener("pointercancel", onUp);
+      box.classList.remove("is-panning");
+    };
+  }, [scroller, tool]);
+
+  // The page number follows the scroll; while the column is scrolling to a page it was asked for, it does not.
+  useEffect(() => {
+    if (!locked.current) onPage(view.current);
+  }, [view.current, onPage]);
+
+  useEffect(() => {
+    const box = scroller.current;
+    if (box === null) return;
+    const onScroll = () => {
+      measure();
+      if (locked.current) {
+        clearTimeout(idle.current);
+        idle.current = setTimeout(() => {
+          locked.current = false;
+          measure();
+        }, 140);
+      }
+    };
+    box.addEventListener("scroll", onScroll, { passive: true });
+    const resize = new ResizeObserver(measure);
+    resize.observe(box);
+    measure();
+    return () => {
+      box.removeEventListener("scroll", onScroll);
+      resize.disconnect();
+      clearTimeout(idle.current);
+    };
+  }, [scroller, measure]);
+
+  // A different PDF starts at its top.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `doc` is the PDF.
+  useLayoutEffect(() => {
+    if (scroller.current !== null) scroller.current.scrollTop = 0;
+    anchor.current = { page: 1, fraction: 0 };
+  }, [doc, scroller]);
+
+  // Zoom keeps the page that was in view in view, at the same place in it.
+  const lastZoom = useRef(zoom);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (box === null || lastZoom.current === zoom) return;
+    lastZoom.current = zoom;
+    const { page, fraction } = anchor.current;
+    box.scrollTop = base() + (tops[page - 1] ?? 0) + fraction * (heights[page - 1] ?? 0);
+  }, [zoom, tops, heights, scroller, base]);
+
+  // A request to scroll to a page: smooth when it is near, at once when it is far or when motion is reduced.
+  const lastJump = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (box === null || jump === undefined || jump.n === lastJump.current) return;
+    lastJump.current = jump.n;
+    const target = Math.max(0, base() + (tops[jump.page - 1] ?? 0) - 8);
+    const near = Math.abs(target - box.scrollTop) < SMOOTH_SCREENS * box.clientHeight;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    locked.current = true;
+    anchor.current = { page: jump.page, fraction: 0 };
+    setView((now) => ({ ...now, current: jump.page }));
+    box.scrollTo({ top: target, behavior: near && !calm ? "smooth" : "auto" });
+    clearTimeout(idle.current);
+    idle.current = setTimeout(() => {
+      locked.current = false;
+      measure();
+    }, 140);
+  }, [jump, tops, scroller, base, measure]);
+
+  const drawnFrom = Math.max(1, view.first - OVERSCAN);
+  const drawnTo = Math.min(pages, view.last + OVERSCAN);
+  return (
+    <div className="rd-column" ref={column}>
+      {Array.from({ length: pages }, (_, index) => {
+        const number = index + 1;
+        const size = sizeOf(number);
+        const box = { width: size.width * zoom, height: size.height * zoom };
+        const drawn = number >= drawnFrom && number <= drawnTo;
+        const shown = matchesOf(number);
+        return (
+          <div
+            key={number}
+            className="rd-slot"
+            data-page={number}
+            style={{ width: box.width, height: box.height, marginTop: index === 0 ? 0 : PAGE_GAP }}
+          >
+            {drawn && (
+              <PdfPage
+                doc={doc}
+                name={name}
+                number={number}
+                scale={zoom}
+                pageBox={box}
+                visible={number >= view.first && number <= view.last}
+                tool={tool}
+                annotations={annotationsOf(number)}
+                objects={objectsOf(number)}
+                activeId={activeId}
+                pending={pending}
+                matches={shown.matches}
+                currentMatch={shown.current}
+                onSize={onSize}
+                onPending={onPending}
+                onMenu={onMenu}
+                onOpenAnnotation={onOpenAnnotation}
+              >
+                {overlay(number)}
+              </PdfPage>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

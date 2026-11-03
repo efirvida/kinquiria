@@ -42,10 +42,10 @@ function setup(t: import("node:test").TestContext) {
   let id = 0;
   const raw = (method: string, params: unknown = {}) =>
     service.handle({ id: String(++id), method, params });
-  const call = async (method: string, params: unknown = {}): Promise<any> => {
+  const call = async <T = unknown>(method: string, params: unknown = {}): Promise<T> => {
     const response = await raw(method, params);
     assert.equal(response.ok, true, JSON.stringify(response));
-    return (response as { result: unknown }).result;
+    return (response as { result: unknown }).result as T;
   };
   return {
     root,
@@ -92,7 +92,7 @@ test("committed switch promptly rejects an unfinished old reply and suppresses l
   const before = events.length;
   f.callbacks.get(f.a)?.({ event: "files.changed", data: { paths: ["stale"] } });
   assert.equal(events.length, before);
-  assert.equal((await f.call("project.session")).active.path, f.b);
+  assert.equal((await f.call<{ active: { path: string } }>("project.session")).active.path, f.b);
 });
 
 test("invalid candidate readiness disposes candidate without changing last/recent or the old server", async (t) => {
@@ -100,7 +100,7 @@ test("invalid candidate readiness disposes candidate without changing last/recen
   await f.call("project.open", { path: f.a });
   const before = await f.call("project.session");
   const disk = readFileSync(f.history, "utf8");
-  f.respond(async (path, method) => (path === f.b ? {} : { path }));
+  f.respond(async (path) => (path === f.b ? {} : { path }));
   const response = await f.raw("project.open", { path: f.b });
   assert.equal(response.ok, false);
   if (!response.ok)
@@ -213,7 +213,10 @@ test("a shutdown flush failure is visible after a successful switch", async (t) 
   });
   assert.equal(response.ok, true);
   if (response.ok) {
-    assert.equal((response.result as any).active.path, f.b);
-    assert.equal((response.result as any).error, "Previous project shutdown failed: flush failed");
+    assert.equal((response.result as { active: { path: string } }).active.path, f.b);
+    assert.equal(
+      (response.result as { error: string }).error,
+      "Previous project shutdown failed: flush failed",
+    );
   }
 });

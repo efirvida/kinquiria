@@ -72,7 +72,7 @@ export function Welcome({
                 }}
               >
                 <Icon name="folder-open" />
-                Open folder…
+                Open project…
               </button>
             </div>
           </header>

@@ -1,4 +1,5 @@
 import { Icon, type IconName } from "./Icon";
+import { usePublishedStatus } from "./viewStatus";
 
 export interface StatusItem {
   /** A text-only item (the mockup's "Cell 3 of 5") has none. */
@@ -62,6 +63,11 @@ export function StatusBar({
   /** The view's own items at the right, after the tasks (the notebook's selected cell and language). */
   endItems?: readonly StatusItem[] | undefined;
 }) {
+  // What the view on screen published itself (the Files view); it comes after the shell's own items.
+  const published = usePublishedStatus();
+  const shownItems = [...items, ...(published?.items ?? [])];
+  const shownAfter = [...afterEnvironment, ...(published?.afterEnvironment ?? [])];
+  const shownEnd = [...endItems, ...(published?.end ?? [])];
   const kernel = (
     <>
       <Sep />
@@ -102,16 +108,16 @@ export function StatusBar({
           <Icon name={connection.state === "failed" ? "alert" : "check-circle"} />
           {connection.text}
         </span>
-        {items.map((item) => (
+        {shownItems.map((item) => (
           <span key={item.text} className="sb-group">
             <Sep />
             <Item item={item} />
           </span>
         ))}
         {environmentFirst && environment}
-        {!items.some((item) => item.icon === "cpu") && kernel}
+        {!shownItems.some((item) => item.icon === "cpu") && kernel}
         {!environmentFirst && environment}
-        {afterEnvironment.map((item) => (
+        {shownAfter.map((item) => (
           <span key={item.text} className="sb-group">
             <Sep />
             <Item item={item} />
@@ -132,7 +138,7 @@ export function StatusBar({
           </svg>
           {running} running
         </button>
-        {endItems.map((item) => (
+        {shownEnd.map((item) => (
           <Item key={item.text} item={item} />
         ))}
         <Sep />

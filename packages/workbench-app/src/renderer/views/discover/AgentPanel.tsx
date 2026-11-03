@@ -11,7 +11,10 @@ import { isBusy } from "../agent/types";
 import { Unavailable } from "../agent/Unavailable";
 import { useConversation } from "../agent/useConversation";
 import { useFollowEnd } from "../agent/useFollowEnd";
+import { CitationsStages } from "./CitationsMode";
+import { useCitationsPublished } from "./citations-store";
 import { Notice } from "./controls";
+import { SessionTranscript } from "../agent/SessionTranscript";
 
 type Run = Methods["discover.run"]["result"];
 function TypedPlan({ text }: { text: string }) {
@@ -63,61 +66,6 @@ function Stage({
     </li>
   );
 }
-function SessionTranscript({ sessionId, children }: { sessionId: string; children: ReactNode }) {
-  const bridge = useBridge();
-  const conversation = useConversation(sessionId);
-  const sessions = useRequest("agent.sessions", {});
-  useEvent("agent.state", sessions.reload);
-  const session = sessions.data?.sessions.find((item) => item.id === sessionId);
-  const [error, setError] = useState<string>();
-  const scroller = useRef<HTMLDivElement>(null);
-  useFollowEnd(scroller, [conversation.items, conversation.dialogs]);
-  const attempt = async (request: () => Promise<unknown>) => {
-    try {
-      await request();
-      setError(undefined);
-      return true;
-    } catch (failure) {
-      setError(messageOf(failure));
-      return false;
-    }
-  };
-  return (
-    <>
-      <div className="dock-scroll" ref={scroller}>
-        {children}
-        {conversation.items.map((item) => (
-          <TraceItem key={item.id} item={item} />
-        ))}
-        {conversation.dialogs.map((dialog) => (
-          <DialogCard
-            key={dialog.dialogId}
-            dialog={dialog}
-            busy={false}
-            onAnswer={(answer) =>
-              void attempt(async () => {
-                await bridge.request("agent.dialog.answer", {
-                  sessionId,
-                  dialogId: dialog.dialogId,
-                  answer,
-                });
-                conversation.reload();
-              })
-            }
-          />
-        ))}
-        <Notice error={error ?? conversation.error ?? sessions.error} />
-      </div>
-      <Composer
-        dock
-        disabled={!session}
-        working={session ? isBusy(session.state) : false}
-        onSend={(text) => attempt(() => bridge.request("agent.prompt", { sessionId, text }))}
-        onStop={() => undefined}
-      />
-    </>
-  );
-}
 export function AgentPanel({
   data,
   detailsOpen,
@@ -151,7 +99,10 @@ export function AgentPanel({
         missing: !!existing?.missing || item.status === "inactive_no_key",
       });
     }
-  const stages = (
+  const citations = useCitationsPublished();
+  const stages = citations.active ? (
+    <CitationsStages view={citations.view} />
+  ) : (
     <details
       className="rd"
       id="run-details"
