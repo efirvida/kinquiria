@@ -52,6 +52,9 @@ importers:
 
   packages/harness:
     dependencies:
+      '@huggingface/transformers':
+        specifier: ^4.3.1
+        version: 4.3.1(@types/node@26.6.5)
       '@kinquiria/compute':
         specifier: workspace:*
         version: link:../compute
@@ -70,9 +73,6 @@ importers:
       '@kinquiria/writing':
         specifier: workspace:*
         version: link:../writing
-      '@huggingface/transformers':
-        specifier: ^4.3.1
-        version: 4.3.1(@types/node@26.6.5)
       pdfjs-dist:
         specifier: 6.4.299
         version: 6.4.299
@@ -135,6 +135,9 @@ importers:
       electron:
         specifier: 45.0.0
         version: 45.0.0
+      pdfjs-dist:
+        specifier: 6.4.299
+        version: 6.4.299
       react:
         specifier: 19.3.1
         version: 19.3.1
