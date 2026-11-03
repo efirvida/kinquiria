@@ -128,7 +128,10 @@ export interface ManualKeyword {
  * changed, and sources the state does not hold are skipped. Returns the same state when there is nothing to add.
  */
 export function withManualKeywords<
-  T extends { readonly sources: readonly SourceRecord[]; readonly keywordLabels: readonly KeywordLabelRecord[] },
+  T extends {
+    readonly sources: readonly SourceRecord[];
+    readonly keywordLabels: readonly KeywordLabelRecord[];
+  },
 >(state: T, manual: readonly ManualKeyword[]): T {
   const held = new Set(state.sources.map((source) => source.id));
   const added = new Map<string, string[]>();

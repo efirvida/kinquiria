@@ -7,7 +7,13 @@ import { authorYear } from "./taxonomy-editor";
 export function SourceName({ qualifiedRef }: { qualifiedRef: string }) {
   const source = useRequest("library.source", { qualifiedRef });
   const metadata = source.data?.metadata;
-  return <>{(metadata && authorYear(metadata.authors[0], metadata.year)) || metadata?.title || qualifiedRef}</>;
+  return (
+    <>
+      {(metadata && authorYear(metadata.authors[0], metadata.year)) ||
+        metadata?.title ||
+        qualifiedRef}
+    </>
+  );
 }
 
 /**

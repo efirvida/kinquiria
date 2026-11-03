@@ -1,7 +1,7 @@
+import type { AnnotationColor } from "@kinquiria/library/annotations";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
-import type { AnnotationColor } from "@kinquiria/library/annotations";
 import { ColourControl } from "./HighlightColours";
 import type { Tool } from "./types";
 
@@ -52,7 +52,10 @@ export function ReaderToolbar({
   };
   const step = (direction: 1 | -1) => {
     const index = ZOOMS.findIndex((candidate) => candidate >= zoom - 0.001);
-    const next = direction > 0 ? ZOOMS.find((candidate) => candidate > zoom + 0.001) : ZOOMS[Math.max(0, (index < 0 ? ZOOMS.length : index) - 1)];
+    const next =
+      direction > 0
+        ? ZOOMS.find((candidate) => candidate > zoom + 0.001)
+        : ZOOMS[Math.max(0, (index < 0 ? ZOOMS.length : index) - 1)];
     if (next !== undefined) onZoom(next);
   };
   const percent = Math.round(zoom * 100);
@@ -104,7 +107,13 @@ export function ReaderToolbar({
         <Icon name="chevron-right" />
       </button>
       <span className="rd-sep" aria-hidden="true" />
-      <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Zoom out" title="Zoom out" onClick={() => step(-1)}>
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label="Zoom out"
+        title="Zoom out"
+        onClick={() => step(-1)}
+      >
         <Icon name="zoom-out" />
       </button>
       <button
@@ -116,10 +125,22 @@ export function ReaderToolbar({
       >
         {percent} %
       </button>
-      <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Zoom in" title="Zoom in" onClick={() => step(1)}>
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label="Zoom in"
+        title="Zoom in"
+        onClick={() => step(1)}
+      >
         <Icon name="zoom-in" />
       </button>
-      <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Fit page" title="Fit page" onClick={onFit}>
+      <button
+        className="btn btn-ghost btn-icon btn-sm"
+        type="button"
+        aria-label="Fit page"
+        title="Fit page"
+        onClick={onFit}
+      >
         <Icon name="maximize" />
       </button>
       <span className="rd-sep" aria-hidden="true" />
@@ -128,15 +149,28 @@ export function ReaderToolbar({
           <Icon name="hand" />
           Hand
         </button>
-        <button type="button" aria-pressed={tool === "select"} title="Select text to copy it or to ask about it" onClick={() => onTool("select")}>
+        <button
+          type="button"
+          aria-pressed={tool === "select"}
+          title="Select text to copy it or to ask about it"
+          onClick={() => onTool("select")}
+        >
           <Icon name="text-cursor" />
           Select
         </button>
-        <button type="button" aria-pressed={tool === "highlight"} onClick={() => onTool(tool === "highlight" ? "hand" : "highlight")}>
+        <button
+          type="button"
+          aria-pressed={tool === "highlight"}
+          onClick={() => onTool(tool === "highlight" ? "hand" : "highlight")}
+        >
           <Icon name="highlighter" />
           Highlight
         </button>
-        <button type="button" aria-pressed={tool === "note"} onClick={() => onTool(tool === "note" ? "hand" : "note")}>
+        <button
+          type="button"
+          aria-pressed={tool === "note"}
+          onClick={() => onTool(tool === "note" ? "hand" : "note")}
+        >
           <Icon name="sticky-note" />
           Note
         </button>

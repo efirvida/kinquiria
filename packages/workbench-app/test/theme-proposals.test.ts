@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filterCounts, queueStatus, summaryParts, waitingOf } from "../src/renderer/views/library/review-queue.ts";
+import {
+  filterCounts,
+  queueStatus,
+  summaryParts,
+  waitingOf,
+} from "../src/renderer/views/library/review-queue.ts";
 import {
   askButton,
   askThemes,
@@ -32,11 +37,19 @@ const proposal = (overrides: Partial<ThemeProposalView> = {}): ThemeProposalView
   state: "pending",
   ...overrides,
 });
-const theme = (id: string, label: string, parentId?: string) => ({ id, label, ...(parentId === undefined ? {} : { parentId }) }) as unknown as ThemeView;
+const theme = (id: string, label: string, parentId?: string) =>
+  ({ id, label, ...(parentId === undefined ? {} : { parentId }) }) as unknown as ThemeView;
 
 test("only pending proposals wait; accepted and rejected stay in history", () => {
-  const list = [proposal(), proposal({ id: "TP-2", state: "accepted" }), proposal({ id: "TP-3", state: "rejected" })];
-  assert.deepEqual(pendingThemes(list).map((p) => p.id), ["TP-1"]);
+  const list = [
+    proposal(),
+    proposal({ id: "TP-2", state: "accepted" }),
+    proposal({ id: "TP-3", state: "rejected" }),
+  ];
+  assert.deepEqual(
+    pendingThemes(list).map((p) => p.id),
+    ["TP-1"],
+  );
 });
 
 test("the parent theme id resolves to its path, or the proposal is top level", () => {
@@ -44,22 +57,35 @@ test("the parent theme id resolves to its path, or the proposal is top level", (
   assert.equal(parentPhrase(proposal(), themes), "top level");
   assert.equal(parentPhrase(proposal({ parentThemeId: "T2" }), themes), "under Loading › Spectra");
   assert.equal(parentPhrase(proposal({ parentThemeId: "T1" }), themes), "under Loading");
-  assert.equal(parentPhrase(proposal({ parentThemeId: "gone" }), themes), "under a theme that no longer exists");
+  assert.equal(
+    parentPhrase(proposal({ parentThemeId: "gone" }), themes),
+    "under a theme that no longer exists",
+  );
 });
 
 test("the row says when it was proposed and how many sources it was checked against", () => {
   assert.equal(proposedOn(proposal()), "proposed 2026-10-31");
   assert.equal(checkedAgainst(proposal()), "checked against: 2 sources");
-  assert.equal(checkedAgainst(proposal({ evidence: [proposal().evidence[0] as never] })), "checked against: 1 source");
+  assert.equal(
+    checkedAgainst(proposal({ evidence: [proposal().evidence[0] as never] })),
+    "checked against: 1 source",
+  );
   assert.equal(citationLine("Okonkwo 2019", "abstract"), "Okonkwo 2019 · abstract");
 });
 
 test("the editor starts from the proposal; a variant of a preferred term is picked as the term", () => {
   const groups = [
-    { normalForm: "bonded joint", forms: ["bonded joint", "adhesive joint"], concept: { id: "C1" } },
+    {
+      normalForm: "bonded joint",
+      forms: ["bonded joint", "adhesive joint"],
+      concept: { id: "C1" },
+    },
     { normalForm: "adhesive", forms: ["adhesive"] },
   ] as never;
-  assert.deepEqual(pickerEntries(["adhesive joint", "bonded joint", "adhesive", "unknown"], groups), ["C1", "adhesive", "unknown"]);
+  assert.deepEqual(
+    pickerEntries(["adhesive joint", "bonded joint", "adhesive", "unknown"], groups),
+    ["C1", "adhesive", "unknown"],
+  );
   assert.deepEqual(proposalDraft(proposal({ parentThemeId: "T2" }), groups), {
     label: "Adhesive joints",
     parentId: "T2",
@@ -82,21 +108,62 @@ test("the queue counts proposed themes in every number: chip, All, summary and s
 
 test("Ask the agent: a model is needed, it reads, then it says how many proposals wait", () => {
   const idle = askButton({ modelMissing: false, running: false, waiting: 0 });
-  assert.deepEqual([idle.label, idle.busy, idle.disabled, idle.note], ["Ask the agent to propose themes", false, false, undefined]);
-  assert.deepEqual(askButton({ modelMissing: false, running: false, waiting: 2 }).note, { kind: "waiting", count: 2 });
+  assert.deepEqual(
+    [idle.label, idle.busy, idle.disabled, idle.note],
+    ["Ask the agent to propose themes", false, false, undefined],
+  );
+  assert.deepEqual(askButton({ modelMissing: false, running: false, waiting: 2 }).note, {
+    kind: "waiting",
+    count: 2,
+  });
   const none = askButton({ modelMissing: true, running: false, waiting: 2 });
-  assert.deepEqual([none.disabled, none.title, none.note], [true, "The agent needs a model.", { kind: "text", text: "Connect a model in Settings › Models." }]);
+  assert.deepEqual(
+    [none.disabled, none.title, none.note],
+    [
+      true,
+      "The agent needs a model.",
+      { kind: "text", text: "Connect a model in Settings › Models." },
+    ],
+  );
   const running = askButton({ modelMissing: false, running: true, waiting: 2 });
-  assert.deepEqual([running.label, running.busy, running.disabled, running.note], ["Reading the library…", true, true, { kind: "text", text: "The agent reads the keywords and a sample of the sources." }]);
-  assert.equal(askButton({ modelMissing: false, running: false, waiting: 0, readOnly: "Read-only." }).disabled, true);
+  assert.deepEqual(
+    [running.label, running.busy, running.disabled, running.note],
+    [
+      "Reading the library…",
+      true,
+      true,
+      { kind: "text", text: "The agent reads the keywords and a sample of the sources." },
+    ],
+  );
+  assert.equal(
+    askButton({ modelMissing: false, running: false, waiting: 0, readOnly: "Read-only." }).disabled,
+    true,
+  );
 });
 
 test("askThemes returns the task, or the refusal in words with where to connect a model", async () => {
-  assert.deepEqual(await askThemes(async () => ({ taskId: "S1", keywordCount: 9, sampleCount: 4 }), "thesis"), { state: "started", taskId: "S1" });
-  const refused = Object.assign(new Error("agent_unavailable: No agent is connected"), { code: "agent_unavailable" });
-  const outcome = await askThemes(async () => { throw refused; }, undefined);
+  assert.deepEqual(
+    await askThemes(async () => ({ taskId: "S1", keywordCount: 9, sampleCount: 4 }), "thesis"),
+    { state: "started", taskId: "S1" },
+  );
+  const refused = Object.assign(new Error("agent_unavailable: No agent is connected"), {
+    code: "agent_unavailable",
+  });
+  const outcome = await askThemes(async () => {
+    throw refused;
+  }, undefined);
   assert.equal(outcome.state, "unavailable");
-  assert.match(outcome.state === "unavailable" ? outcome.reason : "", /No agent is connected\. Connect a model in Settings › Models\./);
-  const other = Object.assign(new Error("read_only_library: This library is read-only"), { code: "read_only_library" });
-  assert.deepEqual(await askThemes(async () => { throw other; }, "thesis"), { state: "failed", reason: "This library is read-only" });
+  assert.match(
+    outcome.state === "unavailable" ? outcome.reason : "",
+    /No agent is connected\. Connect a model in Settings › Models\./,
+  );
+  const other = Object.assign(new Error("read_only_library: This library is read-only"), {
+    code: "read_only_library",
+  });
+  assert.deepEqual(
+    await askThemes(async () => {
+      throw other;
+    }, "thesis"),
+    { state: "failed", reason: "This library is read-only" },
+  );
 });

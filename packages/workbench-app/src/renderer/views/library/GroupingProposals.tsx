@@ -6,7 +6,13 @@ type SessionState = Events["agent.state"]["state"];
 /** The agent task behind "Ask the agent": being started, running or finished, or refused (no model, or another error). */
 export type GroupingTask =
   | { readonly state: "asking" }
-  | { readonly state: "started"; readonly taskId: string; readonly keywordCount: number; readonly session: SessionState; readonly message?: string }
+  | {
+      readonly state: "started";
+      readonly taskId: string;
+      readonly keywordCount: number;
+      readonly session: SessionState;
+      readonly message?: string;
+    }
   | { readonly state: "unavailable"; readonly reason: string }
   | { readonly state: "failed"; readonly reason: string };
 
@@ -24,7 +30,9 @@ export function GroupingStatus({ task }: { task: GroupingTask }) {
     );
   return (
     <p className="notice" role="status">
-      <Icon name={task.state === "started" && task.session === "idle" ? "check-circle" : "sparkle"} />
+      <Icon
+        name={task.state === "started" && task.session === "idle" ? "check-circle" : "sparkle"}
+      />
       {task.state === "asking"
         ? "Starting the agent."
         : task.session === "error"

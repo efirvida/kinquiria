@@ -143,10 +143,15 @@ export function ReaderPages({
     }
     if (!locked.current) {
       const height = heights[current] ?? 1;
-      anchor.current = { page: current + 1, fraction: Math.max(0, (top - (tops[current] ?? 0)) / height) };
+      anchor.current = {
+        page: current + 1,
+        fraction: Math.max(0, (top - (tops[current] ?? 0)) / height),
+      };
     }
     setView((now) =>
-      now.first === first + 1 && now.last === last + 1 && (locked.current || now.current === current + 1)
+      now.first === first + 1 &&
+      now.last === last + 1 &&
+      (locked.current || now.current === current + 1)
         ? now
         : { first: first + 1, last: last + 1, current: locked.current ? now.current : current + 1 },
     );
@@ -161,8 +166,19 @@ export function ReaderPages({
     let moved = false;
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0 || !(event.target instanceof Element)) return;
-      if (event.target.closest("button, a, input, textarea, select, [role=dialog], [role=menu], .rd-pop")) return;
-      from = { x: event.clientX, y: event.clientY, left: box.scrollLeft, top: box.scrollTop, id: event.pointerId };
+      if (
+        event.target.closest(
+          "button, a, input, textarea, select, [role=dialog], [role=menu], .rd-pop",
+        )
+      )
+        return;
+      from = {
+        x: event.clientX,
+        y: event.clientY,
+        left: box.scrollLeft,
+        top: box.scrollTop,
+        id: event.pointerId,
+      };
       moved = false;
     };
     const onMove = (event: PointerEvent) => {

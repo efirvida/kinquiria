@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addTerms, kindOf, normalForm, suggest, tagsOf } from "../src/renderer/views/notes/note-tags.ts";
+import {
+  addTerms,
+  kindOf,
+  normalForm,
+  suggest,
+  tagsOf,
+} from "../src/renderer/views/notes/note-tags.ts";
 
 const suggestions = {
   used: [
@@ -45,7 +51,10 @@ test("typed terms are split on commas and semicolons and never added twice by no
 test("suggestions skip held tags, put prefix matches first and say how many more there are", () => {
   const held = tagsOf(["fatigue"], suggestions);
   const found = suggest(suggestions, held, "fat");
-  assert.deepEqual(found.shown.map((item) => [item.group, item.label]), [["themes", "Fatigue life"]]);
+  assert.deepEqual(
+    found.shown.map((item) => [item.group, item.label]),
+    [["themes", "Fatigue life"]],
+  );
   const all = suggest(suggestions, [], "");
   assert.deepEqual(
     all.shown.map((item) => item.label),

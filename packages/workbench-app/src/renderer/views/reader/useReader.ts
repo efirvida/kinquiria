@@ -20,7 +20,10 @@ export function useOpenPdf(target: ReaderTarget | undefined): Opening {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `target`.
   useEffect(() => {
     if (target === undefined) {
-      setOpening({ state: "failed", message: "No PDF was named. Open one from a reference or from the Files view." });
+      setOpening({
+        state: "failed",
+        message: "No PDF was named. Open one from a reference or from the Files view.",
+      });
       return;
     }
     let live = true;
@@ -49,7 +52,8 @@ function pdfMessage(error: unknown): string {
   const name = (error as { name?: string } | null)?.name;
   if (name === "InvalidPDFException" || name === "FormatError" || name === "MissingPDFException")
     return "This PDF could not be read: it is damaged or not a PDF.";
-  if (name === "PasswordException") return "This PDF is password-protected, and the reader cannot open it.";
+  if (name === "PasswordException")
+    return "This PDF is password-protected, and the reader cannot open it.";
   return messageOf(error);
 }
 
@@ -59,7 +63,12 @@ export function useAnnotations(target: ReaderTarget | undefined, byteHash: strin
   const [items, setItems] = useState<readonly Annotation[]>([]);
   const [error, setError] = useState<string>();
   const where = useMemo(
-    () => (target === undefined ? undefined : "ref" in target ? { qualifiedRef: target.ref } : { path: target.path }),
+    () =>
+      target === undefined
+        ? undefined
+        : "ref" in target
+          ? { qualifiedRef: target.ref }
+          : { path: target.path },
     [target],
   );
   const whereKey = JSON.stringify(where);
@@ -107,7 +116,9 @@ export function usePageTexts(doc: PDFDocumentProxy | undefined, enabled: boolean
         if (text === undefined) {
           const page = await doc.getPage(number);
           const content = await page.getTextContent();
-          text = buildPageText(content.items.filter((item): item is typeof item & { str: string } => "str" in item));
+          text = buildPageText(
+            content.items.filter((item): item is typeof item & { str: string } => "str" in item),
+          );
           if (!live) return;
           texts.current.set(number, text);
         }
@@ -140,7 +151,12 @@ export function usePlacements(
       placed.set(
         item.id,
         reanchor(
-          { asset: item.anchor.asset, page: item.anchor.page, selectors: item.anchor.selectors as never, rects: item.anchor.rects as never },
+          {
+            asset: item.anchor.asset,
+            page: item.anchor.page,
+            selectors: item.anchor.selectors as never,
+            rects: item.anchor.rects as never,
+          },
           pdf.byteHash,
           (page) => texts.get(page)?.text,
           pdf.pages,

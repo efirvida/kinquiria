@@ -3,6 +3,7 @@ import { HREF } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { DocumentsList } from "./KeywordDock";
 import { formsOf, pathOf } from "./taxonomy";
+import type { VocabularyMapModel } from "./VocabularyMap";
 import {
   hubId,
   type MapEdge,
@@ -11,7 +12,6 @@ import {
   rowResolver,
   themeHistory,
 } from "./vocabulary-map";
-import type { VocabularyMapModel } from "./VocabularyMap";
 
 /** A chip that selects a node on the map (the title of the Connection panel, the chips of the Theme panel). */
 function SelectChip({

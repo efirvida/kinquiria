@@ -8,8 +8,8 @@ import {
   type VocabularyConcept,
 } from "@kinquiria/harness";
 import { domain, domainAsync } from "./errors.js";
-import { requireOwnKeywords, type Sources } from "./library-keywords.js";
 import type { ServerMembership } from "./keyword-selection.js";
+import { requireOwnKeywords, type Sources } from "./library-keywords.js";
 import type { LibraryScopes } from "./library-scope.js";
 
 const describe = (event: VocabularyConcept["history"][number]): string => {

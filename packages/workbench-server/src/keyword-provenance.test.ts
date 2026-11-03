@@ -155,7 +155,9 @@ test("an accepted inferred keyword is counted as inferred and stays marked", () 
 
 test("keywords.documents lists declared and manual references once each, with their origin", () =>
   withHarness(async ({ call }) => {
-    const declared = (await call("keywords.documents", { normalForms: ["solver"], libraryId: "thesis" })).documents;
+    const declared = (
+      await call("keywords.documents", { normalForms: ["solver"], libraryId: "thesis" })
+    ).documents;
     assert.equal(declared.length, 4);
     assert.ok(declared.every((doc) => doc.origin === "declared" && doc.title.length > 0));
     await call("keywords.manual.create", { label: "Scarf Repair", refs: ["thesis:S-0001"] });
@@ -166,27 +168,49 @@ test("keywords.documents lists declared and manual references once each, with th
       .find((ref) => !holders.has(ref));
     assert.ok(other, "the fixture has a reference without the solver keyword");
     await call("library.source.edit", { qualifiedRef: other, fields: { keywords: ["Solvers"] } });
-    const after = (await call("keywords.documents", { normalForms: ["solver"], libraryId: "thesis" })).documents;
+    const after = (
+      await call("keywords.documents", { normalForms: ["solver"], libraryId: "thesis" })
+    ).documents;
     assert.equal(after.length, 5);
     assert.equal(after.find((doc) => doc.qualifiedRef === other)?.origin, "manual");
     assert.equal(after.filter((doc) => doc.origin === "declared").length, 4);
-    const fresh = (await call("keywords.documents", { normalForms: ["scarf repair"], libraryId: "thesis" })).documents;
-    assert.deepEqual(fresh.map((doc) => [doc.qualifiedRef, doc.origin]), [["thesis:S-0001", "manual"]]);
+    const fresh = (
+      await call("keywords.documents", { normalForms: ["scarf repair"], libraryId: "thesis" })
+    ).documents;
+    assert.deepEqual(
+      fresh.map((doc) => [doc.qualifiedRef, doc.origin]),
+      [["thesis:S-0001", "manual"]],
+    );
     // Several normal forms (a preferred term) fold into one list, a reference once.
-    const both = (await call("keywords.documents", { normalForms: ["solver", "scarf repair"], libraryId: "thesis" })).documents;
+    const both = (
+      await call("keywords.documents", {
+        normalForms: ["solver", "scarf repair"],
+        libraryId: "thesis",
+      })
+    ).documents;
     assert.equal(new Set(both.map((doc) => doc.qualifiedRef)).size, both.length);
-    assert.deepEqual((await call("keywords.documents", { normalForms: ["nothing here"] })).documents, []);
+    assert.deepEqual(
+      (await call("keywords.documents", { normalForms: ["nothing here"] })).documents,
+      [],
+    );
   }));
 
 test("library bibliometrics counts manual keywords: a new one, an attached one, never twice for a reference", () =>
   withHarness(async ({ call }) => {
     const count = async (key: string) =>
-      (await call("library.bibliometrics", { libraryId: "thesis" })).byKeyword.rows.find((row) => row.key === key)?.count ?? 0;
+      (await call("library.bibliometrics", { libraryId: "thesis" })).byKeyword.rows.find(
+        (row) => row.key === key,
+      )?.count ?? 0;
     const before = await count("solver");
     assert.equal(before, 4);
-    await call("keywords.manual.create", { label: "Scarf Repair", refs: ["thesis:S-0001", "thesis:S-0002"] });
+    await call("keywords.manual.create", {
+      label: "Scarf Repair",
+      refs: ["thesis:S-0001", "thesis:S-0002"],
+    });
     assert.equal(await count("scarf repair"), 2);
-    const declared = (await call("keywords.documents", { normalForms: ["solver"], libraryId: "thesis" })).documents;
+    const declared = (
+      await call("keywords.documents", { normalForms: ["solver"], libraryId: "thesis" })
+    ).documents;
     const other = ["S-0001", "S-0002", "S-0003", "S-0004", "S-0005", "S-0006", "S-0007"]
       .map((id) => `thesis:${id}`)
       .find((ref) => !declared.some((doc) => doc.qualifiedRef === ref));
@@ -194,6 +218,8 @@ test("library bibliometrics counts manual keywords: a new one, an attached one, 
     await call("library.source.edit", { qualifiedRef: other, fields: { keywords: ["Solvers"] } });
     assert.equal(await count("solver"), 5);
     // The Keywords view's own counts are unchanged in kind: declared stays extracted, written stays manual.
-    const row = (await call("keywords.provenance", { libraryId: "thesis" })).keywords.find((k) => k.normalForm === "solver");
+    const row = (await call("keywords.provenance", { libraryId: "thesis" })).keywords.find(
+      (k) => k.normalForm === "solver",
+    );
     assert.equal(row?.extracted, 4);
   }));

@@ -473,7 +473,11 @@ describe("declared descriptor fields of a .bib entry", () => {
     const outcome = await admit({ text });
     assert.equal(outcome.accepted, true);
     assert.deepEqual(filesIn("library", "descriptors"), ["D-0001.json"]);
-    const record = readRecord("library", "descriptors", "D-0001.json") as unknown as DescriptorRecord;
+    const record = readRecord(
+      "library",
+      "descriptors",
+      "D-0001.json",
+    ) as unknown as DescriptorRecord;
     assert.equal(record.sourceId, "S-0001");
     assert.deepEqual(record.fields, {
       issn: "0045-7949",

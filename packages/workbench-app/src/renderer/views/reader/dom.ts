@@ -35,7 +35,8 @@ export function pointOfBoundary(
   const child = container.childNodes[end ? Math.max(0, offset - 1) : offset];
   const next = child === undefined ? undefined : spanOf(child, spans);
   const nested =
-    next ?? (child instanceof Element ? [...spans.keys()].find((span) => child.contains(span)) : undefined);
+    next ??
+    (child instanceof Element ? [...spans.keys()].find((span) => child.contains(span)) : undefined);
   if (nested === undefined) return undefined;
   const item = spans.get(nested) ?? 0;
   return { item, offset: end ? (nested.textContent?.length ?? 0) : 0 };

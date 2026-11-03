@@ -64,7 +64,9 @@ function useDockTabs(hasDock: boolean): RailTab[] {
       }));
       setTabs((before) =>
         before.length === found.length &&
-        before.every((tab, at) => tab.element === found[at]?.element && tab.label === found[at]?.label)
+        before.every(
+          (tab, at) => tab.element === found[at]?.element && tab.label === found[at]?.label,
+        )
           ? before
           : found,
       );

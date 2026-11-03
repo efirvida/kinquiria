@@ -251,8 +251,8 @@ export function FullTextsDialog({
       <p className="note">
         <Icon name="info" />
         <span>
-          Several references are looked up at once, never more than two at the same site.{" "}
-          Closing this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the
+          Several references are looked up at once, never more than two at the same site. Closing
+          this window keeps it running; the task lives in the server. <b>Cancel</b> stops after the
           references in progress; what was stored stays. Running it again skips what already has a
           full text.
         </span>

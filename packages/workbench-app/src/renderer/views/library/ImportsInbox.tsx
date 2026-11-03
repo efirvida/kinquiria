@@ -21,7 +21,7 @@ import {
 import { inboxReaderTarget, NO_PDF_TITLE } from "./library-remove";
 import { ReferenceEditor } from "./ReferenceEditor";
 import { ConfirmRemove } from "./RemoveMenu";
-import { isReadOnly, isWritable, type InboxRow, type Location, nameOf } from "./types";
+import { type InboxRow, isReadOnly, isWritable, type Location, nameOf } from "./types";
 
 /** A line under a row: what an edit, an add or a refusal said. */
 export interface ResultLine {
@@ -99,7 +99,11 @@ function libraryName(path: readonly Location[], id: string): string {
 export function ResultText({ line, onOpen }: { line: ResultLine; onOpen(ref: string): void }) {
   return (
     <p className="inbox-result" role="status">
-      <Icon name={line.tone === "refused" ? "x-circle" : line.tone === "added" ? "check-circle" : "check"} />
+      <Icon
+        name={
+          line.tone === "refused" ? "x-circle" : line.tone === "added" ? "check-circle" : "check"
+        }
+      />
       <span>
         {line.text}
         {line.link !== undefined && (
@@ -175,7 +179,9 @@ export function DiscardDialog({
       act="discard"
       title={title}
       hasPdf={inboxReaderTarget(row) !== undefined}
-      {...(exclusionOf(row) === undefined ? {} : { excludedFrom: libraryName(path, exclusionOf(row)?.libraryId ?? "") })}
+      {...(exclusionOf(row) === undefined
+        ? {}
+        : { excludedFrom: libraryName(path, exclusionOf(row)?.libraryId ?? "") })}
       onCancel={onCancel}
       onConfirm={async () => {
         await bridge.request("imports.discard", { id: row.id });
@@ -231,18 +237,27 @@ function DocumentRow({
       }}
     >
       <td>
-        <span className="cell-title" title={title}>{title}</span>
-        <span className="cell-meta" title={meta}>{meta}</span>
+        <span className="cell-title" title={title}>
+          {title}
+        </span>
+        <span className="cell-meta" title={meta}>
+          {meta}
+        </span>
       </td>
       <td>
         {exclusion === undefined ? (
           <>
-            <span className="cell-title" title={source.title}>{source.title}</span>
+            <span className="cell-title" title={source.title}>
+              {source.title}
+            </span>
             <span className="cell-meta">{source.meta}</span>
           </>
         ) : (
           <>
-            <span className="cell-title" title={`Excluded from ${libraryName(path, exclusion.libraryId)}`}>
+            <span
+              className="cell-title"
+              title={`Excluded from ${libraryName(path, exclusion.libraryId)}`}
+            >
               Excluded from {libraryName(path, exclusion.libraryId)}
             </span>
             <span className="cell-meta">
@@ -277,7 +292,12 @@ function DocumentRow({
           )}
           <OpenPdf row={row} hidden={promoted && inboxReaderTarget(row) !== undefined} />
           {!promoted && (
-            <button className="btn btn-sm inbox-add" type="button" aria-haspopup="dialog" onClick={onAdd}>
+            <button
+              className="btn btn-sm inbox-add"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={onAdd}
+            >
               <Icon name="library" />
               Add to library…
             </button>
@@ -337,8 +357,18 @@ export function AddToLibrary({
       const held = duplicateOf(message);
       onRefused({
         tone: "refused",
-        text: held === undefined ? `Not added: ${message}. Nothing was changed.` : `Not added: already in ${libraryName(path, held.libraryId)} as`,
-        ...(held === undefined ? {} : { link: { label: promotedRef(held.libraryId, held.sourceId), ref: promotedRef(held.libraryId, held.sourceId) } }),
+        text:
+          held === undefined
+            ? `Not added: ${message}. Nothing was changed.`
+            : `Not added: already in ${libraryName(path, held.libraryId)} as`,
+        ...(held === undefined
+          ? {}
+          : {
+              link: {
+                label: promotedRef(held.libraryId, held.sourceId),
+                ref: promotedRef(held.libraryId, held.sourceId),
+              },
+            }),
       });
     } finally {
       setBusy(false);
@@ -351,8 +381,8 @@ export function AddToLibrary({
         icon: <Icon name="library" size="lg" />,
         note: (
           <>
-            Adding <b>{title}</b> is your decision. It becomes one reference in the library you choose. Nothing else is
-            added, and it leaves the documents to review.
+            Adding <b>{title}</b> is your decision. It becomes one reference in the library you
+            choose. Nothing else is added, and it leaves the documents to review.
           </>
         ),
       }}
@@ -372,13 +402,17 @@ export function AddToLibrary({
                 value={location.id}
                 disabled={off}
                 checked={picked === location.id}
-                data-autofocus={index === path.findIndex((item) => isWritable(item)) ? "" : undefined}
+                data-autofocus={
+                  index === path.findIndex((item) => isWritable(item)) ? "" : undefined
+                }
                 onChange={() => setPicked(location.id)}
               />
               <span>
                 <b>{nameOf(location)}</b>
                 <span className="meta mono">{location.id}</span>
-                {isReadOnly(location) && <span className="meta">Read-only: nothing can be added to it.</span>}
+                {isReadOnly(location) && (
+                  <span className="meta">Read-only: nothing can be added to it.</span>
+                )}
                 {location.status !== "ok" && !isReadOnly(location) && (
                   <span className="meta">Not available: {location.status.replace("_", " ")}.</span>
                 )}
@@ -391,7 +425,12 @@ export function AddToLibrary({
         <button className="btn" type="button" onClick={onCancel}>
           Cancel
         </button>
-        <button className="btn btn-primary" type="button" disabled={picked === undefined || busy} onClick={() => void add()}>
+        <button
+          className="btn btn-primary"
+          type="button"
+          disabled={picked === undefined || busy}
+          onClick={() => void add()}
+        >
           <Icon name="library" />
           Add to library
         </button>
@@ -402,7 +441,8 @@ export function AddToLibrary({
 
 /** The documents to review in the main area: the header, the counts, the list and its states. */
 export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly Location[] }) {
-  const counts = inbox.error === undefined && inbox.loaded ? inboxCounts(inbox.documents) : undefined;
+  const counts =
+    inbox.error === undefined && inbox.loaded ? inboxCounts(inbox.documents) : undefined;
   const dash = "—";
   const editing = inbox.editing;
   const adding = inbox.adding;
@@ -412,8 +452,9 @@ export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly
       <header className="inbox-head">
         <h1>Documents to review</h1>
         <p className="muted">
-          Every document imported from a folder of PDFs or from a .bib file lands here, with the metadata that could be read.
-          Nothing enters a library by itself: you add each document to a library yourself, one at a time.
+          Every document imported from a folder of PDFs or from a .bib file lands here, with the
+          metadata that could be read. Nothing enters a library by itself: you add each document to
+          a library yourself, one at a time.
         </p>
       </header>
 
@@ -445,12 +486,18 @@ export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly
       {inbox.error !== undefined ? (
         <div className="notice is-error inbox-offline" role="alert">
           <Icon name="alert" />
-          <span>Documents to review cannot be read: the workbench server did not answer. Nothing was changed.</span>
+          <span>
+            Documents to review cannot be read: the workbench server did not answer. Nothing was
+            changed.
+          </span>
         </div>
       ) : inbox.loaded && inbox.documents.length === 0 ? (
         <section className="inbox-empty" aria-labelledby="empty-title">
           <h2 id="empty-title">Nothing waits for a library</h2>
-          <p className="muted">Documents imported from a folder of PDFs or from a .bib file appear here until you add them to a library.</p>
+          <p className="muted">
+            Documents imported from a folder of PDFs or from a .bib file appear here until you add
+            them to a library.
+          </p>
           <div className="inbox-actions">
             <a className="btn" href={HREF.import}>
               <Icon name="folder-open" />
@@ -460,8 +507,17 @@ export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly
         </section>
       ) : (
         inbox.documents.length > 0 && (
-          <div className="table-scroll inbox-scroll" role="region" aria-label="Documents to review" tabIndex={0}>
-            <table className="table is-two-line inbox-table" id="inbox-table" aria-label="Documents waiting for a library">
+          <div
+            className="table-scroll inbox-scroll"
+            role="region"
+            aria-label="Documents to review"
+            tabIndex={0}
+          >
+            <table
+              className="table is-two-line inbox-table"
+              id="inbox-table"
+              aria-label="Documents waiting for a library"
+            >
               <colgroup>
                 <col />
                 <col style={{ width: 140 }} />
@@ -515,7 +571,10 @@ export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly
         <ReferenceEditor
           row={editing}
           onSaved={() => {
-            inbox.setResult(editing.id, { tone: "saved", text: `Metadata saved by you · ${nowText()}. Typed fields stay marked as typed.` });
+            inbox.setResult(editing.id, {
+              tone: "saved",
+              text: `Metadata saved by you · ${nowText()}. Typed fields stay marked as typed.`,
+            });
             inbox.setEditing(undefined);
             inbox.reload();
           }}
@@ -533,7 +592,9 @@ export function ImportsMain({ inbox, path }: { inbox: InboxState; path: readonly
           onCancel={() => inbox.setDiscarding(undefined)}
           onDiscarded={(title) => {
             inbox.setDiscarding(undefined);
-            inbox.setDiscarded(`Discarded ${title}. Your notes and annotations stay in the project.`);
+            inbox.setDiscarded(
+              `Discarded ${title}. Your notes and annotations stay in the project.`,
+            );
             inbox.reload();
           }}
         />
@@ -567,7 +628,13 @@ function DockOpenPdf({ row }: { row: InboxRow }) {
       Open PDF
     </a>
   ) : (
-    <a className="btn btn-sm" id="ref-open" role="link" href={readerHref(target)} title="Opens in the reader inside the app">
+    <a
+      className="btn btn-sm"
+      id="ref-open"
+      role="link"
+      href={readerHref(target)}
+      title="Opens in the reader inside the app"
+    >
       <Icon name="book-open" />
       Open PDF
     </a>
@@ -642,7 +709,13 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
         selected={tab}
         onSelect={setTab}
       />
-      <div className="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden={tab !== "agent"}>
+      <div
+        className="dock-body"
+        role="tabpanel"
+        id="panel-agent"
+        aria-labelledby="tab-agent"
+        hidden={tab !== "agent"}
+      >
         <div className="dock-head">
           <h2>Documents to review</h2>
           <span className="chip chip-agent">
@@ -651,7 +724,9 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
           </span>
         </div>
         <div className="dock-scroll" role="region" aria-label="Agent session" tabIndex={0}>
-          <Unavailable title="Agent">Agent sessions about documents to review have no server method.</Unavailable>
+          <Unavailable title="Agent">
+            Agent sessions about documents to review have no server method.
+          </Unavailable>
         </div>
         <div className="composer">
           <div className="composer-box">
@@ -682,11 +757,22 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
           </div>
         </div>
       </div>
-      <div className="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden={tab !== "reference"}>
+      <div
+        className="dock-body"
+        role="tabpanel"
+        id="panel-reference"
+        aria-labelledby="tab-reference"
+        hidden={tab !== "reference"}
+      >
         {selected === undefined ? (
           <p className="meta dock-none">No document is selected.</p>
         ) : (
-          <div className="dock-scroll ref-scroll" role="region" aria-label="Selected document" tabIndex={0}>
+          <div
+            className="dock-scroll ref-scroll"
+            role="region"
+            aria-label="Selected document"
+            tabIndex={0}
+          >
             <InboxSummary row={selected} path={path} />
             <section className="ref-sec" aria-labelledby="inbox-act-label">
               <h3 className="ref-label" id="inbox-act-label">

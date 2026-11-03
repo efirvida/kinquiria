@@ -18,8 +18,8 @@ import {
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
-import { createReaderObjects, type StoredStructure } from "./reader-objects.js";
 import { READER_INBOX_PATH, READER_MAX_CHUNK } from "./reader-methods.js";
+import { createReaderObjects, type StoredStructure } from "./reader-objects.js";
 
 const MAX_HANDLES = 16;
 /** Where the library keeps asset bytes, under a library's root (library/src/assets.ts). */
@@ -192,7 +192,8 @@ export function createReaderService(
       mtimeMs: info.mtimeMs,
       ...(stored === undefined ? {} : { stored }),
     });
-    const title = params.qualifiedRef === undefined ? undefined : options.title(params.qualifiedRef);
+    const title =
+      params.qualifiedRef === undefined ? undefined : options.title(params.qualifiedRef);
     return {
       handle,
       byteHash,
@@ -208,8 +209,7 @@ export function createReaderService(
       throw new MethodError("not_found", "the PDF is not open (open it again)");
     if (params.offset < 0 || params.length < 1 || params.length > READER_MAX_CHUNK)
       throw new InvalidParams(`params.length: between 1 and ${READER_MAX_CHUNK}`);
-    if (params.offset >= entry.bytes)
-      return { offset: params.offset, length: 0, data: "" };
+    if (params.offset >= entry.bytes) return { offset: params.offset, length: 0, data: "" };
     const info = await stat(entry.target).catch(() => undefined);
     if (info === undefined || info.size !== entry.bytes || info.mtimeMs !== entry.mtimeMs) {
       await forget(params.handle);
@@ -244,10 +244,7 @@ export function createReaderService(
             return readAsset(root, a.byteHash);
           },
         }));
-    return [
-      ...pick(ASSET_MEDIA_TYPE.tei, "tei"),
-      ...pick(ASSET_MEDIA_TYPE.pdfLayout, "layout"),
-    ];
+    return [...pick(ASSET_MEDIA_TYPE.tei, "tei"), ...pick(ASSET_MEDIA_TYPE.pdfLayout, "layout")];
   }
 
   async function objectsOf(params: Methods["reader.objects"]["params"]) {

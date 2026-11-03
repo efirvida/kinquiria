@@ -300,7 +300,11 @@ test("every method's real response and every emitted event pass the protocol val
       // no scope field: both their values and environment names are user-global only.
       await exercise("settings.get", {});
       await exercise("settings.set", { scope: "project", key: "packages.pypi", value: false });
-      await exercise("settings.set", { scope: "project", key: "notebook.idleSeconds", value: 3600 });
+      await exercise("settings.set", {
+        scope: "project",
+        key: "notebook.idleSeconds",
+        value: 3600,
+      });
       await exercise("routing.get", {});
       await exercise("routing.set", { scope: "project", kind: "writing", thinking: "low" });
       await exercise("providers.list", {});
@@ -985,18 +989,28 @@ test("the validators refuse results and events that break the contract", () => {
     { approved: true },
     { approved: true, remember: { scope: "everywhere" } },
   ])
-    assert.deepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
+    assert.deepEqual(
+      validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }),
+      [],
+    );
   for (const answer of [
     { approved: "yes" },
     { remember: { scope: "notebook" } },
     { approved: true, remember: { scope: "galaxy" } },
     { approved: true, remember: { scope: "notebook" }, extra: 1 },
   ])
-    assert.notDeepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
+    assert.notDeepEqual(
+      validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }),
+      [],
+    );
   const offer = { kind: "run", notebook: "a.ipynb", cell: "cell 4", after: "x = 1" };
   const asked = (remember: unknown) => ({
     event: "agent.dialog",
-    data: { sessionId: "s", dialogId: "d", request: { kind: "confirm", title: "t", message: "m", remember } },
+    data: {
+      sessionId: "s",
+      dialogId: "d",
+      request: { kind: "confirm", title: "t", message: "m", remember },
+    },
   });
   assert.deepEqual(validateEvent(asked(offer)), []);
   assert.deepEqual(validateEvent(asked({ ...offer, kind: "edit", before: "x = 0" })), []);

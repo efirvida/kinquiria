@@ -19,7 +19,10 @@ const items = [
 const page = buildPageText(items);
 
 test("a page's text joins the items and puts a space where a line ends", () => {
-  assert.equal(page.text, "Under spectrum B the mean life to failure of adhesive T1 was 231 400 cycles.");
+  assert.equal(
+    page.text,
+    "Under spectrum B the mean life to failure of adhesive T1 was 231 400 cycles.",
+  );
   assert.deepEqual(page.starts, [0, 21, 42]);
   // No double space when the item already ends with one.
   assert.equal(buildPageText([{ str: "a ", hasEOL: true }, { str: "b" }]).text, "a b");
@@ -74,9 +77,15 @@ test("excerpt keeps short text and cuts long text with an ellipsis", () => {
 });
 
 test("a PDF's short name is the first author's family name and the year, else its title, else its file", () => {
-  assert.equal(shortName({ authors: ["Okonkwo, N.", "Brandt, M."], year: 2019 }, {}), "Okonkwo 2019");
+  assert.equal(
+    shortName({ authors: ["Okonkwo, N.", "Brandt, M."], year: 2019 }, {}),
+    "Okonkwo 2019",
+  );
   assert.equal(shortName({ authors: ["Ngozi Okonkwo"], year: 2019 }, {}), "Okonkwo 2019");
-  assert.equal(shortName({ authors: [], year: 2019 }, { title: "A title", name: "a.pdf" }), "A title");
+  assert.equal(
+    shortName({ authors: [], year: 2019 }, { title: "A title", name: "a.pdf" }),
+    "A title",
+  );
   assert.equal(shortName(undefined, { name: "okonkwo-2019.pdf" }), "okonkwo-2019");
   assert.equal(shortName(undefined, {}), "PDF");
 });

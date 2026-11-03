@@ -46,7 +46,8 @@ export function documentTitle(row: InboxRow): string {
 /** The line under the title: authors, year and venue, with what was not read said in words. */
 export function documentMeta(row: InboxRow): string {
   const { title, authors, year, container } = row.fields;
-  if (title === undefined || title.trim() === "") return "No title or DOI could be read from the file.";
+  if (title === undefined || title.trim() === "")
+    return "No title or DOI could be read from the file.";
   const noAuthor = authors === undefined || authors.length === 0;
   const noYear = year === undefined || year === "";
   const noVenue = container === undefined || container === "";
@@ -71,7 +72,9 @@ export function sourceCell(row: InboxRow): { title: string; meta: string } {
 
 /** Where the dock says a document is from: the file, and for a .bib entry its key. */
 export function fromOf(row: InboxRow): string {
-  return row.format === "bibtex" && row.entryKey !== undefined ? `${row.source} · ${row.entryKey}` : row.source;
+  return row.format === "bibtex" && row.entryKey !== undefined
+    ? `${row.source} · ${row.entryKey}`
+    : row.source;
 }
 
 /** The outcome in the mockup's words. `detail` is said in words, with the identifier as code. */
@@ -89,7 +92,12 @@ const shortUrl = (value: string): string => value.replace(/^https?:\/\//, "");
 
 export function outcomeOf(row: InboxRow): OutcomeView {
   const scheme = row.identifiedBy?.scheme ?? "";
-  const value = row.identifiedBy === undefined ? undefined : scheme === "url" ? shortUrl(row.identifiedBy.value) : row.identifiedBy.value;
+  const value =
+    row.identifiedBy === undefined
+      ? undefined
+      : scheme === "url"
+        ? shortUrl(row.identifiedBy.value)
+        : row.identifiedBy.value;
   switch (row.outcome) {
     case "identified":
       return {
@@ -119,7 +127,12 @@ export function outcomeOf(row: InboxRow): OutcomeView {
         detail: { lead: "Nothing matched by DOI, ISSN, ISBN, URL or title" },
       };
     default:
-      return { label: "Nothing could be read", icon: "file", on: false, detail: { lead: "The source keeps the file and its name." } };
+      return {
+        label: "Nothing could be read",
+        icon: "file",
+        on: false,
+        detail: { lead: "The source keeps the file and its name." },
+      };
   }
 }
 
@@ -142,7 +155,20 @@ export function kindOf(entryType: string | undefined): string {
 
 /** The editor's fields, under the names the editor draws. `venue` is stored as `container`, `type` as `entryType`. */
 export const EDIT_FIELDS = [
-  "title", "authors", "year", "venue", "doi", "issn", "isbn", "url", "abstract", "keywords", "volume", "pages", "publisher", "type",
+  "title",
+  "authors",
+  "year",
+  "venue",
+  "doi",
+  "issn",
+  "isbn",
+  "url",
+  "abstract",
+  "keywords",
+  "volume",
+  "pages",
+  "publisher",
+  "type",
 ] as const;
 export type EditField = (typeof EDIT_FIELDS)[number];
 
@@ -168,16 +194,25 @@ export function formValues(row: InboxRow): Record<EditField, string> {
 }
 
 /** The fields the person changed, in the names and shapes `imports.update` takes. An unchanged field is not sent. */
-export function editsFrom(initial: Record<EditField, string>, values: Record<EditField, string>): Record<string, string | string[]> {
+export function editsFrom(
+  initial: Record<EditField, string>,
+  values: Record<EditField, string>,
+): Record<string, string | string[]> {
   const edits: Record<string, string | string[]> = {};
   for (const field of EDIT_FIELDS) {
     if (values[field] === initial[field]) continue;
     switch (field) {
       case "authors":
-        edits.authors = values.authors.split(";").map((item) => item.trim()).filter((item) => item !== "");
+        edits.authors = values.authors
+          .split(";")
+          .map((item) => item.trim())
+          .filter((item) => item !== "");
         break;
       case "keywords":
-        edits.keywords = values.keywords.split(",").map((item) => item.trim()).filter((item) => item !== "");
+        edits.keywords = values.keywords
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item !== "");
         break;
       case "venue":
         edits.container = values.venue;
@@ -204,18 +239,27 @@ export function provenanceOf(
   initial: string,
 ): { state: "typed" | "read" | "none"; label: string } {
   const serverField = field === "venue" ? "container" : field === "type" ? "entryType" : field;
-  if (current !== initial || row.typed.includes(serverField)) return { state: "typed", label: "Typed by you" };
+  if (current !== initial || row.typed.includes(serverField))
+    return { state: "typed", label: "Typed by you" };
   const hasValue = initial !== "" && !(field === "type" && initial === "unknown");
   if (!hasValue) return { state: "none", label: "Not read" };
-  const label = row.outcome === "identified" ? "From the record found" : row.format === "bibtex" ? "From the .bib entry" : "From the file";
+  const label =
+    row.outcome === "identified"
+      ? "From the record found"
+      : row.format === "bibtex"
+        ? "From the .bib entry"
+        : "From the file";
   return { state: "read", label };
 }
 
 /** A library's reference to a source: `library:S-0001`, the form the Library shows and links. */
-export const promotedRef = (libraryId: string, sourceId: string): string => `${libraryId}:${sourceId}`;
+export const promotedRef = (libraryId: string, sourceId: string): string =>
+  `${libraryId}:${sourceId}`;
 
 /** A refusal that says a document is already held: the library and the source the record is. */
 export function duplicateOf(message: string): { libraryId: string; sourceId: string } | undefined {
   const match = /already in (\S+) as (\S+)/.exec(message);
-  return match?.[1] === undefined || match[2] === undefined ? undefined : { libraryId: match[1], sourceId: match[2] };
+  return match?.[1] === undefined || match[2] === undefined
+    ? undefined
+    : { libraryId: match[1], sourceId: match[2] };
 }

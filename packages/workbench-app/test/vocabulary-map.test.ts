@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { keywordGroupList } from "../src/renderer/views/library/keyword-group-list.ts";
+import { buildKeywordIndex, type ConceptView } from "../src/renderer/views/library/keywords.ts";
+import type { SourceRow } from "../src/renderer/views/library/types.ts";
 import {
   boundsOf,
   cooccurrence,
   diameter,
   exportSvg,
   fitView,
-  layout,
   hubKey,
   itemName,
   itemsOf,
+  layout,
   neighbours,
   projectItemsOf,
   themeGroups,
@@ -18,8 +20,6 @@ import {
   themeInputs,
   visibleGraph,
 } from "../src/renderer/views/library/vocabulary-map.ts";
-import { buildKeywordIndex, type ConceptView } from "../src/renderer/views/library/keywords.ts";
-import type { SourceRow } from "../src/renderer/views/library/types.ts";
 
 const row = (qualifiedRef: string, keywords: string[]) => ({ qualifiedRef, keywords }) as SourceRow;
 const fem: ConceptView = {
@@ -185,7 +185,12 @@ test("fit puts the box in the view; sizes grow with the square root of the sourc
 });
 
 test("the SVG export carries the caption with its denominators and escapes names", () => {
-  const graph = { nodes: [{ id: "a", label: "A <b> & c", value: 4 }], edges: [], hubs: [], links: [] };
+  const graph = {
+    nodes: [{ id: "a", label: "A <b> & c", value: 4 }],
+    edges: [],
+    hubs: [],
+    links: [],
+  };
   const svg = exportSvg(
     graph,
     new Map([["a", { x: 0, y: 0 }]]),
@@ -205,9 +210,28 @@ test("the SVG export carries the caption with its denominators and escapes names
 });
 
 const themes = [
-  { id: "t1", label: "Modelling", definition: "Models.", reserved: false, includes: ["c-fem", "adhesive joint"] },
-  { id: "t1a", label: "Cohesive", definition: "CZM.", parentId: "t1", reserved: false, includes: ["cohesive zone model"] },
-  { id: "t2", label: "Empty", definition: "Nothing on the map.", reserved: false, includes: ["not a keyword"] },
+  {
+    id: "t1",
+    label: "Modelling",
+    definition: "Models.",
+    reserved: false,
+    includes: ["c-fem", "adhesive joint"],
+  },
+  {
+    id: "t1a",
+    label: "Cohesive",
+    definition: "CZM.",
+    parentId: "t1",
+    reserved: false,
+    includes: ["cohesive zone model"],
+  },
+  {
+    id: "t2",
+    label: "Empty",
+    definition: "Nothing on the map.",
+    reserved: false,
+    includes: ["not a keyword"],
+  },
   { id: "none", label: "Other", definition: "", reserved: true, includes: ["adhesive joint"] },
 ];
 const everything = {
@@ -218,56 +242,133 @@ const everything = {
 
 test("a theme hub hangs from the keywords of its own Includes, never from a child theme's, and a preferred term is one node", () => {
   const edges = cooccurrence(keywords);
-  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const inputs = themeInputs(
+    themes,
+    rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })),
+  );
   const modelling = inputs.find((t) => t.themeId === "t1")!;
   const term = rows.find((r) => r.kind === "term")!;
-  assert.deepEqual(modelling.includes, [term.id, rows.find((r) => r.label === "adhesive joint")!.id], "the concept id and a keyword resolve to rows");
+  assert.deepEqual(
+    modelling.includes,
+    [term.id, rows.find((r) => r.label === "adhesive joint")!.id],
+    "the concept id and a keyword resolve to rows",
+  );
   const graph = visibleGraph(keywords, edges, () => undefined, everything, inputs);
   const hub = graph.hubs.find((h) => h.themeId === "t1")!;
   assert.deepEqual(new Set(hub.includes), new Set(modelling.includes), "own Includes only");
-  assert.equal(hub.includes.includes(rows.find((r) => r.label === "cohesive zone model")!.id), false, "not inherited from the child");
-  assert.equal(graph.hubs.some((h) => h.themeId === "t2"), false, "a theme with nothing on the map has no hub");
-  assert.equal(graph.hubs.some((h) => h.themeId === "none"), false, "a reserved route is not a theme hub");
-  assert.equal(graph.nodes.filter((n) => n.id.startsWith("theme:")).length, 0, "hubs are not keywords");
+  assert.equal(
+    hub.includes.includes(rows.find((r) => r.label === "cohesive zone model")!.id),
+    false,
+    "not inherited from the child",
+  );
+  assert.equal(
+    graph.hubs.some((h) => h.themeId === "t2"),
+    false,
+    "a theme with nothing on the map has no hub",
+  );
+  assert.equal(
+    graph.hubs.some((h) => h.themeId === "none"),
+    false,
+    "a reserved route is not a theme hub",
+  );
+  assert.equal(
+    graph.nodes.filter((n) => n.id.startsWith("theme:")).length,
+    0,
+    "hubs are not keywords",
+  );
   const includes = graph.links.filter((l) => l.kind === "includes");
-  assert.equal(includes.length, graph.hubs.reduce((n, h) => n + h.includes.length, 0));
-  assert.deepEqual(graph.links.filter((l) => l.kind === "parent").map((l) => l.key), ["p:t1a||t1"]);
-  assert.equal(graph.edges.every((e) => e.kind === "co"), true, "co-occurrence lines join keywords only");
+  assert.equal(
+    includes.length,
+    graph.hubs.reduce((n, h) => n + h.includes.length, 0),
+  );
+  assert.deepEqual(
+    graph.links.filter((l) => l.kind === "parent").map((l) => l.key),
+    ["p:t1a||t1"],
+  );
+  assert.equal(
+    graph.edges.every((e) => e.kind === "co"),
+    true,
+    "co-occurrence lines join keywords only",
+  );
   assert.deepEqual(visibleGraph(keywords, edges, () => undefined, everything, []).hubs, []);
 });
 
 test("a hub is shown with its ancestors when one of its Includes is on the map, and the scope can take them all off", () => {
   const edges = cooccurrence(keywords);
-  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const inputs = themeInputs(
+    themes,
+    rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })),
+  );
   const cohesive = rows.find((r) => r.label === "cohesive zone model")!;
-  const only = visibleGraph(keywords, edges, () => undefined, { ...everything, inScope: (id) => id === cohesive.id }, inputs);
-  assert.deepEqual(only.hubs.map((h) => h.themeId).sort(), ["t1", "t1a"], "the child's Includes keep the parent connected");
-  assert.deepEqual(only.hubs.find((h) => h.themeId === "t1")!.includes, [], "the parent includes none of what is in view");
-  const none = visibleGraph(keywords, edges, () => undefined, { ...everything, inScope: () => false }, inputs);
+  const only = visibleGraph(
+    keywords,
+    edges,
+    () => undefined,
+    { ...everything, inScope: (id) => id === cohesive.id },
+    inputs,
+  );
+  assert.deepEqual(
+    only.hubs.map((h) => h.themeId).sort(),
+    ["t1", "t1a"],
+    "the child's Includes keep the parent connected",
+  );
+  assert.deepEqual(
+    only.hubs.find((h) => h.themeId === "t1")!.includes,
+    [],
+    "the parent includes none of what is in view",
+  );
+  const none = visibleGraph(
+    keywords,
+    edges,
+    () => undefined,
+    { ...everything, inScope: () => false },
+    inputs,
+  );
   assert.deepEqual(none.hubs, []);
   const themeOnly = visibleGraph(keywords, [], () => undefined, { ...everything, min: 99 }, inputs);
-  assert.ok(themeOnly.nodes.length > 0, "with Theme links on a keyword some theme includes is on the map without a co-occurrence link");
+  assert.ok(
+    themeOnly.nodes.length > 0,
+    "with Theme links on a keyword some theme includes is on the map without a co-occurrence link",
+  );
 });
 
 test("the keyboard group lists the hubs, the parent lines, the include lines and the co-occurrence lines with their names", () => {
   const edges = cooccurrence(keywords);
-  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const inputs = themeInputs(
+    themes,
+    rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })),
+  );
   const graph = visibleGraph(keywords, edges, () => undefined, everything, inputs);
   const items = itemsOf(graph);
   const kinds = items.map((i) => i.kind);
-  assert.deepEqual(kinds.filter((k, at) => k !== kinds[at - 1]), ["hub", "parent", "includes", "co"]);
+  assert.deepEqual(
+    kinds.filter((k, at) => k !== kinds[at - 1]),
+    ["hub", "parent", "includes", "co"],
+  );
   const label = (id: string) => [...rows, ...graph.hubs].find((x) => x.id === id)?.label ?? id;
   const hub = items.find((i) => i.kind === "hub")!;
   assert.match(itemName(hub, label), /^Theme: .+, \d+ keywords? in view$/);
   assert.equal(hub.key, hubKey(graph.hubs[0]!));
-  assert.match(itemName(items.find((i) => i.kind === "parent")!, label), /^Connection: Cohesive is a child of theme Modelling$/);
-  assert.match(itemName(items.find((i) => i.kind === "includes")!, label), /^Connection: .+ is an include of theme .+$/);
-  assert.match(itemName(items.find((i) => i.kind === "co")!, label), /^Connection: .+ and .+, \d+ shared articles?$/);
+  assert.match(
+    itemName(items.find((i) => i.kind === "parent")!, label),
+    /^Connection: Cohesive is a child of theme Modelling$/,
+  );
+  assert.match(
+    itemName(items.find((i) => i.kind === "includes")!, label),
+    /^Connection: .+ is an include of theme .+$/,
+  );
+  assert.match(
+    itemName(items.find((i) => i.kind === "co")!, label),
+    /^Connection: .+ and .+, \d+ shared articles?$/,
+  );
 });
 
 test("the layout places the hubs among what they include, deterministically", () => {
   const edges = cooccurrence(keywords);
-  const inputs = themeInputs(themes, rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })));
+  const inputs = themeInputs(
+    themes,
+    rows.map((r) => ({ id: r.id, label: r.label, forms: r.forms, concept: r.concept })),
+  );
   const graph = visibleGraph(keywords, edges, () => undefined, everything, inputs);
   const first = layout(graph);
   assert.deepEqual([...first], [...layout(graph)]);
@@ -276,16 +377,48 @@ test("the layout places the hubs among what they include, deterministically", ()
 });
 
 test("a theme's history lists its change log; with a keyword, only the changes that added it", () => {
-  const change = (themeId: string, what: string, before: string[] | undefined, after: string[], ts: string) =>
-    ({ kind: "taxonomy.theme.saved", themeId, what, ...(before ? { before: { id: themeId, label: themeId, definition: "", includes: before, excludes: [] } } : {}), after: { id: themeId, label: themeId, definition: "", includes: after, excludes: [] }, by: "human:E. Firvida", ts }) as never;
+  const change = (
+    themeId: string,
+    what: string,
+    before: string[] | undefined,
+    after: string[],
+    ts: string,
+  ) =>
+    ({
+      kind: "taxonomy.theme.saved",
+      themeId,
+      what,
+      ...(before
+        ? {
+            before: { id: themeId, label: themeId, definition: "", includes: before, excludes: [] },
+          }
+        : {}),
+      after: { id: themeId, label: themeId, definition: "", includes: after, excludes: [] },
+      by: "human:E. Firvida",
+      ts,
+    }) as never;
   const log = [
-    change("t1", "NREL Phase VI added to Includes", ["wind"], ["wind", "nrel"], "2026-10-26T10:00:00Z"),
+    change(
+      "t1",
+      "NREL Phase VI added to Includes",
+      ["wind"],
+      ["wind", "nrel"],
+      "2026-10-26T10:00:00Z",
+    ),
     change("t1", "Created", undefined, ["wind"], "2026-10-19T10:00:00Z"),
     change("t2", "Created", undefined, ["nrel"], "2026-10-01T10:00:00Z"),
   ];
-  assert.deepEqual(themeHistory(log, { id: "t1", label: "Wind turbines" }).map((r) => r.text), [
-    "Wind turbines: NREL Phase VI added to Includes · E. Firvida",
-    "Wind turbines: Created · E. Firvida",
-  ]);
-  assert.deepEqual(themeHistory(log, { id: "t1", label: "Wind turbines" }, (entry) => entry === "nrel").map((r) => r.time), ["2026-10-26"]);
+  assert.deepEqual(
+    themeHistory(log, { id: "t1", label: "Wind turbines" }).map((r) => r.text),
+    [
+      "Wind turbines: NREL Phase VI added to Includes · E. Firvida",
+      "Wind turbines: Created · E. Firvida",
+    ],
+  );
+  assert.deepEqual(
+    themeHistory(log, { id: "t1", label: "Wind turbines" }, (entry) => entry === "nrel").map(
+      (r) => r.time,
+    ),
+    ["2026-10-26"],
+  );
 });

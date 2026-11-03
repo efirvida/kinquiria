@@ -30,7 +30,14 @@ export const READER_METHODS = {
     result: object({
       objects: array(
         object(
-          { page: int(), kind: oneOf(["figure", "table", "formula", "image"] as const), x: num(), y: num(), width: num(), height: num() },
+          {
+            page: int(),
+            kind: oneOf(["figure", "table", "formula", "image"] as const),
+            x: num(),
+            y: num(),
+            width: num(),
+            height: num(),
+          },
           { caption: str() },
         ),
       ),

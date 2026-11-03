@@ -125,7 +125,9 @@ export function createKeywordInferenceService(options: {
 
     inferList(params: Methods["keywords.infer.list"]["params"]) {
       const scopes =
-        params.libraryId === undefined ? options.scopes.all() : [options.scopes.read(params.libraryId)];
+        params.libraryId === undefined
+          ? options.scopes.all()
+          : [options.scopes.read(params.libraryId)];
       return {
         proposals: scopes.flatMap((scope) =>
           listInferredProposals(scope.root)
@@ -151,7 +153,11 @@ export function createKeywordInferenceService(options: {
       domainAsync(async () => {
         const scope = options.scopes.write(params.libraryId);
         const normalForm = normalizeKeyword(params.normalForm);
-        if (listInferredProposals(scope.root).every((p) => p.form !== normalForm || p.state !== "pending"))
+        if (
+          listInferredProposals(scope.root).every(
+            (p) => p.form !== normalForm || p.state !== "pending",
+          )
+        )
           throw new MethodError("not_found", `No pending proposal for “${params.normalForm}”.`);
         const out = await decideInferredKeyword(scope.root, {
           normalForm,

@@ -40,7 +40,11 @@ export function useKeywordGroupCount(path: readonly Location[]): number | undefi
     return () => controller.abort();
   }, [bridge, pathKey, revision]);
   return useMemo(() => {
-    if (index === undefined || concepts.data === undefined || origins.data === undefined) return undefined;
-    return keywordGroupList(index.groups, concepts.data.concepts, { includeEmpty: true, provenance: provenanceIndex(origins.data.keywords) }).length;
+    if (index === undefined || concepts.data === undefined || origins.data === undefined)
+      return undefined;
+    return keywordGroupList(index.groups, concepts.data.concepts, {
+      includeEmpty: true,
+      provenance: provenanceIndex(origins.data.keywords),
+    }).length;
   }, [index, concepts.data, origins.data]);
 }

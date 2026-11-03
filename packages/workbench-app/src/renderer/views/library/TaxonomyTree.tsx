@@ -1,9 +1,17 @@
 import { Fragment } from "react";
 import { Icon } from "../../ui/Icon";
 import { Unavailable } from "../../ui/Unavailable";
-import { type ProjectItem, singleItem } from "./project-selection";
 import { ProjectToggle } from "./ProjectToggle";
-import { formsOf, type IncludeForm, isEmptyTheme, type Mode, type TaxonomyView, type ThemeView, type TreeRowState } from "./taxonomy";
+import { type ProjectItem, singleItem } from "./project-selection";
+import {
+  formsOf,
+  type IncludeForm,
+  isEmptyTheme,
+  type Mode,
+  type TaxonomyView,
+  type ThemeView,
+  type TreeRowState,
+} from "./taxonomy";
 
 /** A keyword row of the tree: the keyword or preferred term a theme lists in its Includes, of one theme. */
 export interface KeywordPick {
@@ -30,7 +38,21 @@ function ThemeTags({ theme }: { theme: ThemeView }) {
  * keywords each theme includes under it, the reserved routes, and what is in no route. A row selects its theme; the
  * twisty folds the themes below it; a keyword row opens the keyword in the dock.
  */
-export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, showKeywords, folded, onFold, onSelect, onOpenKeyword, keywordProject, keywordLabel }: {
+export function TaxonomyTree({
+  view,
+  rows,
+  reserved,
+  mode,
+  selectedId,
+  picked,
+  showKeywords,
+  folded,
+  onFold,
+  onSelect,
+  onOpenKeyword,
+  keywordProject,
+  keywordLabel,
+}: {
   view: TaxonomyView | undefined;
   rows: readonly TreeRowState[];
   reserved: readonly ThemeView[];
@@ -48,7 +70,10 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
   keywordLabel(form: IncludeForm): string;
 }) {
   const summary = view?.summary;
-  const routes = reserved.length > 0 ? reserved.map((theme) => ({ id: theme.id, counts: theme.counts })) : RESERVED.map((id) => ({ id, counts: { confirmed: 0, proposed: 0 } }));
+  const routes =
+    reserved.length > 0
+      ? reserved.map((theme) => ({ id: theme.id, counts: theme.counts }))
+      : RESERVED.map((id) => ({ id, counts: { confirmed: 0, proposed: 0 } }));
   const select = (id: string) => (event: React.KeyboardEvent) => {
     if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
@@ -57,7 +82,11 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
     }
   };
   return (
-    <table className={`table thv${showKeywords ? "" : " hide-keywords"}`} aria-label="Themes and their sources" data-mode={mode}>
+    <table
+      className={`table thv${showKeywords ? "" : " hide-keywords"}`}
+      aria-label="Themes and their sources"
+      data-mode={mode}
+    >
       <colgroup>
         <col />
         <col style={{ width: 110 }} />
@@ -71,7 +100,11 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
             <Icon name="user" />
             Confirmed
           </th>
-          <th scope="col" className="r h-proposed col-soft" title="Sources the rule or the agent suggests, waiting for a person">
+          <th
+            scope="col"
+            className="r h-proposed col-soft"
+            title="Sources the rule or the agent suggests, waiting for a person"
+          >
             <Icon name="sparkle" />
             Proposed
           </th>
@@ -86,7 +119,9 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
           <tr>
             <td colSpan={4}>
               <Unavailable title="Themes">
-                {view === undefined ? "The taxonomy is loading." : "This library has no themes yet. New theme creates the first one."}
+                {view === undefined
+                  ? "The taxonomy is loading."
+                  : "This library has no themes yet. New theme creates the first one."}
               </Unavailable>
             </td>
           </tr>
@@ -114,10 +149,16 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
                       className="twisty-btn"
                       type="button"
                       aria-expanded={!folded.has(theme.id)}
-                      aria-controls={rows.filter((row) => row.theme.parentId === theme.id).map((row) => `tx-row-${row.theme.id}`).join(" ")}
+                      aria-controls={rows
+                        .filter((row) => row.theme.parentId === theme.id)
+                        .map((row) => `tx-row-${row.theme.id}`)
+                        .join(" ")}
                       aria-label={`${folded.has(theme.id) ? "Unfold" : "Fold"} ${theme.label}`}
                     >
-                      <Icon name={folded.has(theme.id) ? "chevron-right" : "chevron-down"} className="twisty" />
+                      <Icon
+                        name={folded.has(theme.id) ? "chevron-right" : "chevron-down"}
+                        className="twisty"
+                      />
                     </button>
                   ) : depth > 0 ? (
                     <Icon name="corner-down" />
@@ -133,13 +174,22 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
               <td className="pc-cell">
                 <ProjectToggle
                   variant="cell"
-                  item={singleItem(theme.label, view?.libraryId === undefined ? undefined : { libraryId: view.libraryId, kind: "theme", id: theme.id }, theme.inProject)}
+                  item={singleItem(
+                    theme.label,
+                    view?.libraryId === undefined
+                      ? undefined
+                      : { libraryId: view.libraryId, kind: "theme", id: theme.id },
+                    theme.inProject,
+                  )}
                 />
               </td>
             </tr>
             {formsOf(theme, "includes").map((form) => {
               const project = keywordProject(form);
-              const on = picked?.inTree === true && picked.themeId === theme.id && picked.entry === form.entry;
+              const on =
+                picked?.inTree === true &&
+                picked.themeId === theme.id &&
+                picked.entry === form.entry;
               return (
                 <tr
                   key={`${theme.id}\n${form.entry}`}
@@ -151,17 +201,24 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
                   hidden={hidden || folded.has(theme.id)}
                   tabIndex={0}
                   onClick={(event) => {
-                    if (!(event.target as Element).closest(".pc")) onOpenKeyword({ themeId: theme.id, entry: form.entry, inTree: true });
+                    if (!(event.target as Element).closest(".pc"))
+                      onOpenKeyword({ themeId: theme.id, entry: form.entry, inTree: true });
                   }}
                   onKeyDown={(event) => {
-                    if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                    if (
+                      event.target === event.currentTarget &&
+                      (event.key === "Enter" || event.key === " ")
+                    ) {
                       event.preventDefault();
                       onOpenKeyword({ themeId: theme.id, entry: form.entry, inTree: true });
                     }
                   }}
                 >
                   <td>
-                    <span className="cell-lead" style={{ "--lvl": depth + 1 } as React.CSSProperties}>
+                    <span
+                      className="cell-lead"
+                      style={{ "--lvl": depth + 1 } as React.CSSProperties}
+                    >
                       <Icon name="corner-down" />
                       <Icon name={form.kind === "concept" ? "layers" : "tag"} />
                       <span className="cell-title">{keywordLabel(form)}</span>
@@ -170,7 +227,9 @@ export function TaxonomyTree({ view, rows, reserved, mode, selectedId, picked, s
                   <td colSpan={2} className="r">
                     <span className="meta tnum">{form.sources} sources</span>
                   </td>
-                  <td>{project !== undefined && <ProjectToggle variant="cell" item={project} />}</td>
+                  <td>
+                    {project !== undefined && <ProjectToggle variant="cell" item={project} />}
+                  </td>
                 </tr>
               );
             })}

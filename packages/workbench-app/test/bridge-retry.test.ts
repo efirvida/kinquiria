@@ -20,7 +20,9 @@ async function load() {
   // The refusal helpers are their own pure module: bridge.tsx imports and re-exports them.
   writeFileSync(
     join(dir, "refusal.mjs"),
-    stripTypeScriptTypes(readFileSync(new URL("../src/renderer/bridge/refusal.ts", import.meta.url), "utf8")),
+    stripTypeScriptTypes(
+      readFileSync(new URL("../src/renderer/bridge/refusal.ts", import.meta.url), "utf8"),
+    ),
   );
   writeFileSync(
     join(dir, "react.mjs"),

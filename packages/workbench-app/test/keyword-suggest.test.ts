@@ -90,7 +90,8 @@ test("dedupeTerms keeps the first of equal terms and every typed term as typed",
 /* Fuzzy matching: after prefix, substring and variant substring come the words of the typed text as prefixes in any
    order, then a typo-tolerant match (edit distance over the form, its words and its variants). Short terms are exact. */
 test("suggestFor: a typo still finds the keyword, and exact matches stay first", () => {
-  const found = (typed: string) => suggestFor(items, typed, { held: [] }).shown.map((item) => item.form);
+  const found = (typed: string) =>
+    suggestFor(items, typed, { held: [] }).shown.map((item) => item.form);
   assert.deepEqual(found("windd"), ["wind"]);
   assert.deepEqual(found("cohesiv zone"), ["cohesive zone model"]);
   assert.deepEqual(found("finite elemnt"), ["finite element method"]);
@@ -102,13 +103,15 @@ test("suggestFor: a typo still finds the keyword, and exact matches stay first",
 });
 
 test("suggestFor: the words of the typed text match in any order", () => {
-  const found = (typed: string) => suggestFor(items, typed, { held: [] }).shown.map((item) => item.form);
+  const found = (typed: string) =>
+    suggestFor(items, typed, { held: [] }).shown.map((item) => item.form);
   assert.deepEqual(found("zone cohesive"), ["cohesive zone model"]);
   assert.deepEqual(found("method finite"), ["finite element method"]);
 });
 
 test("suggestFor: a variant is matched with a typo too, and short terms are never fuzzy", () => {
-  const found = (typed: string) => suggestFor(items, typed, { held: [] }).shown.map((item) => item.form);
+  const found = (typed: string) =>
+    suggestFor(items, typed, { held: [] }).shown.map((item) => item.form);
   assert.deepEqual(found("finite elemnts"), ["finite element method"]);
   // two mistakes at once, one of them a missing letter in the middle
   assert.deepEqual(found("finte elemnt"), ["finite element method"]);
@@ -124,9 +127,15 @@ test("matchedVariants: the variants that match, the closest first, at most two",
     variants: ["FEM", "finite elements", "finite-element analysis", "element method"],
   };
   // exact start first, then the others by how close they are
-  assert.deepEqual(matchedVariants(term, "finite el"), ["finite elements", "finite-element analysis"]);
+  assert.deepEqual(matchedVariants(term, "finite el"), [
+    "finite elements",
+    "finite-element analysis",
+  ]);
   // a typo still matches, and a variant that does not match is not listed
-  assert.deepEqual(matchedVariants(term, "finte elemnt"), ["finite elements", "finite-element analysis"]);
+  assert.deepEqual(matchedVariants(term, "finte elemnt"), [
+    "finite elements",
+    "finite-element analysis",
+  ]);
   assert.deepEqual(matchedVariants(term, "fem"), ["FEM"]);
   assert.deepEqual(matchedVariants(term, "wind"), []);
 });

@@ -6,14 +6,19 @@ import { Modal } from "../../ui/Modal";
 import { ShowMore } from "../../ui/ShowMore";
 import { type TabSpec, Tabs } from "../../ui/Tabs";
 import { Unavailable } from "../../ui/Unavailable";
+import { AddArticleModal } from "./AddArticleModal";
 import { KeywordDock, useKeywordLibrary } from "./KeywordDock";
 import type { KeywordListRow } from "./keyword-group-list";
+import { ProjectToggle } from "./ProjectToggle";
+import { keywordItem, type ProjectItem, singleItem } from "./project-selection";
 import { ReferenceModal } from "./ReferenceModal";
-import { AddArticleModal } from "./AddArticleModal";
+import { TaxonomyHistory } from "./TaxonomyHistory";
+import { type KeywordPick, TaxonomyTree } from "./TaxonomyTree";
+import { ThemeEditorModal } from "./ThemeEditorModal";
 import {
-  askThemes,
   type AskOutcome,
   askButton,
+  askThemes,
   consequences,
   foldRows,
   formsOf,
@@ -29,18 +34,8 @@ import {
   type TreeRowState,
   treeRows,
 } from "./taxonomy";
-import {
-  type AssignmentRow,
-  byState,
-  moveChoices,
-  rowView,
-} from "./taxonomy-editor";
-import { ThemeEditorModal } from "./ThemeEditorModal";
-import { type KeywordPick, TaxonomyTree } from "./TaxonomyTree";
-import { TaxonomyHistory } from "./TaxonomyHistory";
-import { ProjectToggle } from "./ProjectToggle";
-import { type ProjectItem, keywordItem, singleItem } from "./project-selection";
-import { isReadOnly, nameOf, type Location } from "./types";
+import { type AssignmentRow, byState, moveChoices, rowView } from "./taxonomy-editor";
+import { isReadOnly, type Location, nameOf } from "./types";
 
 type DockTab = "agent" | "theme" | "keyword" | "review" | "claim";
 const DOCK_TABS: readonly TabSpec<DockTab>[] = [
@@ -53,7 +48,9 @@ const DOCK_TABS: readonly TabSpec<DockTab>[] = [
 const unavailableTitle = (feature: string) => `${feature}: not yet available`;
 
 /** The theme editor: a theme being edited, or a new one. It opens as the mockup's modal. */
-export type EditorTarget = { readonly kind: "edit"; readonly themeId: string } | { readonly kind: "new" };
+export type EditorTarget =
+  | { readonly kind: "edit"; readonly themeId: string }
+  | { readonly kind: "new" };
 
 type KeywordsState = ReturnType<typeof useKeywordLibrary>;
 
@@ -164,10 +161,7 @@ export function useTaxonomy(active: boolean): TaxonomyState {
   const ask = useCallback(() => {
     setAsking(true);
     setAskOutcome(undefined);
-    askThemes(
-      (params) => bridge.request("taxonomy.themes.ask", params),
-      libraryId,
-    )
+    askThemes((params) => bridge.request("taxonomy.themes.ask", params), libraryId)
       .then(setAskOutcome)
       .finally(() => setAsking(false));
   }, [bridge, libraryId]);
@@ -239,17 +233,12 @@ export function useTaxonomy(active: boolean): TaxonomyState {
 function groupOf(groups: readonly KeywordListRow[], entry: string): KeywordListRow | undefined {
   return groups.find(
     (group) =>
-      group.normalForm === entry ||
-      group.forms.includes(entry) ||
-      group.concept?.id === entry,
+      group.normalForm === entry || group.forms.includes(entry) || group.concept?.id === entry,
   );
 }
 
 /** The project item of a keyword or preferred term of a theme; none while the keywords load. */
-function projectOf(
-  state: TaxonomyState,
-  entry: string,
-): ProjectItem | undefined {
+function projectOf(state: TaxonomyState, entry: string): ProjectItem | undefined {
   const group = groupOf(state.keywords.groups, entry);
   if (group === undefined) return undefined;
   const libraryId = state.view?.libraryId;
@@ -263,11 +252,7 @@ function projectOf(
       libraryId === undefined ? undefined : { libraryId, kind: "term", id: concept.id },
       concept.inProject,
     );
-  return keywordItem(
-    group.label,
-    group.normalForm,
-    libraryId === undefined ? [] : [{ libraryId }],
-  );
+  return keywordItem(group.label, group.normalForm, libraryId === undefined ? [] : [{ libraryId }]);
 }
 
 export function TaxonomyMain({ state }: { state: TaxonomyState }) {
@@ -284,7 +269,9 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
     modelMissing: false,
     waiting: state.waiting,
     ...(state.location !== undefined && isReadOnly(state.location)
-      ? { readOnly: `${nameOf(state.location)} is read-only: this project reads it and never writes to it.` }
+      ? {
+          readOnly: `${nameOf(state.location)} is read-only: this project reads it and never writes to it.`,
+        }
       : {}),
   });
   const outcomeNote =
@@ -319,9 +306,10 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
       <p className="tx-intro">
         <Icon name="info" />
         <span>
-          <b>A theme is a subject you sort the library&apos;s sources into.</b> A source joins a theme when one of its
-          keywords is in the theme&apos;s Includes and none is in its Excludes; the rule only proposes, and you confirm or
-          move each source. <b>none</b>, <b>other</b> and <b>unclear</b> are reserved routes that always exist.
+          <b>A theme is a subject you sort the library&apos;s sources into.</b> A source joins a
+          theme when one of its keywords is in the theme&apos;s Includes and none is in its
+          Excludes; the rule only proposes, and you confirm or move each source. <b>none</b>,{" "}
+          <b>other</b> and <b>unclear</b> are reserved routes that always exist.
         </span>
       </p>
       <div className="toolbar tx-toolbar" role="toolbar" aria-label="Themes">
@@ -350,7 +338,10 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
           className="btn btn-sm btn-ghost btn-ask"
           type="button"
           id="th-ask"
-          title={askNote.title ?? "Starts an agent task. Its answer arrives as proposed themes in the review queue."}
+          title={
+            askNote.title ??
+            "Starts an agent task. Its answer arrives as proposed themes in the review queue."
+          }
           aria-busy={askNote.busy || undefined}
           aria-disabled={askNote.disabled || undefined}
           onClick={() => {
@@ -388,8 +379,8 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
           <span className="mode-text">{outcomeNote}</span>
         ) : askNote.note?.kind === "waiting" ? (
           <span className="mode-text">
-            {askNote.note.count} {askNote.note.count === 1 ? "proposal" : "proposals"} waiting in the{" "}
-            <a href={HREF["review-queue"]}>review queue</a>
+            {askNote.note.count} {askNote.note.count === 1 ? "proposal" : "proposals"} waiting in
+            the <a href={HREF["review-queue"]}>review queue</a>
           </span>
         ) : askNote.note?.kind === "text" ? (
           <span className="mode-text">{askNote.note.text}</span>
@@ -402,8 +393,9 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
       </p>
       <p className="mode-line" id="column-help">
         <span className="mode-text">
-          <b>Confirmed</b> = sources a person placed in the theme: confirmed from a proposal, moved here, or added by
-          hand. <b>Proposed</b> = sources the rule or the agent suggests, waiting for a person.
+          <b>Confirmed</b> = sources a person placed in the theme: confirmed from a proposal, moved
+          here, or added by hand. <b>Proposed</b> = sources the rule or the agent suggests, waiting
+          for a person.
         </span>
       </p>
       <div className="table-scroll">
@@ -438,24 +430,27 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
           </>
         )}
         <p>
-          Vocabulary imports wait for approval in the <a href={HREF["review-queue"]}>review queue</a>.
+          Vocabulary imports wait for approval in the{" "}
+          <a href={HREF["review-queue"]}>review queue</a>.
         </p>
       </div>
-      {editor !== undefined && view !== undefined && (editor.kind === "new" || editing !== undefined) && (
-        <ThemeEditorModal
-          key={editor.kind === "new" ? "new" : editor.themeId}
-          view={view}
-          theme={editing}
-          libraryId={view.libraryId}
-          groups={state.keywords.groups}
-          keywords={{
-            loading: state.keywords.state.loading,
-            error: state.keywords.state.error ?? state.keywords.state.conceptsError,
-          }}
-          onSaved={(themeId) => select(themeId)}
-          onCancel={state.closeEditor}
-        />
-      )}
+      {editor !== undefined &&
+        view !== undefined &&
+        (editor.kind === "new" || editing !== undefined) && (
+          <ThemeEditorModal
+            key={editor.kind === "new" ? "new" : editor.themeId}
+            view={view}
+            theme={editing}
+            libraryId={view.libraryId}
+            groups={state.keywords.groups}
+            keywords={{
+              loading: state.keywords.state.loading,
+              error: state.keywords.state.error ?? state.keywords.state.conceptsError,
+            }}
+            onSaved={(themeId) => select(themeId)}
+            onCancel={state.closeEditor}
+          />
+        )}
       {state.addOpen && selected !== undefined && (
         <AddArticleModal
           themeId={selected.id}
@@ -485,7 +480,15 @@ export function TaxonomyMain({ state }: { state: TaxonomyState }) {
 }
 
 /** Delete theme…: what the deletion does to the assignments (taxonomy.theme.delete.preview), then the deletion. */
-function DeleteTheme({ theme, onClose, onDeleted }: { theme: ThemeView; onClose(): void; onDeleted(): void }) {
+function DeleteTheme({
+  theme,
+  onClose,
+  onDeleted,
+}: {
+  theme: ThemeView;
+  onClose(): void;
+  onDeleted(): void;
+}) {
   const bridge = useBridge();
   const preview = useRequest("taxonomy.theme.delete.preview", { themeId: theme.id });
   const [problem, setProblem] = useState<string>();
@@ -504,7 +507,9 @@ function DeleteTheme({ theme, onClose, onDeleted }: { theme: ThemeView; onClose(
   const lines = preview.data === undefined ? [] : consequences(preview.data);
   return (
     <Modal title={`Delete ${theme.label}?`} onCancel={cancel}>
-      <p className="dialog-note">The theme is removed. The deletion is added to the taxonomy’s history.</p>
+      <p className="dialog-note">
+        The theme is removed. The deletion is added to the taxonomy’s history.
+      </p>
       {preview.error !== undefined && (
         <p className="notice is-error" role="alert">
           {preview.error}
@@ -525,10 +530,22 @@ function DeleteTheme({ theme, onClose, onDeleted }: { theme: ThemeView; onClose(
         </p>
       )}
       <div className="dialog-actions">
-        <button className="btn" type="button" id="th-delete-cancel" disabled={busy} onClick={cancel}>
+        <button
+          className="btn"
+          type="button"
+          id="th-delete-cancel"
+          disabled={busy}
+          onClick={cancel}
+        >
           Cancel
         </button>
-        <button className="btn btn-primary" type="button" id="th-delete-ok" disabled={busy || preview.data === undefined} onClick={remove}>
+        <button
+          className="btn btn-primary"
+          type="button"
+          id="th-delete-ok"
+          disabled={busy || preview.data === undefined}
+          onClick={remove}
+        >
           Delete
         </button>
       </div>
@@ -629,7 +646,10 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
           <section className="ref-sec">
             <Unavailable title="Theme definition">
               No theme is selected
-              {view === undefined ? ": the taxonomy is loading" : ": this library has no themes yet"}.
+              {view === undefined
+                ? ": the taxonomy is loading"
+                : ": this library has no themes yet"}
+              .
             </Unavailable>
           </section>
         </div>
@@ -667,7 +687,8 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
   const menuAct = (act: "up" | "down" | "delete") => {
     setMenuOpen(false);
     if (act === "delete") state.setDeleteOpen(true);
-    else state.act(() => bridge.request("taxonomy.theme.move", { themeId: theme.id, direction: act }));
+    else
+      state.act(() => bridge.request("taxonomy.theme.move", { themeId: theme.id, direction: act }));
   };
   return (
     <div id="th-view">
@@ -687,17 +708,41 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
           >
             <Icon name="more" />
           </button>
-          <div className="menu" id="th-menu" role="menu" aria-label="Theme actions" hidden={!menuOpen}>
-            <button className="menu-item" type="button" role="menuitem" data-act="up" onClick={() => menuAct("up")}>
+          <div
+            className="menu"
+            id="th-menu"
+            role="menu"
+            aria-label="Theme actions"
+            hidden={!menuOpen}
+          >
+            <button
+              className="menu-item"
+              type="button"
+              role="menuitem"
+              data-act="up"
+              onClick={() => menuAct("up")}
+            >
               <Icon name="arrow-up" />
               Move up
             </button>
-            <button className="menu-item" type="button" role="menuitem" data-act="down" onClick={() => menuAct("down")}>
+            <button
+              className="menu-item"
+              type="button"
+              role="menuitem"
+              data-act="down"
+              onClick={() => menuAct("down")}
+            >
               <Icon name="corner-down" />
               Move down
             </button>
             <hr className="menu-sep" />
-            <button className="menu-item" type="button" role="menuitem" data-act="delete" onClick={() => menuAct("delete")}>
+            <button
+              className="menu-item"
+              type="button"
+              role="menuitem"
+              data-act="delete"
+              onClick={() => menuAct("delete")}
+            >
               <Icon name="x" />
               Delete theme…
             </button>
@@ -742,7 +787,9 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
                     className="th-kw-open"
                     type="button"
                     aria-haspopup="true"
-                    onClick={() => state.openKeyword({ themeId: theme.id, entry: form.entry, inTree: false })}
+                    onClick={() =>
+                      state.openKeyword({ themeId: theme.id, entry: form.entry, inTree: false })
+                    }
                   >
                     <Icon name="plus-circle" />
                     <Icon name={form.kind === "concept" ? "layers" : "tag"} />
@@ -762,7 +809,9 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
                     className="th-kw-open"
                     type="button"
                     aria-haspopup="true"
-                    onClick={() => state.openKeyword({ themeId: theme.id, entry: form.entry, inTree: false })}
+                    onClick={() =>
+                      state.openKeyword({ themeId: theme.id, entry: form.entry, inTree: false })
+                    }
                   >
                     <Icon name="minus-circle" />
                     <Icon name={form.kind === "concept" ? "layers" : "tag"} />
@@ -775,8 +824,8 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
             <p className="th-how">
               <Icon name="info" />
               <span>
-                A source joins this theme when one of its keywords is in Includes and none is in Excludes. The counts are
-                sources with that keyword.
+                A source joins this theme when one of its keywords is in Includes and none is in
+                Excludes. The counts are sources with that keyword.
               </span>
             </p>
           </section>
@@ -787,14 +836,16 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
             <h3 className="ref-label" id="th-empty-l">
               No sources yet
             </h3>
-            <p className="th-def">No source has a keyword from Includes, so the rule proposes nothing here.</p>
+            <p className="th-def">
+              No source has a keyword from Includes, so the rule proposes nothing here.
+            </p>
             <ul className="th-steps">
               <li>
                 Add keywords or preferred terms to <b>Includes</b> with Edit.
               </li>
               <li>
-                If the keyword you need is missing, write it in <a href={HREF.keywords}>Keywords</a>, or group its variants
-                into a preferred term there.
+                If the keyword you need is missing, write it in <a href={HREF.keywords}>Keywords</a>
+                , or group its variants into a preferred term there.
               </li>
               <li>The next run proposes the matching sources here for you to confirm.</li>
             </ul>
@@ -804,10 +855,14 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
         {!empty && (
           <section className="ref-sec" aria-labelledby="th-assign" id="th-assign-sec">
             <h3 className="ref-label" id="th-assign">
-              Articles in this theme <span className="count" id="th-assign-count">{sources.length}</span>
+              Articles in this theme{" "}
+              <span className="count" id="th-assign-count">
+                {sources.length}
+              </span>
             </h3>
             <p className="tnum" id="th-assign-split">
-              <b>{counts.confirmed}</b> confirmed · <span className="muted">{counts.proposed} proposed</span>
+              <b>{counts.confirmed}</b> confirmed ·{" "}
+              <span className="muted">{counts.proposed} proposed</span>
             </p>
             <ul className="as-list" id="th-articles" aria-label="Articles in this theme">
               {shownSources.map((source, at) => (
@@ -820,7 +875,10 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
                   onOpen={() => setReference(source.sourceRef)}
                   onConfirm={() =>
                     state.act(() =>
-                      bridge.request("taxonomy.assign.confirm", { sourceRef: source.sourceRef, themeId: theme.id }),
+                      bridge.request("taxonomy.assign.confirm", {
+                        sourceRef: source.sourceRef,
+                        themeId: theme.id,
+                      }),
                     )
                   }
                   onMove={(themeId) =>
@@ -850,7 +908,10 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
 
         <section className="ref-sec" aria-labelledby="th-hist">
           <h3 className="ref-label" id="th-hist">
-            History <span className="count" id="th-hist-count">{history.length}</span>
+            History{" "}
+            <span className="count" id="th-hist-count">
+              {history.length}
+            </span>
           </h3>
           <ul className="hist" id="th-hist-list" aria-labelledby="th-hist">
             {shownHistory.map((entry, at) => {
@@ -912,7 +973,9 @@ function ThemePanel({ state }: { state: TaxonomyState }) {
           Ask the agent
         </button>
       </div>
-      {reference !== undefined && <ReferenceModal qualifiedRef={reference} onClose={() => setReference(undefined)} />}
+      {reference !== undefined && (
+        <ReferenceModal qualifiedRef={reference} onClose={() => setReference(undefined)} />
+      )}
     </div>
   );
 }

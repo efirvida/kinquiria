@@ -15,7 +15,10 @@ test("a person's .bib outside the project is imported instead of refused", () =>
     const outside = mkdtempSync(join(tmpdir(), "wb-outside-"));
     assert.ok(!outside.startsWith(fixture.projectDir));
     const path = join(outside, "papers.bib");
-    writeFileSync(path, "@article{k, title={Outside the project}, doi={10.5555/outside}, year={2024}}");
+    writeFileSync(
+      path,
+      "@article{k, title={Outside the project}, doi={10.5555/outside}, year={2024}}",
+    );
 
     const report = await call("library.importFile", { path, libraryId: "thesis" });
     assert.equal(report.documentIds.length, 1);

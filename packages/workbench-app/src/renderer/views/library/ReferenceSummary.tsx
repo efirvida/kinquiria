@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
 import { copyText } from "../../ui/clipboard";
+import { Icon } from "../../ui/Icon";
 import { kindLabel } from "./bibliometrics";
 import { FullTextBlock } from "./FullTextBlock";
 import { TypedChip, typedCaption } from "./TypedChip";
@@ -70,7 +70,9 @@ export function ReferenceSummary({ qualifiedRef }: { qualifiedRef: string | unde
               type="button"
               aria-label={`Copy the qualified reference ${source.qualifiedRef}`}
               title="Copy the qualified reference"
-              onClick={() => void copyText(source.qualifiedRef).then((done) => setCopyFailed(!done))}
+              onClick={() =>
+                void copyText(source.qualifiedRef).then((done) => setCopyFailed(!done))
+              }
             >
               <Icon name="copy" />
             </button>

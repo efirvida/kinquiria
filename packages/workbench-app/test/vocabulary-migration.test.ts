@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   hasMigration,
   libraryRows,
+  type MigrationReport,
   movedBanner,
   movedRecordCount,
   movedRows,
@@ -10,7 +11,6 @@ import {
   stayedCount,
   stayedRows,
   themeReferenceCounts,
-  type MigrationReport,
 } from "../src/renderer/views/library/vocabulary-migration.ts";
 
 /** The report `vocabulary.migration.plan` answers with (vocabulary-migration.html, step 1). */
@@ -31,17 +31,50 @@ const plan: MigrationReport = {
     },
   ],
   conflicts: [
-    { kind: "concept", id: "C-0031", label: "cohesive zone", reason: "thesis holds a different preferred term with that label", library: "thesis" },
+    {
+      kind: "concept",
+      id: "C-0031",
+      label: "cohesive zone",
+      reason: "thesis holds a different preferred term with that label",
+      library: "thesis",
+    },
   ],
   skipped: [
-    { kind: "concept", id: "P-0044", label: "fracture", reason: "needs Shared reading list, which is read-only", library: "Shared reading list" },
+    {
+      kind: "concept",
+      id: "P-0044",
+      label: "fracture",
+      reason: "needs Shared reading list, which is read-only",
+      library: "Shared reading list",
+    },
     { kind: "concept", id: "C-0009", label: "crack tip", reason: "printed in no library" },
   ],
   alreadyMigrated: 0,
   themeReferences: [
-    { kind: "theme-reference", theme: "Fatigue models", side: "includes", id: "C-0001", action: "rewritten", to: ["C-0001"] },
-    { kind: "theme-reference", theme: "Fatigue models", side: "excludes", id: "C-0002", action: "replaced", to: ["fem"] },
-    { kind: "theme-reference", theme: "Loading", side: "includes", id: "C-0003", action: "dropped", to: [] },
+    {
+      kind: "theme-reference",
+      theme: "Fatigue models",
+      side: "includes",
+      id: "C-0001",
+      action: "rewritten",
+      to: ["C-0001"],
+    },
+    {
+      kind: "theme-reference",
+      theme: "Fatigue models",
+      side: "excludes",
+      id: "C-0002",
+      action: "replaced",
+      to: ["fem"],
+    },
+    {
+      kind: "theme-reference",
+      theme: "Loading",
+      side: "includes",
+      id: "C-0003",
+      action: "dropped",
+      to: [],
+    },
   ],
 };
 
@@ -58,14 +91,28 @@ test("a project with nothing left to move shows no banner; anything to move does
   assert.equal(hasMigration(empty), false);
   assert.equal(hasMigration(plan), true);
   // Leftovers alone are still work: they have to be read before the files are archived.
-  assert.equal(hasMigration({ ...empty, skipped: [{ kind: "concept", id: "C-0009", label: "crack tip", reason: "printed in no library" }] }), true);
+  assert.equal(
+    hasMigration({
+      ...empty,
+      skipped: [
+        { kind: "concept", id: "C-0009", label: "crack tip", reason: "printed in no library" },
+      ],
+    }),
+    true,
+  );
   // An earlier run that moved everything leaves the project's files to archive, and says so.
   assert.equal(hasMigration({ ...empty, alreadyMigrated: 3 }), true);
 });
 
 test("per-library rows carry what each library takes, and add up to what moves", () => {
   assert.deepEqual(
-    libraryRows(plan).map((row) => [row.library, row.concepts, row.proposals, row.assertions, row.taxonomy]),
+    libraryRows(plan).map((row) => [
+      row.library,
+      row.concepts,
+      row.proposals,
+      row.assertions,
+      row.taxonomy,
+    ]),
     [
       ["thesis", 18, 9, 4, true],
       ["fatigue-lab", 5, 2, 0, false],
@@ -113,7 +160,12 @@ test("the moved banner counts what moved and what still waits, from the run's ow
   });
   // A second run moves nothing and says exactly that, instead of repeating the first answer.
   assert.deepEqual(
-    movedBanner({ ...empty, alreadyMigrated: 38, conflicts: plan.conflicts, skipped: plan.skipped }),
+    movedBanner({
+      ...empty,
+      alreadyMigrated: 38,
+      conflicts: plan.conflicts,
+      skipped: plan.skipped,
+    }),
     {
       title: "Already moved",
       body: "Nothing was left to move. 3 records stay in the project anyway.",

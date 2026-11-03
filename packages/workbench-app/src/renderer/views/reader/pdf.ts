@@ -75,7 +75,10 @@ export async function openPdf(bridge: WorkbenchBridge, target: ReaderTarget): Pr
   const opened = await bridge.request(
     "reader.open",
     "ref" in target
-      ? { qualifiedRef: target.ref, ...(target.byteHash === undefined ? {} : { byteHash: target.byteHash }) }
+      ? {
+          qualifiedRef: target.ref,
+          ...(target.byteHash === undefined ? {} : { byteHash: target.byteHash }),
+        }
       : { path: target.path },
   );
   const common = {

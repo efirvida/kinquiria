@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import { prepareMarkdown, wikilinkTarget } from "../src/renderer/ui/markdown-text.ts";
 
 describe("prepareMarkdown", () => {
-  const text = "Check it against [[C-004]] and **bold** [a link](https://example.org) [[two words]]";
+  const text =
+    "Check it against [[C-004]] and **bold** [a link](https://example.org) [[two words]]";
   it("leaves the text identical when wikilinks are not asked for (every other caller)", () => {
     assert.equal(prepareMarkdown(text, false), text);
   });

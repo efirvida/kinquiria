@@ -48,20 +48,24 @@ export function ReaderMenu({
   }, []);
   const onKeyDown = (event: KeyboardEvent) => {
     const inSub = (document.activeElement as HTMLElement | null)?.closest(".cm-submenu");
-    const items = [...(inSub ?? menu.current)?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []].filter(
-      (item) => inSub !== null || item.closest(".cm-submenu") === null,
-    );
+    const items = [
+      ...((inSub ?? menu.current)?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+    ].filter((item) => inSub !== null || item.closest(".cm-submenu") === null);
     const index = items.indexOf(document.activeElement as HTMLElement);
     const active = document.activeElement as HTMLElement | null;
     if (event.key === "ArrowRight" && active?.getAttribute("aria-haspopup") === "menu") {
       event.preventDefault();
       setOpen(active.dataset.row);
-      requestAnimationFrame(() => active.parentElement?.querySelector<HTMLElement>(".cm-submenu [role=\"menuitem\"]")?.focus());
+      requestAnimationFrame(() =>
+        active.parentElement?.querySelector<HTMLElement>('.cm-submenu [role="menuitem"]')?.focus(),
+      );
       return;
     }
     if (event.key === "ArrowLeft" && active?.closest(".cm-submenu")) {
       event.preventDefault();
-      const owner = active.closest(".cm-host")?.querySelector<HTMLElement>(":scope > [role=\"menuitem\"]");
+      const owner = active
+        .closest(".cm-host")
+        ?.querySelector<HTMLElement>(':scope > [role="menuitem"]');
       setOpen(undefined);
       owner?.focus();
       return;
@@ -92,13 +96,19 @@ export function ReaderMenu({
       className="menu has-icons rd-menu"
       role="menu"
       aria-label={label}
-      style={{ left: Math.max(0, Math.min(x, window.innerWidth - WIDTH)), top: Math.max(0, Math.min(y, window.innerHeight - rows.length * 30 - 24)) }}
+      style={{
+        left: Math.max(0, Math.min(x, window.innerWidth - WIDTH)),
+        top: Math.max(0, Math.min(y, window.innerHeight - rows.length * 30 - 24)),
+      }}
       onKeyDown={onKeyDown}
     >
       {rows.map((row) => (
         <div key={row.label} style={{ display: "contents" }}>
           {row.before === true && <hr className="menu-sep" role="separator" />}
-          <div className={row.children === undefined ? undefined : "cm-host"} style={row.children === undefined ? { display: "contents" } : undefined}>
+          <div
+            className={row.children === undefined ? undefined : "cm-host"}
+            style={row.children === undefined ? { display: "contents" } : undefined}
+          >
             <button
               className={`menu-item${row.agent === true ? " has-ico" : ""}`}
               type="button"
@@ -106,7 +116,11 @@ export function ReaderMenu({
               tabIndex={-1}
               data-row={row.label}
               aria-disabled={(row.run === undefined && row.children === undefined) || undefined}
-              title={row.run === undefined && row.children === undefined ? `${row.label.replace(/…$/, "")}: not yet available${row.reason === undefined ? "" : ` — ${row.reason}`}` : undefined}
+              title={
+                row.run === undefined && row.children === undefined
+                  ? `${row.label.replace(/…$/, "")}: not yet available${row.reason === undefined ? "" : ` — ${row.reason}`}`
+                  : undefined
+              }
               aria-haspopup={row.children !== undefined || row.agent === true ? "menu" : undefined}
               aria-expanded={row.children === undefined ? undefined : open === row.label}
               onClick={() => {
@@ -138,7 +152,11 @@ export function ReaderMenu({
                     role="menuitem"
                     tabIndex={-1}
                     aria-disabled={child.run === undefined || undefined}
-                    title={child.run === undefined ? `${child.label}: not yet available${child.reason === undefined ? "" : ` — ${child.reason}`}` : undefined}
+                    title={
+                      child.run === undefined
+                        ? `${child.label}: not yet available${child.reason === undefined ? "" : ` — ${child.reason}`}`
+                        : undefined
+                    }
                     onClick={() => {
                       if (child.run === undefined) return;
                       child.run();

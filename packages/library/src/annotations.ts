@@ -129,7 +129,12 @@ export function readTagsField(frontMatter: string): string[] {
       const parsed: unknown = JSON.parse(value);
       return Array.isArray(parsed) ? cleanTags(parsed) : [];
     } catch {
-      return cleanTags(value.replace(/^\[|\]$/g, "").split(",").map(unquote));
+      return cleanTags(
+        value
+          .replace(/^\[|\]$/g, "")
+          .split(",")
+          .map(unquote),
+      );
     }
   }
   if (value !== "") return cleanTags([unquote(value)]);

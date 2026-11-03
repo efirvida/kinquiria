@@ -207,7 +207,12 @@ test("an intake given to the folder tool takes each PDF in place of admission: t
       },
     );
     assert.deepEqual(handed, [
-      { path: "handed.pdf", status: "unidentified", doi: "10.1234/fixture", bytes: fixturePdf().byteLength },
+      {
+        path: "handed.pdf",
+        status: "unidentified",
+        doi: "10.1234/fixture",
+        bytes: fixturePdf().byteLength,
+      },
     ]);
     assert.equal(report.files[0]?.sourceId, undefined);
     assert.equal(loadCatalogState(join(workspace, "catalog")).state.sources.length, 0);

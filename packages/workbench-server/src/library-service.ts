@@ -12,86 +12,90 @@ import {
   catalogAcrossLibraries,
   createLibraryTool,
   importFolder,
+  importPath,
+  type KeywordAssertion,
   LIBRARY_ROOTS_ENV,
-  registerPdfExtractor,
   libraryIndexStatus,
   listKeywordAssertions,
-  type KeywordAssertion,
   readProjectLibraries,
-  recordManualKeyword,
   rebuildLibraryIndex,
+  recordManualKeyword,
+  registerPdfExtractor,
   renameLibraryTool,
   resolveProjectLibraryPath,
   retrieveFromLibraryIndexed,
   searchAcrossLibraries,
-  importPath,
   writeProjectLibraryPath,
 } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
+  attachFullText,
   copyIntoLibrary,
   dashboard,
   dashboardNetwork,
   dashboardWorks,
   describeSource,
+  discardInboxDocument,
+  exclusionsInForce,
   guardedSourceStore,
-  ingest,
-  ingestProviderJson,
+  INBOX_FIELDS,
   type InboxExclusion,
   type InboxField,
   type InboxRecord,
-  discardInboxDocument,
-  exclusionsInForce,
-  nextExclusionId,
-  recordExcludedDocument,
-  recordExclusion,
+  type IngestedEntry,
   type IngestedFields,
-  INBOX_FIELDS,
+  inboxAssetBytes,
   inboxEffectiveFields,
   inboxRecord,
   inboxRecords,
   inboxTypedFields,
-  type IngestedEntry,
+  ingest,
+  ingestProviderJson,
   inspectLibrary,
   isProviderPage,
   LibraryCatalog,
   type LibraryLocation,
   loadCatalogState,
   loadLibraryState,
-  normalizeIdentifier,
-  recordInboxDocuments,
-  recordInboxEdit,
-  recordInboxPromotion,
-  resolveEntry,
   MemorySourceStore,
+  nextExclusionId,
+  normalizeIdentifier,
   originalAsset,
   overlayTypedIdentifications,
   parseQualifiedRef,
   qualifyRef,
   readLibraryManifest,
   readLibraryRegistry,
+  recordExcludedDocument,
+  recordExclusion,
+  recordInboxDocuments,
+  recordInboxEdit,
+  recordInboxPromotion,
+  recordSourceEdit,
   registerLibrary,
+  resolveEntry,
+  SOURCE_EDIT_FIELDS,
+  type SourceEditField,
   type SourceFilter,
   type SourceRecord,
   type SourceView,
   selectDashboard,
-  SOURCE_EDIT_FIELDS,
-  type SourceEditField,
   sourceEditHistory,
   sourceFieldsInForce,
-  recordSourceEdit,
   sourceView,
-  inboxAssetBytes,
-  attachFullText,
-  storeAsset,
   sourceViews,
+  storeAsset,
   type TypedByPerson,
   unregisterLibrary,
 } from "@kinquiria/library";
+import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { createBibliometricsService } from "./bibliometrics.js";
+import { refusingHttp } from "./discover.js";
+import type { EmbeddingSupport } from "./embedding-tasks.js";
+import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { pdfToReview } from "./folder-import.js";
 import { keywordsToAdd, planChanges, typedOfReference } from "./library-edit.js";
-import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
 import {
   dependantsOf,
   describeDependants,
@@ -100,13 +104,9 @@ import {
   removeSourceBytes,
   sourcePdf,
 } from "./library-exclude.js";
-import { refusingHttp } from "./discover.js";
-import type { EmbeddingSupport } from "./embedding-tasks.js";
-import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
-import { pdfToReview } from "./folder-import.js";
+import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
-import { normalizeKeyword } from "@kinquiria/library/keywords";
 
 export const DEFAULT_LIBRARY_ID = "default";
 /** An import file larger than this is refused before it is read. */
@@ -345,11 +345,16 @@ function inboxRow(record: InboxRecord): InboxRow {
           excludedFrom: {
             libraryId: document.excludedFrom.libraryId,
             sourceId: document.excludedFrom.sourceId,
-            qualifiedRef: qualifyRef(document.excludedFrom.libraryId, document.excludedFrom.sourceId),
+            qualifiedRef: qualifyRef(
+              document.excludedFrom.libraryId,
+              document.excludedFrom.sourceId,
+            ),
             exclusionId: document.excludedFrom.exclusionId,
             by: document.excludedFrom.by,
             ts: document.excludedFrom.ts,
-            ...(document.excludedFrom.reason === undefined ? {} : { reason: document.excludedFrom.reason }),
+            ...(document.excludedFrom.reason === undefined
+              ? {}
+              : { reason: document.excludedFrom.reason }),
           },
         }),
     ...(record.promotion === undefined
@@ -386,7 +391,9 @@ const identifierKey = (scheme: IdentifierScheme, raw: string): string =>
  * The values a person typed, checked and normalized. An empty value clears the field (`null`), except
  * the title, which a document cannot lose. A refusal is an invalid parameter: nothing is written.
  */
-export function validateInboxEdits(fields: Readonly<Record<string, unknown>>): Record<string, unknown> {
+export function validateInboxEdits(
+  fields: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
   const edits: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(fields)) {
     if (value === undefined) continue;
@@ -657,8 +664,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       else if (outcome.status === "skipped_known") {
         if (outcome.sourceId !== undefined) matched.push(outcome.sourceId);
         else problems.push(`${basename(file)}: ${outcome.reason}`);
-      } else if (outcome.status === "failed")
-        problems.push(`${basename(file)}: ${outcome.reason}`);
+      } else if (outcome.status === "failed") problems.push(`${basename(file)}: ${outcome.reason}`);
       const documents = review.review.documents;
       return {
         importIds: [],
@@ -798,7 +804,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
   }
 
   /** The end of an excluded reference: recorded in its library, its own copies of the files removed. */
-  async function deleteFromLibrary(location: LibraryLocation & { readonly root: string }, sourceId: string, inboxId: string) {
+  async function deleteFromLibrary(
+    location: LibraryLocation & { readonly root: string },
+    sourceId: string,
+    inboxId: string,
+  ) {
     const hashes = recordedAssetHashes(location.root, sourceId);
     const written = await recordExclusion(location.root, {
       sourceId,
@@ -813,7 +823,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
     options.changed(location.id);
   }
 
-  const cannotDelete = (qualifiedRef: string, dependants: Awaited<ReturnType<typeof dependantsOf>>) =>
+  const cannotDelete = (
+    qualifiedRef: string,
+    dependants: Awaited<ReturnType<typeof dependantsOf>>,
+  ) =>
     new MethodError(
       "has_dependants",
       `${qualifiedRef} cannot be deleted: ${describeDependants(dependants)} rest on it. Retract the source in the ledger and settle those first, or exclude it instead`,
@@ -827,7 +840,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
   ): Promise<Methods["imports.promote"]["result"] | undefined> {
     const from = record.document.excludedFrom as InboxExclusion;
     const root = location.root as string;
-    if (exclusionsInForce(loadCatalogState(root).state.exclusions).get(from.sourceId)?.op !== "exclude")
+    if (
+      exclusionsInForce(loadCatalogState(root).state.exclusions).get(from.sourceId)?.op !==
+      "exclude"
+    )
       return undefined;
     const now = inboxEffectiveFields(record) as Record<string, unknown>;
     // One work, one record: an identifier another record took while this one waited is refused, as imports.update does.
@@ -868,12 +884,17 @@ export function createLibraryService(options: LibraryServiceOptions) {
       throw new MethodError("rejected", written.problems.join("; ") || "the restore was refused");
     const catalog = LibraryCatalog.open(root);
     const source = catalog.source(from.sourceId);
-    if (source === undefined) throw new MethodError("rejected", `${from.sourceId} did not come back`);
+    if (source === undefined)
+      throw new MethodError("rejected", `${from.sourceId} did not come back`);
     // What the person typed while the document waited is an edit of the reference that comes back.
     const typed: Record<string, unknown> = {};
     for (const name of Object.keys(record.edits))
       if ((SOURCE_EDIT_FIELDS as readonly string[]).includes(name)) typed[name] = now[name] ?? null;
-    const changes = planChanges(sourceFieldsInForce(catalog.state, source.id), typed, SOURCE_EDIT_FIELDS);
+    const changes = planChanges(
+      sourceFieldsInForce(catalog.state, source.id),
+      typed,
+      SOURCE_EDIT_FIELDS,
+    );
     if (changes.length > 0) {
       const edited = await recordSourceEdit(root, {
         sourceId: source.id,
@@ -1031,7 +1052,11 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const opened = open(find(libraryId));
       if (opened === undefined) throw new MethodError("rejected", "the library is not available");
       return {
-        state: withLibraryManualKeywords(opened.catalog.state, opened.location.id, opened.location.root),
+        state: withLibraryManualKeywords(
+          opened.catalog.state,
+          opened.location.id,
+          opened.location.root,
+        ),
         invalidRecords: opened.catalog.problems.length,
       };
     },
@@ -1092,12 +1117,19 @@ export function createLibraryService(options: LibraryServiceOptions) {
             const views = sourceViews(l.catalog, l.location.id);
             // A person's edit of the accepted reference is later than a typed identification and wins.
             return overlayTypedIdentifications(l.location.root, views).map((shown, index) => {
-              const edited = typedOfReference(l.catalog.state.sourceEdits, shown.sourceId, undefined, undefined);
+              const edited = typedOfReference(
+                l.catalog.state.sourceEdits,
+                shown.sourceId,
+                undefined,
+                undefined,
+              );
               const view = views[index] as SourceView;
               return {
                 ...shown,
                 ...(edited?.fields.includes("title") ? { title: view.title } : {}),
-                ...(edited?.fields.includes("doi") && view.doi !== undefined ? { doi: view.doi } : {}),
+                ...(edited?.fields.includes("doi") && view.doi !== undefined
+                  ? { doi: view.doi }
+                  : {}),
               };
             });
           }),
@@ -1201,7 +1233,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ...(entryType === undefined ? {} : { entryType }),
           ...(citedBy === undefined
             ? {}
-            : { citedBy: { count: citedBy.count, provider: citedBy.provider, asOf: citedBy.asOf } }),
+            : {
+                citedBy: { count: citedBy.count, provider: citedBy.provider, asOf: citedBy.asOf },
+              }),
           authorDetails: authorDetailsOf(opened.catalog, source.id),
         },
         files: filesOf(opened.catalog, source.id),
@@ -1265,7 +1299,9 @@ export function createLibraryService(options: LibraryServiceOptions) {
         for (const [name, value] of Object.entries(typedFields)) {
           if (value === undefined) continue;
           const empty =
-            typeof value === "string" ? value.trim() === "" : (value as readonly string[]).length === 0;
+            typeof value === "string"
+              ? value.trim() === ""
+              : (value as readonly string[]).length === 0;
           if (empty)
             throw new InvalidParams(
               `${name} is empty; to remove it, clear it explicitly (clear: ["${name}"])`,
@@ -1290,11 +1326,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
               `${scheme.toUpperCase()} ${value} already belongs to ${holder.label} as ${holder.ref}`,
             );
         }
-        const changes = planChanges(
-          current,
-          edits,
-          SOURCE_EDIT_FIELDS,
-        );
+        const changes = planChanges(current, edits, SOURCE_EDIT_FIELDS);
         // Keywords stay declared labels (ADR-0011): a person adds, nothing is removed or rewritten.
         const declared = sourceView(opened.catalog, location.id, source).keywords;
         const manual = manualKeywordsOf(location.root);
@@ -1317,7 +1349,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
             changes,
           });
           if (!written.accepted)
-            throw new MethodError("rejected", written.problems.join("; ") || "the edit was refused");
+            throw new MethodError(
+              "rejected",
+              written.problems.join("; ") || "the edit was refused",
+            );
         }
         for (const { label, form } of additions)
           if (writtenForms.has(form))
@@ -1575,7 +1610,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
       if (extname(params.path).toLowerCase() === ".pdf") return importPdf(params, root);
       return domainAsync(async () => {
         // S13: the app chose this file, so it may sit outside the project.
-      const file = importPath(options.projectDir, params.path, true);
+        const file = importPath(options.projectDir, params.path, true);
         const format = params.format ?? FORMAT_OF_EXTENSION[extname(file).toLowerCase()];
         if (format === undefined)
           throw new MethodError("rejected", "unknown format; name bibtex, ris or csl-json");
@@ -1904,18 +1939,31 @@ export function createLibraryService(options: LibraryServiceOptions) {
         let keptNotes: { id: string; notePath: string }[] = [];
         if (from !== undefined) {
           const location = find(from.libraryId);
-          if (usable(location) &&
-            exclusionsInForce(loadCatalogState(location.root).state.exclusions).get(from.sourceId)?.op === "exclude") {
+          if (
+            usable(location) &&
+            exclusionsInForce(loadCatalogState(location.root).state.exclusions).get(from.sourceId)
+              ?.op === "exclude"
+          ) {
             refuseReadOnly(location, "be deleted");
             const qualified = qualifyRef(from.libraryId, from.sourceId);
-            const dependants = await dependantsOf(workspace, location.root, from.sourceId, qualified);
+            const dependants = await dependantsOf(
+              workspace,
+              location.root,
+              from.sourceId,
+              qualified,
+            );
             if (hasLedgerDependants(dependants)) throw cannotDelete(qualified, dependants);
             keptNotes = [...dependants.notes];
             await deleteFromLibrary(location, from.sourceId, params.id);
             deletedFromLibrary = true;
           }
         }
-        const gone = discardInboxDocument(workspace, params.id, person, options.now().toISOString());
+        const gone = discardInboxDocument(
+          workspace,
+          params.id,
+          person,
+          options.now().toISOString(),
+        );
         options.changed(record.document.libraryId);
         return { id: params.id, bytesDeleted: gone.bytesDeleted, deletedFromLibrary, keptNotes };
       });

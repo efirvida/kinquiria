@@ -138,9 +138,7 @@ export function createReaderObjects(
       const text = grobidTeiText.extract(stored.bytes);
       if (text instanceof Promise || "reason" in text) return undefined;
       const objects = objectsOfBlocks(text.blocks);
-      return objects.length === 0
-        ? undefined
-        : { objects, engine: stored.extractor, degraded: [] };
+      return objects.length === 0 ? undefined : { objects, engine: stored.extractor, degraded: [] };
     }
     const parsed = parseLayout(stored.bytes);
     if ("reason" in parsed) return undefined;

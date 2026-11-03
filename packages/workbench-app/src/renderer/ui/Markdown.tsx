@@ -10,7 +10,13 @@ const SAFE_LINK = /^(https?:\/\/|mailto:|#)/i;
  * links. Raw HTML in the text is never interpreted (react-markdown shows it as text), and a link
  * opens outside the app, never inside it.
  */
-export function MarkdownText({ text, wikilinks = false }: { text: string; /** Draw `[[Target]]` as the mockup's chip (a note's link to a claim or a note). */ wikilinks?: boolean }) {
+export function MarkdownText({
+  text,
+  wikilinks = false,
+}: {
+  text: string /** Draw `[[Target]]` as the mockup's chip (a note's link to a claim or a note). */;
+  wikilinks?: boolean;
+}) {
   return (
     <div className="md">
       <Markdown

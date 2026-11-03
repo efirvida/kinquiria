@@ -3,8 +3,8 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 test("production renderer builds without warnings or Node runtime modules", (t) => {
   const output = mkdtempSync(join(tmpdir(), "workbench-vite-"));
@@ -35,7 +35,10 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
           /__vite-browser-external|node:(?:fs|path|crypto|sqlite|child_process)|require\(["'](?:fs|path|crypto)["']\)/,
           path,
         );
-        assert.ok(Buffer.byteLength(code) <= 500_000, `${path} exceeds Vite's default chunk budget`);
+        assert.ok(
+          Buffer.byteLength(code) <= 500_000,
+          `${path} exceeds Vite's default chunk budget`,
+        );
       }
     }
   };

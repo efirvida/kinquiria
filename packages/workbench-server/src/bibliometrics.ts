@@ -8,8 +8,8 @@ import type {
   selectDashboard,
 } from "@kinquiria/library";
 import { mergeProjectCatalogs } from "@kinquiria/library";
-import { InvalidParams, MethodError } from "./errors.js";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
+import { InvalidParams, MethodError } from "./errors.js";
 import { type Infer, type Schema, validate } from "./schema.js";
 
 export { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";

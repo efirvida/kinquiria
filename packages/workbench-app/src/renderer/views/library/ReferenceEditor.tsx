@@ -4,9 +4,9 @@ import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge
 import { goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
+import { usePdfSelection } from "../reader/use-selection";
 import { useDoiFill } from "./doi-fill";
 import { useKeywordLibrary } from "./KeywordDock";
-import { usePdfSelection } from "../reader/use-selection";
 import { KeywordSuggest } from "./KeywordSuggest";
 import { keywordGroupList, type ProvenanceIndex } from "./keyword-group-list";
 import type { Suggestable } from "./keyword-suggest";
@@ -276,7 +276,12 @@ function EditorFrame({
     );
   return (
     <>
-      <div className="dock-scroll ref-scroll rd-edit" role="region" aria-label="Edit metadata" tabIndex={0}>
+      <div
+        className="dock-scroll ref-scroll rd-edit"
+        role="region"
+        aria-label="Edit metadata"
+        tabIndex={0}
+      >
         <section className={`edit-ref is-inline${accepted ? " is-accepted" : ""}`}>
           <div className="ed-head">
             <h3 className="ref-label" id="ed-title" tabIndex={-1} ref={heading}>
@@ -670,7 +675,9 @@ export function AcceptedReferenceEditor({
       </EditorFrame>
     );
   if (detail.data === undefined) return null;
-  return <AcceptedForm detail={detail.data} layout={layout} onSaved={onSaved} onCancel={onCancel} />;
+  return (
+    <AcceptedForm detail={detail.data} layout={layout} onSaved={onSaved} onCancel={onCancel} />
+  );
 }
 
 const EDIT_NOTE =

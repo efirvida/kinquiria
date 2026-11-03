@@ -2,8 +2,8 @@ import { buildAnchor, type Rect } from "@kinquiria/library/annotations";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -11,7 +11,14 @@ import {
   useState,
 } from "react";
 import { Icon } from "../../ui/Icon";
-import { buildPageText, excerpt, type Match, pageRects, type PageText, selectionRange } from "./anchor";
+import {
+  buildPageText,
+  excerpt,
+  type Match,
+  type PageText,
+  pageRects,
+  selectionRange,
+} from "./anchor";
 import { boxesOfRange, pointOfBoundary, rectsOfTextRange } from "./dom";
 import { loadPdfjs } from "./pdf";
 import type { Annotation, DetectedObject, Pending, Tool } from "./types";
@@ -21,7 +28,12 @@ export interface PageInfo {
   readonly hasText: boolean;
 }
 
-const OBJECT_LABEL: Record<DetectedObject["kind"], string> = { figure: "Figure", table: "Table", formula: "Formula", image: "Image" };
+const OBJECT_LABEL: Record<DetectedObject["kind"], string> = {
+  figure: "Figure",
+  table: "Table",
+  formula: "Formula",
+  image: "Image",
+};
 
 const contains = (rect: Rect, x: number, y: number) =>
   x >= rect[0] && x <= rect[0] + rect[2] && y >= rect[1] && y <= rect[1] + rect[3];
@@ -79,7 +91,9 @@ export function PdfPage({
   const article = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-  const [info, setInfo] = useState<PageInfo & { divs: HTMLElement[]; spans: Map<Element, number> }>();
+  const [info, setInfo] = useState<
+    PageInfo & { divs: HTMLElement[]; spans: Map<Element, number> }
+  >();
   const [failure, setFailure] = useState<string>();
   /** The detected object under the pointer, while Highlight or Note is on. */
   const [hover, setHover] = useState<DetectedObject>();
@@ -114,10 +128,16 @@ export function PdfPage({
       if (cancelled) return;
       host.replaceChildren();
       host.style.setProperty("--total-scale-factor", String(scale));
-      const textLayer = new pdfjs.TextLayer({ textContentSource: content, container: host, viewport });
+      const textLayer = new pdfjs.TextLayer({
+        textContentSource: content,
+        container: host,
+        viewport,
+      });
       await Promise.all([render.promise, textLayer.render()]);
       if (cancelled) return;
-      const items = content.items.filter((item): item is (typeof content.items)[number] & { str: string } => "str" in item);
+      const items = content.items.filter(
+        (item): item is (typeof content.items)[number] & { str: string } => "str" in item,
+      );
       const text = buildPageText(items);
       const divs = textLayer.textDivs;
       const next = {
@@ -128,7 +148,8 @@ export function PdfPage({
       };
       setInfo(next);
     })().catch((error: unknown) => {
-      if (cancelled || (error as { name?: string } | null)?.name === "RenderingCancelledException") return;
+      if (cancelled || (error as { name?: string } | null)?.name === "RenderingCancelledException")
+        return;
       setFailure(error instanceof Error ? error.message : "this page could not be drawn");
     });
     return () => {
@@ -141,7 +162,9 @@ export function PdfPage({
   const pointOf = useCallback(
     (clientX: number, clientY: number) => {
       const box = article.current?.getBoundingClientRect();
-      return box === undefined ? undefined : { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale };
+      return box === undefined
+        ? undefined
+        : { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale };
     },
     [scale],
   );
@@ -151,7 +174,13 @@ export function PdfPage({
     const selection = window.getSelection();
     const host = layer.current;
     const box = article.current?.getBoundingClientRect();
-    if (info === undefined || selection === null || selection.rangeCount === 0 || host === null || box === undefined)
+    if (
+      info === undefined ||
+      selection === null ||
+      selection.rangeCount === 0 ||
+      host === null ||
+      box === undefined
+    )
       return undefined;
     if (selection.isCollapsed) return undefined;
     const range = selection.getRangeAt(0);
@@ -160,7 +189,11 @@ export function PdfPage({
     if (a === undefined || b === undefined) return undefined;
     const found = selectionRange(info.text, a, b);
     if (found === undefined) return undefined;
-    const rects = pageRects(rectsOfTextRange(info.divs, info.text, found.start, found.end), box, scale);
+    const rects = pageRects(
+      rectsOfTextRange(info.divs, info.text, found.start, found.end),
+      box,
+      scale,
+    );
     const fallback = pageRects(boxesOfRange(range), box, scale);
     const chosen = rects.length > 0 ? rects : fallback;
     if (chosen.length === 0) return undefined;
@@ -187,7 +220,9 @@ export function PdfPage({
     if (selection !== null && !selection.isCollapsed) return;
     const at = pointOf(event.clientX, event.clientY);
     if (at === undefined) return;
-    const hit = annotations.find((item) => item.anchor.rects.some((rect) => contains(rect as unknown as Rect, at.x, at.y)));
+    const hit = annotations.find((item) =>
+      item.anchor.rects.some((rect) => contains(rect as unknown as Rect, at.x, at.y)),
+    );
     if (hit !== undefined) onOpenAnnotation(hit.id);
   };
 
@@ -199,7 +234,13 @@ export function PdfPage({
   /** The smallest detected object that holds the point: the cross cursor and the click that selects it. */
   const objectAt = (at: { x: number; y: number }): DetectedObject | undefined =>
     objects
-      .filter((item) => at.x >= item.x && at.x <= item.x + item.width && at.y >= item.y && at.y <= item.y + item.height)
+      .filter(
+        (item) =>
+          at.x >= item.x &&
+          at.x <= item.x + item.width &&
+          at.y >= item.y &&
+          at.y <= item.y + item.height,
+      )
       .sort((a, b) => a.width * a.height - b.width * b.height)[0];
   const picksObjects = (tool === "highlight" || tool === "note") && drag === undefined;
   const onPointerDown = (event: ReactPointerEvent) => {
@@ -235,7 +276,11 @@ export function PdfPage({
       const at = pointOf(event.clientX, event.clientY);
       // A click on the object, not a drag out of it: the whole object is the passage.
       if (at !== undefined && objectAt(at) === down)
-        onPending({ page: number, rects: [[down.x, down.y, down.width, down.height]], words: down.caption ?? "" });
+        onPending({
+          page: number,
+          rects: [[down.x, down.y, down.width, down.height]],
+          words: down.caption ?? "",
+        });
       return;
     }
     if (drag === undefined) return;
@@ -253,14 +298,18 @@ export function PdfPage({
   const matchRects = useMemo(() => {
     const box = article.current?.getBoundingClientRect();
     if (info === undefined || box === undefined) return [];
-    return matches.map((match) => pageRects(rectsOfTextRange(info.divs, info.text, match.start, match.end), box, scale));
+    return matches.map((match) =>
+      pageRects(rectsOfTextRange(info.divs, info.text, match.start, match.end), box, scale),
+    );
     // The page box does not move while the matches are computed; `pageBox` is its dependency.
     // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed when the page is drawn at a new size.
   }, [info, matches, scale, pageBox.width, pageBox.height]);
 
   const px = (value: number) => value * scale;
   const label = (item: Annotation) =>
-    item.kind === "note" ? `Note on page ${item.anchor.page}: ${excerpt(item.text, 60)}` : `Highlight on page ${item.anchor.page}`;
+    item.kind === "note"
+      ? `Note on page ${item.anchor.page}: ${excerpt(item.text, 60)}`
+      : `Highlight on page ${item.anchor.page}`;
 
   return (
     <div className="stage" style={{ width: pageBox.width }}>
@@ -284,7 +333,11 @@ export function PdfPage({
         onPointerUp={onPointerUp}
         onPointerLeave={() => setHover(undefined)}
       >
-        <canvas ref={canvas} className="rd-canvas" style={{ width: pageBox.width, height: pageBox.height }} />
+        <canvas
+          ref={canvas}
+          className="rd-canvas"
+          style={{ width: pageBox.width, height: pageBox.height }}
+        />
         <div className="rd-marks" aria-hidden="true">
           {matchRects.map((lines, index) =>
             lines.map(([x, y, w, h], line) => (
@@ -301,7 +354,12 @@ export function PdfPage({
               <mark
                 key={`${item.id}-${line}`}
                 className={`hl hl-person hl-${item.color ?? "yellow"}${item.id === activeId ? " is-active" : ""}${item.kind === "note" ? " is-note" : ""}`}
-                style={{ left: px(rect[0] ?? 0), top: px(rect[1] ?? 0), width: px(rect[2] ?? 0), height: px(rect[3] ?? 0) }}
+                style={{
+                  left: px(rect[0] ?? 0),
+                  top: px(rect[1] ?? 0),
+                  width: px(rect[2] ?? 0),
+                  height: px(rect[3] ?? 0),
+                }}
               />
             )),
           )}
@@ -353,7 +411,8 @@ export function PdfPage({
           <p className="rd-no-text" role="status">
             <Icon name="info" />
             <span>
-              This page has no text layer, so text cannot be selected or searched. Draw a region to annotate it.
+              This page has no text layer, so text cannot be selected or searched. Draw a region to
+              annotate it.
             </span>
           </p>
         )}
@@ -367,7 +426,12 @@ export function PdfPage({
           <div
             className="rd-object"
             aria-hidden="true"
-            style={{ left: px(hover.x), top: px(hover.y), width: px(hover.width), height: px(hover.height) }}
+            style={{
+              left: px(hover.x),
+              top: px(hover.y),
+              width: px(hover.width),
+              height: px(hover.height),
+            }}
           >
             <span className="rd-object-kind">{OBJECT_LABEL[hover.kind]}</span>
           </div>

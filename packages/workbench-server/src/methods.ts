@@ -5,7 +5,6 @@
  */
 
 import { ANNOTATION_METHODS } from "./annotations-methods.js";
-import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
 import { citationsMethods } from "./citations-methods.js";
 import { FOLDER_IMPORT_METHODS, typedByPerson } from "./folder-import-methods.js";
@@ -22,6 +21,7 @@ import {
   preparationProgress,
   SERVER_PROJECT_METHODS,
 } from "./methods/project-preparation.js";
+import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { READER_METHODS } from "./reader-methods.js";
 import {
   anything,
@@ -773,7 +773,8 @@ const confirmDecision = object(
 );
 const dialogAnswer: Schema<string | boolean | null | Infer<typeof confirmDecision>> = {
   check: (value, path, problems) => {
-    if (typeof value === "object" && value !== null) return confirmDecision.check(value, path, problems);
+    if (typeof value === "object" && value !== null)
+      return confirmDecision.check(value, path, problems);
     if (value !== null && typeof value !== "string" && typeof value !== "boolean")
       problems.push(`${path}: expected a string, a boolean, a decision or null`);
   },

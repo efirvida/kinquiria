@@ -5,7 +5,7 @@ import { Icon } from "../../ui/Icon";
 import { type TabSpec, Tabs } from "../../ui/Tabs";
 import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { askGroupings } from "./ask-variants";
-import { type GroupingTask, GroupingStatus } from "./GroupingProposals";
+import { GroupingStatus, type GroupingTask } from "./GroupingProposals";
 import { InferredRow } from "./InferredProposals";
 import { keywordOptions, provenanceIndex } from "./keyword-group-list";
 import {
@@ -26,9 +26,15 @@ import {
   stability,
   summaryParts,
 } from "./review-queue";
-import { acceptTerm, inLibrary, leadingLabel, termDraft } from "./term-editor";
 import { TermEditor } from "./TermEditor";
-import { AcceptTheme, NoThemeProposals, ThemeProposalRow, type ThemeProposalsState, useThemeProposals } from "./ThemeProposals";
+import {
+  AcceptTheme,
+  NoThemeProposals,
+  ThemeProposalRow,
+  type ThemeProposalsState,
+  useThemeProposals,
+} from "./ThemeProposals";
+import { acceptTerm, inLibrary, leadingLabel, termDraft } from "./term-editor";
 import { isReadOnly, type Location, nameOf } from "./types";
 
 const FILTERS: readonly (readonly [
@@ -104,7 +110,9 @@ export function useReviewQueue(): ReviewQueueState {
   const [groups, setGroups] = useState<number>();
   const [failure, setFailure] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [decided, setDecided] = useState<ReadonlyMap<string, { readonly name: string; readonly variants: number }>>(new Map());
+  const [decided, setDecided] = useState<
+    ReadonlyMap<string, { readonly name: string; readonly variants: number }>
+  >(new Map());
   const [accepting, setAccepting] = useState<ProposalView>();
   const [grouping, setGrouping] = useState<GroupingTask>();
   const running = useRef(false);
@@ -113,15 +121,24 @@ export function useReviewQueue(): ReviewQueueState {
   const libraryId = list.data?.libraryId;
   const path = libraries.data?.path ?? [];
   const location = libraryId === undefined ? undefined : path.find((item) => item.id === libraryId);
-  const readOnly = location !== undefined && isReadOnly(location) ? `${nameOf(location)} is read-only: this project reads it and never writes to it.` : undefined;
+  const readOnly =
+    location !== undefined && isReadOnly(location)
+      ? `${nameOf(location)} is read-only: this project reads it and never writes to it.`
+      : undefined;
   const inferred = useMemo(
-    () => (inferredList.data === undefined ? undefined : inferredGroups(inferredList.data.proposals as readonly InferredView[])),
+    () =>
+      inferredList.data === undefined
+        ? undefined
+        : inferredGroups(inferredList.data.proposals as readonly InferredView[]),
     [inferredList.data],
   );
   const counts = useMemo<QueueCounts | undefined>(() => {
     const base = list.data?.counts;
     if (base === undefined) return undefined;
-    return { ...base, pending: base.pending + (inferred?.length ?? 0) + (themes.pending?.length ?? 0) };
+    return {
+      ...base,
+      pending: base.pending + (inferred?.length ?? 0) + (themes.pending?.length ?? 0),
+    };
   }, [list.data, inferred, themes.pending]);
 
   const generate = useCallback(() => {
@@ -167,7 +184,11 @@ export function useReviewQueue(): ReviewQueueState {
       setBusy(true);
       setFailure(undefined);
       bridge
-        .request("keywords.infer.decide", { normalForm: group.normalForm, decision, libraryId: group.libraryId })
+        .request("keywords.infer.decide", {
+          normalForm: group.normalForm,
+          decision,
+          libraryId: group.libraryId,
+        })
         .then(
           () => inferredList.reload(),
           (error: unknown) => {
@@ -182,11 +203,22 @@ export function useReviewQueue(): ReviewQueueState {
 
   const ask = useCallback(() => {
     setGrouping({ state: "asking" });
-    void askGroupings((method, params) => bridge.request(method, params), libraryId ?? null).then((outcome) => setGrouping(outcome.state === "started" ? { ...outcome, session: "working" } : outcome));
+    void askGroupings((method, params) => bridge.request(method, params), libraryId ?? null).then(
+      (outcome) =>
+        setGrouping(outcome.state === "started" ? { ...outcome, session: "working" } : outcome),
+    );
   }, [bridge, libraryId]);
   // The task's session says whether it is still working.
   useEvent("agent.state", (event) =>
-    setGrouping((task) => (task?.state === "started" && task.taskId === event.sessionId ? { ...task, session: event.state, ...(event.message === undefined ? {} : { message: event.message }) } : task)),
+    setGrouping((task) =>
+      task?.state === "started" && task.taskId === event.sessionId
+        ? {
+            ...task,
+            session: event.state,
+            ...(event.message === undefined ? {} : { message: event.message }),
+          }
+        : task,
+    ),
   );
 
   return {
@@ -401,7 +433,10 @@ function Row({
               className="btn btn-sm"
               type="button"
               disabled={blocked || disabled}
-              title={queue.readOnly ?? (blocked ? "Nothing to split" : "Split: keep the labels apart and record why")}
+              title={
+                queue.readOnly ??
+                (blocked ? "Nothing to split" : "Split: keep the labels apart and record why")
+              }
               onClick={() => queue.decide("split", proposal)}
             >
               <Icon name="split" />
@@ -427,19 +462,29 @@ function AcceptPair({ queue, proposal }: { queue: ReviewQueueState; proposal: Pr
   const concepts = useRequest("vocabulary.concepts.list", scoped);
   const keywords = useMemo(() => {
     if (origins.data === undefined || concepts.data === undefined) return undefined;
-    const known = keywordOptions([], concepts.data.concepts, provenanceIndex(origins.data.keywords));
+    const known = keywordOptions(
+      [],
+      concepts.data.concepts,
+      provenanceIndex(origins.data.keywords),
+    );
     const held = new Set(known.map((option) => option.form));
     // A form of the pair that the provenance does not list is still pickable: the pair names it and its documents.
     const extra = proposal.forms.flatMap((form, at) =>
-      held.has(form) ? [] : [{ form, label: proposal.labels[at] ?? form, count: proposal.sourceCounts[at] ?? 0 }],
+      held.has(form)
+        ? []
+        : [{ form, label: proposal.labels[at] ?? form, count: proposal.sourceCounts[at] ?? 0 }],
     );
     return [...known, ...extra].sort((a, b) => b.count - a.count || (a.form < b.form ? -1 : 1));
   }, [origins.data, concepts.data, proposal]);
   if (keywords === undefined || concepts.data === undefined) return null;
   const held = concepts.data.concepts;
   const base = termDraft(proposal.forms, held);
-  const draft = { ...base, name: base.name || leadingLabel(proposal.labels, proposal.sourceCounts) };
-  const location = libraryId === undefined ? undefined : queue.path.find((item) => item.id === libraryId);
+  const draft = {
+    ...base,
+    name: base.name || leadingLabel(proposal.labels, proposal.sourceCounts),
+  };
+  const location =
+    libraryId === undefined ? undefined : queue.path.find((item) => item.id === libraryId);
   return (
     <TermEditor
       title="Accept as a preferred term"
@@ -451,7 +496,11 @@ function AcceptPair({ queue, proposal }: { queue: ReviewQueueState; proposal: Pr
       onCancel={queue.closeAccept}
       onSave={async ({ name, variants }) => {
         await acceptTerm(
-          inLibrary((method, params) => bridge.request(method as "vocabulary.concept.bind", params as never), libraryId),
+          inLibrary(
+            (method, params) =>
+              bridge.request(method as "vocabulary.concept.bind", params as never),
+            libraryId,
+          ),
           { id: proposal.id, forms: proposal.forms },
           { ...draft, name, variants },
           held,
@@ -473,7 +522,9 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
   const themeCount = queue.themes.pending?.length ?? 0;
   const counts = filterCounts(pending, inferredCount, themeCount);
   // The pairs listed: the ones that wait, and the ones accepted in this visit (their row says how).
-  const listed = (queue.proposals ?? []).filter((proposal) => proposal.state === "pending" || queue.decided.has(proposal.id));
+  const listed = (queue.proposals ?? []).filter(
+    (proposal) => proposal.state === "pending" || queue.decided.has(proposal.id),
+  );
   const rows = applyFilter(listed, filter);
   const waiting = rows.filter((proposal) => proposal.state === "pending");
   const visible = rows.slice(0, shown);
@@ -483,7 +534,11 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
   const hiddenUnstable = hidden.filter((p) => p.verdict === "unstable").length;
   const hiddenCannotTell = hidden.filter((p) => p.verdict === "cannot-tell").length;
   type Group = "pairs" | "inferred" | "imports" | "themes";
-  const showGroup = (name: Group) => filter === "all" || (name === "pairs" ? filter === "same-concept" || filter === "unstable" || filter === "cannot-tell" : filter === name);
+  const showGroup = (name: Group) =>
+    filter === "all" ||
+    (name === "pairs"
+      ? filter === "same-concept" || filter === "unstable" || filter === "cannot-tell"
+      : filter === name);
   const inferred = queue.inferred ?? [];
   const shownTotal =
     (showGroup("pairs") ? visible.filter((proposal) => proposal.state === "pending").length : 0) +
@@ -559,7 +614,8 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
               <h2>Same concept (pairs)</h2>
               <span className="count">{dash(waiting.length)}</span>
               <span className="meta">
-                Showing {visible.filter((proposal) => proposal.state === "pending").length} of {waiting.length}
+                Showing {visible.filter((proposal) => proposal.state === "pending").length} of{" "}
+                {waiting.length}
               </span>
             </div>
             {visible.map((proposal) => (
@@ -603,7 +659,13 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
               </span>
             </div>
             {inferred.map((group) => (
-              <InferredRow key={group.key} group={group} locked={locked} reason={queue.readOnly} onDecide={queue.decideInferred} />
+              <InferredRow
+                key={group.key}
+                group={group}
+                locked={locked}
+                reason={queue.readOnly}
+                onDecide={queue.decideInferred}
+              />
             ))}
             {queue.inferred !== undefined && inferred.length === 0 && (
               <p className="rq-empty">No inferred keyword waits for a person.</p>
@@ -636,9 +698,19 @@ export function ReviewQueueMain({ queue }: { queue: ReviewQueueState }) {
             </div>
             <div id="tp-list" aria-labelledby="tp-head">
               {queue.themes.shown.map((proposal) => (
-                <ThemeProposalRow key={proposal.id} proposal={proposal} state={queue.themes} locked={queue.readOnly !== undefined} reason={queue.readOnly === undefined ? undefined : unavailableBecause(queue.readOnly)} />
+                <ThemeProposalRow
+                  key={proposal.id}
+                  proposal={proposal}
+                  state={queue.themes}
+                  locked={queue.readOnly !== undefined}
+                  reason={
+                    queue.readOnly === undefined ? undefined : unavailableBecause(queue.readOnly)
+                  }
+                />
               ))}
-              {queue.themes.pending !== undefined && queue.themes.shown.length === 0 && <NoThemeProposals />}
+              {queue.themes.pending !== undefined && queue.themes.shown.length === 0 && (
+                <NoThemeProposals />
+              )}
             </div>
           </>
         )}
@@ -891,7 +963,10 @@ function ProposalPanel({
           type="button"
           disabled={proposal === undefined || blocked || queue.busy || queue.readOnly !== undefined}
           aria-haspopup="dialog"
-          title={queue.readOnly ?? "Accept: choose the preferred term and its variants, then it is recorded with your name and the date"}
+          title={
+            queue.readOnly ??
+            "Accept: choose the preferred term and its variants, then it is recorded with your name and the date"
+          }
           {...(proposal === undefined ? {} : { onClick: () => queue.accept(proposal) })}
         >
           <Icon name="check" />
@@ -920,7 +995,10 @@ function ProposalPanel({
           className="btn btn-ghost btn-sm btn-ask"
           type="button"
           disabled={queue.grouping?.state === "asking" || queue.readOnly !== undefined}
-          title={queue.readOnly ?? "Starts an agent task that groups the library’s keywords into preferred terms. Its proposals arrive in this queue; nothing is bound."}
+          title={
+            queue.readOnly ??
+            "Starts an agent task that groups the library’s keywords into preferred terms. Its proposals arrive in this queue; nothing is bound."
+          }
           onClick={queue.ask}
         >
           <Icon name="sparkle" />

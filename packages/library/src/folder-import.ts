@@ -661,11 +661,7 @@ export async function identifyFolderImportFile(request: {
   const source = state.sources.find((item) => item.id === request.sourceId);
   if (source === undefined) return refusal(`source ${request.sourceId} does not exist`);
   const record = state.imports.find((item) => item.id === source.provenance.importId);
-  if (
-    !record?.entryRecords?.some((entry) =>
-      isNoteOfFile(entry.rawText, request.path, true),
-    )
-  )
+  if (!record?.entryRecords?.some((entry) => isNoteOfFile(entry.rawText, request.path, true)))
     return refusal(`${request.path} was not kept as an unidentified file`);
   const earlier = folderImportTypedIdentifications(request.root).get(request.sourceId);
   if (earlier !== undefined)

@@ -3,12 +3,12 @@ import { test } from "node:test";
 import {
   consequences,
   dayOf,
-  logLine,
-  logMeta,
   foldRows,
   formsOf,
-  isEmptyTheme,
   historyLine,
+  isEmptyTheme,
+  logLine,
+  logMeta,
   modeText,
   nameOfPerson,
   notesLines,
@@ -116,12 +116,23 @@ test("a person is shown by name, a day by its date", () => {
     ["taxonomy.assign.confirmed", "Confirmed 3 proposals"],
     ["taxonomy.assign.moved", "Moved Paper A from X to Y"],
   ] as const)
-    assert.deepEqual(historyLine({ kind, themeId: "a", ts: "2026-10-20T11:00:00Z", what, by: "human:ada" }), { time: "2026-10-20", text: `${what} · ada` });
+    assert.deepEqual(
+      historyLine({ kind, themeId: "a", ts: "2026-10-20T11:00:00Z", what, by: "human:ada" }),
+      { time: "2026-10-20", text: `${what} · ada` },
+    );
 });
 
 test("the status bar shows the theme count and when the taxonomy last changed", () => {
   const view = {
-    history: [{ kind: "taxonomy.theme.saved", themeId: "a", what: "Created", by: "human:ada", ts: "2026-10-20T11:00:00Z" }],
+    history: [
+      {
+        kind: "taxonomy.theme.saved",
+        themeId: "a",
+        what: "Created",
+        by: "human:ada",
+        ts: "2026-10-20T11:00:00Z",
+      },
+    ],
     themes: [theme("a"), theme("none", { reserved: true })],
     summary: summary(),
   } as unknown as TaxonomyView;
@@ -129,7 +140,11 @@ test("the status bar shows the theme count and when the taxonomy last changed", 
   assert.equal(item?.text, "Taxonomy · 1 theme");
   assert.equal(item?.title, "Last changed 2026-10-20");
   assert.equal(rest.length, 0);
-  assert.equal(statusItems({ history: [], themes: [], summary: summary() } as unknown as TaxonomyView)[0]?.text, "Taxonomy · 0 themes");
+  assert.equal(
+    statusItems({ history: [], themes: [], summary: summary() } as unknown as TaxonomyView)[0]
+      ?.text,
+    "Taxonomy · 0 themes",
+  );
 });
 
 test("folding a theme hides everything below it, and only that", () => {
@@ -141,7 +156,10 @@ test("folding a theme hides everything below it, and only that", () => {
     theme("b.z", { parentId: "b" }),
   ];
   const { rows } = treeRows(themes);
-  const hidden = (folded: string[]) => foldRows(rows, new Set(folded)).filter((row) => row.hidden).map((row) => row.theme.id);
+  const hidden = (folded: string[]) =>
+    foldRows(rows, new Set(folded))
+      .filter((row) => row.hidden)
+      .map((row) => row.theme.id);
   assert.deepEqual(hidden([]), []);
   assert.deepEqual(hidden(["a"]), ["a.x", "a.x.y"]);
   assert.deepEqual(hidden(["a.x"]), ["a.x.y"]);
@@ -157,31 +175,83 @@ test("a theme is empty when no source is counted in any state", () => {
 
 test("Includes come from the server's resolved forms, else from the raw entries", () => {
   const resolved = { entry: "C-0001", kind: "concept", label: "FEM", sources: 52 };
-  assert.deepEqual(formsOf(theme("a", { includes: ["C-0001"], includeForms: [resolved] }) as never, "includes"), [resolved]);
-  assert.deepEqual(formsOf(theme("a", { excludes: ["x"], excludeForms: [] }) as never, "excludes"), [{ entry: "x", kind: "keyword", label: "x", sources: 0 }]);
+  assert.deepEqual(
+    formsOf(theme("a", { includes: ["C-0001"], includeForms: [resolved] }) as never, "includes"),
+    [resolved],
+  );
+  assert.deepEqual(
+    formsOf(theme("a", { excludes: ["x"], excludeForms: [] }) as never, "excludes"),
+    [{ entry: "x", kind: "keyword", label: "x", sources: 0 }],
+  );
 });
 
 test("the history: added under its parent, changed by what it gained and lost, moved, renamed, removed; each with who and when", () => {
   const themes = [
     theme("fatigue", { label: "Fatigue models" }),
-    theme("fatigue.czm", { label: "Cohesive zone models", parentId: "fatigue", includeForms: [{ entry: "C-0002", kind: "concept", label: "cohesive zone model", sources: 4 }] }),
+    theme("fatigue.czm", {
+      label: "Cohesive zone models",
+      parentId: "fatigue",
+      includeForms: [
+        { entry: "C-0002", kind: "concept", label: "cohesive zone model", sources: 4 },
+      ],
+    }),
   ] as never[];
-  const snap = (id: string, label: string, extra: Record<string, unknown> = {}) => ({ id, label, definition: "d", includes: [], excludes: [], ...extra });
+  const snap = (id: string, label: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    label,
+    definition: "d",
+    includes: [],
+    excludes: [],
+    ...extra,
+  });
   const stamp = { by: "human:E. Firvida", ts: "2026-10-20T09:00:00.000Z" };
-  const plain = (parts: readonly { kind: string; text: string }[]) => parts.map((part) => (part.kind === "ins" ? `+${part.text}+` : part.kind === "del" ? `-${part.text}-` : part.text)).join("");
-  const line = (change: Record<string, unknown>) => logLine({ ...stamp, themeId: "x", what: "w", ...change } as never, 0, themes);
-  const added = line({ kind: "taxonomy.theme.saved", after: snap("fatigue.czm", "Cohesive zone models", { parentId: "fatigue", includes: ["C-0002"] }) });
-  assert.equal(`${added.mark} ${plain(added.parts)}`, "+ Cohesive zone models added under Fatigue models · includes cohesive zone model · E. Firvida · 2026-10-20");
+  const plain = (parts: readonly { kind: string; text: string }[]) =>
+    parts
+      .map((part) =>
+        part.kind === "ins" ? `+${part.text}+` : part.kind === "del" ? `-${part.text}-` : part.text,
+      )
+      .join("");
+  const line = (change: Record<string, unknown>) =>
+    logLine({ ...stamp, themeId: "x", what: "w", ...change } as never, 0, themes);
+  const added = line({
+    kind: "taxonomy.theme.saved",
+    after: snap("fatigue.czm", "Cohesive zone models", {
+      parentId: "fatigue",
+      includes: ["C-0002"],
+    }),
+  });
+  assert.equal(
+    `${added.mark} ${plain(added.parts)}`,
+    "+ Cohesive zone models added under Fatigue models · includes cohesive zone model · E. Firvida · 2026-10-20",
+  );
   assert.equal(added.tone, "added");
   const changed = line({
     kind: "taxonomy.theme.saved",
     before: snap("damage", "Damage accumulation", { includes: ["stiffness degradation"] }),
-    after: snap("damage", "Damage accumulation", { includes: ["damage mechanics"], excludes: ["thermal cycling"] }),
+    after: snap("damage", "Damage accumulation", {
+      includes: ["damage mechanics"],
+      excludes: ["thermal cycling"],
+    }),
   });
-  assert.equal(`${changed.mark} ${plain(changed.parts)}`, "~ Damage accumulation · includes +damage mechanics+, no longer -stiffness degradation- · excludes +thermal cycling+ · E. Firvida · 2026-10-20");
-  const renamed = line({ kind: "taxonomy.theme.saved", before: snap("l", "Loading"), after: snap("l", "Loading and spectra") });
-  assert.equal(plain(renamed.parts), "Loading and spectra renamed from -Loading- · E. Firvida · 2026-10-20");
-  const moved = line({ kind: "taxonomy.theme.moved", what: "Moved up", before: snap("l", "Loading"), after: snap("l", "Loading") });
+  assert.equal(
+    `${changed.mark} ${plain(changed.parts)}`,
+    "~ Damage accumulation · includes +damage mechanics+, no longer -stiffness degradation- · excludes +thermal cycling+ · E. Firvida · 2026-10-20",
+  );
+  const renamed = line({
+    kind: "taxonomy.theme.saved",
+    before: snap("l", "Loading"),
+    after: snap("l", "Loading and spectra"),
+  });
+  assert.equal(
+    plain(renamed.parts),
+    "Loading and spectra renamed from -Loading- · E. Firvida · 2026-10-20",
+  );
+  const moved = line({
+    kind: "taxonomy.theme.moved",
+    what: "Moved up",
+    before: snap("l", "Loading"),
+    after: snap("l", "Loading"),
+  });
   assert.equal(plain(moved.parts), "Loading · moved up · E. Firvida · 2026-10-20");
   const removed = line({ kind: "taxonomy.theme.deleted", before: snap("old", "Old theme") });
   assert.deepEqual([removed.tone, removed.mark, removed.markLabel], ["removed", "−", "Removed"]);
@@ -193,7 +263,10 @@ test("the history: added under its parent, changed by what it gained and lost, m
   ] as const) {
     // No `after` and no `before`: never drawn as a deleted theme or a tree diff.
     const assigned = line({ kind, what, count: 2, sourceRefs: ["a", "b"] });
-    assert.deepEqual([assigned.tone, assigned.mark, assigned.markLabel], ["assigned", "•", "Assigned"]);
+    assert.deepEqual(
+      [assigned.tone, assigned.mark, assigned.markLabel],
+      ["assigned", "•", "Assigned"],
+    );
     assert.equal(plain(assigned.parts), `${what} · E. Firvida · 2026-10-20`);
   }
   assert.equal(logMeta(4), "4 changes · newest first");
@@ -205,6 +278,11 @@ test("deleting a theme says what happens to its assignments, or that nothing doe
     { icon: "user", text: "11 confirmed assignments become ", strong: "Not classified" },
     { icon: "sparkle", text: "8 proposed assignments are withdrawn" },
   ]);
-  assert.deepEqual(consequences({ confirmed: 1, proposed: 1 }).map((line) => line.text), ["1 confirmed assignment becomes ", "1 proposed assignment is withdrawn"]);
-  assert.deepEqual(consequences({ confirmed: 0, proposed: 0 }), [{ icon: "info", text: "No source is assigned here; nothing else changes" }]);
+  assert.deepEqual(
+    consequences({ confirmed: 1, proposed: 1 }).map((line) => line.text),
+    ["1 confirmed assignment becomes ", "1 proposed assignment is withdrawn"],
+  );
+  assert.deepEqual(consequences({ confirmed: 0, proposed: 0 }), [
+    { icon: "info", text: "No source is assigned here; nothing else changes" },
+  ]);
 });

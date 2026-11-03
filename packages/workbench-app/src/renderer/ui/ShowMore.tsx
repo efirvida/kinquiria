@@ -34,7 +34,9 @@ export function ShowMore({
       aria-expanded={expanded}
       aria-controls={controls}
       hidden={hidden}
-      {...(unavailableReason === undefined ? {} : { disabled: true, title: `${unavailableReason}: not yet available` })}
+      {...(unavailableReason === undefined
+        ? {}
+        : { disabled: true, title: `${unavailableReason}: not yet available` })}
       onClick={onToggle}
     >
       <span>{expanded ? expandedLabel : collapsedLabel}</span>

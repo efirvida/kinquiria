@@ -1,4 +1,8 @@
-import { ANNOTATION_COLORS, type AnnotationColor, DEFAULT_ANNOTATION_COLOR } from "@kinquiria/library/annotations";
+import {
+  ANNOTATION_COLORS,
+  type AnnotationColor,
+  DEFAULT_ANNOTATION_COLOR,
+} from "@kinquiria/library/annotations";
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 
@@ -15,11 +19,20 @@ const swatchStyle = (color: AnnotationColor) =>
   ({ "--sw": `var(--hl-${color})`, "--sw-rule": `var(--hl-${color}-rule)` }) as CSSProperties;
 
 /** The colour a highlight has: its own, or the default when it never had one. */
-export const colourOf = (color: AnnotationColor | undefined): AnnotationColor => color ?? DEFAULT_ANNOTATION_COLOR;
+export const colourOf = (color: AnnotationColor | undefined): AnnotationColor =>
+  color ?? DEFAULT_ANNOTATION_COLOR;
 
 /** A small round swatch with the colour's name, for a note's row. */
 export function ColourDot({ color }: { color: AnnotationColor }) {
-  return <span className="rd-dot" role="img" aria-label={COLOUR_NAME[color]} title={COLOUR_NAME[color]} style={swatchStyle(color)} />;
+  return (
+    <span
+      className="rd-dot"
+      role="img"
+      aria-label={COLOUR_NAME[color]}
+      title={COLOUR_NAME[color]}
+      style={swatchStyle(color)}
+    />
+  );
 }
 
 /** The five swatches; the chosen one carries a check, so colour is never the only sign. */
@@ -37,17 +50,34 @@ export function Swatches({
 }) {
   const group = useRef<HTMLDivElement>(null);
   const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    const step =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
     if (step === 0) return;
     event.preventDefault();
-    const next = ANNOTATION_COLORS[(ANNOTATION_COLORS.indexOf(value) + step + ANNOTATION_COLORS.length) % ANNOTATION_COLORS.length];
+    const next =
+      ANNOTATION_COLORS[
+        (ANNOTATION_COLORS.indexOf(value) + step + ANNOTATION_COLORS.length) %
+          ANNOTATION_COLORS.length
+      ];
     if (next === undefined) return;
     onChange(next);
-    requestAnimationFrame(() => group.current?.querySelector<HTMLElement>(`[data-color="${next}"]`)?.focus());
+    requestAnimationFrame(() =>
+      group.current?.querySelector<HTMLElement>(`[data-color="${next}"]`)?.focus(),
+    );
   };
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the group as a role=radiogroup / menu of buttons
-    <div className="rd-swatches" role={menu ? "menu" : "radiogroup"} aria-label={label} ref={group} onKeyDown={onKeyDown}>
+    <div
+      className="rd-swatches"
+      role={menu ? "menu" : "radiogroup"}
+      aria-label={label}
+      ref={group}
+      onKeyDown={onKeyDown}
+    >
       {ANNOTATION_COLORS.map((color) => (
         <button
           key={color}
@@ -70,7 +100,13 @@ export function Swatches({
 }
 
 /** The toolbar's colour control: a swatch button that opens the five; the one chosen is what new highlights get. */
-export function ColourControl({ color, onColor }: { color: AnnotationColor; onColor(color: AnnotationColor): void }) {
+export function ColourControl({
+  color,
+  onColor,
+}: {
+  color: AnnotationColor;
+  onColor(color: AnnotationColor): void;
+}) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -78,7 +114,12 @@ export function ColourControl({ color, onColor }: { color: AnnotationColor; onCo
     if (!open) return;
     root.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
     const away = (event: MouseEvent) => {
-      if (root.current !== null && event.target instanceof Node && !root.current.contains(event.target)) setOpen(false);
+      if (
+        root.current !== null &&
+        event.target instanceof Node &&
+        !root.current.contains(event.target)
+      )
+        setOpen(false);
     };
     const escape = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {

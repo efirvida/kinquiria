@@ -105,7 +105,11 @@ export interface Box {
  * The client rectangles of a selection as page points at scale 1, origin at the top left of the page,
  * one rectangle per line: pieces that sit on one line and touch are merged, and one inside another is dropped.
  */
-export function pageRects(boxes: readonly Box[], page: { left: number; top: number }, scale: number): Rect[] {
+export function pageRects(
+  boxes: readonly Box[],
+  page: { left: number; top: number },
+  scale: number,
+): Rect[] {
   const points = boxes
     .filter((box) => box.width > 0.5 && box.height > 0.5)
     .map((box) => ({

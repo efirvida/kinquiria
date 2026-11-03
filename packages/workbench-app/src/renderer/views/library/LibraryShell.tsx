@@ -9,16 +9,36 @@ import { AgentPanel } from "../discover/AgentPanel";
 import { DiscoverContainer, type DiscoverHandle } from "../discover/DiscoverContainer";
 import { ResultPanel } from "../discover/ResultPanel";
 import { DiscoverSelectionProvider } from "../discover/selection";
+import type { Found } from "../discover/types";
+import { useSearchProgress } from "../discover/useSearchProgress";
 import { sameTarget, useOpenPdfs } from "../reader/openPdfs";
 import { PdfTab } from "../reader/PdfTab";
 import { readerHref } from "../reader/target";
-import type { Found } from "../discover/types";
-import { useSearchProgress } from "../discover/useSearchProgress";
 import { Bibliometrics } from "./Bibliometrics";
 import { activeLibrary } from "./bibliometrics";
 import { ImportContainer } from "./ImportContainer";
 import { ImportsDock, ImportsMain, useImportsInbox } from "./ImportsInbox";
 import { KeywordDock, type KeywordScreenState, Keywords } from "./Keywords";
+import { buildKeywordIndex, collectKeywordSources } from "./keywords";
+import { LibraryContainer } from "./LibraryContainer";
+import { LibrarySwitcher } from "./LibrarySwitcher";
+import { inboxCounts } from "./library-import";
+import { ManagerContainer } from "./ManagerContainer";
+import { importingLine } from "./outcomes";
+import { ReferenceDock } from "./ReferenceDock";
+import { ReferenceSummary } from "./ReferenceSummary";
+import { ReviewQueueDock, ReviewQueueMain, useReviewQueue } from "./ReviewQueue";
+import { queueStatus } from "./review-queue";
+import { EMPTY_SELECTION, type Selection } from "./selection";
+import { TaxonomyDock, TaxonomyMain, useTaxonomy } from "./Taxonomy";
+import { statusItems } from "./taxonomy";
+import { ALL_LIBRARIES, isWritable, type Location, nameOf, type Task } from "./types";
+import {
+  useVocabularyMap,
+  VocabularyMapDock,
+  VocabularyMapMain,
+  vocabularyMapStatus,
+} from "./VocabularyMap";
 import {
   migrationPending,
   migrationUnknown,
@@ -27,26 +47,6 @@ import {
   VocabularyMigrationDock,
   VocabularyMigrationMain,
 } from "./VocabularyMigration";
-import { buildKeywordIndex, collectKeywordSources } from "./keywords";
-import { LibraryContainer } from "./LibraryContainer";
-import { LibrarySwitcher } from "./LibrarySwitcher";
-import { inboxCounts } from "./library-import";
-import { ManagerContainer } from "./ManagerContainer";
-import { ReferenceDock } from "./ReferenceDock";
-import { ReferenceSummary } from "./ReferenceSummary";
-import { ReviewQueueDock, ReviewQueueMain, useReviewQueue } from "./ReviewQueue";
-import { queueStatus } from "./review-queue";
-import { EMPTY_SELECTION, type Selection } from "./selection";
-import { TaxonomyDock, TaxonomyMain, useTaxonomy } from "./Taxonomy";
-import { statusItems } from "./taxonomy";
-import { importingLine } from "./outcomes";
-import { ALL_LIBRARIES, isWritable, type Location, nameOf, type Task } from "./types";
-import {
-  useVocabularyMap,
-  VocabularyMapDock,
-  VocabularyMapMain,
-  vocabularyMapStatus,
-} from "./VocabularyMap";
 
 // The reader brings pdf.js (and its worker); it loads only when someone opens a PDF, so the Library stays light.
 const ReaderShell = lazy(() => import("../reader/ReaderShell"));
@@ -346,10 +346,7 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
               : route === "import"
                 ? importStatus
                 : route === "imports"
-                  ? [
-                      inboxItem,
-                      ...(summary ?? []),
-                    ]
+                  ? [inboxItem, ...(summary ?? [])]
                   : route === "library" || route === "bibliometrics"
                     ? referencesStatus
                     : (summary ?? []),
@@ -486,9 +483,7 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
       aria-label={route === "review-queue" || route === "taxonomy" ? "Open views" : "Library views"}
       onKeyDown={(event) => {
         if (route === "review-queue" || route === "taxonomy") return;
-        const links = Array.from(
-          event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
-        );
+        const links = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
         const index = links.indexOf(document.activeElement as HTMLElement);
         const next =
           event.key === "ArrowRight"
@@ -521,7 +516,11 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
         >
           <Icon name="inbox" />
           Review queue · {keywordScopeName}
-          <span className="tab-close" role="img" aria-label={`Close Review queue · ${keywordScopeName}`}>
+          <span
+            className="tab-close"
+            role="img"
+            aria-label={`Close Review queue · ${keywordScopeName}`}
+          >
             <Icon name="x" size="sm" />
           </span>
         </button>
@@ -537,7 +536,11 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
         >
           <Icon name="list-tree" />
           Taxonomy · {keywordScopeName}
-          <span className="tab-close" role="img" aria-label={`Close Taxonomy · ${keywordScopeName}`}>
+          <span
+            className="tab-close"
+            role="img"
+            aria-label={`Close Taxonomy · ${keywordScopeName}`}
+          >
             <Icon name="x" size="sm" />
           </span>
         </button>
@@ -618,46 +621,46 @@ export function LibraryShell({ onStatus }: { onStatus(items: StatusItem[]): void
         </Suspense>
       )}
       {route !== "reader" && (
-      <main
-        className={`main literature-main${route === "bibliometrics" ? " bibliometrics" : route === "imports" ? " inbox" : ""}`}
-        aria-label={mainLabel}
-      >
-        {route !== "imports" && route !== "vocabulary-map" && route !== "keywords" && viewsNav}
-        {route === "bibliometrics" && failed && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {libraries.error}
-          </p>
-        )}
-        {route === "bibliometrics" ? (
-          screen
-        ) : route === "imports" ? (
-          <>
-            {failed && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
-                {libraries.error}
-              </p>
-            )}
-            {screen}
-          </>
-        ) : (
-          <TabPanel
-            prefix="main"
-            id={route}
-            className="tab-fill"
-            focusable={route !== "library" && !discover}
-          >
-            {failed && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
-                {libraries.error}
-              </p>
-            )}
-            {screen}
-          </TabPanel>
-        )}
-      </main>
+        <main
+          className={`main literature-main${route === "bibliometrics" ? " bibliometrics" : route === "imports" ? " inbox" : ""}`}
+          aria-label={mainLabel}
+        >
+          {route !== "imports" && route !== "vocabulary-map" && route !== "keywords" && viewsNav}
+          {route === "bibliometrics" && failed && (
+            <p className="notice is-error" role="alert">
+              <Icon name="alert" />
+              {libraries.error}
+            </p>
+          )}
+          {route === "bibliometrics" ? (
+            screen
+          ) : route === "imports" ? (
+            <>
+              {failed && (
+                <p className="notice is-error" role="alert">
+                  <Icon name="alert" />
+                  {libraries.error}
+                </p>
+              )}
+              {screen}
+            </>
+          ) : (
+            <TabPanel
+              prefix="main"
+              id={route}
+              className="tab-fill"
+              focusable={route !== "library" && !discover}
+            >
+              {failed && (
+                <p className="notice is-error" role="alert">
+                  <Icon name="alert" />
+                  {libraries.error}
+                </p>
+              )}
+              {screen}
+            </TabPanel>
+          )}
+        </main>
       )}
       {discover && (
         <aside className="dock discover-dock" aria-label="Dock">

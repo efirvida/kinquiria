@@ -9,6 +9,7 @@ import { buildVariantsPrompt, VARIANTS_WORK } from "./keyword-variants.js";
 
 /** Dev and tests run this feature on Haiku 5.5 only (the owner's rule); the product takes the model from routing. */
 const HAIKU = "claude-haiku-5-5";
+
 import { errorOf, type Harness, importBibliography, withHarness } from "./test-support.js";
 
 async function seed({ call, fixture }: Harness): Promise<void> {

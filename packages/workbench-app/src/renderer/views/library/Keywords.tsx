@@ -5,6 +5,8 @@ import { Modal } from "../../ui/Modal";
 import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { useDismiss } from "../../ui/useDismiss";
+import { KeywordDock as KeywordPanel, KeywordTermEditor, Provenance } from "./KeywordDock";
+import { KeywordScope, type KeywordScopeValue } from "./KeywordScope";
 import {
   type KeywordFilter,
   type KeywordListRow,
@@ -13,8 +15,6 @@ import {
   provenanceIndex,
   rowMatches,
 } from "./keyword-group-list";
-import { KeywordDock as KeywordPanel, KeywordTermEditor, Provenance } from "./KeywordDock";
-import { KeywordScope, type KeywordScopeValue } from "./KeywordScope";
 import {
   buildKeywordIndex,
   type ConceptView,
@@ -22,8 +22,8 @@ import {
   type KeywordIndex,
 } from "./keywords";
 import { checkKeyword, checkLine, createKeyword, type KeywordCheck } from "./manual-keyword";
-import { inProject, type ProjectItem } from "./project-selection";
 import { ProjectToggle } from "./ProjectToggle";
+import { inProject, type ProjectItem } from "./project-selection";
 import { EMPTY_SELECTION, move, pick, reconcile, type Selection } from "./selection";
 import { termDraft } from "./term-editor";
 import { isReadOnly, type Location, type SourceRow } from "./types";

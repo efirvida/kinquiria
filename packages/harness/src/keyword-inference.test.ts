@@ -106,7 +106,10 @@ describe("proposeInferredKeywords", () => {
       {
         model: MODEL,
         items: [
-          { ref: "thesis:S-2", keywords: [{ label: "fatigue", field: "title", quote: "Rainflow" }] },
+          {
+            ref: "thesis:S-2",
+            keywords: [{ label: "fatigue", field: "title", quote: "Rainflow" }],
+          },
           { ref: "thesis:S-9", keywords: [{ label: "X", field: "title", quote: "X" }] },
         ],
       },
@@ -119,7 +122,12 @@ describe("proposeInferredKeywords", () => {
 
   it("is idempotent for the same keyword and source", async () => {
     await proposeInferredKeywords(root, { model: MODEL, items: [good] }, sources, NOW);
-    const again = await proposeInferredKeywords(root, { model: MODEL, items: [good] }, sources, NOW);
+    const again = await proposeInferredKeywords(
+      root,
+      { model: MODEL, items: [good] },
+      sources,
+      NOW,
+    );
     assert.equal(again.recorded.length, 0);
     assert.equal(listInferredProposals(root).length, 1);
   });
@@ -133,7 +141,10 @@ describe("proposeInferredKeywords", () => {
   });
 
   it("requires a model", async () => {
-    await assert.rejects(proposeInferredKeywords(root, { model: " ", items: [good] }, sources, NOW), /model/);
+    await assert.rejects(
+      proposeInferredKeywords(root, { model: " ", items: [good] }, sources, NOW),
+      /model/,
+    );
   });
 });
 

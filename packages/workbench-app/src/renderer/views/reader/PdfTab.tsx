@@ -13,7 +13,10 @@ const fileName = (target: ReaderTarget): string =>
  * icon and a close mark. The one shown is a button like the other closeable tabs; the others are links to their PDF.
  */
 export function PdfTab({ target, selected }: { target: ReaderTarget; selected: boolean }) {
-  const source = useRequest("library.source", "ref" in target ? { qualifiedRef: target.ref } : null);
+  const source = useRequest(
+    "library.source",
+    "ref" in target ? { qualifiedRef: target.ref } : null,
+  );
   const label = shortName(source.data?.metadata, { name: fileName(target) });
   const close = (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the mockup draws the close icon as an image (role img) inside the tab
@@ -43,13 +46,7 @@ export function PdfTab({ target, selected }: { target: ReaderTarget; selected: b
       {label} {close}
     </button>
   ) : (
-    <a
-      className="tab"
-      role="tab"
-      href={readerHref(target)}
-      aria-selected="false"
-      tabIndex={-1}
-    >
+    <a className="tab" role="tab" href={readerHref(target)} aria-selected="false" tabIndex={-1}>
       <Icon name="file-text" />
       {label} {close}
     </a>

@@ -13,10 +13,12 @@ const TABS: readonly TabSpec<DockTab>[] = [
   { id: "claim", label: "Claim", icon: "target" },
 ];
 const WHY: Record<"agent" | "review", string> = {
-  agent: "No agent session about this PDF yet. Select a passage, right-click it and choose Ask the agent, then Explain.",
+  agent:
+    "No agent session about this PDF yet. Select a passage, right-click it and choose Ask the agent, then Explain.",
   review: "Comments and review threads on a PDF have no server method (ADR-0056).",
 };
-const CLAIM_WHY = "Claims, their checks and the evidence from this document are not built (ADR-0033).";
+const CLAIM_WHY =
+  "Claims, their checks and the evidence from this document are not built (ADR-0033).";
 
 /**
  * The Claim panel of reader.html: the claim's header, its statement and scope, its four checks and its
@@ -27,7 +29,12 @@ function ClaimPanel() {
     <>
       <div className="dock-head">
         <span className="grow" />
-        <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Claim options" {...unavailable("Claim options")}>
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label="Claim options"
+          {...unavailable("Claim options")}
+        >
           <Icon name="more" />
         </button>
       </div>
@@ -40,13 +47,17 @@ function ClaimPanel() {
             <h3 id="checks-h">Checks</h3>
             <span className="meta">four dimensions, none rolled up</span>
           </div>
-          <Unavailable title="Checks">Locator, semantic support, execution and method need a claim.</Unavailable>
+          <Unavailable title="Checks">
+            Locator, semantic support, execution and method need a claim.
+          </Unavailable>
         </section>
         <section aria-labelledby="ev-h">
           <div className="dock-sec-head">
             <h3 id="ev-h">Evidence</h3>
           </div>
-          <Unavailable title="Evidence">A passage cannot be used as evidence until claims are built.</Unavailable>
+          <Unavailable title="Evidence">
+            A passage cannot be used as evidence until claims are built.
+          </Unavailable>
         </section>
       </div>
     </>
@@ -76,8 +87,20 @@ export function ReaderDock({
   const label = TABS.find((entry) => entry.id === tab)?.label ?? "";
   return (
     <aside className="dock" aria-label="Dock">
-      <Tabs<DockTab> prefix="dock" label="Dock panels" tabs={TABS} selected={tab} onSelect={setTab} />
-      <div className="dock-body" role="tabpanel" id={`panel-dock-${tab}`} aria-labelledby={`tab-dock-${tab}`} aria-label={label}>
+      <Tabs<DockTab>
+        prefix="dock"
+        label="Dock panels"
+        tabs={TABS}
+        selected={tab}
+        onSelect={setTab}
+      />
+      <div
+        className="dock-body"
+        role="tabpanel"
+        id={`panel-dock-${tab}`}
+        aria-labelledby={`tab-dock-${tab}`}
+        aria-label={label}
+      >
         {tab === "reference" ? (
           reference
         ) : tab === "annotations" ? (

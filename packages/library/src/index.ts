@@ -15,8 +15,8 @@
 
 export * from "./acquisitions.js";
 export * from "./adapters.js";
-export * from "./annotations.js";
 export * from "./admission.js";
+export * from "./annotations.js";
 export * from "./assets.js";
 export * from "./authors.js";
 export * from "./bibliometrics.js";
@@ -32,8 +32,8 @@ export * from "./exclusions.js";
 export * from "./folder-import.js";
 export * from "./fulltext.js";
 export * from "./identity-ops.js";
-export * from "./ingest.js";
 export * from "./import-inbox.js";
+export * from "./ingest.js";
 export * from "./keyword-candidates.js";
 export * from "./keywords.js";
 export * from "./language.js";

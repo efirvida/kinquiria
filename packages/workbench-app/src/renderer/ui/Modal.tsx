@@ -1,5 +1,5 @@
-import { Icon } from "./Icon";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { Icon } from "./Icon";
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

@@ -16,7 +16,18 @@ import {
   type ProvenanceIndex,
   provenanceIndex,
 } from "./keyword-group-list";
-import { type Change, type ThemeView } from "./taxonomy";
+import {
+  buildKeywordIndex,
+  type ConceptView,
+  collectKeywordSources,
+  type KeywordIndex,
+} from "./keywords";
+import { inProject } from "./project-selection";
+import type { Change, ThemeView } from "./taxonomy";
+import { ALL_LIBRARIES, type Location, type SourceRow } from "./types";
+import { useAskVariants } from "./useAskVariants";
+import { VocabularyAgentDock } from "./VocabularyAgentDock";
+import { ConnectionPanel, ThemePanel } from "./VocabularyMapPanels";
 import {
   cooccurrence,
   exportSvg,
@@ -26,25 +37,14 @@ import {
   layout,
   type MapEdge,
   type MapItem,
+  NO_THEME,
   neighbours,
   plural,
   projectItemsOf,
-  NO_THEME,
   themeGroups,
   themeInputs,
   visibleGraph,
 } from "./vocabulary-map";
-import { ConnectionPanel, ThemePanel } from "./VocabularyMapPanels";
-import {
-  buildKeywordIndex,
-  type ConceptView,
-  collectKeywordSources,
-  type KeywordIndex,
-} from "./keywords";
-import { inProject } from "./project-selection";
-import { ALL_LIBRARIES, type Location, type SourceRow } from "./types";
-import { useAskVariants } from "./useAskVariants";
-import { VocabularyAgentDock } from "./VocabularyAgentDock";
 
 const messageOf = (failure: unknown) =>
   failure instanceof Error ? failure.message : String(failure);
@@ -555,7 +555,9 @@ export function VocabularyMapMain({
     <>
       <div className="map-controls" role="toolbar" aria-label="Map controls">
         <KeywordScope
-          library={model.libraryId === null && libraryName === ALL_LIBRARIES ? "the path" : libraryName}
+          library={
+            model.libraryId === null && libraryName === ALL_LIBRARIES ? "the path" : libraryName
+          }
           total={ready ? rows.length : undefined}
           inProject={ready ? model.inProjectCount : undefined}
           value={model.scope}

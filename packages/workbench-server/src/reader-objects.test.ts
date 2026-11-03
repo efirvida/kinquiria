@@ -45,7 +45,11 @@ const layout = (over: Partial<PdfLayout> = {}): PdfLayout => ({
     {
       page: 2,
       blocks: [
-        block("table", [region(2, 40, 80, 300, 120), region(2, 40, 400, 300, 60)], "Table 1 Results"),
+        block(
+          "table",
+          [region(2, 40, 80, 300, 120), region(2, 40, 400, 300, 60)],
+          "Table 1 Results",
+        ),
       ],
     },
   ],
@@ -66,7 +70,10 @@ test("a layout maps to boxes: a table's regions each, a figure, an uncaptioned i
 test("degenerate or non-finite regions are not boxes", () => {
   const bad = layout({
     pages: [
-      { page: 1, blocks: [block("figure", [region(1, 0, 0, 0, 10), region(1, Number.NaN, 0, 5, 5)])] },
+      {
+        page: 1,
+        blocks: [block("figure", [region(1, 0, 0, 0, 10), region(1, Number.NaN, 0, 5, 5)])],
+      },
     ],
     images: [],
   });
@@ -75,9 +82,30 @@ test("degenerate or non-finite regions are not boxes", () => {
 
 test("blocks of a stored structure map to figure, table and formula boxes", () => {
   const objects = objectsOfBlocks([
-    { kind: "paragraph", section: "", text: "x", start: 0, end: 1, regions: [region(1, 0, 0, 9, 9)] },
-    { kind: "formula", section: "", text: "E=mc2", start: 2, end: 7, regions: [region(2, 5, 6, 70, 12)] },
-    { kind: "table", section: "", text: "Table 2\nA\tB", start: 8, end: 20, regions: [region(1, 1, 2, 3, 4)] },
+    {
+      kind: "paragraph",
+      section: "",
+      text: "x",
+      start: 0,
+      end: 1,
+      regions: [region(1, 0, 0, 9, 9)],
+    },
+    {
+      kind: "formula",
+      section: "",
+      text: "E=mc2",
+      start: 2,
+      end: 7,
+      regions: [region(2, 5, 6, 70, 12)],
+    },
+    {
+      kind: "table",
+      section: "",
+      text: "Table 2\nA\tB",
+      start: 8,
+      end: 20,
+      regions: [region(1, 1, 2, 3, 4)],
+    },
     { kind: "figure", section: "", text: "Fig", start: 21, end: 24 },
   ]);
   assert.deepEqual(objects, [
@@ -139,7 +167,11 @@ test("an engine that fails, throws or returns garbage gives no boxes and a reaso
     () =>
       Promise.resolve({
         status: "ok" as const,
-        raw: { bytes: Buffer.from("garbage"), mediaType: ASSET_MEDIA_TYPE.pdfLayout, extractor: "fake@1" },
+        raw: {
+          bytes: Buffer.from("garbage"),
+          mediaType: ASSET_MEDIA_TYPE.pdfLayout,
+          extractor: "fake@1",
+        },
       }),
   ]) {
     const { provider, calls } = fake(answer);
@@ -157,22 +189,40 @@ test("stored structure is read before the engine runs, and an empty one falls ba
   const { provider, calls } = fake(okLayout);
   const service = createReaderObjects({ provider });
   const stored = [
-    { kind: "layout" as const, extractor: "lowfi-reader@1+stored", bytes: Buffer.from(JSON.stringify(layout())) },
+    {
+      kind: "layout" as const,
+      extractor: "lowfi-reader@1+stored",
+      bytes: Buffer.from(JSON.stringify(layout())),
+    },
   ];
-  const hit = await service.objects("sha256:s", async () => Buffer.from("x"), () => stored);
+  const hit = await service.objects(
+    "sha256:s",
+    async () => Buffer.from("x"),
+    () => stored,
+  );
   assert.equal(calls.n, 0);
   assert.equal(hit.engine, "lowfi-reader@1+stored");
   assert.equal(hit.objects.length, 4);
   const empty = [
-    { kind: "layout" as const, extractor: "stored", bytes: Buffer.from(JSON.stringify(layout({ pages: [], images: [] }))) },
+    {
+      kind: "layout" as const,
+      extractor: "stored",
+      bytes: Buffer.from(JSON.stringify(layout({ pages: [], images: [] }))),
+    },
   ];
-  const fell = await service.objects("sha256:t", async () => Buffer.from("x"), () => empty);
+  const fell = await service.objects(
+    "sha256:t",
+    async () => Buffer.from("x"),
+    () => empty,
+  );
   assert.equal(calls.n, 1);
   assert.equal(fell.engine, "fake@1+pdfjs-x");
 });
 
 test("the local reader on the fixture PDF never throws and never invents a box", async () => {
-  const pdf = await readFile(join(process.cwd(), "../../tests/ui/fixtures/reader/okonkwo-2019.pdf"));
+  const pdf = await readFile(
+    join(process.cwd(), "../../tests/ui/fixtures/reader/okonkwo-2019.pdf"),
+  );
   const result = await createReaderObjects().objects("sha256:fixture", async () => pdf);
   console.log("fixture:", JSON.stringify(result));
   assert.match(result.engine, /^lowfi/);

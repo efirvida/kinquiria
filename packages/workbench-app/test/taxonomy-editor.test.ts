@@ -42,11 +42,18 @@ const draft = (extra: Partial<EditorDraft> = {}): EditorDraft => ({
 });
 
 test("the picker lists keywords by normal form and preferred terms by concept id", () => {
-  const group = (extra: Record<string, unknown>) => ({ normalForm: "", label: "", sourceCount: 0, kind: "keyword", ...extra }) as never;
+  const group = (extra: Record<string, unknown>) =>
+    ({ normalForm: "", label: "", sourceCount: 0, kind: "keyword", ...extra }) as never;
   assert.deepEqual(
     pickerItems([
       group({ normalForm: "s n curve", label: "S–N curve", sourceCount: 19 }),
-      group({ normalForm: "fem", label: "FEM", sourceCount: 52, kind: "term", concept: { id: "C-0001" } }),
+      group({
+        normalForm: "fem",
+        label: "FEM",
+        sourceCount: 52,
+        kind: "term",
+        concept: { id: "C-0001" },
+      }),
     ]),
     [
       { form: "s n curve", label: "S–N curve", count: 19 },
@@ -88,7 +95,12 @@ test("validation: name, definition, reserved parent, cycles, sibling twin", () =
 
 test("save params: an edit carries the id, a new theme does not; none is a top level theme", () => {
   assert.deepEqual(saveParams(draft({ includes: ["a b", "C-0001"], excludes: ["x"] }), undefined), {
-    theme: { label: "New one", definition: "About it", includes: ["a b", "C-0001"], excludes: ["x"] },
+    theme: {
+      label: "New one",
+      definition: "About it",
+      includes: ["a b", "C-0001"],
+      excludes: ["x"],
+    },
   });
   assert.deepEqual(saveParams(draft({ parentId: "a" }), "a.b").theme, {
     label: "New one",

@@ -17,7 +17,8 @@ export function usePdfSelection(enabled: boolean): string {
     const onChange = () => {
       const selection = window.getSelection();
       if (selection === null) return;
-      if (!selection.isCollapsed && inPdf(selection.anchorNode)) setPicked(cleanSelection(selection.toString()));
+      if (!selection.isCollapsed && inPdf(selection.anchorNode))
+        setPicked(cleanSelection(selection.toString()));
       else if (selection.isCollapsed && inPdf(selection.anchorNode)) setPicked("");
     };
     onChange();

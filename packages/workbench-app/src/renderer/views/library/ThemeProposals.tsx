@@ -5,8 +5,15 @@ import { Icon } from "../../ui/Icon";
 import { ShowMore } from "../../ui/ShowMore";
 import { SourceName } from "./InferredProposals";
 import { useKeywordLibrary } from "./KeywordDock";
-import { checkedAgainst, nameOfPerson, parentPhrase, pendingThemes, proposedOn, type ThemeProposalView } from "./taxonomy";
 import { ThemeEditorModal } from "./ThemeEditorModal";
+import {
+  checkedAgainst,
+  nameOfPerson,
+  parentPhrase,
+  pendingThemes,
+  proposedOn,
+  type ThemeProposalView,
+} from "./taxonomy";
 import type { Location } from "./types";
 
 export interface ThemeProposalsState {
@@ -102,7 +109,15 @@ function Chips({ label, forms }: { label: string; forms: readonly string[] }) {
 }
 
 /** One quote the proposal was checked against, cited as the inferred keywords cite theirs (surname and year · field). */
-function Quote({ proposal, at, hidden }: { proposal: ThemeProposalView; at: number; hidden: boolean }) {
+function Quote({
+  proposal,
+  at,
+  hidden,
+}: {
+  proposal: ThemeProposalView;
+  at: number;
+  hidden: boolean;
+}) {
   const item = proposal.evidence[at];
   if (item === undefined) return null;
   return (
@@ -122,7 +137,17 @@ function Quote({ proposal, at, hidden }: { proposal: ThemeProposalView; at: numb
  * Includes and Excludes, the rationale and the quotes it was checked against. Accept… opens the one theme editor,
  * prefilled; Reject takes the row out of the queue. Nothing is created until a person saves.
  */
-export function ThemeProposalRow({ proposal, state, locked, reason }: { proposal: ThemeProposalView; state: ThemeProposalsState; locked: boolean; reason: string | undefined }) {
+export function ThemeProposalRow({
+  proposal,
+  state,
+  locked,
+  reason,
+}: {
+  proposal: ThemeProposalView;
+  state: ThemeProposalsState;
+  locked: boolean;
+  reason: string | undefined;
+}) {
   const id = `rq-${proposal.id}`;
   const taxonomy = useRequest("taxonomy.get", { libraryId: proposal.libraryId });
   useEvent("taxonomy.changed", taxonomy.reload);
@@ -131,7 +156,11 @@ export function ThemeProposalRow({ proposal, state, locked, reason }: { proposal
   const done = state.saved.get(proposal.id);
   const stopped = locked || state.busy;
   return (
-    <article className={`rq is-agent-item${done === undefined ? "" : " is-decided"}`} aria-labelledby={id} data-proposal={proposal.id}>
+    <article
+      className={`rq is-agent-item${done === undefined ? "" : " is-decided"}`}
+      aria-labelledby={id}
+      data-proposal={proposal.id}
+    >
       <div className="rq-main">
         <h3 className="rq-title" id={id}>
           <Icon name="list-tree" />
@@ -142,7 +171,9 @@ export function ThemeProposalRow({ proposal, state, locked, reason }: { proposal
             <Icon name="sparkle" />
             agent · {proposal.model}
           </span>
-          <span>{taxonomy.data === undefined ? "" : parentPhrase(proposal, taxonomy.data.themes)}</span>
+          <span>
+            {taxonomy.data === undefined ? "" : parentPhrase(proposal, taxonomy.data.themes)}
+          </span>
           <span>{proposedOn(proposal)}</span>
         </p>
         <p className="rq-why">{proposal.definition}</p>
@@ -155,10 +186,21 @@ export function ThemeProposalRow({ proposal, state, locked, reason }: { proposal
           <span>{checkedAgainst(proposal)}</span>
         </p>
         {proposal.evidence.map((item, at) => (
-          <Quote key={`${item.ref}|${item.field}|${item.quote}`} proposal={proposal} at={at} hidden={at > 0 && !open} />
+          <Quote
+            key={`${item.ref}|${item.field}|${item.quote}`}
+            proposal={proposal}
+            at={at}
+            hidden={at > 0 && !open}
+          />
         ))}
         {proposal.evidence.length > 1 && (
-          <ShowMore expanded={open} controls={more.join(" ")} collapsedLabel={`Show all ${proposal.evidence.length}`} expandedLabel="Show fewer" onToggle={() => setOpen((on) => !on)} />
+          <ShowMore
+            expanded={open}
+            controls={more.join(" ")}
+            collapsedLabel={`Show all ${proposal.evidence.length}`}
+            expandedLabel="Show fewer"
+            onToggle={() => setOpen((on) => !on)}
+          />
         )}
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws this group as a div; a fieldset would add its own box and legend. */}
@@ -177,13 +219,22 @@ export function ThemeProposalRow({ proposal, state, locked, reason }: { proposal
               type="button"
               aria-haspopup="dialog"
               disabled={stopped}
-              title={reason ?? "Accept: choose the name, parent, Includes and Excludes in the theme editor, then it is recorded with your name and the date"}
+              title={
+                reason ??
+                "Accept: choose the name, parent, Includes and Excludes in the theme editor, then it is recorded with your name and the date"
+              }
               onClick={() => state.accept(proposal)}
             >
               <Icon name="check" />
               Accept…
             </button>
-            <button className="btn btn-sm" type="button" disabled={stopped} title={reason ?? "Reject: the proposal leaves the queue; who and when are recorded"} onClick={() => state.reject(proposal)}>
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={stopped}
+              title={reason ?? "Reject: the proposal leaves the queue; who and when are recorded"}
+              onClick={() => state.reject(proposal)}
+            >
               <Icon name="x" />
               Reject
             </button>
@@ -214,7 +265,15 @@ export function NoThemeProposals() {
  * Accept… opens the one theme editor (ThemeEditorModal, as Taxonomy does), prefilled from the proposal. It opens once the
  * library's themes and keywords are known; saving creates the theme and marks the proposal accepted in the same call.
  */
-export function AcceptTheme({ proposal, state, path }: { proposal: ThemeProposalView; state: ThemeProposalsState; path: readonly Location[] }) {
+export function AcceptTheme({
+  proposal,
+  state,
+  path,
+}: {
+  proposal: ThemeProposalView;
+  state: ThemeProposalsState;
+  path: readonly Location[];
+}) {
   const taxonomy = useRequest("taxonomy.get", { libraryId: proposal.libraryId });
   const keywords = useKeywordLibrary(path, proposal.libraryId);
   const { fail } = state;
@@ -222,7 +281,12 @@ export function AcceptTheme({ proposal, state, path }: { proposal: ThemeProposal
   useEffect(() => {
     if (failure !== undefined) fail(failure);
   }, [failure, fail]);
-  if (taxonomy.data === undefined || keywords.state.loading || keywords.state.concepts === undefined) return null;
+  if (
+    taxonomy.data === undefined ||
+    keywords.state.loading ||
+    keywords.state.concepts === undefined
+  )
+    return null;
   return (
     <ThemeEditorModal
       view={taxonomy.data}

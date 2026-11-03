@@ -2,9 +2,9 @@ import type { AnnotationColor } from "@kinquiria/library/annotations";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
+import { kindOf, type TagSuggestions } from "../notes/note-tags";
 import { excerpt, pageLabel } from "./anchor";
 import { colourOf, Swatches } from "./HighlightColours";
-import { kindOf, type TagSuggestions } from "../notes/note-tags";
 import type { Annotation } from "./types";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -14,7 +14,8 @@ export function whenText(iso: string, now = new Date()): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return iso;
   const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
-  const day = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const day = (date: Date) =>
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   if (day(at) === day(now)) return `today ${time}`;
   const before = new Date(now);
   before.setDate(now.getDate() - 1);
@@ -60,7 +61,12 @@ export function NoteCard({
   // A click outside the card closes it, and so does Escape; the card is a popover, not a modal.
   useEffect(() => {
     const away = (event: MouseEvent) => {
-      if (root.current !== null && event.target instanceof Node && !root.current.contains(event.target)) onClose();
+      if (
+        root.current !== null &&
+        event.target instanceof Node &&
+        !root.current.contains(event.target)
+      )
+        onClose();
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -73,13 +79,26 @@ export function NoteCard({
     };
   }, [onClose]);
   return (
-    <section ref={root} className="rd-pop rd-card" role="dialog" aria-labelledby="note-title" tabIndex={-1} style={style}>
+    <section
+      ref={root}
+      className="rd-pop rd-card"
+      role="dialog"
+      aria-labelledby="note-title"
+      tabIndex={-1}
+      style={style}
+    >
       <span className="rd-pop-arrow" aria-hidden="true" style={{ left: arrow }} />
       <div className="rd-pop-head">
         <Icon name="sticky-note" />
         <h3 id="note-title">Note</h3>
         <code className="rd-loc-line-inline">{pageLabel(item.anchor.page)}</code>
-        <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Close note" title="Close note" onClick={onClose}>
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label="Close note"
+          title="Close note"
+          onClick={onClose}
+        >
           <Icon name="x" />
         </button>
       </div>
@@ -96,7 +115,11 @@ export function NoteCard({
           {(item.tags ?? []).map((label) => {
             const vocabulary = kindOf(label, suggestions) === "vocabulary";
             return (
-              <span key={label} className={`tag${vocabulary ? " tag-solid" : ""}`} title={`${vocabulary ? "Vocabulary tag" : "Free tag"}: ${label}`}>
+              <span
+                key={label}
+                className={`tag${vocabulary ? " tag-solid" : ""}`}
+                title={`${vocabulary ? "Vocabulary tag" : "Free tag"}: ${label}`}
+              >
                 {vocabulary && <Icon name="tag" />}
                 {label}
               </span>
@@ -106,7 +129,12 @@ export function NoteCard({
       )}
       <div className="rd-colour-row">
         <span className="meta">Colour</span>
-        <Swatches value={colourOf(item.color)} label="Highlight colour" menu={false} onChange={onColor} />
+        <Swatches
+          value={colourOf(item.color)}
+          label="Highlight colour"
+          menu={false}
+          onChange={onColor}
+        />
       </div>
       <p className="rd-save-line meta">
         <Icon name="file-text" />
@@ -130,7 +158,12 @@ export function NoteCard({
             <button className="btn btn-sm" type="button" onClick={() => setConfirming(false)}>
               Cancel
             </button>
-            <button className="btn btn-sm btn-danger" type="button" disabled={busy} onClick={onDelete}>
+            <button
+              className="btn btn-sm btn-danger"
+              type="button"
+              disabled={busy}
+              onClick={onDelete}
+            >
               <Icon name="trash" />
               Delete
             </button>
@@ -138,7 +171,11 @@ export function NoteCard({
         </div>
       ) : (
         <div className="dialog-actions rd-card-actions">
-          <button className="btn btn-ghost btn-sm" type="button" onClick={() => setConfirming(true)}>
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            onClick={() => setConfirming(true)}
+          >
             <Icon name="trash" />
             Delete…
           </button>

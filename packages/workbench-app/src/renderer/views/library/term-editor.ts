@@ -2,10 +2,14 @@ import { normalizeKeyword } from "@kinquiria/library/keywords";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf } from "../../bridge/refusal.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { conceptByForm, type ConceptView } from "./keywords.ts";
+import { type ConceptView, conceptByForm } from "./keywords.ts";
 
 /** A keyword of the library the editor can pick: its normal form and the documents that carry it. */
-export interface KeywordOption { readonly form: string; /** What to show for it (never derived from the normal form). */ readonly label?: string; readonly count: number }
+export interface KeywordOption {
+  readonly form: string /** What to show for it (never derived from the normal form). */;
+  readonly label?: string;
+  readonly count: number;
+}
 
 /**
  * What the one preferred term editor holds (docs/design/mockups/term-editor.js). The user-facing name is
@@ -21,13 +25,20 @@ export interface TermDraft {
 export const MAX_VARIANTS = 200;
 
 type Request = (
-  method: "vocabulary.concept.bind" | "vocabulary.concept.unbind" | "vocabulary.concept.rename" | "vocabulary.proposal.accept" | "vocabulary.proposal.split",
+  method:
+    | "vocabulary.concept.bind"
+    | "vocabulary.concept.unbind"
+    | "vocabulary.concept.rename"
+    | "vocabulary.proposal.accept"
+    | "vocabulary.proposal.split",
   params: Record<string, unknown>,
 ) => Promise<unknown>;
 
 /** Every call of the editor goes to the selected library; with none selected the server uses the project's destination library. */
 export const inLibrary = (request: Request, libraryId: string | null | undefined): Request =>
-  libraryId === null || libraryId === undefined ? request : (method, params) => request(method, { ...params, libraryId });
+  libraryId === null || libraryId === undefined
+    ? request
+    : (method, params) => request(method, { ...params, libraryId });
 
 /**
  * Every launcher (New preferred term, Edit…, Make a preferred term…, Accept…) opens the editor with this
@@ -40,14 +51,22 @@ export function termDraft(
   edit?: ConceptView,
 ): TermDraft {
   const lookup = conceptByForm(concepts);
-  const touched = [...new Map(forms.flatMap((form) => {
-    const held = lookup.get(form);
-    return held ? [[held.id, held] as const] : [];
-  })).values()];
+  const touched = [
+    ...new Map(
+      forms.flatMap((form) => {
+        const held = lookup.get(form);
+        return held ? [[held.id, held] as const] : [];
+      }),
+    ).values(),
+  ];
   const existing = edit ?? (touched.length === 1 ? touched[0] : undefined);
   // Keywords another preferred term holds stay in the draft, drawn taken: saving merges that term into this one.
   const variants = [...new Set([...(existing?.forms ?? []), ...forms])];
-  return { name: existing?.preferredLabel ?? "", variants, ...(existing ? { conceptId: existing.id } : {}) };
+  return {
+    name: existing?.preferredLabel ?? "",
+    variants,
+    ...(existing ? { conceptId: existing.id } : {}),
+  };
 }
 
 /** The message under the form, or nothing when the draft can be saved. */
@@ -55,8 +74,10 @@ export function termProblem(draft: Pick<TermDraft, "name" | "variants">): string
   if (!draft.name.trim()) return "Enter the preferred term.";
   const distinct = new Set(draft.variants.map(normalizeKeyword).filter(Boolean));
   if (distinct.size < 2) return "A preferred term needs at least two variants.";
-  if (distinct.size > MAX_VARIANTS) return `A preferred term can have at most ${MAX_VARIANTS} variants.`;
-  if ([...distinct].some((form) => form.length > 200)) return "Each variant can have at most 200 characters.";
+  if (distinct.size > MAX_VARIANTS)
+    return `A preferred term can have at most ${MAX_VARIANTS} variants.`;
+  if ([...distinct].some((form) => form.length > 200))
+    return "Each variant can have at most 200 characters.";
   return undefined;
 }
 
@@ -78,9 +99,12 @@ export function termPlan(draft: TermDraft, concepts: readonly ConceptView[]): Te
   const touched = new Set(forms.flatMap((form) => lookup.get(form)?.id ?? []));
   const id = draft.conceptId ?? (touched.size === 1 ? [...touched][0] : undefined);
   const existing = concepts.find((concept) => concept.id === id);
-  if (draft.conceptId && !existing) throw new Error("This preferred term is no longer available. Reopen the editor.");
+  if (draft.conceptId && !existing)
+    throw new Error("This preferred term is no longer available. Reopen the editor.");
   if (existing === undefined && touched.size > 1)
-    throw new Error("These variants belong to several preferred terms. Edit one of them to merge the others into it.");
+    throw new Error(
+      "These variants belong to several preferred terms. Edit one of them to merge the others into it.",
+    );
   return {
     ...(existing ? { conceptId: existing.id } : {}),
     preferredLabel,
@@ -91,30 +115,51 @@ export function termPlan(draft: TermDraft, concepts: readonly ConceptView[]): Te
 }
 
 /** Bind, rename and unbind are separate public operations; a failure after the first says what was already saved. */
-async function settle(request: Request, conceptId: string, plan: TermPlan, held: readonly string[]): Promise<void> {
+async function settle(
+  request: Request,
+  conceptId: string,
+  plan: TermPlan,
+  held: readonly string[],
+): Promise<void> {
   const added = plan.forms.filter((form) => !held.includes(form));
   const removed = held.filter((form) => !plan.forms.includes(form));
   try {
     if (added.length > 0)
-      await request("vocabulary.concept.bind", { forms: plan.forms, preferredLabel: plan.preferredLabel, conceptId });
-    if (plan.rename) await request("vocabulary.concept.rename", { conceptId, preferredLabel: plan.preferredLabel });
+      await request("vocabulary.concept.bind", {
+        forms: plan.forms,
+        preferredLabel: plan.preferredLabel,
+        conceptId,
+      });
+    if (plan.rename)
+      await request("vocabulary.concept.rename", {
+        conceptId,
+        preferredLabel: plan.preferredLabel,
+      });
     for (const form of removed) await request("vocabulary.concept.unbind", { conceptId, form });
   } catch (error) {
-    throw new Error(`The preferred term was saved, but not completely: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `The preferred term was saved, but not completely: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 
 /** Save from Keywords: create the preferred term, or extend, rename and trim the one being edited. */
-export async function saveTerm(request: Request, draft: TermDraft, concepts: readonly ConceptView[]): Promise<void> {
+export async function saveTerm(
+  request: Request,
+  draft: TermDraft,
+  concepts: readonly ConceptView[],
+): Promise<void> {
   const plan = termPlan(draft, concepts);
   const existing = concepts.find((concept) => concept.id === plan.conceptId);
   if (existing === undefined) {
-    await request("vocabulary.concept.bind", { forms: plan.forms, preferredLabel: plan.preferredLabel });
+    await request("vocabulary.concept.bind", {
+      forms: plan.forms,
+      preferredLabel: plan.preferredLabel,
+    });
     return;
   }
   await settle(request, existing.id, plan, existing.forms);
 }
-
 
 /**
  * Accept from the Review queue is the same action as binding, but a proposal is only accepted as proposed.
@@ -135,21 +180,36 @@ export async function acceptTerm(
   const heldBefore = existing?.forms ?? [];
   const dropped = proposal.forms.some((form) => !plan.forms.includes(form));
   if (!dropped) {
-    const accepted = await request("vocabulary.proposal.accept", { proposalId: proposal.id, preferredLabel: plan.preferredLabel }) as { conceptId: string };
+    const accepted = (await request("vocabulary.proposal.accept", {
+      proposalId: proposal.id,
+      preferredLabel: plan.preferredLabel,
+    })) as { conceptId: string };
     const held = new Set([...heldBefore, ...proposal.forms]);
     const extra = plan.forms.filter((form) => !held.has(form));
     try {
       if (extra.length > 0)
-        await request("vocabulary.concept.bind", { forms: plan.forms, preferredLabel: plan.preferredLabel, conceptId: accepted.conceptId });
+        await request("vocabulary.concept.bind", {
+          forms: plan.forms,
+          preferredLabel: plan.preferredLabel,
+          conceptId: accepted.conceptId,
+        });
     } catch (error) {
-      throw new Error(`The proposal was accepted, but these variants were not added: ${extra.join(", ")}. ${messageOf(error)}`);
+      throw new Error(
+        `The proposal was accepted, but these variants were not added: ${extra.join(", ")}. ${messageOf(error)}`,
+      );
     }
     try {
-      if (existing !== undefined && plan.rename) await request("vocabulary.concept.rename", { conceptId: accepted.conceptId, preferredLabel: plan.preferredLabel });
+      if (existing !== undefined && plan.rename)
+        await request("vocabulary.concept.rename", {
+          conceptId: accepted.conceptId,
+          preferredLabel: plan.preferredLabel,
+        });
       for (const form of heldBefore.filter((form) => !plan.forms.includes(form)))
         await request("vocabulary.concept.unbind", { conceptId: accepted.conceptId, form });
     } catch (error) {
-      throw new Error(`The proposal was accepted, but the preferred term was not completed: ${messageOf(error)}`);
+      throw new Error(
+        `The proposal was accepted, but the preferred term was not completed: ${messageOf(error)}`,
+      );
     }
     return;
   }
@@ -160,17 +220,26 @@ export async function acceptTerm(
       preferredLabel: plan.preferredLabel,
       ...(existing ? { conceptId: existing.id } : {}),
     });
-    if (existing !== undefined && plan.rename) await request("vocabulary.concept.rename", { conceptId: existing.id, preferredLabel: plan.preferredLabel });
+    if (existing !== undefined && plan.rename)
+      await request("vocabulary.concept.rename", {
+        conceptId: existing.id,
+        preferredLabel: plan.preferredLabel,
+      });
     if (existing !== undefined)
-      for (const form of plan.removed) await request("vocabulary.concept.unbind", { conceptId: existing.id, form });
+      for (const form of plan.removed)
+        await request("vocabulary.concept.unbind", { conceptId: existing.id, form });
   } catch (error) {
-    throw new Error(`The proposal was split, but the preferred term was not saved: ${messageOf(error)}`);
+    throw new Error(
+      `The proposal was split, but the preferred term was not saved: ${messageOf(error)}`,
+    );
   }
 }
 
 /** Of the labels of a pairing, the one more documents print, as the term to prefill. */
 export function leadingLabel(labels: readonly string[], counts: readonly number[]): string {
   let best = 0;
-  counts.forEach((count, at) => { if (count >= (counts[best] ?? 0)) best = at; });
+  counts.forEach((count, at) => {
+    if (count >= (counts[best] ?? 0)) best = at;
+  });
   return labels[best] ?? labels[0] ?? "";
 }

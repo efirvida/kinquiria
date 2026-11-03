@@ -158,7 +158,8 @@ export function createProjectCache(raw: WorkbenchBridge) {
           return result as Methods[M]["result"];
         } catch (failure) {
           // A read of another project is never answered; one that only raced changes of its data starts over.
-          if ((failure as { code?: string }).code !== "project_changed" || project !== startedIn) throw failure;
+          if ((failure as { code?: string }).code !== "project_changed" || project !== startedIn)
+            throw failure;
         }
       }
       // The data kept changing under the read: the newest answer is returned as it is, and never kept as current.

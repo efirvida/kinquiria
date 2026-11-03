@@ -2,21 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   ANNOTATION_COLORS,
-  MAX_TAGS,
-  cleanTags,
-  readTagsField,
-  tagKey,
-  tagsProblem,
   type AnnotationRecord,
-  DEFAULT_ANNOTATION_COLOR,
   buildAnchor,
+  cleanTags,
+  DEFAULT_ANNOTATION_COLOR,
   formatAnnotation,
   isAnnotationColor,
+  MAX_TAGS,
   parseAnnotation,
   quoteOf,
   readAnchor,
+  readTagsField,
   reanchor,
   slugOf,
+  tagKey,
+  tagsProblem,
 } from "./annotations.js";
 
 const A = `sha256:${"a".repeat(64)}`;
@@ -45,7 +45,10 @@ const record: AnnotationRecord = {
 
 test("an anchor carries the page fragment with the union rectangle, and the quote with its context", () => {
   assert.equal(anchor.selectors[0]?.type, "FragmentSelector");
-  assert.deepEqual(anchor.selectors[0] && "value" in anchor.selectors[0] && anchor.selectors[0].value, "page=3&viewrect=10,20,100,26");
+  assert.deepEqual(
+    anchor.selectors[0] && "value" in anchor.selectors[0] && anchor.selectors[0].value,
+    "page=3&viewrect=10,20,100,26",
+  );
   const quote = quoteOf(anchor);
   assert.equal(quote?.exact, PAGE.slice(19, 49));
   assert.equal(quote?.prefix, PAGE.slice(0, 19));
@@ -91,9 +94,20 @@ test("the same asset stays anchored; a new asset finds the quote on its page, el
   const text = (p: number) => pages[p];
   assert.deepEqual(reanchor(anchor, A, text, 4), { state: "anchored", page: 3 });
   assert.deepEqual(reanchor(anchor, B, text, 4), { state: "moved", page: 3, samePage: true });
-  const shifted: Record<number, string> = { 1: "new", 2: "intro", 3: "x", 4: PAGE.toUpperCase().toLowerCase() };
-  assert.deepEqual(reanchor(anchor, B, (p) => shifted[p], 4), { state: "moved", page: 4, samePage: false });
-  assert.deepEqual(reanchor(anchor, B, () => "nothing like it", 4), { state: "unresolved" });
+  const shifted: Record<number, string> = {
+    1: "new",
+    2: "intro",
+    3: "x",
+    4: PAGE.toUpperCase().toLowerCase(),
+  };
+  assert.deepEqual(
+    reanchor(anchor, B, (p) => shifted[p], 4),
+    { state: "moved", page: 4, samePage: false },
+  );
+  assert.deepEqual(
+    reanchor(anchor, B, () => "nothing like it", 4),
+    { state: "unresolved" },
+  );
   const region = buildAnchor({ asset: A, page: 1, rects: [[0, 0, 5, 5]] });
   assert.deepEqual(reanchor(region, B, text, 4), { state: "unresolved" });
 });
@@ -104,7 +118,10 @@ test("whitespace differences between revisions do not hide a quote", () => {
 });
 
 test("slugs are short file-name stems", () => {
-  assert.equal(slugOf("Okonkwo 2019 — A stiffness-degradation model"), "okonkwo-2019-a-stiffness-degradation-mod");
+  assert.equal(
+    slugOf("Okonkwo 2019 — A stiffness-degradation model"),
+    "okonkwo-2019-a-stiffness-degradation-mod",
+  );
   assert.equal(slugOf("???"), "pdf");
 });
 
@@ -121,7 +138,10 @@ test("a highlight's colour is one of five names, kept in the front matter, and a
   assert.doesNotMatch(formatAnnotation(record), /color:/);
   assert.equal(parseAnnotation(formatAnnotation(record))?.color, undefined);
   // A colour that is not one of the five is not read back as one.
-  const invalid = formatAnnotation({ ...record, color: "green" }).replace("color: green", "color: chartreuse");
+  const invalid = formatAnnotation({ ...record, color: "green" }).replace(
+    "color: green",
+    "color: chartreuse",
+  );
   assert.equal(parseAnnotation(invalid)?.color, undefined);
   assert.equal(isAnnotationColor("magenta"), false);
   assert.equal(isAnnotationColor("pink"), true);

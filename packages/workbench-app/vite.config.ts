@@ -13,13 +13,18 @@ function pdfjsData(): Plugin {
   const folders = ["standard_fonts", "cmaps"];
   const listing = () =>
     folders.flatMap((folder) =>
-      readdirSync(join(root, folder)).map((name) => ({ folder, name, path: join(root, folder, name) })),
+      readdirSync(join(root, folder)).map((name) => ({
+        folder,
+        name,
+        path: join(root, folder, name),
+      })),
     );
   return {
     name: "pdfjs-data",
     configureServer(server) {
       server.middlewares.use("/pdfjs", (request, response, next) => {
-        const [, folder, name] = /^\/(standard_fonts|cmaps)\/([\w.-]+)$/.exec(request.url ?? "") ?? [];
+        const [, folder, name] =
+          /^\/(standard_fonts|cmaps)\/([\w.-]+)$/.exec(request.url ?? "") ?? [];
         const found = listing().find((file) => file.folder === folder && file.name === name);
         if (found === undefined) return next();
         response.setHeader("Content-Type", "application/octet-stream");
@@ -52,7 +57,9 @@ export default defineConfig({
         // The browser-mode server (transport-http.ts) knows `.js` but not `.mjs` as JavaScript; a module worker
         // served as application/octet-stream is refused. pdf.js's worker is emitted as `.js` for that reason.
         assetFileNames: (asset) =>
-          asset.names.some((name) => name.endsWith(".mjs")) ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]",
+          asset.names.some((name) => name.endsWith(".mjs"))
+            ? "assets/[name]-[hash].js"
+            : "assets/[name]-[hash][extname]",
         codeSplitting: {
           // Keep the shared runtime, text pipeline and library workspace independently cacheable.
           groups: [

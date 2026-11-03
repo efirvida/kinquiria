@@ -116,7 +116,10 @@ test("static files are served and path traversal is rejected", () =>
     assert.match(index.headers.get("content-type") ?? "", /^text\/html/);
     assert.equal((await fetch(`${origin}/`)).status, 200);
     // pdf.js's module worker is refused unless `.mjs` is served as JavaScript.
-    assert.match((await fetch(`${origin}/worker.mjs`)).headers.get("content-type") ?? "", /^text\/javascript/);
+    assert.match(
+      (await fetch(`${origin}/worker.mjs`)).headers.get("content-type") ?? "",
+      /^text\/javascript/,
+    );
     assert.equal((await fetch(`${origin}/missing.js`)).status, 404);
     // fetch normalizes "..", so send the raw request line.
     const raw = (path: string) =>

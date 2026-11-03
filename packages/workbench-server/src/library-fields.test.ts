@@ -125,4 +125,3 @@ test("a .bib entry's volume and pages are read back, and a reference without the
     assert.equal("volume" in bareDetail.metadata, false);
     assert.equal("pages" in bareDetail.metadata, false);
   }));
-

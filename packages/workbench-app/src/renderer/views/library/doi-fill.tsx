@@ -96,9 +96,9 @@ export function useDoiFill({
           icon: "refresh",
           text: (
             <>
-              {updates.count === 1 ? "1 field was" : `${updates.count} fields were`} updated from the
-              record for DOI {shownDoi}. Accept each change or keep the previous value; Save is off
-              until every one is decided.{" "}
+              {updates.count === 1 ? "1 field was" : `${updates.count} fields were`} updated from
+              the record for DOI {shownDoi}. Accept each change or keep the previous value; Save is
+              off until every one is decided.{" "}
               <button className="btn btn-ghost btn-sm" type="button" onClick={updates.acceptAll}>
                 Accept all
               </button>

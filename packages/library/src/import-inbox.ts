@@ -370,7 +370,8 @@ export function recordExcludedDocument(
     return match?.[1] === undefined ? max : Math.max(max, Number(match[1]));
   }, 0);
   const id = `D-${String(highest + 1).padStart(4, "0")}`;
-  const stored = input.bytes === undefined ? undefined : storeAsset(inboxRoot(workspace), input.bytes);
+  const stored =
+    input.bytes === undefined ? undefined : storeAsset(inboxRoot(workspace), input.bytes);
   const raw = JSON.stringify(input.fields);
   const rawHash = sha256Bytes(Buffer.from(raw, "utf8"));
   const { outcome, identifiedBy } = inboxOutcome(input.format, input.fields, true);

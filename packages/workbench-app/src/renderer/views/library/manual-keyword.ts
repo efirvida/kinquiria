@@ -20,12 +20,18 @@ export const createKeyword = (request: Request, label: string, libraryId: string
  * The line under the field. The words are the label and the preferred term's own label, never text derived from
  * the stemmed normal form. Nothing for an empty field.
  */
-export function checkLine(check: KeywordCheck | undefined, typed: string): { tone: "ok" | "error"; text: string } | undefined {
+export function checkLine(
+  check: KeywordCheck | undefined,
+  typed: string,
+): { tone: "ok" | "error"; text: string } | undefined {
   if (check === undefined) return undefined;
   const { existing } = check;
   if (existing === undefined) return { tone: "ok", text: "Not in the vocabulary yet." };
   if (existing.reason === "preferred-term")
-    return { tone: "error", text: `Already a preferred term: ${existing.preferredTerm?.label ?? existing.label ?? typed}.` };
+    return {
+      tone: "error",
+      text: `Already a preferred term: ${existing.preferredTerm?.label ?? existing.label ?? typed}.`,
+    };
   return {
     tone: "error",
     text: `Already exists: ${existing.label ?? typed} · ${existing.documentCount} documents${existing.preferredTerm ? `, a variant of ${existing.preferredTerm.label}` : ""}.`,

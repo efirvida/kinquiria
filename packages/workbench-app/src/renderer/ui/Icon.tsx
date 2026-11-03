@@ -399,18 +399,18 @@ const PATHS = {
   ),
   "text-cursor": (
     <>
-      <path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/>
-      <path d="M7 22h1a4 4 0 0 0 4-4v-1"/>
-      <path d="M7 2h1a4 4 0 0 1 4 4v1"/>
+      <path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1" />
+      <path d="M7 22h1a4 4 0 0 0 4-4v-1" />
+      <path d="M7 2h1a4 4 0 0 1 4 4v1" />
     </>
   ),
   "square-dashed": (
     <>
-      <path d="M5 3a2 2 0 0 0-2 2"/>
-      <path d="M19 3a2 2 0 0 1 2 2"/>
-      <path d="M21 19a2 2 0 0 1-2 2"/>
-      <path d="M5 21a2 2 0 0 1-2-2"/>
-      <path d="M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1"/>
+      <path d="M5 3a2 2 0 0 0-2 2" />
+      <path d="M19 3a2 2 0 0 1 2 2" />
+      <path d="M21 19a2 2 0 0 1-2 2" />
+      <path d="M5 21a2 2 0 0 1-2-2" />
+      <path d="M9 3h1M9 21h1M14 3h1M14 21h1M3 9v1M21 9v1M3 14v1M21 14v1" />
     </>
   ),
   "circle-dashed": (

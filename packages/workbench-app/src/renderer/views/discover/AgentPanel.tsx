@@ -7,6 +7,7 @@ import { unavailable } from "../../ui/Unavailable";
 import { Composer } from "../agent/Composer";
 import { TraceItem } from "../agent/Conversation";
 import { DialogCard } from "../agent/DialogCard";
+import { SessionTranscript } from "../agent/SessionTranscript";
 import { isBusy } from "../agent/types";
 import { Unavailable } from "../agent/Unavailable";
 import { useConversation } from "../agent/useConversation";
@@ -14,7 +15,6 @@ import { useFollowEnd } from "../agent/useFollowEnd";
 import { CitationsStages } from "./CitationsMode";
 import { useCitationsPublished } from "./citations-store";
 import { Notice } from "./controls";
-import { SessionTranscript } from "../agent/SessionTranscript";
 
 type Run = Methods["discover.run"]["result"];
 function TypedPlan({ text }: { text: string }) {

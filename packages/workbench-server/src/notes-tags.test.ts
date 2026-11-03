@@ -21,8 +21,14 @@ test("the suggestions are the tags in use and the selected vocabulary, counted, 
   const dir = await mkdtemp(join(tmpdir(), "wb-note-tags-"));
   try {
     await mkdir(join(dir, "notes", "sub"), { recursive: true });
-    await writeFile(join(dir, "notes", "a.md"), '---\nid: A\ntags: ["S–N curve", "fatigue"]\n---\nbody\n');
-    await writeFile(join(dir, "notes", "sub", "b.md"), "---\ntitle: b\ntags:\n  - s-n curve\n  - creep\n---\n");
+    await writeFile(
+      join(dir, "notes", "a.md"),
+      '---\nid: A\ntags: ["S–N curve", "fatigue"]\n---\nbody\n',
+    );
+    await writeFile(
+      join(dir, "notes", "sub", "b.md"),
+      "---\ntitle: b\ntags:\n  - s-n curve\n  - creep\n---\n",
+    );
     await writeFile(join(dir, "notes", "c.md"), "# no front matter\n");
     const service = createNoteTagsService({
       projectDir: dir,

@@ -106,7 +106,9 @@ test("successful open and project.changed reset workspace generation, but cleari
 });
 
 // A regression that reopens `last` waits on a project.open this fixture never answers: fail fast, do not hang.
-test("launch never reopens the last project: Welcome shows, with the recent projects as the host keeps them", { timeout: 5_000 }, async () => {
+test("launch never reopens the last project: Welcome shows, with the recent projects as the host keeps them", {
+  timeout: 5_000,
+}, async () => {
   const recent = [
     { path: "/B", name: "B" },
     { path: "/A", name: "A" },

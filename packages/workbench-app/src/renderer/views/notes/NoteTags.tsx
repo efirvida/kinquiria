@@ -51,7 +51,10 @@ export function NoteTags({
     onChange(
       item.group === "used"
         ? addTerms(value, item.label, suggestions)
-        : [...value.filter((tag) => tag.label !== item.label), { label: item.label, kind: "vocabulary" }],
+        : [
+            ...value.filter((tag) => tag.label !== item.label),
+            { label: item.label, kind: "vocabulary" },
+          ],
     );
     setTyped("");
     setOpen(false);
@@ -146,7 +149,11 @@ export function NoteTags({
             onKeyDown={onKeyDown}
           />
         </div>
-        <div className="menu note-tags-menu" style={{ left: 0, right: 0 }} hidden={shown.length === 0}>
+        <div
+          className="menu note-tags-menu"
+          style={{ left: 0, right: 0 }}
+          hidden={shown.length === 0}
+        >
           {/* The options take no focus: the input keeps it and names the active one. */}
           <div id={`${id}-list`} role="listbox" aria-label="Suggested tags">
             {shown.map((item, index) => {
@@ -176,12 +183,14 @@ export function NoteTags({
               );
             })}
           </div>
-          {found.more > 0 && <p className="menu-note">{found.more} more: keep typing to narrow them</p>}
+          {found.more > 0 && (
+            <p className="menu-note">{found.more} more: keep typing to narrow them</p>
+          )}
         </div>
       </div>
       <p className="field-help" id={`${id}-help`}>
-        Type any tag. Tags already used on notes, and the project’s keywords and themes, are suggested; one from your
-        keywords or themes is kept as a vocabulary tag.
+        Type any tag. Tags already used on notes, and the project’s keywords and themes, are
+        suggested; one from your keywords or themes is kept as a vocabulary tag.
       </p>
     </div>
   );

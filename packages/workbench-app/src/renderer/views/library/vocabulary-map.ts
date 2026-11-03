@@ -7,9 +7,9 @@
 
 import type { KeywordListRow, ProvenanceIndex } from "./keyword-group-list.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { type Change, historyLine } from "./taxonomy.ts";
-// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { keywordItem, type ProjectItem, singleItem } from "./project-selection.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { type Change, historyLine } from "./taxonomy.ts";
 
 /** One row of the keyword list as the map needs it: the node, with the sources that carry it. */
 export interface MapKeyword {
@@ -98,6 +98,7 @@ export function itemsOf(graph: MapGraph): MapItem[] {
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 export { plural };
 
 /** One sentence per kind of line: the tooltip, the keyboard name and the panel's heading say the same thing. */

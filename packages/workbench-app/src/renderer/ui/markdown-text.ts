@@ -7,7 +7,11 @@ export const WIKILINK_PREFIX = "#wikilink:";
  */
 export function prepareMarkdown(text: string, wikilinks: boolean): string {
   if (!wikilinks) return text;
-  return text.replace(/\[\[([^\]\n]+)\]\]/g, (_, target: string) => `[\\[\\[${target}\\]\\]](${WIKILINK_PREFIX}${encodeURIComponent(target)})`);
+  return text.replace(
+    /\[\[([^\]\n]+)\]\]/g,
+    (_, target: string) =>
+      `[\\[\\[${target}\\]\\]](${WIKILINK_PREFIX}${encodeURIComponent(target)})`,
+  );
 }
 
 /** The target a wikilink address names, or undefined when the address is not one. */

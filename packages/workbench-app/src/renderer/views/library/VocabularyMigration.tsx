@@ -446,7 +446,14 @@ function MigrationDialog({
           {note}
         </span>
         {/* Step 2: the move is done, so there is nothing to decline; the corner button leaves, never a text Close. */}
-        <button className="btn" type="button" id="vm-cancel" disabled={busy} hidden={step === 2} onClick={onClose}>
+        <button
+          className="btn"
+          type="button"
+          id="vm-cancel"
+          disabled={busy}
+          hidden={step === 2}
+          onClick={onClose}
+        >
           Cancel
         </button>
         <button

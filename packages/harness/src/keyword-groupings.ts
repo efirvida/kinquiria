@@ -65,11 +65,13 @@ export async function proposeKeywordGroupings(
     );
     const missing = (group.labels ?? []).find((l) => !printed.has(normalizeKeyword(l)));
     const shown = new Set((group.probes ?? []).map((p) => normalizeKeyword(p.shownFirst)));
-    if (forms.length < 2 || forms.length > MAX_LABELS) refuse("labels: two to twelve different keywords");
+    if (forms.length < 2 || forms.length > MAX_LABELS)
+      refuse("labels: two to twelve different keywords");
     else if (missing !== undefined) refuse(`“${missing}” is not a keyword of this library`);
     else if (typeof group.evidence !== "string" || group.evidence.trim() === "")
       refuse("evidence: a proposal says why");
-    else if (!PACKETS.includes(group.packet)) refuse(`packet: expected one of ${PACKETS.join(", ")}`);
+    else if (!PACKETS.includes(group.packet))
+      refuse(`packet: expected one of ${PACKETS.join(", ")}`);
     else if (typeof group.preferredLabel !== "string" || group.preferredLabel.trim() === "")
       refuse("preferredLabel: a proposal suggests a label");
     else if (
@@ -81,8 +83,7 @@ export async function proposeKeywordGroupings(
       refuse("probes: the answers in two different orders are required");
     else {
       const outcomes = group.probes.map((p) => p.outcome);
-      const queue =
-        outcomes.includes("cannot_tell") || outcomes.includes("same_concept");
+      const queue = outcomes.includes("cannot_tell") || outcomes.includes("same_concept");
       if (!queue) {
         declined.push(group.preferredLabel);
         continue;

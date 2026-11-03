@@ -372,7 +372,9 @@ describe("the owner's identity ladder: DOI, ISSN, ISBN, URL, finally title", () 
   it("reuses on the final rung when the title and the year agree and nothing else identifies it", () => {
     const decision = resolveEntry({
       entry: entry({ title: "A hybrid finite-element formulation", year: "2020" }),
-      existing: [existing("S-0001", { title: "A Hybrid Finite Element Formulation", year: "2020" })],
+      existing: [
+        existing("S-0001", { title: "A Hybrid Finite Element Formulation", year: "2020" }),
+      ],
     });
     assert.equal(decision.kind, "reuse");
   });
@@ -380,7 +382,9 @@ describe("the owner's identity ladder: DOI, ISSN, ISBN, URL, finally title", () 
   it("does not merge on the title rung when the years disagree", () => {
     const decision = resolveEntry({
       entry: entry({ title: "A Hybrid Finite Element Formulation", year: "1999" }),
-      existing: [existing("S-0001", { title: "A Hybrid Finite Element Formulation", year: "2020" })],
+      existing: [
+        existing("S-0001", { title: "A Hybrid Finite Element Formulation", year: "2020" }),
+      ],
     });
     assert.notEqual(decision.kind, "reuse");
   });

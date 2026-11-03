@@ -165,7 +165,8 @@ test("an unresolved PDF keeps the DOI its text holds and the title it read; the 
         readFile: async (path: string) => Buffer.from(`%PDF-${path}`),
         pdfText: async (bytes: Uint8Array) => {
           const text = Buffer.from(bytes).toString();
-          if (text.endsWith("doi-only.pdf")) return { firstPagesText: "Cited as doi:10.1234/Kept." };
+          if (text.endsWith("doi-only.pdf"))
+            return { firstPagesText: "Cited as doi:10.1234/Kept." };
           if (text.endsWith("with-header.pdf"))
             return {
               firstPagesText: "10.1234/header-doi",

@@ -20,21 +20,14 @@ import {
   validateIdentityEvent,
 } from "@kinquiria/ledger";
 import type { LibraryState } from "./admission.js";
-import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
-  type ExclusionRecord,
   EXCLUSION_DIRECTORY,
+  type ExclusionRecord,
   foldExclusions,
   orderedExclusions,
   validateExclusionRecord,
 } from "./exclusions.js";
-import {
-  foldSourceEdits,
-  orderedSourceEdits,
-  SOURCE_EDIT_DIRECTORY,
-  type SourceEditRecord,
-  validateSourceEditRecord,
-} from "./source-edits.js";
+import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
   type AcquisitionRecord,
   type AffiliationDecisionRecord,
@@ -79,6 +72,13 @@ import {
   validateSourceRecord,
   validateSourceVersionRecord,
 } from "./records.js";
+import {
+  foldSourceEdits,
+  orderedSourceEdits,
+  SOURCE_EDIT_DIRECTORY,
+  type SourceEditRecord,
+  validateSourceEditRecord,
+} from "./source-edits.js";
 
 /** Everything the library currently holds, as read from the committed files. */
 export interface CatalogState {
@@ -394,7 +394,11 @@ function readCatalogState(root: string): Loaded {
     take<ExclusionRecord>(DIRECTORIES.exclusions, validateExclusionRecord),
   );
   return {
-    state: { ...foldExclusions(foldSourceEdits(state, sourceEdits), exclusions), sourceEdits, exclusions },
+    state: {
+      ...foldExclusions(foldSourceEdits(state, sourceEdits), exclusions),
+      sourceEdits,
+      exclusions,
+    },
     problems,
   };
 }

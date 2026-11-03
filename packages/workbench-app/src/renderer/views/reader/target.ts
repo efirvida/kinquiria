@@ -32,7 +32,9 @@ export function parseTarget(hash: string): ReaderTarget | undefined {
 
 /** The waiting document a reader path names (`inbox:D-0007`, Documents to review); undefined for any other target. */
 export function inboxIdOf(target: ReaderTarget | undefined): string | undefined {
-  return target !== undefined && "path" in target ? /^inbox:(D-\d+)$/.exec(target.path)?.[1] : undefined;
+  return target !== undefined && "path" in target
+    ? /^inbox:(D-\d+)$/.exec(target.path)?.[1]
+    : undefined;
 }
 
 const subscribe = (listener: () => void) => {

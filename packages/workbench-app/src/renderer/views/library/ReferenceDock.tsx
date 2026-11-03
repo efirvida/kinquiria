@@ -4,9 +4,9 @@ import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
 import { READ_ONLY_REASON } from "./library-edit";
-import { useRemoveReference } from "./RemoveMenu";
 import { ReferenceDetail } from "./ReferenceDetail";
 import { AcceptedReferenceEditor, type EditorLayout } from "./ReferenceEditor";
+import { useRemoveReference } from "./RemoveMenu";
 import { isReadOnly, nameOf } from "./types";
 
 /** The opened reference, read from `library.source`, with its copy notice; the dock and the keywords' modal both show it. */
@@ -20,9 +20,7 @@ export function ReferenceBody({ qualifiedRef }: { qualifiedRef: string | undefin
     <>
       {/* An excluded or deleted reference is no longer known to the library: say so, and leave the notice with Undo in the foot. */}
       {gone ? (
-        <p className="meta">
-          This reference is no longer in the library.
-        </p>
+        <p className="meta">This reference is no longer in the library.</p>
       ) : (
         <ReferenceDetail
           detail={qualifiedRef === undefined ? undefined : detail.data}

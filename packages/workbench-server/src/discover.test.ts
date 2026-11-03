@@ -1118,7 +1118,10 @@ test("library.importFile reads the file a person chose, and still refuses an unk
     // read (the owner was blocked by the old refusal); a link to it is the person's too.
     const chosen = await context.call("library.importFile", { path: outside, libraryId: "thesis" });
     assert.equal(chosen.documents > 0, true);
-    const throughLink = await context.call("library.importFile", { path: "link.bib", libraryId: "thesis" });
+    const throughLink = await context.call("library.importFile", {
+      path: "link.bib",
+      libraryId: "thesis",
+    });
     assert.equal(throughLink.alreadyInInbox > 0 || throughLink.documents > 0, true);
     assert.equal(await code({ path: "notes.txt" }), "rejected");
     assert.equal(await code({ path: "missing.bib" }), "not_found");

@@ -18,7 +18,8 @@ const WHAT_HAPPENED: Record<Outcome, string> = {
   identified_from_header:
     "The metadata comes from the PDF itself. A DOI was found but not resolved: online lookup is off.",
   ambiguous: "Two records could match. Admission left a pending decision.",
-  unidentified: "No DOI or title could be read from the file. The source holds the file and its name.",
+  unidentified:
+    "No DOI or title could be read from the file. The source holds the file and its name.",
   failed: "",
   skipped_known: "Same content hash as an existing source. Nothing was added.",
 };
@@ -164,7 +165,10 @@ function CandidateRows({
   const keptRef = decision?.kind === "keep-as-new" ? decision.sourceId : kept;
   const status: Outcome = decision === undefined ? "ambiguous" : "identified";
   const who = decision === undefined ? "" : whoIs(decision.actor);
-  const picked = decision?.kind === "pick-candidate" ? candidates.findIndex((c) => c.sourceId === decision.sourceId) : -1;
+  const picked =
+    decision?.kind === "pick-candidate"
+      ? candidates.findIndex((c) => c.sourceId === decision.sourceId)
+      : -1;
   return (
     <>
       <tr data-outcome={status}>
@@ -314,30 +318,34 @@ function KeptRows({
     file.sourceId !== undefined && libraryId !== undefined
       ? `${libraryId}:${file.sourceId}`
       : undefined;
-  const source = useRequest("library.source", reference === undefined ? null : { qualifiedRef: reference });
+  const source = useRequest(
+    "library.source",
+    reference === undefined ? null : { qualifiedRef: reference },
+  );
   const typed = source.data?.metadata.typed;
   const name = baseName(file.path);
   const detail = `detail-${index}`;
-  const link = reference === undefined ? null : <SourceLink reference={reference} onOpen={onOpen} />;
+  const link =
+    reference === undefined ? null : <SourceLink reference={reference} onOpen={onOpen} />;
   const metadata = source.data?.metadata;
   const field = typed?.fields.includes("doi") ? "DOI" : "Title";
   const shown = typed?.fields.includes("doi") ? metadata?.doi : metadata?.title;
   const words =
-    typed === undefined || metadata === undefined
-      ? WHAT_HAPPENED.unidentified
-      : (
+    typed === undefined || metadata === undefined ? (
+      WHAT_HAPPENED.unidentified
+    ) : (
+      <>
+        Typed by {whoIs(typed.actor)}:{" "}
+        {typed.fields.includes("doi") ? (
           <>
-            Typed by {whoIs(typed.actor)}:{" "}
-            {typed.fields.includes("doi") ? (
-              <>
-                DOI <code>{metadata.doi}</code>
-              </>
-            ) : (
-              <>title “{metadata.title}”</>
-            )}
-            . Nothing was looked up.
+            DOI <code>{metadata.doi}</code>
           </>
-        );
+        ) : (
+          <>title “{metadata.title}”</>
+        )}
+        . Nothing was looked up.
+      </>
+    );
   return (
     <>
       <tr data-outcome="unidentified">
@@ -443,7 +451,8 @@ function PlainRow({
     file.sourceId !== undefined && libraryId !== undefined
       ? `${libraryId}:${file.sourceId}`
       : undefined;
-  const link = reference === undefined ? null : <SourceLink reference={reference} onOpen={onOpen} />;
+  const link =
+    reference === undefined ? null : <SourceLink reference={reference} onOpen={onOpen} />;
   const status = file.status;
   const action =
     status === "failed" ? (

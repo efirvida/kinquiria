@@ -6,8 +6,8 @@ import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { importFolder, listImportFolder } from "@kinquiria/harness";
 import { loadCatalogState, MAX_ASSET_BYTES, sha256Bytes } from "@kinquiria/library";
-import { pdfToReview } from "./folder-import.js";
 import { domain, MethodError, safeMessage } from "./errors.js";
+import { pdfToReview } from "./folder-import.js";
 import type { Methods, FolderImportTask as Task } from "./methods.js";
 
 type Preview = Methods["import.folder.preview"]["result"];

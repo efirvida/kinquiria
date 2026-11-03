@@ -407,7 +407,10 @@ test("a keyword the library already holds attaches to this reference as a manual
       [["manual", "meshe", [ref]]],
     );
     // A second reference can take it too; the form keeps being one row.
-    await call("library.source.edit", { qualifiedRef: "thesis:S-0006", fields: { keywords: ["meshes"] } });
+    await call("library.source.edit", {
+      qualifiedRef: "thesis:S-0006",
+      fields: { keywords: ["meshes"] },
+    });
     const two = await keywordRow(call, "meshe");
     assert.equal(two?.manual, 2);
     assert.equal(two?.documentCount, 6);
@@ -430,7 +433,10 @@ test("a keyword the library already holds attaches to this reference as a manual
     );
     // A keyword the source declares itself is refused too.
     const declared = errorOf(
-      await raw("library.source.edit", { qualifiedRef: "thesis:S-0001", fields: { keywords: ["solvers"] } }),
+      await raw("library.source.edit", {
+        qualifiedRef: "thesis:S-0001",
+        fields: { keywords: ["solvers"] },
+      }),
     );
     assert.equal(declared.code, "duplicate_keyword");
     // A request with one new keyword and one this reference has is rejected whole: nothing is written.
@@ -441,7 +447,10 @@ test("a keyword the library already holds attaches to this reference as a manual
       }),
     );
     assert.equal(mixed.code, "duplicate_keyword");
-    assert.equal(listKeywordAssertions(root).some((x) => x.form === "brand new"), false);
+    assert.equal(
+      listKeywordAssertions(root).some((x) => x.form === "brand new"),
+      false,
+    );
     // It survives a restart, in the detail and in the counts.
     const { createWorkbenchServer } = await import("./server.js");
     const { fakePackages, NOW } = await import("./test-support.js");
@@ -509,10 +518,7 @@ test("attaching a variant of a preferred term, and a keyword another person asse
       (c) => c.id === bound.conceptId,
     );
     assert.deepEqual(term?.forms, ["meshe", "solver"]);
-    assert.equal(
-      listKeywordAssertions(root).filter((x) => x.form === "solver").length,
-      1,
-    );
+    assert.equal(listKeywordAssertions(root).filter((x) => x.form === "solver").length, 1);
     // A new keyword still works in the same request.
     const created = await call("library.source.edit", {
       qualifiedRef: "thesis:S-0007",

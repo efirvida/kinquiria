@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import type { HttpClient } from "@kinquiria/discovery";
 import { loadCatalogState } from "@kinquiria/library";
 import { errorOf, NOW, withHarness } from "./test-support.js";
@@ -168,7 +168,10 @@ test("imports.update refuses a DOI or ISBN that a library or another waiting doc
       await raw("imports.update", { id: mesh, fields: { doi: "10.5555/thesis.1" } }),
     );
     assert.equal(inLibrary.code, "duplicate");
-    assert.match(inLibrary.message, /^DOI 10\.5555\/thesis\.1 already belongs to Thesis as thesis:S-\d{4}$/);
+    assert.match(
+      inLibrary.message,
+      /^DOI 10\.5555\/thesis\.1 already belongs to Thesis as thesis:S-\d{4}$/,
+    );
     // mesh2022 holds DOI 10.5555/discover.2 as a waiting document: wave2021 may not take it.
     const waiting = errorOf(
       await raw("imports.update", { id: wave, fields: { doi: "10.5555/discover.2" } }),
@@ -189,7 +192,10 @@ test("imports.update refuses a DOI or ISBN that a library or another waiting doc
       await raw("imports.update", { id: adaptive, fields: { isbn: "9783161484100" } }),
     );
     assert.equal(isbn.code, "duplicate");
-    assert.equal(isbn.message, `ISBN 9783161484100 already belongs to Documents to review as ${mesh}`);
+    assert.equal(
+      isbn.message,
+      `ISBN 9783161484100 already belongs to Documents to review as ${mesh}`,
+    );
     // A refusal writes nothing: wave2021 still holds its own DOI and adaptive2019 has no ISBN.
     const { documents } = await ok<{ documents: InboxRow[] }>(raw, "imports.list", {});
     assert.equal(documents.find((row) => row.id === wave)?.fields.doi, "10.5555/discover.1");

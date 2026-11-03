@@ -147,7 +147,9 @@ export function FullTextBlock({
                 ? {
                     href: readerHref({
                       ref: detail.qualifiedRef,
-                      ...(pdfs.length > 1 && pdfs[0] !== undefined ? { byteHash: pdfs[0].byteHash } : {}),
+                      ...(pdfs.length > 1 && pdfs[0] !== undefined
+                        ? { byteHash: pdfs[0].byteHash }
+                        : {}),
                     }),
                   }
                 : { "aria-disabled": true, title: unavailableBecause("no PDF is attached") })}

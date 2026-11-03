@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { buildAnchor, parseAnnotation } from "@kinquiria/library";
 import { createAnnotationsService } from "./annotations.js";
-import { InvalidParams, MethodError } from "./errors.js";
+import { InvalidParams, type MethodError } from "./errors.js";
 import { errorOf, withHarness } from "./test-support.js";
 
 const A = `sha256:${"a".repeat(64)}`;
@@ -92,21 +92,52 @@ test("a highlight has no text and a note needs some", () =>
     const made = await service.update({ id: h.annotation.id, text: "now a note" });
     assert.equal(made.annotation.kind, "note");
     assert.equal(await code(service.update({ id: h.annotation.id, text: "  " })), "rejected");
-    assert.equal(await code(service.update({ id: h.annotation.id, kind: "highlight" })), "rejected");
+    assert.equal(
+      await code(service.update({ id: h.annotation.id, kind: "highlight" })),
+      "rejected",
+    );
   }));
 
 test("a list holds the PDF's annotations by reference, by file or by the bytes, with `current` told apart", () =>
   withService(async ({ service }) => {
-    await service.create({ kind: "highlight", qualifiedRef: "thesis:S-0001", anchor: anchorOn(A, 2) });
-    await service.create({ kind: "highlight", qualifiedRef: "thesis:S-0001", anchor: anchorOn(B, 1) });
+    await service.create({
+      kind: "highlight",
+      qualifiedRef: "thesis:S-0001",
+      anchor: anchorOn(A, 2),
+    });
+    await service.create({
+      kind: "highlight",
+      qualifiedRef: "thesis:S-0001",
+      anchor: anchorOn(B, 1),
+    });
     await service.create({ kind: "highlight", path: "papers/x.pdf", anchor: anchorOn(A, 5) });
-    await service.create({ kind: "highlight", qualifiedRef: "thesis:S-0002", anchor: anchorOn(`sha256:${"c".repeat(64)}`) });
+    await service.create({
+      kind: "highlight",
+      qualifiedRef: "thesis:S-0002",
+      anchor: anchorOn(`sha256:${"c".repeat(64)}`),
+    });
     const byRef = await service.list({ qualifiedRef: "thesis:S-0001", byteHash: B });
-    assert.deepEqual(byRef.annotations.map((a) => [a.anchor.page, a.current]), [[1, true], [2, false]]);
+    assert.deepEqual(
+      byRef.annotations.map((a) => [a.anchor.page, a.current]),
+      [
+        [1, true],
+        [2, false],
+      ],
+    );
     // The same bytes under another name show the marks made on them.
     const byFile = await service.list({ path: "./papers/x.pdf", byteHash: A });
-    assert.deepEqual(byFile.annotations.map((a) => [a.anchor.page, a.current]), [[2, true], [5, true]]);
-    assert.equal((await service.list({ path: "papers/none.pdf", byteHash: `sha256:${"d".repeat(64)}` })).annotations.length, 0);
+    assert.deepEqual(
+      byFile.annotations.map((a) => [a.anchor.page, a.current]),
+      [
+        [2, true],
+        [5, true],
+      ],
+    );
+    assert.equal(
+      (await service.list({ path: "papers/none.pdf", byteHash: `sha256:${"d".repeat(64)}` }))
+        .annotations.length,
+      0,
+    );
     assert.equal(await code(service.list({ byteHash: A })), "invalid_params");
   }));
 
@@ -115,12 +146,20 @@ test("an edit rewrites the file, a delete removes it, and other notes are untouc
     const { dir, service } = ctx;
     await mkdir(join(dir, "notes"), { recursive: true });
     await writeFile(join(dir, "notes", "plain.md"), "# Plain\n\nno anchor here\n");
-    const a = await service.create({ kind: "note", path: "p.pdf", text: "one", anchor: anchorOn(A) });
+    const a = await service.create({
+      kind: "note",
+      path: "p.pdf",
+      text: "one",
+      anchor: anchorOn(A),
+    });
     const b = await service.create({ kind: "highlight", path: "p.pdf", anchor: anchorOn(A, 4) });
     const edited = await service.update({ id: a.annotation.id, text: "one, edited" });
     assert.equal(edited.annotation.text, "one, edited");
     assert.notEqual(edited.annotation.updated, a.annotation.created);
-    assert.equal(parseAnnotation(await readFile(join(dir, a.annotation.notePath), "utf8"))?.text, "one, edited");
+    assert.equal(
+      parseAnnotation(await readFile(join(dir, a.annotation.notePath), "utf8"))?.text,
+      "one, edited",
+    );
     await service.delete({ id: b.annotation.id });
     assert.deepEqual(
       (await readdir(join(dir, "notes"))).filter((n) => !n.startsWith(".")).sort(),
@@ -133,11 +172,19 @@ test("an edit rewrites the file, a delete removes it, and other notes are untouc
 
 test("a note that is edited by hand is read back; a damaged anchor is not an annotation", () =>
   withService(async ({ dir, service }) => {
-    const { annotation } = await service.create({ kind: "note", path: "p.pdf", text: "first", anchor: anchorOn(A) });
+    const { annotation } = await service.create({
+      kind: "note",
+      path: "p.pdf",
+      text: "first",
+      anchor: anchorOn(A),
+    });
     const file = join(dir, annotation.notePath);
     const text = (await readFile(file, "utf8")).replace("first", "written in another editor");
     await writeFile(file, text);
-    assert.equal((await service.list({ path: "p.pdf", byteHash: A })).annotations[0]?.text, "written in another editor");
+    assert.equal(
+      (await service.list({ path: "p.pdf", byteHash: A })).annotations[0]?.text,
+      "written in another editor",
+    );
     await writeFile(file, text.replace(/anchor: .*/, "anchor: {broken"));
     assert.equal((await service.list({ path: "p.pdf", byteHash: A })).annotations.length, 0);
   }));
@@ -145,9 +192,19 @@ test("a note that is edited by hand is read back; a damaged anchor is not an ann
 test("an anchor that is not a PDF anchor, or text that is too long, is refused", () =>
   withService(async ({ service }) => {
     const bad = { asset: "nope", page: 1, selectors: [], rects: [] };
-    assert.equal(await code(service.create({ kind: "highlight", path: "p.pdf", anchor: bad })), "invalid_params");
     assert.equal(
-      await code(service.create({ kind: "note", path: "p.pdf", text: "x".repeat(100_001), anchor: anchorOn(A) })),
+      await code(service.create({ kind: "highlight", path: "p.pdf", anchor: bad })),
+      "invalid_params",
+    );
+    assert.equal(
+      await code(
+        service.create({
+          kind: "note",
+          path: "p.pdf",
+          text: "x".repeat(100_001),
+          anchor: anchorOn(A),
+        }),
+      ),
       "invalid_params",
     );
   }));
@@ -155,11 +212,19 @@ test("an anchor that is not a PDF anchor, or text that is too long, is refused",
 test("a region with no text layer is annotated by its rectangle alone", () =>
   withService(async ({ dir, service }) => {
     const region = buildAnchor({ asset: A, page: 2, rects: [[5, 6, 70, 40]] });
-    const { annotation } = await service.create({ kind: "note", path: "scan.pdf", text: "the figure", anchor: region });
+    const { annotation } = await service.create({
+      kind: "note",
+      path: "scan.pdf",
+      text: "the figure",
+      anchor: region,
+    });
     assert.equal(annotation.anchor.selectors.length, 1);
     const onDisk = await readFile(join(dir, annotation.notePath), "utf8");
     assert.doesNotMatch(onDisk, /\n> /);
-    assert.equal((await service.list({ path: "scan.pdf", byteHash: A })).annotations[0]?.anchor.rects[0]?.[2], 70);
+    assert.equal(
+      (await service.list({ path: "scan.pdf", byteHash: A })).annotations[0]?.anchor.rects[0]?.[2],
+      70,
+    );
   }));
 
 test("through the server: events fire, the note shows up in the notes folder, and a path outside the project cannot be written", () =>
@@ -176,7 +241,12 @@ test("through the server: events fire, the note shows up in the notes folder, an
     const read = await call("files.read", { path: made.annotation.notePath });
     assert.equal(read.kind, "text");
     assert.equal(errorOf(await raw("annotations.delete", { id: "A-00000000" })).code, "not_found");
-    assert.equal(errorOf(await raw("annotations.create", { kind: "highlight", path: "p.pdf", anchor: { nope: 1 } })).code, "invalid_params");
+    assert.equal(
+      errorOf(
+        await raw("annotations.create", { kind: "highlight", path: "p.pdf", anchor: { nope: 1 } }),
+      ).code,
+      "invalid_params",
+    );
     void fixture;
   }));
 
@@ -194,20 +264,36 @@ test("a highlight's colour is stored with it, changed by update, kept by a resta
     assert.deepEqual(listed.annotations.map((a) => a.color).sort(), [undefined, "green"].sort());
 
     // Changing the colour keeps the note's text and kind; it is allowed on a highlight with no text.
-    const note = await service.update({ id: green.annotation.id, text: "now a note", color: "pink" });
+    const note = await service.update({
+      id: green.annotation.id,
+      text: "now a note",
+      color: "pink",
+    });
     assert.equal(note.annotation.color, "pink");
     assert.equal(note.annotation.kind, "note");
     const recoloured = await service.update({ id: plain.annotation.id, color: "orange" });
     assert.equal(recoloured.annotation.color, "orange");
     assert.equal(recoloured.annotation.kind, "highlight");
-    assert.equal(parseAnnotation(await readFile(join(dir, plain.annotation.notePath), "utf8"))?.color, "orange");
+    assert.equal(
+      parseAnnotation(await readFile(join(dir, plain.annotation.notePath), "utf8"))?.color,
+      "orange",
+    );
     // An update that names no colour keeps it.
-    assert.equal((await service.update({ id: plain.annotation.id, text: "text" })).annotation.color, "orange");
+    assert.equal(
+      (await service.update({ id: plain.annotation.id, text: "text" })).annotation.color,
+      "orange",
+    );
 
     // Not one of the five: refused, on create and on update, and nothing is written.
     const before = (await readdir(join(dir, "notes"))).length;
-    assert.equal(await code(service.create({ kind: "highlight", ...base, color: "magenta" as never })), "invalid_params");
-    assert.equal(await code(service.update({ id: plain.annotation.id, color: "magenta" as never })), "invalid_params");
+    assert.equal(
+      await code(service.create({ kind: "highlight", ...base, color: "magenta" as never })),
+      "invalid_params",
+    );
+    assert.equal(
+      await code(service.update({ id: plain.annotation.id, color: "magenta" as never })),
+      "invalid_params",
+    );
     assert.equal((await readdir(join(dir, "notes"))).length, before);
   }));
 
@@ -221,10 +307,10 @@ test("tags are saved with the note, replaced by an update, kept when absent, and
       anchor: anchorOn(A),
     });
     assert.deepEqual(made.annotation.tags, ["S–N curve", 'a "b": c']);
-    assert.deepEqual(parseAnnotation(await readFile(join(dir, made.annotation.notePath), "utf8"))?.tags, [
-      "S–N curve",
-      'a "b": c',
-    ]);
+    assert.deepEqual(
+      parseAnnotation(await readFile(join(dir, made.annotation.notePath), "utf8"))?.tags,
+      ["S–N curve", 'a "b": c'],
+    );
     const kept = await service.update({ id: made.annotation.id, text: "y" });
     assert.deepEqual(kept.annotation.tags, ["S–N curve", 'a "b": c']);
     assert.deepEqual((await again().list({ path: "p.pdf", byteHash: A })).annotations[0]?.tags, [
@@ -239,5 +325,8 @@ test("tags are saved with the note, replaced by an update, kept when absent, and
       await code(service.create({ ...base, tags: Array.from({ length: 21 }, (_, i) => `t${i}`) })),
       "invalid_params",
     );
-    assert.equal(await code(service.update({ id: made.annotation.id, tags: ["x".repeat(61)] })), "invalid_params");
+    assert.equal(
+      await code(service.update({ id: made.annotation.id, tags: ["x".repeat(61)] })),
+      "invalid_params",
+    );
   }));

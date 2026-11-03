@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bibliometrics, buildKeywordCooccurrence, type CatalogState, withManualKeywords } from "./index.js";
+import {
+  bibliometrics,
+  buildKeywordCooccurrence,
+  type CatalogState,
+  withManualKeywords,
+} from "./index.js";
 import type {
   Affiliation,
   AuthorRecord,

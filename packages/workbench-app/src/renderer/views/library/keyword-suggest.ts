@@ -75,12 +75,17 @@ export function editDistance(a: string, b: string, limit: number): number {
       }
       const cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
       let best = Math.min(
-        (rows[i - 1] as number[])[j] as number + 1,
-        (rows[i] as number[])[j - 1] as number + 1,
-        (rows[i - 1] as number[])[j - 1] as number + cost,
+        ((rows[i - 1] as number[])[j] as number) + 1,
+        ((rows[i] as number[])[j - 1] as number) + 1,
+        ((rows[i - 1] as number[])[j - 1] as number) + cost,
       );
-      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) {
-        best = Math.min(best, (rows[i - 2] as number[])[j - 2] as number + 1);
+      if (
+        i > 1 &&
+        j > 1 &&
+        a.charAt(i - 1) === b.charAt(j - 2) &&
+        a.charAt(i - 2) === b.charAt(j - 1)
+      ) {
+        best = Math.min(best, ((rows[i - 2] as number[])[j - 2] as number) + 1);
       }
       (rows[i] as number[])[j] = best;
     }
@@ -106,7 +111,11 @@ function fuzzyDistance(query: string, texts: readonly string[]): number | undefi
   let best = limit + 1;
   for (const text of texts) {
     for (const word of [text, ...text.split(" ")]) {
-      for (let length = Math.max(1, query.length - limit); length <= query.length + limit; length++) {
+      for (
+        let length = Math.max(1, query.length - limit);
+        length <= query.length + limit;
+        length++
+      ) {
         best = Math.min(best, editDistance(query, word.slice(0, length), limit));
       }
     }

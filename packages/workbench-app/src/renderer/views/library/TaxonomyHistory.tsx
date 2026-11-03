@@ -6,7 +6,17 @@ import { type Change, logLine, logMeta, type ThemeView } from "./taxonomy";
  * The History of the taxonomy (docs/design/mockups/taxonomy.html `#tx-log`): every change to its themes, newest first,
  * opened below the head by the History button.
  */
-export function TaxonomyHistory({ changes, themes, open, onClose }: { changes: readonly Change[]; themes: readonly ThemeView[]; open: boolean; onClose(): void }) {
+export function TaxonomyHistory({
+  changes,
+  themes,
+  open,
+  onClose,
+}: {
+  changes: readonly Change[];
+  themes: readonly ThemeView[];
+  open: boolean;
+  onClose(): void;
+}) {
   return (
     <section className="tx-log" id="tx-log" aria-labelledby="tx-log-title" hidden={!open}>
       <div className="tx-log-head">
@@ -14,11 +24,18 @@ export function TaxonomyHistory({ changes, themes, open, onClose }: { changes: r
           History of the taxonomy
         </h3>
         <span className="meta">{logMeta(changes.length)}</span>
-        <button className="btn btn-ghost btn-icon btn-sm" type="button" id="tx-log-close" aria-label="Close the history" title="Close the history" onClick={() => {
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          id="tx-log-close"
+          aria-label="Close the history"
+          title="Close the history"
+          onClick={() => {
             onClose();
             // The mockup returns focus to the History button (taxonomy.html #tx-log-close).
             document.getElementById("tx-log-open")?.focus();
-          }}>
+          }}
+        >
           <Icon name="x" />
         </button>
       </div>

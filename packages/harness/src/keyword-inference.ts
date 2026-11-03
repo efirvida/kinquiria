@@ -115,8 +115,16 @@ function fieldText(source: InferenceSource, field: InferenceField): string {
 }
 
 export interface InferenceOutcome {
-  readonly recorded: readonly { readonly id: string; readonly label: string; readonly ref: string }[];
-  readonly rejected: readonly { readonly ref: string; readonly label: string; readonly reason: string }[];
+  readonly recorded: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly ref: string;
+  }[];
+  readonly rejected: readonly {
+    readonly ref: string;
+    readonly label: string;
+    readonly reason: string;
+  }[];
   /** Sources for which the agent offered no keyword. */
   readonly abstained: readonly string[];
 }
@@ -147,7 +155,8 @@ export async function proposeInferredKeywords(
       continue;
     }
     for (const input of item.keywords.slice(0, MAX_KEYWORDS_PER_SOURCE)) {
-      const refuse = (reason: string) => rejected.push({ ref: item.ref, label: input.label, reason });
+      const refuse = (reason: string) =>
+        rejected.push({ ref: item.ref, label: input.label, reason });
       const label = typeof input.label === "string" ? input.label.trim() : "";
       const form = normalizeKeyword(label);
       if (source === undefined) refuse("not a source of this library");
@@ -156,7 +165,9 @@ export async function proposeInferredKeywords(
         refuse(`field: expected one of ${INFERENCE_FIELDS.join(", ")}`);
       else if (typeof input.quote !== "string" || input.quote.trim() === "")
         refuse("a keyword cites the words that support it");
-      else if (!squash(fieldText(source, input.field as InferenceField)).includes(squash(input.quote)))
+      else if (
+        !squash(fieldText(source, input.field as InferenceField)).includes(squash(input.quote))
+      )
         refuse(`the quote is not in the ${input.field} of this source`);
       else if (source.keywords.some((declared) => normalizeKeyword(declared) === form))
         refuse("the source declares this keyword itself");

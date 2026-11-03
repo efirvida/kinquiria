@@ -1,5 +1,5 @@
-import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { Placement } from "@kinquiria/library/annotations";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -39,7 +39,13 @@ async function readOutline(doc: PDFDocumentProxy): Promise<OutlineNode[]> {
     for (const [index, item] of items.entries()) {
       if (out.length >= 400) return;
       const id = `${prefix}${index}`;
-      out.push({ id, title: item.title.trim() || "(untitled)", level, page: await pageOf(doc, item.dest), parent: item.items.length > 0 });
+      out.push({
+        id,
+        title: item.title.trim() || "(untitled)",
+        level,
+        page: await pageOf(doc, item.dest),
+        parent: item.items.length > 0,
+      });
       await walk(item.items, level + 1, `${id}.`);
     }
   };
@@ -106,9 +112,16 @@ export function ReaderAnnotations({
     const lastPage = pdf?.pages ?? 1;
     return nodes.map((node, index) => {
       const start = node.page ?? 0;
-      const next = nodes.slice(index + 1).find((later) => later.level <= node.level && later.page !== undefined);
+      const next = nodes
+        .slice(index + 1)
+        .find((later) => later.level <= node.level && later.page !== undefined);
       const end = next?.page ?? lastPage + 1;
-      const count = node.page === undefined ? 0 : annotations.filter((a) => a.anchor.page >= start && a.anchor.page < Math.max(end, start + 1)).length;
+      const count =
+        node.page === undefined
+          ? 0
+          : annotations.filter(
+              (a) => a.anchor.page >= start && a.anchor.page < Math.max(end, start + 1),
+            ).length;
       return { node, count, end };
     });
   }, [outline, annotations, pdf?.pages]);
@@ -127,125 +140,143 @@ export function ReaderAnnotations({
   };
   const current = useMemo(() => {
     let found: string | undefined;
-    for (const { node, end } of rows) if (node.page !== undefined && node.page <= page && page < Math.max(end, node.page + 1)) found = node.id;
+    for (const { node, end } of rows)
+      if (node.page !== undefined && node.page <= page && page < Math.max(end, node.page + 1))
+        found = node.id;
     return found;
   }, [rows, page]);
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll this region
     <div className="dock-scroll ref-scroll" id="annotations-view" tabIndex={0}>
-        <section className="ref-sec" aria-labelledby="outline-label">
-          <h3 className="ref-label" id="outline-label">
-            Outline
-          </h3>
-          {outline !== undefined && outline.length === 0 && <p className="empty">This PDF has no outline.</p>}
-          <ul className="tree" role="tree" aria-label={`Outline of ${label}`}>
-            {rows.map(({ node, count }, index) => {
-              if (hidden(index)) return null;
-              const open = !collapsed.has(node.id);
-              const go = () => node.page !== undefined && onGo(node.page);
-              return (
-                // biome-ignore lint/a11y/useKeyWithClickEvents: the row handles Enter and Space itself
-                <li
-                  key={node.id}
-                  className="tree-row"
-                  role="treeitem"
-                  tabIndex={0}
-                  aria-level={node.level + 1}
-                  aria-selected={current === node.id ? true : undefined}
-                  aria-current={current === node.id ? "location" : undefined}
-                  aria-expanded={node.parent ? open : undefined}
-                  style={{ "--lvl": node.level } as never}
-                  onClick={go}
-                  onKeyDown={onActivate(go)}
-                >
-                  {node.parent ? (
-                    <Icon name={open ? "chevron-down" : "chevron-right"} className="twisty" />
-                  ) : (
-                    <span className="twisty-gap" />
-                  )}
-                  <Icon name={(node.level === 0 && /abstract/i.test(node.title) ? "file-text" : "hash") as IconName} />
-                  <span className="label">{node.title}</span>
-                  <span className="trail">
-                    <span className="badge-count">{count}</span>
-                  </span>
-                </li>
-              );
-            })}
-            {(["Figures", "Tables"] as const).map((name) => (
+      <section className="ref-sec" aria-labelledby="outline-label">
+        <h3 className="ref-label" id="outline-label">
+          Outline
+        </h3>
+        {outline !== undefined && outline.length === 0 && (
+          <p className="empty">This PDF has no outline.</p>
+        )}
+        <ul className="tree" role="tree" aria-label={`Outline of ${label}`}>
+          {rows.map(({ node, count }, index) => {
+            if (hidden(index)) return null;
+            const open = !collapsed.has(node.id);
+            const go = () => node.page !== undefined && onGo(node.page);
+            return (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: the row handles Enter and Space itself
               <li
-                key={name}
+                key={node.id}
                 className="tree-row"
                 role="treeitem"
-                aria-level={1}
-                aria-expanded={false}
-                {...unavailable(name)}
-                style={{ "--lvl": 0 } as never}
+                tabIndex={0}
+                aria-level={node.level + 1}
+                aria-selected={current === node.id ? true : undefined}
+                aria-current={current === node.id ? "location" : undefined}
+                aria-expanded={node.parent ? open : undefined}
+                style={{ "--lvl": node.level } as never}
+                onClick={go}
+                onKeyDown={onActivate(go)}
               >
-                <Icon name="chevron-right" className="twisty" />
-                <Icon name={name === "Figures" ? "image" : "table"} />
-                <span className="label">{name}</span>
+                {node.parent ? (
+                  <Icon name={open ? "chevron-down" : "chevron-right"} className="twisty" />
+                ) : (
+                  <span className="twisty-gap" />
+                )}
+                <Icon
+                  name={
+                    (node.level === 0 && /abstract/i.test(node.title)
+                      ? "file-text"
+                      : "hash") as IconName
+                  }
+                />
+                <span className="label">{node.title}</span>
+                <span className="trail">
+                  <span className="badge-count">{count}</span>
+                </span>
               </li>
-            ))}
-          </ul>
-        </section>
+            );
+          })}
+          {(["Figures", "Tables"] as const).map((name) => (
+            <li
+              key={name}
+              className="tree-row"
+              role="treeitem"
+              aria-level={1}
+              aria-expanded={false}
+              {...unavailable(name)}
+              style={{ "--lvl": 0 } as never}
+            >
+              <Icon name="chevron-right" className="twisty" />
+              <Icon name={name === "Figures" ? "image" : "table"} />
+              <span className="label">{name}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <section className="ref-sec" aria-labelledby="source-notes-label">
-          <h3 className="ref-label" id="source-notes-label">
-            Notes on this source <span className="count">{annotations.length}</span>
-          </h3>
-          {annotations.length === 0 && <p className="empty">No notes on this source yet. Select a passage to make one.</p>}
-          <ul className="rd-hls" aria-label="Notes on this source">
-            {annotations.map((item) => {
-              const placed = placements.get(item.id);
-              const open = () => onOpen(item);
-              return (
-                // biome-ignore lint/a11y/useKeyWithClickEvents: the row handles Enter, Space and Delete itself
-                <li
-                  key={item.id}
-                  className={`rd-hl item-bar${item.id === editingId || item.id === openId ? " is-linking" : ""}`}
-                  tabIndex={0}
-                  data-annotation={item.id}
-                  onClick={open}
-                  onContextMenu={(event) => {
+      <section className="ref-sec" aria-labelledby="source-notes-label">
+        <h3 className="ref-label" id="source-notes-label">
+          Notes on this source <span className="count">{annotations.length}</span>
+        </h3>
+        {annotations.length === 0 && (
+          <p className="empty">No notes on this source yet. Select a passage to make one.</p>
+        )}
+        <ul className="rd-hls" aria-label="Notes on this source">
+          {annotations.map((item) => {
+            const placed = placements.get(item.id);
+            const open = () => onOpen(item);
+            return (
+              // biome-ignore lint/a11y/useKeyWithClickEvents: the row handles Enter, Space and Delete itself
+              <li
+                key={item.id}
+                className={`rd-hl item-bar${item.id === editingId || item.id === openId ? " is-linking" : ""}`}
+                tabIndex={0}
+                data-annotation={item.id}
+                onClick={open}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  onMenu(item, event.clientX, event.clientY);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Delete") {
                     event.preventDefault();
-                    onMenu(item, event.clientX, event.clientY);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Delete") {
-                      event.preventDefault();
-                      onDelete(item);
-                    } else onActivate(open)(event);
-                  }}
-                >
-                  <div className="rd-hl-top">
-                    <span className="mono">{pageLabel(item.anchor.page)}</span>
-                    {item.id === editingId ? (
-                      <span className="chip chip-selected">Editing</span>
-                    ) : item.id === openId ? (
-                      <span className="chip chip-selected">Open</span>
-                    ) : placed?.state === "moved" ? (
-                      <span className="chip">{placed.samePage ? "Moved on this page" : `Moved to ${pageLabel(placed.page)}`}</span>
-                    ) : placed?.state === "unresolved" ? (
-                      <span className="chip chip-inconclusive">
-                        <Icon name="link-off" />
-                        Unresolved
-                      </span>
-                    ) : (
-                      <span className="chip">{item.kind === "note" ? "Note" : "Highlight"}</span>
-                    )}
-                    <span className="rd-ico">{item.author === "agent" ? null : <ColourDot color={colourOf(item.color)} />}</span>
-                  </div>
-                  {item.text === "" ? (
-                    <p className="rd-hl-q is-bare">highlight only</p>
+                    onDelete(item);
+                  } else onActivate(open)(event);
+                }}
+              >
+                <div className="rd-hl-top">
+                  <span className="mono">{pageLabel(item.anchor.page)}</span>
+                  {item.id === editingId ? (
+                    <span className="chip chip-selected">Editing</span>
+                  ) : item.id === openId ? (
+                    <span className="chip chip-selected">Open</span>
+                  ) : placed?.state === "moved" ? (
+                    <span className="chip">
+                      {placed.samePage
+                        ? "Moved on this page"
+                        : `Moved to ${pageLabel(placed.page)}`}
+                    </span>
+                  ) : placed?.state === "unresolved" ? (
+                    <span className="chip chip-inconclusive">
+                      <Icon name="link-off" />
+                      Unresolved
+                    </span>
                   ) : (
-                    <p className="rd-hl-q">{excerpt(item.text, 200)}</p>
+                    <span className="chip">{item.kind === "note" ? "Note" : "Highlight"}</span>
                   )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                  <span className="rd-ico">
+                    {item.author === "agent" ? null : <ColourDot color={colourOf(item.color)} />}
+                  </span>
+                </div>
+                {item.text === "" ? (
+                  <p className="rd-hl-q is-bare">highlight only</p>
+                ) : (
+                  <p className="rd-hl-q">{excerpt(item.text, 200)}</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </div>
   );
 }

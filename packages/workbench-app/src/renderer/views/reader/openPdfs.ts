@@ -40,17 +40,18 @@ const write = (list: readonly ReaderTarget[]): void => {
   for (const listener of listeners) listener();
 };
 
-export const sameTarget = (a: ReaderTarget, b: ReaderTarget): boolean => readerHref(a) === readerHref(b);
+export const sameTarget = (a: ReaderTarget, b: ReaderTarget): boolean =>
+  readerHref(a) === readerHref(b);
 
 /** Every PDF open now, including the one the address names (which is remembered as soon as it is seen). */
-export function useOpenPdfs(): { readonly tabs: readonly ReaderTarget[]; readonly active: ReaderTarget | undefined } {
-  const stored = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    read,
-  );
+export function useOpenPdfs(): {
+  readonly tabs: readonly ReaderTarget[];
+  readonly active: ReaderTarget | undefined;
+} {
+  const stored = useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }, read);
   const active = useReaderTarget();
   const known = active === undefined || stored.some((target) => sameTarget(target, active));
   useEffect(() => {
@@ -63,7 +64,8 @@ export function useOpenPdfs(): { readonly tabs: readonly ReaderTarget[]; readonl
 export function closePdf(target: ReaderTarget): void {
   const shown = parseTarget(window.location.hash);
   write(read().filter((other) => !sameTarget(other, target)));
-  if (shown !== undefined && sameTarget(shown, target)) window.location.hash = previousLibraryHash();
+  if (shown !== undefined && sameTarget(shown, target))
+    window.location.hash = previousLibraryHash();
 }
 
 /** A different project starts with no PDF open. */

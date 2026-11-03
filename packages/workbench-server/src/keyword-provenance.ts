@@ -14,9 +14,9 @@ import {
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync, MethodError } from "./errors.js";
+import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 import type { ServerMembership } from "./keyword-selection.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
-import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 import type { Methods } from "./protocol.js";
 
 const PAGE = 500;

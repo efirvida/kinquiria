@@ -3,10 +3,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
-import { appConfigHome, appDataHome, currentThemes, LIBRARY_REGISTRY_ENV } from "@kinquiria/harness";
+import {
+  appConfigHome,
+  appDataHome,
+  currentThemes,
+  LIBRARY_REGISTRY_ENV,
+} from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
 import { createAnnotationsService } from "./annotations.js";
-import { createNoteTagsService } from "./notes-tags.js";
 import { createCitationsService } from "./citations.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -41,6 +45,7 @@ import { ENDPOINT_PROVIDERS } from "./methods.js";
 import { createNotebookService, type Kernel, type KernelHost } from "./notebook.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort } from "./notebook-port.js";
+import { createNoteTagsService } from "./notes-tags.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
 import { createDescriptorKeeper } from "./project-descriptor.js";
@@ -470,9 +475,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     selection: () => keywordSelection.list({}),
     themes: () =>
-      scopes
-        .all()
-        .flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
+      scopes.all().flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
   });
   const annotations = createAnnotationsService({
     projectDir: options.projectDir,

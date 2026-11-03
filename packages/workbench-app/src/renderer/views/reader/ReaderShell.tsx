@@ -1,23 +1,43 @@
-import { type AnnotationColor, buildAnchor, DEFAULT_ANNOTATION_COLOR, isAnnotationColor, quoteOf } from "@kinquiria/library/annotations";
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { togglePanel } from "../../ui/panels";
+import {
+  type AnnotationColor,
+  buildAnchor,
+  DEFAULT_ANNOTATION_COLOR,
+  isAnnotationColor,
+  quoteOf,
+} from "@kinquiria/library/annotations";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { togglePanel } from "../../ui/panels";
 import { usePublishStatus } from "../../ui/viewStatus";
 import "../../../../../../docs/design/mockups/reader.css";
 import "./chrome.css";
+import { NO_SUGGESTIONS, type TagSuggestions } from "../notes/note-tags";
 import { excerpt, findMatches, locatorText, type Match, shortName } from "./anchor";
-import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
+import { NoteCard } from "./NoteCard";
+import { ReaderAnnotations } from "./ReaderAnnotations";
 import { type DockTab, ReaderDock } from "./ReaderDock";
 import { type MenuRow, ReaderMenu } from "./ReaderMenu";
-import { ReaderAnnotations } from "./ReaderAnnotations";
+import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
 import { ReaderReference } from "./ReaderReference";
 import { ReaderToolbar, ZOOMS } from "./ReaderToolbar";
-import { NO_SUGGESTIONS, type TagSuggestions } from "../notes/note-tags";
-import { NoteCard } from "./NoteCard";
 import { SelectionPopover } from "./SelectionPopover";
 import { useReaderTarget } from "./target";
 import type { Annotation, DetectedObject, Pending, Tool } from "./types";
-import { SCAN_ALL_UP_TO, useAnnotations, useOpenPdf, usePageTexts, usePlacements } from "./useReader";
+import {
+  SCAN_ALL_UP_TO,
+  useAnnotations,
+  useOpenPdf,
+  usePageTexts,
+  usePlacements,
+} from "./useReader";
 
 const POPOVER_WIDTH = 340;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -28,7 +48,12 @@ interface Editing {
 
 type MenuState =
   | { readonly x: number; readonly y: number; readonly of: "selection"; readonly made?: Pending }
-  | { readonly x: number; readonly y: number; readonly of: "note"; readonly annotation: Annotation };
+  | {
+      readonly x: number;
+      readonly y: number;
+      readonly of: "note";
+      readonly annotation: Annotation;
+    };
 
 /**
  * The reader (reader.html): a tab of the Library. The Library shell draws its side panel and hands this the
@@ -50,7 +75,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       (found) => {
         if (!live) return;
         const byPage = new Map<number, DetectedObject[]>();
-        for (const item of found.objects) byPage.set(item.page, [...(byPage.get(item.page) ?? []), item]);
+        for (const item of found.objects)
+          byPage.set(item.page, [...(byPage.get(item.page) ?? []), item]);
         setObjects(byPage);
       },
       () => undefined, // No boxes is a reader without the shortcut: the text and the Area tool still work.
@@ -65,10 +91,15 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const [query, setQuery] = useState("");
   const [currentHit, setCurrentHit] = useState(0);
   // A long PDF has its text read only when a search or a note from another revision needs every page.
-  const scanning = pdf !== undefined && (pdf.pages <= SCAN_ALL_UP_TO || findOpen || items.some((item) => !item.current));
+  const scanning =
+    pdf !== undefined &&
+    (pdf.pages <= SCAN_ALL_UP_TO || findOpen || items.some((item) => !item.current));
   const { texts, scanned, withText } = usePageTexts(pdf?.doc, scanning);
   const placements = usePlacements(items, pdf, texts, scanned);
-  const source = useRequest("library.source", target !== undefined && "ref" in target ? { qualifiedRef: target.ref } : null);
+  const source = useRequest(
+    "library.source",
+    target !== undefined && "ref" in target ? { qualifiedRef: target.ref } : null,
+  );
 
   const [page, setPage] = useState(1);
   const pageNow = useRef(1);
@@ -124,12 +155,20 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const onSize = useCallback((number: number, size: Size) => {
     setSizes((known) => {
       const had = known.get(number);
-      if (had !== undefined && Math.abs(had.width - size.width) < 0.5 && Math.abs(had.height - size.height) < 0.5) return known;
+      if (
+        had !== undefined &&
+        Math.abs(had.width - size.width) < 0.5 &&
+        Math.abs(had.height - size.height) < 0.5
+      )
+        return known;
       return new Map(known).set(number, size);
     });
   }, []);
   const firstSize = sizes.get(1) ?? FALLBACK_SIZE;
-  const sizeOf = useCallback((number: number): Size => sizes.get(number) ?? firstSize, [sizes, firstSize]);
+  const sizeOf = useCallback(
+    (number: number): Size => sizes.get(number) ?? firstSize,
+    [sizes, firstSize],
+  );
   const doc = pdf?.doc;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a different PDF has its own page sizes.
   useEffect(() => {
@@ -164,7 +203,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const hits = useMemo(() => {
     const found: { page: number; match: Match }[] = [];
     if (!findOpen || query.trim() === "") return found;
-    for (const [number, text] of texts) for (const match of findMatches(text.text, query)) found.push({ page: number, match });
+    for (const [number, text] of texts)
+      for (const match of findMatches(text.text, query)) found.push({ page: number, match });
     return found.sort((a, b) => a.page - b.page || a.match.start - b.match.start);
     // `scanned` stands for the growing text map.
     // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed as pages are read.
@@ -184,7 +224,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const matchesOf = useCallback(
     (number: number) => {
       const matches = hits.filter((item) => item.page === number).map((item) => item.match);
-      const current = hit !== undefined && hit.page === number ? matches.findIndex((m) => m.start === hit.match.start) : undefined;
+      const current =
+        hit !== undefined && hit.page === number
+          ? matches.findIndex((m) => m.start === hit.match.start)
+          : undefined;
       return { matches, current };
     },
     [hits, hit],
@@ -201,7 +244,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   // ---- annotations ----
   const byPage = useMemo(() => {
     const map = new Map<number, Annotation[]>();
-    for (const item of items) if (item.current) map.set(item.anchor.page, [...(map.get(item.anchor.page) ?? []), item]);
+    for (const item of items)
+      if (item.current) map.set(item.anchor.page, [...(map.get(item.anchor.page) ?? []), item]);
     return map;
   }, [items]);
   const annotationsOf = useCallback((number: number) => byPage.get(number) ?? [], [byPage]);
@@ -214,7 +258,13 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   }, []);
 
   const create = useCallback(
-    async (made: Pending, kind: "highlight" | "note", text: string, chosen: AnnotationColor = color, tags: readonly string[] = []) => {
+    async (
+      made: Pending,
+      kind: "highlight" | "note",
+      text: string,
+      chosen: AnnotationColor = color,
+      tags: readonly string[] = [],
+    ) => {
       if (pdf === undefined || where === undefined) return;
       setBusy(true);
       try {
@@ -300,7 +350,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const open = useCallback(
     (item: Annotation) => {
       const placed = placements.get(item.id);
-      const at = placed !== undefined && placed.state !== "unresolved" ? placed.page : item.anchor.page;
+      const at =
+        placed !== undefined && placed.state !== "unresolved" ? placed.page : item.anchor.page;
       goTo(at);
       if (!item.current) return;
       setPending(undefined);
@@ -314,7 +365,14 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   // ---- popover position ----
   const subject = useMemo(() => {
     if (pending !== undefined)
-      return { mode: "edit" as const, page: pending.page, rects: pending.rects, words: pending.words, text: "", item: undefined };
+      return {
+        mode: "edit" as const,
+        page: pending.page,
+        rects: pending.rects,
+        words: pending.words,
+        text: "",
+        item: undefined,
+      };
     const item = items.find((entry) => entry.id === (editing ?? viewing)?.id);
     if (item !== undefined)
       return {
@@ -334,7 +392,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     const x = last[0] * zoom;
     const width = sizeOf(subject.page).width * zoom;
     const left = Math.max(-48, Math.min(x - 24, width - POPOVER_WIDTH + 48));
-    return { style: { left, top: (last[1] + last[3]) * zoom + 10 } satisfies CSSProperties, arrow: Math.max(12, Math.min(x - left, POPOVER_WIDTH - 24)) };
+    return {
+      style: { left, top: (last[1] + last[3]) * zoom + 10 } satisfies CSSProperties,
+      arrow: Math.max(12, Math.min(x - left, POPOVER_WIDTH - 24)),
+    };
   }, [subject, zoom, sizeOf]);
 
   // ---- menus ----
@@ -357,7 +418,12 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const selectionRows = (made: Pending | undefined): MenuRow[] => {
     const words = made?.words ?? window.getSelection()?.toString() ?? "";
     return [
-      { label: "Copy", hint: "Ctrl+C", ...(words === "" ? {} : { run: () => copy(words) }), reason: "select a passage first" },
+      {
+        label: "Copy",
+        hint: "Ctrl+C",
+        ...(words === "" ? {} : { run: () => copy(words) }),
+        reason: "select a passage first",
+      },
       {
         label: "Copy with locator",
         hint: "Ctrl+Shift+C",
@@ -371,7 +437,12 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         ...(made === undefined ? {} : { run: () => void create(made, "highlight", "") }),
         reason: "select a passage first",
       },
-      { label: "Add note", hint: "N", ...(made === undefined ? {} : { run: () => setPending(made) }), reason: "select a passage first" },
+      {
+        label: "Add note",
+        hint: "N",
+        ...(made === undefined ? {} : { run: () => setPending(made) }),
+        reason: "select a passage first",
+      },
       { label: "Use as evidence for…", reason: "claims are not built (ADR-0033)" },
       {
         label: "Ask the agent",
@@ -380,8 +451,13 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         children: [
           {
             label: "Explain",
-            ...(made === undefined || agentStatus.data?.available !== true ? {} : { run: () => void explain(made) }),
-            reason: made === undefined ? "select a passage first" : (agentStatus.data?.reason ?? "the agent is not available"),
+            ...(made === undefined || agentStatus.data?.available !== true
+              ? {}
+              : { run: () => void explain(made) }),
+            reason:
+              made === undefined
+                ? "select a passage first"
+                : (agentStatus.data?.reason ?? "the agent is not available"),
           },
           { label: "Check against claim", reason: "claims are not built (ADR-0033)" },
         ],
@@ -391,36 +467,70 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const noteRows = (item: Annotation): MenuRow[] => [
     { label: "Open", hint: "Enter", run: () => open(item) },
     { label: "Open in map", reason: "notes on PDFs are not on a map yet" },
-    { label: "Copy link […]", before: true, reason: "notes made in the reader have no link target yet" },
-    { label: "Copy with locator", run: () => copy(`${item.text}\n(${locatorText(item.anchor as never)})`) },
+    {
+      label: "Copy link […]",
+      before: true,
+      reason: "notes made in the reader have no link target yet",
+    },
+    {
+      label: "Copy with locator",
+      run: () => copy(`${item.text}\n(${locatorText(item.anchor as never)})`),
+    },
     { label: "Show backlinks", before: true, reason: "backlinks are not built" },
     { label: "Turn into draft claim…", reason: "claims are not built (ADR-0033)" },
-    { label: "Ask the agent", agent: true, before: true, reason: "the reader has no agent session" },
+    {
+      label: "Ask the agent",
+      agent: true,
+      before: true,
+      reason: "the reader has no agent session",
+    },
     { label: "Delete note…", hint: "Del", before: true, run: () => void remove(item) },
   ];
 
   // ---- keyboard ----
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const typing = event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
+      const typing =
+        event.target instanceof HTMLElement &&
+        /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setFindOpen(true);
-      } else if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "+" || event.key === "=")) {
+      } else if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        (event.key === "+" || event.key === "=")
+      ) {
         event.preventDefault();
         stepZoom(1);
-      } else if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "-" || event.key === "_")) {
+      } else if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        (event.key === "-" || event.key === "_")
+      ) {
         event.preventDefault();
         stepZoom(-1);
       } else if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === "0") {
         event.preventDefault();
         setZoom(1);
-      } else if (!typing && pdf !== undefined && (event.key === "PageDown" || event.key === "PageUp")) {
+      } else if (
+        !typing &&
+        pdf !== undefined &&
+        (event.key === "PageDown" || event.key === "PageUp")
+      ) {
         event.preventDefault();
-        goTo(Math.min(pdf.pages, Math.max(1, pageNow.current + (event.key === "PageDown" ? 1 : -1))));
+        goTo(
+          Math.min(pdf.pages, Math.max(1, pageNow.current + (event.key === "PageDown" ? 1 : -1))),
+        );
       } else if (event.key === "Escape") {
         setTool("hand");
-      } else if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "h") {
+      } else if (
+        !typing &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "h"
+      ) {
         setTool("hand");
       }
     };
@@ -464,7 +574,10 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const shown = Math.min(Math.max(1, page), lastPage);
 
   // ---- tabs and status ----
-  const title = shortName(source.data?.metadata, { title: pdf?.title, name: pdf?.name ?? (target !== undefined && "path" in target ? target.path : undefined) });
+  const title = shortName(source.data?.metadata, {
+    title: pdf?.title,
+    name: pdf?.name ?? (target !== undefined && "path" in target ? target.path : undefined),
+  });
   const agentCount = onThisPage.filter((item) => item.author === "agent").length;
   const status = useMemo(() => {
     const done = pdf !== undefined && scanned >= pdf.pages;
@@ -479,16 +592,29 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
         pdf === undefined
           ? undefined
           : lazy
-            ? { icon: "check" as const, text: "text layer · read by page", title: "A long PDF is read page by page as it is shown; a search reads all of it" }
+            ? {
+                icon: "check" as const,
+                text: "text layer · read by page",
+                title: "A long PDF is read page by page as it is shown; a search reads all of it",
+              }
             : done
-            ? withText > 0
-              ? {
-                  icon: "check" as const,
-                  text: `text layer · ${plural(withText, "page", "pages")}`,
-                  title: "Text layer extracted with block geometry, used to resolve locators",
-                }
-              : { icon: "alert" as const, text: "no text layer", title: "This PDF has no text to select or search; draw a region to annotate a page" }
-            : { icon: "clock" as const, text: `reading text · ${scanned} of ${pdf.pages}`, title: "Reading the text of every page, for search and for re-anchoring" },
+              ? withText > 0
+                ? {
+                    icon: "check" as const,
+                    text: `text layer · ${plural(withText, "page", "pages")}`,
+                    title: "Text layer extracted with block geometry, used to resolve locators",
+                  }
+                : {
+                    icon: "alert" as const,
+                    text: "no text layer",
+                    title:
+                      "This PDF has no text to select or search; draw a region to annotate a page",
+                  }
+              : {
+                  icon: "clock" as const,
+                  text: `reading text · ${scanned} of ${pdf.pages}`,
+                  title: "Reading the text of every page, for search and for re-anchoring",
+                },
         pdf === undefined
           ? undefined
           : {
@@ -573,28 +699,32 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
                 onClose={closePopover}
               />
             ) : (
-            <SelectionPopover
-              // A different passage is a new form.
-              key={subject.item?.id ?? "pending"}
-              page={number}
-              words={subject.words}
-              initial={subject.text}
-              color={subject.item === undefined ? color : (subject.item.color ?? DEFAULT_ANNOTATION_COLOR)}
-              notePath={subject.item?.notePath}
-              initialTags={subject.item?.tags ?? []}
-              suggestions={suggestions}
-              style={popoverBox.style}
-              arrow={popoverBox.arrow}
-              busy={busy}
-              error={failure}
-              onSave={(text, chosen, tags) => void save(text, chosen, tags)}
-              // Cancel in the editor of an existing note returns to its card; a new passage just closes.
-              onClose={() => {
-                const back = editing;
-                closePopover();
-                if (back !== undefined) setViewing(back);
-              }}
-            />
+              <SelectionPopover
+                // A different passage is a new form.
+                key={subject.item?.id ?? "pending"}
+                page={number}
+                words={subject.words}
+                initial={subject.text}
+                color={
+                  subject.item === undefined
+                    ? color
+                    : (subject.item.color ?? DEFAULT_ANNOTATION_COLOR)
+                }
+                notePath={subject.item?.notePath}
+                initialTags={subject.item?.tags ?? []}
+                suggestions={suggestions}
+                style={popoverBox.style}
+                arrow={popoverBox.arrow}
+                busy={busy}
+                error={failure}
+                onSave={(text, chosen, tags) => void save(text, chosen, tags)}
+                // Cancel in the editor of an existing note returns to its card; a new passage just closes.
+                onClose={() => {
+                  const back = editing;
+                  closePopover();
+                  if (back !== undefined) setViewing(back);
+                }}
+              />
             )
           ) : null
         }
@@ -604,10 +734,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
 
   return (
     <>
-      <main
-        className="main literature-main"
-        aria-label="Reader"
-      >
+      <main className="main literature-main" aria-label="Reader">
         {views}
         <ReaderToolbar
           page={shown}
@@ -620,7 +747,9 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
             query,
             status: findStatus,
             onQuery: setQuery,
-            onStep: (direction) => hits.length > 0 && setCurrentHit((now) => (now + direction + hits.length) % hits.length),
+            onStep: (direction) =>
+              hits.length > 0 &&
+              setCurrentHit((now) => (now + direction + hits.length) % hits.length),
             onClose: () => {
               setFindOpen(false);
               setQuery("");

@@ -129,10 +129,7 @@ test("a folder import reports progress after each file, in order, and survives i
     const done = await finished(taskId);
     assert.equal(done.state, "done");
     // S14: the PDFs are kept in the documents to review, so none is admitted and none is ambiguous here.
-    assert.deepEqual(
-      done.result?.counts,
-      counts({ failed: 1, skipped_known: 1, unidentified: 4 }),
-    );
+    assert.deepEqual(done.result?.counts, counts({ failed: 1, skipped_known: 1, unidentified: 4 }));
     assert.deepEqual(
       done.result?.files.map((f) => [f.path, f.status]),
       [
@@ -238,7 +235,10 @@ test("cancel stops between files and a second run resumes with skipped_known and
     );
     // The PDFs still wait: a re-run reads them again into the same documents (the inbox key), and only the
     // library's own known file is skipped.
-    assert.deepEqual(third.result?.counts, counts({ failed: 1, skipped_known: 1, unidentified: 4 }));
+    assert.deepEqual(
+      third.result?.counts,
+      counts({ failed: 1, skipped_known: 1, unidentified: 4 }),
+    );
     assert.equal(loadCatalogState(fixture.thesisRoot).state.sources.length, 12);
     assert.equal((await call("imports.list", {})).documents.length, 4);
     assert.equal((await call("tasks.list", {})).tasks.length, 3);

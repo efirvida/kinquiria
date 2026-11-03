@@ -42,7 +42,9 @@ export function normalForm(text: string): string {
 /** The kind a typed or stored tag has: vocabulary when a keyword or a theme of the project spells it the same. */
 export function kindOf(label: string, suggestions: TagSuggestions): TagKind {
   const key = normalForm(label);
-  const inVocabulary = [...suggestions.keywords, ...suggestions.themes].some((item) => normalForm(item.label) === key);
+  const inVocabulary = [...suggestions.keywords, ...suggestions.themes].some(
+    (item) => normalForm(item.label) === key,
+  );
   return inVocabulary ? "vocabulary" : "free";
 }
 
@@ -52,7 +54,11 @@ export function tagsOf(labels: readonly string[], suggestions: TagSuggestions): 
 }
 
 /** Adds each term (split on commas and semicolons) that is not already held, in the order typed. */
-export function addTerms(held: readonly NoteTag[], text: string, suggestions: TagSuggestions): NoteTag[] {
+export function addTerms(
+  held: readonly NoteTag[],
+  text: string,
+  suggestions: TagSuggestions,
+): NoteTag[] {
   const next = [...held];
   for (const part of text.split(/[,;]/)) {
     const label = part.trim().slice(0, MAX_TAG_LENGTH);
@@ -86,13 +92,20 @@ export function suggest(
       })
       .sort(
         (a, b) =>
-          Number(!normalForm(a.label).startsWith(query)) - Number(!normalForm(b.label).startsWith(query)) ||
-          (b.count ?? 0) - (a.count ?? 0),
+          Number(!normalForm(a.label).startsWith(query)) -
+            Number(!normalForm(b.label).startsWith(query)) || (b.count ?? 0) - (a.count ?? 0),
       );
     for (const item of hits) {
       seen.add(normalForm(item.label));
-      found.push({ label: item.label, group, ...(item.count === undefined ? {} : { count: item.count }) });
+      found.push({
+        label: item.label,
+        group,
+        ...(item.count === undefined ? {} : { count: item.count }),
+      });
     }
   }
-  return { shown: found.slice(0, SUGGESTION_CAP), more: Math.max(0, found.length - SUGGESTION_CAP) };
+  return {
+    shown: found.slice(0, SUGGESTION_CAP),
+    more: Math.max(0, found.length - SUGGESTION_CAP),
+  };
 }

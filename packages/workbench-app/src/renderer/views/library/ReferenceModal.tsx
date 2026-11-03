@@ -13,10 +13,21 @@ export function ReferenceModal({
   onClose(): void;
 }) {
   const edit = useEditMetadata(qualifiedRef);
-  const remove = useRemoveReferenceOf(qualifiedRef, edit, "ref-modal-remove", "ref-modal-edit-note");
+  const remove = useRemoveReferenceOf(
+    qualifiedRef,
+    edit,
+    "ref-modal-remove",
+    "ref-modal-edit-note",
+  );
   return (
     <>
-      <Modal title="Reference" labelledBy="ref-title" className="ref-modal" closeId="ref-modal-close" onCancel={onClose}>
+      <Modal
+        title="Reference"
+        labelledBy="ref-title"
+        className="ref-modal"
+        closeId="ref-modal-close"
+        onCancel={onClose}
+      >
         <div className="ref-modal-head">
           <span className="meta">Reference</span>
         </div>

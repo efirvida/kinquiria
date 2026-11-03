@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
 import {
+  groupKeywordsInLibrary,
+  inferKeywordsInLibrary,
   listConcepts,
   listInferredProposals,
   listKeywordAssertions,
-  groupKeywordsInLibrary,
-  inferKeywordsInLibrary,
 } from "@kinquiria/harness";
 import type { AgentOptions } from "./agent.js";
 import { buildGroupingsPrompt, buildInferencePrompt, INFERENCE_WORK } from "./keyword-inference.js";
@@ -27,7 +27,10 @@ async function seed({ call, fixture }: Harness): Promise<void> {
 }
 
 /** A scripted model: it does what the agent would, calling the tool function with what the instruction names. */
-function fakeAgent(seen: { pins: unknown[]; prompts: string[] }, act: (p: string, root: string, workspace: string) => Promise<void>): AgentOptions {
+function fakeAgent(
+  seen: { pins: unknown[]; prompts: string[] },
+  act: (p: string, root: string, workspace: string) => Promise<void>,
+): AgentOptions {
   return {
     createDriver: (_onDialog, _session, work) => {
       seen.pins.push(work);
@@ -86,19 +89,36 @@ test("inference: a scripted model's grounded keyword is a pending proposal route
       assert.equal(proposals[0]?.field, "abstract");
       assert.equal(proposals[0]?.state, "pending");
       assert.deepEqual(listKeywordAssertions(h.fixture.thesisRoot), []);
-      const before = (await h.call("keywords.provenance", {})).keywords.find((k) => k.normalForm === "crack growth");
+      const before = (await h.call("keywords.provenance", {})).keywords.find(
+        (k) => k.normalForm === "crack growth",
+      );
       assert.equal(before, undefined);
       await h.call("keywords.infer.decide", { normalForm: "crack growth", decision: "accept" });
-      const row = (await h.call("keywords.provenance", {})).keywords.find((k) => k.normalForm === "crack growth");
+      const row = (await h.call("keywords.provenance", {})).keywords.find(
+        (k) => k.normalForm === "crack growth",
+      );
       assert.equal(row?.inferred, 1);
       assert.equal(row?.extracted, 0);
-      assert.equal(errorOf(await h.raw("keywords.infer.decide", { normalForm: "crack growth", decision: "accept" })).code, "not_found");
+      assert.equal(
+        errorOf(
+          await h.raw("keywords.infer.decide", { normalForm: "crack growth", decision: "accept" }),
+        ).code,
+        "not_found",
+      );
     },
     {
       agent: fakeAgent(seen, async (text, root, workspace) => {
         const ref = /^- (thesis:\S+)$/m.exec(text)?.[1] ?? "";
-        const items = [{ ref, keywords: [{ label: "Crack growth", field: "abstract", quote: "crack growth rate" }] }];
-        const out = await inferKeywordsInLibrary({ workspace, libraryRoot: root, items }, { model: HAIKU });
+        const items = [
+          {
+            ref,
+            keywords: [{ label: "Crack growth", field: "abstract", quote: "crack growth rate" }],
+          },
+        ];
+        const out = await inferKeywordsInLibrary(
+          { workspace, libraryRoot: root, items },
+          { model: HAIKU },
+        );
         assert.equal(out.recorded.length, 1);
       }),
     },
@@ -110,10 +130,19 @@ test("inference: only sources without declared keywords are sent, bounded; refs 
   await withHarness(
     async (h) => {
       await seed(h);
-      assert.equal(errorOf(await h.raw("keywords.infer.ask", { refs: ["thesis:S-9999"] })).code, "not_found");
+      assert.equal(
+        errorOf(await h.raw("keywords.infer.ask", { refs: ["thesis:S-9999"] })).code,
+        "not_found",
+      );
       const many = Array.from({ length: 26 }, (_, i) => `thesis:S-${i}`);
-      assert.equal(errorOf(await h.raw("keywords.infer.ask", { refs: many })).code, "invalid_params");
-      assert.equal(errorOf(await h.raw("keywords.infer.ask", { libraryId: "lab-shared" })).code, "read_only_library");
+      assert.equal(
+        errorOf(await h.raw("keywords.infer.ask", { refs: many })).code,
+        "invalid_params",
+      );
+      assert.equal(
+        errorOf(await h.raw("keywords.infer.ask", { libraryId: "lab-shared" })).code,
+        "read_only_library",
+      );
       assert.deepEqual(seen.pins, []);
     },
     { agent: fakeAgent(seen, async () => undefined) },
@@ -122,9 +151,25 @@ test("inference: only sources without declared keywords are sent, bounded; refs 
 
 test("inference prompt: names the metadata, the fields and that nothing is accepted", () => {
   const text = buildInferencePrompt("/p", { id: "thesis", root: "/p/lib", readOnly: false }, [
-    { qualifiedRef: "thesis:S-1", title: "T", abstract: "A  b", venue: "V", subjects: ["S"], keywords: [] },
+    {
+      qualifiedRef: "thesis:S-1",
+      title: "T",
+      abstract: "A  b",
+      venue: "V",
+      subjects: ["S"],
+      keywords: [],
+    },
   ]);
-  for (const part of ["- thesis: /p/lib", "thesis:S-1", "abstract: A b", "venue: V", "subjects: S", "quote", "empty keywords list", "Nothing is written"])
+  for (const part of [
+    "- thesis: /p/lib",
+    "thesis:S-1",
+    "abstract: A b",
+    "venue: V",
+    "subjects: S",
+    "quote",
+    "empty keywords list",
+    "Nothing is written",
+  ])
     assert.ok(text.includes(part), part);
   assert.doesNotMatch(text, /gentle-pi|posture|\b(scout|worker|verifier|critic|judge|writer)\b/i);
 });
@@ -173,6 +218,15 @@ test("groupings: a scripted model's two-order probes become agent proposals (uns
 });
 
 test("groupings prompt names the library, the keywords with their use and that nothing is bound", () => {
-  const text = buildGroupingsPrompt("/p", { id: "thesis", root: "/p/lib", readOnly: false }, [{ label: "FEM", sources: 2 }]);
-  for (const part of ["- thesis: /p/lib", "FEM (2)", "two orders", "cannot_tell", "Nothing is bound"]) assert.ok(text.includes(part), part);
+  const text = buildGroupingsPrompt("/p", { id: "thesis", root: "/p/lib", readOnly: false }, [
+    { label: "FEM", sources: 2 },
+  ]);
+  for (const part of [
+    "- thesis: /p/lib",
+    "FEM (2)",
+    "two orders",
+    "cannot_tell",
+    "Nothing is bound",
+  ])
+    assert.ok(text.includes(part), part);
 });

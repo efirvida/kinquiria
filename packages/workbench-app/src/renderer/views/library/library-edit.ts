@@ -58,7 +58,15 @@ export const READ_ONLY_REASON = "Read-only library: nothing can be edited here";
 export const cleanSelection = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /** The fields a passage of the PDF can fill. */
-export const SELECTION_FIELDS: readonly EditField[] = ["title", "authors", "year", "venue", "doi", "abstract", "keywords"];
+export const SELECTION_FIELDS: readonly EditField[] = [
+  "title",
+  "authors",
+  "year",
+  "venue",
+  "doi",
+  "abstract",
+  "keywords",
+];
 
 /** The fields that add the passage to what they hold; the others are replaced by it. */
 const ADDING: readonly EditField[] = ["abstract", "keywords"];

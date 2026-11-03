@@ -13,14 +13,14 @@ import {
   exportVOSviewerText,
   extractKeywordCandidates,
   groupKeywordLabels,
-  withManualKeywords,
   loadCatalogState,
   type NetworkKind,
   proposeAuthorMerges,
   referenceTree,
+  withManualKeywords,
 } from "@kinquiria/library";
-import { assertLedgerTree, workspacePath } from "./pdf.js";
 import { listKeywordAssertions } from "./keyword-assertions.js";
+import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 export const LIBRARY_QUERIES = [
   "reference_tree",

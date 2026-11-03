@@ -6,10 +6,10 @@ import { test } from "node:test";
 import type { HttpClient } from "@kinquiria/discovery";
 import { refusingHttp } from "./discover.js";
 import { createFixtureProject } from "./fixture.js";
-import { validateEvent } from "./protocol.js";
 import {
   type MethodName,
   type Methods,
+  validateEvent,
   validateParams,
   validateResult,
   type WorkbenchEvent,
@@ -154,7 +154,8 @@ test("a refresh walks the library DOIs with the key, ranks by shared citations a
       assert.ok(first.providers.find((p) => p.id === "crossref")?.detail);
       const changed = events.filter((e) => String(e.event) === "discover.citations.changed");
       assert.ok(changed.length > 0);
-      for (const event of changed) assert.deepEqual(validateEvent(event), [], "discover.citations.changed");
+      for (const event of changed)
+        assert.deepEqual(validateEvent(event), [], "discover.citations.changed");
       // Every request carries the key and no mailto; forward requests are ranked and capped.
       assert.ok(seen.length > 1);
       for (const url of seen) {

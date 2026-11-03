@@ -1,5 +1,5 @@
-import type { Methods } from "@kinquiria/workbench-server/protocol";
 import type { Rect } from "@kinquiria/library/annotations";
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import type { Match } from "./anchor";
 
 export type Annotation = Methods["annotations.list"]["result"]["annotations"][number];

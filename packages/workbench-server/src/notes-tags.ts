@@ -53,8 +53,10 @@ export function createNoteTagsService(options: {
     return found;
   }
 
-  const byCountThenLabel = (a: { label: string; count: number }, b: { label: string; count: number }) =>
-    b.count - a.count || a.label.localeCompare(b.label);
+  const byCountThenLabel = (
+    a: { label: string; count: number },
+    b: { label: string; count: number },
+  ) => b.count - a.count || a.label.localeCompare(b.label);
 
   async function suggestions(): Promise<Result> {
     const counts = new Map<string, { label: string; count: number }>();

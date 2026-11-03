@@ -55,7 +55,8 @@ export const HREF: Record<Route, string> = {
 export function parseRoute(hash: string): Route {
   // The reader's target travels in the hash (views/reader/target.ts), so a reload reopens the same PDF.
   if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
-  if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash)) return "discover";
+  if (/^#\/discover\/(ask|sources|build|build-\d+|citations|options|details)$/.test(hash))
+    return "discover";
   return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === hash) ?? "library";
 }
 

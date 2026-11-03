@@ -1,5 +1,10 @@
+import {
+  type ConceptView,
+  conceptByForm,
+  conceptTotals,
+  type KeywordGroupView,
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
-import { conceptByForm, conceptTotals, type ConceptView, type KeywordGroupView } from "./keywords.ts";
+} from "./keywords.ts";
 import type { ProjectState } from "./project-selection.ts";
 
 /** One keyword of a row: a variant of a preferred term, or the keyword itself. */
@@ -45,8 +50,19 @@ export interface KeywordProvenance {
   readonly extracted: number;
   readonly inferred: number;
   readonly manual: number;
-  readonly forms: readonly { readonly label: string; readonly documentCount?: number; readonly extracted?: number; readonly inferred?: number; readonly manual?: number }[];
-  readonly assertions: readonly { readonly origin: "manual" | "inferred"; readonly by: string; readonly ts: string; readonly label?: string }[];
+  readonly forms: readonly {
+    readonly label: string;
+    readonly documentCount?: number;
+    readonly extracted?: number;
+    readonly inferred?: number;
+    readonly manual?: number;
+  }[];
+  readonly assertions: readonly {
+    readonly origin: "manual" | "inferred";
+    readonly by: string;
+    readonly ts: string;
+    readonly label?: string;
+  }[];
 }
 /**
  * `keywords.provenance` answers one row per library and keyword when no library is asked for (ADR-0038); the list
@@ -56,29 +72,54 @@ export function provenanceIndex(rows: readonly KeywordProvenance[]): ProvenanceI
   const merged = new Map<string, KeywordProvenance>();
   for (const row of rows) {
     const held = merged.get(row.normalForm);
-    const libraries = row.libraryId === undefined ? [] : [{ libraryId: row.libraryId, ...(row.inProject === undefined ? {} : { inProject: row.inProject }) }];
-    merged.set(row.normalForm, held === undefined ? { ...row, libraries } : {
-      normalForm: row.normalForm,
-      libraries: [...(held.libraries ?? []), ...libraries],
-      documentCount: held.documentCount + row.documentCount,
-      extracted: held.extracted + row.extracted,
-      inferred: held.inferred + row.inferred,
-      manual: held.manual + row.manual,
-      forms: [...held.forms, ...row.forms],
-      assertions: [...held.assertions, ...row.assertions],
-    });
+    const libraries =
+      row.libraryId === undefined
+        ? []
+        : [
+            {
+              libraryId: row.libraryId,
+              ...(row.inProject === undefined ? {} : { inProject: row.inProject }),
+            },
+          ];
+    merged.set(
+      row.normalForm,
+      held === undefined
+        ? { ...row, libraries }
+        : {
+            normalForm: row.normalForm,
+            libraries: [...(held.libraries ?? []), ...libraries],
+            documentCount: held.documentCount + row.documentCount,
+            extracted: held.extracted + row.extracted,
+            inferred: held.inferred + row.inferred,
+            manual: held.manual + row.manual,
+            forms: [...held.forms, ...row.forms],
+            assertions: [...held.assertions, ...row.assertions],
+          },
+    );
   }
   return merged;
 }
 export type ProvenanceIndex = ReadonlyMap<string, KeywordProvenance>;
 
 /** The label to show for a form: the one most sources print, else one the provenance knows, else the form itself. */
-export function labelOf(form: string, group: KeywordGroupView | undefined, provenance: KeywordProvenance | undefined): string {
-  const printed = [...(group?.labels ?? [])].sort((a, b) => b.sourceCount - a.sourceCount || (a.label < b.label ? -1 : 1));
-  return printed[0]?.label ?? provenance?.forms[0]?.label ?? provenance?.assertions[0]?.label ?? form;
+export function labelOf(
+  form: string,
+  group: KeywordGroupView | undefined,
+  provenance: KeywordProvenance | undefined,
+): string {
+  const printed = [...(group?.labels ?? [])].sort(
+    (a, b) => b.sourceCount - a.sourceCount || (a.label < b.label ? -1 : 1),
+  );
+  return (
+    printed[0]?.label ?? provenance?.forms[0]?.label ?? provenance?.assertions[0]?.label ?? form
+  );
 }
 
-const memberOf = (form: string, group: KeywordGroupView | undefined, provenance: KeywordProvenance | undefined): KeywordMember => ({
+const memberOf = (
+  form: string,
+  group: KeywordGroupView | undefined,
+  provenance: KeywordProvenance | undefined,
+): KeywordMember => ({
   form,
   label: labelOf(form, group, provenance),
   count: provenance?.documentCount ?? group?.sourceCount ?? 0,
@@ -99,8 +140,10 @@ const bareGroup = (provenance: KeywordProvenance): KeywordGroupView => ({
   sources: new Set(),
 });
 
-const sumOf = (members: readonly KeywordMember[], key: "extracted" | "inferred" | "manual" | "count") =>
-  members.reduce((total, member) => total + member[key], 0);
+const sumOf = (
+  members: readonly KeywordMember[],
+  key: "extracted" | "inferred" | "manual" | "count",
+) => members.reduce((total, member) => total + member[key], 0);
 
 /** One preferred term per bound set of variants, plus ungrouped keywords. Project scope also includes terms with no documents. */
 export function keywordGroupList(
@@ -110,7 +153,12 @@ export function keywordGroupList(
 ): KeywordListRow[] {
   const provenance = options.provenance;
   const lookup = conceptByForm(concepts);
-  const all = [...groups, ...[...(provenance?.values() ?? [])].filter((row) => !groups.some((group) => group.normalForm === row.normalForm)).map(bareGroup)];
+  const all = [
+    ...groups,
+    ...[...(provenance?.values() ?? [])]
+      .filter((row) => !groups.some((group) => group.normalForm === row.normalForm))
+      .map(bareGroup),
+  ];
   const byForm = new Map(all.map((group) => [group.normalForm, group] as const));
   const seen = new Set<string>();
   const rows: KeywordListRow[] = [];
@@ -119,7 +167,9 @@ export function keywordGroupList(
     seen.add(concept.id);
     const held = conceptTotals(concept, all);
     const sources = new Set(held.groups.flatMap((member) => [...member.sources]));
-    const members = concept.forms.map((form) => memberOf(form, byForm.get(form), provenance?.get(form)));
+    const members = concept.forms.map((form) =>
+      memberOf(form, byForm.get(form), provenance?.get(form)),
+    );
     rows.push({
       id: `group:${concept.id}`,
       kind: "term",
@@ -130,7 +180,10 @@ export function keywordGroupList(
       labels: [],
       sources,
       // A document that carries two variants counts once among the extracted ones; the other origins are summed.
-      sourceCount: provenance === undefined ? sources.size : sumOf(members, "count") - (sumOf(members, "extracted") - sources.size),
+      sourceCount:
+        provenance === undefined
+          ? sources.size
+          : sumOf(members, "count") - (sumOf(members, "extracted") - sources.size),
       members,
       extracted: sources.size,
       inferred: sumOf(members, "inferred"),
@@ -142,13 +195,29 @@ export function keywordGroupList(
     const concept = lookup.get(group.normalForm);
     if (concept === undefined) {
       const member = memberOf(group.normalForm, group, provenance?.get(group.normalForm));
-      rows.push({ ...group, label: member.label, sourceCount: member.count, id: group.normalForm, kind: "keyword", forms: [group.normalForm], members: [member], extracted: member.extracted, inferred: member.inferred, manual: member.manual, written: member.written });
+      rows.push({
+        ...group,
+        label: member.label,
+        sourceCount: member.count,
+        id: group.normalForm,
+        kind: "keyword",
+        forms: [group.normalForm],
+        members: [member],
+        extracted: member.extracted,
+        inferred: member.inferred,
+        manual: member.manual,
+        written: member.written,
+      });
     } else {
       appendConcept(concept);
     }
   }
   if (options.includeEmpty) for (const concept of concepts) appendConcept(concept);
-  return rows.sort((a, b) => b.sourceCount - a.sourceCount || (a.normalForm < b.normalForm ? -1 : a.normalForm > b.normalForm ? 1 : 0));
+  return rows.sort(
+    (a, b) =>
+      b.sourceCount - a.sourceCount ||
+      (a.normalForm < b.normalForm ? -1 : a.normalForm > b.normalForm ? 1 : 0),
+  );
 }
 
 /** The keywords the term editor can pick: every keyword of the scope and every variant of a preferred term. */
@@ -160,18 +229,35 @@ export function keywordOptions(
   const byForm = new Map(groups.map((group) => [group.normalForm, group] as const));
   const counts = new Map(groups.map((group) => [group.normalForm, group.sourceCount] as const));
   for (const row of provenance?.values() ?? []) counts.set(row.normalForm, row.documentCount);
-  for (const concept of concepts) for (const form of concept.forms) if (!counts.has(form)) counts.set(form, 0);
-  return [...counts].map(([form, count]) => ({ form, label: labelOf(form, byForm.get(form), provenance?.get(form)), count }))
+  for (const concept of concepts)
+    for (const form of concept.forms) if (!counts.has(form)) counts.set(form, 0);
+  return [...counts]
+    .map(([form, count]) => ({
+      form,
+      label: labelOf(form, byForm.get(form), provenance?.get(form)),
+      count,
+    }))
     .sort((a, b) => b.count - a.count || (a.form < b.form ? -1 : a.form > b.form ? 1 : 0));
 }
 
 /** The origin counts of a row in words: "21 extracted · 2 inferred · manual"; the kinds with no documents are left out. */
-export function provenanceParts(row: Pick<KeywordMember, "extracted" | "inferred" | "manual">): { kind: "extracted" | "inferred" | "manual"; count: number }[] {
-  return (["extracted", "inferred", "manual"] as const).flatMap((kind) => row[kind] > 0 ? [{ kind, count: row[kind] }] : []);
+export function provenanceParts(
+  row: Pick<KeywordMember, "extracted" | "inferred" | "manual">,
+): { kind: "extracted" | "inferred" | "manual"; count: number }[] {
+  return (["extracted", "inferred", "manual"] as const).flatMap((kind) =>
+    row[kind] > 0 ? [{ kind, count: row[kind] }] : [],
+  );
 }
 
 /** The entries of the Filter menu (keywords.html `#kt-filter-menu`); a row passes when it satisfies every one switched on. */
-export type KeywordFilter = "extracted" | "inferred" | "manual" | "loose" | "pending" | "selected" | "cited";
+export type KeywordFilter =
+  | "extracted"
+  | "inferred"
+  | "manual"
+  | "loose"
+  | "pending"
+  | "selected"
+  | "cited";
 
 /** What the filters and the search box need to know about a row beyond the row itself. */
 export interface RowFacts {
@@ -184,12 +270,29 @@ export interface RowFacts {
 }
 
 const fold = (value: string): string =>
-  value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[-–—]/g, " ").replace(/\s+/g, " ");
+  value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[-–—]/g, " ")
+    .replace(/\s+/g, " ");
 
 /** keywords.html `matches`: the search finds the name and every variant, with accents and dashes ignored. */
-export function rowMatches(row: KeywordListRow, query: string, filters: ReadonlySet<KeywordFilter>, facts: RowFacts): boolean {
+export function rowMatches(
+  row: KeywordListRow,
+  query: string,
+  filters: ReadonlySet<KeywordFilter>,
+  facts: RowFacts,
+): boolean {
   const wanted = fold(query);
-  if (wanted !== "" && ![row.label, ...row.members.flatMap((member) => [member.label, member.form])].some((text) => fold(text).includes(wanted))) return false;
+  if (
+    wanted !== "" &&
+    ![row.label, ...row.members.flatMap((member) => [member.label, member.form])].some((text) =>
+      fold(text).includes(wanted),
+    )
+  )
+    return false;
   if (filters.has("extracted") && row.extracted === 0) return false;
   if (filters.has("inferred") && row.inferred === 0) return false;
   if (filters.has("manual") && row.manual === 0 && !row.written) return false;

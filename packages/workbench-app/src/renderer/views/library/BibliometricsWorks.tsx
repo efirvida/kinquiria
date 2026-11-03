@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "../../ui/Icon";
 import { useRequest } from "../../bridge/bridge";
+import { Icon } from "../../ui/Icon";
 import { kindLabel, type ProjectWorkQuery } from "./bibliometrics";
 
 /** Native dialog owns focus trapping (Escape is blocked, the corner button closes) and returning focus to the ranking link. */
@@ -30,12 +30,23 @@ export function BibliometricsWorks({
     };
   }, []);
   return (
-    <dialog id="work-dialog" ref={dialog} aria-labelledby="work-dialog-title" onClose={onClose}
-      onCancel={(e) => e.preventDefault()}>
+    <dialog
+      id="work-dialog"
+      ref={dialog}
+      aria-labelledby="work-dialog-title"
+      onClose={onClose}
+      onCancel={(e) => e.preventDefault()}
+    >
       <div className="analysis-head">
         <h2 id="work-dialog-title">{title}</h2>
         <form method="dialog">
-          <button className="btn btn-ghost btn-icon btn-sm dialog-close" type="submit" autoFocus aria-label="Close" title="Close">
+          <button
+            className="btn btn-ghost btn-icon btn-sm dialog-close"
+            type="submit"
+            autoFocus
+            aria-label="Close"
+            title="Close"
+          >
             <Icon name="x" />
           </button>
         </form>

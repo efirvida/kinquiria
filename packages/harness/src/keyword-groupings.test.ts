@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { listConcepts } from "./vocabulary.js";
 import { proposeKeywordGroupings } from "./keyword-groupings.js";
 import type { KeywordSource } from "./keyword-variants.js";
+import { listConcepts } from "./vocabulary.js";
 import { listVocabularyProposals } from "./vocabulary-proposals.js";
 
 const NOW = () => new Date("2026-10-31T10:00:00.000Z");
@@ -66,7 +66,9 @@ describe("proposeKeywordGroupings", () => {
   it("MUTATION: a group without evidence or without both orders fails", async () => {
     for (const bad of [
       group(["same_concept", "same_concept"], { evidence: " " }),
-      group(["same_concept", "same_concept"], { probes: [{ shownFirst: "FEM", outcome: "same_concept" }] }),
+      group(["same_concept", "same_concept"], {
+        probes: [{ shownFirst: "FEM", outcome: "same_concept" }],
+      }),
       group(["same_concept", "same_concept"], {
         probes: [
           { shownFirst: "FEM", outcome: "same_concept" },
@@ -87,6 +89,9 @@ describe("proposeKeywordGroupings", () => {
   });
 
   it("bounds the number of groups", async () => {
-    await assert.rejects(run(Array.from({ length: 31 }, () => group(["same_concept", "same_concept"]))), /at most/);
+    await assert.rejects(
+      run(Array.from({ length: 31 }, () => group(["same_concept", "same_concept"]))),
+      /at most/,
+    );
   });
 });

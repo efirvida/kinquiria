@@ -3,8 +3,8 @@ import { appendFileSync, closeSync, mkdirSync, openSync, unlinkSync } from "node
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
-  type KeywordAssertion,
   KEYWORD_ASSERTIONS_FILE,
+  type KeywordAssertion,
   listKeywordAssertions,
   workspacePath,
 } from "@kinquiria/harness";
@@ -105,9 +105,11 @@ export async function attachExistingKeyword(
  * The catalogue a reader counts keywords from: the declared labels plus the manual keywords of this library
  * that name its references, new or attached (ADR-0057). Inferred keywords stay out; they are proposals.
  */
-export function withLibraryManualKeywords<
-  T extends Parameters<typeof withManualKeywords>[0],
->(state: T, libraryId: string, root: string): T {
+export function withLibraryManualKeywords<T extends Parameters<typeof withManualKeywords>[0]>(
+  state: T,
+  libraryId: string,
+  root: string,
+): T {
   const prefix = `${libraryId}:`;
   return withManualKeywords(
     state,

@@ -2,9 +2,9 @@ import type { AnnotationColor } from "@kinquiria/library/annotations";
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
-import { excerpt } from "./anchor";
 import { NoteTags } from "../notes/NoteTags";
 import { type NoteTag, type TagSuggestions, tagsOf } from "../notes/note-tags";
+import { excerpt } from "./anchor";
 import { Swatches } from "./HighlightColours";
 
 /** The Selected passage panel (reader.html): the evidence action (drawn, not built yet), and the note's Markdown editor. */
@@ -55,25 +55,47 @@ export function SelectionPopover({
       onClose();
     } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      onSave(text, color, tags.map((tag) => tag.label));
+      onSave(
+        text,
+        color,
+        tags.map((tag) => tag.label),
+      );
     }
   };
   const path = notePath ?? "notes/";
   return (
     // The keys are handled on the panel, where they bubble up from the field.
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape and Ctrl+Enter close and save the dialog
-    <section ref={root} className="rd-pop" role="dialog" aria-labelledby="pop-title" style={style} onKeyDown={onKeyDown}>
+    <section
+      ref={root}
+      className="rd-pop"
+      role="dialog"
+      aria-labelledby="pop-title"
+      style={style}
+      onKeyDown={onKeyDown}
+    >
       <span className="rd-pop-arrow" aria-hidden="true" style={{ left: arrow }} />
       <div className="rd-pop-head">
         <Icon name="quote" />
         <h3 id="pop-title">Selected passage</h3>
         <code className="rd-loc-line-inline">page {page}</code>
-        <button className="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Close" title="Close" onClick={onClose}>
+        <button
+          className="btn btn-ghost btn-icon btn-sm"
+          type="button"
+          aria-label="Close"
+          title="Close"
+          onClick={onClose}
+        >
           <Icon name="x" />
         </button>
       </div>
       <div className="rd-evidence">
-        <button className="btn btn-sm" type="button" aria-describedby="ev-why" {...unavailable("Using a passage as evidence")}>
+        <button
+          className="btn btn-sm"
+          type="button"
+          aria-describedby="ev-why"
+          {...unavailable("Using a passage as evidence")}
+        >
           <Icon name="target" />
           Use as evidence for…
         </button>
@@ -101,7 +123,12 @@ export function SelectionPopover({
       <NoteTags value={tags} suggestions={suggestions} onChange={setTags} />
       <div className="rd-colour-row">
         <span className="meta">Colour</span>
-        <Swatches value={color} label="Highlight colour, editing" menu={false} onChange={setColor} />
+        <Swatches
+          value={color}
+          label="Highlight colour, editing"
+          menu={false}
+          onChange={setColor}
+        />
       </div>
       <p className="rd-save-line meta">
         <Icon name="file-text" />
@@ -119,7 +146,18 @@ export function SelectionPopover({
         <button className="btn" type="button" onClick={onClose}>
           Cancel
         </button>
-        <button className="btn btn-primary" type="button" disabled={busy} onClick={() => onSave(text, color, tags.map((tag) => tag.label))}>
+        <button
+          className="btn btn-primary"
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            onSave(
+              text,
+              color,
+              tags.map((tag) => tag.label),
+            )
+          }
+        >
           <Icon name="check" />
           Save
         </button>
