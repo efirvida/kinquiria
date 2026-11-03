@@ -88,9 +88,7 @@
             - button "Disconnect for Anthropic"
         - row /OpenRouter API key Stored in an owner-only file \d+ models Connected Test connection for OpenRouter Refresh models for OpenRouter Edit for OpenRouter Disconnect for OpenRouter/:
           - cell "OpenRouter"
-          - cell "API key Stored in an owner-only file":
-            - text: ""
-            - paragraph: Stored in an owner-only file
+          - cell "API key Stored in an owner-only file"
           - cell /\d+ models/
           - cell "Connected"
           - cell "Test connection for OpenRouter Refresh models for OpenRouter Edit for OpenRouter Disconnect for OpenRouter":
@@ -100,9 +98,7 @@
             - button "Disconnect for OpenRouter"
         - row /Local endpoint · Ollama Local endpoint http:\/\/\d+\.\d+\.0\.1:\d+ · no key 3 models last seen Error · endpoint unreachable Test connection for Local endpoint · Ollama Refresh models for Local endpoint · Ollama Edit for Local endpoint · Ollama Disconnect for Local endpoint · Ollama/:
           - cell "Local endpoint · Ollama"
-          - cell /Local endpoint http:\/\/\d+\.\d+\.0\.1:\d+ · no key/:
-            - text: ""
-            - paragraph: /http:\/\/\d+\.\d+\.0\.1:\d+ · no key/
+          - cell /Local endpoint http:\/\/\d+\.\d+\.0\.1:\d+ · no key/
           - cell "3 models last seen"
           - cell "Error · endpoint unreachable"
           - cell "Test connection for Local endpoint · Ollama Refresh models for Local endpoint · Ollama Edit for Local endpoint · Ollama Disconnect for Local endpoint · Ollama":
@@ -112,9 +108,7 @@
             - button "Disconnect for Local endpoint · Ollama"
         - row "OpenAI-compatible endpoint OpenAI-compatible Any server that speaks the OpenAI API, with an optional key 0 models Not connected Test connection for OpenAI-compatible endpoint Refresh models for OpenAI-compatible endpoint Edit for OpenAI-compatible endpoint Disconnect for OpenAI-compatible endpoint":
           - cell "OpenAI-compatible endpoint"
-          - cell "OpenAI-compatible Any server that speaks the OpenAI API, with an optional key":
-            - text: ""
-            - paragraph: Any server that speaks the OpenAI API, with an optional key
+          - cell "OpenAI-compatible Any server that speaks the OpenAI API, with an optional key"
           - cell "0 models"
           - cell "Not connected"
           - cell "Test connection for OpenAI-compatible endpoint Refresh models for OpenAI-compatible endpoint Edit for OpenAI-compatible endpoint Disconnect for OpenAI-compatible endpoint":

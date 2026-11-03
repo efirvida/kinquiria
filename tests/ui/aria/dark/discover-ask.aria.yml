@@ -1,9 +1,10 @@
 - main "Discover":
-  - tablist "Open views":
-    - tab "Discover · Thesis Close Discover · Thesis" [selected]:
-      - text: ""
-      - img "Close Discover · Thesis"
-  - tabpanel "Discover · Thesis Close Discover · Thesis":
+  - tablist "Library views":
+    - tab "References"
+    - tab "Bibliometrics"
+    - tab "Libraries"
+    - tab "Import"
+  - tabpanel:
     - tablist "How to search":
       - tab "Ask the agent Your research question" [selected]
       - tab "From sources Sources you already have"

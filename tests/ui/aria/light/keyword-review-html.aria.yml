@@ -28,30 +28,24 @@
     - /url: settings-models.html
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add reference"
+  - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /thesis \d+/ [expanded] [level=1]
-    - treeitem /Bonded joints \d+/ [level=2]
-    - treeitem /Fatigue models \d+/ [level=2]
-    - treeitem /Test standards \d+/ [level=2]
-    - treeitem /FE validation \d+/ [level=2]
-    - treeitem /Group shared \d+,\d+/ [level=1]
-    - treeitem /Inbox \d+/ [level=1]
-  - text: Discover
-  - navigation "Discover":
-    - link "Search literature":
-      - /url: discover.html
+    - treeitem /All libraries in the path \d+,\d+/ [level=1]
+    - treeitem /thesis \d+/ [level=1]
+    - treeitem /Lab shared \d+,\d+/ [level=1]
   - text: Vocabulary
   - navigation "Vocabulary":
     - link /Keywords \d+/:
       - /url: keywords.html
     - link /Review queue \d+/:
       - /url: keyword-review.html
-    - link "Taxonomy v3":
+    - link "Taxonomy 9":
       - /url: taxonomy.html
-    - link "Keyword map":
-      - /url: keyword-map.html
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover.html
   - text: Saved searches
   - list "Saved searches":
     - listitem: /cohesive zone fatigue, \d+\+ 3 new/
@@ -78,21 +72,21 @@
     - paragraph: /agent · Sonnet 5\.5 \d+ and \d+ sources, 4 in both ·read with abstracts/
     - paragraph: "Agent: both labels describe a load history whose amplitude varies; 4 sources use them interchangeably in the abstract."
     - group "Decide (a person only)":
-      - button "Accept"
+      - button "Accept…"
       - button "Reject"
       - button "Split"
   - article "Wöhler curve same concept as S–N curve":
     - heading "Wöhler curve same concept as S–N curve" [level=3]: Wöhler curve ≡ S–N curve
     - paragraph: /controlled vocabulary · OpenAlex 6 and \d+ sources, 3 in both ·listed as aliases of one topic · no model involved/
     - group "Decide (a person only)":
-      - button "Accept"
+      - button "Accept…"
       - button "Reject"
       - button "Split"
   - article "glass fibre same concept as glass fiber":
     - heading "glass fibre same concept as glass fiber" [level=3]: glass fibre ≡ glass fiber
     - paragraph: /TF-IDF candidate similarity \d+\.\d+ ·\d+ and 4 sources, none in both ·spelling variant/
     - group "Decide (a person only)":
-      - button "Accept"
+      - button "Accept…"
       - button "Reject"
       - button "Split"
   - article "rainflow counting same concept as rainflow cycle counting":
@@ -103,7 +97,7 @@
       - code: same_concept
       - text: ·stable across 2 orders
     - group "Decide (a person only)":
-      - button "Accept"
+      - button "Accept…"
       - button "Reject"
       - button "Split"
   - article "debonding same concept as delamination":
@@ -116,7 +110,7 @@
       - code: different
       - text: "). Treat as inconclusive: a person decides."
     - group "Decide (a person only)":
-      - button "Accept"
+      - button "Accept…"
       - button "Reject"
       - button "Split"
   - article "bond line same concept as adhesive layer":
@@ -124,7 +118,7 @@
     - paragraph: "decision model · selection 7 and 3 sources, none in both ·packet: titles only"
     - paragraph: "Model could not tell: needs a person. “Cannot tell” is a valid outcome, not an error. Nothing is proposed."
     - group "Decide (a person only)":
-      - button "Accept"
+      - button "Accept…"
       - button "Reject"
       - button "Split"
   - article "FEM same concept as finite elements":
@@ -174,7 +168,7 @@
         - /url: "#"
     - paragraph: Imported as pending. Accepting adds one label to an existing concept; nothing else changes.
     - group "Decide (a person only)":
-      - button "Accept"
+      - button "Accept…"
       - button "Reject"
   - text: /Showing \d+ of \d+ pending · decisions are recorded with who and when · rejected proposals stay in history/
 - complementary "Dock":
@@ -236,7 +230,7 @@
           - link "delamination":
             - /url: "#"
           - text: only; accepting binds ‘debonding’ to it as well.
-    - button "Accept"
+    - button "Accept…"
     - button "Reject"
     - button "Split"
     - button "Ask the agent"

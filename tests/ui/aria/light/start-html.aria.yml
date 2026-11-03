@@ -108,8 +108,7 @@
       - paragraph: Re-run a published analysis and compare it with the reported numbers.
       - button "Start"
 - contentinfo "Status bar":
-  - button /Setting up base environment · Python \d+\.\d+, R 4\.4 · \d+%/
-  - progressbar "Base environment setup"
+  - 'button "Notebooks: pixi found"'
   - button "no kernel yet"
   - button "2 running"
   - button "Sandboxed"

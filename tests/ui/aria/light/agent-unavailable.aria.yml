@@ -26,6 +26,7 @@
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
   - paragraph: Sessions appear here once the agent is connected.
+  - text: The dock's Agent tab follows the session you open here.
 - main "Agent session":
   - heading "Agent unavailable" [level=1]
   - paragraph: No agent is connected.
@@ -34,7 +35,7 @@
       - /url: "#/settings/providers"
   - text: Message the agent
   - textbox "Message the agent" [disabled]
-  - button "Send" [disabled]
+  - button "Send message" [disabled]
   - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"

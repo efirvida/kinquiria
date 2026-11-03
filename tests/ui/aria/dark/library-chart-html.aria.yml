@@ -28,17 +28,30 @@
     - /url: settings-models.html
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add reference"
+  - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /thesis \d+/ [expanded] [level=1] [selected]
-    - treeitem /Bonded joints \d+/ [level=2]
-    - treeitem /Fatigue models \d+/ [level=2]
-    - treeitem /Test standards \d+/ [level=2]
-    - treeitem /FE validation \d+/ [level=2]
-    - treeitem /Group shared \d+,\d+/ [disabled] [level=1]
-    - treeitem /Inbox \d+/ [disabled] [level=1]
-  - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab.
+    - treeitem /All libraries in the path \d+,\d+/ [level=1] [selected]
+    - treeitem /thesis \d+/ [level=1]
+    - treeitem /Lab shared \d+,\d+/ [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link /Keywords \d+/:
+      - /url: keywords.html
+    - link /Review queue \d+/:
+      - /url: keyword-review.html
+    - link "Taxonomy 9":
+      - /url: taxonomy.html
+    - link "Vocabulary map":
+      - /url: vocabulary-map.html
+  - text: Imports
+  - navigation "Imports":
+    - link /Documents to review \d+/:
+      - /url: imports-inbox.html
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover.html
   - text: Saved searches
   - list "Saved searches":
     - listitem: /cohesive zone fatigue, \d+\+ 3 new/
@@ -50,7 +63,6 @@
     - tab "References"
     - tab "Bibliometrics" [selected]
     - tab "Libraries"
-    - tab "Same work"
     - tab "Import"
   - heading "Publications per year" [level=1]
   - paragraph: Records in library ‘thesis’ by publication year

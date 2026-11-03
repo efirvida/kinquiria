@@ -26,28 +26,37 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add to the library" [expanded]
-  - region "Libraries and add menu":
-    - text: Add to the library
-    - group "Add to the library":
-      - button "Add a reference…" [disabled]
-      - button "Import a .bib file…" [disabled]
-      - button "Import a folder of PDFs…"
-    - text: ""
-    - list "Libraries":
-      - listitem:
-        - button /All libraries in the path \d+ 2 in path order, 2 readable/ [disabled]
-      - listitem:
-        - button /Thesis \d+ Ready Import destination/
-      - listitem:
-        - button "Lab shared 6 Ready Read-only" [disabled]
-    - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab.
+  - button "Add to the library"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /All libraries in the path \d+/ [level=1] [selected]
+    - treeitem /Thesis \d+/ [level=1]
+    - treeitem "Lab shared 6" [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link "Keywords 2":
+      - /url: "#/library/keywords"
+    - link "Review queue 0":
+      - /url: "#/library/review-queue"
+    - link "Taxonomy 0":
+      - /url: "#/library/taxonomy"
+    - link "Vocabulary map":
+      - /url: "#/library/vocabulary-map"
+  - text: Imports
+  - navigation "Imports":
+    - link "Documents to review 4":
+      - /url: "#/library/imports"
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: "#/discover"
+  - text: Saved searches
+  - list "Saved searches"
 - main "Import":
   - tablist "Library views":
     - tab "References"
     - tab "Bibliometrics"
     - tab "Libraries"
-    - tab "Same work"
     - tab "Import" [selected]
   - tabpanel "Import":
     - heading "Import a folder of PDFs" [level=1]
@@ -60,7 +69,7 @@
           - /placeholder: papers/
           - text: papers
         - button "Choose folder…" [disabled]
-        - paragraph: A folder inside the project. Subfolders are included. Symbolic links are not followed.
+        - paragraph: Subfolders are included. Symbolic links are not followed.
       - term: Destination library
       - definition:
         - combobox "Destination library":
@@ -69,124 +78,113 @@
         - paragraph: "Read-only libraries are not offered: Lab shared is read-only here."
       - term: Look up DOIs online
       - definition:
-        - switch "Look up DOIs online"
+        - switch "Look up DOIs online" [disabled]
         - text: Off Needs a network grant
         - paragraph: While this is off, a DOI found in a PDF is kept and not resolved. The file is then From PDF header or Kept as file only, and the reason says why.
       - paragraph:
         - text: 6 PDFs found in
         - code: papers/
-        - text: and its subfolders 4 already in the library, by content hash 1 other file is not a PDF and is skipped
+        - text: and its subfolders 1 already in the library, by content hash 1 other file is not a PDF and is skipped
       - button "Start import"
     - region "Progress":
       - heading "Progress" [level=2]
       - text: /Done 6 of 6 files read \d+ %/
-      - progressbar /Folder import T-\d+/
+      - progressbar "Importing papers/"
       - term: Identified
       - definition: "0"
       - term: From PDF header
       - definition: "0"
       - term: Needs a decision
-      - definition: "1"
+      - definition: "0"
       - term: Kept as file only
-      - definition: "3"
+      - definition: "4"
       - term: Failed
       - definition: "1"
       - term: Already in the library
       - definition: "1"
-      - button "Resume"
-      - button "Cancel" [disabled]
       - paragraph: "Cancel stops after the current file. What was imported stays, because records are append-only. Resume runs the import again: files already imported come back as Already in the library, so nothing is duplicated. The task lives in the server, so reloading the window keeps it."
+      - paragraph: When the import is finished
+      - group "When the import is finished":
+        - button "Resume" [disabled]
+        - button "Cancel" [disabled]
     - region "Review":
       - heading "Review" [level=2]
       - text: Showing 6 of 6 files
-      - paragraph: "6 files: 0 identified, 0 from the PDF header, 1 needs a decision, 3 kept as file only, 1 failed, 1 already in the library; 1 file was not a PDF."
+      - paragraph: "6 files: 0 identified, 0 from the PDF header, 0 need a decision, 4 kept as file only, 1 failed, 1 already in the library; 1 file was not a PDF."
       - group "Filter by outcome":
-        - text: ""
         - button "All 6" [pressed]
-        - button "Needs a decision 1"
-        - button "Kept as file only 3"
+        - button "Identified 0"
+        - button "From PDF header 0"
+        - button "Needs a decision 0"
+        - button "Kept as file only 4"
         - button "Failed 1"
         - button "Already in the library 1"
       - table "One row per file":
         - rowgroup:
-          - row "File Outcome What happened Action":
+          - row "File Outcome Action":
             - columnheader "File"
             - columnheader "Outcome"
-            - columnheader "What happened"
             - columnheader "Action"
         - rowgroup:
-          - 'row "broken.pdf Failed The file could not be imported. Reason: not a PDF Retry"':
-            - cell "broken.pdf":
-              - code: broken.pdf
+          - 'row "broken.pdf Reason: not a PDF Failed Retry"':
+            - 'cell "broken.pdf Reason: not a PDF"'
             - cell "Failed"
-            - 'cell "The file could not be imported. Reason: not a PDF"'
             - cell "Retry":
               - button "Retry"
-          - 'row /known\.pdf Already in the library Same content hash as an existing source\. Nothing was added\. Reason: PDF content hash already exists as a library asset thesis:S-\d+/':
-            - cell "known.pdf":
-              - code: known.pdf
+          - row /known\.pdf Same content hash as an existing source\. Nothing was added\. Already in the library thesis:S-\d+/:
+            - cell "known.pdf Same content hash as an existing source. Nothing was added."
             - cell "Already in the library"
-            - 'cell "Same content hash as an existing source. Nothing was added. Reason: PDF content hash already exists as a library asset"'
             - cell /thesis:S-\d+/:
               - link /thesis:S-\d+/:
                 - /url: "#/library"
-          - 'row /new-a\.pdf Kept as file only No DOI or title could be settled\. The source holds the file and its name\. Reason: unidentified PDF: new-a\.pdf thesis:S-\d+ DOI or title for new-a\.pdf Not yet available/':
-            - cell "new-a.pdf":
-              - code: new-a.pdf
+          - row "new-a.pdf No DOI or title could be read from the file. The source holds the file and its name. Kept as file only DOI or title for new-a.pdf Identify Waits in Documents to review.":
+            - cell "new-a.pdf No DOI or title could be read from the file. The source holds the file and its name."
             - cell "Kept as file only"
-            - 'cell "No DOI or title could be settled. The source holds the file and its name. Reason: unidentified PDF: new-a.pdf"'
-            - cell /thesis:S-\d+ DOI or title for new-a\.pdf Not yet available/:
-              - link /thesis:S-\d+/:
-                - /url: "#/library"
+            - cell "DOI or title for new-a.pdf Identify Waits in Documents to review.":
               - text: ""
               - textbox "DOI or title for new-a.pdf" [disabled]:
                 - /placeholder: DOI or title
-              - text: ""
-          - 'row /new-b\.pdf Kept as file only No DOI or title could be settled\. The source holds the file and its name\. Reason: DOI \d+\.\d+\/unresolved\.1 could not be resolved; unidentified PDF: new-b\.pdf thesis:S-\d+ DOI or title for new-b\.pdf Not yet available/':
-            - cell "new-b.pdf":
-              - code: new-b.pdf
+              - button "Identify" [disabled]
+              - paragraph: Waits in Documents to review.
+          - row "new-b.pdf No DOI or title could be read from the file. The source holds the file and its name. Kept as file only DOI or title for new-b.pdf Identify Waits in Documents to review.":
+            - cell "new-b.pdf No DOI or title could be read from the file. The source holds the file and its name."
             - cell "Kept as file only"
-            - 'cell /No DOI or title could be settled\. The source holds the file and its name\. Reason: DOI \d+\.\d+\/unresolved\.1 could not be resolved; unidentified PDF: new-b\.pdf/'
-            - cell /thesis:S-\d+ DOI or title for new-b\.pdf Not yet available/:
-              - link /thesis:S-\d+/:
-                - /url: "#/library"
+            - cell "DOI or title for new-b.pdf Identify Waits in Documents to review.":
               - text: ""
               - textbox "DOI or title for new-b.pdf" [disabled]:
                 - /placeholder: DOI or title
-              - text: ""
-          - 'row /other\/notes\.pdf Kept as file only No DOI or title could be settled\. The source holds the file and its name\. Reason: unidentified PDF: other\/notes\.pdf thesis:S-\d+ DOI or title for other\/notes\.pdf Not yet available/':
-            - cell "other/notes.pdf":
-              - code: other/notes.pdf
+              - button "Identify" [disabled]
+              - paragraph: Waits in Documents to review.
+          - row "other/notes.pdf No DOI or title could be read from the file. The source holds the file and its name. Kept as file only DOI or title for notes.pdf Identify Waits in Documents to review.":
+            - cell "other/notes.pdf No DOI or title could be read from the file. The source holds the file and its name."
             - cell "Kept as file only"
-            - 'cell "No DOI or title could be settled. The source holds the file and its name. Reason: unidentified PDF: other/notes.pdf"'
-            - cell /thesis:S-\d+ DOI or title for other\/notes\.pdf Not yet available/:
-              - link /thesis:S-\d+/:
-                - /url: "#/library"
+            - cell "DOI or title for notes.pdf Identify Waits in Documents to review.":
               - text: ""
-              - textbox "DOI or title for other/notes.pdf" [disabled]:
+              - textbox "DOI or title for notes.pdf" [disabled]:
                 - /placeholder: DOI or title
+              - button "Identify" [disabled]
+              - paragraph: Waits in Documents to review.
+          - row "twin/notes.pdf No DOI or title could be read from the file. The source holds the file and its name. Kept as file only DOI or title for notes.pdf Identify Waits in Documents to review.":
+            - cell "twin/notes.pdf No DOI or title could be read from the file. The source holds the file and its name."
+            - cell "Kept as file only"
+            - cell "DOI or title for notes.pdf Identify Waits in Documents to review.":
               - text: ""
-          - 'row "twin/notes.pdf Needs a decision Two records could match. Admission left a pending decision. Reason: no-identifier-match Choose a candidate… Not yet available"':
-            - cell "twin/notes.pdf":
-              - code: twin/notes.pdf
-            - cell "Needs a decision"
-            - 'cell "Two records could match. Admission left a pending decision. Reason: no-identifier-match"'
-            - cell "Choose a candidate… Not yet available":
-              - button "Choose a candidate…" [disabled]
-              - text: ""
+              - textbox "DOI or title for notes.pdf" [disabled]:
+                - /placeholder: DOI or title
+              - button "Identify" [disabled]
+              - paragraph: Waits in Documents to review.
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
     - tab "Reference" [selected]
-    - tab "Review"
-    - tab "Claim"
   - tabpanel "Reference":
     - region "Selected reference":
-      - paragraph: Select a reference and press Enter, or click it, to see it here.
+      - paragraph: Select a reference to see it here.
   - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
-  - button "2 libraries in this path"
+  - button /Thesis · \d+ records/
+  - button "Imported papers/ · 6 of 6 files read"
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
   - button "0 running" [disabled]

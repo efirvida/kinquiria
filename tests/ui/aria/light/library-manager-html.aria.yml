@@ -29,25 +29,40 @@
 - complementary "Library side panel":
   - heading "Library" [level=2]
   - button "Add to the library"
-  - region "Libraries in this project":
-    - text: ""
-    - list "Libraries":
-      - listitem:
-        - button /All libraries in the path \d+,\d+ 3 in path order, 2 readable/ [disabled]
-      - listitem:
-        - button /thesis \d+ Ready/
-      - listitem:
-        - button /lab-shared \d+,\d+ Ready Read-only/ [disabled]
-      - listitem:
-        - button "personal — Missing" [disabled]
-    - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab. Registry and Same work show project-wide library metadata.
-    - button "Manage libraries…"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /All libraries in the path \d+,\d+/ [level=1] [selected]
+    - treeitem /thesis \d+/ [level=1]
+    - treeitem /Lab shared \d+,\d+/ [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link /Keywords \d+/:
+      - /url: keywords.html
+    - link /Review queue \d+/:
+      - /url: keyword-review.html
+    - link "Taxonomy 9":
+      - /url: taxonomy.html
+    - link "Vocabulary map":
+      - /url: vocabulary-map.html
+  - text: Imports
+  - navigation "Imports":
+    - link /Documents to review \d+/:
+      - /url: imports-inbox.html
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover.html
+  - text: Saved searches
+  - list "Saved searches":
+    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
+    - listitem: /scarf repair, review articles \d+/
+    - listitem: rainflow counting joints 9
+    - listitem: /adhesive ageing standards \d+/
 - main "Libraries":
   - tablist "Library views":
     - tab "References"
     - tab "Bibliometrics"
     - tab "Libraries" [selected]
-    - tab "Same work"
     - tab "Import"
   - tabpanel "Libraries":
     - region "Registered libraries":
@@ -159,38 +174,6 @@
         - code: libraries.json
         - text: . It is your edit, so it asks for no confirmation.
       - button "Save path"
-    - region "References in all libraries in the path":
-      - heading "References in all libraries in the path" [level=2]
-      - text: /4 of \d+,\d+ shown/
-      - table "References from all libraries in the path":
-        - rowgroup:
-          - row "Title Library Year Searchable":
-            - columnheader "Title"
-            - columnheader "Library"
-            - columnheader "Year"
-            - columnheader "Searchable"
-        - rowgroup:
-          - row /A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading thesis \d+ Full text/:
-            - cell "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading"
-            - cell "thesis"
-            - cell /\d+/
-            - cell "Full text"
-          - row /A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading lab-shared \d+ Abstract only/:
-            - cell "A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading"
-            - cell "lab-shared"
-            - cell /\d+/
-            - cell "Abstract only"
-          - row /Rainflow counting versus cycle-block approaches for variable-amplitude joint tests thesis \d+ Full text/:
-            - cell "Rainflow counting versus cycle-block approaches for variable-amplitude joint tests"
-            - cell "thesis"
-            - cell /\d+/
-            - cell "Full text"
-          - row /Impact damage tolerance of sandwich panels with bonded stiffeners lab-shared \d+ Full text/:
-            - cell "Impact damage tolerance of sandwich panels with bonded stiffeners"
-            - cell "lab-shared"
-            - cell /\d+/
-            - cell "Full text"
-      - paragraph: The Library column says which library a source comes from; its id is in the tooltip. The same DOI in two libraries is two rows.
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
@@ -208,15 +191,6 @@
         - definition: thesis first in this path
         - term: DOI
         - definition: /\d+\.\d+\/j\.compstruct\.\d+\.\d+\.\d+/
-      - region "Same work in other libraries":
-        - heading "Same work in other libraries" [level=3]
-        - term: Reference
-        - definition:
-          - text: /lab-shared:S-\d+/
-          - button /Copy the qualified reference lab-shared:S-\d+/
-        - term: Library
-        - definition: lab-shared Read-only
-        - paragraph: Two records, not one. Compare them in the Same work tab.
       - region "Full text":
         - heading "Full text" [level=3]
         - text: /PDF attached 2\.4 MB · \d+ pages/

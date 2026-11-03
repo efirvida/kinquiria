@@ -1,18 +1,31 @@
 - main "Discover":
-  - tablist "Open views":
-    - tab "Discover · Thesis Close Discover · Thesis" [selected]:
-      - text: ""
-      - img "Close Discover · Thesis"
-  - tabpanel "Discover · Thesis Close Discover · Thesis":
+  - tablist "Library views":
+    - tab "References"
+    - tab "Bibliometrics"
+    - tab "Libraries"
+    - tab "Import"
+  - tabpanel:
     - tablist "How to search":
       - tab "Ask the agent Your research question"
       - tab "From sources Sources you already have"
       - tab "Build the query Keywords and concepts" [selected]
+      - tab "Citations Citing your articles"
     - tabpanel "Build the query Keywords and concepts":
       - region "Search built from the vocabulary":
         - heading "Concepts and logic" [level=3]
         - text: 0 concepts
-        - button "Add concept"
+        - paragraph: "Terms in a group are alternatives (OR). Groups are required together (AND): click the AND between two groups to make it OR."
+        - text: "Start with one word or phrase. Type it in “Add a term”, or pick a keyword, a theme or an author from the suggestions. Example: type"
+        - code: cohesive zone
+        - text: and press Enter, choose Add group, type
+        - code: fatigue
+        - text: "and press Enter: the query reads"
+        - code: "\"cohesive zone\" AND fatigue"
+        - text: . Add a term
+        - status: to a new group
+        - button "Add group"
+        - combobox "Add a term"
+        - paragraph: Enter adds what you typed as a free term. Choose a suggestion to add a keyword, a theme or an author instead.
         - heading "Typed query" [level=3]
         - button "Copy the typed query"
         - text: "/in: title, abstract · years: \\d+–\\d+ Expansion/"

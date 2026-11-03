@@ -26,6 +26,9 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
+  - button "New file" [disabled]
+  - button "New folder" [disabled]
+  - button "Refresh"
   - text: project
   - tree "Project files":
     - treeitem "analysis/" [level=1]
@@ -48,111 +51,133 @@
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
     - treeitem "project.yaml" [level=1]
-  - text: Modified New
+  - text: Modified 0 New 1
 - main "File viewer":
   - tablist "Open files":
-    - tab "coupons.csv" [selected]
-  - tabpanel "coupons.csv":
+    - tab "coupons.csv Close coupons.csv" [selected]:
+      - text: ""
+      - img "Close coupons.csv"
+  - tabpanel "coupons.csv Close coupons.csv":
     - heading "data/coupons.csv" [level=1]
-    - paragraph: 6 rows × 4 columns
-    - button "Close coupons.csv"
-    - region "Table of coupons.csv":
-      - table "coupons.csv, rows 1 to 6 of 6":
-        - rowgroup:
-          - row "# sample batch stress_mpa cycles":
-            - columnheader "#"
-            - columnheader "sample"
-            - columnheader "batch"
-            - columnheader "stress_mpa"
-            - columnheader "cycles"
-        - rowgroup:
-          - row /1 S1 B1 \d+\.\d+ \d+/:
-            - rowheader "1"
-            - cell "S1"
-            - cell "B1"
-            - cell /\d+\.\d+/
-            - cell /\d+/
-          - row /2 S2 B1 \d+\.\d+ \d+/:
-            - rowheader "2"
-            - cell "S2"
-            - cell "B1"
-            - cell /\d+\.\d+/
-            - cell /\d+/
-          - row /3 S3 B2 NA \d+/:
-            - rowheader "3"
-            - cell "S3"
-            - cell "B2"
-            - cell "NA"
-            - cell /\d+/
-          - row /4 S4 B2 \d+\.\d+ \d+/:
-            - rowheader "4"
-            - cell "S4"
-            - cell "B2"
-            - cell /\d+\.\d+/
-            - cell /\d+/
-          - row /5 S5 B3 \d+\.\d+ \d+/:
-            - rowheader "5"
-            - cell "S5"
-            - cell "B3"
-            - cell /\d+\.\d+/
-            - cell /\d+/
-          - row /6 S6 B3 \d+\.\d+ \d+/:
-            - rowheader "6"
-            - cell "S6"
-            - cell "B3"
-            - cell /\d+\.\d+/
-            - cell /\d+/
-    - text: Rows 1 to 6 of 6
+    - paragraph: 6 rows × 4 columns ·UTF-8 ·comma
+    - searchbox "Find in table"
+    - button "Copy path"
+    - button "Open in notebook" [disabled]
+    - table "Column summary":
+      - rowgroup:
+        - 'row "spread Spread of sample: not yet available, the server sends no distribution Spread of batch: not yet available, the server sends no distribution Spread of stress_mpa: not yet available, the server sends no distribution Spread of cycles: not yet available, the server sends no distribution"':
+          - rowheader "spread"
+          - 'cell "Spread of sample: not yet available, the server sends no distribution"':
+            - 'img "Spread of sample: not yet available, the server sends no distribution"'
+          - 'cell "Spread of batch: not yet available, the server sends no distribution"':
+            - 'img "Spread of batch: not yet available, the server sends no distribution"'
+          - 'cell "Spread of stress_mpa: not yet available, the server sends no distribution"':
+            - 'img "Spread of stress_mpa: not yet available, the server sends no distribution"'
+          - 'cell "Spread of cycles: not yet available, the server sends no distribution"':
+            - 'img "Spread of cycles: not yet available, the server sends no distribution"'
+        - row "type text text number number":
+          - rowheader "type"
+          - cell "text"
+          - cell "text"
+          - cell "number"
+          - cell "number"
+        - row "missing 0 0 1 0":
+          - rowheader "missing"
+          - cell "0"
+          - cell "0"
+          - cell "1"
+          - cell "0"
+        - row /min \d+ \d+/:
+          - rowheader "min"
+          - cell
+          - cell
+          - cell /\d+/
+          - cell /\d+/
+        - row /max \d+ \d+/:
+          - rowheader "max"
+          - cell
+          - cell
+          - cell /\d+/
+          - cell /\d+/
+    - table "coupons.csv, rows 1 to 6 of 6":
+      - rowgroup:
+        - row "# sample batch stress_mpa cycles":
+          - columnheader "#"
+          - columnheader "sample"
+          - columnheader "batch"
+          - columnheader "stress_mpa"
+          - columnheader "cycles"
+      - rowgroup:
+        - row /1 S1 B1 \d+\.\d+ \d+/:
+          - rowheader "1"
+          - cell "S1"
+          - cell "B1"
+          - cell /\d+\.\d+/
+          - cell /\d+/
+        - row /2 S2 B1 \d+\.\d+ \d+/:
+          - rowheader "2"
+          - cell "S2"
+          - cell "B1"
+          - cell /\d+\.\d+/
+          - cell /\d+/
+        - row /3 S3 B2 NA \d+/:
+          - rowheader "3"
+          - cell "S3"
+          - cell "B2"
+          - cell "NA"
+          - cell /\d+/
+        - row /4 S4 B2 \d+\.\d+ \d+/:
+          - rowheader "4"
+          - cell "S4"
+          - cell "B2"
+          - cell /\d+\.\d+/
+          - cell /\d+/
+        - row /5 S5 B3 \d+\.\d+ \d+/:
+          - rowheader "5"
+          - cell "S5"
+          - cell "B3"
+          - cell /\d+\.\d+/
+          - cell /\d+/
+        - row /6 S6 B3 \d+\.\d+ \d+/:
+          - rowheader "6"
+          - cell "S6"
+          - cell "B3"
+          - cell /\d+\.\d+/
+          - cell /\d+/
+    - text: Rows 1–6 of 6
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Column summary" [selected]
-  - tabpanel "Column summary":
-    - region "Columns of the open file":
-      - list "Column summary":
-        - listitem:
-          - heading "sample" [level=3]
-          - paragraph: text · n = 6, missing = 0
-          - paragraph: 6 distinct
-          - list "Top values of sample":
-            - listitem: S1 (1)
-            - listitem: S2 (1)
-            - listitem: S3 (1)
-            - listitem: S4 (1)
-            - listitem: S5 (1)
-        - listitem:
-          - heading "batch" [level=3]
-          - paragraph: text · n = 6, missing = 0
-          - paragraph: 3 distinct
-          - list "Top values of batch":
-            - listitem: B1 (2)
-            - listitem: B2 (2)
-            - listitem: B3 (2)
-        - listitem:
-          - heading "stress_mpa" [level=3]
-          - paragraph: number · n = 5, missing = 1
-          - term: Min
-          - definition: /\d+/
-          - term: Max
-          - definition: /\d+/
-          - term: Mean
-          - definition: /\d+/
-          - term: Median
-          - definition: /\d+/
-        - listitem:
-          - heading "cycles" [level=3]
-          - paragraph: number · n = 6, missing = 0
-          - term: Min
-          - definition: /\d+/
-          - term: Max
-          - definition: /\d+/
-          - term: Mean
-          - definition: /\d+\.\d+/
-          - term: Median
-          - definition: /\d+/
+    - tab "Agent" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Agent":
+    - heading "Check coupons.csv" [level=2]
+    - button "Session options" [disabled]
+    - article "Agent proposal":
+      - text: Agent proposes
+      - paragraph: Agent proposals on data files are not available yet.
+      - button "Accept" [disabled]
+      - button "Reject" [disabled]
+      - button "Discuss" [disabled]
+    - text: Message the agent
+    - textbox "Message the agent" [disabled]:
+      - /placeholder: Message the agent. Type @ to mention a file, claim or reference.
+    - text: Model
+    - combobox "Model" [disabled]:
+      - option "No session" [disabled] [selected]
+    - text: Thinking level
+    - combobox "Thinking level" [disabled]:
+      - option "No session" [disabled] [selected]
+    - button "Send message" [disabled]
+    - paragraph: Enter to send · Shift+Enter for a new line
   - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
+  - button "1 changed"
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
   - button "0 running" [disabled]
+  - button "6 × 4"
+  - button "UTF-8"
+  - button "CSV"
   - 'button "Sandbox: not reported" [disabled]'

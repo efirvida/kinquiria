@@ -1,0 +1,218 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Library side panel":
+  - heading "Library" [level=2]
+  - button "Add to the library"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /All libraries in the path \d+,\d+/ [level=1]
+    - treeitem /thesis \d+/ [level=1]
+    - treeitem /Lab shared \d+,\d+/ [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link /Keywords \d+/:
+      - /url: keywords.html
+    - link /Review queue \d+/:
+      - /url: keyword-review.html
+    - link "Taxonomy 9":
+      - /url: taxonomy.html
+    - link "Vocabulary map":
+      - /url: vocabulary-map.html
+  - text: Imports
+  - navigation "Imports":
+    - link /Documents to review \d+/:
+      - /url: imports-inbox.html
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover.html
+  - text: Saved searches
+  - list "Saved searches":
+    - listitem: /cohesive zone fatigue, \d+\+ 3 new/
+    - listitem: /scarf repair, review articles \d+/
+    - listitem: rainflow counting joints 9
+    - listitem: /adhesive ageing standards \d+/
+- main "Vocabulary map":
+  - toolbar "Map controls":
+    - group "Show keywords from":
+      - button /All in thesis \d+/
+      - button /In project \d+/ [pressed]
+    - text: Inferred keywords
+    - switch "Inferred keywords"
+    - text: Theme links
+    - switch "Theme links" [checked]
+    - button "Export as SVG, with caption and denominators"
+  - text: Min. co-occurrence
+  - slider "Min. co-occurrence": "3"
+  - text: 3 sources
+  - status: /\d+ keywords shown of \d+ · \d+ sources · \d+ without keywords · \d+ links · \d+ themes/
+  - 'figure /Vocabulary map: \d+ keywords, \d+ links of at least 3 sources in common and \d+ themes drawn as squares\. Scroll to zoom, drag to pan, click a keyword, a theme or a connection to select it\./':
+    - group "Themes and connections. Arrow keys move between them, Enter selects one, Escape clears it.":
+      - 'button "Theme: Fatigue models, 1 keyword in view"'
+      - 'button "Theme: S–N and stress-life, 1 keyword in view"'
+      - 'button "Theme: Damage accumulation, 1 keyword in view"'
+      - 'button "Theme: Cohesive zone models, 1 keyword in view"'
+      - 'button "Theme: Loading and spectra, 0 keywords in view"'
+      - 'button "Theme: Variable-amplitude loading, 1 keyword in view"'
+      - 'button "Theme: Validation and test methods, 1 keyword in view"'
+      - 'button "Theme: Wind turbines, 3 keywords in view"'
+      - 'button "Theme: Offshore wind turbines, 2 keywords in view"'
+      - 'button "Theme: Floating wind turbines, 1 keyword in view"'
+      - 'button "Connection: S–N and stress-life is a child of theme Fatigue models"'
+      - 'button "Connection: Damage accumulation is a child of theme Fatigue models"'
+      - 'button "Connection: Cohesive zone models is a child of theme Fatigue models"'
+      - 'button "Connection: Variable-amplitude loading is a child of theme Loading and spectra"'
+      - 'button "Connection: Offshore wind turbines is a child of theme Wind turbines"'
+      - 'button "Connection: Floating wind turbines is a child of theme Offshore wind turbines"'
+      - 'button "Connection: S–N curve is an include of theme Fatigue models"'
+      - 'button "Connection: S–N curve is an include of theme S–N and stress-life"'
+      - 'button "Connection: damage accumulation is an include of theme Damage accumulation"'
+      - 'button "Connection: cohesive zone model is an include of theme Cohesive zone models"'
+      - 'button "Connection: variable amplitude loading is an include of theme Variable-amplitude loading"'
+      - 'button "Connection: FEM is an include of theme Validation and test methods"'
+      - 'button "Connection: wind turbine is an include of theme Wind turbines"'
+      - 'button "Connection: IEA 15MW wind turbine is an include of theme Wind turbines"'
+      - 'button "Connection: NREL Phase VI is an include of theme Wind turbines"'
+      - 'button "Connection: monopile foundation is an include of theme Offshore wind turbines"'
+      - 'button "Connection: floating platform is an include of theme Offshore wind turbines"'
+      - 'button "Connection: mooring line fatigue is an include of theme Floating wind turbines"'
+      - 'button /Connection: cohesive zone model and FEM, \d+ shared articles/'
+      - 'button /Connection: cohesive zone model and adhesive joint, \d+ shared articles/'
+      - 'button /Connection: cohesive zone model and fatigue life prediction, \d+ shared articles/'
+      - 'button "Connection: cohesive zone model and mixed-mode delamination, 9 shared articles"'
+      - 'button "Connection: cohesive zone model and traction–separation law, 8 shared articles"'
+      - 'button "Connection: cohesive zone model and crack growth rate, 6 shared articles"'
+      - 'button "Connection: cohesive zone model and damage mechanics, 6 shared articles"'
+      - 'button "Connection: cohesive zone model and single-lap joint, 5 shared articles"'
+      - 'button /Connection: adhesive joint and fatigue life prediction, \d+ shared articles/'
+      - 'button /Connection: adhesive joint and single-lap joint, \d+ shared articles/'
+      - 'button "Connection: adhesive joint and FEM, 6 shared articles"'
+      - 'button "Connection: fatigue life prediction and damage accumulation, 9 shared articles"'
+      - 'button "Connection: fatigue life prediction and S–N curve, 9 shared articles"'
+      - 'button "Connection: fatigue life prediction and single-lap joint, 5 shared articles"'
+      - 'button "Connection: FEM and damage mechanics, 5 shared articles"'
+      - 'button "Connection: FEM and traction–separation law, 4 shared articles"'
+      - 'button "Connection: FEM and single-lap joint, 4 shared articles"'
+      - 'button "Connection: variable amplitude loading and damage accumulation, 6 shared articles"'
+      - 'button "Connection: variable amplitude loading and crack growth rate, 6 shared articles"'
+      - 'button "Connection: damage accumulation and damage mechanics, 5 shared articles"'
+      - 'button "Connection: mixed-mode delamination and traction–separation law, 4 shared articles"'
+      - 'button "Connection: damage mechanics and traction–separation law, 4 shared articles"'
+      - 'button "Connection: monopile foundation and wind turbine, 3 shared articles"'
+      - 'button "Connection: floating platform and monopile foundation, 3 shared articles"'
+      - 'button "Connection: mooring line fatigue and fatigue life prediction, 3 shared articles"'
+      - 'button "Connection: wind turbine and IEA 15MW wind turbine, 4 shared articles"'
+      - 'button "Connection: IEA 15MW wind turbine and NREL Phase VI, 3 shared articles"'
+      - 'button "Connection: wind turbine and FEM, 3 shared articles"'
+      - 'button "Connection: wind turbine and fatigue life prediction, 3 shared articles"'
+    - group "Legend":
+      - paragraph: Nodes
+      - text: "Keyword Theme Size: sources Selected keyword"
+      - paragraph: Lines
+      - text: "Co-occur in articles Width: shared sources Dashed: inferred Includes (theme) Parent theme"
+      - paragraph: "Colour: top-level theme"
+      - 'group "Themes: press to hide or show"':
+        - button "Fatigue models 4" [pressed]
+        - button "Loading and spectra 2" [pressed]
+        - button "Environment and ageing 0" [pressed]
+        - button "Validation and test methods 2" [pressed]
+        - button "Wind turbines 6" [pressed]
+        - button /No theme \d+/ [pressed]
+    - group "Zoom":
+      - button "Zoom out"
+      - text: /\d+%/
+      - button "Zoom in"
+      - button "Fit to view"
+      - button "Expand the map (Esc to return)"
+  - paragraph: Saves an editable snapshot of this map. Editing the map never changes the vocabulary.
+  - button "Save as canvas"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Keyword" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Keyword":
+    - heading "cohesive zone model" [level=2]
+    - text: ""
+    - button "More actions"
+    - region "In the vocabulary":
+      - heading "In the vocabulary" [level=3]
+      - term: Sources
+      - definition: /\d+ of \d+/
+      - term: Variants
+      - definition: 3 · 5 labels as printed
+      - term: Co-occurs with
+      - definition: 8 keywords, at least 3 sources
+    - region "Co-occurring keywords top 5 of 8":
+      - heading "Co-occurring keywords top 5 of 8" [level=3]
+      - list:
+        - listitem:
+          - link "FEM":
+            - /url: "#"
+          - text: /\d+/
+        - listitem:
+          - link "adhesive joint":
+            - /url: "#"
+          - text: /\d+/
+        - listitem:
+          - link "fatigue life prediction":
+            - /url: "#"
+          - text: /\d+/
+        - listitem:
+          - link "mixed-mode delamination":
+            - /url: "#"
+          - text: "9"
+        - listitem:
+          - link "traction–separation law":
+            - /url: "#"
+          - text: "8"
+      - paragraph: Sources in common. Declared keywords only, because inferred keywords are off.
+    - region "Appears in 7 items":
+      - heading "Appears in 7 items" [level=3]
+      - list:
+        - listitem: /Whitfield \d+, Nakamura \d+, Okonkwo \d+ 3 of \d+ sources/
+        - listitem: /cohesive-zone-calibration, okonkwo-\d+-p3-load-ratio 2 notes/
+        - listitem:
+          - button /Claim C-\d+/
+          - text: 1 claim
+        - listitem: /sections\/results\.tex · line \d+ 1 passage/
+    - paragraph: This map is a derived view of the vocabulary, with its denominator. Moving or deleting a node here never edits a keyword, a preferred term or a binding.
+    - link "Open in Keywords":
+      - /url: keywords.html
+    - button "Ask the agent"
+- contentinfo "Status bar":
+  - button /Vocabulary · \d+ keywords/
+  - button /\d+ shown · min\. 3 sources/
+  - button "kernel idle"
+  - button "env base a1b2c3d4":
+    - text: ""
+    - code: a1b2c3d4
+  - button "2 running"
+  - button "Sandboxed"

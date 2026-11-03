@@ -246,6 +246,50 @@
       - /placeholder: https://mirror.example.org/conda
     - button "Test"
     - button "Save"
+  - region "Notebook kernel":
+    - heading "Notebook kernel" [level=2]
+    - paragraph: A value outside its range is refused with the reason, never changed silently. These apply to this project.
+    - list "Notebook kernel":
+      - listitem:
+        - paragraph: Stop an idle kernel after
+        - paragraph: From 1 min to 6 h. The notebook says so when it stops, and the next run starts a fresh namespace.
+        - text: Stop an idle kernel after
+        - textbox "Stop an idle kernel after" [disabled]: /\d+/
+        - text: min
+      - listitem:
+        - paragraph: Time limit for a cell
+        - paragraph: /From \d+ s to \d+ h\. The cell is interrupted first; what it printed is kept\./
+        - text: Time limit for a cell
+        - textbox "Time limit for a cell" [disabled]: /\d+/
+        - text: min
+      - listitem:
+        - paragraph: Default deadline for a job
+        - paragraph: /Up to \d+ h\. Each job can set its own when it starts\./
+        - text: Default deadline for a job
+        - textbox "Default deadline for a job" [disabled]: "4"
+        - text: h
+      - listitem:
+        - paragraph: Grace before a job is stopped
+        - paragraph: Time a job has to finish and keep its outputs.
+        - text: Grace before a job is stopped
+        - textbox "Grace before a job is stopped" [disabled]: /\d+/
+        - text: s
+  - region "Remembered notebook permissions":
+    - heading "Remembered notebook permissions" [level=2]
+    - paragraph: Choices made with “Don’t ask again” when the agent asked to edit or run a cell. Forget one and the agent asks again.
+    - list "Remembered notebook permissions":
+      - listitem:
+        - paragraph: Run cells
+        - paragraph: fatigue-sn-fit.ipynb · Allowed without asking
+        - 'button "Forget: run cells in fatigue-sn-fit.ipynb" [disabled]'
+      - listitem:
+        - paragraph: Edit cells
+        - paragraph: This project · Allowed without asking
+        - 'button "Forget: edit cells in this project" [disabled]'
+      - listitem:
+        - paragraph: Run cells
+        - paragraph: Everywhere · Allowed without asking
+        - 'button "Forget: run cells everywhere" [disabled]'
   - region "Search index":
     - heading "Search index" [level=2]
     - paragraph: "What the agent searches when it retrieves passages from your library and ledger. Coverage is also shown where results are used: in the Library and in the agent’s answers."

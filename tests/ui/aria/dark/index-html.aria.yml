@@ -19,11 +19,15 @@
     - heading "Start" [level=2]
     - paragraph: Before a project has any content.
     - paragraph:
-      - text: "Selected startup flow: a compact project list in a dialog over Welcome, with the restored project, recent projects, a new-project form and cancellable preparation."
+      - text: "Selected startup flow: launch shows Welcome with the recent projects, last used first, and opens nothing by itself; the compact project list in a dialog over Welcome (the open project, recent projects, a new-project form) and the cancellable preparation come from switching or creating a project."
       - link "startup.html":
         - /url: startup.html
         - code: startup.html
-      - text: opens the selector;
+      - text: shows Welcome as at launch,
+      - link "#selector":
+        - /url: startup.html#selector
+        - code: "#selector"
+      - text: the project list;
       - link "#new":
         - /url: startup.html#new
         - code: "#new"
@@ -34,7 +38,7 @@
       - text: the preparation stages. Welcome and Start below remain its first-launch and empty-project surfaces.
     - list:
       - listitem:
-        - 'link "Choose a project The compact project list: restored project, recent projects, new project and the preparation progress. startup.html"':
+        - 'link "Choose a project The compact project list: open project, recent projects, new project and the preparation card. startup.html"':
           - /url: startup.html
       - listitem:
         - 'link "Welcome No project open: new or open a project, recent projects and the first-run checklist. welcome.html"':
@@ -83,6 +87,9 @@
         - 'link "Folder import A folder of PDFs becomes a library: setup, progress that can be cancelled and resumed, and a review with one row per file and its outcome. folder-import.html"':
           - /url: folder-import.html
       - listitem:
+        - 'link "Documents to review Documents imported from PDFs and .bib files that no library holds yet: what was read from each file, the metadata form, and the manual step that adds a document to a library. imports-inbox.html"':
+          - /url: imports-inbox.html
+      - listitem:
         - 'link "Library chart One chart expanded: filters, the export menu and the denominator written in the caption. library-chart.html"':
           - /url: library-chart.html
       - listitem:
@@ -96,26 +103,36 @@
         - link "Keywords Keyword groups by normal form with every label as printed, declared and inferred kept apart, bound concepts and the expansion a query declares. keywords.html":
           - /url: keywords.html
       - listitem:
+        - 'link "Move the project vocabulary The banner and the three-step dialog that move a project’s own preferred terms, themes and proposals into their libraries: plan, move, archive. vocabulary-migration.html"':
+          - /url: vocabulary-migration.html
+      - listitem:
         - link "Review queue Pending same-concept pairs, inferred keywords and vocabulary imports, each with its origin, stability and a person’s accept, reject or split. keyword-review.html":
           - /url: keyword-review.html
       - listitem:
-        - link "Taxonomy Versioned themes with the reserved none, other and unclear routes, and the thematic view with its denominators and a confirmed-only mode. taxonomy.html":
+        - link "Taxonomy Themes with their change history, the reserved none, other and unclear routes, and the thematic view with its denominators and a confirmed-only mode. taxonomy.html":
           - /url: taxonomy.html
       - listitem:
         - link "Discover A search built from concepts as a typed query with its expansion declared, and each result’s relevance to the research question. discover.html":
           - /url: discover.html
       - listitem:
-        - 'link "Keyword map A map generated from the vocabulary: concepts linked by co-occurrence, with their sources, notes, claims and manuscript passages. keyword-map.html"':
-          - /url: keyword-map.html
+        - link "Citations The works that cite the articles already in the library, each with how many of the library’s articles it cites, a snapshot time that is marked stale when a refresh fails, and a person’s choice to import. discover-citations.html":
+          - /url: discover-citations.html
+      - listitem:
+        - 'link "Vocabulary map A map generated from the vocabulary: concepts linked by co-occurrence, with their sources, notes, claims and manuscript passages. vocabulary-map.html"':
+          - /url: vocabulary-map.html
     - paragraph:
-      - text: "Discover has three modes: Ask the agent (the default), From sources ("
+      - text: "Discover has four modes: Ask the agent (the default), From sources ("
       - link "discover.html#sources":
         - /url: discover.html#sources
         - code: discover.html#sources
-      - text: ) and Build the query (
+      - text: ), Build the query (
       - link "discover.html#build":
         - /url: discover.html#build
         - code: discover.html#build
+      - text: ) and Citations (
+      - link "discover-citations.html":
+        - /url: discover-citations.html
+        - code: discover-citations.html
       - text: ).
   - region "Think":
     - heading "Think" [level=2]
@@ -139,6 +156,12 @@
       - listitem:
         - link "Notebook Cells written by a person and by the agent, kernel state, and outputs kept as artifacts tied to a run. notebook.html":
           - /url: notebook.html
+      - listitem:
+        - 'link "Notebook, the agent asks The confirmation when the agent asks to run or edit a cell: the code or the diff, and a remembered choice with its scope. notebook-agent-confirm.html"':
+          - /url: notebook-agent-confirm.html
+      - listitem:
+        - 'link "Notebook, notes and artifacts Making a note from a cell or an output, a reference from a kept figure, and keeping a file as an artifact: the dialog before, the confirmation after. notebook-note-artifact.html"':
+          - /url: notebook-note-artifact.html
       - listitem:
         - link "Files The project tree and a data viewer with column summaries and the rows the agent flagged. files.html":
           - /url: files.html

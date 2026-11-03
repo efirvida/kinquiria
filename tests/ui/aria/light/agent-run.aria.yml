@@ -22,30 +22,47 @@
   - link "Environments" [disabled]
   - link "Settings":
     - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
   - button "New session"
+  - button "Choose the kind of session"
   - text: Research 1
-  - list "Research sessions":
-    - listitem:
-      - button "What does the thesis library say about mesh refinement? Idle"
+  - listbox "Research sessions":
+    - option /What does the thesis library say about mesh refinement\? \d+ (min|h|d) Idle/ [selected]
+  - text: Literature searches 0
+  - listbox "Literature searches"
+  - text: Code 0
+  - listbox "Code sessions"
+  - text: The dock's Agent tab follows the session you open here.
 - main "Agent session":
-  - region "Session":
+  - region "Research session":
     - heading "What does the thesis library say about mesh refinement?" [level=1]
-    - text: Research session Idle
+    - text: ""
+    - button "Writes need you"
+    - button "Session options" [disabled]
+    - text: "/Library: not yet available Started \\d+:\\d+ Environment not yet available Idle/"
+    - paragraph: The agent plans first and asks before it imports, edits or runs anything.
     - log "Conversation":
-      - text: You
+      - text: You –
       - paragraph: What does the thesis library say about mesh refinement?
-      - text: Agent
+      - text: Agent –
       - paragraph: Let me look in the thesis library.
       - group:
         - code: library_retrieve
         - text: · 3 passages from 2 sources Done
-      - text: Literature search · background Done Agent
+      - group: Literature search · background Done
       - paragraph: "Done: both sources agree that refinement near the wake improves accuracy."
     - text: Message the agent
     - textbox "Message the agent"
-    - button "Send" [disabled]
+    - text: Agent · no model chosen Model
+    - combobox "Model" [disabled]:
+      - option "No model chosen" [disabled] [selected]
+    - text: Thinking level
+    - combobox "Thinking level" [disabled]:
+      - 'option "Thinking: not available" [disabled] [selected]'
+    - button "Attach a file" [disabled]
+    - button "Send message"
     - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"

@@ -288,6 +288,7 @@
       - text: · no evidence 0.1 s
     - group: /Literature search · background · 0:\d+ running/
     - group "Import 3 candidates into Library ‘thesis’?":
+      - button "Close"
       - heading "Import 3 candidates into Library ‘thesis’?" [level=4]
       - paragraph: A person’s confirmation, so the buttons are teal, not indigo.
       - button "Cancel"
@@ -347,10 +348,10 @@
     - group "Answer actions":
       - button "Copy"
       - button "Make a note from selection"
-    - 'heading /Graph legend one graph view for every network: keyword map and notes graph are drawn by the same component \(ADR-\d+ decision \d+\)/ [level=3]':
+    - 'heading /Graph legend one graph view for every network: vocabulary map and notes graph are drawn by the same component \(ADR-\d+ decision \d+\)/ [level=3]':
       - text: ""
-      - link "keyword map":
-        - /url: keyword-map.html
+      - link "vocabulary map":
+        - /url: vocabulary-map.html
       - text: ""
       - link "notes graph":
         - /url: notes.html#graph

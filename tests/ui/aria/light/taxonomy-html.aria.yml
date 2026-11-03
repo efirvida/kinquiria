@@ -28,30 +28,30 @@
     - /url: settings-models.html
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add reference"
+  - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
-    - treeitem /thesis \d+/ [expanded] [level=1]
-    - treeitem /Bonded joints \d+/ [level=2]
-    - treeitem /Fatigue models \d+/ [level=2]
-    - treeitem /Test standards \d+/ [level=2]
-    - treeitem /FE validation \d+/ [level=2]
-    - treeitem /Group shared \d+,\d+/ [level=1]
-    - treeitem /Inbox \d+/ [level=1]
-  - text: Discover
-  - navigation "Discover":
-    - link "Search literature":
-      - /url: discover.html
+    - treeitem /All libraries in the path \d+,\d+/ [level=1]
+    - treeitem /thesis \d+/ [level=1]
+    - treeitem /Lab shared \d+,\d+/ [level=1]
   - text: Vocabulary
   - navigation "Vocabulary":
     - link /Keywords \d+/:
       - /url: keywords.html
     - link /Review queue \d+/:
       - /url: keyword-review.html
-    - link "Taxonomy v3":
+    - link "Taxonomy 9":
       - /url: taxonomy.html
-    - link "Keyword map":
-      - /url: keyword-map.html
+    - link "Vocabulary map":
+      - /url: vocabulary-map.html
+  - text: Imports
+  - navigation "Imports":
+    - link /Documents to review \d+/:
+      - /url: imports-inbox.html
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: discover.html
   - text: Saved searches
   - list "Saved searches":
     - listitem: /cohesive zone fatigue, \d+\+ 3 new/
@@ -64,126 +64,130 @@
       - text: ""
       - img "Close Taxonomy · thesis"
   - heading "Fatigue of bonded joints" [level=2]
-  - text: Taxonomy version
-  - combobox "Taxonomy version":
-    - option "v3 · current" [selected]
-    - option "v2"
-    - option "v1"
-  - link "Diff v2 → v3":
-    - /url: "#"
-  - text: /Approved by E\. Firvida · \d+-\d+-\d+/
-  - complementary "Reassessment":
-    - paragraph: /\d+ assignments were made under v2 and need reassessment\. They stay as they are until a person or a new run reviews them against v3\./
-    - button "Review them"
-  - region "Themes":
-    - heading "Themes 8" [level=3]
+  - button "History"
+  - paragraph: A theme is a subject you sort the library's sources into. A source joins a theme when one of its keywords is in the theme's Includes and none is in its Excludes; the rule only proposes, and you confirm or move each source. none, other and unclear are reserved routes that always exist.
+  - toolbar "Themes":
     - button "New theme"
-    - tree "Themes of v3":
-      - treeitem "Fatigue models" [expanded] [level=1]
-      - treeitem "S–N and stress-life 2" [level=2]
-      - treeitem "Damage accumulation 3" [level=2]
-      - treeitem "Cohesive zone models new" [level=2]
-      - treeitem "Loading and spectra" [expanded] [level=1]
-      - treeitem "Variable-amplitude loading 5" [level=2] [selected]
-      - treeitem "Environment and ageing 2" [level=1]
-      - treeitem "Validation and test methods" [level=1]
-    - text: Reserved routes
-    - tree "Reserved routes":
-      - treeitem "none Reserved" [level=1]
-      - treeitem "other Reserved" [level=1]
-      - treeitem "unclear Reserved" [level=1]
-    - text: Reserved routes always exist and cannot be removed. 2 vocabulary imports (MSC2020, OpenAlex) wait for approval in the
+    - switch "Show keywords"
+    - text: Show keywords
+    - button "Ask the agent to propose themes"
+    - text: Count
+    - group "Count":
+      - button "All" [pressed]
+      - button "Confirmed only"
+  - status:
+    - text: 2 proposals waiting in the
+    - link "review queue":
+      - /url: keyword-review.html
+  - paragraph: "Mode: all. Person-confirmed and model-proposed assignments are both shown, in separate columns."
+  - paragraph: "Confirmed = sources a person placed in the theme: confirmed from a proposal, moved here, or added by hand. Proposed = sources the rule or the agent suggests, waiting for a person."
+  - table "Themes and their sources":
+    - rowgroup:
+      - row "Theme Confirmed Proposed Project":
+        - columnheader "Theme"
+        - columnheader "Confirmed"
+        - columnheader "Proposed"
+        - columnheader "Project"
+    - rowgroup:
+      - row "Themes · 9":
+        - cell "Themes · 9"
+      - row "Fold Fatigue models Fatigue models 4 3 Fatigue models is in the project. Remove it":
+        - cell "Fold Fatigue models Fatigue models":
+          - button "Fold Fatigue models" [expanded]
+          - text: ""
+        - cell "4"
+        - cell "3"
+        - cell "Fatigue models is in the project. Remove it":
+          - button "Fatigue models is in the project. Remove it" [pressed]: In project
+      - row /S–N and stress-life \d+ 7 S–N and stress-life is in the project\. Remove it/:
+        - cell "S–N and stress-life"
+        - cell /\d+/
+        - cell "7"
+        - cell "S–N and stress-life is in the project. Remove it":
+          - button "S–N and stress-life is in the project. Remove it" [pressed]: In project
+      - row "Damage accumulation 9 6 Damage accumulation is in the project because it is cited in note spectrum-loading-hypotheses":
+        - cell "Damage accumulation"
+        - cell "9"
+        - cell "6"
+        - cell "Damage accumulation is in the project because it is cited in note spectrum-loading-hypotheses":
+          - img "Damage accumulation is in the project because it is cited in note spectrum-loading-hypotheses": Cited
+      - row /Cohesive zone models \d+ 9 Cohesive zone models is in the project\. Remove it/:
+        - cell "Cohesive zone models"
+        - cell /\d+/
+        - cell "9"
+        - cell "Cohesive zone models is in the project. Remove it":
+          - button "Cohesive zone models is in the project. Remove it" [pressed]: In project
+      - row "Fold Loading and spectra Loading and spectra 3 2 Add Loading and spectra to the project":
+        - cell "Fold Loading and spectra Loading and spectra":
+          - button "Fold Loading and spectra" [expanded]
+          - text: ""
+        - cell "3"
+        - cell "2"
+        - cell "Add Loading and spectra to the project":
+          - button "Add Loading and spectra to the project"
+      - row /Variable-amplitude loading \d+ 8 Variable-amplitude loading is in the project\. Remove it/ [selected]:
+        - cell "Variable-amplitude loading"
+        - cell /\d+/
+        - cell "8"
+        - cell "Variable-amplitude loading is in the project. Remove it":
+          - button "Variable-amplitude loading is in the project. Remove it" [pressed]: In project
+      - row "Environment and ageing 7 4 Add Environment and ageing to the project":
+        - cell "Environment and ageing"
+        - cell "7"
+        - cell "4"
+        - cell "Add Environment and ageing to the project":
+          - button "Add Environment and ageing to the project"
+      - row "Validation and test methods 9 5 Add Validation and test methods to the project":
+        - cell "Validation and test methods"
+        - cell "9"
+        - cell "5"
+        - cell "Add Validation and test methods to the project":
+          - button "Add Validation and test methods to the project"
+      - row "Fracture toughness empty 0 0 Add Fracture toughness to the project":
+        - cell "Fracture toughness empty"
+        - cell "0"
+        - cell "0"
+        - cell "Add Fracture toughness to the project":
+          - button "Add Fracture toughness to the project"
+      - row "Reserved routes":
+        - cell "Reserved routes"
+      - row "none 2 3":
+        - cell "none"
+        - cell "2"
+        - cell "3"
+        - cell
+      - row "other 5 4":
+        - cell "other"
+        - cell "5"
+        - cell "4"
+        - cell
+      - row "unclear 2 2":
+        - cell "unclear"
+        - cell "2"
+        - cell "2"
+        - cell
+      - row "Not in any route":
+        - cell "Not in any route"
+      - row /Not classified \d+ sources/:
+        - cell "Not classified"
+        - cell /\d+ sources/
+        - cell
+      - row /Not run \(not_run\) \d+ sources/:
+        - cell "Not run (not_run)"
+        - cell /\d+ sources/
+        - cell
+  - paragraph: /\d+ sources · \d+ confirmed in at least one theme · 9 under two themes/
+  - paragraph: /Also 9 confirmed to a reserved route · \d+ proposed, not yet confirmed · \d+ not classified · \d+ not run\./
+  - paragraph:
+    - text: "/A source can sit under more than one theme, so theme rows add up to more than the sources: \\d+ confirmed assignments for \\d+ sources\\. 2 vocabulary imports \\(MSC2020, OpenAlex\\) wait for approval in the/"
     - link "review queue":
       - /url: keyword-review.html
     - text: .
-  - region "Thematic view":
-    - heading "Thematic view" [level=3]
-    - group "Counting mode":
-      - button "All" [pressed]
-      - button "Confirmed only"
-    - paragraph: "Mode: all. Person-confirmed and model-proposed assignments are both shown, in separate columns."
-    - table "Sources by theme in v3":
-      - rowgroup:
-        - row "Theme Confirmed Proposed Unstable":
-          - columnheader "Theme"
-          - columnheader "Confirmed"
-          - columnheader "Proposed"
-          - columnheader "Unstable"
-      - rowgroup:
-        - row "Themes":
-          - cell "Themes"
-        - row "Fatigue models 4 3 1":
-          - cell "Fatigue models"
-          - cell "4"
-          - cell "3"
-          - cell "1"
-        - row /S–N and stress-life \d+ 7 2/:
-          - cell "S–N and stress-life"
-          - cell /\d+/
-          - cell "7"
-          - cell "2"
-        - row "Damage accumulation 9 6 3":
-          - cell "Damage accumulation"
-          - cell "9"
-          - cell "6"
-          - cell "3"
-        - row /Cohesive zone models \d+ 9 2/:
-          - cell "Cohesive zone models"
-          - cell /\d+/
-          - cell "9"
-          - cell "2"
-        - row "Loading and spectra 3 2 0":
-          - cell "Loading and spectra"
-          - cell "3"
-          - cell "2"
-          - cell "0"
-        - row /Variable-amplitude loading \d+ 8 3/ [selected]:
-          - cell "Variable-amplitude loading"
-          - cell /\d+/
-          - cell "8"
-          - cell "3"
-        - row "Environment and ageing 7 4 1":
-          - cell "Environment and ageing"
-          - cell "7"
-          - cell "4"
-          - cell "1"
-        - row "Validation and test methods 9 5 1":
-          - cell "Validation and test methods"
-          - cell "9"
-          - cell "5"
-          - cell "1"
-        - row "Reserved routes":
-          - cell "Reserved routes"
-        - row "none 2 3 0":
-          - cell "none"
-          - cell "2"
-          - cell "3"
-          - cell "0"
-        - row "other 5 4 0":
-          - cell "other"
-          - cell "5"
-          - cell "4"
-          - cell "0"
-        - row "unclear 2 2 0":
-          - cell "unclear"
-          - cell "2"
-          - cell "2"
-          - cell "0"
-        - row "Not in any route":
-          - cell "Not in any route"
-        - row /Not classified \d+ sources/:
-          - cell "Not classified"
-          - cell /\d+ sources/
-        - row /Not run \(not_run\) \d+ sources/:
-          - cell "Not run (not_run)"
-          - cell /\d+ sources/
-    - paragraph: /\d+ sources · \d+ confirmed in at least one theme · 9 under two themes/
-    - paragraph: /Also 9 confirmed to a reserved route · \d+ proposed, not yet confirmed · \d+ unstable · \d+ not classified · \d+ not run\./
-    - paragraph: "/A source can sit under more than one theme, so theme rows add up to more than the sources: \\d+ confirmed assignments for \\d+ sources\\./"
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
     - tab "Theme" [selected]
+    - tab "Keyword"
     - tab "Review"
     - tab "Claim"
   - tabpanel "Theme":
@@ -195,53 +199,76 @@
       - paragraph: "Fatigue under load histories whose amplitude, mean or order changes during the test or in service: block, spectrum and random loading, including the effect of load sequence on damage."
     - region "Includes 4":
       - heading "Includes 4" [level=3]
-      - list:
-        - listitem: Block, spectrum and random load sequences
-        - listitem: Cycle counting (rainflow and others) applied to joints
-        - listitem: Load-sequence and interaction effects
-        - listitem: Spectrum tests on adhesive joints and repairs
-      - heading "Excludes 3" [level=3]
-      - list:
+      - list "Includes 4":
         - listitem:
-          - text: Constant-amplitude S–N testing with no spectrum, which belongs to
-          - emphasis: S–N and stress-life
+          - button /variable amplitude loading \d+/
         - listitem:
-          - text: Thermal or environmental cycling alone, which belongs to
-          - emphasis: Environment and ageing
-        - listitem: Impact and one-off overload events
-    - region "Assignments in this theme":
-      - heading "Assignments in this theme" [level=3]
-      - paragraph: /\d+ confirmed · 8 proposed · 3 unstable/
-      - paragraph: 5 were made under v2 and need reassessment against the v3 definition.
-      - list "Sources in this theme":
+          - button /spectrum loading \d+/
         - listitem:
-          - text: /Rainflow counting for adhesive joints under spectrum loading Whitfield \d+ · matched “cycle counting” Unstable/
+          - button /rainflow counting \d+/
+        - listitem:
+          - button "load sequence effects 3"
+      - heading "Excludes 2" [level=3]
+      - list "Excludes 2":
+        - listitem:
+          - button "constant amplitude 9"
+        - listitem:
+          - button "thermal cycling 4"
+      - paragraph: A source joins this theme when one of its keywords is in Includes and none is in Excludes. The counts are sources with that keyword.
+    - region /Articles in this theme \d+/:
+      - heading /Articles in this theme \d+/ [level=3]
+      - paragraph: /\d+ confirmed · 8 proposed/
+      - list "Articles in this theme":
+        - listitem:
+          - button "Mixed-mode fatigue of bonded composite joints"
+          - text: /Whitfield \d+ · proposed by rule Proposed/
           - button "Confirm"
-          - button "Override"
+          - button "Move to…"
         - listitem:
-          - text: /Load-sequence effects on crack growth in bonded repairs Nakamura \d+ · proposed by rule Proposed/
+          - button "Cohesive laws for adhesive layers under spectrum loading"
+          - text: /Nakamura \d+ · proposed by rule Proposed/
           - button "Confirm"
-          - button "Override"
+          - button "Move to…"
         - listitem:
-          - text: /Block loading tests on scarf-repaired laminates Okonkwo \d+ · confirmed by E\. Firvida Confirmed/
-          - button "Override"
-    - region "Version history 3":
-      - heading "Version history 3" [level=3]
-      - list:
+          - button "A finite element study of scarf repairs in wind blades"
+          - text: /Okonkwo \d+ · proposed by rule Proposed/
+          - button "Confirm"
+          - button "Move to…"
         - listitem:
-          - time: /v3 · \d+-\d+/
+          - button "Variable amplitude fatigue of thick adhesive bond lines"
+          - text: /Duarte \d+ · proposed by rule Proposed/
+          - button "Confirm"
+          - button "Move to…"
+        - listitem:
+          - 'button "Stiffness degradation in bonded joints: a review"'
+          - text: /Castellanos \d+ · proposed by rule Proposed/
+          - button "Confirm"
+          - button "Move to…"
+      - button /Show all \d+/
+    - region "History 7":
+      - heading "History 7" [level=3]
+      - list "History 7":
+        - listitem:
+          - time: /\d+-\d+-\d+/
           - text: Excludes thermal cycling alone · E. Firvida
         - listitem:
-          - time: /v2 · \d+-\d+/
+          - time: /\d+-\d+-\d+/
+          - text: Definition shortened · E. Firvida
+        - listitem:
+          - time: /\d+-\d+-\d+/
           - text: Includes load-sequence effects · E. Firvida
         - listitem:
-          - time: /v1 · \d+-\d+/
-          - text: Created, split from the loading parent · E. Firvida
-    - button "Edit (creates v4)"
+          - time: /\d+-\d+-\d+/
+          - text: Includes block loading · E. Firvida
+        - listitem:
+          - time: /\d+-\d+-\d+/
+          - text: Parent set to Loading and spectra · E. Firvida
+      - button "Show all 7"
+    - button "Edit"
+    - button "Add article…"
     - button "Ask the agent"
 - contentinfo "Status bar":
-  - button "Taxonomy v3 · 8 themes"
-  - button /\d+ need reassessment/
+  - button "Taxonomy · 9 themes"
   - button "kernel idle"
   - button "env base a1b2c3d4":
     - text: ""

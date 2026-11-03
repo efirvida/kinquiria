@@ -22,59 +22,93 @@
   - link "Environments" [disabled]
   - link "Settings":
     - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
+- separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Manuscripts side panel":
   - heading "Manuscripts" [level=2]
+  - button "New file" [disabled]
+  - button "Refresh file tree"
   - text: Project files
-  - list "Manuscript files":
-    - listitem:
-      - button "Fatigue life of bonded joints main.tex"
+  - tree "Project files":
+    - treeitem "manuscript" [expanded] [level=1]
+    - treeitem "main.tex Unsaved changes" [level=2] [selected]:
+      - text: ""
+      - img "Unsaved changes"
   - text: Outline
   - list "Outline of main.tex":
     - listitem:
-      - button "Introduction line 7"
+      - button "Introduction"
     - listitem:
-      - button /Methods line \d+/
+      - button "Methods"
     - listitem:
-      - button /Results line \d+/
+      - button "Results"
 - main "Editor":
+  - tablist "Open files":
+    - tab "main.tex Close main.tex Unsaved changes" [selected]:
+      - text: ""
+      - img "Close main.tex"
+      - img "Unsaved changes"
+  - button "Build PDF"
   - region "LaTeX source":
-    - text: manuscript/main.tex
+    - text: main.tex
     - img "Unsaved changes"
-    - button "Save"
-    - button "Build"
+    - button "Comment on the selection" [disabled]
+    - button "Note on the selection" [disabled]
+    - group "Editing mode":
+      - button "Editing" [pressed]
+      - button "Suggesting" [disabled]
     - alert "The file changed outside the app":
       - heading "The file changed outside the app" [level=3]
       - paragraph: Your text is still here and has not been saved.
       - button "Reload theirs"
       - button "Keep mine (overwrite)"
-    - textbox "LaTeX source of main.tex"
+    - textbox "main.tex source"
+    - paragraph: "Comments and notes on a selection: not yet available"
   - region "PDF preview":
     - text: main.pdf
     - paragraph: No PDF yet. Build asks the server to compile main.tex.
 - complementary "Dock":
-  - heading "Review" [level=2]
-  - text: 2 proposals waiting
-  - article "Agent proposal":
-    - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …/
-    - deletion: Joints fail
-    - insertion: Bonded joints fail
-    - text: by cumulative…
-    - paragraph: Say which joints.
-    - status: "Stale: the file changed since it was proposed"
-    - button "Accept" [disabled]
-    - button "Reject"
-  - article "Agent proposal":
-    - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …The mean life/
-    - deletion: was long
-    - insertion: rose markedly
-    - text: .…
-    - paragraph: The result sentence says nothing measurable.
-    - status: "Stale: the file changed since it was proposed"
-    - button "Accept" [disabled]
-    - button "Reject"
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Review 2" [selected]
+    - tab "Claim"
+  - tabpanel "Review":
+    - heading "Review" [level=2]
+    - text: 2 proposals waiting
+    - group "Filter review items":
+      - button "All" [pressed]
+      - button "Changes"
+    - article "Agent proposal":
+      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …/
+      - deletion: Joints fail
+      - insertion: Bonded joints fail
+      - text: by cumulative…
+      - paragraph: Say which joints.
+      - status: "Stale: the file changed since it was proposed"
+      - button "Accept" [disabled]
+      - button "Reject"
+      - button "Discuss" [disabled]
+    - article "Agent proposal":
+      - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …The mean life/
+      - deletion: was long
+      - insertion: rose markedly
+      - text: .…
+      - paragraph: The result sentence says nothing measurable.
+      - status: "Stale: the file changed since it was proposed"
+      - button "Accept" [disabled]
+      - button "Reject"
+      - button "Discuss" [disabled]
+    - paragraph: "Comments and tracked changes: not yet available"
+    - paragraph: Comments, replies and a person's tracked changes have no server method.
+  - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
+  - button "no build yet"
+  - button "2 agent proposals pending"
+  - 'button "grammar: not yet available" [disabled]'
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
   - button "0 running" [disabled]
+  - button /Ln \d+, Col 6/
+  - button "LaTeX"
   - 'button "Sandbox: not reported" [disabled]'

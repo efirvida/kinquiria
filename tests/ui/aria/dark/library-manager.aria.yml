@@ -26,24 +26,37 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add to the library" [disabled]
-  - region "Libraries in this project":
-    - text: ""
-    - list "Libraries":
-      - listitem:
-        - button /All libraries in the path \d+ 2 in path order, 2 readable/ [disabled]
-      - listitem:
-        - button /Thesis \d+ Ready/
-      - listitem:
-        - button "Lab shared 6 Ready Read-only" [disabled]
-    - paragraph: Other library contexts are unavailable in this mockup. Switching context keeps the active functional view; it never opens another tab. Registry and Same work show project-wide library metadata.
-    - button "Manage libraries…"
+  - button "Add to the library"
+  - text: Libraries
+  - tree "Libraries and collections":
+    - treeitem /All libraries in the path \d+/ [level=1] [selected]
+    - treeitem /Thesis \d+/ [level=1]
+    - treeitem "Lab shared 6" [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link "Keywords 2":
+      - /url: "#/library/keywords"
+    - link "Review queue 0":
+      - /url: "#/library/review-queue"
+    - link "Taxonomy 0":
+      - /url: "#/library/taxonomy"
+    - link "Vocabulary map":
+      - /url: "#/library/vocabulary-map"
+  - text: Imports
+  - navigation "Imports":
+    - link "Documents to review 0":
+      - /url: "#/library/imports"
+  - text: Discover
+  - navigation "Discover":
+    - link "Search literature":
+      - /url: "#/discover"
+  - text: Saved searches
+  - list "Saved searches"
 - main "Libraries":
   - tablist "Library views":
     - tab "References"
     - tab "Bibliometrics"
     - tab "Libraries" [selected]
-    - tab "Same work"
     - tab "Import"
   - tabpanel "Libraries":
     - region "Registered libraries":
@@ -61,10 +74,10 @@
             - columnheader "In this path"
             - columnheader "Actions"
         - rowgroup:
-          - row /Thesis thesis .*\/project\/libs\/thesis \d+ Ready 1 · first Rename Thesis… Show Thesis in the file manager Remove Thesis from the list/:
+          - row /Thesis thesis <project-dir>\/project\/libs\/thesis \d+ Ready 1 · first Rename Thesis… Show Thesis in the file manager Remove Thesis from the list/:
             - cell "Thesis"
             - cell "thesis"
-            - cell /.*\/project\/libs\/thesis/
+            - cell "<project-dir>/project/libs/thesis"
             - cell /\d+/
             - cell "Ready"
             - cell "1 · first"
@@ -72,10 +85,10 @@
               - button "Rename Thesis…"
               - button "Show Thesis in the file manager" [disabled]
               - button "Remove Thesis from the list"
-          - row /Lab shared lab\-shared .*\/libs\/lab\-shared 6 Ready 2 · read\-only Rename Lab shared… Show Lab shared in the file manager Remove Lab shared from the list/:
+          - row "Lab shared lab-shared <project-dir>/project/libs/lab-shared 6 Ready 2 · read-only Rename Lab shared… Show Lab shared in the file manager Remove Lab shared from the list":
             - cell "Lab shared"
             - cell "lab-shared"
-            - cell /.*\/project\/libs\/lab-shared/
+            - cell "<project-dir>/project/libs/lab-shared"
             - cell "6"
             - cell "Ready"
             - cell "2 · read-only"
@@ -84,38 +97,6 @@
               - button "Show Lab shared in the file manager" [disabled]
               - button "Remove Lab shared from the list"
       - paragraph: "Rename… asks you to confirm, because it changes existing metadata. Remove from the list deletes no file. This table shows this project only: the registry does not record which other projects use a library."
-    - region "References in all libraries in the path":
-      - heading "References in all libraries in the path" [level=2]
-      - text: /4 of \d+ shown/
-      - table "References from all libraries in the path":
-        - rowgroup:
-          - row "Title Library Year Searchable":
-            - columnheader "Title"
-            - columnheader "Library"
-            - columnheader "Year"
-            - columnheader "Searchable"
-        - rowgroup:
-          - row /Adaptive mesh refinement for wave propagation Thesis \d+ Full text/:
-            - cell "Adaptive mesh refinement for wave propagation"
-            - cell "Thesis"
-            - cell /\d+/
-            - cell "Full text"
-          - row /A discontinuous Galerkin scheme for conservation laws Thesis \d+ Full text/:
-            - cell "A discontinuous Galerkin scheme for conservation laws"
-            - cell "Thesis"
-            - cell /\d+/
-            - cell "Full text"
-          - row /Spectral element methods on unstructured grids Thesis \d+ Full text/:
-            - cell "Spectral element methods on unstructured grids"
-            - cell "Thesis"
-            - cell /\d+/
-            - cell "Full text"
-          - row /Multigrid preconditioning of stiff systems Thesis \d+ Full text/:
-            - cell "Multigrid preconditioning of stiff systems"
-            - cell "Thesis"
-            - cell /\d+/
-            - cell "Full text"
-      - paragraph: The Library column says which library a source comes from; its id is in the tooltip. The same DOI in two libraries is two rows.
     - region "This project reads, in order":
       - heading "This project reads, in order" [level=2]
       - text: Sharing is recorded, not enforced
@@ -156,11 +137,9 @@
   - tablist "Dock panels":
     - tab "Agent"
     - tab "Reference" [selected]
-    - tab "Review"
-    - tab "Claim"
   - tabpanel "Reference":
     - region "Selected reference":
-      - paragraph: Select a reference and press Enter, or click it, to see it here.
+      - paragraph: Select a reference to see it here.
   - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"

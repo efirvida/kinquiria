@@ -143,13 +143,12 @@
           - cell "Person"
           - cell /\d+ Oct · \d+:\d+/:
             - time: /\d+ Oct · \d+:\d+/
-        - 'row /Source okonkwo-\d+-p3-load-ratio Okonkwo \d+ · p\. 3 From an agent answer · session ‘What do my sources say about the Basquin exponent\?’ fatigue S–N curve #check-later 1 in · 2 out 1 Agent \d+ Oct · \d+:\d+/':
+        - 'row /Source okonkwo-\d+-p3-load-ratio Okonkwo \d+ · p\. 3 · From an agent answer · session ‘What do my sources say about the Basquin exponent\?’ fatigue S–N curve #check-later 1 in · 2 out 1 Agent \d+ Oct · \d+:\d+/':
           - cell "Source"
-          - cell /okonkwo-\d+-p3-load-ratio Okonkwo \d+ · p\. 3 From an agent answer · session ‘What do my sources say about the Basquin exponent\?’/:
+          - cell /okonkwo-\d+-p3-load-ratio Okonkwo \d+ · p\. 3 · From an agent answer · session ‘What do my sources say about the Basquin exponent\?’/:
             - link /okonkwo-\d+-p3-load-ratio/:
               - /url: map.html
-            - paragraph: /Okonkwo \d+ · p\. 3/
-            - paragraph: From an agent answer · session ‘What do my sources say about the Basquin exponent?’
+            - text: ""
           - 'cell "fatigue S–N curve #check-later"'
           - cell "1 in · 2 out"
           - cell "1"
@@ -161,7 +160,7 @@
           - cell /c-\d+-execution-check Mean life to failure/:
             - link /c-\d+-execution-check/:
               - /url: map.html
-            - paragraph: Mean life to failure
+            - text: ""
           - 'cell "fatigue #check-later"'
           - cell "0 in · 0 out"
           - cell "1"
@@ -173,7 +172,7 @@
           - cell "b2-residuals fatigue-sn-fit · cell 2":
             - link "b2-residuals":
               - /url: map.html
-            - paragraph: fatigue-sn-fit · cell 2
+            - text: ""
           - cell "S–N curve"
           - cell "1 in · 1 out"
           - cell "0"

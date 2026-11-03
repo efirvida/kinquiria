@@ -26,6 +26,9 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
+  - button "New file" [disabled]
+  - button "New folder" [disabled]
+  - button "Refresh"
   - text: project
   - tree "Project files":
     - treeitem "analysis/" [level=1]
@@ -45,25 +48,47 @@
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
     - treeitem "project.yaml" [level=1]
-  - text: Modified New
+  - text: Modified 0 New 0
 - main "File viewer":
   - tablist "Open files":
-    - tab "setup.png" [selected]
-  - tabpanel "setup.png":
+    - tab "setup.png Close setup.png" [selected]:
+      - text: ""
+      - img "Close setup.png"
+  - tabpanel "setup.png Close setup.png":
     - heading "figures/setup.png" [level=1]
     - paragraph: /image\/png ·\d+ B/
-    - button "Close setup.png"
+    - button "Copy path"
     - figure:
       - img "setup.png"
 - complementary "Dock":
   - tablist "Dock panels":
-    - tab "Column summary" [selected]
-  - tabpanel "Column summary":
-    - region "Columns of the open file":
-      - paragraph: Open a CSV file to see its column summary.
+    - tab "Agent" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Agent":
+    - heading "Check setup.png" [level=2]
+    - button "Session options" [disabled]
+    - article "Agent proposal":
+      - text: Agent proposes
+      - paragraph: Agent proposals on data files are not available yet.
+      - button "Accept" [disabled]
+      - button "Reject" [disabled]
+      - button "Discuss" [disabled]
+    - text: Message the agent
+    - textbox "Message the agent" [disabled]:
+      - /placeholder: Message the agent. Type @ to mention a file, claim or reference.
+    - text: Model
+    - combobox "Model" [disabled]:
+      - option "No session" [disabled] [selected]
+    - text: Thinking level
+    - combobox "Thinking level" [disabled]:
+      - option "No session" [disabled] [selected]
+    - button "Send message" [disabled]
+    - paragraph: Enter to send · Shift+Enter for a new line
   - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
+  - button "0 changed"
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
   - button "0 running" [disabled]

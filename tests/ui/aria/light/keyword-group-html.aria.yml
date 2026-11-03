@@ -1,0 +1,36 @@
+- dialog "Edit preferred term":
+  - heading "Edit preferred term" [level=2]
+  - text: ""
+  - textbox "Preferred term": FEM
+  - paragraph: The word that stays in the list. It can be one of the variants or a new word.
+  - text: Variants 3
+  - 'group "Picked: Keywords in thesis"':
+    - text: finite element method
+    - button "Remove finite element method"
+    - text: fem
+    - button "Remove fem"
+    - text: metodo de elementos finitos
+    - button "Remove metodo de elementos finitos"
+  - searchbox "Filter Keywords in thesis"
+  - group "Keywords in thesis":
+    - checkbox /finite element method \d+/ [checked]
+    - text: /finite element method \d+/
+    - checkbox /fem \d+/ [checked]
+    - text: /fem \d+/
+    - checkbox /cohesive zone model in cohesive zone model \d+/ [disabled]
+    - text: /cohesive zone model in cohesive zone model \d+/
+    - checkbox "czm in cohesive zone model 9" [disabled]
+    - text: czm in cohesive zone model 9
+    - checkbox "metodo de elementos finitos 4" [checked]
+    - text: metodo de elementos finitos 4
+    - checkbox "cohesive zone modelling in cohesive zone model 6" [disabled]
+    - text: cohesive zone modelling in cohesive zone model 6
+    - checkbox /s-n curve \d+/
+    - text: /s-n curve \d+/
+    - checkbox "wohler curve 6"
+    - text: wohler curve 6
+    - checkbox /variable amplitude loading \d+/
+    - text: /variable amplitude loading \d+/
+  - paragraph: Recorded with your name. Printed forms stay in source metadata.
+  - button "Cancel"
+  - button "Save preferred term"

@@ -26,24 +26,29 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Library side panel":
   - heading "Library" [level=2]
-  - button "Add reference" [disabled]
+  - button "Add to the library"
   - text: Libraries
   - tree "Libraries and collections":
     - treeitem "All libraries in the path —" [level=1] [selected]
     - treeitem "default —" [disabled] [level=1]
+  - text: Vocabulary
+  - navigation "Vocabulary":
+    - link "Keywords 0":
+      - /url: "#/library/keywords"
+    - link "Review queue":
+      - /url: "#/library/review-queue"
+    - link "Taxonomy":
+      - /url: "#/library/taxonomy"
+    - link "Vocabulary map":
+      - /url: "#/library/vocabulary-map"
+  - text: Imports
+  - navigation "Imports":
+    - link "Documents to review 0":
+      - /url: "#/library/imports"
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: "#/discover"
-  - text: Vocabulary
-  - navigation "Vocabulary":
-    - link "Keywords":
-      - /url: "#/library/keywords"
-    - link "Review queue 0":
-      - /url: "#/library/review-queue"
-    - link "Taxonomy":
-      - /url: "#/library/taxonomy"
-    - link "Keyword map" [disabled]
   - text: Saved searches
   - list "Saved searches"
 - main "Library":
@@ -51,13 +56,12 @@
     - tab "References" [selected]
     - tab "Bibliometrics"
     - tab "Libraries"
-    - tab "Same work"
     - tab "Import"
   - tabpanel "References":
     - toolbar "Library filters":
       - searchbox "Filter all libraries in the path"
       - button "—" [disabled]
-      - button "Has PDF" [disabled]
+      - button "Has attachments" [disabled]
       - 'button "Searchable: abstract only" [disabled]'
       - button "Has claims" [disabled]
       - text: "0"
@@ -66,14 +70,14 @@
     - region "References":
       - grid "References in All libraries in the path":
         - rowgroup:
-          - row "Title Library First author Year Venue Cited by PDF Searchable Claims":
+          - row "Title Library First author Year Venue Cited by Attachments Searchable Claims":
             - columnheader "Title"
             - columnheader "Library"
             - columnheader "First author"
             - columnheader "Year"
             - columnheader "Venue"
             - columnheader "Cited by"
-            - columnheader "PDF"
+            - columnheader "Attachments"
             - columnheader "Searchable"
             - columnheader "Claims"
         - rowgroup
@@ -85,12 +89,15 @@
     - tab "Review"
     - tab "Claim"
   - tabpanel "Reference":
-    - region "Selected reference":
-      - paragraph: Select a reference and press Enter, or click it, to see it here.
+    - paragraph: Select a reference and press Enter, or click it, to see it here.
+    - button "Edit metadata" [disabled]
+    - button "Remove…" [disabled]
+    - button "Ask the agent about this" [disabled]
   - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · ledger-fixture"
-  - button "1 library in this path · default is missing"
+  - button "default · — records"
+  - button "0 without year"
   - button "No kernel" [disabled]
   - button "No environment" [disabled]
   - button "0 running" [disabled]
