@@ -17,6 +17,7 @@ import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { copyLiveSetup, liveProject } from "./live-copy.mjs";
 
 const here = new URL(".", import.meta.url).pathname;
 const repo = join(here, "../..");
@@ -32,10 +33,11 @@ const COPY = "/tmp/gs-live-agent";
 const TRACES = process.env.GS_LIVE_TRACES ?? "/tmp/gs-live-agent-traces";
 const HOOK_DIR = "/tmp/gs-live-agent-hook";
 const PROBE_DIR = "/tmp/gs-live-agent-probe";
-const DEMO = join(homedir(), "gs-demo");
+const DEMO = liveProject();
 const LIBRARY_SOURCE = "/tmp/rag-eval-ws/test";
 const INDEX_SOURCE = "/tmp/rag-eval-ws/.workbench/retrieval";
-const MODELS = process.env.KINQUIRIA_EMBEDDINGS_DIR ?? join(process.env.KINQUIRIA_HOME ?? join(homedir(), ".kinquiria"), "models/embeddings");
+const { appDataHome } = await import(new URL("../../packages/harness/dist/index.js", import.meta.url).href);
+const MODELS = process.env.KINQUIRIA_EMBEDDINGS_DIR ?? join(appDataHome(), "models/embeddings");
 const TURN_TIMEOUT_MS = 420_000;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const fail = (message) => {
@@ -45,7 +47,7 @@ const fail = (message) => {
 
 // ---------------------------------------------------------------- preconditions
 for (const [path, what] of [
-  [DEMO, "the demo project ~/gs-demo"],
+  [DEMO, "the project to copy (~/gs-demo/project, or KINQUIRIA_LIVE_PROJECT)"],
   [LIBRARY_SOURCE, "the embedded library copy (run tests/live/retrieval-eval.mjs first)"],
   [INDEX_SOURCE, "its persisted index"],
   [MODELS, "the e5 model cache (`pnpm`-less: node scripts/provision-embeddings.mjs --allow-download --module packages/harness)"],
@@ -74,10 +76,8 @@ async function liveRun() {
 rmSync(COPY, { recursive: true, force: true });
 mkdirSync(TRACES, { recursive: true });
 for (const n of readdirSync(TRACES)) if (n.startsWith(`${MODE}-`)) rmSync(join(TRACES, n));
-log(`copying ${DEMO} to ${COPY}`);
-execFileSync("cp", ["-a", DEMO, COPY]);
-const project = join(COPY, "project");
-const userData = join(COPY, "user-data");
+log(`copying ${DEMO} and the app's setup to ${COPY}`);
+const { project, userData } = await copyLiveSetup(repo, DEMO, COPY);
 const libraryRoot = join(userData, "libraries/test");
 rmSync(libraryRoot, { recursive: true, force: true });
 execFileSync("cp", ["-a", LIBRARY_SOURCE, libraryRoot]);
@@ -106,11 +106,6 @@ export default function probe(pi) {
 }
 `);
   } else log("no pi-claude-bridge package in the copy: the Pi-side probe is off");
-}
-// The copied files name the demo's absolute paths: point them at the copy.
-for (const f of ["project/project.yaml", "project/libraries.json", "user-data/libraries.json", "user-data/projects.json", "project/.workbench/settings.json"]) {
-  const p = join(COPY, f);
-  if (existsSync(p)) writeFileSync(p, readFileSync(p, "utf8").replaceAll(DEMO, COPY));
 }
 
 // The index is keyed by the real path of the library root: the one built for /tmp/rag-eval-ws/test is copied under

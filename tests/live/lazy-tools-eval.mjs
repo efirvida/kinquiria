@@ -16,6 +16,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { copyLiveSetup, liveProject } from "./live-copy.mjs";
 
 const here = new URL(".", import.meta.url).pathname;
 const repo = join(here, "../..");
@@ -28,7 +29,7 @@ const MODEL = arg("--model", "");
 const PROBE = process.argv.includes("--probe");
 const COPY = "/tmp/gs-lazy";
 const TRACES = process.env.GS_LIVE_TRACES ?? "/tmp/gs-lazy-traces";
-const DEMO = join(homedir(), "gs-demo");
+const DEMO = liveProject();
 const LIBRARY_SOURCE = "/tmp/rag-eval-ws/test";
 const TURN_TIMEOUT_MS = 420_000;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
@@ -37,7 +38,7 @@ const fail = (message) => {
   process.exit(2);
 };
 for (const [path, what] of [
-  [DEMO, "the demo project ~/gs-demo"],
+  [DEMO, "the project to copy (~/gs-demo/project, or KINQUIRIA_LIVE_PROJECT)"],
   [LIBRARY_SOURCE, "the library copy (run tests/live/retrieval-eval.mjs first)"],
   [join(repo, "packages/workbench-server/dist/http-entry.js"), "the built server (pnpm -r build)"],
 ])
@@ -81,10 +82,8 @@ const PROBE_TURNS = [
 
 rmSync(COPY, { recursive: true, force: true });
 mkdirSync(TRACES, { recursive: true });
-log(`copying ${DEMO} to ${COPY}`);
-execFileSync("cp", ["-a", DEMO, COPY]);
-const project = join(COPY, "project");
-const userData = join(COPY, "user-data");
+log(`copying ${DEMO} and the app's setup to ${COPY}`);
+const { project, userData } = await copyLiveSetup(repo, DEMO, COPY);
 const libraryRoot = join(userData, "libraries/test");
 rmSync(libraryRoot, { recursive: true, force: true });
 execFileSync("cp", ["-a", LIBRARY_SOURCE, libraryRoot]);

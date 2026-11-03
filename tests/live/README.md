@@ -3,7 +3,9 @@
 Not part of `pnpm test`: these scripts use the real server, the real providers and a real model, so they need a network and your credentials. They exist to reproduce what a person sees without a person.
 
 ```sh
-cp -a ~/gs-demo /tmp/gs-live          # a copy; the demo is never touched
+pnpm --filter @kinquiria/harness build   # once; then a throwaway copy of a project and of the app's setup:
+node -e 'import("./tests/live/live-copy.mjs").then((m) => m.copyLiveSetup(process.cwd(), m.liveProject(), "/tmp/gs-live"))'
+# the project is ~/gs-demo/project unless KINQUIRIA_LIVE_PROJECT names another; nothing of the original is touched
 pnpm --filter @kinquiria/workbench-app build
 node -e 'import("./tests/live/lib.mjs").then(async ({start}) => { const {page, open, shot, stop} = await start(); await open("#/discover"); await shot("discover"); await stop(); })'
 ```
@@ -38,7 +40,7 @@ node tests/live/retrieval-agent.mjs --reach        # one turn asking the model t
 GS_LIVE_TRACES=/tmp/other node tests/live/retrieval-agent.mjs ...   # keep another set of traces
 ```
 
-- It copies `~/gs-demo` to `/tmp/gs-live-agent` (never touching the original), swaps in the library copy and its index (renamed to the hash of the new root), starts `http-entry.js` with `KINQUIRIA_EMBEDDINGS_DIR` set (it overrides `<app home>/models/embeddings`, where `scripts/provision-embeddings.mjs` puts the model), and drives it over `POST /rpc` (`agent.session.create`, `agent.prompt`, polling `agent.sessions`). No browser. The copy holds copied secrets: the script deletes it at the end (`--keep` leaves it; delete it yourself).
+- It copies the project (`~/gs-demo/project`, or `KINQUIRIA_LIVE_PROJECT`) and the app's setup (keys and connections from the configuration folder, libraries from the data folder) to `/tmp/gs-live-agent` (never touching the originals), swaps in the library copy and its index (renamed to the hash of the new root), starts `http-entry.js` with `KINQUIRIA_EMBEDDINGS_DIR` set (it overrides `<app home>/models/embeddings`, where `scripts/provision-embeddings.mjs` puts the model), and drives it over `POST /rpc` (`agent.session.create`, `agent.prompt`, polling `agent.sessions`). No browser. The copy holds copied secrets: the script deletes it at the end (`--keep` leaves it; delete it yourself).
 - The UI trace keeps only 120/200 characters of a tool call, so full calls and results are read from Pi's session file (its path is in `<project>/.workbench/sessions/<id>.json`).
 - The harness imports `@huggingface/transformers` by name and has no dependency on it; a resolve hook written to `/tmp` points the import at `experiments/rag-eval/node_modules`.
 - The plugins (the Claude bridge) load after the server starts: session creation is retried for up to 3 minutes.

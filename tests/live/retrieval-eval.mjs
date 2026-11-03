@@ -32,8 +32,8 @@ const { retrieveFromLibraryIndexed, embedLibraryIndex, retrievalIndexPath, creat
 // ---- the library copy
 let textSource = "";
 if (!existsSync(join(workspace, libraryRoot))) {
-  const from = ["/tmp/rag-ws/test", join(homedir(), "gs-demo/user-data/libraries/test")].find((p) => existsSync(p));
-  if (from === undefined) throw new Error("no test library to copy: /tmp/rag-ws/test and ~/gs-demo/user-data/libraries/test are both missing");
+  const from = ["/tmp/rag-ws/test", join(harness.appDataHome(), "libraries/test")].find((p) => existsSync(p));
+  if (from === undefined) throw new Error("no test library to copy: /tmp/rag-ws/test and the data folder's libraries/test are both missing");
   mkdirSync(workspace, { recursive: true });
   execFileSync("cp", ["-a", from, join(workspace, libraryRoot)]);
   textSource = from;

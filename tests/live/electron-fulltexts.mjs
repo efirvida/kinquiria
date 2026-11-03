@@ -1,4 +1,4 @@
-// Live run of Get full texts in the real Electron app, over a copy of ~/gs-demo (see tests/live/README.md).
+// Live run of Get full texts in the real Electron app, over a copy made by tests/live/live-copy.mjs (see tests/live/README.md).
 // It records every window the app opens (address, title, a screenshot), how many are open at once, and the
 // task's states. It never interacts with a robot check: a check window is left open for a while to be seen,
 // then closed, as a person skipping the site would.
