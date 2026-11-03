@@ -127,6 +127,30 @@ describe("queryLibrary", () => {
     );
   });
 
+  it("counts the manual keywords of the library: bibliometrics, keyword groups and candidates, without writing", async () => {
+    mkdirSync(join(workspace, "lib/vocabulary"), { recursive: true });
+    const line = (id: string, origin: string, label: string, form: string, refs: string[]) =>
+      JSON.stringify({ id, origin, by: "human:t", ts: "2026-11-02T00:00:00Z", label, form, refs });
+    writeFileSync(
+      join(workspace, "lib/vocabulary/assertions.jsonl"),
+      `${[
+        line("KA-0001", "manual", "Scarf Repair", "scarf repair", ["lib:S-0001", "lib:S-0002"]),
+        line("KA-0002", "manual", "Scarf repair", "scarf repair", ["lib:S-0002", "lib:S-0003"]),
+        line("KA-0003", "inferred", "Inferred only", "inferred only", ["lib:S-0001"]),
+      ].join("\n")}\n`,
+    );
+    const before = snapshot();
+    const tables = (await ask("bibliometrics")) as {
+      byKeyword: { rows: { key: string; count: number }[]; counted: number };
+    };
+    assert.deepEqual(tables.byKeyword.rows, [{ key: "scarf repair", count: 3 }]);
+    assert.equal(tables.byKeyword.counted, 3);
+    const groups = (await ask("keyword_groups")) as { groups: { normalForm: string }[] };
+    assert.ok(groups.groups.some((group) => group.normalForm === "scarf repair"));
+    assert.ok(!groups.groups.some((group) => group.normalForm === "inferred only"));
+    assert.deepEqual(snapshot(), before);
+  });
+
   it("author_proposals proposes the shared-ORCID pair and merges nothing", async () => {
     const before = snapshot();
     const result = (await ask("author_proposals")) as {

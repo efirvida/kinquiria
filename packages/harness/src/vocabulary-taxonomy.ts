@@ -1,15 +1,19 @@
 /**
- * The project's taxonomy: versioned themes and the assignments of sources to them (ADR-0011,
- * ADR-0013 decision 9, ADR-0030 decision 10).
+ * A library's taxonomy: themes, the log of how they were changed, and the assignments of sources to
+ * them (ADR-0011, ADR-0013 decision 9, ADR-0038).
  *
- * Themes, versions and assignments are judgements, so they are not stored in a library: they are an
- * append-only project file, `vocabulary/taxonomy.jsonl`, that a person can read and keep in version
- * control. A version is a full snapshot of the theme tree; editing a theme writes a new version and
- * never touches an old one. Only a person approves a version or confirms an assignment (`approvedBy`
- * is required and recorded, not authenticated); a rule or an agent may only propose. When a version
- * is approved, assignments made under older versions are `unstable` (they need reassessment) until a
- * person confirms them again under the current one. The reserved routes `none`, `other` and
- * `unclear` are implicit in every version and cannot be defined, renamed or removed.
+ * Themes and assignments belong to the library (the `workspace` argument is its root): they are an
+ * append-only file, `<library root>/vocabulary/taxonomy.jsonl`, that a person can read and keep in version
+ * control. The theme tree is only the current state, the fold of the lines that changed it: every
+ * edit, move and deletion of a theme appends one line that says what it did, to which theme, who did
+ * it and when, with the theme as it was and as it became. There are no version numbers. Only a person
+ * edits a theme or confirms an assignment (`approvedBy` is required and recorded, not authenticated);
+ * a rule or an agent may only propose assignments. The reserved routes `none`, `other` and `unclear`
+ * are implicit and cannot be defined, renamed or removed.
+ *
+ * Files written before the log existed hold `taxonomy.version.proposed` and `.approved` lines (a full
+ * snapshot of the tree per version). They are still read: the last approved snapshot is the tree
+ * and the differences between approved snapshots are the log. New lines never use them.
  */
 import {
   appendFileSync,
@@ -32,6 +36,16 @@ const MAX_DEPTH = 6;
 const THEME_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const RESERVED_IDS: readonly string[] = RESERVED_THEMES.map((theme) => theme.id);
 
+/** A refusal with a code a client can act on: the theme is reserved, missing, has children, or cannot move further. */
+export class TaxonomyError extends Error {
+  constructor(
+    readonly code: "reserved_theme" | "theme_not_found" | "has_children" | "at_edge",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 /** A theme as a person writes it. `includes` and `excludes` are concept ids or keyword normal forms. */
 export interface ThemeSnapshot {
   readonly id: string;
@@ -41,85 +55,129 @@ export interface ThemeSnapshot {
   readonly includes: readonly string[];
   readonly excludes: readonly string[];
 }
-export interface VersionTheme extends ThemeSnapshot {
+export interface TaxonomyTheme extends ThemeSnapshot {
   readonly reserved: boolean;
 }
-export interface TaxonomyVersion {
-  readonly version: number;
-  /** The themes of the person, then the three reserved routes. */
-  readonly themes: readonly VersionTheme[];
-  readonly proposedBy: string;
-  readonly proposedTs: string;
-  readonly status: "pending" | "approved";
-  readonly approvedBy?: string;
-  readonly approvedTs?: string;
+
+export type TaxonomyChangeKind =
+  | "taxonomy.theme.saved"
+  | "taxonomy.theme.moved"
+  | "taxonomy.theme.deleted"
+  | "taxonomy.assign.added"
+  | "taxonomy.assign.confirmed"
+  | "taxonomy.assign.moved";
+/** One line of the log, read back: what was done to a theme, by whom, when. */
+export interface TaxonomyChange {
+  readonly kind: TaxonomyChangeKind;
+  readonly themeId: string;
+  /** In words: "Created", "Renamed, Includes changed", "Moved up", "Deleted". */
+  readonly what: string;
+  /** The theme before the change; absent when it was created. */
+  readonly before?: ThemeSnapshot;
+  /** The theme after the change; absent when it was deleted. */
+  readonly after?: ThemeSnapshot;
   readonly note?: string;
+  /** The assignment lines (`taxonomy.assign.*`): the source a person added, confirmed or moved. */
+  readonly ref?: string;
+  /** A move: the theme the source left. `themeId` is the theme it joined. */
+  readonly fromThemeId?: string;
+  readonly by: string;
+  readonly ts: string;
 }
 
 export type AssignmentOrigin = "rule" | "person" | "agent";
-export type AssignmentState = "proposed" | "confirmed" | "overridden";
+export type AssignmentState = "proposed" | "confirmed";
 export interface Assignment {
   /** The source's qualified reference. */
   readonly ref: string;
   readonly themeId: string;
   readonly state: AssignmentState;
   readonly origin: AssignmentOrigin;
-  /** The version it was made or last confirmed under. */
-  readonly version: number;
   readonly by: string;
   readonly ts: string;
 }
-/** What the assignment counts as now: `unstable` is a proposal or confirmation made under an older version. */
-export type EffectiveState = AssignmentState | "unstable";
 
+interface Stamp {
+  readonly note?: string;
+  readonly ts: string;
+}
 type TaxonomyEvent =
-  | {
+  // Written before the log existed; read, never written.
+  | ({
       readonly type: "taxonomy.version.proposed";
       readonly version: number;
       readonly themes: readonly ThemeSnapshot[];
       readonly proposedBy: string;
-      readonly note?: string;
-      readonly ts: string;
-    }
-  | {
+    } & Stamp)
+  | ({
       readonly type: "taxonomy.version.approved";
       readonly version: number;
       readonly approvedBy: string;
-      readonly note?: string;
-      readonly ts: string;
-    }
+    } & Stamp)
+  | ({
+      readonly type: "taxonomy.theme.saved";
+      readonly themeId: string;
+      readonly op: "created" | "edited";
+      readonly before?: ThemeSnapshot;
+      readonly after: ThemeSnapshot;
+      readonly by: string;
+    } & Stamp)
+  | ({
+      readonly type: "taxonomy.theme.moved";
+      readonly themeId: string;
+      readonly direction: "up" | "down";
+      /** The sibling that took the theme's place. */
+      readonly swappedWith: string;
+      readonly before: ThemeSnapshot;
+      readonly after: ThemeSnapshot;
+      readonly by: string;
+    } & Stamp)
+  | ({
+      readonly type: "taxonomy.theme.deleted";
+      readonly themeId: string;
+      readonly before?: ThemeSnapshot;
+      readonly by?: string;
+      /** Older lines: the person, and the version that omitted the theme (already in the log by then). */
+      readonly approvedBy?: string;
+      readonly version?: number;
+    } & Stamp)
   | {
       readonly type: "taxonomy.assigned";
       readonly ref: string;
       readonly themeId: string;
       readonly origin: "rule" | "agent";
-      readonly version: number;
       readonly by: string;
       readonly ts: string;
     }
   | {
-      readonly type: "taxonomy.confirmed" | "taxonomy.overridden";
+      /** `taxonomy.overridden` is the older name of `taxonomy.moved`; it is read, never written. */
+      readonly type:
+        | "taxonomy.confirmed"
+        | "taxonomy.moved"
+        | "taxonomy.overridden"
+        | "taxonomy.added";
       readonly ref: string;
       readonly themeId: string;
-      /** An override that is a move: the theme the person takes the source out of. */
+      /** A move: the theme the person takes the source out of. */
       readonly fromThemeId?: string;
-      readonly version: number;
       readonly approvedBy: string;
       readonly ts: string;
     }
   | {
       readonly type: "taxonomy.run";
       readonly examined: readonly string[];
-      readonly version: number;
       readonly by: string;
       readonly ts: string;
     };
 
 export interface TaxonomyState {
-  readonly versions: readonly TaxonomyVersion[];
-  /** The highest approved version. */
-  readonly current?: number;
+  /** The themes of the person in their order, then the three reserved routes; empty until the first theme is saved. */
+  readonly themes: readonly TaxonomyTheme[];
+  /** Every change to the themes, oldest first. */
+  readonly changes: readonly TaxonomyChange[];
   readonly assignments: readonly Assignment[];
+  /** What a person took out of a theme or withdrew from it; a rule or an agent does not propose it again. */
+  readonly declined: readonly { readonly ref: string; readonly themeId: string }[];
   /** Sources a run has looked at, whatever it found. */
   readonly examined: readonly string[];
 }
@@ -135,7 +193,7 @@ function readEvents(workspace: string): TaxonomyEvent[] {
     .map((line) => JSON.parse(line) as TaxonomyEvent); // Corrupt storage must never read as empty.
 }
 
-const reservedThemes = (): VersionTheme[] =>
+const reservedThemes = (): TaxonomyTheme[] =>
   RESERVED_THEMES.map((theme) => ({
     id: theme.id,
     label: theme.label,
@@ -147,48 +205,162 @@ const reservedThemes = (): VersionTheme[] =>
 
 const keyOf = (ref: string, themeId: string) => `${ref}\u0000${themeId}`;
 
+const sameList = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** In words, what the edit changed. */
+function describe(before: ThemeSnapshot | undefined, after: ThemeSnapshot): string {
+  if (before === undefined) return "Created";
+  const what = [
+    ...(before.label !== after.label ? ["Renamed"] : []),
+    ...(before.parentId !== after.parentId ? ["Moved"] : []),
+    ...(before.definition !== after.definition ? ["Definition changed"] : []),
+    ...(!sameList(before.includes, after.includes) ? ["Includes changed"] : []),
+    ...(!sameList(before.excludes, after.excludes) ? ["Excludes changed"] : []),
+  ];
+  return what.length === 0 ? "Edited" : what.join(", ");
+}
+
+const snapshot = (theme: ThemeSnapshot): ThemeSnapshot => ({
+  id: theme.id,
+  label: theme.label,
+  ...(theme.parentId === undefined ? {} : { parentId: theme.parentId }),
+  definition: theme.definition,
+  includes: [...theme.includes],
+  excludes: [...theme.excludes],
+});
+
+const withNote = (note: string | undefined) =>
+  note === undefined || note.trim() === "" ? {} : { note: note.trim() };
+
+/** What a whole-tree snapshot (an older line) changed, theme by theme, as the log would have said it. */
+function changesBetween(
+  before: readonly ThemeSnapshot[],
+  after: readonly ThemeSnapshot[],
+  by: string,
+  stamp: Stamp,
+): TaxonomyChange[] {
+  const was = new Map(before.map((theme) => [theme.id, theme]));
+  const out: TaxonomyChange[] = [];
+  for (const theme of after) {
+    const old = was.get(theme.id);
+    const what = describe(old, theme);
+    const unchanged =
+      old !== undefined &&
+      old.label === theme.label &&
+      old.parentId === theme.parentId &&
+      old.definition === theme.definition &&
+      sameList(old.includes, theme.includes) &&
+      sameList(old.excludes, theme.excludes);
+    if (unchanged) continue;
+    out.push({
+      kind: "taxonomy.theme.saved",
+      themeId: theme.id,
+      what,
+      ...(old === undefined ? {} : { before: snapshot(old) }),
+      after: snapshot(theme),
+      ...withNote(stamp.note),
+      by,
+      ts: stamp.ts,
+    });
+  }
+  const kept = new Set(after.map((theme) => theme.id));
+  for (const theme of before)
+    if (!kept.has(theme.id))
+      out.push({
+        kind: "taxonomy.theme.deleted",
+        themeId: theme.id,
+        what: "Deleted",
+        before: snapshot(theme),
+        ...withNote(stamp.note),
+        by,
+        ts: stamp.ts,
+      });
+  return out;
+}
+
 function fold(events: readonly TaxonomyEvent[]): TaxonomyState {
-  const versions = new Map<number, TaxonomyVersion>();
+  let tree: ThemeSnapshot[] = [];
+  let started = false;
+  const snapshots = new Map<number, ThemeSnapshot[]>();
+  const changes: TaxonomyChange[] = [];
   const assignments = new Map<string, Assignment>();
+  const declined = new Map<string, { ref: string; themeId: string }>();
   const examined = new Set<string>();
-  let current: number | undefined;
   for (const event of events) {
     if (event.type === "taxonomy.version.proposed") {
-      versions.set(event.version, {
-        version: event.version,
-        themes: [
-          ...event.themes.map((theme) => ({ ...theme, reserved: false })),
-          ...reservedThemes(),
-        ],
-        proposedBy: event.proposedBy,
-        proposedTs: event.ts,
-        status: "pending",
-        ...(event.note === undefined ? {} : { note: event.note }),
-      });
+      snapshots.set(event.version, event.themes.map(snapshot));
     } else if (event.type === "taxonomy.version.approved") {
-      const target = versions.get(event.version);
-      if (target === undefined) continue;
-      versions.set(event.version, {
-        ...target,
-        status: "approved",
-        approvedBy: event.approvedBy,
-        approvedTs: event.ts,
-        ...(event.note === undefined ? {} : { note: event.note }),
+      const next = snapshots.get(event.version);
+      if (next === undefined) continue;
+      changes.push(...changesBetween(tree, next, event.approvedBy, event));
+      tree = next;
+      started = true;
+    } else if (event.type === "taxonomy.theme.saved") {
+      started = true;
+      const at = tree.findIndex((theme) => theme.id === event.themeId);
+      const next = snapshot(event.after);
+      tree = at < 0 ? [...tree, next] : tree.map((theme, i) => (i === at ? next : theme));
+      changes.push({
+        kind: event.type,
+        themeId: event.themeId,
+        what: describe(event.before, event.after),
+        ...(event.before === undefined ? {} : { before: snapshot(event.before) }),
+        after: snapshot(event.after),
+        ...withNote(event.note),
+        by: event.by,
+        ts: event.ts,
       });
-      current = Math.max(current ?? 0, event.version);
+    } else if (event.type === "taxonomy.theme.moved") {
+      const a = tree.findIndex((theme) => theme.id === event.themeId);
+      const b = tree.findIndex((theme) => theme.id === event.swappedWith);
+      if (a >= 0 && b >= 0)
+        tree = tree.map((theme, i) =>
+          i === a ? tree[b] : i === b ? tree[a] : theme,
+        ) as ThemeSnapshot[];
+      changes.push({
+        kind: event.type,
+        themeId: event.themeId,
+        what: `Moved ${event.direction}`,
+        before: snapshot(event.before),
+        after: snapshot(event.after),
+        ...withNote(event.note),
+        by: event.by,
+        ts: event.ts,
+      });
+    } else if (event.type === "taxonomy.theme.deleted") {
+      const before = tree.find((theme) => theme.id === event.themeId);
+      tree = tree.filter((theme) => theme.id !== event.themeId);
+      // Older files omitted the theme in the approved snapshot just before; the log has it already.
+      if (event.version === undefined)
+        changes.push({
+          kind: event.type,
+          themeId: event.themeId,
+          what: "Deleted",
+          ...((event.before ?? before) === undefined
+            ? {}
+            : { before: snapshot((event.before ?? before) as ThemeSnapshot) }),
+          ...withNote(event.note),
+          by: event.by ?? event.approvedBy ?? "",
+          ts: event.ts,
+        });
+      // Its assignments stop counting; a theme made later under the same id starts clean.
+      for (const [key, other] of assignments)
+        if (other.themeId === event.themeId) assignments.delete(key);
+      for (const [key, other] of declined)
+        if (other.themeId === event.themeId) declined.delete(key);
     } else if (event.type === "taxonomy.run") {
       for (const ref of event.examined) examined.add(ref);
     } else if (event.type === "taxonomy.assigned") {
       const key = keyOf(event.ref, event.themeId);
       const existing = assignments.get(key);
       // A rule or an agent never undoes a person's decision.
-      if (existing !== undefined && existing.state !== "proposed") continue;
+      if (declined.has(key) || (existing !== undefined && existing.state !== "proposed")) continue;
       assignments.set(key, {
         ref: event.ref,
         themeId: event.themeId,
         state: "proposed",
         origin: event.origin,
-        version: event.version,
         by: event.by,
         ts: event.ts,
       });
@@ -198,42 +370,52 @@ function fold(events: readonly TaxonomyEvent[]): TaxonomyState {
         themeId: event.themeId,
         state: "confirmed",
         origin: "person",
-        version: event.version,
         by: event.approvedBy,
         ts: event.ts,
       };
-      if (event.type === "taxonomy.overridden")
-        for (const [key, other] of assignments)
+      const moved = event.type === "taxonomy.moved" || event.type === "taxonomy.overridden";
+      changes.push({
+        kind: moved
+          ? "taxonomy.assign.moved"
+          : event.type === "taxonomy.added"
+            ? "taxonomy.assign.added"
+            : "taxonomy.assign.confirmed",
+        themeId: event.themeId,
+        what: moved ? "Moved" : event.type === "taxonomy.added" ? "Added by hand" : "Confirmed",
+        ref: event.ref,
+        ...(moved && event.fromThemeId !== undefined && event.fromThemeId !== event.themeId
+          ? { fromThemeId: event.fromThemeId }
+          : {}),
+        by: event.approvedBy,
+        ts: event.ts,
+      });
+      const leave = (themeId: string) => {
+        const key = keyOf(event.ref, themeId);
+        assignments.delete(key);
+        declined.set(key, { ref: event.ref, themeId });
+      };
+      // A move withdraws the proposals for the source in other themes, and leaves the theme it came from.
+      if (moved)
+        for (const other of [...assignments.values()])
           if (
             other.ref === event.ref &&
             other.themeId !== event.themeId &&
             other.state === "proposed"
           )
-            assignments.set(key, {
-              ...other,
-              state: "overridden",
-              by: event.approvedBy,
-              ts: event.ts,
-            });
-      // A move retracts the person's confirmation (or the pending proposal) in the theme it leaves.
-      if (event.type === "taxonomy.overridden" && event.fromThemeId !== undefined) {
-        const key = keyOf(event.ref, event.fromThemeId);
-        const left = assignments.get(key);
-        if (left !== undefined && event.fromThemeId !== event.themeId)
-          assignments.set(key, {
-            ...left,
-            state: "overridden",
-            by: event.approvedBy,
-            ts: event.ts,
-          });
-      }
+            leave(other.themeId);
+      if (moved && event.fromThemeId !== undefined && event.fromThemeId !== event.themeId)
+        leave(event.fromThemeId);
+      declined.delete(keyOf(event.ref, event.themeId));
       assignments.set(keyOf(event.ref, event.themeId), person);
     }
   }
   return {
-    versions: [...versions.values()].sort((a, b) => a.version - b.version),
-    ...(current === undefined ? {} : { current }),
+    themes: started
+      ? [...tree.map((theme) => ({ ...theme, reserved: false })), ...reservedThemes()]
+      : [],
+    changes,
     assignments: [...assignments.values()],
+    declined: [...declined.values()],
     examined: [...examined],
   };
 }
@@ -242,10 +424,50 @@ export function readTaxonomy(workspace: string): TaxonomyState {
   return fold(readEvents(workspace));
 }
 
-/** The highest approved version. */
-export function currentVersion(workspace: string): TaxonomyVersion | undefined {
-  const state = readTaxonomy(workspace);
-  return state.versions.find((version) => version.version === state.current);
+/**
+ * The log, newest first: of one theme when `themeId` is given, of the whole taxonomy otherwise.
+ * Lines that share a moment keep the order they were written, the later one first.
+ */
+export function taxonomyHistory(state: TaxonomyState, themeId?: string): TaxonomyChange[] {
+  return state.changes
+    .filter((c) => themeId === undefined || c.themeId === themeId || c.fromThemeId === themeId)
+    .reverse();
+}
+
+/** Lines of one kind by one person in one theme, each within this long of the next, read as one entry. */
+export const HISTORY_GROUP_WINDOW_MS = 60_000;
+
+export interface TaxonomyHistoryGroup {
+  /** The newest line of the group; its `ts` is the group's. */
+  readonly change: TaxonomyChange;
+  /** The lines the group stands for, newest first; one for a theme change. */
+  readonly members: readonly TaxonomyChange[];
+}
+
+/**
+ * Newest-first history with consecutive assignment lines folded: same kind, same person, same
+ * theme (and same origin theme for a move), each within 60 seconds of the one before it. The
+ * lines themselves stay one per source; only this reading joins them.
+ */
+export function groupTaxonomyHistory(changes: readonly TaxonomyChange[]): TaxonomyHistoryGroup[] {
+  const groups: { change: TaxonomyChange; members: TaxonomyChange[] }[] = [];
+  for (const change of changes) {
+    const last = groups[groups.length - 1];
+    const previous = last?.members[last.members.length - 1];
+    if (
+      last !== undefined &&
+      previous !== undefined &&
+      change.kind.startsWith("taxonomy.assign.") &&
+      change.kind === previous.kind &&
+      change.by === previous.by &&
+      change.themeId === previous.themeId &&
+      change.fromThemeId === previous.fromThemeId &&
+      Math.abs(Date.parse(previous.ts) - Date.parse(change.ts)) <= HISTORY_GROUP_WINDOW_MS
+    )
+      last.members.push(change);
+    else groups.push({ change, members: [change] });
+  }
+  return groups;
 }
 
 async function locked<T>(workspace: string, work: () => T): Promise<T> {
@@ -285,9 +507,7 @@ function validateThemes(themes: readonly ThemeSnapshot[]): void {
   const byId = new Map<string, ThemeSnapshot>();
   for (const theme of themes) {
     if (RESERVED_IDS.includes(theme.id))
-      throw new Error(
-        `reserved route ${theme.id} is in every version and cannot be defined or changed`,
-      );
+      throw new Error(`reserved route ${theme.id} is implicit and cannot be defined or changed`);
     if (!THEME_ID.test(theme.id))
       throw new Error(`theme id "${theme.id}" must be a lowercase theme id`);
     if (byId.has(theme.id)) throw new Error(`duplicate theme id ${theme.id}`);
@@ -315,12 +535,6 @@ function validateThemes(themes: readonly ThemeSnapshot[]): void {
   }
 }
 
-const nextVersion = (events: readonly TaxonomyEvent[]) =>
-  events.reduce(
-    (top, e) => (e.type === "taxonomy.version.proposed" ? Math.max(top, e.version) : top),
-    0,
-  ) + 1;
-
 function clean(theme: ThemeSnapshot): ThemeSnapshot {
   return {
     id: theme.id,
@@ -332,86 +546,150 @@ function clean(theme: ThemeSnapshot): ThemeSnapshot {
   };
 }
 
-function writeProposal(
-  workspace: string,
-  input: { themes: readonly ThemeSnapshot[]; proposedBy: string; note?: string; ts: string },
-): number {
-  if (input.proposedBy.trim() === "")
-    throw new Error("proposedBy: a version names who or what made it");
-  const themes = input.themes.map(clean);
-  validateThemes(themes);
-  const version = nextVersion(readEvents(workspace));
-  append(workspace, {
-    type: "taxonomy.version.proposed",
-    version,
-    themes,
-    proposedBy: input.proposedBy,
-    ...(input.note === undefined || input.note.trim() === "" ? {} : { note: input.note.trim() }),
-    ts: input.ts,
-  });
-  return version;
+/** The themes of the person, in order: what the log has made so far. */
+function currentTree(workspace: string): ThemeSnapshot[] {
+  return readTaxonomy(workspace)
+    .themes.filter((theme) => !theme.reserved)
+    .map(snapshot);
 }
 
-function writeApproval(
-  workspace: string,
-  input: { version: number; approvedBy: string; note?: string; ts: string },
-): void {
-  requirePerson(input.approvedBy);
-  const found = readTaxonomy(workspace).versions.find((v) => v.version === input.version);
-  if (found === undefined) throw new Error(`version ${input.version} does not exist`);
-  if (found.status === "approved") throw new Error(`version ${input.version} is already approved`);
-  append(workspace, {
-    type: "taxonomy.version.approved",
-    version: input.version,
-    approvedBy: input.approvedBy,
-    ...(input.note === undefined || input.note.trim() === "" ? {} : { note: input.note.trim() }),
-    ts: input.ts,
-  });
+/** The themes the taxonomy has now, the three reserved routes included; empty before the first theme is saved. */
+export function currentThemes(workspace: string): readonly TaxonomyTheme[] {
+  return readTaxonomy(workspace).themes;
 }
 
-/** Anyone may propose a version (the whole theme tree); it waits for a person. */
-export async function proposeVersion(
-  workspace: string,
-  input: { themes: readonly ThemeSnapshot[]; proposedBy: string; note?: string; ts: string },
-): Promise<{ version: number }> {
-  return await locked(workspace, () => ({ version: writeProposal(workspace, input) }));
-}
-
-/** A person approves a proposed version; it becomes the current one when it is the highest. */
-export async function approveVersion(
-  workspace: string,
-  input: { version: number; approvedBy: string; note?: string; ts: string },
-): Promise<void> {
-  await locked(workspace, () => writeApproval(workspace, input));
-}
-
-/** A person creates or edits one theme: the current version's tree with that theme changed, as a new approved version. */
+/** A person creates or edits one theme; the change is one line of the log. */
 export async function saveTheme(
   workspace: string,
   input: { theme: ThemeSnapshot; note?: string; approvedBy: string; ts: string },
-): Promise<{ version: number; created: boolean }> {
+): Promise<{ created: boolean }> {
   requirePerson(input.approvedBy);
   return await locked(workspace, () => {
-    const state = readTaxonomy(workspace);
-    const base = (state.versions.find((v) => v.version === state.current)?.themes ?? []).filter(
-      (theme) => !theme.reserved,
+    const base = currentTree(workspace);
+    const after = clean(input.theme);
+    const before = base.find((theme) => theme.id === after.id);
+    const created = before === undefined;
+    validateThemes(
+      created ? [...base, after] : base.map((theme) => (theme.id === after.id ? after : theme)),
     );
-    const created = !base.some((theme) => theme.id === input.theme.id);
-    const themes = created
-      ? [...base, input.theme]
-      : base.map((theme) => (theme.id === input.theme.id ? input.theme : theme));
-    const version = writeProposal(workspace, {
-      themes,
-      proposedBy: input.approvedBy,
-      ...(input.note === undefined ? {} : { note: input.note }),
+    append(workspace, {
+      type: "taxonomy.theme.saved",
+      themeId: after.id,
+      op: created ? "created" : "edited",
+      ...(before === undefined ? {} : { before }),
+      after,
+      ...withNote(input.note),
+      by: input.approvedBy,
       ts: input.ts,
     });
-    writeApproval(workspace, {
-      version,
-      approvedBy: input.approvedBy,
+    return { created };
+  });
+}
+
+const siblingsOf = (themes: readonly ThemeSnapshot[], parentId: string | undefined) =>
+  themes.filter((theme) => theme.parentId === parentId);
+
+function requireEditable(tree: readonly ThemeSnapshot[], themeId: string): ThemeSnapshot {
+  if (RESERVED_IDS.includes(themeId))
+    throw new TaxonomyError(
+      "reserved_theme",
+      `reserved route ${themeId} is implicit and cannot be moved or deleted`,
+    );
+  const found = tree.find((theme) => theme.id === themeId);
+  if (found === undefined)
+    throw new TaxonomyError("theme_not_found", `theme ${themeId} does not exist`);
+  return found;
+}
+
+/**
+ * A person moves a theme one place up or down among its siblings (the themes with the same parent):
+ * the two swap places, and the swap is one line of the log. The order of the tree is the order of
+ * its themes.
+ */
+export async function moveTheme(
+  workspace: string,
+  input: { themeId: string; direction: "up" | "down"; approvedBy: string; ts: string },
+): Promise<void> {
+  requirePerson(input.approvedBy);
+  await locked(workspace, () => {
+    const tree = currentTree(workspace);
+    const theme = requireEditable(tree, input.themeId);
+    const siblings = siblingsOf(tree, theme.parentId);
+    const at = siblings.findIndex((s) => s.id === theme.id);
+    const other = siblings[at + (input.direction === "up" ? -1 : 1)];
+    if (other === undefined)
+      throw new TaxonomyError(
+        "at_edge",
+        `theme ${theme.id} is already the ${input.direction === "up" ? "first" : "last"} of its siblings`,
+      );
+    append(workspace, {
+      type: "taxonomy.theme.moved",
+      themeId: theme.id,
+      direction: input.direction,
+      swappedWith: other.id,
+      before: theme,
+      after: theme,
+      by: input.approvedBy,
       ts: input.ts,
     });
-    return { version, created };
+  });
+}
+
+export interface DeleteThemeCounts {
+  /** Confirmed assignments that stop counting: those sources are "not classified" there unless they sit under another theme. */
+  readonly confirmed: number;
+  /** Proposed assignments that are withdrawn. */
+  readonly proposed: number;
+}
+
+function deletionCounts(
+  workspace: string,
+  themeId: string,
+): DeleteThemeCounts & { theme: ThemeSnapshot } {
+  const tree = currentTree(workspace);
+  const theme = requireEditable(tree, themeId);
+  if (tree.some((t) => t.parentId === theme.id))
+    throw new TaxonomyError(
+      "has_children",
+      `theme ${theme.id} has child themes; move or delete them first`,
+    );
+  const own = readTaxonomy(workspace).assignments.filter((a) => a.themeId === themeId);
+  return {
+    theme,
+    confirmed: own.filter((a) => a.state === "confirmed").length,
+    proposed: own.filter((a) => a.state === "proposed").length,
+  };
+}
+
+/** What deleting the theme would do, without doing it. Refuses the same themes the deletion refuses. */
+export function previewDeleteTheme(
+  workspace: string,
+  input: { themeId: string },
+): DeleteThemeCounts {
+  const { confirmed, proposed } = deletionCounts(workspace, input.themeId);
+  return { confirmed, proposed };
+}
+
+/**
+ * A person deletes a theme. Its confirmed assignments no longer count (the sources are "not
+ * classified") and its proposals are withdrawn; the log keeps the theme as it was. A theme with
+ * children is refused.
+ */
+export async function deleteTheme(
+  workspace: string,
+  input: { themeId: string; approvedBy: string; ts: string },
+): Promise<DeleteThemeCounts> {
+  requirePerson(input.approvedBy);
+  return await locked(workspace, () => {
+    const { theme, confirmed, proposed } = deletionCounts(workspace, input.themeId);
+    append(workspace, {
+      type: "taxonomy.theme.deleted",
+      themeId: input.themeId,
+      before: theme,
+      by: input.approvedBy,
+      ts: input.ts,
+    });
+    return { confirmed, proposed };
   });
 }
 
@@ -421,31 +699,25 @@ export interface ProposedAssignment {
   readonly origin: "rule" | "agent";
 }
 
-/** A rule or an agent proposes assignments. A person's decision is never undone, and a proposal already made under this version is not repeated. */
+/** A rule or an agent proposes assignments. A person's decision is never undone, and a proposal already made is not repeated. */
 export async function recordAssignments(
   workspace: string,
-  input: { assignments: readonly ProposedAssignment[]; version: number; by: string; ts: string },
+  input: { assignments: readonly ProposedAssignment[]; by: string; ts: string },
 ): Promise<{ recorded: number }> {
   if (input.by.trim() === "") throw new Error("by: an assignment names who or what made it");
   return await locked(workspace, () => {
     const state = readTaxonomy(workspace);
-    const version = state.versions.find((v) => v.version === input.version);
-    if (version === undefined) throw new Error(`version ${input.version} does not exist`);
-    const known = new Map(state.assignments.map((a) => [keyOf(a.ref, a.themeId), a]));
+    const known = new Set(
+      [...state.assignments, ...state.declined].map((a) => keyOf(a.ref, a.themeId)),
+    );
     let recorded = 0;
     for (const proposal of input.assignments) {
-      if (!version.themes.some((theme) => theme.id === proposal.themeId))
-        throw new Error(`theme ${proposal.themeId} does not exist in version ${input.version}`);
-      const existing = known.get(keyOf(proposal.ref, proposal.themeId));
-      if (
-        existing !== undefined &&
-        (existing.state !== "proposed" || existing.version === input.version)
-      )
-        continue;
+      if (!state.themes.some((theme) => theme.id === proposal.themeId))
+        throw new Error(`theme ${proposal.themeId} does not exist`);
+      if (known.has(keyOf(proposal.ref, proposal.themeId))) continue;
       append(workspace, {
         type: "taxonomy.assigned",
         ...proposal,
-        version: input.version,
         by: input.by,
         ts: input.ts,
       });
@@ -458,152 +730,69 @@ export async function recordAssignments(
 /** Note which sources a run looked at, so "not classified" and "not run" can be told apart. */
 export async function recordTaxonomyRun(
   workspace: string,
-  input: { examined: readonly string[]; version: number; by: string; ts: string },
+  input: { examined: readonly string[]; by: string; ts: string },
 ): Promise<void> {
   await locked(workspace, () => append(workspace, { type: "taxonomy.run", ...input }));
 }
 
+function requireThemes(state: TaxonomyState, ...themeIds: (string | undefined)[]): void {
+  if (state.themes.length === 0) throw new Error("there is no taxonomy yet");
+  for (const id of themeIds)
+    if (id !== undefined && !state.themes.some((theme) => theme.id === id))
+      throw new Error(`theme ${id} does not exist`);
+}
+
 async function decide(
   workspace: string,
-  type: "taxonomy.confirmed" | "taxonomy.overridden",
+  type: "taxonomy.confirmed" | "taxonomy.moved",
   input: { ref: string; themeId: string; fromThemeId?: string; approvedBy: string; ts: string },
 ): Promise<void> {
   requirePerson(input.approvedBy);
   return await locked(workspace, () => {
-    const state = readTaxonomy(workspace);
-    const version = state.versions.find((v) => v.version === state.current);
-    if (version === undefined) throw new Error("there is no approved taxonomy version yet");
-    if (!version.themes.some((theme) => theme.id === input.themeId))
-      throw new Error(`theme ${input.themeId} does not exist in version ${version.version}`);
-    if (input.fromThemeId !== undefined && !version.themes.some((t) => t.id === input.fromThemeId))
-      throw new Error(`theme ${input.fromThemeId} does not exist in version ${version.version}`);
-    append(workspace, { type, ...input, version: version.version });
+    requireThemes(readTaxonomy(workspace), input.themeId, input.fromThemeId);
+    append(workspace, { type, ...input });
   });
 }
 
-/** A person confirms the source under the theme, pinning it to the current version. */
+/**
+ * A person adds a source to a theme by hand: a confirmed assignment of origin `person`, logged with
+ * who and when. A source the theme already has confirmed is left alone and `added` is false.
+ */
+export async function addAssignment(
+  workspace: string,
+  input: { ref: string; themeId: string; approvedBy: string; ts: string },
+): Promise<{ added: boolean }> {
+  requirePerson(input.approvedBy);
+  return await locked(workspace, () => {
+    const state = readTaxonomy(workspace);
+    requireThemes(state, input.themeId);
+    const has = state.assignments.find((a) => a.ref === input.ref && a.themeId === input.themeId);
+    if (has?.state === "confirmed") return { added: false };
+    append(workspace, { type: "taxonomy.added", ...input });
+    return { added: true };
+  });
+}
+
+/** A person confirms the source under the theme. */
 export const confirmAssignment = (
   workspace: string,
   input: { ref: string; themeId: string; approvedBy: string; ts: string },
 ) => decide(workspace, "taxonomy.confirmed", input);
 
 /**
- * A person puts the source under this theme and sets aside the rule's or agent's proposals for other
- * themes. With `fromThemeId` it is a move: the person's confirmation (or the pending proposal) in that
- * theme is retracted by the same event. Without it the source may sit under several themes.
+ * A person moves the source into this theme: it is confirmed there, and the rule's or agent's
+ * proposals for other themes are withdrawn (they are not proposed again). With `fromThemeId` the
+ * source also leaves that theme, whatever it was there; the line records who, when and where from.
+ * Without it the source may sit under several themes.
  */
 export const overrideAssignment = (
   workspace: string,
   input: { ref: string; themeId: string; fromThemeId?: string; approvedBy: string; ts: string },
-) => decide(workspace, "taxonomy.overridden", input);
-
-export interface VersionDiff {
-  readonly from: number;
-  readonly to: number;
-  readonly added: readonly string[];
-  readonly removed: readonly string[];
-  readonly renamed: readonly { id: string; from: string; to: string }[];
-  readonly moved: readonly { id: string; from: string | undefined; to: string | undefined }[];
-  /** Definition, includes or excludes changed. */
-  readonly changed: readonly string[];
-}
-
-const sameList = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((x, i) => x === b[i]);
-
-export function diffVersions(state: TaxonomyState, from: number, to: number): VersionDiff {
-  const themesOf = (n: number) =>
-    (state.versions.find((v) => v.version === n)?.themes ?? []).filter((t) => !t.reserved);
-  const before = new Map(themesOf(from).map((t) => [t.id, t]));
-  const after = new Map(themesOf(to).map((t) => [t.id, t]));
-  const renamed: { id: string; from: string; to: string }[] = [];
-  const moved: { id: string; from: string | undefined; to: string | undefined }[] = [];
-  const changed: string[] = [];
-  for (const [id, now] of after) {
-    const was = before.get(id);
-    if (was === undefined) continue;
-    if (was.label !== now.label) renamed.push({ id, from: was.label, to: now.label });
-    if (was.parentId !== now.parentId) moved.push({ id, from: was.parentId, to: now.parentId });
-    if (
-      was.definition !== now.definition ||
-      !sameList(was.includes, now.includes) ||
-      !sameList(was.excludes, now.excludes)
-    )
-      changed.push(id);
-  }
-  return {
-    from,
-    to,
-    added: [...after.keys()].filter((id) => !before.has(id)),
-    removed: [...before.keys()].filter((id) => !after.has(id)),
-    renamed,
-    moved,
-    changed,
-  };
-}
-
-export interface ThemeHistoryEntry {
-  readonly version: number;
-  readonly ts: string;
-  readonly what: string;
-  readonly approvedBy: string;
-  readonly note?: string;
-}
-
-/** What each approved version did to one theme, newest first. Versions that left it as it was are not listed. */
-export function themeHistory(state: TaxonomyState, themeId: string): ThemeHistoryEntry[] {
-  const entries: ThemeHistoryEntry[] = [];
-  let previous: VersionTheme | undefined;
-  for (const version of state.versions.filter((v) => v.status === "approved")) {
-    const now = version.themes.find((theme) => theme.id === themeId);
-    if (now === undefined) {
-      previous = undefined;
-      continue;
-    }
-    const what =
-      previous === undefined
-        ? ["Created"]
-        : [
-            ...(previous.label !== now.label ? ["Renamed"] : []),
-            ...(previous.parentId !== now.parentId ? ["Moved"] : []),
-            ...(previous.definition !== now.definition ? ["Definition changed"] : []),
-            ...(!sameList(previous.includes, now.includes) ? ["Includes changed"] : []),
-            ...(!sameList(previous.excludes, now.excludes) ? ["Excludes changed"] : []),
-          ];
-    previous = now;
-    if (what.length === 0) continue;
-    entries.push({
-      version: version.version,
-      ts: version.approvedTs ?? version.proposedTs,
-      what: what.join(", "),
-      approvedBy: version.approvedBy ?? "",
-      ...(version.note === undefined ? {} : { note: version.note }),
-    });
-  }
-  return entries.reverse();
-}
-
-/** The assignments as they count at version `at`: those made under an older version are `unstable`. Later ones do not exist yet. */
-export function effectiveAssignments(
-  state: TaxonomyState,
-  at: number | undefined = state.current,
-): (Assignment & { effective: EffectiveState })[] {
-  if (at === undefined) return [];
-  return state.assignments
-    .filter((a) => a.version <= at)
-    .map((a) => ({
-      ...a,
-      effective: a.state !== "overridden" && a.version < at ? ("unstable" as const) : a.state,
-    }));
-}
+) => decide(workspace, "taxonomy.moved", input);
 
 export interface TaxonomySummary {
-  readonly version?: number;
   readonly sources: number;
-  readonly perTheme: Readonly<
-    Record<string, { confirmed: number; proposed: number; unstable: number }>
-  >;
-  readonly reassessment: { total: number; byVersion: { version: number; count: number }[] };
+  readonly perTheme: Readonly<Record<string, { confirmed: number; proposed: number }>>;
   /** Sources with a confirmed assignment to at least one theme. */
   readonly confirmedInTheme: number;
   readonly confirmedInMoreThanOneTheme: number;
@@ -613,8 +802,6 @@ export interface TaxonomySummary {
   readonly confirmedToReserved: number;
   /** Sources with a proposal and nothing confirmed. */
   readonly proposedOnly: number;
-  /** Sources whose only assignments date from an older version. */
-  readonly unstableOnly: number;
   /** Looked at by a run, and no theme found. */
   readonly notClassified: number;
   readonly notRun: number;
@@ -622,35 +809,20 @@ export interface TaxonomySummary {
 
 /**
  * Counts for the sources `refs`. Each source falls into exactly one of: confirmed to a theme,
- * confirmed to a reserved route only, proposed only, unstable only, not classified, not run;
+ * confirmed to a reserved route only, proposed only, not classified, not run;
  * a source may sit under several themes, so the rows of `perTheme` add up to more than the sources.
  */
-export function summarise(
-  state: TaxonomyState,
-  refs: readonly string[],
-  at: number | undefined = state.current,
-): TaxonomySummary {
-  const version = state.versions.find((v) => v.version === at);
+export function summarise(state: TaxonomyState, refs: readonly string[]): TaxonomySummary {
   const inList = new Set(refs);
   const examined = new Set(state.examined);
-  const perTheme: Record<string, { confirmed: number; proposed: number; unstable: number }> = {};
-  for (const theme of version?.themes ?? [])
-    perTheme[theme.id] = { confirmed: 0, proposed: 0, unstable: 0 };
-  const byVersion = new Map<number, number>();
-  const bySource = new Map<string, (Assignment & { effective: EffectiveState })[]>();
-  for (const a of effectiveAssignments(state, at)) {
-    if (!inList.has(a.ref) || a.effective === "overridden") continue;
+  const perTheme: Record<string, { confirmed: number; proposed: number }> = {};
+  for (const theme of state.themes) perTheme[theme.id] = { confirmed: 0, proposed: 0 };
+  const bySource = new Map<string, Assignment[]>();
+  for (const a of state.assignments) {
+    if (!inList.has(a.ref)) continue;
     bySource.set(a.ref, [...(bySource.get(a.ref) ?? []), a]);
     const row = perTheme[a.themeId];
-    if (row !== undefined)
-      row[
-        a.effective === "confirmed"
-          ? "confirmed"
-          : a.effective === "proposed"
-            ? "proposed"
-            : "unstable"
-      ]++;
-    if (a.effective === "unstable") byVersion.set(a.version, (byVersion.get(a.version) ?? 0) + 1);
+    if (row !== undefined) row[a.state === "confirmed" ? "confirmed" : "proposed"]++;
   }
   const out = {
     confirmedInTheme: 0,
@@ -658,37 +830,23 @@ export function summarise(
     confirmedAssignments: 0,
     confirmedToReserved: 0,
     proposedOnly: 0,
-    unstableOnly: 0,
     notClassified: 0,
     notRun: 0,
   };
   for (const ref of inList) {
     const own = bySource.get(ref) ?? [];
-    const confirmed = own.filter((a) => a.effective === "confirmed");
+    const confirmed = own.filter((a) => a.state === "confirmed");
     const inThemes = confirmed.filter((a) => !RESERVED_IDS.includes(a.themeId));
     out.confirmedAssignments += inThemes.length;
     if (inThemes.length > 0) out.confirmedInTheme++;
     if (inThemes.length > 1) out.confirmedInMoreThanOneTheme++;
     if (inThemes.length > 0) continue;
     if (confirmed.length > 0) out.confirmedToReserved++;
-    else if (own.some((a) => a.effective === "proposed")) out.proposedOnly++;
-    else if (own.length > 0) out.unstableOnly++;
+    else if (own.some((a) => a.state === "proposed")) out.proposedOnly++;
     else if (examined.has(ref)) out.notClassified++;
     else out.notRun++;
   }
-  const reassessment = {
-    total: [...byVersion.values()].reduce((sum, n) => sum + n, 0),
-    byVersion: [...byVersion.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([v, count]) => ({ version: v, count })),
-  };
-  return {
-    ...(version === undefined ? {} : { version: version.version }),
-    sources: inList.size,
-    perTheme,
-    reassessment,
-    ...out,
-  };
+  return { sources: inList.size, perTheme, ...out };
 }
 
 export interface AssignerSource {
@@ -705,7 +863,7 @@ export interface AssignerSource {
  */
 export function assignFromConcepts(
   sources: readonly AssignerSource[],
-  version: { readonly themes: readonly ThemeSnapshot[] },
+  tree: { readonly themes: readonly ThemeSnapshot[] },
   concepts: readonly Pick<VocabularyConcept, "id" | "forms">[],
 ): ProposedAssignment[] {
   const expand = (token: string): ReadonlySet<string> => {
@@ -713,7 +871,7 @@ export function assignFromConcepts(
       concepts.find((c) => c.id === token) ?? concepts.find((c) => c.forms.includes(token));
     return new Set(concept === undefined ? [token] : concept.forms);
   };
-  const themes = version.themes
+  const themes = tree.themes
     .filter((theme) => !RESERVED_IDS.includes(theme.id) && theme.includes.length > 0)
     .map((theme) => ({
       id: theme.id,

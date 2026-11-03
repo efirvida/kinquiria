@@ -8,6 +8,7 @@
 
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { appDataHome } from "./app-folders.js";
 import {
   DEFAULT_EMBEDDING_MODEL,
   defaultLoad,
@@ -18,7 +19,7 @@ import {
   isEmbeddingModelInstalled,
   type TransformersModule,
 } from "./embedding-provider.js";
-import { APP_EMBEDDINGS_SUBDIRECTORY, appHome, EMBEDDINGS_DIR_ENV } from "./retrieval-service.js";
+import { APP_EMBEDDINGS_SUBDIRECTORY, EMBEDDINGS_DIR_ENV } from "./retrieval-service.js";
 
 const LICENCE = "MIT";
 
@@ -29,7 +30,7 @@ export function embeddingModelDirectory(
 ): string {
   const explicit = home === undefined ? env[EMBEDDINGS_DIR_ENV] : undefined;
   if (explicit !== undefined && explicit !== "") return explicit;
-  return join(home ?? appHome(env), APP_EMBEDDINGS_SUBDIRECTORY);
+  return join(home ?? appDataHome(env), APP_EMBEDDINGS_SUBDIRECTORY);
 }
 
 /** Whether the runtime loads. Cheap after the first call; a failure is not remembered. */
@@ -56,7 +57,7 @@ export interface ProvisionProgress {
 }
 
 export interface ProvisionOptions {
-  /** The app home; default `KINQUIRIA_HOME` or `~/.kinquiria`. The model goes to `<home>/models/embeddings`. */
+  /** The app's data folder; default `appDataHome()` (`~/.kinquiria`). The model goes to `<home>/models/embeddings`. */
   readonly home?: string;
   /** Overrides the destination entirely. */
   readonly directory?: string;

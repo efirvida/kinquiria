@@ -87,7 +87,8 @@ export async function addProjectKeywords(
       const from = input.from === undefined ? [] : [{ ...input.from }];
       if (index >= 0) {
         existing++;
-        const entry = keywords[index]!;
+        const entry = keywords[index];
+        if (entry === undefined) throw new Error(`keyword index ${index} is out of range`);
         const merged = [...entry.from];
         for (const origin of from)
           if (

@@ -20,8 +20,6 @@ import {
 export const PROJECT_FILE = "project.yaml";
 export const PROJECT_SCHEMA = "kinquiria.project/1";
 const SCHEMA_FAMILY = "kinquiria.project/";
-/** The schema name before the product was named; descriptors written then are still read as version 1. */
-const LEGACY_SCHEMA = "gentle-science.project/1";
 
 export interface ProjectLibrary extends LibraryPolicy {
   readonly id: string;
@@ -115,7 +113,7 @@ const text = (value: unknown): value is string => typeof value === "string" && v
 /** Validate a parsed document. Throws a message naming the first problem. */
 export function validateProject(value: unknown): ProjectDescriptor {
   if (!object(value)) throw new Error("project.yaml must be a mapping");
-  const schema = value.schema === LEGACY_SCHEMA ? PROJECT_SCHEMA : value.schema;
+  const schema = value.schema;
   if (typeof schema !== "string" || !schema.startsWith(SCHEMA_FAMILY))
     throw new Error(`project.yaml needs schema: ${PROJECT_SCHEMA}`);
   if (schema !== PROJECT_SCHEMA)
@@ -153,7 +151,7 @@ export function validateProject(value: unknown): ProjectDescriptor {
         throw new Error("project.yaml: each knowledge source needs a tool and a use");
   }
   projectLibrarySelection(value as ProjectDescriptor);
-  return { ...value, schema: PROJECT_SCHEMA } as ProjectDescriptor;
+  return value as ProjectDescriptor;
 }
 
 /** The descriptor on disk, or undefined when the project has none. A bad file throws. */

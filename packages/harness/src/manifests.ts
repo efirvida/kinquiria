@@ -174,6 +174,82 @@ export const KEYWORD_CAPABILITIES: readonly CapabilityEntry[] = [
         "Requires an interactive person. Agent-attributed, additive and idempotent by compatibility, case and whitespace only. Does not canonicalise or bind concepts.",
     },
   },
+  {
+    tool: "keywords_propose_variants",
+    manifest: {
+      capability: "lit.propose_keyword_variants",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose that two or more keyword labels of the library are one concept, with the sentence and the sources that show it. Pending until a person decides.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Only proposes: a person's acceptance binds. Every label must be a keyword the library prints. The recorded model is the session's own. Proposing a known set returns the existing proposal.",
+    },
+  },
+  {
+    tool: "taxonomy_propose_themes",
+    manifest: {
+      capability: "lit.propose_themes",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose new themes for the library's taxonomy: a name, an optional parent, a definition, the library keywords it includes and quotes of sources that show it. Pending until a person saves the theme.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Only proposes: a person saves every theme. Every include must be a keyword the library prints, every quote must be in the cited field of the cited source, and a name that a theme or a proposal has is refused. At most 8 proposals per call; an empty list is an abstention. The recorded model is the session's own.",
+    },
+  },
+  {
+    tool: "keywords_infer_from_metadata",
+    manifest: {
+      capability: "lit.infer_keywords",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose keywords a source does not declare, each citing the metadata field and the words that support it. Pending until a person decides.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Only proposes: a person's acceptance writes the keyword, marked inferred. The source is never edited. A quote that is not in the cited field is refused. The recorded model is the session's own.",
+    },
+  },
+  {
+    tool: "keywords_propose_groupings",
+    manifest: {
+      capability: "lit.propose_keyword_groupings",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose preferred terms for a library: groups of keyword labels judged in two orders. Pending until a person decides.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "deterministic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Only proposes: a person's acceptance binds. Answers that change with the order are queued labelled unstable, abstentions cannot-tell. Every label must be a keyword the library prints.",
+    },
+  },
 ];
 
 const libraryRead = {

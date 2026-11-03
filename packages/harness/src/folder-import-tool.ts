@@ -12,6 +12,8 @@ import {
   extractTextAsync,
   type FolderImportDeps,
   type FolderImportFileEvent,
+  type FolderImportIntake,
+  type FolderImportReadingEvent,
   type FolderImportStartEvent,
   importPdfFolder,
   MAX_ASSET_BYTES,
@@ -19,7 +21,7 @@ import {
 } from "@kinquiria/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
 import { GrobidProvider } from "./grobid-provider.js";
-import { assertLedgerTree, pdfBytes, workspacePath } from "./pdf.js";
+import { assertLedgerTree, importPath, pdfBytes, workspacePath } from "./pdf.js";
 import { WRITE_ACTOR } from "./write-tools.js";
 
 export interface ImportFolderRequest {
@@ -30,6 +32,8 @@ export interface ImportFolderRequest {
   readonly only?: string;
   /** Zero disables Crossref (offline); at most 300 lookups for the whole folder. */
   readonly requestBudget: number;
+  /** S13: the folder is the person's own choice from the app, so it may sit outside the project. */
+  readonly personChosen?: boolean;
 }
 export interface ImportFolderContext {
   readonly http?: HttpClient;
@@ -39,16 +43,24 @@ export interface ImportFolderContext {
   readonly provider?: PdfStructureProvider;
   /** Progress and cancel, passed to importPdfFolder unchanged. */
   readonly onStart?: (event: FolderImportStartEvent) => void;
+  readonly onReading?: (event: FolderImportReadingEvent) => void;
   readonly onFile?: (event: FolderImportFileEvent) => void;
   readonly signal?: AbortSignal;
+  /**
+   * S14: each PDF is handed here instead of being admitted, so it lands in the documents to review.
+   * Passed to importPdfFolder unchanged. Without it the folder is admitted straight into the library.
+   */
+  readonly intake?: (document: FolderImportIntake) => void | Promise<void>;
+  /** S13: the folder is the person's own choice from the app, so it may sit outside the project. */
+  readonly personChosen?: boolean;
 }
 
 /** Validate the entire input tree before admission; reject symlinks rather than follow them. */
-function folderFiles(workspace: string, folder: string): string[] {
+function folderFiles(workspace: string, folder: string, personChosen = false): string[] {
   const files: string[] = [];
   let count = 0;
   function walk(relative: string): void {
-    const path = workspacePath(workspace, join(folder, relative));
+    const path = importPath(workspace, join(folder, relative), personChosen);
     if (++count > 10_000) throw new Error("folder path count limit exceeded");
     const stat = lstatSync(path);
     if (stat.isDirectory()) {
@@ -66,9 +78,10 @@ function folderFiles(workspace: string, folder: string): string[] {
 export function listImportFolder(
   workspace: string,
   folder: string,
+  personChosen = false,
 ): { folder: string; files: string[] } {
-  const absolute = workspacePath(workspace, folder);
-  return { folder: absolute, files: folderFiles(workspace, absolute) };
+  const absolute = importPath(workspace, folder, personChosen);
+  return { folder: absolute, files: folderFiles(workspace, absolute, personChosen) };
 }
 
 export async function importFolder(
@@ -84,7 +97,7 @@ export async function importFolder(
   }
   const root = workspacePath(request.workspace, request.libraryRoot);
   assertLedgerTree(request.workspace, root);
-  const listed = listImportFolder(request.workspace, request.folder);
+  const listed = listImportFolder(request.workspace, request.folder, request.personChosen === true);
   const folder = listed.folder;
   const files =
     request.only === undefined
@@ -102,7 +115,8 @@ export async function importFolder(
   try {
     const deps: FolderImportDeps = {
       listFiles: async () => files,
-      readFile: async (path) => pdfBytes(request.workspace, path, MAX_ASSET_BYTES),
+      readFile: async (path) =>
+        pdfBytes(request.workspace, path, MAX_ASSET_BYTES, request.personChosen === true),
       pdfText: async (bytes) => {
         const pdf = Buffer.from(bytes);
         const answer = await provider.structure(pdf);
@@ -168,8 +182,10 @@ export async function importFolder(
       ts: (context.now ?? (() => new Date()))().toISOString(),
       deps,
       ...(context.onStart ? { onStart: context.onStart } : {}),
+      ...(context.onReading ? { onReading: context.onReading } : {}),
       ...(context.onFile ? { onFile: context.onFile } : {}),
       ...(context.signal ? { signal: context.signal } : {}),
+      ...(context.intake ? { intake: context.intake } : {}),
     });
   } finally {
     restore();

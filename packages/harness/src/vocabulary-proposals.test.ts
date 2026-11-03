@@ -124,7 +124,7 @@ test("accepting forms that belong to two concepts is refused and nothing is writ
     /several concepts/,
   );
   assert.equal(listVocabularyProposals(root)[0]?.state, "pending");
-  const blocked = blockedBy(listVocabularyProposals(root)[0]!, listConcepts(root));
+  const blocked = blockedBy(defined(listVocabularyProposals(root)[0]), listConcepts(root));
   assert.equal(blocked?.form, "fem");
   assert.equal(blocked?.conceptLabel, "A");
 });
@@ -134,7 +134,7 @@ test("forms that touch one concept are not blocked: accepting extends it", async
   const { bindForms } = await import("./vocabulary.js");
   await bindForms(root, { preferredLabel: "A", forms: ["fem", "a2"], approvedBy: by, ts });
   const { proposalId } = await proposeSameConcept(root, base);
-  assert.equal(blockedBy(listVocabularyProposals(root)[0]!, listConcepts(root)), undefined);
+  assert.equal(blockedBy(defined(listVocabularyProposals(root)[0]), listConcepts(root)), undefined);
   await acceptProposal(root, { proposalId, approvedBy: by, ts });
   assert.deepEqual(listConcepts(root)[0]?.forms, ["a2", "fem", "finite element method"]);
 });
@@ -255,6 +255,50 @@ test("spelling variants are one edit apart on one word, and short words are left
   assert.equal(found.length, 1);
   assert.deepEqual(found[0]?.forms, ["glass fiber", "glass fibre"]);
   assert.equal(found[0]?.origin, "normal-form-variant");
+});
+
+test("the same words in another order are a proposal, but not for one word or for numbers", () => {
+  const found = proposeFromKeywordGroups([
+    group("cohesive zone model"),
+    group("zone cohesive model"),
+    group("fatigue"),
+    group("iea 15 mw"),
+    group("15 iea mw"),
+  ]);
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0]?.forms, ["cohesive zone model", "zone cohesive model"]);
+  assert.equal(found[0]?.origin, "similarity");
+  assert.equal(found[0]?.procedure, "same words in another order");
+});
+
+test("a long word that differs by one or two letters is a proposal; short words and numbers are left alone", () => {
+  const found = proposeFromKeywordGroups([
+    group("mixed mode delamination"),
+    group("mixed mode delamenation"),
+    group("bonded joint stiffness"),
+    group("bonded joint stifnesz"),
+    group("fatigue life"),
+    group("fatigua life"),
+    group("fracture life"),
+    group("modal 12345678"),
+    group("modal 12345679"),
+  ]);
+  assert.deepEqual(
+    found.map((p) => p.forms),
+    [
+      ["bonded joint stiffness", "bonded joint stifnesz"],
+      ["mixed mode delamenation", "mixed mode delamination"],
+    ],
+  );
+  assert.ok(found.every((p) => p.origin === "normal-form-variant"));
+  assert.equal(found[0]?.procedure, "one long word differs by up to two letters");
+});
+
+test("two different words that differ at once are not matched", () => {
+  assert.deepEqual(
+    proposeFromKeywordGroups([group("stiffness degradation"), group("stifness degradaton")]),
+    [],
+  );
 });
 
 test("a phrase and the same phrase with one extra word are a proposal, but not for numbers", () => {
@@ -381,3 +425,8 @@ test("the forms keep the order the proposer gave, with their labels and counts; 
   const again = await proposeSameConcept(root, { ...base, forms: ["glass fiber", "glass fibre"] });
   assert.equal(again.proposalId, first.proposalId);
 });
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}

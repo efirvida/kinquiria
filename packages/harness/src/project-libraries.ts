@@ -6,6 +6,7 @@ import {
   type LibrarySelection,
   listLibraries,
   readLegacyLibrarySelection,
+  readLibraryManifest,
   readLibraryRegistry,
   resolveLibrarySelection,
   validateLibrarySelection,
@@ -165,4 +166,17 @@ export function writeProjectLibraryPath(options: {
   });
   writeProject(options.projectDir, { ...descriptor, libraries });
   return locations;
+}
+
+/**
+ * Refuse a write into a library that the project's path marks read-only (ADR-0009, ADR-0038 decision 3).
+ * The library is found by the id in its manifest; one the path does not name has no policy to break.
+ */
+export function assertLibraryWritable(workspace: string, libraryRoot: string): void {
+  const id = readLibraryManifest(libraryRoot)?.id;
+  if (id === undefined) return;
+  const library = (readProjectLibraries({ projectDir: workspace }).libraries ?? []).find(
+    (candidate) => candidate.id === id,
+  );
+  if (library?.read_only === true) throw new Error(`library ${id} is read-only`);
 }

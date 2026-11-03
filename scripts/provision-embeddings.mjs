@@ -6,11 +6,10 @@
  *   node scripts/provision-embeddings.mjs --allow-download   downloads it (running this with the flag is the consent)
  *   node scripts/provision-embeddings.mjs --module <dir>     use @huggingface/transformers installed under <dir>/node_modules
  *
- * Destination: <app home>/models/embeddings, where app home is KINQUIRIA_HOME or ~/.kinquiria. To remove
+ * Destination: <app home>/models/embeddings, where the data folder is KINQUIRIA_DATA_HOME, KINQUIRIA_HOME or ~/.kinquiria. To remove
  * the model, delete that directory. See docs/research/retrieval-index.md.
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -27,7 +26,8 @@ const option = (name) => {
   return at === -1 ? undefined : args[at + 1];
 };
 
-const home = process.env.KINQUIRIA_HOME || join(homedir(), ".kinquiria");
+const { appDataHome } = await import(pathToFileURL(resolve(import.meta.dirname, "../packages/harness/dist/index.js")).href);
+const home = appDataHome();
 const destination = join(home, "models", "embeddings");
 
 if (flag("--help") || flag("-h")) {

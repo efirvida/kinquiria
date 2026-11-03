@@ -2,7 +2,8 @@
  * Proposals to bind keyword forms into one concept, waiting for a person (ADR-0011, ADR-0030 decision 10).
  *
  * A procedure, a model or a note tag may only suggest; the suggestion is a line in an append-only
- * project file, `vocabulary/proposals.jsonl`, and binds nothing. Only a person's `acceptProposal`
+ * file of one library (the `workspace` argument is its root), `<library root>/vocabulary/proposals.jsonl`
+ * (ADR-0038), and binds nothing. Only a person's `acceptProposal`
  * reaches the concept store (`bindForms`), with `approvedBy` recorded. A rejected or split proposal
  * stays in the file, and proposing the same set of forms again finds it instead of asking twice.
  * State is folded from the lines; nothing is edited or deleted.
@@ -83,6 +84,8 @@ export interface ProposeInput {
   readonly verdict?: ProposalVerdict;
   /** Only a decision model's proposal has one. */
   readonly decision?: ProposalDecision;
+  /** What an agent read before proposing, when it has no decision: "titles only", "with abstract". */
+  readonly packet?: string;
 }
 
 type Facts = Omit<ProposeInput, "forms" | "ts">;
@@ -484,6 +487,35 @@ export function isSpellingVariant(left: string, right: string): boolean {
   return short.slice(i) === long.slice(i + 1);
 }
 
+/** The edit distance between two words (insert, delete, replace, swap of neighbours), or `limit + 1` when over it. */
+function editDistance(a: string, b: string, limit: number): number {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  const rows: number[][] = [];
+  for (let i = 0; i <= a.length; i++) {
+    const row: number[] = [];
+    for (let j = 0; j <= b.length; j++) {
+      if (i === 0 || j === 0) {
+        row.push(i + j);
+        continue;
+      }
+      const up = rows[i - 1] as number[];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let best = Math.min((up[j] as number) + 1, (row[j - 1] as number) + 1, (up[j - 1] as number) + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        best = Math.min(best, ((rows[i - 2] as number[])[j - 2] as number) + 1);
+      row.push(best);
+    }
+    rows.push(row);
+  }
+  return Math.min((rows[a.length] as number[])[b.length] as number, limit + 1);
+}
+
+/** Two long words (8 letters or more) that are one or two edits apart: more than a typo's worth of room is too loose. */
+export function isNearLongWord(left: string, right: string): boolean {
+  if (left === right || Math.min(left.length, right.length) < 8) return false;
+  return editDistance(left, right, 2) <= 2;
+}
+
 /** The group more sources print; a tie goes to the form that sorts first, so the input order never matters. */
 const moreUsed = (a: KeywordGroupInput, b: KeywordGroupInput) =>
   a.sourceCount !== b.sourceCount ? a.sourceCount > b.sourceCount : a.normalForm < b.normalForm;
@@ -496,6 +528,8 @@ const initialsOf = (words: readonly string[]) => words.map((word) => word[0]).jo
  *   another group's words (all of them, or without stop words). FEM and finite element method.
  * - `normal-form-variant`: same words, one of them a spelling variant of the other's (see
  *   `isSpellingVariant`). glass fibre and glass fiber.
+ * - `normal-form-variant` also covers one long word (8 letters or more) that differs by up to two letters.
+ * - `similarity` also covers the same words in another order (cohesive zone model and zone cohesive model).
  * - `similarity`: one group is the other with a single leading word dropped, and the remainder
  *   keeps at least two words, none of them a number. wind turbine blade and turbine blade.
  *
@@ -592,7 +626,9 @@ export function proposeFromKeywordGroups(groups: readonly KeywordGroupInput[]): 
     for (let i = 0; i < list.length; i++)
       for (let j = i + 1; j < list.length; j++) {
         const [a, b] = [list[i], list[j]] as [KeywordGroupInput, KeywordGroupInput];
-        if (isSpellingVariant(tokensOf(a.normalForm)[at] ?? "", tokensOf(b.normalForm)[at] ?? ""))
+        const wordA = tokensOf(a.normalForm)[at] ?? "";
+        const wordB = tokensOf(b.normalForm)[at] ?? "";
+        if (isSpellingVariant(wordA, wordB))
           add(
             "normal-form-variant",
             "one word differs by a letter",
@@ -600,8 +636,39 @@ export function proposeFromKeywordGroups(groups: readonly KeywordGroupInput[]): 
             moreUsed(a, b) ? a : b,
             moreUsed(a, b) ? b : a,
           );
+        else if (isNearLongWord(wordA, wordB))
+          add(
+            "normal-form-variant",
+            "one long word differs by up to two letters",
+            () => "one long word differs by up to two letters",
+            moreUsed(a, b) ? a : b,
+            moreUsed(a, b) ? b : a,
+          );
       }
   }
+
+  // The same words in another order: groups whose sorted words are equal.
+  const byWords = new Map<string, KeywordGroupInput[]>();
+  for (const group of groups) {
+    const words = tokensOf(group.normalForm);
+    if (words.length < 2 || words.some(isNumber)) continue;
+    const key = [...words].sort().join(" ");
+    const list = byWords.get(key) ?? [];
+    list.push(group);
+    byWords.set(key, list);
+  }
+  for (const list of byWords.values())
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++) {
+        const [a, b] = [list[i], list[j]] as [KeywordGroupInput, KeywordGroupInput];
+        add(
+          "similarity",
+          "same words in another order",
+          (x, y) => `“${x}” and “${y}” have the same words in another order`,
+          moreUsed(a, b) ? a : b,
+          moreUsed(a, b) ? b : a,
+        );
+      }
 
   // Leading modifier dropped.
   for (const group of groups) {

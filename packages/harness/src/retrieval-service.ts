@@ -28,7 +28,6 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync, statSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   ASSET_MEDIA_TYPE,
@@ -54,6 +53,7 @@ import {
   vectorStatus,
 } from "@kinquiria/library";
 import { registerPdfExtractor } from "./acquire-tools.js";
+import { appDataHome } from "./app-folders.js";
 import {
   createTransformersEmbedder,
   DEFAULT_EMBEDDING_MODEL,
@@ -101,18 +101,6 @@ export interface RetrievalServiceOptions {
 /** Where the app keeps the embedding model, under its home: `<home>/models/embeddings/<model id>/...`. */
 export const APP_EMBEDDINGS_SUBDIRECTORY = join("models", "embeddings");
 
-/**
- * The app's home: `KINQUIRIA_HOME` or `~/.kinquiria`, the rule the server uses. A home left under the
- * name used before the product was named (`~/.gentle-science`) is kept while no `~/.kinquiria` exists.
- */
-export function appHome(env: NodeJS.ProcessEnv = process.env): string {
-  const set = env.KINQUIRIA_HOME;
-  if (set !== undefined && set !== "") return set;
-  const home = join(homedir(), ".kinquiria");
-  const legacy = join(homedir(), ".gentle-science");
-  return !existsSync(home) && existsSync(legacy) ? legacy : home;
-}
-
 export interface EmbeddingsLocation {
   /** The directory to read the model from; absent when neither place has it. */
   readonly dir?: string;
@@ -128,7 +116,7 @@ export function resolveEmbeddingsDirectory(
   env: NodeJS.ProcessEnv = process.env,
 ): EmbeddingsLocation {
   const explicit = env[EMBEDDINGS_DIR_ENV];
-  const appDir = join(appHome(env), APP_EMBEDDINGS_SUBDIRECTORY);
+  const appDir = join(appDataHome(env), APP_EMBEDDINGS_SUBDIRECTORY);
   const looked: string[] = [];
   if (explicit !== undefined && explicit !== "") {
     looked.push(`${EMBEDDINGS_DIR_ENV}=${explicit}`);
@@ -445,8 +433,6 @@ export async function embedLibraryIndex(
 }
 
 export interface LibraryIndexStatus {
-  /** The languages of the indexed sources, most sources first; empty until the index is built. */
-  readonly languages: readonly { readonly language: string; readonly sources: number }[];
   /** `not_built`: no index file yet (the first retrieval or embedding builds it). */
   readonly state: "not_built" | "built";
   /** When the file was last written, ISO 8601. */
@@ -459,6 +445,8 @@ export interface LibraryIndexStatus {
   readonly notIndexed: number;
   readonly chunks: number;
   readonly backend: "lexical" | "hybrid";
+  /** The languages of the indexed sources, most sources first; empty until the index is built. */
+  readonly languages: readonly { readonly language: string; readonly sources: number }[];
   /** The vectors held for the provider's model (default: the default embedding model); `none` when not built. */
   readonly vectors: {
     readonly model: string;
@@ -479,7 +467,6 @@ export async function libraryIndexStatus(
   const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
   const total = loadCatalogState(root).state.sources.length;
   const model = options.provider?.model ?? DEFAULT_EMBEDDING_MODEL;
-      languages: [],
   const dimension = options.provider?.dimension ?? embeddingDimension(model);
   if (!existsSync(path)) {
     return {
@@ -492,6 +479,7 @@ export async function libraryIndexStatus(
       notIndexed: total,
       chunks: 0,
       backend: "lexical",
+      languages: [],
     };
   }
   const file = statSync(path);
@@ -510,7 +498,6 @@ export async function libraryIndexStatus(
       const fullText = indexed(0);
       const abstractOnly = indexed(1);
       return {
-        languages: languageCounts(index),
         state: "built" as const,
         builtAt: file.mtime.toISOString(),
         sizeBytes: file.size,
@@ -523,6 +510,7 @@ export async function libraryIndexStatus(
           count("SELECT count(*) AS n FROM vectors") > 0
             ? ("hybrid" as const)
             : ("lexical" as const),
+        languages: languageCounts(index),
         vectors: { model, state: vectors.state, embedded: vectors.embedded },
       };
     } finally {

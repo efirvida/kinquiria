@@ -169,16 +169,48 @@ test("folder tool passes onStart, onFile and signal through to the import unchan
         post: async () => ({ status: 503, body: "unavailable fixture" }),
         signal: controller.signal,
         onStart: (event) => events.push(`start:${event.total}:${event.nonPdf}`),
+        onReading: (event) => events.push(`reading:${event.index}/${event.total}:${event.path}`),
         onFile: (event) => {
           events.push(`file:${event.index}/${event.total}:${event.file.path}`);
           controller.abort();
         },
       },
     );
-    assert.deepEqual(events, ["start:2:1", "file:1/2:one.pdf"]);
+    assert.deepEqual(events, ["start:2:1", "reading:1/2:one.pdf", "file:1/2:one.pdf"]);
     assert.equal(report.cancelled, true);
     assert.equal(report.nonPdf, 1);
     assert.equal(report.files.length, 1);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("an intake given to the folder tool takes each PDF in place of admission: the library gets no source (S14)", async () => {
+  const workspace = mkdtempSync(join(tmpdir(), "folder-intake-tool-"));
+  mkdirSync(join(workspace, "pdfs"));
+  writeFileSync(join(workspace, "pdfs/handed.pdf"), fixturePdf());
+  const handed: { path: string; status: string; doi?: string; bytes: number }[] = [];
+  try {
+    const report = await importFolder(
+      { workspace, libraryRoot: "catalog", folder: "pdfs", requestBudget: 0 },
+      {
+        post: async () => ({ status: 503, body: "unavailable fixture" }),
+        intake: (document) => {
+          const doi = document.entry.fields.doi;
+          handed.push({
+            path: document.path,
+            status: document.status,
+            ...(doi === undefined ? {} : { doi }),
+            bytes: document.bytes.byteLength,
+          });
+        },
+      },
+    );
+    assert.deepEqual(handed, [
+      { path: "handed.pdf", status: "unidentified", doi: "10.1234/fixture", bytes: fixturePdf().byteLength },
+    ]);
+    assert.equal(report.files[0]?.sourceId, undefined);
+    assert.equal(loadCatalogState(join(workspace, "catalog")).state.sources.length, 0);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }

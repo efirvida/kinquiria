@@ -1,12 +1,13 @@
 /**
- * The project's vocabulary: concepts that bind keyword normal forms (ADR-0030 decision 10).
+ * A library's vocabulary: preferred terms (concepts) that bind keyword normal forms (ADR-0038).
  *
- * Judgements about words are not stored in a library: a word means different things in different
- * fields. They live in the project as an append-only file, `vocabulary/concepts.jsonl`, so a person
- * can read it, keep it in version control and see every earlier binding. Only a person approves a
- * binding (ADR-0011): `approvedBy` is required and recorded, not authenticated. A concept holds
- * normal forms, so every printed spelling that folds to one of them is covered, in any library.
- * Nothing here is ever edited or deleted; a split is a new line. Current state is folded from them.
+ * The vocabulary belongs to the library. Every function here takes the root of one library (the
+ * `workspace` argument) and keeps its records in an append-only file inside it,
+ * `<library root>/vocabulary/concepts.jsonl`, so a person can read it, keep it in version control and
+ * see every earlier binding. Only a person approves a binding (ADR-0011): `approvedBy` is required and
+ * recorded, not authenticated. A concept holds normal forms of that library's keywords; the callers
+ * above this store check that, because the store does not know the library's sources. Nothing here is
+ * ever edited or deleted; a split is a new line. Current state is folded from them.
  */
 import {
   appendFileSync,

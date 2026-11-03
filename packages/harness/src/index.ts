@@ -7,13 +7,13 @@ export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
 export type { PdfLimits, PdfPage, PdfReaderId, PdfRequest, PdfText } from "./pdf.js";
 export {
   checkPdfLocator,
+  chosenPath,
+  importPath,
   LIBRARY_REGISTRY_ENV,
   LIBRARY_ROOTS_ENV,
   LOCATOR_PROCEDURES,
   PDF_LIMITS,
   readPdf,
-  chosenPath,
-  importPath,
   workspacePath,
 } from "./pdf.js";
 
@@ -98,6 +98,10 @@ export type { PiLike, ToolContext, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
 export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
 export { importFolder, listImportFolder } from "./folder-import-tool.js";
+export * from "./keyword-assertions.js";
+export * from "./keyword-groupings.js";
+export * from "./keyword-inference.js";
+export * from "./keyword-variants.js";
 export type { LedgerQuery, LedgerQueryRequest } from "./ledger-tools.js";
 export { LEDGER_QUERIES, LEDGER_RESULT_LIMIT, queryLedger } from "./ledger-tools.js";
 export type { ReviewLens } from "./lenses.js";
@@ -130,10 +134,6 @@ export {
   WORKSPACE_CAPABILITIES,
   WRITE_CAPABILITIES,
 } from "./manifests.js";
-export type {
-  NotebookAddress,
-  NotebookCellEdit,
-  NotebookCellView,
 export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
 export {
   EngramMemory,
@@ -154,23 +154,20 @@ export {
   type NotebookPermissionScope,
   type NotebookPermissions,
 } from "./notebook-gate.js";
+export type {
+  NotebookAddress,
+  NotebookCellEdit,
+  NotebookCellView,
   NotebookPort,
   NotebookRead,
   NotebookRun,
   NotebookSummary,
   NotebookTool,
+  NotebookToolContext,
+  NotebookToolOptions,
   ToolAnswer,
 } from "./notebook-tools.js";
 export { type NotebookExtensionHost, notebookExtension, notebookTools } from "./notebook-tools.js";
-export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
-export {
-  EngramMemory,
-  MEMORY_LIMITS,
-  MEMORY_TYPES,
-  memoryLine,
-  memoryProject,
-  openMemory,
-} from "./memory.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
 export { lookupOrcid } from "./orcid-tool.js";
 export type {
@@ -203,19 +200,14 @@ export {
   validateProject,
   writeProject,
 } from "./project.js";
-export * from "./keyword-assertions.js";
-export * from "./keyword-groupings.js";
-export * from "./keyword-inference.js";
-export * from "./theme-proposals.js";
-export * from "./keyword-variants.js";
 export * from "./project-keywords.js";
-export * from "./project-selection.js";
 export {
   assertLibraryWritable,
   readProjectLibraries,
   resolveProjectLibraryPath,
   writeProjectLibraryPath,
 } from "./project-libraries.js";
+export * from "./project-selection.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export { decideProposal, listProposals, PROPOSAL_ACTOR, proposeChange } from "./proposals.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
@@ -251,12 +243,13 @@ export {
   proposeTaxonomyVersion,
   readTaxonomies,
 } from "./taxonomy-tools.js";
+export * from "./theme-proposals.js";
 export * from "./vocabulary.js";
+export * from "./vocabulary-index.js";
 export * from "./vocabulary-migration.js";
 export * from "./vocabulary-proposals.js";
-export * from "./vocabulary-taxonomy.js";
-export * from "./vocabulary-index.js";
 export * from "./vocabulary-refs.js";
+export * from "./vocabulary-taxonomy.js";
 export type {
   UiState,
   WorkspaceHit,

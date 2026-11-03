@@ -1,0 +1,163 @@
+/**
+ * Keywords that no source declared, with who wrote them (ADR-0011 decision 4, ADR-0030 decision 10).
+ *
+ * A source's own keywords stay in its metadata and are never rewritten. What a person writes, or
+ * what an agent proposed and a person accepted, is an append-only file of one library (the `workspace` argument is its root),
+ * `<library root>/vocabulary/assertions.jsonl` (ADR-0038), so the Keywords view can count each origin apart: `extracted`
+ * (the source declared it), `inferred` (accepted proposal, still marked inferred), `manual`
+ * (a person wrote it). `refs` are qualified source refs; a keyword with none is a vocabulary
+ * keyword with no documents yet. Nothing here is edited or deleted.
+ */
+import {
+  appendFileSync,
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+} from "node:fs";
+import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
+import { normalizeKeyword } from "@kinquiria/library/keywords";
+import { workspacePath } from "./pdf.js";
+
+export const KEYWORD_ASSERTIONS_FILE = "vocabulary/assertions.jsonl";
+
+export type KeywordAssertionOrigin = "manual" | "inferred";
+export interface KeywordAssertion {
+  readonly id: string;
+  readonly origin: KeywordAssertionOrigin;
+  /** The label as written. */
+  readonly label: string;
+  readonly form: string;
+  /** Qualified refs (`<library>:<source>`), sorted, without duplicates. */
+  readonly refs: readonly string[];
+  /** The person who wrote it, or who accepted the proposal that made it. */
+  readonly by: string;
+  readonly ts: string;
+  /** Inferred only: what proposed it, so it stays distinguishable from a declared keyword. */
+  readonly proposedBy?: string;
+  readonly procedure?: string;
+  readonly model?: string;
+  /** What the procedure or model was shown: "abstract", "full text". */
+  readonly exposure?: string;
+}
+
+const pathOf = (workspace: string) => workspacePath(workspace, KEYWORD_ASSERTIONS_FILE);
+
+export function listKeywordAssertions(workspace: string): KeywordAssertion[] {
+  const path = pathOf(workspace);
+  if (!existsSync(path)) return [];
+  return readFileSync(path, "utf8")
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => JSON.parse(line) as KeywordAssertion); // Corrupt storage must never read as empty.
+}
+
+async function locked<T>(workspace: string, work: () => T): Promise<T> {
+  const lock = workspacePath(workspace, "vocabulary/assertions.lock");
+  mkdirSync(join(lock, ".."), { recursive: true });
+  const deadline = Date.now() + 10_000;
+  let fd: number;
+  for (;;) {
+    try {
+      fd = openSync(lock, "wx", 0o600);
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if (Date.now() >= deadline) throw new Error("keywords are busy; try again");
+      await setTimeout(10);
+    }
+  }
+  try {
+    return work();
+  } finally {
+    closeSync(fd);
+    unlinkSync(lock);
+  }
+}
+
+function checked(label: string, by: string, byName: string): { label: string; form: string } {
+  if (by.trim() === "")
+    throw new Error(`${byName}: a keyword needs the name of the person responsible`);
+  const trimmed = typeof label === "string" ? label.trim() : "";
+  const form = normalizeKeyword(trimmed);
+  if (trimmed.length < 1 || trimmed.length > 120 || form === "")
+    throw new Error("label must contain 1 to 120 characters after trimming");
+  return { label: trimmed, form };
+}
+
+function append(
+  workspace: string,
+  draft: Omit<KeywordAssertion, "id" | "form" | "label" | "refs">,
+  label: string,
+  form: string,
+  refs: readonly string[],
+): Promise<KeywordAssertion> {
+  return locked(workspace, () => {
+    const known = listKeywordAssertions(workspace);
+    if (known.some((entry) => entry.form === form))
+      throw new Error(`"${form}" is already a written keyword`);
+    const highest = known.reduce((top, entry) => Math.max(top, Number(entry.id.slice(3))), 0);
+    const assertion: KeywordAssertion = {
+      id: `KA-${String(highest + 1).padStart(4, "0")}`,
+      ...draft,
+      label,
+      form,
+      refs: [...new Set(refs)].sort(),
+    };
+    appendFileSync(pathOf(workspace), `${JSON.stringify(assertion)}\n`, { mode: 0o600 });
+    return assertion;
+  });
+}
+
+/** A person writes a keyword, optionally attached to sources. */
+export async function recordManualKeyword(
+  workspace: string,
+  input: { label: string; refs: readonly string[]; by: string; ts: string },
+): Promise<KeywordAssertion> {
+  const { label, form } = checked(input.label, input.by, "by");
+  return await append(
+    workspace,
+    { origin: "manual", by: input.by.trim(), ts: input.ts },
+    label,
+    form,
+    input.refs,
+  );
+}
+
+/** A person accepts what a procedure or model proposed; the keyword stays marked inferred. */
+export async function recordInferredKeyword(
+  workspace: string,
+  input: {
+    label: string;
+    refs: readonly string[];
+    proposedBy: string;
+    procedure?: string;
+    model?: string;
+    exposure?: string;
+    acceptedBy: string;
+    ts: string;
+  },
+): Promise<KeywordAssertion> {
+  const { label, form } = checked(input.label, input.acceptedBy, "acceptedBy");
+  if (input.proposedBy.trim() === "") throw new Error("proposedBy: say what proposed the keyword");
+  if ((input.procedure ?? "").trim() === "" && (input.model ?? "").trim() === "")
+    throw new Error("an inferred keyword records the procedure or a model that proposed it");
+  return await append(
+    workspace,
+    {
+      origin: "inferred",
+      by: input.acceptedBy.trim(),
+      ts: input.ts,
+      proposedBy: input.proposedBy,
+      ...(input.procedure === undefined ? {} : { procedure: input.procedure }),
+      ...(input.model === undefined ? {} : { model: input.model }),
+      ...(input.exposure === undefined ? {} : { exposure: input.exposure }),
+    },
+    label,
+    form,
+    input.refs,
+  );
+}

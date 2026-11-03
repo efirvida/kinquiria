@@ -13,12 +13,14 @@ import {
   exportVOSviewerText,
   extractKeywordCandidates,
   groupKeywordLabels,
+  withManualKeywords,
   loadCatalogState,
   type NetworkKind,
   proposeAuthorMerges,
   referenceTree,
 } from "@kinquiria/library";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
+import { listKeywordAssertions } from "./keyword-assertions.js";
 
 export const LIBRARY_QUERIES = [
   "reference_tree",
@@ -84,7 +86,18 @@ export async function queryLibrary(
   const root = workspacePath(request.workspace, request.libraryRoot);
   assertLedgerTree(request.workspace, root);
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
-  const { state, problems } = loadCatalogState(root);
+  const loaded = loadCatalogState(root);
+  const problems = loaded.problems;
+  // The keywords of a reference are its declared labels plus the manual keywords that name it (ADR-0057).
+  const state = withManualKeywords(
+    loaded.state,
+    listKeywordAssertions(root)
+      .filter((assertion) => assertion.origin === "manual")
+      .map((assertion) => ({
+        label: assertion.label,
+        sourceIds: assertion.refs.map((ref) => ref.slice(ref.indexOf(":") + 1)),
+      })),
+  );
   switch (query) {
     case "network":
     case "network_export": {

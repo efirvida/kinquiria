@@ -125,6 +125,27 @@ export function workspacePath(workspace: string, path: string): string {
   }
   throw new Error("path must remain inside caller workspace");
 }
+
+/**
+ * A path the person chose in the app's own import screens. A relative path still means relative to the
+ * project, exactly as before; an absolute one is followed to its real location without being confined to
+ * the project, because choosing it is the grant. Agent-facing tools keep using `workspacePath`.
+ */
+export function chosenPath(workspace: string, path: string): string {
+  const target = resolve(workspace, path);
+  try {
+    return realpathSync(target);
+  } catch (error) {
+    // A path that does not exist yet is still the person's: the read reports it as missing.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return target;
+    throw error;
+  }
+}
+
+/** The one place the person/project read boundary is decided. */
+export function importPath(workspace: string, path: string, personChosen = false): string {
+  return personChosen ? chosenPath(workspace, path) : workspacePath(workspace, path);
+}
 /**
  * What a ledger tree looks like to the check below, without touching its files one by one: every
  * directory (its modification time moves when an entry is added, removed or replaced, so a file
@@ -226,8 +247,13 @@ function assertLedgerTreeFully(workspace: string, root: string): void {
     }
   }
 }
-export function pdfBytes(workspace: string, path: string, maxBytes: number): Buffer {
-  const validatedPath = workspacePath(workspace, path);
+export function pdfBytes(
+  workspace: string,
+  path: string,
+  maxBytes: number,
+  personChosen = false,
+): Buffer {
+  const validatedPath = importPath(workspace, path, personChosen);
   if (!lstatSync(validatedPath).isFile()) throw new Error("PDF is not a regular file");
   // A FIFO must not block open before cancellation/deadlines can run, even if
   // the path changes after lstat. Revalidate the opened descriptor below.

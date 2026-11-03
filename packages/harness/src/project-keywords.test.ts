@@ -27,7 +27,7 @@ test("identity only folds compatibility characters, case and whitespace", () => 
     ["a-b", "a b"],
     ["test2", "test"],
   ])
-    assert.notEqual(projectKeywordKey(a!), projectKeywordKey(b!));
+    assert.notEqual(projectKeywordKey(defined(a)), projectKeywordKey(defined(b)));
 });
 test("first spelling and attribution win; repeats merge unique provenance", async (t) => {
   const root = fixture(t);
@@ -98,3 +98,8 @@ test("refuses symlink paths rather than reading or writing outside the workspace
   await assert.rejects(addProjectKeywords(root, [{ label: "fatigue" }], "person", ts), /symlink/);
   assert.deepEqual(listProjectKeywords(outside), []);
 });
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}
