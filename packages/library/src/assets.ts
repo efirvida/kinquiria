@@ -8,7 +8,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ASSET_MEDIA_TYPE, type AssetMediaType } from "./records.js";
 
@@ -50,6 +50,17 @@ export function storeAsset(root: string, data: Uint8Array): StoredAsset {
   writeFileSync(temporary, data);
   renameSync(temporary, path);
   return { byteHash, bytes: data.byteLength, created: true };
+}
+
+/**
+ * Delete stored bytes. The caller has checked that no record still names this hash (the same bytes under
+ * two records are one file). Returns whether a file was removed.
+ */
+export function removeAsset(root: string, byteHash: string): boolean {
+  const path = blobPath(root, byteHash);
+  if (!existsSync(path)) return false;
+  rmSync(path);
+  return true;
 }
 
 /** Read stored bytes, checking them against the hash they are named by. */

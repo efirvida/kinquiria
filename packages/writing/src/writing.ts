@@ -120,7 +120,7 @@ export async function renderManuscript(
 
   const disclose = async (id: string): Promise<ClaimDisclosure | undefined> => {
     const e = byId.get(id);
-    if (!e || e.kind !== "claim" || drifted.has(e.path)) return undefined;
+    if (e?.kind !== "claim" || drifted.has(e.path)) return undefined;
     const mine = links.filter((l) => l.claimId === id);
     const count = (rel: string) => mine.filter((l) => l.relation === rel).length;
     const applicable = [...(await ledger.checks({ kind: "claim", id }, e.byteHash))];
@@ -161,7 +161,7 @@ export async function renderManuscript(
       checked: applicable.length > 0,
     };
     claims.set(id, d);
-    claimText.set(id, String((readJson(ledger.root, e.path) ?? {}).text ?? ""));
+    claimText.set(id, String(readJson(ledger.root, e.path)?.text ?? ""));
     return d;
   };
 

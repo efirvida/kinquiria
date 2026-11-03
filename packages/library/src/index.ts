@@ -15,6 +15,7 @@
 
 export * from "./acquisitions.js";
 export * from "./adapters.js";
+export * from "./annotations.js";
 export * from "./admission.js";
 export * from "./assets.js";
 export * from "./authors.js";
@@ -27,6 +28,7 @@ export * from "./curation.js";
 export * from "./dashboard.js";
 export * from "./descriptors.js";
 export * from "./embedding.js";
+export * from "./exclusions.js";
 export * from "./folder-import.js";
 export * from "./fulltext.js";
 export * from "./identity-ops.js";
@@ -46,6 +48,7 @@ export * from "./retrieval-chunks.js";
 export * from "./retrieval-index.js";
 export * from "./retrieval-vectors.js";
 export * from "./retrieve.js";
+export * from "./source-edits.js";
 export * from "./source-query.js";
 export * from "./source-query-conformance.js";
 export * from "./taxonomy.js";

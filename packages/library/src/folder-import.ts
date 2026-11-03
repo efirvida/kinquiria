@@ -17,6 +17,7 @@ import { loadCatalogState, loadLibraryState } from "./catalog.js";
 import { attachFullText } from "./fulltext.js";
 import type { IngestedEntry } from "./ingest.js";
 import { normalizeIdentifier } from "./normalize.js";
+import type { SourceEditField } from "./source-edits.js";
 
 export interface FolderImportDeps {
   /** Relative file paths, recursively enumerated; no symlink traversal. */
@@ -701,7 +702,7 @@ export interface TypedByPerson {
   readonly ts: string;
   readonly actionId: string;
   /** Which of the source's fields now show the typed value. */
-  readonly fields: readonly ("title" | "doi")[];
+  readonly fields: readonly (SourceEditField | "keywords")[];
   readonly resolved: false;
 }
 

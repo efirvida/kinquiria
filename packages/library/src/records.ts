@@ -24,7 +24,8 @@ import { validateLocator } from "@kinquiria/core";
 import { type ValidationProblem, validateInternalId } from "@kinquiria/ledger";
 
 /** The version of the record shapes below. A major change means a new value. */
-export const LIBRARY_RECORD_VERSION = "library-record.v1";
+export { LIBRARY_RECORD_VERSION } from "./record-version.js";
+import { LIBRARY_RECORD_VERSION } from "./record-version.js";
 
 /** External identifier schemes the library can normalize and compare. */
 export const BIBLIOGRAPHIC_ID_SCHEME = {

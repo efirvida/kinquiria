@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bibliometrics, type CatalogState } from "./index.js";
+import { bibliometrics, buildKeywordCooccurrence, type CatalogState, withManualKeywords } from "./index.js";
 import type {
   Affiliation,
   AuthorRecord,
@@ -111,6 +111,39 @@ describe("bibliometrics", () => {
     assert.equal(result.byYear.counted, 2);
     assert.equal(result.byYear.missing, 2);
     assert.match(result.byYear.note, /no parsable year/);
+  });
+
+  it("counts manual keywords: a new one once, an attached one on top of the declared, never twice for one source", () => {
+    const state = withManualKeywords(fixture(), [
+      { label: "Brand new", sourceIds: ["S-3"] },
+      { label: "fem", sourceIds: ["S-2", "S-1"] },
+      { label: "Finite element method", sourceIds: ["S-2", "S-2"] },
+    ]);
+    const { byKeyword } = bibliometrics(state);
+    const count = (key: string) => byKeyword.rows.find((row) => row.key === key)?.count;
+    assert.equal(count("brand new"), 1);
+    assert.equal(count("fem"), 2); // S-1 declares it and attaches it (once), S-2 attaches it
+    assert.equal(count("finite element method"), 2); // S-2 declares it and attaches it (once)
+    assert.equal(byKeyword.counted, 3); // S-1, S-2, S-3
+    assert.equal(byKeyword.missing, 1);
+  });
+
+  it("leaves the state alone when nothing is written, and ignores sources it does not hold", () => {
+    const state = fixture();
+    assert.equal(withManualKeywords(state, []), state);
+    const folded = withManualKeywords(state, [{ label: "ghost", sourceIds: ["S-404"] }]);
+    assert.deepEqual(bibliometrics(folded).byKeyword, bibliometrics(state).byKeyword);
+  });
+
+  it("puts manual keywords in the keyword co-occurrence network", () => {
+    const state = withManualKeywords(fixture(), [{ label: "Brand new", sourceIds: ["S-2"] }]);
+    const network = buildKeywordCooccurrence(state, { expansion: "normal-form" });
+    const labels = network.items.map((item) => item.label);
+    assert.ok(labels.includes("brand new"), JSON.stringify(labels));
+    assert.ok(
+      network.links.some((link) => link.weight >= 1),
+      "S-2 now pairs finite element method with brand new",
+    );
   });
 
   it("counts authorships without merging same-name people and reports authors without ORCID", () => {

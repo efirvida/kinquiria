@@ -8,7 +8,8 @@
  * the label a source declared.
  */
 
-import type { ConceptRecord } from "./records.js";
+import { LIBRARY_RECORD_VERSION } from "./record-version.js";
+import type { ConceptRecord, KeywordLabelRecord, SourceRecord } from "./records.js";
 
 /** Plurals that must not be touched, and endings that are not plurals. */
 const KEEP_WHOLE = new Set(["series", "species", "news"]);
@@ -112,4 +113,47 @@ export function findKeywordLabels(
   }
   const known = new Set(labels.map((label) => label.id));
   return { labelIds: [...found].filter((id) => known.has(id)).sort(byText), expansion };
+}
+
+/** A keyword a person wrote or attached, named by the ids of the sources of one library (ADR-0057). */
+export interface ManualKeyword {
+  readonly label: string;
+  readonly sourceIds: readonly string[];
+}
+
+/**
+ * The keywords of a reference are its declared labels plus the manual keywords that name it, whether the
+ * keyword is new or one the library already holds. Each manual keyword becomes one label record, so every
+ * reader that groups labels by normal form counts a source once per normal form. Pure: the input is not
+ * changed, and sources the state does not hold are skipped. Returns the same state when there is nothing to add.
+ */
+export function withManualKeywords<
+  T extends { readonly sources: readonly SourceRecord[]; readonly keywordLabels: readonly KeywordLabelRecord[] },
+>(state: T, manual: readonly ManualKeyword[]): T {
+  const held = new Set(state.sources.map((source) => source.id));
+  const added = new Map<string, string[]>();
+  const labels: KeywordLabelRecord[] = [];
+  for (const [index, keyword] of manual.entries()) {
+    const ids = [...new Set(keyword.sourceIds)].filter((id) => held.has(id));
+    if (ids.length === 0 || normalizeKeyword(keyword.label) === "") continue;
+    const id = `manual-keyword-${index + 1}`;
+    labels.push({
+      recordVersion: LIBRARY_RECORD_VERSION,
+      id,
+      label: keyword.label,
+      vocabulary: "manual",
+      provenance: { importId: "manual-keywords", origin: "manual" },
+    });
+    for (const sourceId of ids) added.set(sourceId, [...(added.get(sourceId) ?? []), id]);
+  }
+  if (labels.length === 0) return state;
+  return {
+    ...state,
+    keywordLabels: [...state.keywordLabels, ...labels],
+    sources: state.sources.map((source) =>
+      added.has(source.id)
+        ? { ...source, keywordLabels: [...source.keywordLabels, ...(added.get(source.id) ?? [])] }
+        : source,
+    ),
+  };
 }

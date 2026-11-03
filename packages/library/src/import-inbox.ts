@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readAsset, sha256Bytes, storeAsset } from "./assets.js";
+import { readAsset, removeAsset, sha256Bytes, storeAsset } from "./assets.js";
 import type { IngestedEntry, IngestedFields } from "./ingest.js";
 import { ASSET_MEDIA_TYPE, type AssetMediaType } from "./records.js";
 
@@ -55,6 +55,17 @@ export interface InboxPromotion {
   readonly ts: string;
 }
 
+/** Where an excluded document came from (ADR-0058): the library source a person took out of the reading view. */
+export interface InboxExclusion {
+  readonly libraryId: string;
+  readonly sourceId: string;
+  /** The library's `EX-nnnn` record of the act. */
+  readonly exclusionId: string;
+  readonly by: string;
+  readonly ts: string;
+  readonly reason?: string;
+}
+
 /** One document as it was read. Never rewritten; a person's edit is a later event. */
 export interface InboxDocument {
   readonly id: string;
@@ -78,6 +89,8 @@ export interface InboxDocument {
   readonly identifiedBy?: { readonly scheme: string; readonly value: string };
   readonly importedAt: string;
   readonly importedBy: string;
+  /** Set when the document is a library source a person excluded; promoting it into that library restores the source. */
+  readonly excludedFrom?: InboxExclusion;
   /** A PDF's bytes, held in this folder's blob store (`storeAsset`). Absent for a bibliography entry. */
   readonly asset?: {
     readonly byteHash: string;
@@ -116,7 +129,9 @@ type InboxEvent =
       readonly by: string;
       readonly ts: string;
     }
-  | { readonly op: "promote"; readonly id: string; readonly promotion: InboxPromotion };
+  | { readonly op: "promote"; readonly id: string; readonly promotion: InboxPromotion }
+  /** A waiting document removed for good. The line stays: the log keeps the fact. */
+  | { readonly op: "discard"; readonly id: string; readonly by: string; readonly ts: string };
 
 const inboxRoot = (workspace: string): string => join(workspace, INBOX_DIRECTORY);
 const filePath = (workspace: string): string => join(inboxRoot(workspace), INBOX_FILE);
@@ -137,15 +152,20 @@ function readEvents(workspace: string): InboxEvent[] {
     .map((line) => JSON.parse(line) as InboxEvent); // Corrupt storage must never read as empty.
 }
 
-/** The documents to review, oldest first. */
-export function inboxRecords(workspace: string): InboxRecord[] {
+function foldEvents(workspace: string): { records: InboxRecord[]; allIds: string[] } {
   const records = new Map<
     string,
     { document: InboxDocument; edits: Record<string, unknown>; promotion?: InboxPromotion }
   >();
+  const allIds: string[] = [];
   for (const event of readEvents(workspace)) {
     if (event.op === "import") {
       records.set(event.document.id, { document: event.document, edits: {} });
+      allIds.push(event.document.id);
+      continue;
+    }
+    if (event.op === "discard") {
+      records.delete(event.id);
       continue;
     }
     const record = records.get(event.id);
@@ -153,7 +173,12 @@ export function inboxRecords(workspace: string): InboxRecord[] {
     if (event.op === "edit") Object.assign(record.edits, event.edits);
     else record.promotion = event.promotion;
   }
-  return [...records.values()];
+  return { records: [...records.values()], allIds };
+}
+
+/** The documents to review, oldest first. A discarded document is no longer listed. */
+export function inboxRecords(workspace: string): InboxRecord[] {
+  return foldEvents(workspace).records;
 }
 
 export function inboxRecord(workspace: string, id: string): InboxRecord | undefined {
@@ -235,8 +260,9 @@ export function recordInboxDocuments(
   const held = new Map<string, InboxDocument>(
     inboxRecords(workspace).map((record) => [record.document.key, record.document]),
   );
-  let highest = [...held.values()].reduce((max, document) => {
-    const match = /^D-(\d+)$/.exec(document.id);
+  // A discarded document's id is never given again: the log keeps naming it.
+  let highest = foldEvents(workspace).allIds.reduce((max, id) => {
+    const match = /^D-(\d+)$/.exec(id);
     return match?.[1] === undefined ? max : Math.max(max, Number(match[1]));
   }, 0);
   const lines: string[] = [];
@@ -319,6 +345,88 @@ export function recordInboxPromotion(
   promotion: InboxPromotion,
 ): void {
   append(workspace, [JSON.stringify({ op: "promote", id, promotion } satisfies InboxEvent)]);
+}
+
+/**
+ * A library source a person excluded becomes a document to review (ADR-0058). It holds what the source
+ * says now (the person's edits included) and, when the source has a PDF, those exact bytes in this
+ * folder's blob store. The library keeps its own records: nothing there is copied back on promotion.
+ */
+export function recordExcludedDocument(
+  workspace: string,
+  input: {
+    readonly format: InboxFormat;
+    /** What the document names as its file: the library reference it came from. */
+    readonly source: string;
+    readonly libraryId: string;
+    readonly fields: IngestedFields;
+    readonly excludedFrom: InboxExclusion;
+    readonly bytes?: Uint8Array;
+  },
+): InboxDocument {
+  const { allIds } = foldEvents(workspace);
+  const highest = allIds.reduce((max, id) => {
+    const match = /^D-(\d+)$/.exec(id);
+    return match?.[1] === undefined ? max : Math.max(max, Number(match[1]));
+  }, 0);
+  const id = `D-${String(highest + 1).padStart(4, "0")}`;
+  const stored = input.bytes === undefined ? undefined : storeAsset(inboxRoot(workspace), input.bytes);
+  const raw = JSON.stringify(input.fields);
+  const rawHash = sha256Bytes(Buffer.from(raw, "utf8"));
+  const { outcome, identifiedBy } = inboxOutcome(input.format, input.fields, true);
+  const document: InboxDocument = {
+    id,
+    key: createHash("sha256")
+      .update(["excluded", input.libraryId, input.excludedFrom.exclusionId].join("\u0000"))
+      .digest("hex"),
+    format: input.format,
+    source: input.source,
+    libraryId: input.libraryId,
+    position: 0,
+    adapterVersion: "library-exclusion@1",
+    payloadHash: rawHash,
+    raw,
+    rawHash,
+    read: input.fields,
+    problems: [],
+    outcome,
+    ...(identifiedBy === undefined ? {} : { identifiedBy }),
+    importedAt: input.excludedFrom.ts,
+    importedBy: input.excludedFrom.by,
+    excludedFrom: input.excludedFrom,
+    ...(stored === undefined
+      ? {}
+      : {
+          asset: {
+            byteHash: stored.byteHash,
+            bytes: stored.bytes,
+            mediaType: ASSET_MEDIA_TYPE.pdf,
+          },
+        }),
+  };
+  append(workspace, [JSON.stringify({ op: "import", document } satisfies InboxEvent)]);
+  return document;
+}
+
+/**
+ * Remove a waiting document for good: the line that says so is appended (the log keeps the fact), the
+ * document stops being listed, and its PDF copy is deleted from disk unless another live document still
+ * names the same bytes. Returns whether the bytes were deleted. The caller has checked the document is waiting.
+ */
+export function discardInboxDocument(
+  workspace: string,
+  id: string,
+  by: string,
+  ts: string,
+): { removed: boolean; bytesDeleted: boolean } {
+  const record = inboxRecord(workspace, id);
+  if (record === undefined) return { removed: false, bytesDeleted: false };
+  append(workspace, [JSON.stringify({ op: "discard", id, by, ts } satisfies InboxEvent)]);
+  const hash = record.document.asset?.byteHash;
+  if (hash === undefined) return { removed: true, bytesDeleted: false };
+  const shared = inboxRecords(workspace).some((other) => other.document.asset?.byteHash === hash);
+  if (shared) return { removed: true, bytesDeleted: false };
+  return { removed: true, bytesDeleted: removeAsset(inboxRoot(workspace), hash) };
 }
 
 function append(workspace: string, lines: readonly string[]): void {

@@ -22,6 +22,20 @@ import {
 import type { LibraryState } from "./admission.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
 import {
+  type ExclusionRecord,
+  EXCLUSION_DIRECTORY,
+  foldExclusions,
+  orderedExclusions,
+  validateExclusionRecord,
+} from "./exclusions.js";
+import {
+  foldSourceEdits,
+  orderedSourceEdits,
+  SOURCE_EDIT_DIRECTORY,
+  type SourceEditRecord,
+  validateSourceEditRecord,
+} from "./source-edits.js";
+import {
   type AcquisitionRecord,
   type AffiliationDecisionRecord,
   type AffiliationProposalRecord,
@@ -131,6 +145,10 @@ interface Loaded {
   readonly state: CatalogState & {
     readonly descriptors: readonly DescriptorRecord[];
     readonly acquisitions: readonly AcquisitionRecord[];
+    /** The person's edits of accepted references (ADR-0057); `sources` and the rest already reflect them. */
+    readonly sourceEdits: readonly SourceEditRecord[];
+    /** The acts of excluding and restoring sources (ADR-0058); `sources` and the rest already reflect them. */
+    readonly exclusions: readonly ExclusionRecord[];
   };
   readonly problems: readonly string[];
 }
@@ -157,6 +175,8 @@ const DIRECTORIES = {
   authorAliases: "library/author-aliases",
   affiliationProposals: "library/affiliation-proposals",
   affiliationDecisions: "library/affiliation-decisions",
+  sourceEdits: SOURCE_EDIT_DIRECTORY,
+  exclusions: EXCLUSION_DIRECTORY,
 } as const;
 
 function readRecords(
@@ -297,7 +317,7 @@ function readCatalogState(root: string): Loaded {
   const conceptDecisions = byNumericId(
     take<ConceptDecisionRecord>(DIRECTORIES.conceptDecisions, validateConceptDecisionRecord),
   );
-  const state: Loaded["state"] = {
+  const state: Omit<Loaded["state"], "sourceEdits" | "exclusions"> = {
     acquisitions: sortById(
       take<AcquisitionRecord>(DIRECTORIES.acquisitions, validateAcquisitionRecord),
     ),
@@ -367,7 +387,16 @@ function readCatalogState(root: string): Loaded {
       ),
     ),
   };
-  return { state, problems };
+  const sourceEdits = orderedSourceEdits(
+    take<SourceEditRecord>(DIRECTORIES.sourceEdits, validateSourceEditRecord),
+  );
+  const exclusions = orderedExclusions(
+    take<ExclusionRecord>(DIRECTORIES.exclusions, validateExclusionRecord),
+  );
+  return {
+    state: { ...foldExclusions(foldSourceEdits(state, sourceEdits), exclusions), sourceEdits, exclusions },
+    problems,
+  };
 }
 
 /** Author display names per source, in authorship order. Used by resolution and queries. */
