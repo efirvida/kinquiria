@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
-import type { BrowserSession } from "@kinquiria/harness";
+import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
+import type { AgentOptions } from "./agent.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
 import type { PackagePort } from "./plugins.js";
@@ -17,6 +18,7 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
+import type { FolderImportTask } from "./protocol.js";
 import type { PythonKernelRequest } from "./kernel.js";
 import { createWorkbenchServer, type WorkbenchServer } from "./server.js";
 
@@ -142,6 +144,9 @@ export async function withHarness(
     http?: HttpClient;
     browser?: BrowserSession;
     embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
+    agent?: AgentOptions;
+    citationScanners?: readonly CitationScanner[];
+    pythonKernel?: PythonKernelRequest;
   } = {},
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
@@ -150,9 +155,14 @@ export async function withHarness(
     projectDir: fixture.projectDir,
     registry: fixture.registry,
     env: {},
+    ...(options.citationScanners === undefined
+      ? {}
+      : { citationScanners: options.citationScanners }),
     ...(options.http === undefined ? {} : { http: options.http }),
     ...(options.browser === undefined ? {} : { browser: options.browser }),
     ...(options.embedding === undefined ? {} : { embedding: options.embedding }),
+    ...(options.agent === undefined ? {} : { agent: options.agent }),
+    ...(options.pythonKernel === undefined ? {} : { pythonKernel: options.pythonKernel }),
     credentialsPath: join(dir, "user-secrets", "credentials.json"),
     now: () => NOW,
     packages: fakePackages(),
@@ -196,6 +206,76 @@ export async function withHarness(
     await server.close();
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * S14: a bibliography file goes to the documents to review, and nothing enters a library by itself. A seed
+ * imports the file into the inbox, then promotes each document the file produced into `libraryId`, in entry
+ * order. Returns the import report (what the file held) and the source ids the promotions made.
+ */
+export async function importBibliography(
+  call: Harness["call"],
+  path: string,
+  libraryId: string,
+): Promise<{ report: Methods["library.importFile"]["result"]; sourceIds: string[] }> {
+  const report = await call("library.importFile", { path, libraryId });
+  const sourceIds: string[] = [];
+  for (const id of report.documentIds) {
+    const promoted = await call("imports.promote", { id, libraryId });
+    sourceIds.push(promoted.sourceId);
+  }
+  return { report, sourceIds };
+}
+
+/**
+ * S14 (T61): the PDFs a folder import reads wait in the documents to review, and nothing enters a library by
+ * itself. A seed runs the folder import into `libraryId`, then promotes each waiting PDF the run read from
+ * `folder`, in list order. A promotion the library refuses (a possible duplicate, say) leaves its document
+ * waiting and gets no source id. Returns the finished task, each file carrying the `sourceId` its promotion made.
+ */
+export async function importFolderPdfs(
+  harness: Pick<Harness, "call" | "finished" | "raw">,
+  folder: string,
+  libraryId: string,
+): Promise<FolderImportTask> {
+  const { call, finished, raw } = harness;
+  const { taskId } = await call("import.folder.start", {
+    folder,
+    libraryId,
+    lookupOnline: false,
+  });
+  const task = (await finished(taskId)) as FolderImportTask;
+  const { documents } = await call("imports.list", {});
+  const sourceIds = new Map<string, string>();
+  for (const document of documents) {
+    if (
+      document.format !== "pdf" ||
+      document.libraryId !== libraryId ||
+      document.state !== "waiting" ||
+      !document.source.startsWith(`${folder}/`)
+    )
+      continue;
+    const response = await raw("imports.promote", { id: document.id, libraryId });
+    if (response.ok)
+      sourceIds.set(
+        document.source.slice(folder.length + 1),
+        (response.result as { sourceId: string }).sourceId,
+      );
+  }
+  return {
+    ...task,
+    ...(task.result === undefined
+      ? {}
+      : {
+          result: {
+            ...task.result,
+            files: task.result.files.map((file) => {
+              const sourceId = sourceIds.get(file.path);
+              return sourceId === undefined ? file : { ...file, sourceId };
+            }),
+          },
+        }),
+  };
 }
 
 export const errorOf = (response: WorkbenchResponse) => {

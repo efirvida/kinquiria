@@ -65,7 +65,6 @@ export function createProjectPreparation(options: {
           await read("library.source", { qualifiedRef: row.qualifiedRef });
         }
       }
-      if (hasTime()) await read("library.sameWork", {});
     });
     await load("saved-search-results", async () => {
       await read("discover.providers", {});

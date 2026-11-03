@@ -15,6 +15,7 @@ async function withHttp(run: (ctx: { origin: string; dir: string }) => Promise<v
   const staticDir = join(dir, "static");
   await mkdir(staticDir);
   await writeFile(join(staticDir, "index.html"), "<!doctype html><title>t</title>");
+  await writeFile(join(staticDir, "worker.mjs"), "export {};");
   await writeFile(join(dir, "secret.txt"), "outside");
   const server = createWorkbenchServer({ projectDir: dir, now: () => new Date(0) });
   const http = await serveHttp(server, { staticDir, token });
@@ -114,6 +115,8 @@ test("static files are served and path traversal is rejected", () =>
     assert.equal(index.status, 200);
     assert.match(index.headers.get("content-type") ?? "", /^text\/html/);
     assert.equal((await fetch(`${origin}/`)).status, 200);
+    // pdf.js's module worker is refused unless `.mjs` is served as JavaScript.
+    assert.match((await fetch(`${origin}/worker.mjs`)).headers.get("content-type") ?? "", /^text\/javascript/);
     assert.equal((await fetch(`${origin}/missing.js`)).status, 404);
     // fetch normalizes "..", so send the raw request line.
     const raw = (path: string) =>

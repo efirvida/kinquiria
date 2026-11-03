@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,7 @@ import {
 } from "@kinquiria/library";
 import { createLibraryService } from "./library-service.js";
 import { createWorkbenchServer } from "./server.js";
-import { errorOf, withHarness } from "./test-support.js";
+import { errorOf, importBibliography, withHarness } from "./test-support.js";
 
 test("library.libraries lists the path with its policy, the registry and no default library", () =>
   withHarness(async ({ call }) => {
@@ -37,13 +37,13 @@ test("library.libraries lists the path with its policy, the registry and no defa
 test("YAML selection retains unavailable IDs and ignores stale legacy after conversion", () =>
   withHarness(async ({ call, fixture }) => {
     const { writeFileSync } = await import("node:fs");
-    const descriptor = readProject(fixture.projectDir)!;
+    const descriptor = defined(readProject(fixture.projectDir));
     writeProject(fixture.projectDir, {
       ...descriptor,
       libraries: [
-        descriptor.libraries![0]!,
+        defined(defined(descriptor.libraries)[0]),
         { id: "ghost", root: "absent" },
-        descriptor.libraries![1]!,
+        defined(defined(descriptor.libraries)[1]),
       ],
     });
     const legacy = join(fixture.projectDir, "libraries.json");
@@ -92,11 +92,17 @@ test("library.sources keeps path order, then catalogue order, and derives pdf an
       pdf: "attached",
       searchable: "full_text",
       importedFrom: "fixture.bib",
+      workKind: "article",
+      attachments: [{ kind: "pdf" }],
     });
     const thesis = all.rows.slice(0, 12);
     assert.deepEqual(
       thesis.map((x) => x.pdf),
       [..."aaaannnnnnnn"].map((c) => (c === "a" ? "attached" : "none")),
+    );
+    assert.deepEqual(
+      thesis.map((x) => x.attachments.length),
+      [..."aaaannnnnnnn"].map((c) => (c === "a" ? 1 : 0)),
     );
     assert.deepEqual(
       thesis.map((x) => x.searchable),
@@ -143,7 +149,7 @@ test("library.sources filters by library and text and pages", () =>
 test("library.sources includes raw keywords only when requested", () =>
   withHarness(async ({ call, raw }) => {
     const plain = await call("library.sources", { libraryId: "thesis", limit: 1 });
-    assert.equal(Object.hasOwn(plain.rows[0]!, "keywords"), false);
+    assert.equal(Object.hasOwn(defined(plain.rows[0]), "keywords"), false);
 
     const included = await call("library.sources", {
       libraryId: "thesis",
@@ -200,21 +206,6 @@ test("library.source returns the metadata, the stored full text and the provenan
     );
     assert.equal(errorOf(await raw("library.source", {})).code, "invalid_params");
     assert.ok(existsSync(fixture.thesisRoot));
-  }));
-
-test("library.sameWork shows the two shared DOIs side by side and names what differs, without merging", () =>
-  withHarness(async ({ call, fixture }) => {
-    const before = readFileSync(join(fixture.labRoot, "library.json"), "utf8");
-    const { groups } = await call("library.sameWork", {});
-    assert.deepEqual(
-      groups.map((g) => [g.doi, g.records.map((r) => r.qualifiedRef), g.differs]),
-      [
-        ["10.5555/thesis.1", ["thesis:S-0001", "lab-shared:S-0001"], ["year"]],
-        ["10.5555/thesis.2", ["thesis:S-0002", "lab-shared:S-0002"], ["venue"]],
-      ],
-    );
-    assert.equal(groups[0]?.records[1]?.year, 2020);
-    assert.equal(readFileSync(join(fixture.labRoot, "library.json"), "utf8"), before);
   }));
 
 test("library.path.save writes the order and policies, validates, and leaves a refused path alone", () =>
@@ -413,10 +404,10 @@ test("library.retrieve searches the stored full texts across the path", () =>
 
 test("YAML read_only rejects writes without data, descriptor or event changes", () =>
   withHarness(async ({ call, raw, fixture, events }) => {
-    const descriptor = readProject(fixture.projectDir)!;
+    const descriptor = defined(readProject(fixture.projectDir));
     writeProject(fixture.projectDir, {
       ...descriptor,
-      libraries: descriptor.libraries!.map((library) =>
+      libraries: defined(descriptor.libraries).map((library) =>
         library.id === "thesis" ? { ...library, read_only: true } : library,
       ),
     });
@@ -542,11 +533,8 @@ test("a project without configured libraries shows one unnamed default library",
       ]),
       [["default:S-0001", "Library"]],
     );
-    const dup = await server.handle({ id: "3", method: "library.sameWork", params: {} });
-    assert.deepEqual(dup.ok && dup.result, { groups: [] });
     createLibrary({ root: join(dir, "other"), id: "other", name: "Other", ts });
   } finally {
-    assert.deepEqual(before.languages, []);
     await server.close();
     await rm(dir, { recursive: true, force: true });
   }
@@ -556,10 +544,9 @@ test("settings.index reports coverage of the searched library and rebuild derive
   withHarness(async ({ call }) => {
     const before = await call("settings.index", {});
     assert.equal(before.status, "available");
-    // The languages of the indexed sources, as the retrieval answers list them for the agent.
-    assert.ok((rebuilt.languages ?? []).reduce((sum, entry) => sum + entry.sources, 0) <= 12);
     assert.equal(before.libraryId, "thesis");
     assert.equal(before.sources, 12);
+    assert.deepEqual(before.languages, []);
     const rebuilt = await call("settings.index.rebuild", {});
     assert.equal(rebuilt.status, "available");
     assert.equal(rebuilt.state, "built");
@@ -569,9 +556,97 @@ test("settings.index reports coverage of the searched library and rebuild derive
       12,
     );
     assert.equal(rebuilt.backend, "lexical");
+    // The languages of the indexed sources, as the retrieval answers list them for the agent.
+    assert.ok((rebuilt.languages ?? []).reduce((sum, entry) => sum + entry.sources, 0) <= 12);
     // No vectors yet, and the model is not on this machine (a test's data directory is empty).
     assert.equal(rebuilt.embedding?.state, "none");
     assert.equal(rebuilt.embedding?.embedded, 0);
     assert.equal(rebuilt.embedding?.chunks, rebuilt.chunks);
     assert.equal(rebuilt.embedding?.modelInstalled, false);
+  }));
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}
+
+test("a .bib import reports its counts, and a second import of the same file adds nothing", () =>
+  withHarness(async ({ call, fixture }) => {
+    mkdirSync(join(fixture.projectDir, "refs"), { recursive: true });
+    writeFileSync(
+      join(fixture.projectDir, "refs", "counts.bib"),
+      "@article{counts2020, title = {Counted Work}, author = {Ada Lovelace}, year = 2020, journal = {Journal}, doi = {10.1000/counted.2020}}\n",
+    );
+    const before = await call("library.sources", { libraryId: "thesis" });
+    // S14: the file is read into the inbox; the promotion is what admits its one document.
+    const { report: first, sourceIds } = await importBibliography(
+      call,
+      "refs/counts.bib",
+      "thesis",
+    );
+    assert.equal(first.entries, 1);
+    assert.equal(first.documents, 1);
+    assert.equal(first.identified, 1);
+    assert.equal(first.nothingRead, 0);
+    assert.deepEqual(first.admitted, []);
+    assert.deepEqual(first.matched, []);
+    assert.deepEqual(first.conflicts, []);
+    assert.equal(sourceIds.length, 1);
+    const second = await call("library.importFile", {
+      libraryId: "thesis",
+      path: "refs/counts.bib",
+    });
+    assert.deepEqual(second.documentIds, first.documentIds);
+    assert.equal(second.alreadyInInbox, 1);
+    assert.deepEqual(second.admitted, []);
+    assert.deepEqual(second.conflicts, []);
+    const after = await call("library.sources", { libraryId: "thesis" });
+    assert.equal(after.total, before.total + 1);
+  }));
+
+test("a .bib entry's ISSN and language are read back by library.source and library.sources, and absent when not given", () =>
+  withHarness(async ({ call, fixture }) => {
+    mkdirSync(join(fixture.projectDir, "refs"), { recursive: true });
+    writeFileSync(
+      join(fixture.projectDir, "refs", "descriptors.bib"),
+      [
+        "@article{issn2020, title = {Journal Work With ISSN}, author = {Ada Lovelace}, year = 2020, journal = {Journal}, doi = {10.1000/issn.2020}, issn = {1234-5678}, language = {en}}",
+        "@article{plain2020, title = {Journal Work Without Descriptors}, author = {Ada Lovelace}, year = 2020, journal = {Journal}, doi = {10.1000/plain.2020}}",
+        "",
+      ].join("\n"),
+    );
+    const { sourceIds } = await importBibliography(call, "refs/descriptors.bib", "thesis");
+    assert.equal(sourceIds.length, 2, JSON.stringify(sourceIds));
+    const page = await call("library.sources", { libraryId: "thesis", filter: "Journal Work" });
+    const rows = new Map(page.rows.map((row) => [row.title, row]));
+    const withIssn = rows.get("Journal Work With ISSN");
+    assert.ok(withIssn, "the row is listed");
+    assert.equal(withIssn.issn, "1234-5678");
+    assert.equal(withIssn.language, "en");
+    const plain = rows.get("Journal Work Without Descriptors");
+    assert.ok(plain, "the second row is listed");
+    assert.equal("issn" in plain, false);
+    assert.equal("language" in plain, false);
+    const [withId] = sourceIds.filter((id) => id === withIssn.sourceId);
+    assert.ok(withId, "the imported ids include the ISSN source");
+    const detail = await call("library.source", { qualifiedRef: `thesis:${withIssn.sourceId}` });
+    assert.equal(detail.metadata.issn, "1234-5678");
+    assert.equal(detail.metadata.language, "en");
+    const bare = await call("library.source", { qualifiedRef: `thesis:${plain.sourceId}` });
+    assert.equal("issn" in bare.metadata, false);
+    assert.equal("language" in bare.metadata, false);
+  }));
+
+test("a .bib title keeps its words without LaTeX protection braces or macros", () =>
+  withHarness(async ({ call, fixture }) => {
+    mkdirSync(join(fixture.projectDir, "refs"), { recursive: true });
+    writeFileSync(
+      join(fixture.projectDir, "refs", "latex.bib"),
+      "@article{latex2020, title = {The {\\TeX}book and {DNA} repair}, author = {Knuth, Donald}, year = 2020, doi = {10.1000/latex.2020}}\n",
+    );
+    const { sourceIds } = await importBibliography(call, "refs/latex.bib", "thesis");
+    const [sourceId] = sourceIds;
+    assert.ok(sourceId);
+    const detail = await call("library.source", { qualifiedRef: `thesis:${sourceId}` });
+    assert.equal(detail.metadata.title, "The TeXbook and DNA repair");
   }));

@@ -1,0 +1,221 @@
+/**
+ * Annotations on a PDF, kept as anchored notes (ADR-0056, ADR-0013 decision 8): one Markdown file per
+ * annotation under the project's `notes/`, with the anchor in its front matter. The model and the
+ * file format are `@kinquiria/library`'s `annotations.ts`; this is the disk side. Every path goes
+ * through the harness's `workspacePath`.
+ */
+import { randomBytes } from "node:crypto";
+import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { basename, extname, join, relative, sep } from "node:path";
+import { workspacePath } from "@kinquiria/harness";
+import {
+  type AnnotationRecord,
+  cleanTags,
+  formatAnnotation,
+  isAnnotationColor,
+  parseAnnotation,
+  readAnchor,
+  slugOf,
+  tagsProblem,
+} from "@kinquiria/library";
+import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import type { Methods } from "./methods.js";
+
+const NOTES = "notes";
+const MAX_NOTE_BYTES = 512 * 1024;
+const MAX_FILES = 5000;
+const MAX_DEPTH = 4;
+const MAX_TEXT = 100_000;
+const ID = /^A-[0-9a-f]{8}$/;
+
+type Wire = Methods["annotations.list"]["result"]["annotations"][number];
+
+export interface AnnotationsServiceOptions {
+  readonly projectDir: string;
+  readonly now: () => Date;
+  readonly changed: () => void;
+}
+
+const posix = (path: string) => path.split(sep).join("/");
+
+export function createAnnotationsService(options: AnnotationsServiceOptions) {
+  const notesDir = () => workspacePath(options.projectDir, NOTES);
+
+  /** Every annotation file of the project, with its path relative to the project. */
+  async function scan(): Promise<{ record: AnnotationRecord; path: string }[]> {
+    const root = notesDir();
+    const found: { record: AnnotationRecord; path: string }[] = [];
+    let seen = 0;
+    const walk = async (dir: string, depth: number): Promise<void> => {
+      let entries: import("node:fs").Dirent[];
+      try {
+        entries = await readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+        if (entry.name.startsWith(".")) continue;
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (depth < MAX_DEPTH) await walk(full, depth + 1);
+        } else if (entry.isFile() && extname(entry.name).toLowerCase() === ".md") {
+          if (++seen > MAX_FILES) return;
+          const info = await stat(full);
+          if (info.size > MAX_NOTE_BYTES) continue;
+          const record = parseAnnotation(await readFile(full, "utf8"));
+          if (record !== undefined)
+            found.push({ record, path: posix(relative(options.projectDir, full)) });
+        }
+      }
+    };
+    await walk(root, 0);
+    return found;
+  }
+
+  const wire = (record: AnnotationRecord, path: string, openAsset: string | undefined): Wire => ({
+    id: record.id,
+    kind: record.kind,
+    author: record.author,
+    created: record.created,
+    updated: record.updated,
+    anchor: {
+      asset: record.anchor.asset,
+      page: record.anchor.page,
+      selectors: record.anchor.selectors.map((s) => ({ ...s })),
+      rects: record.anchor.rects.map((r) => [...r]),
+    },
+    text: record.text,
+    notePath: path,
+    current: openAsset !== undefined && record.anchor.asset === openAsset,
+    ...(record.ref === undefined ? {} : { ref: record.ref }),
+    ...(record.file === undefined ? {} : { file: record.file }),
+    ...(record.color === undefined ? {} : { color: record.color }),
+    ...(record.tags === undefined || record.tags.length === 0 ? {} : { tags: [...record.tags] }),
+  });
+
+  const checkedTags = (tags: readonly string[] | undefined): string[] | undefined => {
+    if (tags === undefined) return undefined;
+    const problem = tagsProblem(tags);
+    if (problem !== undefined) throw new InvalidParams(`params.tags: ${problem}`);
+    return cleanTags(tags);
+  };
+
+  const one = (params: { qualifiedRef?: string; path?: string }) => {
+    if ((params.qualifiedRef === undefined) === (params.path === undefined))
+      throw new InvalidParams("params: give either qualifiedRef or path");
+    return params.qualifiedRef === undefined
+      ? { file: posix(params.path as string).replace(/^\.\//, "") }
+      : { ref: params.qualifiedRef };
+  };
+
+  async function list(params: Methods["annotations.list"]["params"]) {
+    const where = one(params);
+    const all = await scan();
+    const mine = all.filter(
+      ({ record }) =>
+        record.anchor.asset === params.byteHash ||
+        ("ref" in where && record.ref === where.ref) ||
+        ("file" in where && record.file === where.file),
+    );
+    mine.sort(
+      (a, b) =>
+        a.record.anchor.page - b.record.anchor.page ||
+        (a.record.anchor.rects[0]?.[1] ?? 0) - (b.record.anchor.rects[0]?.[1] ?? 0) ||
+        a.record.created.localeCompare(b.record.created),
+    );
+    return { annotations: mine.map(({ record, path }) => wire(record, path, params.byteHash)) };
+  }
+
+  async function create(params: Methods["annotations.create"]["params"]) {
+    const where = one(params);
+    const anchor = readAnchor(params.anchor);
+    if (anchor === undefined) throw new InvalidParams("params.anchor: not a PDF anchor");
+    const text = (params.text ?? "").trim();
+    if (text.length > MAX_TEXT) throw new InvalidParams("params.text: too long");
+    if (params.kind === "note" && text === "")
+      throw new MethodError("rejected", "a note needs text; a highlight does not");
+    if (params.kind === "highlight" && text !== "")
+      throw new MethodError("rejected", "a highlight has no text; make it a note");
+    if (params.color !== undefined && !isAnnotationColor(params.color))
+      throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
+    const tags = checkedTags(params.tags);
+    const now = options.now().toISOString();
+    const id = `A-${randomBytes(4).toString("hex")}`;
+    const record: AnnotationRecord = {
+      id,
+      kind: params.kind,
+      author: "person",
+      created: now,
+      updated: now,
+      ...where,
+      anchor,
+      text,
+      ...(params.color === undefined ? {} : { color: params.color }),
+      ...(tags === undefined || tags.length === 0 ? {} : { tags }),
+    };
+    const stem = slugOf(
+      params.title ??
+        ("ref" in where ? (where.ref.split(":").pop() ?? "pdf") : basename(where.file, ".pdf")),
+    );
+    const name = `${stem}-p${anchor.page}-${id.slice(2)}.md`;
+    const target = workspacePath(options.projectDir, join(NOTES, name));
+    await mkdir(notesDir(), { recursive: true });
+    await writeAtomic(target, formatAnnotation(record));
+    options.changed();
+    return { annotation: wire(record, posix(join(NOTES, name)), anchor.asset) };
+  }
+
+  async function find(id: string) {
+    if (!ID.test(id)) throw new InvalidParams("params.id: not an annotation id");
+    const hit = (await scan()).find((entry) => entry.record.id === id);
+    if (hit === undefined) throw new MethodError("not_found", "no such annotation");
+    return hit;
+  }
+
+  async function update(params: Methods["annotations.update"]["params"]) {
+    const { record, path } = await find(params.id);
+    const text = (params.text ?? record.text).trim();
+    if (text.length > MAX_TEXT) throw new InvalidParams("params.text: too long");
+    const kind = params.kind ?? (text === "" ? record.kind : "note");
+    if (kind === "note" && text === "")
+      throw new MethodError("rejected", "a note needs text; delete it to remove it");
+    if (kind === "highlight" && text !== "")
+      throw new MethodError("rejected", "a highlight has no text; make it a note");
+    if (params.color !== undefined && !isAnnotationColor(params.color))
+      throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
+    const tags = checkedTags(params.tags);
+    const { tags: oldTags, ...rest } = record;
+    const kept = tags ?? oldTags;
+    const next: AnnotationRecord = {
+      ...rest,
+      kind,
+      text,
+      ...(params.color === undefined ? {} : { color: params.color }),
+      ...(kept === undefined || kept.length === 0 ? {} : { tags: kept }),
+      updated: options.now().toISOString(),
+    };
+    await writeAtomic(workspacePath(options.projectDir, path), formatAnnotation(next));
+    options.changed();
+    return { annotation: wire(next, path, record.anchor.asset) };
+  }
+
+  async function remove(params: Methods["annotations.delete"]["params"]) {
+    const { path } = await find(params.id);
+    await unlink(workspacePath(options.projectDir, path));
+    options.changed();
+    return {};
+  }
+
+  return {
+    list: (params: Methods["annotations.list"]["params"]) => domainAsync(() => list(params)),
+    create: (params: Methods["annotations.create"]["params"]) => domainAsync(() => create(params)),
+    update: (params: Methods["annotations.update"]["params"]) => domainAsync(() => update(params)),
+    delete: (params: Methods["annotations.delete"]["params"]) => domainAsync(() => remove(params)),
+  };
+}
+
+async function writeAtomic(target: string, text: string): Promise<void> {
+  const temporary = join(join(target, ".."), `.${basename(target)}.${process.pid}.tmp`);
+  await writeFile(temporary, text, "utf8");
+  await rename(temporary, target);
+}

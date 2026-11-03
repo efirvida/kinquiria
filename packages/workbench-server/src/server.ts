@@ -1,11 +1,13 @@
 import type { watch } from "node:fs";
-import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
-import type { BrowserSession } from "@kinquiria/harness";
-import { appHome, LIBRARY_REGISTRY_ENV } from "@kinquiria/harness";
+import type { BrowserSession, CitationScanner } from "@kinquiria/harness";
+import { appConfigHome, appDataHome, currentThemes, LIBRARY_REGISTRY_ENV } from "@kinquiria/harness";
 import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
+import { createAnnotationsService } from "./annotations.js";
+import { createNoteTagsService } from "./notes-tags.js";
+import { createCitationsService } from "./citations.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import { buildAskPrompt } from "./discover-ask.js";
@@ -17,20 +19,27 @@ import {
 } from "./embedding-tasks.js";
 import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
+import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
 import { createImportTasks } from "./import-tasks.js";
-import { createKeywordsService } from "./keywords.js";
 import {
   createPythonKernelHost,
   type PythonKernelRequest,
   pythonKernelAvailability,
 } from "./kernel.js";
+import { createKeywordInferenceService } from "./keyword-inference.js";
+import { createKeywordProvenanceService } from "./keyword-provenance.js";
+import { createKeywordSelectionService } from "./keyword-selection.js";
+import { createKeywordVariantsService } from "./keyword-variants.js";
+import { createKeywordsService } from "./keywords.js";
+import { createLibraryScopes } from "./library-scope.js";
 import { createLibraryService } from "./library-service.js";
 import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import { ENDPOINT_PROVIDERS } from "./methods.js";
 import { createNotebookService, type Kernel, type KernelHost } from "./notebook.js";
+import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort } from "./notebook-port.js";
 import { driverPackagePort } from "./package-port.js";
 import { createPluginsService, type PackagePort } from "./plugins.js";
@@ -38,7 +47,6 @@ import { createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import {
   type AppInfo,
-import { createNotebookPermissions } from "./notebook-permissions.js";
   type Methods,
   PROTOCOL_VERSION,
   parseRequest,
@@ -52,8 +60,10 @@ import {
   type ProviderNetwork,
   type SubscriptionPort,
 } from "./providers.js";
+import { createReaderService } from "./reader.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
+import { createThemeProposalsService } from "./theme-proposals.js";
 import { createVocabularyService } from "./vocabulary.js";
 import { createVocabularyMigrationService } from "./vocabulary-migration.js";
 import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
@@ -61,11 +71,15 @@ import { createVocabularyTaxonomyService } from "./vocabulary-taxonomy.js";
 
 export interface WorkbenchServerOptions {
   projectDir: string;
+  /** Test seam: the places that can refer to a keyword (default: the harness's, which is none today, ADR-0039). */
+  citationScanners?: readonly CitationScanner[];
   now?: () => Date;
   /** The library registry file; the Electron main passes `<userData>/libraries.json`. */
   registry?: string;
   /** User-level app data directory. Default: directory containing --registry. */
   dataDir?: string;
+  /** Where settings, keys, providers and the app's Pi live; default: beside `dataDir`/`registry` when given, else the OS configuration folder. */
+  configDir?: string;
   /** Keep agent conversations under `<project>/.workbench/sessions` so they survive a restart. The app sets it. */
   keepSessions?: boolean;
   /** Explicitly granted provider actions; absent means offline without a request. */
@@ -126,6 +140,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const listeners = new Set<(event: WorkbenchEvent) => void>();
   let closed = false;
   let projectRevision = 0;
+  /** Agent sessions that were asked for keyword variants: when one stops, the proposals it recorded are announced. */
+  const variantTasks = new Set<string>();
 
   const emit = (event: WorkbenchEvent): void => {
     if (
@@ -143,10 +159,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         // One broken subscriber must not stop the others or fail the request.
       }
     }
+    if (event.event === "agent.state") {
+      const { sessionId, state } = event.data as { sessionId: string; state: string };
+      if (variantTasks.has(sessionId) && (state === "idle" || state === "error")) {
+        variantTasks.delete(sessionId);
+        emit({ event: "vocabulary.proposals.changed", data: {} });
+      }
+    }
   };
 
   const env = options.env ?? process.env;
-  const dataDir = options.dataDir ?? (options.registry ? dirname(options.registry) : appHome(env));
+  // Two folders: what is configuration (settings, keys, providers, the app's Pi) and what is the person's data
+  // (libraries, the embedding model). An explicit data folder or registry keeps both beside it (tests, isolated runs).
+  const dataDir =
+    options.dataDir ?? (options.registry ? dirname(options.registry) : appDataHome(env));
+  const configDir =
+    options.configDir ?? (options.dataDir || options.registry ? dataDir : appConfigHome(env));
   const registryPath = options.registry ?? join(options.projectDir, ".workbench", "libraries.json");
   const descriptor = createDescriptorKeeper({
     projectDir: options.projectDir,
@@ -170,6 +198,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     changed,
     embedding: embeddingSupport,
+    // A metadata-provider lookup (imports.lookupDoi) goes through the app's client; absent, nobody is asked.
+    ...(options.http === undefined ? {} : { http: options.http }),
   });
   const embeddings = createEmbeddingTasks({
     projectDir: options.projectDir,
@@ -192,13 +222,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     target: library.importTarget,
   });
 
+  const folderImport = createFolderImportActions({
+    projectDir: options.projectDir,
+    now,
+    changed,
+    target: library.importTarget,
+  });
+
   const credentialsPath =
     options.credentialsPath ??
     env.KINQUIRIA_CREDENTIALS ??
-    join(dataDir, "secrets", "credentials.json");
+    join(configDir, "secrets", "credentials.json");
   const baseCatalog = options.catalog ?? defaultCatalog;
   const plugins = createPluginsService({
-    port: options.packages ?? driverPackagePort(dataDir),
+    port: options.packages ?? driverPackagePort(configDir),
     env,
     online: () => options.providerNetwork?.online() ?? false,
     changed: () => emit({ event: "providers.changed", data: {} }),
@@ -211,7 +248,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...catalog().map((c) => c.id),
     ...ENDPOINT_PROVIDERS,
   ]);
-  const settings = createSettingsStore({ dataDir, projectDir: options.projectDir });
+  const settings = createSettingsStore({ dataDir: configDir, projectDir: options.projectDir });
   const routing = createRoutingService(settings);
   // Providers ask for a contact address to be polite (OpenAlex, Crossref, Unpaywall). The person's
   // setting in Settings > Data sources is used unless the environment already names one.
@@ -225,7 +262,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
   const providers = createProvidersService({
-    path: join(dataDir, "providers.json"),
+    path: join(configDir, "providers.json"),
     credentials,
     catalog,
     plugins: plugins.paths,
@@ -260,6 +297,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     libraryChanged: changed,
     changed: (data) => emit({ event: "discover.changed", data }),
   });
+  const citations = createCitationsService({
+    projectDir: resolve(options.projectDir),
+    library,
+    http: options.http ?? refusingHttp(),
+    now,
+    env: providerEnv,
+    credentialsPath,
+    credentials: credentials.discovery,
+    changed: (libraryId) => emit({ event: "discover.citations.changed", data: { libraryId } }),
+  });
 
   const keywords = createKeywordsService({
     workspace: options.projectDir,
@@ -268,14 +315,43 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: () => emit({ event: "keywords.changed", data: {} }),
   });
 
-  const vocabulary = createVocabularyService({
+  // A library owns its vocabulary (ADR-0038): every vocabulary service works on a library of the path.
+  const scopes = createLibraryScopes(() => library.scopes());
+
+  // Late-bound: the provenance service lends its keyword list to the selection, which it reads back for `inProject`.
+  const selection: { current?: ReturnType<typeof createKeywordSelectionService> } = {};
+  const membership = () => {
+    if (selection.current === undefined) throw new Error("the project selection is not ready");
+    return selection.current.membership();
+  };
+
+  const keywordProvenance = createKeywordProvenanceService({
+    scopes,
+    now,
+    sources: (params) => library.sources(params),
+    changed: () => emit({ event: "keywords.changed", data: {} }),
+    membership,
+  });
+  selection.current = createKeywordSelectionService({
     workspace: options.projectDir,
+    scopes,
+    now,
+    forms: (libraryId) => keywordProvenance.forms(libraryId),
+    ...(options.citationScanners === undefined ? {} : { scanners: options.citationScanners }),
+    changed: () => emit({ event: "keywords.changed", data: {} }),
+  });
+  const keywordSelection = selection.current;
+
+  const vocabulary = createVocabularyService({
+    scopes,
+    sources: (params) => library.sources(params),
     now,
     changed: () => emit({ event: "vocabulary.changed", data: {} }),
+    membership,
   });
 
   const vocabularyProposals = createVocabularyProposalsService({
-    workspace: options.projectDir,
+    scopes,
     now,
     sources: (params) => library.sources(params),
     proposalsChanged: () => emit({ event: "vocabulary.proposals.changed", data: {} }),
@@ -284,15 +360,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const migration = createVocabularyMigrationService({
     workspace: options.projectDir,
+    scopes,
+    sources: (params) => library.sources(params),
     now,
-    libraries: library.searchTargets,
     changed: () => emit({ event: "vocabulary.changed", data: {} }),
   });
   const taxonomy = createVocabularyTaxonomyService({
-    workspace: options.projectDir,
+    scopes,
     now,
     sources: (params) => library.sources(params),
     changed: () => emit({ event: "taxonomy.changed", data: {} }),
+    proposalsChanged: () => emit({ event: "vocabulary.proposals.changed", data: {} }),
+    membership,
   });
 
   const manuscript = createManuscriptService({
@@ -325,6 +404,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...(typeof wall === "number" ? { wallSeconds: wall } : {}),
         ...(typeof idle === "number" ? { idleSeconds: idle } : {}),
       };
+    } catch {
+      return {};
+    }
+  };
 
   const hosted: { readonly kernels?: KernelHost; readonly reason?: string } | undefined =
     options.pythonKernel === undefined || options.kernel !== undefined
@@ -353,6 +436,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     done: (runId, status) => emit({ event: "notebook.run.done", data: { runId, status } }),
   });
 
+  const notebookPermissions = createNotebookPermissions({
+    configDir,
+    projectDir: options.projectDir,
+    now,
+  });
+
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -363,6 +452,32 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       void map.noteChanged(paths);
       void notebook.noteChanged(paths);
     },
+  });
+
+  const reader = createReaderService({
+    projectDir: options.projectDir,
+    target: (libraryId) => library.importTarget(libraryId),
+    title: (qualifiedRef) => {
+      try {
+        const title = library.source({ qualifiedRef }).metadata.title;
+        return title === "" ? undefined : title;
+      } catch {
+        return undefined;
+      }
+    },
+  });
+  const noteTags = createNoteTagsService({
+    projectDir: options.projectDir,
+    selection: () => keywordSelection.list({}),
+    themes: () =>
+      scopes
+        .all()
+        .flatMap((scope) => currentThemes(scope.root).filter((theme) => !theme.reserved)),
+  });
+  const annotations = createAnnotationsService({
+    projectDir: options.projectDir,
+    now,
+    changed: () => emit({ event: "annotations.changed", data: {} }),
   });
 
   const agent = createAgentService({
@@ -379,11 +494,76 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         subscriptionsPath: join(dirname(credentialsPath), "subscriptions.json"),
         plugins: plugins.paths,
         projectDir: options.projectDir,
-        dataDir,
+        // The agent's own Pi environment is configuration.
+        dataDir: configDir,
         notebookPort: createNotebookPort(notebook),
+        notebookPermissions,
       }),
     now,
     emit,
+  });
+
+  const keywordVariants = createKeywordVariantsService({
+    workspace: options.projectDir,
+    sources: (params) => library.sources(params),
+    scopes,
+    ready() {
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+    },
+    async start({ text, shown, work }) {
+      const created = await agent.create({ kind: "research", work });
+      variantTasks.add(created.sessionId);
+      agent.prompt({ sessionId: created.sessionId, text, shown });
+      return created.sessionId;
+    },
+  });
+
+  const keywordInference = createKeywordInferenceService({
+    workspace: options.projectDir,
+    scopes,
+    now,
+    keywords: (scope) =>
+      keywordProvenance.provenance({ libraryId: scope.id }).keywords.map((row) => ({
+        label: row.forms[0]?.label ?? row.normalForm,
+        sources: row.documentCount,
+      })),
+    ready() {
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+    },
+    async start({ text, shown, work }) {
+      const created = await agent.create({ kind: "research", work });
+      variantTasks.add(created.sessionId);
+      agent.prompt({ sessionId: created.sessionId, text, shown });
+      return created.sessionId;
+    },
+    changed: () => emit({ event: "keywords.changed", data: {} }),
+  });
+
+  const themeProposals = createThemeProposalsService({
+    workspace: options.projectDir,
+    scopes,
+    now,
+    keywords: (scope) =>
+      keywordProvenance.provenance({ libraryId: scope.id }).keywords.map((row) => ({
+        label: row.forms[0]?.label ?? row.normalForm,
+        sources: row.documentCount,
+      })),
+    ready() {
+      const status = agent.status();
+      if (!status.available)
+        throw new MethodError("agent_unavailable", status.reason ?? "No agent is connected.");
+    },
+    async start({ text, shown, work }) {
+      const created = await agent.create({ kind: "research", work });
+      variantTasks.add(created.sessionId);
+      agent.prompt({ sessionId: created.sessionId, text, shown });
+      return created.sessionId;
+    },
+    changed: () => emit({ event: "vocabulary.proposals.changed", data: {} }),
   });
 
   type Table = {
@@ -403,21 +583,41 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "keywords.project.list": () => keywords.list(),
     "keywords.project.add": (params) => keywords.add(params),
     "keywords.recognise": (params) => keywords.recognise(params),
-    "vocabulary.concepts.list": () => vocabulary.list(),
+    "keywords.provenance": (params) => keywordProvenance.provenance(params),
+    "keywords.selection.list": (params) => keywordSelection.list(params),
+    "keywords.selection.add": (params) => keywordSelection.add(params),
+    "keywords.selection.remove": (params) => keywordSelection.remove(params),
+    "keywords.documents": (params) => keywordProvenance.documents(params),
+    "keywords.manual.check": (params) => keywordProvenance.check(params),
+    "keywords.manual.create": (params) => keywordProvenance.create(params),
+    "keywords.variants.ask": (params) => keywordVariants.ask(params),
+    "keywords.infer.ask": (params) => keywordInference.inferAsk(params),
+    "keywords.infer.list": (params) => keywordInference.inferList(params),
+    "keywords.infer.decide": (params) => keywordInference.inferDecide(params),
+    "keywords.groupings.ask": (params) => keywordInference.groupingsAsk(params),
+    "vocabulary.concepts.list": (params) => vocabulary.list(params),
     "vocabulary.concept.bind": (params) => vocabulary.bind(params),
     "vocabulary.concept.unbind": (params) => vocabulary.unbind(params),
     "vocabulary.concept.rename": (params) => vocabulary.rename(params),
     "vocabulary.migration.plan": () => migration.plan(),
     "vocabulary.migration.run": () => migration.run(),
+    "vocabulary.migration.cleanup": (params) => migration.cleanup(params),
     "vocabulary.proposals.list": (params) => vocabularyProposals.list(params),
-    "vocabulary.proposals.generate": () => vocabularyProposals.generate(),
+    "vocabulary.proposals.generate": (params) => vocabularyProposals.generate(params),
     "vocabulary.proposal.accept": (params) => vocabularyProposals.accept(params),
     "vocabulary.proposal.reject": (params) => vocabularyProposals.reject(params),
     "vocabulary.proposal.split": (params) => vocabularyProposals.split(params),
+    "taxonomy.themes.ask": (params) => themeProposals.ask(params),
+    "taxonomy.themes.list": (params) => themeProposals.list(params),
+    "taxonomy.themes.reject": (params) => themeProposals.reject(params),
     "taxonomy.get": (params) => taxonomy.get(params),
     "taxonomy.theme.save": (params) => taxonomy.saveTheme(params),
-    "taxonomy.assign.run": () => taxonomy.run(),
+    "taxonomy.theme.move": (params) => taxonomy.moveTheme(params),
+    "taxonomy.theme.delete.preview": (params) => taxonomy.previewDelete(params),
+    "taxonomy.theme.delete": (params) => taxonomy.deleteTheme(params),
+    "taxonomy.assign.run": (params) => taxonomy.run(params),
     "taxonomy.assign.confirm": (params) => taxonomy.confirm(params),
+    "taxonomy.assign.add": (params) => taxonomy.add(params),
     "taxonomy.assign.override": (params) => taxonomy.override(params),
     "taxonomy.theme.assignments": (params) => taxonomy.assignments(params),
     "settings.get": (params) => settings.get(params),
@@ -431,12 +631,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "plugins.list": () => plugins.list(),
     "plugins.detect": () => plugins.detect(),
     "plugins.search": (params) => plugins.search(params),
-  const notebookPermissions = createNotebookPermissions({
-    configDir: dataDir,
-    projectDir: options.projectDir,
-    now,
-  });
-
     "plugins.install": async (params) => {
       const before = new Set(catalog().map((c) => c.id));
       const result = await plugins.install(params);
@@ -482,15 +676,27 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.libraries": () => library.libraries(),
     "library.sources": (params) => library.sources(params),
     "library.source": (params) => library.source(params),
-    "library.sameWork": () => library.sameWork(),
+    "library.source.edit": (params) => library.sourceEdit(params),
+    "library.source.history": (params) => library.sourceHistory(params),
+    "library.source.exclude": (params) => library.sourceExclude(params),
+    "library.source.delete": (params) => library.sourceDelete(params),
     "library.path.save": (params) => library.savePath(params),
-        notebookPermissions,
     "library.create": (params) => library.create(params),
     "library.register": (params) => library.register(params),
     "library.unregister": (params) => library.unregister(params),
     "library.rename": (params) => library.rename(params),
+    "library.copy": (params) => library.copy(params),
+    "import.folder.candidates": (params) => folderImport.candidates(params),
+    "import.folder.pick": (params) => folderImport.pick(params),
+    "import.folder.keepAsNew": (params) => folderImport.keepAsNew(params),
+    "import.folder.identify": (params) => folderImport.identify(params),
     "library.retrieve": (params) => library.retrieve(params),
     "library.importFile": (params) => library.importFile(params),
+    "imports.list": () => library.importsList(),
+    "imports.update": (params) => library.importsUpdate(params),
+    "imports.lookupDoi": (params) => library.importsLookupDoi(params),
+    "imports.promote": (params) => library.importsPromote(params),
+    "imports.discard": (params) => library.importsDiscard(params),
     "library.fullText": (params) => fullText.get(params),
     "discover.parse": (params) => discover.parse(params),
     "discover.providers": () => discover.providers(),
@@ -503,6 +709,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.expansions": () => discover.expansions(),
     "discover.expansion": (params) => discover.expansion(params),
     "discover.accept": (params) => discover.accept(params),
+    "discover.citations": (params) => citations.read(params),
+    "discover.citations.refresh": (params) => citations.refresh(params),
     "discover.saved.list": () => discover.savedList(),
     "discover.saved.save": (params) => discover.savedSave(params),
     "discover.saved.remove": (params) => discover.savedRemove(params),
@@ -529,6 +737,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "import.folder.cancel": (params) => imports.cancel(params),
     "files.tree": (params) => files.tree(params),
     "files.read": (params) => files.read(params),
+    "reader.open": (params) => reader.open(params),
+    "reader.read": (params) => reader.read(params),
+    "reader.objects": (params) => reader.objects(params),
+    "notes.tagSuggestions": () => noteTags.suggestions(),
+    "annotations.list": (params) => annotations.list(params),
+    "annotations.create": (params) => annotations.create(params),
+    "annotations.update": (params) => annotations.update(params),
+    "annotations.delete": (params) => annotations.delete(params),
     "manuscript.list": () => manuscript.list(),
     "manuscript.read": (params) => manuscript.read(params),
     "manuscript.save": (params) => manuscript.save(params),
@@ -542,9 +758,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.list": () => notebook.list(),
     "notebook.read": (params) => notebook.read(params),
     "notebook.save": (params) => notebook.save(params),
+    "notebook.create": () => notebook.create(),
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
     "notebook.restart": (params) => notebook.restart(params),
+    "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
+    "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
     "tasks.list": () => ({
       tasks: [...imports.list().tasks, ...fullText.list(), ...embeddings.list()],
     }),
@@ -595,6 +814,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
       await files.close();
+      await reader.close();
       await imports.close();
       await fullText.close();
       await embeddings.close();
@@ -603,6 +823,3 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   };
 }
-    "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
-    "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
-    "notebook.create": () => notebook.create(),

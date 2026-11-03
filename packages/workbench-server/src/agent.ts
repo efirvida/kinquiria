@@ -17,14 +17,13 @@ import type {
   DialogRequest,
   DriverEvent,
   PiDriver,
+  SdkDriverOptions,
 } from "@kinquiria/driver";
-import { loadSessions, saveSession } from "./agent-store.js";
 import { type NotebookPermissions, type NotebookPort, notebookExtension } from "@kinquiria/harness";
-import type { SdkDriverOptions } from "@kinquiria/driver";
-import { type NotebookPort, notebookExtension } from "@kinquiria/harness";
+import { loadSessions, saveSession } from "./agent-store.js";
 import type { CredentialsStore } from "./credentials.js";
 import { MethodError, safeMessage } from "./errors.js";
-import type { AgentItem, AgentSession, Methods } from "./methods.js";
+import type { AgentItem, AgentSession, Methods, WorkKind } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import type { createProvidersService } from "./providers.js";
 import type { createRoutingService } from "./routing.js";
@@ -36,7 +35,18 @@ export interface AgentOptions {
   createDriver(
     onDialog: DialogHandler,
     session?: { dir: string; file?: string },
+    /** The kind of work whose route (Settings › Models) chooses the model; the conversation's when unset there. */
+    work?: WorkKind,
   ): PiDriver | Promise<PiDriver>;
+}
+
+/** A task of its own kind of work follows that route; with no model chosen there it uses the conversation's. */
+export function routeOf<R extends { kind: string; model: { value: unknown } }>(
+  rows: readonly R[],
+  work?: string,
+): R | undefined {
+  const task = work === undefined ? undefined : rows.find((row) => row.kind === work);
+  return task?.model.value ? task : rows.find((row) => row.kind === "conversation");
 }
 
 /** Configuration is read at session creation, not startup. Existing runs keep their model.
@@ -52,6 +62,8 @@ export function configuredAgent(options: {
   dataDir: string;
   /** The agent's door to the notebooks. Absent: the notebook tools are not offered at all. */
   notebookPort?: NotebookPort;
+  /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
+  notebookPermissions?: NotebookPermissions;
 }): AgentOptions {
   return {
     available: () => options.providers.list().providers.some((row) => row.status === "Connected"),
@@ -59,12 +71,8 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog, session) {
-      const route = options.routing
-        .get({ scope: "project" })
-  /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
-  notebookPermissions?: NotebookPermissions;
-        .rows.find((row) => row.kind === "conversation");
+    async createDriver(onDialog, session, work) {
+      const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const model = route?.model.value;
       if (!model) throw new Error("Choose a conversation model in Settings.");
       const provider = options.providers.configured(model.provider);
@@ -301,7 +309,11 @@ export interface AgentService {
   status(): Methods["agent.status"]["result"];
   sessions(): Methods["agent.sessions"]["result"];
   /** `literature` is created only by Discover; the public method offers research and code. */
-  create(params: { kind: AgentSession["kind"] }): Promise<{ sessionId: string }>;
+  create(params: {
+    kind: AgentSession["kind"];
+    /** A task of its own kind of work, routed in Settings › Models; the public method never sets it. */
+    work?: WorkKind;
+  }): Promise<{ sessionId: string }>;
   /** `shown` is what the conversation displays when the text sent to the agent carries instructions of ours. */
   prompt(params: Methods["agent.prompt"]["params"] & { shown?: string }): Record<string, never>;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
@@ -534,7 +546,7 @@ export function createAgentService(options: {
         }),
       };
     },
-    async create({ kind }) {
+    async create({ kind, work }) {
       const agent = available();
       if (closed) throw new MethodError("closed", "server is closed");
       const session: Session = {
@@ -560,7 +572,7 @@ export function createAgentService(options: {
         failure: undefined,
       };
       try {
-        const driver = await agent.createDriver(onDialog(session), piSessions());
+        const driver = await agent.createDriver(onDialog(session), piSessions(), work);
         session.driver = driver;
         session.piFile = driver.sessionFile;
         keep(session);

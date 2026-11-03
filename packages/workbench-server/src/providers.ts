@@ -351,6 +351,10 @@ export function createProvidersService(options: {
     const live = config.authMethod !== "subscription" && (options.network?.lists?.(config) ?? true);
     if (live && !options.network?.online())
       return result(id, "offline", "offline: no network connection or grant; nothing was sent.");
+    const network = () => {
+      if (options.network === undefined) throw new Error("network unavailable");
+      return options.network;
+    };
     const generation = bump(id);
     const stale = () => generations.get(id) !== generation;
     const changed = () =>
@@ -366,7 +370,7 @@ export function createProvidersService(options: {
       if (refresh) {
         const models = !live
           ? (entry(id)?.models ?? []).map((m) => ({ ...m, family: modelFamily(m.id) }))
-          : await options.network!.models(config, credential);
+          : await network().models(config, credential);
         if (stale()) return changed();
         if (models.some((m) => validate(providerModelSchema, m).length)) throw new Error("invalid");
         const serialized = JSON.stringify(models);
@@ -378,7 +382,7 @@ export function createProvidersService(options: {
         const data = read();
         data[id] = { ...config, models };
         writeConfiguration(options.path, data);
-      } else if (live) await options.network!.test(config, credential);
+      } else if (live) await network().test(config, credential);
       if (stale()) return changed();
       transient.set(id, { status: "Connected" });
       return result(id, "ok");

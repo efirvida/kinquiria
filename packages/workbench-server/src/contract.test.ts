@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { AgentScript } from "@kinquiria/driver";
-import { recordExpansion, recordRun } from "@kinquiria/harness";
-import { ingestProviderJson } from "@kinquiria/library";
+import { proposeInferredKeywords, recordExpansion, recordRun } from "@kinquiria/harness";
+import { importPdfFolder, ingestProviderJson } from "@kinquiria/library";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { EVENTS, METHODS } from "./methods.js";
@@ -19,7 +19,7 @@ import {
   validateResult,
 } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
-import { errorOf, fakeEmbedding, NOW, withHarness } from "./test-support.js";
+import { errorOf, fakeEmbedding, importFolderPdfs, NOW, withHarness } from "./test-support.js";
 
 // The servers read provider keys from the environment and this file; never the person's own.
 process.env.KINQUIRIA_CREDENTIALS = join(tmpdir(), "wb-contract-no-credentials.json");
@@ -49,10 +49,19 @@ test("session run summaries accept only complete integer counts, and remain opti
     assert.notDeepEqual(validateResult("agent.sessions", result(run)), []);
 });
 
-const isAgent = (name: string) => name.startsWith("agent.") || name === "discover.ask";
+const isAgent = (name: string) =>
+  name.startsWith("agent.") ||
+  name === "discover.ask" ||
+  name === "keywords.variants.ask" ||
+  name === "keywords.infer.ask" ||
+  name === "keywords.groupings.ask" ||
+  name === "taxonomy.themes.ask";
 // What only a kernel can produce: the first test has none, the notebook test below has one.
 const needsKernel = (name: string) =>
   ["notebook.cancel", "notebook.output", "notebook.run.done"].includes(name);
+// What only a refresh that reaches a provider writes: the contract run is offline, so citations.test.ts emits it
+// with a faked provider and checks it against validateEvent.
+const needsProvider = (name: string) => name === "discover.citations.changed";
 
 type Calls = readonly (readonly [MethodName, unknown])[];
 
@@ -68,7 +77,7 @@ const readCalls: Calls = [
   ["library.network", { libraryId: "thesis", kind: "cocitation" }],
   ["library.sources", { libraryId: "thesis", filter: "mesh", offset: 0, limit: 5 }],
   ["library.source", { qualifiedRef: "thesis:S-0001" }],
-  ["library.sameWork", {}],
+  ["library.source.history", { qualifiedRef: "thesis:S-0001" }],
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
   ["files.tree", { dir: "papers", includeHidden: true }],
@@ -81,6 +90,8 @@ const readCalls: Calls = [
   ["map.read", { path: "maps/fatigue.canvas" }],
   ["notebook.list", {}],
   ["notebook.read", { path: "analysis/coupons.ipynb" }],
+  ["notebook.permissions.list", {}],
+  ["notebook.permissions.forget", { kind: "run", scope: "project" }],
   ["notebook.run", { path: "analysis/coupons.ipynb", cellId: "load" }],
   ["tasks.list", {}],
   ["discover.providers", {}],
@@ -90,8 +101,6 @@ const embedding = fakeEmbedding(false);
 
 test("every method's real response and every emitted event pass the protocol validators", () =>
   withHarness(
-  ["notebook.permissions.list", {}],
-  ["notebook.permissions.forget", { kind: "run", scope: "project" }],
     async ({ raw, call, finished, events, fixture }) => {
       const secret = "contract-secrecy-sentinel-0123456789";
       const seeded = await raw("sources.credentials.set", {
@@ -128,6 +137,41 @@ test("every method's real response and every emitted event pass the protocol val
         labels: [{ label: "Fatigue", libraryId: "thesis", sourceId: "S-0001" }],
       });
       await exercise("keywords.recognise", { labels: ["fatigue", "unknown"] });
+      await exercise("keywords.provenance", {});
+      await exercise("keywords.selection.add", {
+        items: [{ libraryId: "thesis", kind: "keyword", id: "meshe" }],
+      });
+      await exercise("keywords.selection.list", {});
+      await exercise("keywords.selection.remove", {
+        items: [{ libraryId: "thesis", kind: "keyword", id: "meshe" }],
+      });
+      await exercise("keywords.documents", { normalForms: ["contract keyword"] });
+      await exercise("keywords.manual.check", { label: "Contract keyword" });
+      await exercise("keywords.manual.create", {
+        label: "Contract keyword",
+        refs: ["thesis:S-0001"],
+      });
+      await exercise("keywords.manual.create", { label: "Contract a" });
+      await exercise("keywords.manual.create", { label: "Contract b" });
+      await proposeInferredKeywords(
+        fixture.thesisRoot,
+        {
+          model: "claude-haiku-5-5",
+          items: [
+            {
+              ref: "thesis:S-0001",
+              keywords: [{ label: "Contract inferred", field: "title", quote: "a" }],
+            },
+          ],
+        },
+        [{ qualifiedRef: "thesis:S-0001", title: "a", subjects: [], keywords: [] }],
+        () => NOW,
+      );
+      await exercise("keywords.infer.list", { state: "pending" });
+      await exercise("keywords.infer.decide", {
+        normalForm: "contract inferred",
+        decision: "reject",
+      });
       await exercise("vocabulary.concepts.list", {});
       const bound = (await exercise("vocabulary.concept.bind", {
         preferredLabel: "Contract concept",
@@ -145,7 +189,7 @@ test("every method's real response and every emitted event pass the protocol val
       await exercise("vocabulary.proposals.generate", {});
       await exercise("vocabulary.proposals.list", { state: "pending" });
       const { proposeSameConcept } = await import("@kinquiria/harness");
-      const proposed = await proposeSameConcept(fixture.projectDir, {
+      const proposed = await proposeSameConcept(fixture.thesisRoot, {
         forms: ["contract p", "contract q"],
         preferredLabel: "Contract proposal",
         origin: "note-tag",
@@ -157,7 +201,7 @@ test("every method's real response and every emitted event pass the protocol val
         proposalId: proposed.proposalId,
         reason: "Contract",
       });
-      const second = await proposeSameConcept(fixture.projectDir, {
+      const second = await proposeSameConcept(fixture.thesisRoot, {
         forms: ["contract r", "contract s"],
         preferredLabel: "R",
         origin: "note-tag",
@@ -166,7 +210,9 @@ test("every method's real response and every emitted event pass the protocol val
         ts: new Date().toISOString(),
       });
       await exercise("vocabulary.proposal.reject", { proposalId: second.proposalId });
-      const third = await proposeSameConcept(fixture.projectDir, {
+      for (const label of ["Contract t", "Contract u"])
+        await exercise("keywords.manual.create", { label });
+      const third = await proposeSameConcept(fixture.thesisRoot, {
         forms: ["contract t", "contract u"],
         preferredLabel: "T",
         origin: "note-tag",
@@ -180,7 +226,36 @@ test("every method's real response and every emitted event pass the protocol val
       });
       await exercise("vocabulary.migration.plan", {});
       await exercise("vocabulary.migration.run", {});
+      await exercise("vocabulary.migration.cleanup", {});
       await exercise("taxonomy.get", {});
+      await exercise("taxonomy.themes.list", { state: "pending" });
+      const { proposeThemes } = await import("@kinquiria/harness");
+      const themeSources = [
+        {
+          qualifiedRef: "thesis:S-0001",
+          title: "Contract theme source",
+          subjects: [],
+          keywords: ["contract a"],
+        },
+      ];
+      const themeOf = (name: string) => ({
+        name,
+        definition: "Proposed by the contract test.",
+        includes: ["contract a"],
+        rationale: "The contract test says so.",
+        evidence: [{ ref: "thesis:S-0001", field: "title", quote: "contract theme" }],
+      });
+      await proposeThemes(
+        fixture.thesisRoot,
+        {
+          model: "claude-haiku-5-5",
+          proposals: [themeOf("Contract rejected"), themeOf("Contract proposed")],
+        },
+        themeSources,
+        () => NOW,
+      );
+      await exercise("taxonomy.themes.reject", { id: "TP-0001" });
+      await exercise("taxonomy.themes.list", {});
       await exercise("taxonomy.assign.run", {});
       const savedTheme = (await exercise("taxonomy.theme.save", {
         theme: {
@@ -190,12 +265,31 @@ test("every method's real response and every emitted event pass the protocol val
           excludes: [],
         },
         note: "Contract",
+        proposalId: "TP-0002",
       })) as { themeId: string };
-      await exercise("taxonomy.get", { versionId: 1 });
+      await exercise("taxonomy.get", { themeId: savedTheme.themeId });
       await exercise("taxonomy.assign.run", {});
       await exercise("taxonomy.theme.assignments", { themeId: savedTheme.themeId });
+      await exercise("taxonomy.theme.save", {
+        theme: {
+          label: "Contract second",
+          definition: "Second theme.",
+          includes: [],
+          excludes: [],
+        },
+      });
+      await exercise("taxonomy.theme.move", { themeId: savedTheme.themeId, direction: "down" });
+      await exercise("taxonomy.theme.delete.preview", { themeId: "contract-second" });
+      await exercise("taxonomy.theme.delete", { themeId: "contract-second" });
       await exercise("taxonomy.assign.confirm", {
         sourceRef: "thesis#S-0001",
+        themeId: savedTheme.themeId,
+      });
+      const thesisSources = (await exercise("library.sources", { libraryId: "thesis" })) as {
+        rows: { qualifiedRef: string }[];
+      };
+      await exercise("taxonomy.assign.add", {
+        ref: thesisSources.rows[0]?.qualifiedRef ?? "",
         themeId: savedTheme.themeId,
       });
       await exercise("taxonomy.assign.override", {
@@ -206,6 +300,7 @@ test("every method's real response and every emitted event pass the protocol val
       // no scope field: both their values and environment names are user-global only.
       await exercise("settings.get", {});
       await exercise("settings.set", { scope: "project", key: "packages.pypi", value: false });
+      await exercise("settings.set", { scope: "project", key: "notebook.idleSeconds", value: 3600 });
       await exercise("routing.get", {});
       await exercise("routing.set", { scope: "project", kind: "writing", thinking: "low" });
       await exercise("providers.list", {});
@@ -270,6 +365,44 @@ test("every method's real response and every emitted event pass the protocol val
       const firstPdf = pdf.entries.find((entry) => entry.path.endsWith(".pdf"));
       assert.ok(firstPdf, "the fixture has a pdf");
       await exercise("files.read", { path: firstPdf.path });
+      // The PDF reader: the bytes in chunks, and an annotation through its whole life.
+      const opened = (await exercise("reader.open", { path: "papers/known.pdf" })) as {
+        handle: string;
+        byteHash: string;
+      };
+      await exercise("reader.read", { handle: opened.handle, offset: 0, length: 1024 });
+      await exercise("reader.objects", { handle: opened.handle });
+      await exercise("reader.open", { qualifiedRef: "thesis:S-0001" });
+      const made = (await exercise("annotations.create", {
+        kind: "note",
+        path: "papers/known.pdf",
+        text: "Contract note",
+        tags: ["S–N curve", "fatigue"],
+        anchor: {
+          asset: opened.byteHash,
+          page: 1,
+          selectors: [
+            {
+              type: "FragmentSelector",
+              conformsTo: "http://tools.ietf.org/rfc/rfc3778",
+              value: "page=1",
+            },
+            { type: "TextQuoteSelector", exact: "wave", prefix: "", suffix: " solvers" },
+          ],
+          rects: [[1, 2, 3, 4]],
+        },
+      })) as { annotation: { id: string } };
+      await exercise("annotations.list", { path: "papers/known.pdf", byteHash: opened.byteHash });
+      await exercise("annotations.update", {
+        id: made.annotation.id,
+        text: "Changed",
+        tags: ["fatigue"],
+      });
+      const suggested = (await exercise("notes.tagSuggestions", {})) as {
+        used: { label: string; count: number }[];
+      };
+      assert.ok(suggested.used.some((t) => t.label === "fatigue" && t.count === 1));
+      await exercise("annotations.delete", { id: made.annotation.id });
       for (let attempt = 0; attempt < 60; attempt++) {
         if (events.some((event) => event.event === "files.changed")) break;
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -300,7 +433,6 @@ test("every method's real response and every emitted event pass the protocol val
         ts: NOW.toISOString(),
         origin: "person",
         rejected: [
-      await exercise("settings.set", { scope: "project", key: "notebook.idleSeconds", value: 3600 });
           {
             title: "Missing DOI",
             doi: "10.5555/missing",
@@ -358,6 +490,9 @@ test("every method's real response and every emitted event pass the protocol val
       await exercise("discover.saved.list", {});
       await exercise("discover.saved.run", saved);
       await exercise("discover.saved.remove", saved);
+      // Citing works: the stored snapshot, then a refresh (offline here, so it answers blocked with its reason).
+      await exercise("discover.citations", { libraryId: "thesis" });
+      await exercise("discover.citations.refresh", { libraryId: "thesis" });
       await exercise("discover.concepts", {});
       // A person's save, then both decisions on the fixture's proposals; each save and accept
       // announces the file.
@@ -414,11 +549,37 @@ test("every method's real response and every emitted event pass the protocol val
         fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url)),
         join(root, "refs.bib"),
       );
-      await exercise("library.importFile", {
+      const inbox = (await exercise("library.importFile", {
         path: "refs.bib",
         libraryId: "thesis",
         format: "bibtex",
+      })) as { documentIds: string[] };
+      // A bibliography file waits in the documents to review (S14): a person lists, edits and promotes.
+      const [waiting] = inbox.documentIds;
+      assert.ok(waiting);
+      await exercise("imports.list", {});
+      await exercise("imports.update", {
+        id: waiting,
+        fields: { abstract: "Typed in the contract test." },
       });
+      await exercise("imports.promote", { id: waiting, libraryId: "thesis" });
+      // A reference leaves the reading view and waits again; a waiting document is removed; deleting is both (ADR-0058).
+      const excluded = (await exercise("library.source.exclude", {
+        qualifiedRef: "thesis:S-0007",
+        reason: "contract",
+      })) as { id: string };
+      await exercise("imports.discard", { id: excluded.id });
+      await exercise("library.source.delete", { qualifiedRef: "thesis:S-0008", confirm: true });
+      // A DOI lookup needs a metadata provider and this build has no network grant: the refusal carries the
+      // code and wording a person sees, and nothing else happens. The answered path (found, nothing found,
+      // OpenAlex fallback) is covered through the same RPC in library-import.test.ts, with a fake client.
+      const lookup = await raw("imports.lookupDoi", { doi: "10.5555/contract.1" });
+      seen.add("imports.lookupDoi");
+      assert.equal(errorOf(lookup).code, "network_not_granted");
+      assert.equal(
+        errorOf(lookup).message,
+        "this build has no network grant; online lookup is unavailable",
+      );
       await exercise("library.fullText", { libraryId: "thesis", sourceId: "S-0002" });
       await exercise("library.fullTexts.preview", { libraryId: "thesis" });
       const pass = (await exercise("library.fullTexts.start", { libraryId: "thesis" })) as {
@@ -442,6 +603,12 @@ test("every method's real response and every emitted event pass the protocol val
       });
       await exercise("library.create", { id: "scratch", name: "Scratch", root: "libs/scratch" });
       await exercise("library.register", { root: "libs/scratch" });
+      await exercise("library.copy", { qualifiedRef: "thesis:S-0001", targetLibraryId: "scratch" });
+      await exercise("library.source.edit", {
+        qualifiedRef: "scratch:S-0001",
+        fields: { volume: "12", keywords: ["a keyword nobody printed"] },
+        clear: ["abstract"],
+      });
       await exercise("library.rename", { id: "scratch", name: "Scratch 2", confirmed: true });
       await exercise("library.unregister", { id: "scratch" });
       const started = (await exercise("import.folder.start", {
@@ -451,6 +618,52 @@ test("every method's real response and every emitted event pass the protocol val
       })) as { taskId: string };
       await exercise("import.folder.cancel", { taskId: started.taskId });
       await finished(started.taskId);
+      // The cancelled run may have read nothing: a second, whole run gives the files to decide on. S14: a run
+      // only fills the documents to review; promoting them (by hand) makes the sources a typed identification
+      // acts on. The ambiguous file, which the offline reader cannot make, is read here with a header reader.
+      const task = await importFolderPdfs({ call, finished, raw }, "papers", "thesis");
+      const typed = task.result?.files.find((f) => f.status === "unidentified" && f.sourceId);
+      const heads = join(fixture.projectDir, "heads");
+      mkdirSync(heads, { recursive: true });
+      for (const name of ["a.pdf", "b.pdf"]) writeFileSync(join(heads, name), `%PDF-${name}`);
+      const headed = await importPdfFolder({
+        root: fixture.thesisRoot,
+        folder: heads,
+        actor: { id: "test" },
+        ts: "2026-10-31T00:00:00Z",
+        deps: {
+          listFiles: async () => ["a.pdf", "b.pdf"],
+          readFile: async (path) => readFileSync(path),
+          pdfText: async () => ({
+            firstPagesText: "",
+            header: { title: "Same header", authors: ["Ada Lovelace"] },
+          }),
+          resolveDoi: async () => undefined,
+        },
+      });
+      const twin = headed.files.find((f) => f.status === "ambiguous");
+      const pendingId = twin?.pendingId ?? "";
+      await exercise("import.folder.candidates", { libraryId: "thesis", pendingId });
+      await exercise("import.folder.pick", {
+        libraryId: "thesis",
+        folder: "heads",
+        path: twin?.path ?? "",
+        pendingId,
+        sourceId: "S-0001",
+      });
+      await exercise("import.folder.keepAsNew", {
+        libraryId: "thesis",
+        folder: "heads",
+        path: twin?.path ?? "",
+        pendingId,
+      });
+      await exercise("import.folder.identify", {
+        libraryId: "thesis",
+        path: typed?.path ?? "",
+        sourceId: typed?.sourceId ?? "",
+        doi: "10.1234/contract.1",
+        title: "Typed in the contract test",
+      });
       await exercise("tasks.list", {});
       await call("tasks.list", {});
 
@@ -469,6 +682,7 @@ test("every method's real response and every emitted event pass the protocol val
         "library.changed",
         "discover.changed",
         "files.changed",
+        "annotations.changed",
         "manuscript.changed",
         "map.changed",
         "notebook.changed",
@@ -476,7 +690,7 @@ test("every method's real response and every emitted event pass the protocol val
         assert.ok(names.has(name), `event ${name} emitted`);
       assert.deepEqual(
         Object.keys(EVENTS)
-          .filter((name) => !isAgent(name) && !needsKernel(name))
+          .filter((name) => !isAgent(name) && !needsKernel(name) && !needsProvider(name))
           .sort(),
         [...names].sort(),
       );
@@ -521,6 +735,10 @@ test("every agent method's real response and every agent event pass the protocol
   };
   try {
     await exercise("discover.ask", { question: "Which papers?" });
+    await exercise("keywords.variants.ask", { normalForm: "solver" });
+    await exercise("keywords.infer.ask", {});
+    await exercise("keywords.groupings.ask", {});
+    await exercise("taxonomy.themes.ask", {});
     await exercise("agent.status", {});
     const { sessionId } = (await exercise("agent.session.create", { kind: "research" })) as {
       sessionId: string;
@@ -551,7 +769,8 @@ test("every agent method's real response and every agent event pass the protocol
     );
     assert.deepEqual(
       [...new Set(events.map((event) => event.event))].sort(),
-      Object.keys(EVENTS).filter(isAgent).sort(),
+      // The keyword-variants task announces the proposals it recorded when it stops.
+      [...Object.keys(EVENTS).filter(isAgent), "vocabulary.proposals.changed"].sort(),
       "every agent event is emitted",
     );
     for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
@@ -607,6 +826,8 @@ test("every notebook method's real response and every notebook event pass the pr
     await exercise("notebook.cancel", { runId });
     await exercise("notebook.restart", { path: fixture.notebook });
     await exercise("notebook.create", {});
+    await exercise("notebook.permissions.list", {});
+    await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
     for (
       let attempt = 0;
       attempt < 200 && !events.some((e) => e.event === "notebook.run.done");
@@ -654,6 +875,41 @@ test("unknown fields in a request are rejected, for every method", () =>
   }));
 
 test("the validators refuse results and events that break the contract", () => {
+  // A DOI lookup names the provider that answered, and its fields are the library's own.
+  assert.deepEqual(
+    validateResult("imports.lookupDoi", {
+      status: "found",
+      doi: "10.5555/x.1",
+      providers: ["crossref"],
+      provider: "crossref",
+      fields: { title: "A work", year: "2024", authors: ["Ruiz, J."] },
+      problems: [],
+    }),
+    [],
+  );
+  assert.notDeepEqual(
+    validateResult("imports.lookupDoi", {
+      status: "found",
+      doi: "10.5555/x.1",
+      providers: ["crossref"],
+      provider: "elsewhere",
+      fields: {},
+      problems: [],
+    }),
+    [],
+    "an unknown provider is not an answer",
+  );
+  assert.notDeepEqual(
+    validateResult("imports.lookupDoi", {
+      status: "found",
+      doi: "10.5555/x.1",
+      providers: ["crossref"],
+      fields: { venue: "not a stored field" },
+      problems: [],
+    }),
+    [],
+    "a field the library does not store is refused",
+  );
   assert.notDeepEqual(validateResult("library.sources", { total: 1 }), []);
   assert.notDeepEqual(validateResult("library.sources", { total: 0, rows: [], extra: 1 }), []);
   assert.notDeepEqual(
@@ -723,6 +979,28 @@ test("the validators refuse results and events that break the contract", () => {
     validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer: null }),
     [],
   );
+  // A decision on a confirmation that offered "Don't ask again" (ADR-0052).
+  for (const answer of [
+    { approved: false },
+    { approved: true },
+    { approved: true, remember: { scope: "everywhere" } },
+  ])
+    assert.deepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
+  for (const answer of [
+    { approved: "yes" },
+    { remember: { scope: "notebook" } },
+    { approved: true, remember: { scope: "galaxy" } },
+    { approved: true, remember: { scope: "notebook" }, extra: 1 },
+  ])
+    assert.notDeepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
+  const offer = { kind: "run", notebook: "a.ipynb", cell: "cell 4", after: "x = 1" };
+  const asked = (remember: unknown) => ({
+    event: "agent.dialog",
+    data: { sessionId: "s", dialogId: "d", request: { kind: "confirm", title: "t", message: "m", remember } },
+  });
+  assert.deepEqual(validateEvent(asked(offer)), []);
+  assert.deepEqual(validateEvent(asked({ ...offer, kind: "edit", before: "x = 0" })), []);
+  assert.notDeepEqual(validateEvent(asked({ ...offer, kind: "delete" })), []);
   assert.notDeepEqual(validateEvent({ event: "library.changed", data: {} }), []);
   assert.notDeepEqual(
     validateEvent({
@@ -759,27 +1037,3 @@ test("the embedding task and the model download's consent are validated", () => 
     assert.notDeepEqual(validateParams("settings.index.model.download", { consent }), []);
   assert.notDeepEqual(validateParams("settings.index.model.download", {}), []);
 });
-    await exercise("notebook.permissions.list", {});
-    await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
-  // A decision on a confirmation that offered "Don't ask again" (ADR-0052).
-  for (const answer of [
-    { approved: false },
-    { approved: true },
-    { approved: true, remember: { scope: "everywhere" } },
-  ])
-    assert.deepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
-  for (const answer of [
-    { approved: "yes" },
-    { remember: { scope: "notebook" } },
-    { approved: true, remember: { scope: "galaxy" } },
-    { approved: true, remember: { scope: "notebook" }, extra: 1 },
-  ])
-    assert.notDeepEqual(validateParams("agent.dialog.answer", { sessionId: "s", dialogId: "d", answer }), []);
-  const offer = { kind: "run", notebook: "a.ipynb", cell: "cell 4", after: "x = 1" };
-  const asked = (remember: unknown) => ({
-    event: "agent.dialog",
-    data: { sessionId: "s", dialogId: "d", request: { kind: "confirm", title: "t", message: "m", remember } },
-  });
-  assert.deepEqual(validateEvent(asked(offer)), []);
-  assert.deepEqual(validateEvent(asked({ ...offer, kind: "edit", before: "x = 0" })), []);
-  assert.notDeepEqual(validateEvent(asked({ ...offer, kind: "delete" })), []);

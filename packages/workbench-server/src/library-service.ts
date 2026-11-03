@@ -4,39 +4,69 @@
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
 import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { userInfo } from "node:os";
 import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
+import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
 import {
   type AcrossHit,
   catalogAcrossLibraries,
   createLibraryTool,
   importFolder,
   LIBRARY_ROOTS_ENV,
+  registerPdfExtractor,
   libraryIndexStatus,
+  listKeywordAssertions,
+  type KeywordAssertion,
   readProjectLibraries,
+  recordManualKeyword,
   rebuildLibraryIndex,
   renameLibraryTool,
   resolveProjectLibraryPath,
   retrieveFromLibraryIndexed,
   searchAcrossLibraries,
-  workspacePath,
+  importPath,
   writeProjectLibraryPath,
 } from "@kinquiria/harness";
 import {
   ASSET_MEDIA_TYPE,
   admitImport,
+  copyIntoLibrary,
   dashboard,
   dashboardNetwork,
   dashboardWorks,
+  describeSource,
   guardedSourceStore,
   ingest,
+  ingestProviderJson,
+  type InboxExclusion,
+  type InboxField,
+  type InboxRecord,
+  discardInboxDocument,
+  exclusionsInForce,
+  nextExclusionId,
+  recordExcludedDocument,
+  recordExclusion,
+  type IngestedFields,
+  INBOX_FIELDS,
+  inboxEffectiveFields,
+  inboxRecord,
+  inboxRecords,
+  inboxTypedFields,
+  type IngestedEntry,
   inspectLibrary,
   isProviderPage,
   LibraryCatalog,
   type LibraryLocation,
   loadCatalogState,
   loadLibraryState,
+  normalizeIdentifier,
+  recordInboxDocuments,
+  recordInboxEdit,
+  recordInboxPromotion,
+  resolveEntry,
   MemorySourceStore,
   originalAsset,
+  overlayTypedIdentifications,
   parseQualifiedRef,
   qualifyRef,
   readLibraryManifest,
@@ -46,20 +76,41 @@ import {
   type SourceRecord,
   type SourceView,
   selectDashboard,
+  SOURCE_EDIT_FIELDS,
+  type SourceEditField,
+  sourceEditHistory,
+  sourceFieldsInForce,
+  recordSourceEdit,
   sourceView,
+  inboxAssetBytes,
+  attachFullText,
+  storeAsset,
   sourceViews,
+  type TypedByPerson,
   unregisterLibrary,
 } from "@kinquiria/library";
 import { createBibliometricsService } from "./bibliometrics.js";
+import { keywordsToAdd, planChanges, typedOfReference } from "./library-edit.js";
+import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
+import {
+  dependantsOf,
+  describeDependants,
+  hasLedgerDependants,
+  recordedAssetHashes,
+  removeSourceBytes,
+  sourcePdf,
+} from "./library-exclude.js";
+import { refusingHttp } from "./discover.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { domain, domainAsync, InvalidParams, MethodError } from "./errors.js";
+import { pdfToReview } from "./folder-import.js";
+import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
+import { normalizeKeyword } from "@kinquiria/library/keywords";
 
 export const DEFAULT_LIBRARY_ID = "default";
 /** An import file larger than this is refused before it is read. */
 const MAX_IMPORT_BYTES = 16 * 1024 * 1024;
-/** Entries admitted per import record, the batch size of the harness's `importRun`. */
-const IMPORT_BATCH = 25;
 const IMPORT_ACTOR = "app:workbench";
 const FORMAT_OF_EXTENSION: Readonly<
   Record<string, Methods["library.importFile"]["params"]["format"]>
@@ -99,9 +150,289 @@ function filesOf(catalog: LibraryCatalog, sourceId: string) {
   return files;
 }
 
-type Searchable = Methods["library.sources"]["result"]["rows"][number]["searchable"];
 type Row = Methods["library.sources"]["result"]["rows"][number];
 type Detail = Methods["library.source"]["result"];
+
+const ATTACHMENT_KIND = { PDF: "pdf", XML: "xml", HTML: "html" } as const;
+
+/** The attached files of a source as the table lists them: one per distinct file, none when none. */
+const attachmentsOf = (catalog: LibraryCatalog, sourceId: string): Row["attachments"] =>
+  filesOf(catalog, sourceId).map((file) => ({ kind: ATTACHMENT_KIND[file.kind] }));
+
+/** The latest citation count any provider stated, with who said it and when. */
+function citedByOf(catalog: LibraryCatalog, sourceId: string) {
+  const stated = describeSource(catalog.state.descriptors, sourceId).citations.byProvider;
+  return [...stated].sort((a, b) => a.asOf.localeCompare(b.asOf)).at(-1);
+}
+
+/** The authors of the version that lists them, in order, with the ORCID and affiliations records state. */
+function authorDetailsOf(
+  catalog: LibraryCatalog,
+  sourceId: string,
+): NonNullable<Detail["metadata"]["authorDetails"]> {
+  const authorships = catalog.provenance(sourceId)?.authorships ?? [];
+  const versionId = catalog
+    .versionsOf(sourceId)
+    .find((v) => authorships.some((a) => a.versionId === v.id))?.id;
+  return authorships
+    .filter((a) => a.versionId === versionId)
+    .sort((a, b) => a.position - b.position)
+    .map((a) => {
+      const orcid = catalog.state.authors
+        .find((x) => x.id === a.authorId)
+        ?.orcids.find((id) => id.value !== "")?.value;
+      const record = catalog.state.authorships.find(
+        (x) => x.sourceVersionId === a.versionId && x.authorId === a.authorId,
+      );
+      const affiliations = [
+        ...new Set((record?.affiliations ?? []).map((x) => x.text.trim()).filter((x) => x !== "")),
+      ];
+      return {
+        name: a.displayName,
+        ...(orcid === undefined ? {} : { orcid }),
+        ...(affiliations.length === 0 ? {} : { affiliations }),
+      };
+    });
+}
+
+type Searchable = Methods["library.sources"]["result"]["rows"][number]["searchable"];
+
+/**
+ * A promoted PDF's bytes go into the library's own blob store and become the source's PDF and full text,
+ * exactly as a direct PDF import attached them. Returns the problem when the file could not be attached.
+ */
+async function attachPromotedPdf(input: {
+  readonly root: string;
+  readonly sourceId: string;
+  readonly bytes: Uint8Array;
+  readonly retrievedFrom: string;
+  readonly ts: string;
+}): Promise<string | undefined> {
+  const stored = storeAsset(input.root, input.bytes);
+  // The text is read with the PDF reader, which is registered only while a file needs it.
+  const restore = registerPdfExtractor();
+  try {
+    const attached = await attachFullText({
+      root: input.root,
+      sourceId: input.sourceId,
+      versionKind: "other",
+      acquired: {
+        byteHash: stored.byteHash,
+        bytes: stored.bytes,
+        mediaType: ASSET_MEDIA_TYPE.pdf,
+        retrievedFrom: input.retrievedFrom,
+        retrievedAt: input.ts,
+      },
+      actor: { id: IMPORT_ACTOR },
+      ts: input.ts,
+    });
+    return attached.accepted ? undefined : attached.problems.join("; ");
+  } finally {
+    restore();
+  }
+}
+
+type InboxRow = Methods["imports.list"]["result"]["documents"][number];
+type LookupFields = Methods["imports.lookupDoi"]["result"]["fields"];
+type LookupProvider = Methods["imports.lookupDoi"]["result"]["providers"][number];
+
+/**
+ * The fields the library model stores, and only those (S14). One rule for the inbox list and for a
+ * provider's answer, so neither can present a field the model does not hold.
+ */
+function storedFields(source: Record<string, unknown>): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  for (const name of INBOX_FIELDS) {
+    const value = source[name];
+    if (
+      typeof value === "string" ||
+      (Array.isArray(value) && value.every((item) => typeof item === "string"))
+    )
+      fields[name] = value;
+  }
+  return fields;
+}
+
+/** What a record does not know stays absent: an empty value is not an answer. */
+function knownFields(source: Record<string, unknown>): LookupFields {
+  const fields = storedFields(source);
+  for (const [name, value] of Object.entries(fields)) {
+    const empty =
+      typeof value === "string" ? value.trim() === "" : Array.isArray(value) && value.length === 0;
+    if (empty) delete fields[name];
+  }
+  return fields as LookupFields;
+}
+
+const providerName = (provider: LookupProvider) =>
+  provider === "crossref" ? "Crossref" : "OpenAlex";
+
+/** Every client without a network grant refuses with this phrase; it is never a "nothing found". */
+const NO_NETWORK = /no network grant/i;
+const NO_GRANT_MESSAGE = "this build has no network grant; online lookup is unavailable";
+
+/**
+ * One provider's answer as the fields the library stores, read through the adapter that reads provider
+ * payloads. `undefined` when the record holds none of them; what went wrong is reported in `problems`.
+ */
+function providerFields(
+  payload: string,
+  provider: LookupProvider,
+  problems: string[],
+): LookupFields | undefined {
+  const ingested = ingestProviderJson(payload, { provider });
+  for (const problem of ingested.problems) problems.push(`${providerName(provider)}: ${problem}`);
+  const entry = ingested.entries[0];
+  if (entry === undefined) return undefined;
+  const fields = knownFields(entry.fields as Record<string, unknown>);
+  return Object.keys(fields).length === 0 ? undefined : fields;
+}
+
+/**
+ * OpenAlex holds DOIs registered with other agencies too (DataCite, for instance). One work, by DOI, read
+ * through the same adapter that reads its result pages, so a field means the same thing in both answers.
+ */
+async function lookupOpenAlexDoi(
+  doi: string,
+  http: HttpClient,
+): Promise<{ status: "found"; body: string } | { status: "not_found" | "failed"; detail: string }> {
+  const url = new URL("https://api.openalex.org/works");
+  url.searchParams.set("filter", `doi:${doi}`);
+  url.searchParams.set("per_page", "1");
+  let response: Awaited<ReturnType<HttpClient["get"]>>;
+  try {
+    response = await http.get(url.toString(), { headers: { accept: "application/json" } });
+  } catch (error) {
+    return { status: "failed", detail: (error as Error).message };
+  }
+  if (response.status === 404)
+    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
+  if (response.status < 200 || response.status >= 300)
+    return { status: "failed", detail: `HTTP ${response.status}` };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(response.body);
+  } catch {
+    return { status: "failed", detail: "the answer is not JSON" };
+  }
+  const results = (parsed as { results?: unknown }).results;
+  if (!Array.isArray(results) || results.length === 0)
+    return { status: "not_found", detail: "OpenAlex does not know this DOI" };
+  return { status: "found", body: response.body };
+}
+
+/** One document as the documents-to-review list shows it: what it says now, and where it came from. */
+function inboxRow(record: InboxRecord): InboxRow {
+  const { document } = record;
+  const now = inboxEffectiveFields(record) as Record<string, unknown>;
+  const fields = storedFields(now) as InboxRow["fields"];
+  return {
+    id: document.id,
+    state: record.promotion === undefined ? "waiting" : "promoted",
+    format: document.format,
+    source: document.source,
+    ...(document.entryKey === undefined ? {} : { entryKey: document.entryKey }),
+    libraryId: document.libraryId,
+    importedAt: document.importedAt,
+    outcome: document.outcome,
+    ...(document.identifiedBy === undefined ? {} : { identifiedBy: document.identifiedBy }),
+    fields: fields as InboxRow["fields"],
+    typed: inboxTypedFields(record),
+    problems: [...document.problems],
+    ...(document.excludedFrom === undefined
+      ? {}
+      : {
+          excludedFrom: {
+            libraryId: document.excludedFrom.libraryId,
+            sourceId: document.excludedFrom.sourceId,
+            qualifiedRef: qualifyRef(document.excludedFrom.libraryId, document.excludedFrom.sourceId),
+            exclusionId: document.excludedFrom.exclusionId,
+            by: document.excludedFrom.by,
+            ts: document.excludedFrom.ts,
+            ...(document.excludedFrom.reason === undefined ? {} : { reason: document.excludedFrom.reason }),
+          },
+        }),
+    ...(record.promotion === undefined
+      ? {}
+      : {
+          promotedTo: {
+            libraryId: record.promotion.libraryId,
+            sourceId: record.promotion.sourceId,
+            importId: record.promotion.importId,
+            by: record.promotion.by,
+            ts: record.promotion.ts,
+          },
+        }),
+  };
+}
+
+const isHttpUrl = (text: string): boolean => {
+  try {
+    return ["http:", "https:"].includes(new URL(text).protocol);
+  } catch {
+    return false;
+  }
+};
+
+/** The identifiers that name one work and so refuse a second record of it (T62). */
+const IDENTIFIER_SCHEMES = ["doi", "isbn"] as const;
+type IdentifierScheme = (typeof IDENTIFIER_SCHEMES)[number];
+
+/** An identifier as the library compares it: normalized when it is valid, else as typed. */
+const identifierKey = (scheme: IdentifierScheme, raw: string): string =>
+  normalizeIdentifier(scheme, raw)?.value ?? raw.trim();
+
+/**
+ * The values a person typed, checked and normalized. An empty value clears the field (`null`), except
+ * the title, which a document cannot lose. A refusal is an invalid parameter: nothing is written.
+ */
+export function validateInboxEdits(fields: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const edits: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(fields)) {
+    if (value === undefined) continue;
+    const text = typeof value === "string" ? value.trim() : "";
+    switch (name as InboxField) {
+      case "title":
+        if (text === "") throw new InvalidParams("title must not be empty");
+        edits.title = text;
+        break;
+      case "authors":
+      case "keywords": {
+        const items = (value as readonly string[])
+          .map((item) => item.trim())
+          .filter((item) => item !== "");
+        edits[name] = items.length > 0 ? items : null;
+        break;
+      }
+      case "year":
+        if (text !== "" && !/^\d{4}$/.test(text))
+          throw new InvalidParams("year must be four digits");
+        edits.year = text === "" ? null : text;
+        break;
+      case "doi":
+      case "isbn":
+      case "issn": {
+        if (text === "") {
+          edits[name] = null;
+          break;
+        }
+        const normal = normalizeIdentifier(name as "doi" | "isbn" | "issn", text);
+        if (normal === undefined)
+          throw new InvalidParams(`${name} is not a valid ${name.toUpperCase()}`);
+        edits[name] = normal.value;
+        break;
+      }
+      case "url":
+        if (text !== "" && !isHttpUrl(text))
+          throw new InvalidParams("url must be an http or https address");
+        edits.url = text === "" ? null : text;
+        break;
+      default:
+        edits[name] = text === "" ? null : text;
+    }
+  }
+  return edits;
+}
 
 export interface LibraryServiceOptions {
   readonly projectDir: string;
@@ -113,20 +444,17 @@ export interface LibraryServiceOptions {
   readonly changed: (libraryId: string) => void;
   /** The embedding model and runtime, for the search index's vectors. Absent: no model, no runtime. */
   readonly embedding?: EmbeddingSupport;
+  /** The client a metadata-provider lookup goes through. Absent: no request leaves the process. */
+  readonly http?: HttpClient;
 }
 
 interface Opened {
-  readonly location: LibraryLocation;
+  readonly location: LibraryLocation & { readonly root: string };
   readonly catalog: LibraryCatalog;
 }
 
 const usable = (location: LibraryLocation): location is LibraryLocation & { root: string } =>
   location.root !== undefined && (location.status === "ok" || location.status === "unnamed");
-
-const normal = (value: string | number | undefined) =>
-  String(value ?? "")
-    .trim()
-    .toLowerCase();
 
 /** A library id from its name: lower case letters, digits and hyphens, never empty. */
 const slugOf = (name: string): string =>
@@ -137,8 +465,45 @@ const slugOf = (name: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "library";
 
+/** The keywords a person added, by qualified ref: the library's `manual` assertions (ADR-0011, ADR-0038). */
+function manualKeywordsOf(root: string): ReadonlyMap<string, readonly KeywordAssertion[]> {
+  const found = new Map<string, KeywordAssertion[]>();
+  for (const assertion of listKeywordAssertions(root)) {
+    if (assertion.origin !== "manual") continue;
+    for (const ref of assertion.refs) found.set(ref, [...(found.get(ref) ?? []), assertion]);
+  }
+  return found;
+}
+
+/** The newest of several keyword assertions, as the mark of a person's edit needs it. */
+const latestOf = (
+  assertions: readonly KeywordAssertion[],
+): { readonly by: string; readonly ts: string; readonly id: string } => {
+  const newest = [...assertions].sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0))[0];
+  return newest === undefined
+    ? { by: "", ts: "", id: "" }
+    : { by: newest.by, ts: newest.ts, id: newest.id };
+};
+
+/** A source's declared keywords, then the ones a person added, each normal form once. */
+function withManualKeywords(
+  declared: readonly string[],
+  manual: readonly KeywordAssertion[],
+): string[] {
+  const seen = new Set(declared.map(normalizeKeyword));
+  const labels = [...declared];
+  for (const assertion of manual)
+    if (!seen.has(assertion.form)) {
+      seen.add(assertion.form);
+      labels.push(assertion.label);
+    }
+  return labels;
+}
+
 export function createLibraryService(options: LibraryServiceOptions) {
   const workspace = options.projectDir;
+  /** The person at the keyboard, as the Keywords view names them (ADR-0011). */
+  const person = `human:${userInfo().username}`;
 
   /**
    * The library folders outside the project that the harness may open: the home of new libraries and
@@ -245,18 +610,25 @@ export function createLibraryService(options: LibraryServiceOptions) {
     readLibraryRegistry(options.registry).map((entry) => confined(inspectLibrary(entry)));
 
   /**
-   * One PDF, read for its identity and admitted like a folder's: offline, so the local reader is used
-   * and no provider is asked. The answer has the shape of a reference file's report.
+   * One PDF, read for its identity and kept in the documents to review (S14): offline, so the local reader
+   * is used and no provider is asked. Nothing is admitted into a library; a person promotes the document.
    */
   async function importPdf(
     params: Methods["library.importFile"]["params"],
     root: string,
   ): Promise<Methods["library.importFile"]["result"]> {
     return domainAsync(async () => {
-      const file = workspacePath(options.projectDir, params.path);
+      // S13: the app chose this file, so it may sit outside the project.
+      const file = importPath(options.projectDir, params.path, true);
       const stat = lstatSync(file);
       if (!stat.isFile()) throw new MethodError("rejected", "not a file");
       const folder = dirname(file);
+      const review = pdfToReview({
+        workspace,
+        libraryId: params.libraryId,
+        source: () => params.path,
+        now: options.now,
+      });
       const report = await importFolder(
         {
           workspace: options.projectDir,
@@ -264,6 +636,7 @@ export function createLibraryService(options: LibraryServiceOptions) {
           folder,
           only: basename(file),
           requestBudget: 0,
+          personChosen: true,
         },
         {
           now: options.now,
@@ -274,36 +647,88 @@ export function createLibraryService(options: LibraryServiceOptions) {
               throw new Error("network not granted");
             },
           },
+          intake: review.intake,
         },
       );
       const outcome = report.files[0];
-      const admitted: string[] = [];
       const matched: string[] = [];
       const problems: string[] = [];
       if (outcome === undefined) problems.push("the file could not be read");
-      else if (outcome.status === "skipped_known")
-        matched.push(...(outcome.sourceId === undefined ? [] : [outcome.sourceId]));
-      else if (outcome.sourceId !== undefined) admitted.push(outcome.sourceId);
-      if (
-        outcome !== undefined &&
-        outcome.sourceId === undefined &&
-        outcome.status !== "skipped_known"
-      )
+      else if (outcome.status === "skipped_known") {
+        if (outcome.sourceId !== undefined) matched.push(outcome.sourceId);
+        else problems.push(`${basename(file)}: ${outcome.reason}`);
+      } else if (outcome.status === "failed")
         problems.push(`${basename(file)}: ${outcome.reason}`);
-      if (outcome?.status === "skipped_known" && outcome.sourceId === undefined)
-        problems.push(`${basename(file)}: ${outcome.reason}`);
-      if (admitted.length > 0) options.changed(params.libraryId);
+      const documents = review.review.documents;
       return {
         importIds: [],
         format: "pdf" as const,
         entries: 1,
-        admitted,
+        admitted: [],
         matched,
         degraded: [],
         conflicts: [],
         problems,
+        documentIds: documents.map((document) => document.id),
+        documents: documents.length,
+        identified: documents.filter((document) => document.outcome === "identified").length,
+        nothingRead: documents.filter((document) => document.outcome === "nothing").length,
+        alreadyInInbox: review.review.existing,
       };
     });
+  }
+
+  /**
+   * The record that already holds a DOI or ISBN: a source of a usable library (named by the library and its
+   * qualified reference), else another waiting document (named by the Documents to review page and its id).
+   * `self` is the document being edited, which never collides with itself.
+   */
+  function identifierHolder(
+    scheme: IdentifierScheme,
+    value: string,
+    self: string,
+    exceptRef?: string,
+  ): { label: string; ref: string } | undefined {
+    const key = identifierKey(scheme, value);
+    const seen = new Set<string>();
+    for (const location of [...pathState().path, ...registered()]) {
+      if (seen.has(location.id)) continue;
+      seen.add(location.id);
+      if (!usable(location)) continue;
+      for (const { source } of loadLibraryState(location.root).sources) {
+        const held = source.externalIds.some(
+          (assertion) =>
+            assertion.scheme === scheme && identifierKey(scheme, assertion.value) === key,
+        );
+        if (held && qualifyRef(location.id, source.id) !== exceptRef)
+          return {
+            label: location.name ?? location.id,
+            ref: qualifyRef(location.id, source.id),
+          };
+      }
+    }
+    for (const record of inboxRecords(workspace)) {
+      if (record.document.id === self || record.promotion !== undefined) continue;
+      const held = inboxEffectiveFields(record)[scheme];
+      if (typeof held === "string" && identifierKey(scheme, held) === key)
+        return { label: "Documents to review", ref: record.document.id };
+    }
+    return undefined;
+  }
+
+  /** The source a qualified reference names, in a library that can be opened. */
+  function editable(qualifiedRef: string) {
+    let ref: ReturnType<typeof parseQualifiedRef>;
+    try {
+      ref = parseQualifiedRef(qualifiedRef);
+    } catch {
+      throw new InvalidParams("params.qualifiedRef: expected <library>:<source>");
+    }
+    const opened = open(find(ref.libraryId));
+    const source = opened?.catalog.source(ref.sourceId);
+    if (opened === undefined || source === undefined)
+      throw new MethodError("not_found", `unknown source: ${qualifiedRef}`);
+    return { opened, source, ref };
   }
 
   function find(libraryId: string): LibraryLocation {
@@ -312,6 +737,167 @@ export function createLibraryService(options: LibraryServiceOptions) {
       registered().find((x) => x.id === libraryId);
     if (found === undefined) throw new MethodError("not_found", `unknown library: ${libraryId}`);
     return found;
+  }
+
+  const refuseReadOnly = (location: LibraryLocation, what: string): void => {
+    if (location.policy?.read_only === true)
+      throw new MethodError(
+        "read_only_library",
+        `library ${location.id} is read-only: its references cannot ${what}. Copy the reference into a library you can write to, and work on the copy`,
+      );
+  };
+
+  /**
+   * Take a reference out of the reading view (ADR-0058). The waiting document is written first, so a failure
+   * between the two writes leaves a document and a reference in the library, never a reference nobody lists.
+   */
+  async function excludeSource(qualifiedRef: string, reason: string | undefined) {
+    const { opened, source } = editable(qualifiedRef);
+    const { location, catalog } = opened;
+    refuseReadOnly(location, "leave it");
+    const dependants = await dependantsOf(workspace, location.root, source.id, qualifiedRef);
+    const keywords = sourceView(catalog, location.id, source).keywords;
+    const fields = {
+      ...sourceFieldsInForce(catalog.state, source.id),
+      ...(keywords.length === 0 ? {} : { keywords: [...keywords] }),
+    } as unknown as IngestedFields;
+    const pdf = sourcePdf(location.root, catalog.state, source.id);
+    const ts = options.now().toISOString();
+    const exclusionId = nextExclusionId(location.root);
+    const why = reason?.trim();
+    const document = recordExcludedDocument(workspace, {
+      format: pdf === undefined ? "csl-json" : "pdf",
+      source: qualifiedRef,
+      libraryId: location.id,
+      fields,
+      ...(pdf === undefined ? {} : { bytes: pdf }),
+      excludedFrom: {
+        libraryId: location.id,
+        sourceId: source.id,
+        exclusionId,
+        by: person,
+        ts,
+        ...(why === undefined || why === "" ? {} : { reason: why }),
+      },
+    });
+    const written = await recordExclusion(location.root, {
+      id: exclusionId,
+      sourceId: source.id,
+      op: "exclude",
+      actor: { id: person },
+      ts,
+      ...(why === undefined || why === "" ? {} : { reason: why }),
+      inboxId: document.id,
+    });
+    if (!written.accepted) {
+      discardInboxDocument(workspace, document.id, person, ts);
+      throw new MethodError("rejected", written.problems.join("; ") || "the exclusion was refused");
+    }
+    options.changed(location.id);
+    return { document, exclusionId, dependants, location, sourceId: source.id };
+  }
+
+  /** The end of an excluded reference: recorded in its library, its own copies of the files removed. */
+  async function deleteFromLibrary(location: LibraryLocation & { readonly root: string }, sourceId: string, inboxId: string) {
+    const hashes = recordedAssetHashes(location.root, sourceId);
+    const written = await recordExclusion(location.root, {
+      sourceId,
+      op: "delete",
+      actor: { id: person },
+      ts: options.now().toISOString(),
+      inboxId,
+    });
+    if (!written.accepted)
+      throw new MethodError("rejected", written.problems.join("; ") || "the deletion was refused");
+    removeSourceBytes(location.root, hashes);
+    options.changed(location.id);
+  }
+
+  const cannotDelete = (qualifiedRef: string, dependants: Awaited<ReturnType<typeof dependantsOf>>) =>
+    new MethodError(
+      "has_dependants",
+      `${qualifiedRef} cannot be deleted: ${describeDependants(dependants)} rest on it. Retract the source in the ledger and settle those first, or exclude it instead`,
+    );
+
+  /** Bring an excluded reference back as itself (same id, its edits and PDF). Undefined when it is no longer excluded. */
+  async function restoreExcluded(
+    record: InboxRecord,
+    location: LibraryLocation,
+    docId: string,
+  ): Promise<Methods["imports.promote"]["result"] | undefined> {
+    const from = record.document.excludedFrom as InboxExclusion;
+    const root = location.root as string;
+    if (exclusionsInForce(loadCatalogState(root).state.exclusions).get(from.sourceId)?.op !== "exclude")
+      return undefined;
+    const now = inboxEffectiveFields(record) as Record<string, unknown>;
+    // One work, one record: an identifier another record took while this one waited is refused, as imports.update does.
+    for (const scheme of IDENTIFIER_SCHEMES) {
+      const value = now[scheme];
+      if (typeof value !== "string" || value.trim() === "") continue;
+      const key = identifierKey(scheme, value);
+      const inLibrary = loadLibraryState(root).sources.find(({ source }) =>
+        source.externalIds.some(
+          (x) => x.scheme === scheme && identifierKey(scheme, x.value) === key,
+        ),
+      );
+      const waiting = inboxRecords(workspace).find((other) => {
+        if (other.document.id === docId || other.promotion !== undefined) return false;
+        const held = inboxEffectiveFields(other)[scheme];
+        return typeof held === "string" && identifierKey(scheme, held) === key;
+      });
+      const holder =
+        inLibrary !== undefined
+          ? `${location.name ?? location.id} as ${qualifyRef(location.id, inLibrary.source.id)}`
+          : waiting === undefined
+            ? undefined
+            : `Documents to review as ${waiting.document.id}`;
+      if (holder !== undefined)
+        throw new MethodError(
+          "duplicate",
+          `${scheme.toUpperCase()} ${value} already belongs to ${holder}`,
+        );
+    }
+    const written = await recordExclusion(root, {
+      sourceId: from.sourceId,
+      op: "restore",
+      actor: { id: person },
+      ts: options.now().toISOString(),
+      inboxId: docId,
+    });
+    if (!written.accepted)
+      throw new MethodError("rejected", written.problems.join("; ") || "the restore was refused");
+    const catalog = LibraryCatalog.open(root);
+    const source = catalog.source(from.sourceId);
+    if (source === undefined) throw new MethodError("rejected", `${from.sourceId} did not come back`);
+    // What the person typed while the document waited is an edit of the reference that comes back.
+    const typed: Record<string, unknown> = {};
+    for (const name of Object.keys(record.edits))
+      if ((SOURCE_EDIT_FIELDS as readonly string[]).includes(name)) typed[name] = now[name] ?? null;
+    const changes = planChanges(sourceFieldsInForce(catalog.state, source.id), typed, SOURCE_EDIT_FIELDS);
+    if (changes.length > 0) {
+      const edited = await recordSourceEdit(root, {
+        sourceId: source.id,
+        actor: { id: person },
+        ts: options.now().toISOString(),
+        changes,
+      });
+      if (!edited.accepted)
+        throw new MethodError("rejected", edited.problems.join("; ") || "the edit was refused");
+    }
+    recordInboxPromotion(workspace, docId, {
+      libraryId: location.id,
+      sourceId: source.id,
+      importId: source.provenance.importId,
+      by: person,
+      ts: options.now().toISOString(),
+    });
+    options.changed(location.id);
+    return {
+      id: docId,
+      libraryId: location.id,
+      sourceId: source.id,
+      importId: source.provenance.importId,
+    };
   }
 
   const open = (location: LibraryLocation): Opened | undefined =>
@@ -327,9 +913,27 @@ export function createLibraryService(options: LibraryServiceOptions) {
   /** The detail of one source. Shared fields come from the library's source view (ADR-0027). */
   function describe({ location, catalog }: Opened, source: SourceRecord) {
     const view = sourceView(catalog, location.id, source);
+    const doi = source.externalIds.find((id) => id.scheme === "doi")?.value;
+    // What a person typed for an unidentified file shows over the imported title and DOI.
+    const [shown] = overlayTypedIdentifications(location.root, [
+      { sourceId: source.id, title: source.title, ...(doi === undefined ? {} : { doi }) },
+    ]);
+    // A person's edit of the accepted reference is later than the typed identification of its file and wins.
+    const edited = typedOfReference(catalog.state.sourceEdits, source.id, undefined, undefined);
+    const editedFields = new Set<string>(edited?.fields ?? []);
+    const manual = manualKeywordsOf(location.root).get(qualifyRef(location.id, source.id)) ?? [];
+    const typed = typedOfReference(
+      catalog.state.sourceEdits,
+      source.id,
+      manual[0] === undefined ? undefined : latestOf(manual),
+      shown?.typed,
+    );
     return {
       location,
       source,
+      title: editedFields.has("title") ? source.title : (shown?.title ?? source.title),
+      doi: editedFields.has("doi") ? doi : shown?.doi,
+      typed,
       provenance: catalog.provenance(source.id),
       authors: view.authors,
       venue: view.venue,
@@ -340,22 +944,12 @@ export function createLibraryService(options: LibraryServiceOptions) {
       importedFrom: view.importedFrom,
       original: originalAsset(catalog, source.id),
       importedAt: view.importedAt,
-      keywords: view.keywords,
+      keywords: withManualKeywords(view.keywords, manual),
     };
   }
 
   type Described = ReturnType<typeof describe>;
   const name = (d: Described) => d.location.name ?? d.location.id;
-  const brief = (d: Described) => ({
-    qualifiedRef: qualifyRef(d.location.id, d.source.id),
-    libraryId: d.location.id,
-    libraryName: name(d),
-    sourceId: d.source.id,
-    title: d.source.title,
-    ...(d.authors[0] === undefined ? {} : { firstAuthor: d.authors[0] }),
-    ...(d.year === undefined ? {} : { year: d.year }),
-    ...(d.venue === undefined ? {} : { venue: d.venue }),
-  });
 
   /** The table's free-text filter, in the library's query language: any of these fields contains it. */
   const filterQuery = (filter: string | undefined): SourceFilter | undefined => {
@@ -372,7 +966,29 @@ export function createLibraryService(options: LibraryServiceOptions) {
     };
   };
 
-  const toRow = (view: SourceView, libraryName: string, includeKeywords = false): Row => ({
+  /** The ISSN and language the descriptors state (.bib, providers); absent when none does. */
+  const descriptorFields = (
+    catalog: LibraryCatalog,
+    sourceId: string,
+  ): { issn?: string; language?: string } => {
+    const view = describeSource(catalog.state.descriptors, sourceId);
+    // An ISSN a person typed, or cleared, outranks what the providers' descriptors state.
+    const edited = typedOfReference(catalog.state.sourceEdits, sourceId, undefined, undefined);
+    const issn = edited?.fields.includes("issn")
+      ? catalog.source(sourceId)?.externalIds.find((id) => id.scheme === "issn")?.value
+      : view.issn;
+    return {
+      ...(issn === undefined ? {} : { issn }),
+      ...(view.language === undefined ? {} : { language: view.language }),
+    };
+  };
+
+  const toRow = (
+    view: SourceView & { readonly typed?: TypedByPerson },
+    catalog: LibraryCatalog,
+    libraryName: string,
+    includeKeywords = false,
+  ): Row => ({
     qualifiedRef: view.qualifiedRef,
     libraryId: view.libraryId,
     libraryName,
@@ -383,8 +999,13 @@ export function createLibraryService(options: LibraryServiceOptions) {
     ...(view.venue === undefined ? {} : { venue: view.venue }),
     pdf: view.hasPdf ? "attached" : "none",
     searchable: view.searchable,
+    // Bibliometrics counts an absent workKind as unknown; the tree and the table use the same bucket.
+    workKind: view.workKind ?? "unknown",
+    attachments: attachmentsOf(catalog, view.sourceId),
+    ...(view.citations === undefined ? {} : { citedBy: view.citations }),
     ...(view.importedFrom === undefined ? {} : { importedFrom: view.importedFrom }),
     ...(includeKeywords ? { keywords: view.keywords } : {}),
+    ...(view.typed === undefined ? {} : { typed: view.typed }),
   });
 
   function target(libraryId: string): { location: LibraryLocation & { root: string } } {
@@ -405,23 +1026,14 @@ export function createLibraryService(options: LibraryServiceOptions) {
     ...(location.problems === undefined ? {} : { problems: [...location.problems] }),
   });
 
-  function differs(records: readonly Described[]): string[] {
-    const fields: [string, (d: Described) => string][] = [
-      ["title", (d) => normal(d.source.title)],
-      ["authors", (d) => d.authors.map(normal).join("|")],
-      ["year", (d) => normal(d.year)],
-      ["venue", (d) => normal(d.venue)],
-    ];
-    return fields
-      .filter(([, value]) => new Set(records.map(value)).size > 1)
-      .map(([field]) => field);
-  }
-
   const analytics = createBibliometricsService(
     (libraryId) => {
       const opened = open(find(libraryId));
       if (opened === undefined) throw new MethodError("rejected", "the library is not available");
-      return { state: opened.catalog.state, invalidRecords: opened.catalog.problems.length };
+      return {
+        state: withLibraryManualKeywords(opened.catalog.state, opened.location.id, opened.location.root),
+        invalidRecords: opened.catalog.problems.length,
+      };
     },
     { dashboard, dashboardNetwork, dashboardWorks, selectDashboard, qualifyRef },
     () =>
@@ -434,7 +1046,10 @@ export function createLibraryService(options: LibraryServiceOptions) {
               location.problems?.join("; ") || "the library is not available",
             );
           const catalog = LibraryCatalog.open(location.root);
-          return { state: catalog.state, invalidRecords: catalog.problems.length };
+          return {
+            state: withLibraryManualKeywords(catalog.state, location.id, location.root),
+            invalidRecords: catalog.problems.length,
+          };
         },
       })),
   );
@@ -470,20 +1085,65 @@ export function createLibraryService(options: LibraryServiceOptions) {
         libraries.map((l) => [l.location.id, l.location.name ?? l.location.id]),
       );
       const store = guardedSourceStore(
-        new MemorySourceStore(libraries.flatMap((l) => sourceViews(l.catalog, l.location.id))),
+        // The typed titles are laid over the views first, one call per library, so the free-text
+        // filter finds a source by what the table shows.
+        new MemorySourceStore(
+          libraries.flatMap((l) => {
+            const views = sourceViews(l.catalog, l.location.id);
+            // A person's edit of the accepted reference is later than a typed identification and wins.
+            return overlayTypedIdentifications(l.location.root, views).map((shown, index) => {
+              const edited = typedOfReference(l.catalog.state.sourceEdits, shown.sourceId, undefined, undefined);
+              const view = views[index] as SourceView;
+              return {
+                ...shown,
+                ...(edited?.fields.includes("title") ? { title: view.title } : {}),
+                ...(edited?.fields.includes("doi") && view.doi !== undefined ? { doi: view.doi } : {}),
+              };
+            });
+          }),
+        ),
         { maxLimit: MAX_PAGE },
       );
-      const where = filterQuery(params.filter);
+      const text = filterQuery(params.filter);
+      // Bibliometrics counts an absent workKind as unknown; the tree uses the same bucket.
+      const kind =
+        params.workKind === "unknown"
+          ? { workKind: { $exists: false } }
+          : { workKind: params.workKind };
+      const where =
+        params.workKind === undefined
+          ? text
+          : { $and: [kind, ...(text === undefined ? [] : [text])] };
       const result = store.query({ ...(where === undefined ? {} : { where }), offset, limit });
+      const catalogs = new Map(libraries.map((l) => [l.location.id, l.catalog]));
+      const manualByLibrary = new Map(
+        libraries.map((l) => [l.location.id, manualKeywordsOf(l.location.root)]),
+      );
       return {
         total: result.total,
-        rows: (result.rows ?? []).map((view) =>
-          toRow(
-            view as SourceView,
+        rows: (result.rows ?? []).map((view) => {
+          const catalog = catalogs.get(view.libraryId ?? "");
+          if (catalog === undefined) throw new MethodError("not_found", "unknown library");
+          const shown = view as SourceView & { readonly typed?: TypedByPerson };
+          const manual = manualByLibrary.get(shown.libraryId)?.get(shown.qualifiedRef) ?? [];
+          const typed = typedOfReference(
+            catalog.state.sourceEdits,
+            shown.sourceId,
+            manual.length === 0 ? undefined : latestOf(manual),
+            shown.typed,
+          );
+          const row = toRow(
+            shown,
+            catalog,
             names.get(view.libraryId ?? "") ?? "",
             params.includeKeywords === true,
-          ),
-        ),
+          );
+          return {
+            ...row,
+            ...(typed === undefined ? {} : { typed }),
+            ...(view.sourceId === undefined ? {} : descriptorFields(catalog, view.sourceId)),
+          };
+        }),
       };
     },
 
@@ -500,13 +1160,23 @@ export function createLibraryService(options: LibraryServiceOptions) {
         throw new MethodError("not_found", `unknown source: ${params.qualifiedRef}`);
       const d = describe(opened, source);
       const { original } = d;
+      const versions = opened.catalog.versionsOf(source.id);
+      const volume = versions.find((v) => v.volume !== undefined)?.volume;
+      const pages = versions.find((v) => v.pages !== undefined)?.pages;
+      const publisher = versions.find((v) => v.publisher !== undefined)?.publisher;
+      const entryType = versions.find((v) => v.entryType !== undefined)?.entryType;
+      const added = opened.catalog.state.imports.find(
+        (record) => record.id === source.provenance.importId,
+      )?.admittedAt;
+      const citedBy = citedByOf(opened.catalog, source.id);
+      const { pageCount } = describeSource(opened.catalog.state.descriptors, source.id);
       return {
         qualifiedRef: params.qualifiedRef,
         libraryId: opened.location.id,
         libraryName: name(d),
         sourceId: source.id,
         metadata: {
-          title: source.title,
+          title: d.title,
           authors: d.authors,
           // A provider's own record page is not the article's address; it stays in the provenance.
           identifiers: source.externalIds
@@ -520,6 +1190,19 @@ export function createLibraryService(options: LibraryServiceOptions) {
           ...(d.venue === undefined ? {} : { venue: d.venue }),
           ...(d.year === undefined ? {} : { year: d.year }),
           ...(d.abstract === undefined ? {} : { abstract: d.abstract }),
+          ...(d.doi === undefined ? {} : { doi: d.doi }),
+          ...(d.typed === undefined ? {} : { typed: d.typed }),
+          ...descriptorFields(opened.catalog, source.id),
+          workKind: source.workKind ?? "unknown",
+          ...(added === undefined ? {} : { added }),
+          ...(volume === undefined ? {} : { volume }),
+          ...(pages === undefined ? {} : { pages }),
+          ...(publisher === undefined ? {} : { publisher }),
+          ...(entryType === undefined ? {} : { entryType }),
+          ...(citedBy === undefined
+            ? {}
+            : { citedBy: { count: citedBy.count, provider: citedBy.provider, asOf: citedBy.asOf } }),
+          authorDetails: authorDetailsOf(opened.catalog, source.id),
         },
         files: filesOf(opened.catalog, source.id),
         fullText:
@@ -532,6 +1215,8 @@ export function createLibraryService(options: LibraryServiceOptions) {
                   ? {}
                   : { retrievedFrom: original.retrievedFrom }),
                 importId: original.provenance.importId,
+                // The page count a provider's record states for the work; absent when none does.
+                ...(pageCount === undefined ? {} : { pages: pageCount }),
                 ...(d.importedAt === undefined ? {} : { importedAt: d.importedAt }),
               },
         searchable: d.searchable,
@@ -560,19 +1245,114 @@ export function createLibraryService(options: LibraryServiceOptions) {
       };
     },
 
-    sameWork(): Methods["library.sameWork"]["result"] {
-      const opened = openPath();
-      const named = opened.filter((x) => x.location.status === "ok").map((x) => x.location);
-      const view = catalogAcrossLibraries({ workspace, libraries: named });
-      const groups = view.equivalent.flatMap(({ doi, members }) => {
-        const records = members.flatMap((member) => {
-          const library = opened.find((x) => x.location.id === member.libraryId);
-          const source = library?.catalog.source(member.sourceId);
-          return library === undefined || source === undefined ? [] : [describe(library, source)];
-        });
-        return [{ doi, records: records.map(brief), differs: differs(records) }];
+    /**
+     * A person's edit of a reference already in a library (ADR-0057). Validated like the inbox editor's
+     * edit, then recorded as a new assertion by the person; nothing a provider or the file said is touched.
+     */
+    sourceEdit(
+      params: Methods["library.source.edit"]["params"],
+    ): Promise<Methods["library.source.edit"]["result"]> {
+      return domainAsync(async () => {
+        const { opened, source, ref } = editable(params.qualifiedRef);
+        const { location } = opened;
+        if (location.policy?.read_only === true)
+          throw new MethodError(
+            "read_only_library",
+            `library ${location.id} is read-only: its references cannot be edited. Copy the reference into a library you can write to, and edit the copy`,
+          );
+        const clear = [...new Set(params.clear ?? [])];
+        const { keywords: typedKeywords, ...typedFields } = params.fields;
+        for (const [name, value] of Object.entries(typedFields)) {
+          if (value === undefined) continue;
+          const empty =
+            typeof value === "string" ? value.trim() === "" : (value as readonly string[]).length === 0;
+          if (empty)
+            throw new InvalidParams(
+              `${name} is empty; to remove it, clear it explicitly (clear: ["${name}"])`,
+            );
+          if (clear.includes(name as SourceEditField))
+            throw new InvalidParams(`${name} cannot be set and cleared in the same edit`);
+        }
+        if (clear.includes("title"))
+          throw new InvalidParams("title must not be empty; a reference cannot lose its title");
+        const edits = validateInboxEdits(typedFields);
+        for (const name of clear) edits[name] = null;
+        // One work, one record: the same refusal imports.update gives, naming the source that holds the identifier.
+        const current = sourceFieldsInForce(opened.catalog.state, source.id);
+        for (const scheme of IDENTIFIER_SCHEMES) {
+          const value = edits[scheme];
+          // An identifier the reference already carries is not a second record of the work.
+          if (typeof value !== "string" || current[scheme] === value) continue;
+          const holder = identifierHolder(scheme, value, "", params.qualifiedRef);
+          if (holder !== undefined)
+            throw new MethodError(
+              "duplicate",
+              `${scheme.toUpperCase()} ${value} already belongs to ${holder.label} as ${holder.ref}`,
+            );
+        }
+        const changes = planChanges(
+          current,
+          edits,
+          SOURCE_EDIT_FIELDS,
+        );
+        // Keywords stay declared labels (ADR-0011): a person adds, nothing is removed or rewritten.
+        const declared = sourceView(opened.catalog, location.id, source).keywords;
+        const manual = manualKeywordsOf(location.root);
+        const printed = withManualKeywords(declared, manual.get(params.qualifiedRef) ?? []);
+        // A keyword the library holds elsewhere attaches to this reference like a new one (ADR-0057 decision 9,
+        // amended 2026-11-02); only one this reference already has is refused, and the whole request with it.
+        const { added: additions, has } = keywordsToAdd(typedKeywords ?? [], printed);
+        if (has !== undefined)
+          throw new MethodError(
+            "duplicate_keyword",
+            `"${has.form}" is already a keyword of this reference`,
+          );
+        const writtenForms = new Set(listKeywordAssertions(location.root).map((x) => x.form));
+        const ts = options.now().toISOString();
+        if (changes.length > 0) {
+          const written = await recordSourceEdit(location.root, {
+            sourceId: ref.sourceId,
+            actor: { id: person },
+            ts,
+            changes,
+          });
+          if (!written.accepted)
+            throw new MethodError("rejected", written.problems.join("; ") || "the edit was refused");
+        }
+        for (const { label, form } of additions)
+          if (writtenForms.has(form))
+            await attachExistingKeyword(location.root, {
+              label,
+              form,
+              ref: params.qualifiedRef,
+              by: person,
+              ts,
+            });
+          else
+            await recordManualKeyword(location.root, {
+              label,
+              refs: [params.qualifiedRef],
+              by: person,
+              ts,
+            });
+        if (changes.length > 0 || additions.length > 0) options.changed(location.id);
+        return this.source({ qualifiedRef: params.qualifiedRef });
       });
-      return { groups };
+    },
+
+    /** The person's edits of one reference, oldest first: what each field said before and says after. */
+    sourceHistory: (
+      params: Methods["library.source.history"]["params"],
+    ): Methods["library.source.history"]["result"] => {
+      const { opened, source } = editable(params.qualifiedRef);
+      return {
+        qualifiedRef: params.qualifiedRef,
+        entries: sourceEditHistory(opened.catalog.state.sourceEdits, source.id).map((entry) => ({
+          ...entry,
+          from: entry.from,
+          to: entry.to,
+        })),
+      };
     },
 
     savePath: (params: Methods["library.path.save"]["params"]) =>
@@ -641,6 +1421,55 @@ export function createLibraryService(options: LibraryServiceOptions) {
         if (renamed.status !== "renamed") throw new Error("the rename was not applied");
         options.changed(params.id);
         return { id: params.id, name: renamed.manifest.name };
+      }),
+
+    /**
+     * Copy a source into another library: a new source there, with provenance. The refusals are
+     * decided here, before anything is written.
+     */
+    copy: (params: Methods["library.copy"]["params"]) =>
+      domainAsync(async () => {
+        let ref: ReturnType<typeof parseQualifiedRef>;
+        try {
+          ref = parseQualifiedRef(params.qualifiedRef);
+        } catch {
+          throw new InvalidParams("params.qualifiedRef: expected <library>:<source>");
+        }
+        const from = find(ref.libraryId);
+        const to = find(params.targetLibraryId);
+        if (!usable(from) || !usable(to))
+          throw new MethodError("rejected", "the library is not available");
+        if (open(from)?.catalog.source(ref.sourceId) === undefined)
+          throw new MethodError("not_found", `unknown source: ${params.qualifiedRef}`);
+        if (from.id === to.id || from.root === to.root)
+          throw new MethodError(
+            "rejected",
+            "the target is the same library; a copy goes into another library",
+          );
+        if (to.policy?.read_only === true)
+          throw new MethodError("read_only_library", `library ${to.id} is read-only`);
+        const done = await copyIntoLibrary({
+          from,
+          to,
+          sourceId: ref.sourceId,
+          actor: { id: IMPORT_ACTOR },
+          ts: options.now().toISOString(),
+        });
+        if (!done.accepted || done.action === undefined)
+          throw new MethodError("rejected", done.problems.join("; ") || "the copy was refused");
+        options.changed(to.id);
+        return {
+          action: done.action,
+          copiedFrom: done.copiedFrom,
+          provenance: done.provenance,
+          targetLibraryId: to.id,
+          ...(done.targetSourceId === undefined
+            ? {}
+            : {
+                targetSourceId: done.targetSourceId,
+                targetQualifiedRef: qualifyRef(to.id, done.targetSourceId),
+              }),
+        };
       }),
 
     /** The index of the first usable library of the path, the one the agent searches first. */
@@ -745,7 +1574,8 @@ export function createLibraryService(options: LibraryServiceOptions) {
       const root = location.root;
       if (extname(params.path).toLowerCase() === ".pdf") return importPdf(params, root);
       return domainAsync(async () => {
-        const file = workspacePath(options.projectDir, params.path);
+        // S13: the app chose this file, so it may sit outside the project.
+      const file = importPath(options.projectDir, params.path, true);
         const format = params.format ?? FORMAT_OF_EXTENSION[extname(file).toLowerCase()];
         if (format === undefined)
           throw new MethodError("rejected", "unknown format; name bibtex, ris or csl-json");
@@ -753,58 +1583,353 @@ export function createLibraryService(options: LibraryServiceOptions) {
         if (!stat.isFile()) throw new MethodError("rejected", "not a file");
         if (stat.size > MAX_IMPORT_BYTES)
           throw new MethodError("rejected", "the file is too large");
+        // S14: an entry is a document to review, never admitted here. A person promotes it (imports.promote).
         const ingested = ingest(format, readFileSync(file, "utf8"), {
           inputName: params.path,
         });
-        const admitted: string[] = [];
-        const matched: string[] = [];
-        const degraded: string[] = [];
-        const conflicts: { pendingId: string; reason: string }[] = [];
-        const problems = [...ingested.problems];
-        const importIds: string[] = [];
-        for (let offset = 0; offset < ingested.entries.length; offset += IMPORT_BATCH) {
-          const importId = `I-${String(loadCatalogState(root).state.imports.length + 1).padStart(4, "0")}`;
-          const batch = ingested.entries.slice(offset, offset + IMPORT_BATCH);
-          const outcome = await admitImport({
-            root,
-            importId,
-            format: ingested.format,
+        const held = recordInboxDocuments(
+          workspace,
+          ingested.entries.map((entry) => ({
+            format,
+            source: params.path,
+            libraryId: params.libraryId,
             adapterVersion: ingested.adapterVersion,
             payloadHash: ingested.payloadHash,
-            inputName: params.path,
-            entries: batch,
-            state: loadLibraryState(root),
-            actor: { id: IMPORT_ACTOR },
-            ts: options.now().toISOString(),
-          });
-          importIds.push(importId);
-          problems.push(...outcome.problems);
-          for (const entry of outcome.entries) {
-            const fields = batch.find((candidate) => candidate.position === entry.position)?.fields;
-            if (entry.action === "pending") {
-              conflicts.push({
-                pendingId: entry.pendingId ?? "",
-                reason: entry.reason ?? "pending",
-              });
-              continue;
-            }
-            const id = entry.sourceId ?? "";
-            (entry.action === "admitted-new" ? admitted : matched).push(id);
-            if (fields?.abstract === undefined) degraded.push(id);
-          }
-        }
-        if (importIds.length > 0) options.changed(params.libraryId);
+            entry,
+          })),
+          IMPORT_ACTOR,
+          options.now().toISOString(),
+        );
         return {
-          importIds,
+          importIds: [],
           format,
           entries: ingested.entries.length,
-          admitted,
-          matched,
-          degraded,
-          conflicts,
-          problems,
+          admitted: [],
+          matched: [],
+          degraded: [],
+          conflicts: [],
+          problems: [
+            ...ingested.problems,
+            ...ingested.entries.flatMap((entry) =>
+              entry.problems.map(
+                (problem) => `${entry.key ?? `entry ${entry.position}`}: ${problem}`,
+              ),
+            ),
+          ],
+          documentIds: held.documentIds,
+          documents: held.documentIds.length,
+          identified: held.documents.filter((document) => document.outcome === "identified").length,
+          nothingRead: held.documents.filter((document) => document.outcome === "nothing").length,
+          alreadyInInbox: held.existing,
         };
       });
+    },
+
+    /** The documents to review, one row each, waiting or promoted (S14). */
+    importsList(): Methods["imports.list"]["result"] {
+      return { documents: inboxRecords(workspace).map(inboxRow) };
+    },
+
+    /** A person's edit of a waiting document. Validated here; nothing is written to a library. */
+    importsUpdate(
+      params: Methods["imports.update"]["params"],
+    ): Methods["imports.update"]["result"] {
+      const record = inboxRecord(workspace, params.id);
+      if (record === undefined)
+        throw new MethodError("not_found", `unknown document: ${params.id}`);
+      if (record.promotion !== undefined)
+        throw new MethodError(
+          "rejected",
+          `${params.id} is already in ${record.promotion.libraryId} as ${record.promotion.sourceId}; it is no longer edited here`,
+        );
+      const edits = validateInboxEdits(params.fields);
+      // One work, one record: a DOI or ISBN this document takes must not already be held by a library source
+      // or by another waiting document (the same work would be kept twice).
+      for (const scheme of IDENTIFIER_SCHEMES) {
+        const value = edits[scheme];
+        if (typeof value !== "string") continue;
+        const holder = identifierHolder(scheme, value, params.id);
+        if (holder !== undefined)
+          throw new MethodError(
+            "duplicate",
+            `${scheme.toUpperCase()} ${value} already belongs to ${holder.label} as ${holder.ref}`,
+          );
+      }
+      if (Object.keys(edits).length > 0)
+        recordInboxEdit(workspace, params.id, edits, IMPORT_ACTOR, options.now().toISOString());
+      const updated = inboxRecord(workspace, params.id);
+      if (updated === undefined)
+        throw new MethodError("not_found", `unknown document: ${params.id}`);
+      return inboxRow(updated);
+    },
+
+    /**
+     * The metadata providers' answer for one DOI (S14), so the editor can offer to fill the rest of the
+     * fields. Crossref is the DOI's own registry and is asked first; OpenAlex knows DOIs of other agencies.
+     * Only the fields the library stores come back, and a record that does not know a field leaves it
+     * absent instead of inventing it (ADR-0005). Nothing is written here.
+     */
+    async importsLookupDoi(
+      params: Methods["imports.lookupDoi"]["params"],
+    ): Promise<Methods["imports.lookupDoi"]["result"]> {
+      return domainAsync(async () => {
+        const normal = normalizeIdentifier("doi", params.doi);
+        if (normal === undefined) throw new InvalidParams(`"${params.doi}" is not a valid DOI`);
+        const doi = normal.value;
+        const network = options.http ?? refusingHttp();
+        const problems: string[] = [];
+        // A provider that could not be asked is not an answer: it never becomes "nothing found".
+        const failures: string[] = [];
+        const providers: LookupProvider[] = [];
+
+        providers.push("crossref");
+        const crossref = await lookupCrossrefWork(doi, network);
+        if (crossref.status === "found") {
+          const fields = providerFields(
+            JSON.stringify({ message: { items: [crossref.work] } }),
+            "crossref",
+            problems,
+          );
+          if (fields !== undefined)
+            return { status: "found", doi, providers, provider: "crossref", fields, problems };
+          problems.push("Crossref: the record holds none of the library's fields");
+        } else if (crossref.status === "invalid") {
+          throw new InvalidParams(`"${params.doi}" is not a valid DOI`);
+        } else if (NO_NETWORK.test(crossref.detail)) {
+          throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+        } else if (crossref.status === "failed") {
+          failures.push(`Crossref: ${crossref.detail}`);
+        }
+
+        providers.push("openalex");
+        const openalex = await lookupOpenAlexDoi(doi, network);
+        if (openalex.status === "found") {
+          const fields = providerFields(openalex.body, "openalex", problems);
+          if (fields !== undefined)
+            return { status: "found", doi, providers, provider: "openalex", fields, problems };
+          problems.push("OpenAlex: the record holds none of the library's fields");
+        } else if (openalex.status === "failed") {
+          if (NO_NETWORK.test(openalex.detail))
+            throw new MethodError("network_not_granted", NO_GRANT_MESSAGE);
+          failures.push(`OpenAlex: ${openalex.detail}`);
+        }
+
+        if (failures.length > 0)
+          throw new MethodError(
+            "offline",
+            `offline: provider unreachable; check the network connection (${failures.join("; ")})`,
+          );
+        return { status: "nothing_found", doi, providers, fields: {}, problems };
+      });
+    },
+
+    /**
+     * Move one waiting document into a library through the admission an import uses (S14). A read-only
+     * library and a document the library already holds are refused, and nothing is written for either.
+     */
+    async importsPromote(
+      params: Methods["imports.promote"]["params"],
+    ): Promise<Methods["imports.promote"]["result"]> {
+      return domainAsync(async () => {
+        const record = inboxRecord(workspace, params.id);
+        if (record === undefined)
+          throw new MethodError("not_found", `unknown document: ${params.id}`);
+        if (record.promotion !== undefined)
+          throw new MethodError(
+            "rejected",
+            `${params.id} is already in ${record.promotion.libraryId} as ${record.promotion.sourceId}`,
+          );
+        const location = find(params.libraryId);
+        if (!usable(location)) throw new MethodError("rejected", "the library is not available");
+        if (location.policy?.read_only === true)
+          throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
+        // A reference the person excluded from this very library comes back as itself, not as a duplicate.
+        if (record.document.excludedFrom?.libraryId === params.libraryId) {
+          const restored = await restoreExcluded(record, location, params.id);
+          if (restored !== undefined) return restored;
+        }
+        const root = location.root;
+        const { document } = record;
+        // The person chose this document: an entry without an identifier is admitted as read, not held back.
+        const policy = { admitWithoutIdentifier: true } as const;
+        const read = inboxEffectiveFields(record);
+        // A PDF that said nothing keeps its file name as its title: the library cannot hold an untitled source,
+        // and the reference's metadata is filled in afterwards (S14).
+        const titled =
+          document.format === "pdf" && !(typeof read.title === "string" && read.title.trim() !== "")
+            ? { ...read, title: basename(document.source, extname(document.source)) }
+            : read;
+        const entry: IngestedEntry = {
+          position: document.position,
+          ...(document.entryKey === undefined ? {} : { key: document.entryKey }),
+          raw: document.raw,
+          rawHash: document.rawHash,
+          fields: titled,
+          problems: [],
+        };
+        const state = loadLibraryState(root);
+        const decision = resolveEntry({ entry, existing: state.sources, policy });
+        if (decision.kind === "reuse")
+          throw new MethodError(
+            "duplicate",
+            `${params.id} is already in ${params.libraryId} as ${decision.sourceId}`,
+          );
+        if (decision.kind === "pending")
+          throw new MethodError(
+            "rejected",
+            `${params.libraryId} cannot take ${params.id} alone: ${decision.reason}${decision.detail === undefined ? "" : ` (${decision.detail})`}`,
+          );
+        const importId = `I-${String(loadCatalogState(root).state.imports.length + 1).padStart(4, "0")}`;
+        const outcome = await admitImport({
+          root,
+          importId,
+          // A PDF is admitted as the CSL-JSON entry it was read into, exactly as a folder import admits it.
+          format: document.format === "pdf" ? "csl-json" : document.format,
+          adapterVersion: document.adapterVersion,
+          payloadHash: document.payloadHash,
+          inputName: document.source,
+          entries: [entry],
+          state,
+          policy,
+          actor: { id: IMPORT_ACTOR },
+          ts: options.now().toISOString(),
+        });
+        const admitted = outcome.entries[0];
+        if (!outcome.accepted || admitted?.action !== "admitted-new" || !admitted.sourceId)
+          throw new MethodError(
+            "rejected",
+            outcome.problems.join("; ") || "the library did not take the document",
+          );
+        // A PDF document brings its file: the bytes held in the inbox are attached to the new source.
+        const pdf = inboxAssetBytes(workspace, document);
+        const attachProblem =
+          pdf === undefined
+            ? undefined
+            : await attachPromotedPdf({
+                root,
+                sourceId: admitted.sourceId,
+                bytes: pdf,
+                retrievedFrom: document.source,
+                ts: options.now().toISOString(),
+              });
+        // The source exists from here on, so the document leaves the waiting list whatever the attach said.
+        recordInboxPromotion(workspace, params.id, {
+          libraryId: params.libraryId,
+          sourceId: admitted.sourceId,
+          importId,
+          by: IMPORT_ACTOR,
+          ts: options.now().toISOString(),
+        });
+        options.changed(params.libraryId);
+        if (attachProblem !== undefined)
+          throw new MethodError(
+            "rejected",
+            `${params.id} was added as ${admitted.sourceId}, but its PDF could not be attached: ${attachProblem}`,
+          );
+        return {
+          id: params.id,
+          libraryId: params.libraryId,
+          sourceId: admitted.sourceId,
+          importId,
+        };
+      });
+    },
+
+    /** A reference leaves the reading view and waits in Documents to review (ADR-0058). Reversible with imports.promote. */
+    sourceExclude(
+      params: Methods["library.source.exclude"]["params"],
+    ): Promise<Methods["library.source.exclude"]["result"]> {
+      return domainAsync(async () => {
+        const done = await excludeSource(params.qualifiedRef, params.reason);
+        return {
+          id: done.document.id,
+          qualifiedRef: params.qualifiedRef,
+          libraryId: done.location.id,
+          sourceId: done.sourceId,
+          exclusionId: done.exclusionId,
+          dependants: done.dependants,
+        };
+      });
+    },
+
+    /** Excluded and discarded in one act (ADR-0058). Refused when the ledger rests on the reference. */
+    sourceDelete(
+      params: Methods["library.source.delete"]["params"],
+    ): Promise<Methods["library.source.delete"]["result"]> {
+      return domainAsync(async () => {
+        if (params.confirm !== true)
+          throw new InvalidParams("params.confirm: deleting a reference needs confirm: true");
+        const { opened, source } = editable(params.qualifiedRef);
+        refuseReadOnly(opened.location, "be deleted");
+        const dependants = await dependantsOf(
+          workspace,
+          opened.location.root,
+          source.id,
+          params.qualifiedRef,
+        );
+        if (hasLedgerDependants(dependants)) throw cannotDelete(params.qualifiedRef, dependants);
+        const done = await excludeSource(params.qualifiedRef, undefined);
+        await deleteFromLibrary(done.location, done.sourceId, done.document.id);
+        const gone = discardInboxDocument(
+          workspace,
+          done.document.id,
+          person,
+          options.now().toISOString(),
+        );
+        return {
+          qualifiedRef: params.qualifiedRef,
+          id: done.document.id,
+          exclusionId: done.exclusionId,
+          bytesDeleted: gone.bytesDeleted,
+          keptNotes: [...dependants.notes],
+        };
+      });
+    },
+
+    /** A waiting document is removed for good (ADR-0058); an excluded reference is deleted from its library too. */
+    importsDiscard(
+      params: Methods["imports.discard"]["params"],
+    ): Promise<Methods["imports.discard"]["result"]> {
+      return domainAsync(async () => {
+        const record = inboxRecord(workspace, params.id);
+        if (record === undefined)
+          throw new MethodError("not_found", `unknown document: ${params.id}`);
+        if (record.promotion !== undefined)
+          throw new MethodError(
+            "rejected",
+            `${params.id} is already in ${record.promotion.libraryId} as ${record.promotion.sourceId}: exclude or delete it from there`,
+          );
+        const from = record.document.excludedFrom;
+        let deletedFromLibrary = false;
+        let keptNotes: { id: string; notePath: string }[] = [];
+        if (from !== undefined) {
+          const location = find(from.libraryId);
+          if (usable(location) &&
+            exclusionsInForce(loadCatalogState(location.root).state.exclusions).get(from.sourceId)?.op === "exclude") {
+            refuseReadOnly(location, "be deleted");
+            const qualified = qualifyRef(from.libraryId, from.sourceId);
+            const dependants = await dependantsOf(workspace, location.root, from.sourceId, qualified);
+            if (hasLedgerDependants(dependants)) throw cannotDelete(qualified, dependants);
+            keptNotes = [...dependants.notes];
+            await deleteFromLibrary(location, from.sourceId, params.id);
+            deletedFromLibrary = true;
+          }
+        }
+        const gone = discardInboxDocument(workspace, params.id, person, options.now().toISOString());
+        options.changed(record.document.libraryId);
+        return { id: params.id, bytesDeleted: gone.bytesDeleted, deletedFromLibrary, keptNotes };
+      });
+    },
+
+    /** The usable libraries of the path with their roots and policy: what a vocabulary method works on (ADR-0038). */
+    scopes(): LibraryScope[] {
+      return pathState()
+        .path.filter(usable)
+        .map((location) => ({
+          id: location.id,
+          root: location.root,
+          readOnly: location.policy?.read_only === true,
+        }));
     },
 
     /** The libraries on the project's path that can be searched, in path order. */

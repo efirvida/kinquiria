@@ -1,0 +1,46 @@
+/** The PDF reader's protocol schemas (ADR-0056). Browser-safe: no Node or harness import. */
+import { array, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
+
+/**
+ * Which PDF: a library reference (with the file when it holds several) or a file of the project. A document waiting in
+ * Documents to review is the path `inbox:<id>` (`READER_INBOX_PATH`): its stored PDF copy, which has no project path.
+ */
+const where = { qualifiedRef: nonEmpty(), path: nonEmpty(), byteHash: nonEmpty() };
+
+export const READER_METHODS = {
+  "reader.open": {
+    params: object({}, where),
+    result: object(
+      { handle: nonEmpty(), byteHash: nonEmpty(), bytes: int(), name: str() },
+      { title: str() },
+    ),
+  },
+  /** One chunk of an open PDF, base64, at most `READER_MAX_CHUNK` bytes. */
+  "reader.read": {
+    params: object({ handle: nonEmpty(), offset: int(), length: int() }),
+    result: object({ offset: int(), length: int(), data: str() }),
+  },
+  /**
+   * The figures, tables and formulas of an open PDF as boxes in PDF points at scale 1 (origin top-left,
+   * page 1-based), for selecting them with a click. `engine` names what produced them; `degraded` says
+   * in words what could not be served. A box that no engine located is not invented: nothing found is `[]`.
+   */
+  "reader.objects": {
+    params: object({ handle: nonEmpty() }),
+    result: object({
+      objects: array(
+        object(
+          { page: int(), kind: oneOf(["figure", "table", "formula", "image"] as const), x: num(), y: num(), width: num(), height: num() },
+          { caption: str() },
+        ),
+      ),
+      engine: str(),
+      degraded: array(str()),
+    }),
+  },
+} as const;
+
+export const READER_MAX_CHUNK = 4 * 1024 * 1024;
+
+/** The reader path of a waiting document's PDF copy: `inbox:D-0007`. */
+export const READER_INBOX_PATH = /^inbox:(D-\d+)$/;

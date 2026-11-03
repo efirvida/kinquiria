@@ -42,6 +42,7 @@ const optionOf = (name: string): string | undefined => {
   return at >= 0 ? process.argv[at + 1] : undefined;
 };
 const registry = optionOf("registry");
+const configDir = optionOf("config-dir");
 const defaultLibraryRoot = optionOf("default-library-root");
 const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRIPT;
 
@@ -58,6 +59,7 @@ const server = createWorkbenchServer({
   keepSessions: true,
   providerNetwork: fetchProviderNetwork(),
   ...(registry ? { registry } : {}),
+  ...(configDir ? { configDir } : {}),
   ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
   ...(agentScript
     ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }

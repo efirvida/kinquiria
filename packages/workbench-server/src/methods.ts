@@ -4,15 +4,25 @@
  * test validates results and events, with the same declarations.
  */
 
-import { BIBLIOMETRIC_METHODS } from "./bibliometrics.js";
+import { ANNOTATION_METHODS } from "./annotations-methods.js";
+import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
+import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
+import { citationsMethods } from "./citations-methods.js";
+import { FOLDER_IMPORT_METHODS, typedByPerson } from "./folder-import-methods.js";
 import { type NbOutput, type Notebook, validateNotebook, validateOutput } from "./ipynb.js";
 import { type Canvas, validateCanvas } from "./json-canvas.js";
+import { KEYWORD_INFERENCE_METHODS } from "./keyword-inference-methods.js";
+import { KEYWORD_PROVENANCE_METHODS } from "./keyword-provenance-methods.js";
+import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
+import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
+import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
 import { PROJECT_METHODS, projectSession } from "./methods/project.js";
 import {
   bindPreparedReadSchemas,
   preparationProgress,
   SERVER_PROJECT_METHODS,
 } from "./methods/project-preparation.js";
+import { READER_METHODS } from "./reader-methods.js";
 import {
   anything,
   array,
@@ -29,6 +39,7 @@ import {
   type Schema,
   str,
 } from "./schema.js";
+import { THEME_PROPOSALS_METHODS } from "./theme-proposals-methods.js";
 import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
 import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js";
 import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
@@ -37,7 +48,91 @@ import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
 export const PROTOCOL_VERSION = 1;
 
 const empty = object({});
+/** The fields a person may edit on a reference already in a library (ADR-0057). Keywords are added elsewhere. */
+const sourceEditField = oneOf([
+  "title",
+  "authors",
+  "year",
+  "container",
+  "doi",
+  "isbn",
+  "issn",
+  "url",
+  "abstract",
+  "volume",
+  "pages",
+  "publisher",
+  "entryType",
+]);
 const libraryId = nonEmpty();
+/** The metadata a document carries, under the library's own field names. Every field is optional. */
+const inboxFields = object(
+  {},
+  {
+    title: nonEmpty(),
+    authors: array(nonEmpty()),
+    year: str(),
+    container: str(),
+    doi: str(),
+    isbn: str(),
+    issn: str(),
+    url: str(),
+    abstract: str(),
+    keywords: array(nonEmpty()),
+    volume: str(),
+    pages: str(),
+    publisher: str(),
+    entryType: str(),
+  },
+);
+/** What rests on a reference and what a person wrote about it (ADR-0058). Notes are kept, whatever happens. */
+const dependants = object({
+  claims: array(nonEmpty()),
+  artifacts: array(nonEmpty()),
+  questions: array(nonEmpty()),
+  evidenceLinks: array(nonEmpty()),
+  notes: array(object({ id: nonEmpty(), notePath: nonEmpty() })),
+});
+const inboxDocument = object(
+  {
+    id: nonEmpty(),
+    state: oneOf(["waiting", "promoted"]),
+    format: oneOf(["bibtex", "ris", "csl-json", "pdf"]),
+    /** The file in the project the document came from. */
+    source: str(),
+    libraryId,
+    importedAt: nonEmpty(),
+    outcome: oneOf(["identified", "from_header", "from_bib", "nothing"]),
+    fields: inboxFields,
+    /** The field names a person typed (their value differs from what was read). */
+    typed: array(nonEmpty()),
+    problems: array(str()),
+  },
+  {
+    /** The entry's key in its .bib file; a PDF has none. */
+    entryKey: nonEmpty(),
+    identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
+    /** Set when the document is a library reference a person excluded: promoting it into that library restores it. */
+    excludedFrom: object(
+      {
+        libraryId,
+        sourceId: nonEmpty(),
+        qualifiedRef: nonEmpty(),
+        exclusionId: nonEmpty(),
+        by: nonEmpty(),
+        ts: nonEmpty(),
+      },
+      { reason: nonEmpty() },
+    ),
+    promotedTo: object({
+      libraryId,
+      sourceId: nonEmpty(),
+      importId: nonEmpty(),
+      by: nonEmpty(),
+      ts: nonEmpty(),
+    }),
+  },
+);
 
 const policy = object(
   {},
@@ -57,8 +152,24 @@ const sourceRow = object(
     title: str(),
     pdf: oneOf(["attached", "none"]),
     searchable,
+    /** The kind of work, with the key the Document types tree uses; `unknown` when none is recorded. */
+    workKind: nonEmpty(),
+    /** One entry per distinct attached file (PDF, XML, HTML); empty when none is attached. */
+    attachments: array(object({ kind: oneOf(["pdf", "xml", "html"]) }, { name: str() })),
   },
-  { firstAuthor: str(), year: int(), venue: str(), importedFrom: str(), keywords: array(str()) },
+  {
+    /** The latest citation count a provider stated; absent when none did. */
+    citedBy: int(),
+    firstAuthor: str(),
+    year: int(),
+    venue: str(),
+    importedFrom: str(),
+    keywords: array(str()),
+    typed: typedByPerson,
+    // A provider's or a .bib's descriptor, as read; absent when no record states it.
+    issn: str(),
+    language: str(),
+  },
 );
 const assertion = object({ scheme: str(), value: str(), origin: str() });
 const provenance = object({
@@ -75,7 +186,7 @@ const provenance = object({
 });
 const fullText = object(
   { byteHash: nonEmpty(), bytes: int() },
-  { retrievedFrom: str(), importId: str(), importedAt: str() },
+  { retrievedFrom: str(), importId: str(), importedAt: str(), pages: int() },
 );
 /** One attached file of a reference, for a chip each (library.html, Full text). */
 const attachedFile = object({
@@ -83,10 +194,6 @@ const attachedFile = object({
   byteHash: nonEmpty(),
   bytes: int(),
 });
-const sameWorkRecord = object(
-  { qualifiedRef: nonEmpty(), libraryId, libraryName: str(), sourceId: nonEmpty(), title: str() },
-  { firstAuthor: str(), year: int(), venue: str() },
-);
 const hit = object(
   {
     sourceId: nonEmpty(),
@@ -106,6 +213,47 @@ const hit = object(
   },
   { degraded: lit("abstract-only") },
 );
+
+/** One reference as the detail shows it: the answer of `library.source` and of every edit of it. */
+const sourceDetail = object({
+  qualifiedRef: nonEmpty(),
+  libraryId,
+  libraryName: str(),
+  sourceId: nonEmpty(),
+  metadata: object(
+    {
+      title: str(),
+      authors: array(str()),
+      identifiers: array(assertion),
+      keywords: array(str()),
+    },
+    {
+      venue: str(),
+      year: int(),
+      abstract: str(),
+      doi: str(),
+      typed: typedByPerson,
+      issn: str(),
+      language: str(),
+      /** The kind of work (`unknown` when none is recorded) and the day the source entered the library. */
+      workKind: nonEmpty(),
+      added: str(),
+      volume: str(),
+      pages: str(),
+      publisher: str(),
+      /** The declared entry type (`article`, `book`...), when a record or a person states it. */
+      entryType: str(),
+      /** The latest count a provider stated, with the provider and the day it was observed. */
+      citedBy: object({ count: int(), provider: nonEmpty(), asOf: nonEmpty() }),
+      /** Same order and length as `authors`; ORCID and affiliations only where a record states them. */
+      authorDetails: array(object({ name: str() }, { orcid: str(), affiliations: array(str()) })),
+    },
+  ),
+  fullText: nullable(fullText),
+  files: array(attachedFile),
+  searchable,
+  provenance,
+});
 
 export const FOLDER_IMPORT_STATUSES = [
   "identified",
@@ -131,15 +279,25 @@ const folderImportTask = object(
     kind: lit("folder_import"),
     owner: lit("app"),
     state: oneOf(TASK_STATES),
+    /** The folder and the library the import was started for, as given to `import.folder.start`. */
+    folder: nonEmpty(),
+    libraryId,
   },
   {
-    progress: object({ done: int(), total: int(), nonPdf: int(), counts }),
+    progress: object(
+      { done: int(), total: int(), nonPdf: int(), counts },
+      /** The file being read: `index` is 1-based among the PDFs, `path` is inside the folder. */
+      { current: object({ index: int(), path: str() }) },
+    ),
     result: object({
       counts,
       nonPdf: int(),
       cancelled: bool(),
       files: array(
-        object({ path: str(), status: importStatus, reason: str() }, { sourceId: str() }),
+        object(
+          { path: str(), status: importStatus, reason: str() },
+          { sourceId: str(), pendingId: str() },
+        ),
       ),
     }),
     error: str(),
@@ -306,8 +464,13 @@ const runStart: Schema<
     branch.check(value, path, problems);
   },
 };
+/**
+ * The two addresses `notebook.run` accepts for a cell, of which it takes exactly one: `cellId`,
+ * the nbformat `id` the cell carries (the canonical address), or `cellIndex`, its zero-based place
+ * in the document's own order — the only address a notebook whose cells carry no ids has. Giving
+ * both, or neither, is a problem that says which (feature agent-notebook-tools, S2).
+ */
 type CellAddress = { readonly cellId: string } | { readonly cellIndex: number };
-/** One address only: the cell's nbformat id, or its zero-based position in the document. */
 const notebookRunParams: Schema<{ readonly path: string } & CellAddress> = {
   check: (value, path, problems) => {
     if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
@@ -321,9 +484,8 @@ const notebookRunParams: Schema<{ readonly path: string } & CellAddress> = {
     if (byId && byIndex)
       return void problems.push(`${path}: expected cellId or cellIndex, not both`);
     if (!byId && !byIndex) return void problems.push(`${path}: expected cellId or cellIndex`);
-    if (byId) return void nonEmpty().check(value.cellId, `${path}.cellId`, problems);
-    if (typeof value.cellIndex !== "number" || !Number.isInteger(value.cellIndex) || value.cellIndex < 0)
-      problems.push(`${path}.cellIndex: expected a non-negative integer`);
+    if (byId) nonEmpty().check(value.cellId, `${path}.cellId`, problems);
+    else int().check(value.cellIndex, `${path}.cellIndex`, problems);
   },
 };
 const mapEmbed = tagged("kind", {
@@ -404,6 +566,10 @@ export const discoverWork = object(
     access: object({ open: bool(), pdfUrls: array(str()) }),
   },
   {
+    /** Set for a work in the Citations mode: the library articles it cites (from the DOIs it lists). */
+    citing: object({
+      cites: array(object({ sourceId: nonEmpty(), title: str() }, { doi: str() })),
+    }),
     title: str(),
     authors: array(str()),
     year: str(),
@@ -586,6 +752,11 @@ const agentItem = tagged("kind", {
   }),
   work: object({ kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState }),
 });
+/** A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052): the code, or the change. */
+const rememberOffer = object(
+  { kind: oneOf(["run", "edit"]), notebook: nonEmpty(), cell: nonEmpty(), after: str() },
+  { before: str() },
+);
 const dialogRequest = tagged("kind", {
   confirm: object(
     { kind: lit("confirm"), title: str(), message: str() },
@@ -602,6 +773,7 @@ const confirmDecision = object(
 );
 const dialogAnswer: Schema<string | boolean | null | Infer<typeof confirmDecision>> = {
   check: (value, path, problems) => {
+    if (typeof value === "object" && value !== null) return confirmDecision.check(value, path, problems);
     if (value !== null && typeof value !== "string" && typeof value !== "boolean")
       problems.push(`${path}: expected a string, a boolean, a decision or null`);
   },
@@ -628,6 +800,7 @@ export const WORK_KINDS = [
   "code_review",
   "independent_code_review",
 ] as const;
+export type WorkKind = (typeof WORK_KINDS)[number];
 /** Endpoints the person runs or names; every other provider comes from the model library (Pi) catalog. */
 export const ENDPOINT_PROVIDERS = ["ollama", "lmstudio", "compatible"] as const;
 export const SOURCE_CREDENTIALS = [
@@ -659,6 +832,11 @@ export const SETTING_KEYS = [
   "notifications.quietHours",
   "notifications.onlyMine",
   "notifications.longTaskMinutes",
+  // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
+  "notebook.idleSeconds",
+  "notebook.cellSeconds",
+  "notebook.jobDeadlineSeconds",
+  "notebook.jobGraceSeconds",
   ...NOTIFICATION_KINDS.flatMap((kind) =>
     ["inApp", "toast", "native", "sound"].map((channel) => `notifications.${kind}.${channel}`),
   ),
@@ -757,13 +935,9 @@ const searchIndex = object(
     notIndexed: int(),
     chunks: int(),
     backend: oneOf(["lexical", "hybrid"]),
+    languages: array(object({ language: nonEmpty(), sources: int() })),
     embedding: object({
       model: nonEmpty(),
-/** A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052): the code, or the change. */
-const rememberOffer = object(
-  { kind: oneOf(["run", "edit"]), notebook: nonEmpty(), cell: nonEmpty(), after: str() },
-  { before: str() },
-);
       state: oneOf(["none", "stale", "partial", "ready"]),
       embedded: int(),
       chunks: int(),
@@ -772,7 +946,6 @@ const rememberOffer = object(
     }),
   },
 );
-    if (typeof value === "object" && value !== null) return confirmDecision.check(value, path, problems);
 /** `model_missing`: the model is not on this machine; nothing was downloaded. */
 const embedStart = object(
   { status: oneOf(["started", "running", "model_missing", "runtime_missing", "nothing_to_embed"]) },
@@ -821,21 +994,27 @@ const projectKeywordList = object({ keywords: array(projectKeyword) });
 export const METHODS = {
   ...SERVER_PROJECT_METHODS,
   ...BIBLIOMETRIC_METHODS,
+  ...KEYWORD_PROVENANCE_METHODS,
+  ...KEYWORD_SELECTION_METHODS,
+  ...LIBRARY_COPY_METHODS,
+  ...FOLDER_IMPORT_METHODS,
+  ...citationsMethods(discoverWork),
+  ...KEYWORD_INFERENCE_METHODS,
+  ...THEME_PROPOSALS_METHODS,
+  ...KEYWORD_VARIANTS_METHODS,
   ...VOCABULARY_METHODS,
   ...VOCABULARY_MIGRATION_METHODS,
   ...VOCABULARY_PROPOSALS_METHODS,
   ...VOCABULARY_TAXONOMY_METHODS,
+  ...READER_METHODS,
+  ...ANNOTATION_METHODS,
+  ...NOTES_TAG_METHODS,
   "keywords.project.list": { params: empty, result: projectKeywordList },
   "keywords.project.add": {
     params: object({
       labels: boundedKeywords(
         object({ label: keywordLabel }, { libraryId, sourceId: nonEmpty(), workKey: nonEmpty() }),
         100,
-  // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
-  "notebook.idleSeconds",
-  "notebook.cellSeconds",
-  "notebook.jobDeadlineSeconds",
-  "notebook.jobGraceSeconds",
       ),
     }),
     result: object({ added: int(), existing: int(), keywords: array(projectKeyword) }),
@@ -935,7 +1114,6 @@ export const METHODS = {
     params: empty,
     result: object({
       path: array(location),
-    languages: array(object({ language: nonEmpty(), sources: int() })),
       registered: array(location),
       defaultUnnamed: bool(),
     }),
@@ -943,37 +1121,85 @@ export const METHODS = {
   "library.sources": {
     params: object(
       {},
-      { libraryId, filter: str(), offset: int(), limit: int(), includeKeywords: bool() },
+      {
+        libraryId,
+        filter: str(),
+        offset: int(),
+        limit: int(),
+        includeKeywords: bool(),
+        workKind: nonEmpty(),
+      },
     ),
     result: object({ total: int(), rows: array(sourceRow) }),
   },
   "library.source": {
     params: object({ qualifiedRef: nonEmpty() }),
+    result: sourceDetail,
+  },
+  /**
+   * A person's edit of a reference already in a library (ADR-0057). `fields` holds the values to set (the
+   * inbox editor's fields, same validation); `clear` names the fields to remove, an explicit act: an empty value
+   * in `fields` is refused. A new assertion by the person is recorded, what a provider or the file said stays
+   * readable in `library.source.history`. A read-only library refuses (`read_only_library`); a DOI or ISBN that
+   * another source of the path holds is refused with `duplicate` naming it. Keywords can be added, never
+   * removed (ADR-0011). Answers the updated source, with `metadata.typed` listing the fields a person edited.
+   */
+  "library.source.edit": {
+    params: object(
+      { qualifiedRef: nonEmpty(), fields: inboxFields },
+      { clear: array(sourceEditField) },
+    ),
+    result: sourceDetail,
+  },
+  /**
+   * Take a reference out of the library's reading view (ADR-0058). It becomes a waiting document in Documents to
+   * review with everything it had; `imports.promote` into the same library brings back the same source id with its
+   * edits. `reason` is optional. A read-only library refuses (`read_only_library`). Claims, evidence or notes that
+   * rest on it do not refuse an exclusion, they are returned in `dependants` so the person is told.
+   */
+  "library.source.exclude": {
+    params: object({ qualifiedRef: nonEmpty() }, { reason: str() }),
     result: object({
+      /** The document to review the reference became. */
+      id: nonEmpty(),
       qualifiedRef: nonEmpty(),
       libraryId,
-      libraryName: str(),
       sourceId: nonEmpty(),
-      metadata: object(
-        {
-          title: str(),
-          authors: array(str()),
-          identifiers: array(assertion),
-          keywords: array(str()),
-        },
-        { venue: str(), year: int(), abstract: str() },
-      ),
-      fullText: nullable(fullText),
-      files: array(attachedFile),
-      searchable,
-      provenance,
+      exclusionId: nonEmpty(),
+      dependants,
     }),
   },
-  "library.sameWork": {
-    params: empty,
+  /**
+   * Delete a reference for good (ADR-0058): excluded and discarded in one act. `confirm` must be true (the UI asks
+   * the person to type the confirmation). A read-only library refuses (`read_only_library`); claims or evidence that
+   * rest on it refuse with `has_dependants`, naming them. The person's notes on its PDF are kept (`keptNotes`).
+   */
+  "library.source.delete": {
+    params: object({ qualifiedRef: nonEmpty(), confirm: bool() }),
     result: object({
-      groups: array(
-        object({ doi: nonEmpty(), records: array(sameWorkRecord), differs: array(str()) }),
+      qualifiedRef: nonEmpty(),
+      /** The document to review the reference passed through, now discarded. */
+      id: nonEmpty(),
+      exclusionId: nonEmpty(),
+      bytesDeleted: bool(),
+      keptNotes: array(object({ id: nonEmpty(), notePath: nonEmpty() })),
+    }),
+  },
+  /** The person's edits of one reference, oldest first: one entry per field changed (who, when, from, to). */
+  "library.source.history": {
+    params: object({ qualifiedRef: nonEmpty() }),
+    result: object({
+      qualifiedRef: nonEmpty(),
+      entries: array(
+        object({
+          editId: nonEmpty(),
+          field: sourceEditField,
+          /** What the field said just before (text, a list of names, or null when it said nothing). */
+          from: nullable(anything()),
+          to: nullable(anything()),
+          actor: nonEmpty(),
+          at: nonEmpty(),
+        }),
       ),
     }),
   },
@@ -1059,6 +1285,12 @@ export const METHODS = {
       problems: array(str()),
     }),
   },
+  /**
+   * A bibliography file or a `.pdf` goes to the documents to review (S14): one document per entry or
+   * file, never admitted by this call. `admitted`, `matched`, `degraded`, `conflicts` and `importIds`
+   * are empty for a bibliography file; they keep their meaning for any file that is still admitted
+   * directly. The counts describe the documents this call holds.
+   */
   "library.importFile": {
     params: object({ path: nonEmpty(), libraryId }, { format: importFormat }),
     result: object({
@@ -1075,7 +1307,80 @@ export const METHODS = {
       /** Entries left pending for a person, by pending id. */
       conflicts: array(object({ pendingId: nonEmpty(), reason: nonEmpty() })),
       problems: array(str()),
+      /** The inbox documents this file produced or already held, in entry order. */
+      documentIds: array(nonEmpty()),
+      /** How many documents this file holds: `documentIds.length`. */
+      documents: int(),
+      /** Documents with an identifier read from the entry or the file. */
+      identified: int(),
+      /** Documents where no title and no identifier could be read: the file is kept, as it is. */
+      nothingRead: int(),
+      /** Documents this file already held from an earlier import: nothing was written for them. */
+      alreadyInInbox: int(),
     }),
+  },
+  /** The documents to review: one row per document, waiting or promoted. Nothing enters a library here. */
+  "imports.list": {
+    params: empty,
+    result: object({ documents: array(inboxDocument) }),
+  },
+  /**
+   * A person's hand edit of a waiting document's metadata. Only the values that differ are marked typed. A DOI or
+   * ISBN that a library source or another waiting document already holds is refused with `duplicate`, and the
+   * message names the record it collides with: `DOI <value> already belongs to <library> as <ref>`.
+   */
+  "imports.update": {
+    params: object({ id: nonEmpty(), fields: inboxFields }),
+    result: inboxDocument,
+  },
+  /**
+   * Remove one waiting document for good (ADR-0058). The log keeps the fact; the document is no longer listed;
+   * its PDF copy is deleted unless another document names the same bytes; the same DOI can be imported again.
+   * A document already in a library is refused (`rejected`). A document that is an excluded library reference is
+   * deleted from that library too, and is refused with `has_dependants` when claims or evidence rest on it.
+   * The person's annotations and notes on its PDF are never deleted: they are listed in `keptNotes`.
+   */
+  "imports.discard": {
+    params: object({ id: nonEmpty() }),
+    result: object({
+      id: nonEmpty(),
+      /** The PDF copy was deleted from disk (false when there was none or another document shares the bytes). */
+      bytesDeleted: bool(),
+      /** The document was an excluded library reference and is now deleted from that library as well. */
+      deletedFromLibrary: bool(),
+      keptNotes: array(object({ id: nonEmpty(), notePath: nonEmpty() })),
+    }),
+  },
+  /** Move one waiting document into a library, through the same admission an import uses. */
+  "imports.promote": {
+    params: object({ id: nonEmpty(), libraryId }),
+    result: object({ id: nonEmpty(), libraryId, sourceId: nonEmpty(), importId: nonEmpty() }),
+  },
+  /**
+   * What the metadata providers hold for one DOI: the answer behind the editor's "fill the other fields".
+   * Nothing is written and no document is made. A value that is not a DOI is refused, a DOI no provider
+   * knows answers `nothing_found` (a fact about the registries, not an error), and a provider that could not
+   * be asked is an error, never an empty answer (ADR-0005).
+   */
+  "imports.lookupDoi": {
+    params: object({ doi: nonEmpty() }),
+    result: object(
+      {
+        status: oneOf(["found", "nothing_found"]),
+        /** The DOI as it was looked up: lower case, without a resolver prefix. */
+        doi: nonEmpty(),
+        /** The providers asked, in the order they were asked. */
+        providers: array(oneOf(["crossref", "openalex"])),
+        /** The fields the library model stores, and only the ones the record holds. */
+        fields: inboxFields,
+        /** A provider that answered with something unusable. It is never read as "nothing found". */
+        problems: array(str()),
+      },
+      {
+        /** Which provider answered. Absent when none did. */
+        provider: oneOf(["crossref", "openalex"]),
+      },
+    ),
   },
   "discover.parse": {
     params: object({ text: str() }),
@@ -1260,6 +1565,34 @@ export const METHODS = {
   "notebook.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
   "notebook.run": { params: notebookRunParams, result: runStart },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
+  // Cancels the notebook's runs and stops its kernel (namespace lost); false when it has no kernel (ADR-0053).
+  "notebook.restart": {
+    params: object({ path: nonEmpty() }),
+    result: object({ restarted: bool() }),
+  },
+  // What the person chose to stop being asked about (ADR-0052); granted only by an answer to a confirmation.
+  "notebook.permissions.list": {
+    params: empty,
+    result: object({
+      permissions: array(
+        object(
+          {
+            kind: oneOf(["run", "edit"]),
+            scope: oneOf(["notebook", "project", "everywhere"]),
+            grantedAt: nonEmpty(),
+          },
+          { notebook: nonEmpty() },
+        ),
+      ),
+    }),
+  },
+  "notebook.permissions.forget": {
+    params: object(
+      { kind: oneOf(["run", "edit"]), scope: oneOf(["notebook", "project", "everywhere"]) },
+      { notebook: nonEmpty() },
+    ),
+    result: object({ forgotten: bool() }),
+  },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
@@ -1294,9 +1627,12 @@ export const EVENTS = {
   "task.updated": object({ task }),
   "library.changed": object({ libraryId }),
   "discover.changed": object({}, { runId: nonEmpty(), expansionId: nonEmpty() }),
+  /** A refresh of the Citations snapshot of a library finished (or failed and marked it stale). */
+  "discover.citations.changed": object({ libraryId }),
   /** The providers on offer changed on their own (plugins finished loading); read `providers.list` again. */
   "providers.changed": object({}),
   "files.changed": object({ paths: array(nonEmpty()) }),
+  "annotations.changed": object({}),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
@@ -1329,31 +1665,3 @@ export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;
 export type FullTextsTask = Extract<Task, { kind: "full_texts" }>;
 export type EmbeddingTask = Extract<Task, { kind: "embedding" }>;
-  // Cancels the notebook's runs and stops its kernel (namespace lost); false when it has no kernel (ADR-0053).
-  "notebook.restart": {
-    params: object({ path: nonEmpty() }),
-    result: object({ restarted: bool() }),
-  },
-  // What the person chose to stop being asked about (ADR-0052); granted only by an answer to a confirmation.
-  "notebook.permissions.list": {
-    params: empty,
-    result: object({
-      permissions: array(
-        object(
-          {
-            kind: oneOf(["run", "edit"]),
-            scope: oneOf(["notebook", "project", "everywhere"]),
-            grantedAt: nonEmpty(),
-          },
-          { notebook: nonEmpty() },
-        ),
-      ),
-    }),
-  },
-  "notebook.permissions.forget": {
-    params: object(
-      { kind: oneOf(["run", "edit"]), scope: oneOf(["notebook", "project", "everywhere"]) },
-      { notebook: nonEmpty() },
-    ),
-    result: object({ forgotten: bool() }),
-  },

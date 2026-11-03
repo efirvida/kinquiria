@@ -2,6 +2,8 @@
 import { array, bool, int, nonEmpty, object, oneOf, str } from "./schema.js";
 
 const proposalId = nonEmpty();
+/** The library whose vocabulary is meant. Absent: the project's destination library (the first writable one on its path). */
+const libraryId = nonEmpty();
 const states = ["pending", "accepted", "rejected", "split", "withdrawn"] as const;
 const example = object({ ref: nonEmpty(), title: str() }, { year: int() });
 /** A form of the proposal and the concept it already belongs to, when it does. */
@@ -39,6 +41,8 @@ const proposal = object(
     inBoth: int(),
     verdict: oneOf(["unstable", "cannot-tell"]),
     decision,
+    /** What an agent read when its proposal has no decision: titles only, with abstract. */
+    packet: str(),
     decidedBy: str(),
     decidedTs: str(),
     reason: str(),
@@ -51,30 +55,33 @@ const proposal = object(
 export const VOCABULARY_PROPOSALS_METHODS = {
   /** The project's proposals to bind keyword forms into one concept; every state, or one. */
   "vocabulary.proposals.list": {
-    params: object({}, { state: oneOf(states) }),
-    result: object({
-      proposals: array(proposal),
-      counts: object({ pending: int(), unstable: int(), cannotTell: int(), blocked: int() }),
-    }),
+    params: object({}, { state: oneOf(states), libraryId }),
+    result: object(
+      {
+        proposals: array(proposal),
+        counts: object({ pending: int(), unstable: int(), cannotTell: int(), blocked: int() }),
+      },
+      { libraryId },
+    ),
   },
   /** Look for forms that may be one concept in the keyword groups of the project path. Deterministic: no model, no network. */
   "vocabulary.proposals.generate": {
-    params: object({}),
+    params: object({}, { libraryId }),
     result: object({ groups: int(), proposed: int(), known: int(), withdrawn: int() }),
   },
   /** A person approves: the forms are bound as a concept and the decision is recorded. */
   "vocabulary.proposal.accept": {
-    params: object({ proposalId }, { preferredLabel: nonEmpty() }),
+    params: object({ proposalId }, { preferredLabel: nonEmpty(), libraryId }),
     result: object({ conceptId: nonEmpty(), created: bool() }),
   },
   /** A person says no; the proposal stays in history as rejected and is not proposed again. */
   "vocabulary.proposal.reject": {
-    params: object({ proposalId }, { reason: str() }),
+    params: object({ proposalId }, { reason: str(), libraryId }),
     result: object({ pending: int() }),
   },
   /** A person keeps the labels apart and records why. */
   "vocabulary.proposal.split": {
-    params: object({ proposalId }, { reason: str() }),
+    params: object({ proposalId }, { reason: str(), libraryId }),
     result: object({ pending: int() }),
   },
 } as const;

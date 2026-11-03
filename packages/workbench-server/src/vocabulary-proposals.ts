@@ -1,4 +1,4 @@
-/** The project's vocabulary proposals over the protocol (ADR-0011, ADR-0030 decision 10): a person decides, nothing is bound by proposing. */
+/** A library's vocabulary proposals over the protocol (ADR-0011, ADR-0038): a person decides, nothing is bound by proposing. */
 import { userInfo } from "node:os";
 import {
   acceptProposal,
@@ -15,7 +15,9 @@ import {
   withdrawProposal,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
-import { domain, domainAsync } from "./errors.js";
+import { domain, domainAsync, MethodError } from "./errors.js";
+import { requireOwnKeywords } from "./library-keywords.js";
+import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
 const PAGE = 500;
@@ -30,9 +32,9 @@ type Sources = (
 type Listed = Methods["vocabulary.proposals.list"]["result"];
 
 export function createVocabularyProposalsService(options: {
-  workspace: string;
+  scopes: LibraryScopes;
   now: () => Date;
-  /** The rows of the project path with their keywords; the same port the Keywords view reads. */
+  /** The rows of one library with their keywords; the same port the Keywords view reads. */
   sources: Sources;
   proposalsChanged: () => void;
   vocabularyChanged: () => void;
@@ -42,9 +44,9 @@ export function createVocabularyProposalsService(options: {
   const approvedBy = options.person ?? `human:${userInfo().username}`;
   const ts = () => options.now().toISOString();
 
-  function view(state?: Proposal["state"]): Listed {
-    const concepts = listConcepts(options.workspace);
-    const all = listVocabularyProposals(options.workspace);
+  function view(scope: LibraryScope, state?: Proposal["state"]): Listed {
+    const concepts = listConcepts(scope.root);
+    const all = listVocabularyProposals(scope.root);
     const shown = (
       state === undefined ? all : all.filter((proposal) => proposal.state === state)
     ).map((proposal): Listed["proposals"][number] => {
@@ -81,19 +83,24 @@ export function createVocabularyProposalsService(options: {
         pending: pending.length,
         unstable: pending.filter((p) => p.verdict === "unstable").length,
         cannotTell: pending.filter((p) => p.verdict === "cannot-tell").length,
-        blocked: pending.filter((p) => blockedBy(p, listConcepts(options.workspace)) !== undefined)
-          .length,
+        blocked: pending.filter((p) => blockedBy(p, concepts) !== undefined).length,
       },
+      libraryId: scope.id,
     };
   }
 
-  /** Group the printed keywords of the whole path by normal form, as the Keywords view does. */
-  function collect() {
+  /** Group the printed keywords of one library by normal form, as the Keywords view does. */
+  function collect(scope: LibraryScope) {
     const groups = new Map<string, { sources: Set<string>; labels: Map<string, Set<string>> }>();
     const titles = new Map<string, ProposalExample>();
     let offset = 0;
     for (;;) {
-      const page = options.sources({ includeKeywords: true, offset, limit: PAGE });
+      const page = options.sources({
+        libraryId: scope.id,
+        includeKeywords: true,
+        offset,
+        limit: PAGE,
+      });
       for (const row of page.rows) {
         titles.set(row.qualifiedRef, {
           ref: row.qualifiedRef,
@@ -117,7 +124,7 @@ export function createVocabularyProposalsService(options: {
       offset += page.rows.length;
       if (page.rows.length === 0 || offset >= page.total) break;
       if (offset >= MAX_SOURCES)
-        throw new Error("this project has more sources than proposals can be generated from");
+        throw new Error("this library has more sources than proposals can be generated from");
     }
     const inputs: KeywordGroupInput[] = [...groups.entries()].map(([normalForm, group]) => ({
       normalForm,
@@ -136,18 +143,20 @@ export function createVocabularyProposalsService(options: {
   }
 
   return {
-    list: (params: { state?: Proposal["state"] }) => domain(() => view(params.state)),
+    list: (params: { libraryId?: string; state?: Proposal["state"] }) =>
+      domain(() => view(options.scopes.read(params.libraryId), params.state)),
 
-    generate: () =>
+    generate: (params: { libraryId?: string }) =>
       domainAsync(async () => {
-        const { inputs, sourcesOf, titles } = collect();
-        const concepts = listConcepts(options.workspace);
+        const scope = options.scopes.write(params.libraryId);
+        const { inputs, sourcesOf, titles } = collect(scope);
+        const concepts = listConcepts(scope.root);
         const sameConcept = (forms: readonly string[]) =>
           concepts.some((concept) => forms.every((form) => concept.forms.includes(form)));
         let withdrawn = 0;
-        for (const proposal of listVocabularyProposals(options.workspace)) {
+        for (const proposal of listVocabularyProposals(scope.root)) {
           if (proposal.state !== "pending" || !sameConcept(proposal.forms)) continue;
-          await withdrawProposal(options.workspace, {
+          await withdrawProposal(scope.root, {
             proposalId: proposal.id,
             reason: "Its forms are already one concept",
             by: PROCEDURE,
@@ -170,7 +179,7 @@ export function createVocabularyProposalsService(options: {
           const examples = [...new Set([...both, ...rest])]
             .slice(0, EXAMPLES)
             .flatMap((ref) => titles.get(ref) ?? []);
-          const outcome = await proposeSameConcept(options.workspace, {
+          const outcome = await proposeSameConcept(scope.root, {
             ...draft,
             examples,
             proposedBy: PROCEDURE,
@@ -183,9 +192,16 @@ export function createVocabularyProposalsService(options: {
         return { groups: inputs.length, proposed, known, withdrawn };
       }),
 
-    accept: (params: { proposalId: string; preferredLabel?: string }) =>
+    accept: (params: { libraryId?: string; proposalId: string; preferredLabel?: string }) =>
       domainAsync(async () => {
-        const outcome = await acceptProposal(options.workspace, {
+        const scope = options.scopes.write(params.libraryId);
+        const proposal = listVocabularyProposals(scope.root).find(
+          (p) => p.id === params.proposalId,
+        );
+        if (proposal === undefined)
+          throw new MethodError("not_found", `proposal ${params.proposalId} does not exist`);
+        requireOwnKeywords(options.sources, scope, proposal.forms);
+        const outcome = await acceptProposal(scope.root, {
           proposalId: params.proposalId,
           ...(params.preferredLabel === undefined ? {} : { preferredLabel: params.preferredLabel }),
           approvedBy,
@@ -196,18 +212,30 @@ export function createVocabularyProposalsService(options: {
         return outcome;
       }),
 
-    reject: (params: { proposalId: string; reason?: string }) =>
+    reject: (params: { libraryId?: string; proposalId: string; reason?: string }) =>
       domainAsync(async () => {
-        await rejectProposal(options.workspace, { ...params, approvedBy, ts: ts() });
+        const scope = options.scopes.write(params.libraryId);
+        await rejectProposal(scope.root, {
+          proposalId: params.proposalId,
+          ...(params.reason === undefined ? {} : { reason: params.reason }),
+          approvedBy,
+          ts: ts(),
+        });
         options.proposalsChanged();
-        return { pending: view().counts.pending };
+        return { pending: view(scope).counts.pending };
       }),
 
-    split: (params: { proposalId: string; reason?: string }) =>
+    split: (params: { libraryId?: string; proposalId: string; reason?: string }) =>
       domainAsync(async () => {
-        await splitProposal(options.workspace, { ...params, approvedBy, ts: ts() });
+        const scope = options.scopes.write(params.libraryId);
+        await splitProposal(scope.root, {
+          proposalId: params.proposalId,
+          ...(params.reason === undefined ? {} : { reason: params.reason }),
+          approvedBy,
+          ts: ts(),
+        });
         options.proposalsChanged();
-        return { pending: view().counts.pending };
+        return { pending: view(scope).counts.pending };
       }),
   };
 }

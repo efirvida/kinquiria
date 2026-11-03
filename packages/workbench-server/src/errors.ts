@@ -1,11 +1,14 @@
+import type { ExistingKeyword } from "./keyword-provenance-methods.js";
+
 /** The params did not fit the method's schema, or a value in them was out of range. */
 export class InvalidParams extends Error {}
 
 /** What a client may act on besides the code: never parse `message` for it. */
-export interface ErrorData {
+export type ErrorData =
   /** The file's current revision, for `conflict`. */
-  readonly revision: string;
-}
+  | { readonly revision: string }
+  /** What a new keyword collides with, for `duplicate_keyword`. */
+  | { readonly existing: ExistingKeyword };
 
 /**
  * A refusal the person can act on. `code` is part of the protocol; `message` is shown; `data` is

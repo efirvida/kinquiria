@@ -141,13 +141,13 @@ test("project aggregate reads only YAML-selected libraries and reports unavailab
     });
     await call("library.register", { root: "libs/registry-only" });
     assert.equal(created.id, "registry-only");
-    const project = readProject(fixture.projectDir)!;
+    const project = defined(readProject(fixture.projectDir));
     writeProject(fixture.projectDir, {
       ...project,
       libraries: [
-        project.libraries![0]!,
+        defined(defined(project.libraries)[0]),
         { id: "ghost", root: "libs/ghost" },
-        project.libraries![1]!,
+        defined(defined(project.libraries)[1]),
       ],
     });
     const yamlBefore = readFileSync(join(fixture.projectDir, "project.yaml"));
@@ -166,8 +166,8 @@ test("project aggregate reads only YAML-selected libraries and reports unavailab
         summary.omittedLibraries.map((x) => x.libraryId),
         ["ghost"],
       );
-      assert.match(summary.omittedLibraries[0]!.reason, /unavailable|could not be read/i);
-      assert.ok(!summary.omittedLibraries[0]!.reason.includes(fixture.dir));
+      assert.match(defined(summary.omittedLibraries[0]).reason, /unavailable|could not be read/i);
+      assert.ok(!defined(summary.omittedLibraries[0]).reason.includes(fixture.dir));
       const works = await call("project.bibliometrics.works", { limit: 1 });
       assert.equal(works.selectionStatus, "incomplete");
       assert.deepEqual(
@@ -285,7 +285,7 @@ test("project document networks keep node attribution joinable from every link e
 test("project dashboard rejects a catalog that exceeds the aggregate interactive capacity", () =>
   withDashboardHarness(async ({ fixture }) => {
     const base = LibraryCatalog.open(fixture.thesisRoot).state;
-    const template = base.sources[0]!;
+    const template = defined(base.sources[0]);
     const largeState: CatalogState = {
       ...base,
       sources: Array.from({ length: 50_001 }, (_, index) => ({
@@ -372,8 +372,8 @@ test("dashboard RPC scopes one library, validates all result shapes and preserve
       });
       assert.equal(works.total, 6);
       assert.equal(works.nextOffset, 1);
-      assert.equal(works.rows[0]!.qualifiedRef, "lab-shared:S-0001");
-      assert.equal(works.rows[0]!.year, 2020); // Thesis has the same source id, but 2019.
+      assert.equal(defined(works.rows[0]).qualifiedRef, "lab-shared:S-0001");
+      assert.equal(defined(works.rows[0]).year, 2020); // Thesis has the same source id, but 2019.
       assert.equal(
         (
           await call("library.bibliometrics.works", {
@@ -596,10 +596,10 @@ test("public snapshot responses carry qualified refs, provider-specific counts a
       ["I-0004", "S-0001", "Repository / snapshots", "2026-01-01", 900],
       ["I-0005", "S-0002", "openalex", "2025-06-01", 9],
     ] as const) {
-      const source = LibraryCatalog.open(fixture.thesisRoot).source(sourceId)!;
+      const source = defined(LibraryCatalog.open(fixture.thesisRoot).source(sourceId));
       const fields = {
         title: source.title,
-        doi: source.externalIds.find((x) => x.scheme === "doi")!.value,
+        doi: defined(source.externalIds.find((x) => x.scheme === "doi")).value,
         citations,
       };
       const raw = JSON.stringify(fields);
@@ -644,15 +644,11 @@ test("public snapshot responses carry qualified refs, provider-specific counts a
       ]);
       assert.deepEqual(response.citations.dateRange, { from: "2025-06-01", to: "2026-01-01" });
       assert.equal(response.citations.missing, 10);
-      assert.equal(
-        (
-          await call("library.bibliometrics", {
-            libraryId: "thesis",
-            provider: "Repository / snapshots",
-          })
-        ).citations.rows[0]!.count,
-        900,
-      );
+      const snapshots = await call("library.bibliometrics", {
+        libraryId: "thesis",
+        provider: "Repository / snapshots",
+      });
+      assert.equal(defined(snapshots.citations.rows[0]).count, 900);
       assert.notDeepEqual(
         validateResult("library.bibliometrics", { ...response, bogus: true }),
         [],
@@ -679,13 +675,13 @@ test("service capacity guards reject rather than silently truncate models; venue
       message: "params.limit: expected an integer from 1 to 500",
     });
     assert.equal(reads, 0);
-    state = { ...original, sources: Array(50_001).fill(original.sources[0]!) };
+    state = { ...original, sources: Array(50_001).fill(defined(original.sources[0])) };
     assert.throws(() => service.bibliometrics({ libraryId: "thesis" }), {
       code: "rejected",
       message: "the library is too large for an interactive dashboard",
     });
     const sources = Array.from({ length: 1001 }, (_, i) => ({
-      ...original.sources[0]!,
+      ...defined(original.sources[0]),
       id: `S-${String(i + 1).padStart(4, "0")}`,
     }));
     state = { ...original, sources };
@@ -700,7 +696,7 @@ test("service capacity guards reject rather than silently truncate models; venue
     );
     state = {
       ...original,
-      sources: [{ ...original.sources[0]!, title: "x".repeat(8 * 1024 * 1024) }],
+      sources: [{ ...defined(original.sources[0]), title: "x".repeat(8 * 1024 * 1024) }],
     };
     assert.throws(() => service.works({ libraryId: "thesis" }), {
       code: "rejected",
@@ -710,7 +706,7 @@ test("service capacity guards reject rather than silently truncate models; venue
       ...original,
       sources: sources.slice(0, 110),
       versions: sources.slice(0, 110).map((s, i) => ({
-        ...original.versions[0]!,
+        ...defined(original.versions[0]),
         id: `V-${String(i + 1).padStart(4, "0")}`,
         sourceId: s.id,
         container: `Venue ${i}`,
@@ -724,3 +720,8 @@ test("service capacity guards reject rather than silently truncate models; venue
     assert.match(summary.byVenue.note, /Top 100 rows; coverage is untruncated/);
     assert.deepEqual(original, LibraryCatalog.open(fixture.thesisRoot).state);
   }));
+
+function defined<T>(value: T | null | undefined): NonNullable<T> {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}

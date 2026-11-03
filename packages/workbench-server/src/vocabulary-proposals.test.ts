@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { errorOf, type Harness, NOW, withHarness } from "./test-support.js";
+import { errorOf, type Harness, importBibliography, NOW, withHarness } from "./test-support.js";
 
 /** Sources in the thesis library: FEM and its expansion, a spelling variant, and an unrelated group. */
 async function seed({ call, fixture }: Harness): Promise<void> {
@@ -22,7 +22,7 @@ async function seed({ call, fixture }: Harness): Promise<void> {
     )
     .join("\n\n");
   writeFileSync(join(fixture.projectDir, "proposals.bib"), bibtex);
-  await call("library.importFile", { path: "proposals.bib", libraryId: "thesis" });
+  await importBibliography(call, "proposals.bib", "thesis");
 }
 
 test("generating finds the acronym and the spelling variant in the path's keyword groups and binds nothing", () =>
@@ -122,6 +122,8 @@ test("a proposal whose forms sit in two concepts is blocked and cannot be accept
   withHarness(async (h) => {
     await seed(h);
     await h.call("vocabulary.proposals.generate", {});
+    await h.call("keywords.manual.create", { label: "elastic" });
+    await h.call("keywords.manual.create", { label: "numerical" });
     await h.call("vocabulary.concept.bind", { preferredLabel: "A", forms: ["fem", "elastic"] });
     await h.call("vocabulary.concept.bind", {
       preferredLabel: "B",
@@ -155,13 +157,13 @@ test("a person splits: the labels stay apart, the reason is kept and nothing is 
     assert.deepEqual((await h.call("vocabulary.concepts.list", {})).concepts, []);
   }));
 
-test("decisions survive a restart: they are lines in the project's vocabulary folder", () =>
+test("decisions survive a restart: they are lines in the library's vocabulary folder", () =>
   withHarness(async (h) => {
     await seed(h);
     await h.call("vocabulary.proposals.generate", {});
     const [first] = (await h.call("vocabulary.proposals.list", {})).proposals;
     await h.call("vocabulary.proposal.reject", { proposalId: first?.id ?? "" });
-    const lines = readFileSync(join(h.fixture.projectDir, "vocabulary/proposals.jsonl"), "utf8")
+    const lines = readFileSync(join(h.fixture.thesisRoot, "vocabulary/proposals.jsonl"), "utf8")
       .trim()
       .split("\n");
     assert.deepEqual(
@@ -189,7 +191,7 @@ test("a decision model's probes are listed with the proposal and counted as unst
       ts: NOW.toISOString(),
       preferredLabel: "delamination",
     };
-    await proposeSameConcept(h.fixture.projectDir, {
+    await proposeSameConcept(h.fixture.thesisRoot, {
       ...common,
       forms: ["debonding", "delamination"],
       decision: {
@@ -201,7 +203,7 @@ test("a decision model's probes are listed with the proposal and counted as unst
         ],
       },
     });
-    await proposeSameConcept(h.fixture.projectDir, {
+    await proposeSameConcept(h.fixture.thesisRoot, {
       ...common,
       forms: ["bond line", "adhesive layer"],
       decision: {

@@ -6,6 +6,7 @@ import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { importFolder, listImportFolder } from "@kinquiria/harness";
 import { loadCatalogState, MAX_ASSET_BYTES, sha256Bytes } from "@kinquiria/library";
+import { pdfToReview } from "./folder-import.js";
 import { domain, MethodError, safeMessage } from "./errors.js";
 import type { Methods, FolderImportTask as Task } from "./methods.js";
 
@@ -53,8 +54,21 @@ export function createImportTasks(options: ImportTasksOptions) {
     }
     publish(entry, { state: "running" });
     try {
+      // S14: each PDF is kept in the documents to review, not admitted; a person promotes it from there.
+      const review = pdfToReview({
+        workspace: options.projectDir,
+        libraryId,
+        source: (path) => join(folder, path),
+        now: options.now,
+      });
       const report = await importFolder(
-        { workspace: options.projectDir, libraryRoot: root, folder, requestBudget: 0 },
+        {
+          workspace: options.projectDir,
+          libraryRoot: root,
+          folder,
+          requestBudget: 0,
+          personChosen: true,
+        },
         {
           now: options.now,
           signal: entry.controller.signal,
@@ -73,6 +87,12 @@ export function createImportTasks(options: ImportTasksOptions) {
           },
           onStart: ({ total, nonPdf }) =>
             publish(entry, { progress: { done: 0, total, nonPdf, counts: zero() } }),
+          // The file being read is part of the task, so a window that reloads still names it.
+          onReading: ({ index, total, path }) => {
+            const { done = 0, nonPdf = 0, counts = zero() } = entry.task.progress ?? {};
+            publish(entry, { progress: { done, total, nonPdf, counts, current: { index, path } } });
+          },
+          intake: review.intake,
           onFile: ({ index, total, file, counts }) => {
             const nonPdf = entry.task.progress?.nonPdf ?? 0;
             publish(entry, { progress: { done: index, total, nonPdf, counts } });
@@ -92,6 +112,7 @@ export function createImportTasks(options: ImportTasksOptions) {
             status: f.status,
             reason: f.reason,
             ...(f.sourceId === undefined ? {} : { sourceId: f.sourceId }),
+            ...(f.pendingId === undefined ? {} : { pendingId: f.pendingId }),
           })),
         },
       });
@@ -104,7 +125,7 @@ export function createImportTasks(options: ImportTasksOptions) {
     preview(params: { folder: string; libraryId: string }): Preview {
       const { root } = options.target(params.libraryId);
       return domain(() => {
-        const listed = listImportFolder(options.projectDir, params.folder);
+        const listed = listImportFolder(options.projectDir, params.folder, true);
         const files = listed.files.map((file) => join(listed.folder, file));
         const pdfs = files.filter((path) => extname(path).toLowerCase() === ".pdf");
         const known = new Set(loadCatalogState(root).state.assets.map((asset) => asset.byteHash));
@@ -130,7 +151,14 @@ export function createImportTasks(options: ImportTasksOptions) {
         throw new MethodError("read_only_library", `library ${params.libraryId} is read-only`);
       const id = `T-${String(++counter).padStart(4, "0")}`;
       const entry = {
-        task: { id, kind: "folder_import", owner: "app", state: "queued" },
+        task: {
+          id,
+          kind: "folder_import",
+          owner: "app",
+          state: "queued",
+          folder: params.folder,
+          libraryId: params.libraryId,
+        },
         controller: new AbortController(),
       } as { task: Task; controller: AbortController; done: Promise<void> };
       // One import at a time per library root; a second one waits and shows as queued.

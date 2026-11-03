@@ -748,11 +748,21 @@ test("Discover finds live DOI and arXiv membership after ordinary file admission
       path: "membership.bib",
       libraryId: "thesis",
     });
-    assert.equal(imported.admitted.length, 2);
+    assert.equal(imported.documents, 2);
+    // Membership follows a person's promotion of each document, not the import itself (S14).
+    const sourceIds: string[] = [];
+    for (const id of imported.documentIds) {
+      const promoted = (await context.raw("imports.promote", { id, libraryId: "thesis" })) as {
+        ok: boolean;
+        result: { sourceId: string };
+      };
+      assert.equal(promoted.ok, true);
+      sourceIds.push(promoted.result.sourceId);
+    }
     const after = await context.call("discover.run", { runId: run.id });
     assert.deepEqual(
       after.results.map((work) => work.library),
-      imported.admitted.map((sourceId) => ({ libraryId: "thesis", sourceId })),
+      sourceIds.map((sourceId) => ({ libraryId: "thesis", sourceId })),
     );
     assert.equal(context.http.refused, 0);
   }));
@@ -764,7 +774,14 @@ test("Discover concepts include approved labels and count only pending proposals
       join(context.fixture.projectDir, "concepts.bib"),
       "@article{vocab, title={Vocabulary}, doi={10.5555/vocab}, keywords={alpha; beta; gamma; delta; epsilon; zeta}}",
     );
-    await context.call("library.importFile", { path: "concepts.bib", libraryId: "thesis" });
+    const concepts = await context.call("library.importFile", {
+      path: "concepts.bib",
+      libraryId: "thesis",
+    });
+    // Keyword labels come from admission, so a person promotes the document first (S14).
+    const [conceptDocument] = concepts.documentIds;
+    assert.ok(conceptDocument);
+    await context.raw("imports.promote", { id: conceptDocument, libraryId: "thesis" });
     context.events.length = 0;
     const labels = loadCatalogState(root).state.keywordLabels;
     assert.ok(labels.length >= 6);
@@ -1031,7 +1048,8 @@ async function project(context: Context, ...names: string[]) {
   for (const name of names) await copyFile(REFS, join(context.fixture.projectDir, name));
 }
 
-test("library.importFile admits a .bib through normalize, resolve and admit and reports each outcome", () =>
+// Changed by the owner's rule (S14): a .bib goes to the documents to review, never straight into a library.
+test("library.importFile sends a .bib to the documents to review and reports each outcome", () =>
   withDiscover(async (context) => {
     await project(context, "refs.bib");
     const before = (await context.call("library.sources", { libraryId: "thesis" })).total;
@@ -1041,25 +1059,23 @@ test("library.importFile admits a .bib through normalize, resolve and admit and 
     });
     assert.equal(report.format, "bibtex");
     assert.equal(report.entries, 4);
-    assert.equal(report.admitted.length, 2);
-    assert.equal(report.matched.length, 1);
-    assert.equal(report.conflicts.length, 1);
-    assert.equal(report.conflicts[0]?.reason, "no-identifier-match");
-    assert.equal(report.degraded.length, 1, "one admitted entry has no abstract");
-    for (const id of [...report.admitted, ...report.matched, ...report.degraded])
-      assert.match(id, /^S-\d{4}$/);
+    assert.deepEqual(report.admitted, []);
+    assert.deepEqual(report.matched, []);
+    assert.equal(report.documents, 4);
+    assert.equal(report.identified, 3);
+    assert.equal(report.nothingRead, 0);
+    for (const id of report.documentIds) assert.match(id, /^D-\d{4}$/);
     const after = await context.call("library.sources", { libraryId: "thesis" });
-    assert.equal(after.total, before + 2);
-    const titles = after.rows.map((row) => row.title);
-    assert.ok(titles.includes("Wave propagation on adaptive grids"));
-    const changed = context.events.filter((e) => e.event === "library.changed");
-    assert.deepEqual(
-      changed.map((e) => e.data),
-      [{ libraryId: "thesis" }],
+    assert.equal(after.total, before, "nothing was admitted");
+    assert.ok(!after.rows.some((row) => row.title === "Wave propagation on adaptive grids"));
+    assert.equal(
+      context.events.filter((e) => e.event === "library.changed").length,
+      0,
+      "no library changed",
     );
   }));
 
-test("library.importFile run again matches the existing entries and adds nothing", () =>
+test("library.importFile run again lists the same documents and adds none", () =>
   withDiscover(async (context) => {
     await project(context, "refs.bib");
     const first = await context.call("library.importFile", {
@@ -1073,7 +1089,8 @@ test("library.importFile run again matches the existing entries and adds nothing
     });
     assert.equal(again.entries, 4);
     assert.deepEqual(again.admitted, []);
-    assert.deepEqual([...again.matched].sort(), [...first.admitted, ...first.matched].sort());
+    assert.deepEqual(again.documentIds, first.documentIds);
+    assert.equal(again.alreadyInInbox, 4);
     assert.equal((await context.call("library.sources", { libraryId: "thesis" })).total, total);
   }));
 
@@ -1088,7 +1105,7 @@ test("library.importFile refuses a read-only library without writing or emitting
     assert.equal((await context.call("library.sources", { libraryId: "lab-shared" })).total, 6);
   }));
 
-test("library.importFile refuses a path outside the project, a symlink, an unknown format and a missing file", () =>
+test("library.importFile reads the file a person chose, and still refuses an unknown format or a missing file", () =>
   withDiscover(async (context) => {
     await project(context, "refs.bib");
     const outside = join(context.dir, "outside.bib");
@@ -1097,9 +1114,12 @@ test("library.importFile refuses a path outside the project, a symlink, an unkno
     await writeFile(join(context.fixture.projectDir, "notes.txt"), "x");
     const code = async (params: { path: string; format?: "bibtex" | "ris" | "csl-json" }) =>
       errorOf(await context.raw("library.importFile", { libraryId: "thesis", ...params })).code;
-    assert.equal(await code({ path: outside }), "rejected");
-    assert.equal(await code({ path: "../outside.bib" }), "rejected");
-    assert.equal(await code({ path: "link.bib" }), "rejected");
+    // S13: the app's own import screens are the grant, so a file the person chose outside the project is
+    // read (the owner was blocked by the old refusal); a link to it is the person's too.
+    const chosen = await context.call("library.importFile", { path: outside, libraryId: "thesis" });
+    assert.equal(chosen.documents > 0, true);
+    const throughLink = await context.call("library.importFile", { path: "link.bib", libraryId: "thesis" });
+    assert.equal(throughLink.alreadyInInbox > 0 || throughLink.documents > 0, true);
     assert.equal(await code({ path: "notes.txt" }), "rejected");
     assert.equal(await code({ path: "missing.bib" }), "not_found");
     assert.equal(
@@ -1118,7 +1138,8 @@ test("library.importFile reads RIS and CSL-JSON by extension or by the format gi
     );
     const ris = await context.call("library.importFile", { path: "one.ris", libraryId: "thesis" });
     assert.equal(ris.format, "ris");
-    assert.equal(ris.admitted.length, 1);
+    assert.equal(ris.documents, 1);
+    assert.deepEqual(ris.admitted, []);
     await writeFile(
       join(root, "data.txt"),
       JSON.stringify([
@@ -1131,7 +1152,8 @@ test("library.importFile reads RIS and CSL-JSON by extension or by the format gi
       format: "csl-json",
     });
     assert.equal(csl.format, "csl-json");
-    assert.equal(csl.admitted.length, 1);
+    assert.equal(csl.documents, 1);
+    assert.deepEqual(csl.admitted, []);
   }));
 
 test("a work carries everything its provider said about it and whether an open full text is known", () =>

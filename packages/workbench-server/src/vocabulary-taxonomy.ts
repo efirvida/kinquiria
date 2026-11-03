@@ -1,22 +1,31 @@
-/** The project's taxonomy over the protocol (ADR-0011, ADR-0013 decision 9, ADR-0030 decision 10): a person approves, a rule only proposes. */
+/** A library's taxonomy over the protocol (ADR-0011, ADR-0013 decision 9, ADR-0038): a person approves, a rule only proposes. */
 import { userInfo } from "node:os";
 import {
   type AssignerSource,
+  addAssignment,
   assignFromConcepts,
   confirmAssignment,
-  diffVersions,
-  effectiveAssignments,
+  decideThemeProposal,
+  deleteTheme,
+  groupTaxonomyHistory,
+  listThemeProposals,
   listConcepts,
+  moveTheme,
   overrideAssignment,
+  previewDeleteTheme,
   readTaxonomy,
   recordAssignments,
   recordTaxonomyRun,
   saveTheme,
   summarise,
-  themeHistory,
+  TaxonomyError,
+  type ThemeSnapshot,
+  taxonomyHistory,
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync, MethodError } from "./errors.js";
+import type { ServerMembership } from "./keyword-selection.js";
+import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
 const PAGE = 500;
@@ -37,19 +46,38 @@ const slug = (text: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
 
+/** Refusals the client acts on keep their code; the rest go through `domain`. */
+function typed<T>(work: () => Promise<T>): Promise<T> {
+  return domainAsync(async () => {
+    try {
+      return await work();
+    } catch (error) {
+      if (!(error instanceof TaxonomyError)) throw error;
+      throw new MethodError(
+        error.code === "theme_not_found" ? "not_found" : error.code,
+        error.message,
+      );
+    }
+  });
+}
+
 export function createVocabularyTaxonomyService(options: {
-  workspace: string;
+  scopes: LibraryScopes;
   now: () => Date;
-  /** The rows of the project path with their keywords; the same port the Keywords view reads. */
+  /** The rows of one library with their keywords; the same port the Keywords view reads. */
   sources: Sources;
   changed: () => void;
+  /** A theme proposal was accepted by a save. */
+  proposalsChanged?: () => void;
+  /** What the project selected and cites (ADR-0038 decision 5); absent, themes carry no `inProject`. */
+  membership?: () => ServerMembership;
   /** Who is deciding; a recorded claim, not an authentication. */
   person?: string;
 }) {
   const approvedBy = options.person ?? `human:${userInfo().username}`;
   const ts = () => options.now().toISOString();
 
-  function collect() {
+  function collect(scope: LibraryScope) {
     const rows: {
       ref: string;
       title: string;
@@ -59,7 +87,12 @@ export function createVocabularyTaxonomyService(options: {
     }[] = [];
     let offset = 0;
     for (;;) {
-      const page = options.sources({ includeKeywords: true, offset, limit: PAGE });
+      const page = options.sources({
+        libraryId: scope.id,
+        includeKeywords: true,
+        offset,
+        limit: PAGE,
+      });
       for (const row of page.rows)
         rows.push({
           ref: row.qualifiedRef,
@@ -71,88 +104,146 @@ export function createVocabularyTaxonomyService(options: {
       offset += page.rows.length;
       if (page.rows.length === 0 || offset >= page.total) break;
       if (offset >= MAX_SOURCES)
-        throw new Error("this project has more sources than the taxonomy can count");
+        throw new Error("this library has more sources than the taxonomy can count");
     }
     return rows;
   }
 
-  function pick(
-    state: ReturnType<typeof readTaxonomy>,
-    versionId: number | undefined,
-  ): number | undefined {
-    const wanted = versionId ?? state.current;
-    if (wanted !== undefined && !state.versions.some((v) => v.version === wanted))
-      throw new MethodError("not_found", `version ${wanted} does not exist`);
-    return wanted;
+  function formsOf(
+    entries: readonly string[],
+    concepts: ReturnType<typeof listConcepts>,
+    rows: readonly { forms: string[] }[],
+  ) {
+    return entries.map((entry) => {
+      const concept =
+        concepts.find((c) => c.id === entry) ?? concepts.find((c) => c.forms.includes(entry));
+      const wanted = new Set(concept === undefined ? [entry] : concept.forms);
+      return {
+        entry,
+        kind: concept === undefined ? ("keyword" as const) : ("concept" as const),
+        label: concept?.preferredLabel ?? entry,
+        sources: rows.filter((row) => row.forms.some((f) => wanted.has(f))).length,
+      };
+    });
   }
 
-  function get(params: { versionId?: number }): Methods["taxonomy.get"]["result"] {
-    const state = readTaxonomy(options.workspace);
-    const selected = pick(state, params.versionId);
-    const shown = state.versions.find((v) => v.version === selected);
-    const summary = summarise(
+  function get(
+    scope: LibraryScope,
+    params: { themeId?: string },
+  ): Methods["taxonomy.get"]["result"] {
+    const membership = options.membership?.();
+    try {
+      return getWith(scope, params, membership);
+    } finally {
+      membership?.close();
+    }
+  }
+
+  /** The log as entries: a person's decisions on sources are joined (60 seconds, same person, same theme) and worded with titles. */
+  const entriesOf = (
+    scope: LibraryScope,
+    state: ReturnType<typeof readTaxonomy>,
+    themeId: string | undefined,
+  ) => {
+    const history = taxonomyHistory(state, themeId);
+    const titles = history.some((c) => c.ref !== undefined)
+      ? new Map(collect(scope).map((row) => [row.ref, row.title]))
+      : new Map<string, string>();
+    const label = (id: string | undefined) =>
+      state.themes.find((t) => t.id === id)?.label ?? id ?? "";
+    return groupTaxonomyHistory(history).map(({ change, members }) => {
+      if (change.ref === undefined) return changeOf(change);
+      const n = members.length;
+      const title = titles.get(change.ref) ?? change.ref;
+      const what =
+        change.kind === "taxonomy.assign.added"
+          ? `Added ${n === 1 ? title : `${n} sources`} by hand`
+          : change.kind === "taxonomy.assign.confirmed"
+            ? `Confirmed ${n === 1 ? title : `${n} proposals`}`
+            : `Moved ${n === 1 ? title : `${n} sources`} ${
+                change.fromThemeId === undefined ? "to" : `from ${label(change.fromThemeId)} to`
+              } ${label(change.themeId)}`;
+      return {
+        kind: change.kind,
+        themeId: change.themeId,
+        what,
+        by: change.by,
+        ts: change.ts,
+        count: n,
+        sourceRefs: members.flatMap((m) => (m.ref === undefined ? [] : [m.ref])),
+        ...(change.fromThemeId === undefined ? {} : { fromThemeId: change.fromThemeId }),
+      };
+    });
+  };
+  const changeOf = (change: ReturnType<typeof taxonomyHistory>[number]) => ({
+    kind: change.kind,
+    themeId: change.themeId,
+    what: change.what,
+    by: change.by,
+    ts: change.ts,
+    ...(change.note === undefined ? {} : { note: change.note }),
+    ...(change.before === undefined ? {} : { before: snapshotOf(change.before) }),
+    ...(change.after === undefined ? {} : { after: snapshotOf(change.after) }),
+  });
+  const snapshotOf = (theme: ThemeSnapshot) => ({
+    id: theme.id,
+    label: theme.label,
+    ...(theme.parentId === undefined ? {} : { parentId: theme.parentId }),
+    definition: theme.definition,
+    includes: [...theme.includes],
+    excludes: [...theme.excludes],
+  });
+
+  function getWith(
+    scope: LibraryScope,
+    params: { themeId?: string },
+    membership: ServerMembership | undefined,
+  ): Methods["taxonomy.get"]["result"] {
+    const state = readTaxonomy(scope.root);
+    const history = entriesOf(scope, state, params.themeId);
+    if (params.themeId !== undefined && history.length === 0)
+      throw new MethodError("not_found", `theme ${params.themeId} does not exist`);
+    const rows = collect(scope);
+    const concepts = listConcepts(scope.root);
+    const { perTheme, ...summary } = summarise(
       state,
-      collect().map((row) => row.ref),
-      selected,
+      rows.map((row) => row.ref),
     );
-    const earlier = state.versions.filter(
-      (v) => v.status === "approved" && selected !== undefined && v.version < selected,
-    );
-    const previous = earlier.at(-1);
-    const diff =
-      previous === undefined || selected === undefined
-        ? undefined
-        : diffVersions(state, previous.version, selected);
-    const { version: _v, perTheme, ...rest } = summary;
     return {
-      versions: [...state.versions].reverse().map((v) => ({
-        version: v.version,
-        status: v.status,
-        current: v.version === state.current,
-        themeCount: v.themes.filter((t) => !t.reserved).length,
-        proposedBy: v.proposedBy,
-        ...(v.approvedBy === undefined ? {} : { approvedBy: v.approvedBy }),
-        ...(v.approvedTs === undefined ? {} : { approvedTs: v.approvedTs }),
-        ...(v.note === undefined ? {} : { note: v.note }),
-      })),
-      themes: (shown?.themes ?? []).map((theme) => ({
+      libraryId: scope.id,
+      themes: state.themes.map((theme) => ({
         id: theme.id,
         label: theme.label,
         ...(theme.parentId === undefined ? {} : { parentId: theme.parentId }),
+        ...(membership === undefined ? {} : { inProject: membership.theme(scope.id, theme.id) }),
         definition: theme.definition,
         includes: [...theme.includes],
         excludes: [...theme.excludes],
+        includeForms: formsOf(theme.includes, concepts, rows),
+        excludeForms: formsOf(theme.excludes, concepts, rows),
         reserved: theme.reserved,
-        isNew: diff?.added.includes(theme.id) ?? false,
-        counts: perTheme[theme.id] ?? { confirmed: 0, proposed: 0, unstable: 0 },
+        counts: perTheme[theme.id] ?? { confirmed: 0, proposed: 0 },
       })),
-      summary: rest,
-      ...(selected === undefined ? {} : { selected }),
-      ...(state.current === undefined ? {} : { current: state.current }),
-      ...(shown?.approvedBy === undefined ? {} : { approvedBy: shown.approvedBy }),
-      ...(shown?.approvedTs === undefined ? {} : { approvedTs: shown.approvedTs }),
-      ...(diff === undefined
-        ? {}
-        : {
-            diff: {
-              ...diff,
-              moved: diff.moved.map((m) => ({
-                id: m.id,
-                ...(m.from === undefined ? {} : { from: m.from }),
-                ...(m.to === undefined ? {} : { to: m.to }),
-              })),
-            },
-          }),
+      summary,
+      history,
     };
   }
 
   return {
-    get: (params: { versionId?: number }) => domain(() => get(params)),
+    get: (params: { libraryId?: string; themeId?: string }) =>
+      domain(() => get(options.scopes.read(params.libraryId), params)),
 
     saveTheme: (params: Methods["taxonomy.theme.save"]["params"]) =>
       domainAsync(async () => {
-        const state = readTaxonomy(options.workspace);
-        const existing = state.versions.find((v) => v.version === state.current)?.themes ?? [];
+        const scope = options.scopes.write(params.libraryId);
+        const proposalId = params.proposalId;
+        if (
+          proposalId !== undefined &&
+          !listThemeProposals(scope.root).some((p) => p.id === proposalId && p.state === "pending")
+        )
+          throw new MethodError("not_found", `No pending theme proposal ${proposalId}.`);
+        const state = readTaxonomy(scope.root);
+        const existing = state.themes;
         const given = params.theme.id;
         if (given !== undefined && !existing.some((t) => t.id === given))
           throw new MethodError("not_found", `theme ${given} does not exist`);
@@ -164,7 +255,7 @@ export function createVocabularyTaxonomyService(options: {
           id = base;
           for (let n = 2; existing.some((t) => t.id === id); n++) id = `${base}-${n}`;
         }
-        const outcome = await saveTheme(options.workspace, {
+        const outcome = await saveTheme(scope.root, {
           theme: {
             id,
             label: params.theme.label,
@@ -177,52 +268,109 @@ export function createVocabularyTaxonomyService(options: {
           approvedBy,
           ts: ts(),
         });
+        // The theme is saved first: a save that fails leaves the proposal pending and writes nothing.
+        if (proposalId !== undefined) {
+          decideThemeProposal(scope.root, {
+            id: proposalId,
+            decision: "accepted",
+            by: approvedBy,
+            ts: ts(),
+          });
+          options.proposalsChanged?.();
+        }
         options.changed();
-        return { version: outcome.version, themeId: id, created: outcome.created };
+        return { themeId: id, created: outcome.created };
       }),
 
-    run: () =>
+    moveTheme: (params: Methods["taxonomy.theme.move"]["params"]) =>
+      typed(async () => {
+        const scope = options.scopes.write(params.libraryId);
+        const { libraryId: _library, ...rest } = params;
+        await moveTheme(scope.root, { ...rest, approvedBy, ts: ts() });
+        options.changed();
+        return {};
+      }),
+
+    previewDelete: (params: Methods["taxonomy.theme.delete.preview"]["params"]) =>
+      typed(async () => {
+        const scope = options.scopes.read(params.libraryId);
+        const { libraryId: _library, ...rest } = params;
+        return { themeId: params.themeId, ...previewDeleteTheme(scope.root, rest) };
+      }),
+
+    deleteTheme: (params: Methods["taxonomy.theme.delete"]["params"]) =>
+      typed(async () => {
+        const scope = options.scopes.write(params.libraryId);
+        const { libraryId: _library, ...rest } = params;
+        const counts = await deleteTheme(scope.root, { ...rest, approvedBy, ts: ts() });
+        options.changed();
+        return { themeId: params.themeId, ...counts };
+      }),
+
+    run: (params: { libraryId?: string }) =>
       domainAsync(async () => {
-        const state = readTaxonomy(options.workspace);
-        const version = state.versions.find((v) => v.version === state.current);
-        if (version === undefined) return { examined: 0, proposed: 0 };
-        const rows = collect();
+        const scope = options.scopes.write(params.libraryId);
+        const state = readTaxonomy(scope.root);
+        if (state.themes.length === 0) return { examined: 0, proposed: 0 };
+        const rows = collect(scope);
         const sources: AssignerSource[] = rows.map((row) => ({ ref: row.ref, forms: row.forms }));
-        const made = assignFromConcepts(sources, version, listConcepts(options.workspace));
-        const { recorded } = await recordAssignments(options.workspace, {
+        const made = assignFromConcepts(sources, state, listConcepts(scope.root));
+        const { recorded } = await recordAssignments(scope.root, {
           assignments: made,
-          version: version.version,
           by: PROCEDURE,
           ts: ts(),
         });
         const examined = new Set(state.examined);
         const fresh = rows.filter((row) => !examined.has(row.ref)).map((row) => row.ref);
         if (fresh.length > 0)
-          await recordTaxonomyRun(options.workspace, {
+          await recordTaxonomyRun(scope.root, {
             examined: fresh,
-            version: version.version,
             by: PROCEDURE,
             ts: ts(),
           });
         if (recorded > 0 || fresh.length > 0) options.changed();
-        return { version: version.version, examined: rows.length, proposed: recorded };
+        return { examined: rows.length, proposed: recorded };
       }),
 
-    confirm: (params: { sourceRef: string; themeId: string }) =>
+    confirm: (params: { libraryId?: string; sourceRef: string; themeId: string }) =>
       domainAsync(async () => {
-        await confirmAssignment(options.workspace, {
+        const scope = options.scopes.write(params.libraryId);
+        await confirmAssignment(scope.root, {
           ref: params.sourceRef,
           themeId: params.themeId,
           approvedBy,
           ts: ts(),
         });
         options.changed();
-        return { version: readTaxonomy(options.workspace).current ?? 0 };
+        return {};
       }),
 
-    override: (params: { sourceRef: string; themeId: string; fromThemeId?: string }) =>
+    add: (params: { libraryId?: string; ref: string; themeId: string }) =>
       domainAsync(async () => {
-        await overrideAssignment(options.workspace, {
+        const scope = options.scopes.write(params.libraryId);
+        if (!readTaxonomy(scope.root).themes.some((t) => t.id === params.themeId))
+          throw new MethodError("not_found", `theme ${params.themeId} does not exist`);
+        if (!collect(scope).some((row) => row.ref === params.ref))
+          throw new MethodError("not_found", `source ${params.ref} is not in library ${scope.id}`);
+        const outcome = await addAssignment(scope.root, {
+          ref: params.ref,
+          themeId: params.themeId,
+          approvedBy,
+          ts: ts(),
+        });
+        if (outcome.added) options.changed();
+        return outcome;
+      }),
+
+    override: (params: {
+      libraryId?: string;
+      sourceRef: string;
+      themeId: string;
+      fromThemeId?: string;
+    }) =>
+      domainAsync(async () => {
+        const scope = options.scopes.write(params.libraryId);
+        await overrideAssignment(scope.root, {
           ref: params.sourceRef,
           themeId: params.themeId,
           ...(params.fromThemeId === undefined ? {} : { fromThemeId: params.fromThemeId }),
@@ -230,21 +378,20 @@ export function createVocabularyTaxonomyService(options: {
           ts: ts(),
         });
         options.changed();
-        return { version: readTaxonomy(options.workspace).current ?? 0 };
+        return {};
       }),
 
-    assignments: (params: { themeId: string; versionId?: number }) =>
+    assignments: (params: { libraryId?: string; themeId: string }) =>
       domain((): Methods["taxonomy.theme.assignments"]["result"] => {
-        const state = readTaxonomy(options.workspace);
-        const selected = pick(state, params.versionId);
-        const shown = state.versions.find((v) => v.version === selected);
-        if (shown === undefined || !shown.themes.some((t) => t.id === params.themeId))
+        const scope = options.scopes.read(params.libraryId);
+        const state = readTaxonomy(scope.root);
+        if (!state.themes.some((t) => t.id === params.themeId))
           throw new MethodError("not_found", `theme ${params.themeId} does not exist`);
-        const rows = new Map(collect().map((row) => [row.ref, row]));
-        const own = effectiveAssignments(state, selected).filter(
-          (a) => a.themeId === params.themeId && a.effective !== "overridden" && rows.has(a.ref),
+        const rows = new Map(collect(scope).map((row) => [row.ref, row]));
+        const own = state.assignments.filter(
+          (a) => a.themeId === params.themeId && rows.has(a.ref),
         );
-        const count = (name: string) => own.filter((a) => a.effective === name).length;
+        const count = (name: string) => own.filter((a) => a.state === name).length;
         return {
           themeId: params.themeId,
           assignments: own.map((a) => {
@@ -254,20 +401,14 @@ export function createVocabularyTaxonomyService(options: {
               title: row?.title ?? a.ref,
               ...(row?.year === undefined ? {} : { year: row.year }),
               ...(row?.firstAuthor === undefined ? {} : { firstAuthor: row.firstAuthor }),
-              state: a.effective,
+              state: a.state,
               origin: a.origin,
-              version: a.version,
               by: a.by,
               ts: a.ts,
             };
           }),
-          counts: {
-            confirmed: count("confirmed"),
-            proposed: count("proposed"),
-            unstable: count("unstable"),
-          },
-          reassessment: count("unstable"),
-          history: themeHistory(state, params.themeId),
+          counts: { confirmed: count("confirmed"), proposed: count("proposed") },
+          history: entriesOf(scope, state, params.themeId),
         };
       }),
   };

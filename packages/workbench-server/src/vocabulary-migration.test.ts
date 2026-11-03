@@ -1,98 +1,104 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  approveTaxonomy,
-  bindConcept,
-  loadCatalogState,
-  proposeTaxonomy,
-} from "@kinquiria/library";
-import { withHarness } from "./test-support.js";
+import { listConcepts } from "@kinquiria/harness";
+import { importBibliography, withHarness } from "./test-support.js";
 
 const TS = "2026-10-28T12:00:00.000Z";
-const tree = (root: string) =>
-  readdirSync(root, { recursive: true, encoding: "utf8" })
-    .sort()
-    .map((f) => {
-      try {
-        return [f, readFileSync(join(root, f), "utf8")];
-      } catch {
-        return [f, ""];
-      }
-    });
 
-test("the plan and the run move a library's concept and approved taxonomy into the project, once", () =>
-  withHarness(async ({ call, fixture, events }) => {
-    const root = fixture.thesisRoot;
+test("the project's concept moves to its library once, and cleanup waits for a run", () =>
+  withHarness(async ({ call, raw, fixture, events }) => {
     writeFileSync(
       join(fixture.projectDir, "migrate.bib"),
       "@article{m, title={Migration}, doi={10.5555/migrate}, keywords={fem; finite element method; fatigue}}",
     );
-    await call("library.importFile", { path: "migrate.bib", libraryId: "thesis" });
-    const labels = loadCatalogState(root).state.keywordLabels;
-    const id = (text: string) => labels.find((l) => l.label === text)?.id ?? "";
-    const actor = { id: "test" };
-    const bound = await bindConcept({
-      root,
-      preferredLabel: "Finite element method",
-      labelIds: [id("fem"), id("finite element method")],
-      approvedBy: "human:test",
-      actor,
-      ts: TS,
-    });
-    assert.ok(bound.accepted, bound.problems.join("; "));
-    const proposed = await proposeTaxonomy({
-      root,
-      taxonomyId: "topics",
-      themes: [
-        {
-          id: "fatigue",
-          label: "Fatigue",
-          definition: "Cyclic damage.",
-          includes: [],
-          excludes: [],
-        },
-      ],
-      origin: { kind: "person" },
-      actor,
-      ts: TS,
-    });
-    await approveTaxonomy({
-      root,
-      taxonomyVersionId: proposed.id ?? "",
-      approvedBy: "human:grace",
-      actor,
-      ts: TS,
-    });
+    await importBibliography(call, "migrate.bib", "thesis");
+    mkdirSync(join(fixture.projectDir, "vocabulary"), { recursive: true });
+    writeFileSync(
+      join(fixture.projectDir, "vocabulary/concepts.jsonl"),
+      `${JSON.stringify({
+        type: "concept.bound",
+        conceptId: "C-0001",
+        preferredLabel: "Finite element method",
+        forms: ["fem", "finite element method"],
+        approvedBy: "human:grace",
+        ts: TS,
+      })}\n`,
+    );
 
-    const before = tree(root);
     const plan = await call("vocabulary.migration.plan", {});
-    assert.ok(plan.concepts.some((c) => c.preferredLabel === "Finite element method"));
-    assert.equal(plan.taxonomyVersions.length, 1);
-    assert.equal((await call("vocabulary.concepts.list", {})).concepts.length, 0);
+    assert.equal(plan.libraries.find((l) => l.library === "thesis")?.concepts, 1);
+    assert.deepEqual(listConcepts(fixture.thesisRoot), []);
+
+    const early = await raw("vocabulary.migration.cleanup", {});
+    assert.equal("error" in early && early.error.code, "migration_incomplete");
 
     events.length = 0;
     const report = await call("vocabulary.migration.run", {});
-    assert.ok(report.conceptsMigrated >= 1);
-    assert.equal(report.taxonomyImported, 1);
+    assert.equal(report.libraries.find((l) => l.library === "thesis")?.concepts, 1);
     assert.ok(events.some((e) => e.event === "vocabulary.changed"));
-    const concepts = (await call("vocabulary.concepts.list", {})).concepts;
-    assert.deepEqual(concepts.find((c) => c.preferredLabel === "Finite element method")?.forms, [
-      "fem",
-      "finite element method",
-    ]);
-    const got = await call("taxonomy.get", {});
-    assert.equal(got.current, 1);
-    assert.ok(got.themes.some((t) => t.id === "fatigue"));
-    assert.deepEqual(tree(root), before);
+    assert.equal(listConcepts(fixture.thesisRoot)[0]?.createdBy, "human:grace");
 
     events.length = 0;
     const again = await call("vocabulary.migration.run", {});
-    assert.equal(again.conceptsMigrated, 0);
-    assert.equal(again.taxonomyImported, 0);
+    assert.deepEqual(again.libraries, []);
+    assert.equal(again.alreadyMigrated, 1);
     assert.equal(
       events.some((e) => e.event === "vocabulary.changed"),
       false,
+    );
+
+    const done = await call("vocabulary.migration.cleanup", {});
+    assert.equal(done.archived.length, 1);
+    assert.equal(existsSync(join(fixture.projectDir, "vocabulary/concepts.jsonl")), false);
+
+    assert.deepEqual(plan.themeReferences, []);
+  }));
+
+test("cleanup lists unmigratable leftovers and archives them once acknowledged", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    writeFileSync(
+      join(fixture.projectDir, "left.bib"),
+      "@article{l, title={Left}, doi={10.5555/left}, keywords={aa; bb}}",
+    );
+    await importBibliography(call, "left.bib", "thesis");
+    mkdirSync(join(fixture.projectDir, "vocabulary"), { recursive: true });
+    writeFileSync(
+      join(fixture.projectDir, "vocabulary/concepts.jsonl"),
+      `${JSON.stringify({ type: "concept.bound", conceptId: "C-0001", preferredLabel: "AB", forms: ["aa", "bb", "ghost"], approvedBy: "human:grace", ts: TS })}\n`,
+    );
+    await call("vocabulary.migration.run", {});
+    const refused = await raw("vocabulary.migration.cleanup", {});
+    assert.equal("error" in refused && refused.error.code, "migration_incomplete");
+    assert.match("error" in refused ? refused.error.message : "", /ghost/);
+    const done = await call("vocabulary.migration.cleanup", { acknowledgeLeftovers: true });
+    assert.equal(done.leftovers, 1);
+    assert.ok(done.archived.some((f) => f.endsWith("leftovers.txt")));
+  }));
+
+test("the plan names each record it leaves in the project by its label, through the RPC", () =>
+  withHarness(async ({ call, fixture }) => {
+    writeFileSync(
+      join(fixture.projectDir, "label.bib"),
+      "@article{lb, title={Label}, doi={10.5555/label}, keywords={fem; finite element method}}",
+    );
+    await importBibliography(call, "label.bib", "thesis");
+    mkdirSync(join(fixture.projectDir, "vocabulary"), { recursive: true });
+    writeFileSync(
+      join(fixture.projectDir, "vocabulary/concepts.jsonl"),
+      `${JSON.stringify({
+        type: "concept.bound",
+        conceptId: "C-0001",
+        preferredLabel: "Finite element method",
+        forms: ["fem", "finite element method", "ghost"],
+        approvedBy: "human:grace",
+        ts: TS,
+      })}\n`,
+    );
+    const plan = await call("vocabulary.migration.plan", {});
+    assert.deepEqual(
+      plan.skipped.map((issue) => [issue.id, issue.label]),
+      [["C-0001", "Finite element method"]],
     );
   }));

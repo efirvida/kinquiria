@@ -4,6 +4,7 @@
  * imports types from here and nothing else.
  */
 
+import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 import { PROJECT_METHODS } from "./methods/project.js";
 import { BRIDGE_EVENTS as EVENTS, BRIDGE_METHODS as METHODS, type Methods } from "./methods.js";
 import { validate } from "./schema.js";
@@ -38,8 +39,8 @@ export interface WorkbenchRequest<M extends string = string, P = unknown> {
 export interface WorkbenchError {
   code: string;
   message: string;
-  /** Present only on the errors that document it: `conflict` carries the current `revision`. */
-  data?: { revision: string };
+  /** Present only on the errors that document it: `conflict` carries the current `revision`, `duplicate_keyword` the `existing` keyword. */
+  data?: { revision: string } | { existing: ExistingKeyword };
 }
 
 export type WorkbenchResponse<R = unknown> =
@@ -114,7 +115,8 @@ export function isResponse(value: unknown): value is WorkbenchResponse {
     typeof value.error.code === "string" &&
     typeof value.error.message === "string" &&
     (value.error.data === undefined ||
-      (isRecord(value.error.data) && typeof value.error.data.revision === "string"))
+      (isRecord(value.error.data) &&
+        (typeof value.error.data.revision === "string" || isRecord(value.error.data.existing))))
   );
 }
 

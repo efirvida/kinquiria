@@ -4,7 +4,6 @@ export const PREPARED_READS = [
   "library.libraries",
   "library.sources",
   "library.source",
-  "library.sameWork",
   "discover.providers",
   "discover.saved.list",
   "discover.runs",

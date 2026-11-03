@@ -4,7 +4,9 @@ import { withHarness } from "./test-support.js";
 
 test("a person binds two spellings into one concept, sees its history, splits it, and the file records who", () =>
   withHarness(async ({ call, raw, events }) => {
-    assert.deepEqual(await call("vocabulary.concepts.list", {}), { concepts: [] });
+    assert.deepEqual((await call("vocabulary.concepts.list", {})).concepts, []);
+    for (const label of ["IEA 15 MW reference turbine", "IEA 15 MW reference wind turbine"])
+      await call("keywords.manual.create", { label });
     const bound = await call("vocabulary.concept.bind", {
       preferredLabel: "IEA 15 MW reference turbine",
       forms: ["iea 15 mw reference turbine", "iea 15 mw reference wind turbine"],
@@ -30,5 +32,5 @@ test("a person binds two spellings into one concept, sees its history, splits it
       conceptId: bound.conceptId,
       form: "iea 15 mw reference wind turbine",
     });
-    assert.deepEqual(await call("vocabulary.concepts.list", {}), { concepts: [] });
+    assert.deepEqual((await call("vocabulary.concepts.list", {})).concepts, []);
   }));

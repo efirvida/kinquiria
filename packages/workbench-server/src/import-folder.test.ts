@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
-import { loadCatalogState } from "@kinquiria/library";
+import { loadCatalogState, readAsset, sha256Bytes } from "@kinquiria/library";
 import type { FolderImportTask as Task } from "./protocol.js";
 import { errorOf, withHarness } from "./test-support.js";
 
@@ -39,10 +41,11 @@ test("import.folder.preview counts PDFs, other files and known content without w
       errorOf(await raw("import.folder.preview", { folder: "papers", libraryId: "nope" })).code,
       "not_found",
     );
+    // T58: a folder a person chose is read wherever it is, so one that does not exist is not_found.
     assert.equal(
       errorOf(await raw("import.folder.preview", { folder: "../elsewhere", libraryId: "thesis" }))
         .code,
-      "rejected",
+      "not_found",
     );
     assert.equal(
       errorOf(await raw("import.folder.preview", { folder: "papers" })).code,
@@ -125,9 +128,10 @@ test("a folder import reports progress after each file, in order, and survives i
     });
     const done = await finished(taskId);
     assert.equal(done.state, "done");
+    // S14: the PDFs are kept in the documents to review, so none is admitted and none is ambiguous here.
     assert.deepEqual(
       done.result?.counts,
-      counts({ failed: 1, skipped_known: 1, unidentified: 3, ambiguous: 1 }),
+      counts({ failed: 1, skipped_known: 1, unidentified: 4 }),
     );
     assert.deepEqual(
       done.result?.files.map((f) => [f.path, f.status]),
@@ -137,7 +141,7 @@ test("a folder import reports progress after each file, in order, and survives i
         ["new-a.pdf", "unidentified"],
         ["new-b.pdf", "unidentified"],
         ["other/notes.pdf", "unidentified"],
-        ["twin/notes.pdf", "ambiguous"],
+        ["twin/notes.pdf", "unidentified"],
       ],
     );
     assert.equal(done.result?.cancelled, false);
@@ -145,7 +149,9 @@ test("a folder import reports progress after each file, in order, and survives i
 
     const updates = events
       .filter((e) => e.event === "task.updated")
-      .map((e) => (e.data as { task: Task }).task);
+      .map((e) => (e.data as { task: Task }).task)
+      // The updates that name the file being read are asserted in folder-import.test.ts.
+      .filter((t) => t.progress?.current === undefined);
     assert.ok(updates.every((t) => t.id === taskId));
     assert.deepEqual(
       updates.map((t) => [t.state, t.progress?.done]),
@@ -175,7 +181,9 @@ test("a folder import reports progress after each file, in order, and survives i
       again.map((t) => [t.id, t.kind, t.owner, t.state]),
       [[taskId, "folder_import", "app", "done"]],
     );
-    assert.equal(loadCatalogState(fixture.thesisRoot).state.sources.length, 15);
+    // The library got no source from the folder: its PDFs are in the documents to review.
+    assert.equal(loadCatalogState(fixture.thesisRoot).state.sources.length, 12);
+    assert.equal((await call("imports.list", {})).documents.length, 4);
   }));
 
 test("cancel stops between files and a second run resumes with skipped_known and no duplicates", () =>
@@ -217,7 +225,7 @@ test("cancel stops between files and a second run resumes with skipped_known and
     assert.equal(resumed.state, "done");
     assert.deepEqual(
       resumed.result?.counts,
-      counts({ failed: 1, skipped_known: 1, unidentified: 3, ambiguous: 1 }),
+      counts({ failed: 1, skipped_known: 1, unidentified: 4 }),
     );
     const third = await finished(
       (
@@ -228,9 +236,11 @@ test("cancel stops between files and a second run resumes with skipped_known and
         })
       ).taskId,
     );
-    // Everything that was imported is now known; only the broken and the ambiguous file repeat.
-    assert.deepEqual(third.result?.counts, counts({ failed: 1, skipped_known: 4, ambiguous: 1 }));
-    assert.equal(loadCatalogState(fixture.thesisRoot).state.sources.length, 15);
+    // The PDFs still wait: a re-run reads them again into the same documents (the inbox key), and only the
+    // library's own known file is skipped.
+    assert.deepEqual(third.result?.counts, counts({ failed: 1, skipped_known: 1, unidentified: 4 }));
+    assert.equal(loadCatalogState(fixture.thesisRoot).state.sources.length, 12);
+    assert.equal((await call("imports.list", {})).documents.length, 4);
     assert.equal((await call("tasks.list", {})).tasks.length, 3);
     assert.ok(events.some((e) => e.event === "task.updated"));
   }));
@@ -264,6 +274,52 @@ test("a folder that cannot be imported ends as a failed task with a generic erro
     assert.doesNotMatch(JSON.stringify(failed), /\/tmp|ENOENT|wb-library/);
   }));
 
+test("library.importFile on one PDF keeps it in the documents to review with the DOI its text holds; promoting it names the record", () =>
+  withHarness(async ({ call, fixture }) => {
+    const sources = () => loadCatalogState(fixture.thesisRoot).state.sources.length;
+    const before = sources();
+    // new-b.pdf cites doi:10.5555/unresolved.1 in its text; offline, nothing resolves it.
+    const report = await call("library.importFile", {
+      path: "papers/new-b.pdf",
+      libraryId: "thesis",
+    });
+    assert.equal(report.format, "pdf");
+    assert.deepEqual(report.admitted, []);
+    assert.equal(report.documentIds.length, 1, JSON.stringify(report));
+    assert.equal(report.documents, 1);
+    assert.equal(sources(), before, "the library got no source");
+    const [id] = report.documentIds;
+    assert.ok(id);
+    const waiting = (await call("imports.list", {})).documents.find((d) => d.id === id);
+    assert.equal(waiting?.source, "papers/new-b.pdf");
+    assert.equal(waiting?.state, "waiting");
+    assert.equal(waiting?.fields.doi, "10.5555/unresolved.1");
+    assert.equal(waiting?.outcome, "from_header");
+    // The same file again is recognised: the inbox holds one document for it.
+    const again = await call("library.importFile", {
+      path: "papers/new-b.pdf",
+      libraryId: "thesis",
+    });
+    assert.deepEqual(again.documentIds, [id]);
+    assert.equal(again.alreadyInInbox, 1);
+    assert.equal((await call("imports.list", {})).documents.length, 1);
+    // Promoting it makes the source: the DOI it held, and its file name as the title it had no other.
+    const promoted = await call("imports.promote", { id, libraryId: "thesis" });
+    const detail = await call("library.source", { qualifiedRef: `thesis:${promoted.sourceId}` });
+    assert.deepEqual(
+      detail.metadata.identifiers.map(({ scheme, value }) => [scheme, value]),
+      [["doi", "10.5555/unresolved.1"]],
+    );
+    assert.equal(detail.metadata.title, "new-b");
+    // Once the library holds the file, it is recognised as known and nothing waits for it.
+    const known = await call("library.importFile", {
+      path: "papers/new-b.pdf",
+      libraryId: "thesis",
+    });
+    assert.deepEqual(known.documentIds, []);
+    assert.deepEqual(known.matched, [promoted.sourceId]);
+  }));
+
 test("library.importFile takes one PDF alone: the other PDFs of its folder are not touched", () =>
   withHarness(async ({ call, raw, fixture }) => {
     const sources = () => loadCatalogState(fixture.thesisRoot).state.sources.length;
@@ -274,16 +330,21 @@ test("library.importFile takes one PDF alone: the other PDFs of its folder are n
     });
     assert.equal(first.format, "pdf");
     assert.equal(first.entries, 1);
-    assert.equal(first.admitted.length + first.problems.length, 1, JSON.stringify(first));
-    // Only that file: new-b.pdf and the rest of the folder stayed where they were.
-    assert.ok(sources() - before <= 1);
-    // The same file again is recognised, not admitted twice.
+    assert.equal(first.documentIds.length, 1, JSON.stringify(first));
+    assert.deepEqual(first.admitted, []);
+    assert.deepEqual(first.problems, []);
+    // Only that file: new-b.pdf and the rest of the folder stayed where they were, and no source was made.
+    assert.equal(sources(), before);
+    assert.equal((await call("imports.list", {})).documents.length, 1);
+    // The same file again is recognised, not held twice.
     const again = await call("library.importFile", {
       path: "papers/new-a.pdf",
       libraryId: "thesis",
     });
-    assert.deepEqual(again.admitted, []);
-    assert.ok(sources() - before <= 1);
+    assert.deepEqual(again.documentIds, first.documentIds);
+    assert.equal(again.alreadyInInbox, 1);
+    assert.equal((await call("imports.list", {})).documents.length, 1);
+    assert.equal(sources(), before);
     // A read-only library refuses it, as it does for a reference file.
     assert.equal(
       errorOf(
@@ -291,10 +352,122 @@ test("library.importFile takes one PDF alone: the other PDFs of its folder are n
       ).code,
       "read_only_library",
     );
-    // A path outside the project is refused.
+    // T58: a file a person chose outside the project is read; one that does not exist is not_found.
     assert.equal(
       errorOf(await raw("library.importFile", { path: "../outside.pdf", libraryId: "thesis" }))
         .code,
-      "rejected",
+      "not_found",
+    );
+  }));
+
+const fileOf = (task: Task, path: string) => {
+  const file = task.result?.files.find((f) => f.path === path);
+  if (file === undefined) throw new Error(path + " is not in the result");
+  return file;
+};
+
+/** The documents to review hold the PDFs of an import until a person promotes them (S14, T61). */
+const inboxOf = (projectDir: string) => join(projectDir, ".workbench", "imports");
+
+const PAPERS_PDFS = [
+  "papers/new-a.pdf",
+  "papers/new-b.pdf",
+  "papers/other/notes.pdf",
+  "papers/twin/notes.pdf",
+];
+
+test("a PDF from a folder lands in the documents to review with its bytes, and no library source is made (S14)", () =>
+  withHarness(async ({ call, finished, fixture }) => {
+    const before = loadCatalogState(fixture.thesisRoot).state;
+    const { taskId } = await call("import.folder.start", {
+      folder: "papers",
+      libraryId: "thesis",
+      lookupOnline: false,
+    });
+    const task = await finished(taskId);
+    assert.equal(task.state, "done");
+    // The file-level outcomes keep their meaning; none of them is a library source.
+    assert.equal(fileOf(task, "new-a.pdf").status, "unidentified");
+    assert.equal(fileOf(task, "new-a.pdf").sourceId, undefined);
+    const after = loadCatalogState(fixture.thesisRoot).state;
+    assert.equal(after.sources.length, before.sources.length);
+    assert.equal(after.assets.length, before.assets.length);
+
+    const { documents } = await call("imports.list", {});
+    assert.deepEqual(documents.map((d) => d.source).sort(), PAPERS_PDFS);
+    for (const document of documents) {
+      assert.equal(document.format, "pdf");
+      assert.equal(document.state, "waiting");
+      assert.equal(document.libraryId, "thesis");
+    }
+    assert.equal(documents.find((d) => d.source === "papers/new-a.pdf")?.outcome, "nothing");
+    assert.equal(documents.find((d) => d.source === "papers/new-b.pdf")?.outcome, "from_header");
+
+    // The bytes are held in the inbox, under the layout a library uses, so a promotion can attach them.
+    const bytes = readFileSync(join(fixture.projectDir, "papers/new-a.pdf"));
+    assert.deepEqual(readAsset(inboxOf(fixture.projectDir), sha256Bytes(bytes)), bytes);
+    assert.equal(
+      after.assets.some((asset) => asset.byteHash === sha256Bytes(bytes)),
+      false,
+    );
+  }));
+
+test("promoting a PDF document attaches its bytes and full text, as a direct PDF import did", () =>
+  withHarness(async ({ call, finished, fixture }) => {
+    const { taskId } = await call("import.folder.start", {
+      folder: "papers",
+      libraryId: "thesis",
+      lookupOnline: false,
+    });
+    await finished(taskId);
+    const { documents } = await call("imports.list", {});
+    const document = documents.find((d) => d.source === "papers/new-a.pdf");
+    assert.ok(document);
+    const promoted = await call("imports.promote", { id: document.id, libraryId: "thesis" });
+
+    const row = (await call("library.sources", { libraryId: "thesis", limit: 100 })).rows.find(
+      (r) => r.sourceId === promoted.sourceId,
+    );
+    assert.equal(row?.pdf, "attached");
+    const bytes = readFileSync(join(fixture.projectDir, "papers/new-a.pdf"));
+    const state = loadCatalogState(fixture.thesisRoot).state;
+    const pdf = state.assets.find((asset) => asset.byteHash === sha256Bytes(bytes));
+    assert.ok(pdf, "the library holds the PDF's bytes");
+    assert.deepEqual(readAsset(fixture.thesisRoot, pdf.byteHash), bytes);
+    const text = state.assets.find((asset) => asset.derivedFrom === pdf.byteHash);
+    assert.ok(text, "the full text was extracted from the attached PDF");
+    assert.match(
+      readAsset(fixture.thesisRoot, text.byteHash).toString("utf8"),
+      /Fresh paper about sparse solvers/,
+    );
+    const waiting = (await call("imports.list", {})).documents.find((d) => d.id === document.id);
+    assert.equal(waiting?.state, "promoted");
+  }));
+
+test("a re-import of the same folder does not duplicate a waiting document, and a known file is still skipped", () =>
+  withHarness(async ({ call, finished }) => {
+    const run = async () => {
+      const { taskId } = await call("import.folder.start", {
+        folder: "papers",
+        libraryId: "thesis",
+        lookupOnline: false,
+      });
+      return finished(taskId);
+    };
+    const first = await run();
+    const ids = (await call("imports.list", {})).documents.map((d) => d.id);
+    assert.equal(ids.length, PAPERS_PDFS.length);
+
+    const again = await run();
+    assert.equal(again.state, "done");
+    assert.deepEqual(
+      (await call("imports.list", {})).documents.map((d) => d.id),
+      ids,
+    );
+    // The per-file outcomes are reported as before; the already-held known file is still known.
+    assert.equal(fileOf(again, "known.pdf").status, "skipped_known");
+    assert.deepEqual(
+      first.result?.files.map((f) => f.path),
+      again.result?.files.map((f) => f.path),
     );
   }));

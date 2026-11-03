@@ -1,8 +1,22 @@
 /** The project taxonomy protocol schemas. Browser-safe: no Node or harness import (the renderer bundles the protocol). */
+import { inProject } from "./keyword-selection-methods.js";
 import { array, bool, int, nonEmpty, object, oneOf, str } from "./schema.js";
 
 const themeId = nonEmpty();
-const counts = object({ confirmed: int(), proposed: int(), unstable: int() });
+/** The library whose taxonomy is meant. Absent: the project's destination library (the first writable one on its path). */
+const libraryId = nonEmpty();
+const counts = object({ confirmed: int(), proposed: int() });
+/** One entry of a theme's includes or excludes: a keyword normal form or a concept, with the sources that carry it. */
+const form = object({
+  /** As written in the theme. */
+  entry: nonEmpty(),
+  /** `concept` when the entry is a concept id or a normal form a concept binds. */
+  kind: oneOf(["keyword", "concept"]),
+  /** The concept's preferred label, or the keyword itself. */
+  label: nonEmpty(),
+  /** Sources of the project path with that keyword (any form of the concept). */
+  sources: int(),
+});
 const theme = object(
   {
     id: themeId,
@@ -10,43 +24,61 @@ const theme = object(
     definition: str(),
     includes: array(str()),
     excludes: array(str()),
+    includeForms: array(form),
+    excludeForms: array(form),
     reserved: bool(),
-    /** Added by the version shown, against the one before it. */
-    isNew: bool(),
     counts,
   },
+  {
+    parentId: themeId,
+    /** Selected by the project and where the project cites it, directly or through the taxonomy. Always set by the server. */
+    inProject,
+  },
+);
+/** A theme as a person wrote it, in the log. */
+const snapshot = object(
+  { id: themeId, label: str(), definition: str(), includes: array(str()), excludes: array(str()) },
   { parentId: themeId },
 );
-const version = object(
-  {
-    version: int(),
-    status: oneOf(["pending", "approved"]),
-    current: bool(),
-    themeCount: int(),
-    proposedBy: str(),
-  },
-  { approvedBy: str(), approvedTs: str(), note: str() },
-);
-const diff = object({
-  from: int(),
-  to: int(),
-  added: array(themeId),
-  removed: array(themeId),
-  renamed: array(object({ id: themeId, from: str(), to: str() })),
-  moved: array(object({ id: themeId }, { from: themeId, to: themeId })),
-  changed: array(themeId),
-});
+/** One line of the log: what was done to a theme, by whom, when. The theme as it was and as it became are there when they exist. */
 const historyEntry = object(
-  { version: int(), ts: str(), what: str(), approvedBy: str() },
-  { note: str() },
+  {
+    kind: oneOf([
+      "taxonomy.theme.saved",
+      "taxonomy.theme.moved",
+      "taxonomy.theme.deleted",
+      "taxonomy.assign.added",
+      "taxonomy.assign.confirmed",
+      "taxonomy.assign.moved",
+    ]),
+    themeId,
+    /**
+     * In words: "Created", "Renamed, Includes changed", "Moved up", "Deleted"; for a person's
+     * decisions on sources "Added <title> by hand", "Added 2 sources by hand", "Confirmed <title>",
+     * "Confirmed 3 proposals", "Moved <title> from <theme> to <theme>".
+     */
+    what: str(),
+    by: str(),
+    ts: str(),
+  },
+  {
+    note: str(),
+    before: snapshot,
+    after: snapshot,
+    /** Assignment lines: how many sources the entry stands for (consecutive lines of one person within 60 seconds are one entry); `ts` is the newest. */
+    count: int(),
+    /** Assignment lines: the sources, newest first. */
+    sourceRefs: array(str()),
+    /** A move: the theme the sources left; `themeId` is the one they joined. */
+    fromThemeId: themeId,
+  },
 );
 const assignment = object(
   {
     sourceRef: nonEmpty(),
     title: str(),
-    state: oneOf(["proposed", "confirmed", "overridden", "unstable"]),
+    state: oneOf(["proposed", "confirmed"]),
     origin: oneOf(["rule", "person", "agent"]),
-    version: int(),
     by: str(),
     ts: str(),
   },
@@ -54,34 +86,39 @@ const assignment = object(
 );
 const summary = object({
   sources: int(),
-  reassessment: object({
-    total: int(),
-    byVersion: array(object({ version: int(), count: int() })),
-  }),
   confirmedInTheme: int(),
   confirmedInMoreThanOneTheme: int(),
   confirmedAssignments: int(),
   confirmedToReserved: int(),
   proposedOnly: int(),
-  unstableOnly: int(),
   notClassified: int(),
   notRun: int(),
 });
 
 export const VOCABULARY_TAXONOMY_METHODS = {
-  /** The taxonomy of the project at one version (the current one unless told): themes with counts, versions, the diff, denominators. */
+  /**
+   * The taxonomy of one library (ADR-0038): the themes as they are now with their counts, the
+   * denominators, and `history`, the log of how the themes were changed, newest first. `themeId`
+   * narrows the history to one theme (`not_found` when the log has nothing about it).
+   */
   "taxonomy.get": {
-    params: object({}, { versionId: int() }),
+    params: object({}, { themeId, libraryId }),
     result: object(
       {
-        versions: array(version),
         themes: array(theme),
         summary,
+        history: array(historyEntry),
       },
-      { selected: int(), current: int(), approvedBy: str(), approvedTs: str(), diff },
+      { libraryId },
     ),
   },
-  /** A person creates or edits one theme; the tree becomes a new approved version and the old one stays. */
+  /**
+   * A person creates or edits one theme; the change is appended to the log. `proposalId` names the
+   * agent's theme proposal (`taxonomy.themes.list`) the theme is saved from: the proposal is marked
+   * `accepted` (who, when) in the same call, and a save that fails leaves it pending. The theme saved
+   * is what the person sends, which may differ from the proposal. Extra errors: `not_found` (no pending
+   * proposal with that id; nothing is saved).
+   */
   "taxonomy.theme.save": {
     params: object(
       {
@@ -95,35 +132,74 @@ export const VOCABULARY_TAXONOMY_METHODS = {
           },
         ),
       },
-      { note: str() },
+      { note: str(), libraryId, proposalId: nonEmpty() },
     ),
-    result: object({ version: int(), themeId, created: bool() }),
+    result: object({ themeId, created: bool() }),
+  },
+  /**
+   * A person moves a theme one place among its siblings; the move is appended to the log.
+   * Errors: `not_found`, `reserved_theme` (none, other, unclear), `at_edge` (already first or last).
+   */
+  "taxonomy.theme.move": {
+    params: object({ themeId, direction: oneOf(["up", "down"]) }, { libraryId }),
+    result: object({}),
+  },
+  /** What deleting the theme would do, without doing it. Same errors as `taxonomy.theme.delete`. */
+  "taxonomy.theme.delete.preview": {
+    params: object({ themeId }, { libraryId }),
+    result: object({
+      themeId,
+      /** Confirmed assignments that become "Not classified". */
+      confirmed: int(),
+      /** Proposed assignments that are withdrawn. */
+      proposed: int(),
+    }),
+  },
+  /**
+   * A person deletes a theme; the deletion is appended to the log with the theme as it was. Its
+   * confirmed assignments become "Not classified" and its proposals are withdrawn.
+   * Errors: `not_found`, `reserved_theme`, `has_children` (delete or move the child themes first).
+   */
+  "taxonomy.theme.delete": {
+    params: object({ themeId }, { libraryId }),
+    result: object({ themeId, confirmed: int(), proposed: int() }),
   },
   /** Propose themes for the sources of the project path from their keywords and concepts. Deterministic, offline; confirms nothing. */
   "taxonomy.assign.run": {
-    params: object({}),
-    result: object({ examined: int(), proposed: int() }, { version: int() }),
+    params: object({}, { libraryId }),
+    result: object({ examined: int(), proposed: int() }),
   },
-  /** A person confirms a source under a theme, pinning it to the current version. */
+  /** A person confirms a source under a theme. */
   "taxonomy.assign.confirm": {
-    params: object({ sourceRef: nonEmpty(), themeId }),
-    result: object({ version: int() }),
+    params: object({ sourceRef: nonEmpty(), themeId }, { libraryId }),
+    result: object({}),
   },
-  /** A person puts a source under this theme and sets aside the proposals for other themes. */
+  /**
+   * A person adds a source of the library to a theme by hand: a confirmed assignment of origin
+   * `person`, logged with who and when. `added` is false when the theme already has it confirmed (nothing is written).
+   * Errors: `not_found` (theme, or a source that is not in the library), `read_only_library`.
+   */
+  "taxonomy.assign.add": {
+    params: object({ ref: nonEmpty(), themeId }, { libraryId }),
+    result: object({ added: bool() }),
+  },
+  /**
+   * A person moves a source into this theme: it is `confirmed` there (origin `person`) and the
+   * proposals for other themes are withdrawn. `fromThemeId` names the theme it comes from: the source
+   * leaves it, and the log line records who, when and from where.
+   */
   "taxonomy.assign.override": {
-    /** `fromThemeId` makes it a move: the confirmation or proposal in that theme is retracted. */
-    params: object({ sourceRef: nonEmpty(), themeId }, { fromThemeId: themeId }),
-    result: object({ version: int() }),
+    params: object({ sourceRef: nonEmpty(), themeId }, { fromThemeId: themeId, libraryId }),
+    result: object({}),
   },
   /** The sources under one theme, with the state each counts as, and the theme's own history. */
   "taxonomy.theme.assignments": {
-    params: object({ themeId }, { versionId: int() }),
+    params: object({ themeId }, { libraryId }),
     result: object({
       /** The theme asked about, so a reader can tell an answer from the one before it. */
       themeId,
       assignments: array(assignment),
       counts,
-      reassessment: int(),
       history: array(historyEntry),
     }),
   },

@@ -15,7 +15,7 @@ import { test } from "node:test";
 import { CREDENTIAL_NAMES } from "@kinquiria/discovery";
 import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@kinquiria/driver";
 import { METHODS } from "./methods.js";
-import { validateResult } from "./protocol.js";
+import { type MethodName, type Methods, validateResult } from "./protocol.js";
 import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
 import { fakePackages } from "./test-support.js";
 
@@ -33,7 +33,7 @@ function assertSecretFree(value: unknown) {
 async function fixture(
   run: (f: {
     root: string;
-    call: (method: string, params?: unknown) => Promise<Record<string, any>>;
+    call: <M extends MethodName>(method: M, params?: unknown) => Promise<Methods[M]["result"]>;
     raw: (
       method: string,
       params?: unknown,
@@ -53,12 +53,12 @@ async function fixture(
   server.subscribe((event) => events.push(event));
   const raw = (method: string, params: unknown = {}) =>
     server.handle({ id: "settings", method, params });
-  const call = async (method: string, params: unknown = {}) => {
+  const call = async <M extends MethodName>(method: M, params: unknown = {}) => {
     const response = await raw(method, params);
     assertSecretFree(response);
     assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
     assert.deepEqual(validateResult(method, response.result), [], method);
-    return response.result as Record<string, any>;
+    return response.result as Methods[M]["result"];
   };
   try {
     await run({ root, call, raw });
@@ -72,7 +72,7 @@ async function fixture(
 test("settings: defaults, per-value override and reset; needs-you cannot be disabled", () =>
   fixture(async ({ call, raw }) => {
     const defaults = await call("settings.get", { scope: "user" });
-    assert.equal(defaults.values["notifications.needs_you.inApp"].value, true);
+    assert.equal(defaults.values["notifications.needs_you.inApp"]?.value, true);
     await call("settings.set", { scope: "user", key: "packages.pypi", value: false });
     const over = await call("settings.set", {
       scope: "project",
@@ -120,7 +120,7 @@ test("routing: twelve kinds, five collapsed Code kinds, ceiling, independent-rev
     assert.equal(
       (await call("routing.get", { scope: "project" })).rows.find(
         (r: { kind: string }) => r.kind === "verification",
-      ).model.overridden,
+      )?.model.overridden,
       false,
     );
     await call("routing.set", {
@@ -132,13 +132,13 @@ test("routing: twelve kinds, five collapsed Code kinds, ceiling, independent-rev
     });
     const read = await call("routing.get", { scope: "project" });
     const row = read.rows.find((r: { kind: string }) => r.kind === "independent_code_review");
-    assert.deepEqual(row.model, { value: model, overridden: true });
-    assert.equal(row.thinking.value, "low");
-    assert.match(row.warning, /same model family/);
+    assert.deepEqual(row?.model, { value: model, overridden: true });
+    assert.equal(row?.thinking.value, "low");
+    assert.match(row?.warning ?? "", /same model family/);
     await call("routing.set", { scope: "project", kind: "independent_code_review", reset: true });
     const reset = await call("routing.get", { scope: "project" });
     assert.equal(
-      reset.rows.find((r: { kind: string }) => r.kind === "independent_code_review").model
+      reset.rows.find((r: { kind: string }) => r.kind === "independent_code_review")?.model
         .overridden,
       false,
     );
@@ -163,7 +163,7 @@ test("source credentials: every declared name, owner-only storage, named environ
     assert.ok(readFileSync(path, "utf8").includes("TEST_SOURCE"));
     const discovery = await call("discover.providers");
     assert.equal(
-      discovery.providers.find((p: { id: string }) => p.id === "scopus").keyState,
+      discovery.providers.find((p: { id: string }) => p.id === "scopus")?.keyState,
       "set",
     );
     const before = readFileSync(path, "utf8");
@@ -223,7 +223,7 @@ test("providers: four auth methods, explicit offline actions, editing and discon
     assert.equal(connected.status, "ok");
     assert.equal(connected.provider.status, "Connected");
     assert.equal(connected.provider.modelCount, 0);
-    for (const method of ["providers.test", "providers.refreshModels"])
+    for (const method of ["providers.test", "providers.refreshModels"] as const)
       assert.equal((await call(method, { id: "openai" })).status, "offline");
     assert.equal(
       (await call("providers.connect", { id: "anthropic", authMethod: "subscription" })).status,
@@ -246,13 +246,13 @@ test("providers: four auth methods, explicit offline actions, editing and discon
     });
     const list = await call("providers.list");
     assert.equal(
-      list.providers.find((p: { id: string }) => p.id === "openai").credential.environment,
+      list.providers.find((p: { id: string }) => p.id === "openai")?.credential.environment,
       "TEST_SOURCE",
     );
     await call("providers.disconnect", { id: "openai" });
     assert.equal(
       (await call("providers.list")).providers.find((p: { id: string }) => p.id === "openai")
-        .status,
+        ?.status,
       "Not connected",
     );
     assert.equal(
@@ -307,14 +307,14 @@ test("provider fakes: offline sends zero requests, explicit refresh preserves co
         credential: { kind: "value", value: SECRET },
       });
       assert.equal(sent, 0);
-      for (const method of ["providers.test", "providers.refreshModels"])
+      for (const method of ["providers.test", "providers.refreshModels"] as const)
         assert.equal((await call(method, { id: "openai" })).status, "offline");
       assert.equal(sent, 0);
       online = true;
       const refreshed = await call("providers.refreshModels", { id: "openai" });
       assert.equal(sent, 1);
       assert.equal(refreshed.provider.modelCount, 1);
-      assert.equal(refreshed.provider.models[0].contextWindow, 32768);
+      assert.equal(refreshed.provider.models[0]?.contextWindow, 32768);
       error = true;
       assert.equal((await call("providers.test", { id: "openai" })).provider.status, "Error");
       assert.equal(sent, 2);
@@ -376,11 +376,11 @@ test("providers: sign-in with a subscription account returns the page to open an
       const row = (await call("providers.list")).providers.find(
         (p: { id: string }) => p.id === "openai",
       );
-      assert.equal(row.status, "Connected");
-      assert.equal(row.authMethod, "subscription");
+      assert.equal(row?.status, "Connected");
+      assert.equal(row?.authMethod, "subscription");
       const refreshed = await call("providers.refreshModels", { id: "openai" });
       assert.equal(refreshed.status, "ok");
-      assert.equal(refreshed.provider.models[0].id, "gpt-test");
+      assert.equal(refreshed.provider.models[0]?.id, "gpt-test");
       assert.equal((await call("providers.signIn", { id: "google" })).status, "not_available");
       await call("providers.disconnect", { id: "openai" });
       assert.equal(signedOut, true);
@@ -434,7 +434,7 @@ test("plugins: only the app's own packages count; a plugin's providers join the 
       const acme = (await call("providers.list")).providers.find(
         (p: { id: string }) => p.id === "acme",
       );
-      assert.deepEqual(acme.methods, ["api_key"]);
+      assert.deepEqual(acme?.methods, ["api_key"]);
       await call("providers.connect", {
         id: "acme",
         authMethod: "api_key",
@@ -449,7 +449,7 @@ test("plugins: only the app's own packages count; a plugin's providers join the 
         installed.plugins.map((p: { name: string }) => p.name),
         ["acme", "pi-acme-provider"],
       );
-      assert.equal((await call("plugins.search", { query: "acme" })).results[0].installed, true);
+      assert.equal((await call("plugins.search", { query: "acme" })).results[0]?.installed, true);
       await call("plugins.remove", { id: "npm:pi-acme-provider" });
       assert.deepEqual((await call("plugins.remove", { id: path })).plugins, []);
       assert.equal(
@@ -507,12 +507,12 @@ test("providers: a plugin provider already signed in on this machine connects wi
         call("providers.list").then((l) =>
           l.providers.find((p: { id: string }) => p.id === "bridge"),
         );
-      assert.deepEqual((await row()).methods, ["subscription"]);
+      assert.deepEqual((await row())?.methods, ["subscription"]);
       const answer = await call("providers.signIn", { id: "bridge" });
       assert.equal(answer.status, "ok");
       assert.equal(answer.authUrl, undefined);
-      assert.match(answer.reason, /Claude Code login/);
-      assert.equal((await row()).status, "Connected");
+      assert.match(answer.reason ?? "", /Claude Code login/);
+      assert.equal((await row())?.status, "Connected");
       assert.equal(
         (await call("providers.refreshModels", { id: "bridge" })).provider.modelCount,
         1,
@@ -591,8 +591,8 @@ test("plugins: installing a plugin whose provider is already signed in connects 
       const row = (await call("providers.list")).providers.find(
         (p: { id: string }) => p.id === "bridge",
       );
-      assert.equal(row.status, "Connected");
-      assert.equal(row.modelCount, 1);
+      assert.equal(row?.status, "Connected");
+      assert.equal(row?.modelCount, 1);
     },
     {
       providerNetwork: { online: () => true, test: async () => {}, models: async () => [] },
