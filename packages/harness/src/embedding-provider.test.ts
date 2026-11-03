@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   createTransformersEmbedder,
+  defaultEmbeddingThreads,
   type FeaturePipeline,
   type TransformersModule,
 } from "./embedding-provider.js";
@@ -70,7 +71,11 @@ describe("createTransformersEmbedder", () => {
     await embedder.embedQueries(["q"]);
     assert.deepEqual(seen.at(-1)?.texts, ["query: q"]);
     assert.equal(loaded.model, MODEL);
-    assert.deepEqual(loaded.options, { dtype: "q8", local_files_only: true });
+    assert.deepEqual(loaded.options, {
+      dtype: "q8",
+      local_files_only: true,
+      session_options: { intraOpNumThreads: defaultEmbeddingThreads() },
+    });
     assert.equal(module.env.allowRemoteModels, false);
     assert.equal(module.env.cacheDir, cache);
   });
@@ -81,11 +86,27 @@ describe("createTransformersEmbedder", () => {
       cacheDir: cache,
       quantized: false,
       allowDownload: true,
+      threads: 3,
       load: async () => module,
     });
     assert.deepEqual(await embedder.availability(), { available: true });
-    assert.deepEqual(loaded.options, { dtype: "fp32", local_files_only: false });
+    assert.deepEqual(loaded.options, {
+      dtype: "fp32",
+      local_files_only: false,
+      session_options: { intraOpNumThreads: 3 },
+    });
     assert.equal(module.env.allowRemoteModels, true);
+  });
+
+  it("caps the threads at half of the cores by default, never below one", async () => {
+    cached();
+    const { module, loaded } = fake();
+    const embedder = createTransformersEmbedder({ cacheDir: cache, load: async () => module });
+    await embedder.embedQueries(["q"]);
+    const threads = (loaded.options?.session_options as { intraOpNumThreads: number })
+      .intraOpNumThreads;
+    assert.ok(threads >= 1 && threads === defaultEmbeddingThreads());
+    assert.ok(threads <= Math.max(1, availableParallelism() / 2));
   });
 
   it("reports an uncached model by name and never loads the runtime when download is not allowed", async () => {

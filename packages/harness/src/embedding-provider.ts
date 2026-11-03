@@ -10,6 +10,7 @@
  */
 
 import { existsSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { type EmbeddingProvider, normalize } from "@kinquiria/library";
 
@@ -62,6 +63,11 @@ export interface TransformersEmbedderOptions {
   readonly batchSize?: number;
   /** Longest input in tokens. Default 512. */
   readonly maxLength?: number;
+  /**
+   * Threads the model may use. Default: half of the cores (at least one), so embedding a library in the background
+   * leaves the computer usable for the person; 2,351 passages took about 8 minutes with every core busy.
+   */
+  readonly threads?: number;
   /** Test seam: how the runtime is found. Default `await import('@huggingface/transformers')`. */
   readonly load?: () => Promise<TransformersModule>;
 }
@@ -70,6 +76,10 @@ export interface TransformersEmbedder extends EmbeddingProvider {
   /** Whether the runtime loads and the model can be read; never throws, never downloads. */
   availability(): Promise<EmbedderAvailability>;
 }
+
+/** Half of the cores, at least one: what the model may use when nothing says otherwise. */
+export const defaultEmbeddingThreads = (): number =>
+  Math.max(1, Math.floor(availableParallelism() / 2));
 
 export const defaultLoad = async (): Promise<TransformersModule> => {
   // A variable specifier: the runtime is optional and may be absent.
@@ -101,6 +111,7 @@ export function createTransformersEmbedder(
   const allowDownload = options.allowDownload === true;
   const batchSize = Math.max(1, options.batchSize ?? 16);
   const load = options.load ?? defaultLoad;
+  const threads = Math.max(1, Math.floor(options.threads ?? defaultEmbeddingThreads()));
 
   const missingModel = (): string | undefined =>
     allowDownload || existsSync(join(options.cacheDir, model, "config.json"))
@@ -126,6 +137,7 @@ export function createTransformersEmbedder(
         return await transformers.pipeline("feature-extraction", model, {
           dtype: options.quantized === false ? "fp32" : "q8",
           local_files_only: !allowDownload,
+          session_options: { intraOpNumThreads: threads },
         });
       } catch (error) {
         throw new Error(`embedding model ${model} could not be loaded: ${errorText(error)}`);
