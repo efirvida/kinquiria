@@ -1443,7 +1443,7 @@
   },
   {
     "screen": "notebook-first-use",
-    "item": "button \"Create environment\" in main \"Create an environment\" {} icons=[]",
+    "item": "button \"Create environment\" in main \"Create an environment\" {} icons=[\"i-download\"]",
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
     "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
@@ -1618,13 +1618,6 @@
   },
   {
     "screen": "environments",
-    "item": "button \"Make default\" in main \"Environment fatigue-fe\" {\"disabled\":true} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "Choosing the default among several environments has no server method beyond the first; the button is drawn unavailable."
-  },
-  {
-    "screen": "environments",
     "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {} icons=[\"i-refresh\"]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
@@ -1709,6 +1702,20 @@
   },
   {
     "screen": "environments",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The bar draws its own kernel placeholder; the Environments mockup has none."
+  },
+  {
+    "screen": "environments-new",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "environments-new",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",

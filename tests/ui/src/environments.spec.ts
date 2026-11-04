@@ -125,13 +125,41 @@ test.describe("the Environments screen", () => {
     await expect(rows.first()).toContainText("pyvista");
     await expect(rows.first()).toContainText("pypi");
     // What no method serves yet is drawn and says why.
-    for (const name of ["Check for updates", "Add package…", "New environment"]) {
+    for (const name of ["Check for updates", "Add package…"]) {
       const control = page.getByRole("button", { name });
       await expect(control).toHaveAttribute("aria-disabled", "true");
       await expect(control).toHaveAttribute("title", /not yet available/);
     }
     await expect(bar(page)).toContainText(/fatigue-fe [0-9a-f]{8}/);
     await expect(bar(page)).toContainText("env install idle");
+  });
+
+  test("makes a second environment from the form and chooses the default among several", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+    await openApp(page, app, "#/environments");
+    const main = page.getByRole("main", { name: "Environment fatigue-fe" });
+    // The only environment is the default: the button is there and says so.
+    await expect(main.getByText("Default", { exact: true })).toBeVisible();
+    await expect(main.getByRole("button", { name: "Make default" })).toBeDisabled();
+    await page.getByRole("button", { name: "New environment" }).click();
+    const form = page.getByRole("group", { name: "Create a new environment?" });
+    await expect(page.getByRole("listbox", { name: "Environments" }).getByRole("option", { selected: true })).toContainText("New, not created");
+    await expect(form.getByLabel("Environment name")).toHaveValue("fatigue-fe-2");
+    await expect(form.getByRole("checkbox", { name: /default environment/ })).not.toBeChecked();
+    await form.getByLabel("Environment name").fill("stats");
+    await form.getByRole("button", { name: "Create environment" }).click();
+    // It exists, is chosen, and the default is still the first.
+    const second = page.getByRole("main", { name: "Environment stats" });
+    await expect(second).toBeVisible();
+    await expect(second.getByText("Default", { exact: true })).toHaveCount(0);
+    await second.getByRole("button", { name: "Make default" }).click();
+    await expect(second.getByText("Default", { exact: true })).toBeVisible();
+    const status = (await app.call("environments.status", {})) as { default?: string };
+    expect(status.default).toBe("stats");
+    // Cancel leaves the list as it was.
+    await page.getByRole("button", { name: "New environment" }).click();
+    await page.getByRole("group", { name: "Create a new environment?" }).getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("main", { name: "Environment stats" })).toBeVisible();
   });
 
   test("is reached from the activity bar and from Settings", async ({ page, app }) => {

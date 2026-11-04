@@ -61,6 +61,7 @@ const screens = [
   // The notebook with its dock open on Variables, and a cell being edited with the kernel's completions (ADR-0062).
   { screen: "notebook-dock", mockup: "notebook-dock.html", route: "#/notebook" },
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
+  { screen: "environments-new", mockup: "environments-new.html", route: "#/environments" },
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
   { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
   { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
@@ -195,7 +196,7 @@ for (const pair of screens) {
     if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
     if (pair.screen === "notebook-dock") await seedNotebookDockParity(app);
     // The mockup's environment, made through the server by a pixi that needs no network.
-    if (pair.screen === "environments") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+    if (pair.screen === "environments" || pair.screen === "environments-new") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
       await seedTaxonomyParity(app);
       // taxonomy.html draws the Review queue chip in the side panel: a proposal waits.
@@ -363,6 +364,11 @@ for (const pair of screens) {
         await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
       } else if (pair.screen === "environments") {
         await expect(page.getByRole("main", { name: "Environment fatigue-fe" })).toBeVisible();
+      } else if (pair.screen === "environments-new") {
+        // The mockup has the form open on a name the person has typed.
+        await page.getByRole("button", { name: "New environment" }).click();
+        await page.getByLabel("Environment name").fill("fatigue-fe-py313");
+        await expect(page.getByRole("main", { name: "New environment" })).toBeVisible();
       } else if (pair.screen === "notebook") {
         // The mockup has one notebook open, fatigue-sn-fit, selected, with its second code cell selected.
         const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });

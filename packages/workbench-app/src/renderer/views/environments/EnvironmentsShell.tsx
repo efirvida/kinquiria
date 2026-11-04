@@ -1,9 +1,10 @@
 // biome-ignore-all lint/a11y: the mockup draws these controls with ARIA roles on generic elements, and the parity gate pins that markup
 import { useEffect, useMemo, useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import type { ViewStatus } from "../../ui/StatusBar";
 import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { EnvironmentForm } from "./EnvironmentForm";
 import { size } from "./format";
 
 const SHOWN = 10;
@@ -23,7 +24,11 @@ const day = (iso: string | undefined): string | undefined =>
  * that used it, the agent's proposals) is drawn present and unavailable, with its reason in words.
  */
 export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): void }) {
+  const bridge = useBridge();
   const status = useRequest("environments.status", {});
+  // A new environment being drafted (environments-new.html): its form takes the main area, its name the list's first row.
+  const [draft, setDraft] = useState<string>();
+  const [refusal, setRefusal] = useState<string>();
   useEvent("environments.changed", () => status.reload());
   const environments = status.data?.environments ?? [];
   const [picked, setPicked] = useState<string>();
@@ -99,7 +104,8 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
             aria-label="New environment"
-            {...unavailable("Creating another environment has no form drawn yet")}
+            title="New environment"
+            onClick={() => setDraft(draft ?? "")}
           >
             <Icon name="plus" />
           </button>
@@ -115,14 +121,28 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
         </div>
         <div className="panel-body">
           <ul className="env-list" role="listbox" aria-label="Environments">
+            {draft !== undefined && (
+              <li className="env-row" role="option" aria-selected="true" tabIndex={0}>
+                <span className="env-main">
+                  <span className="env-name">{draft === "" ? "New environment" : draft}</span>
+                  <span className="env-desc">New, not created</span>
+                </span>
+                <span className="env-state">
+                  <span className="st st-sm is-off">Not created</span>
+                </span>
+              </li>
+            )}
             {environments.map((env) => (
               <li
                 key={env.name}
                 className="env-row"
                 role="option"
-                aria-selected={env.name === chosen?.name}
+                aria-selected={draft === undefined && env.name === chosen?.name}
                 tabIndex={0}
-                onClick={() => setPicked(env.name)}
+                onClick={() => {
+                  setDraft(undefined);
+                  setPicked(env.name);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -163,9 +183,43 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
       </aside>
       <main
         className="main"
-        aria-label={chosen === undefined ? "Environments" : `Environment ${chosen.name}`}
+        aria-label={
+          draft !== undefined
+            ? "New environment"
+            : chosen === undefined
+              ? "Environments"
+              : `Environment ${chosen.name}`
+        }
       >
-        {chosen === undefined ? (
+        {draft !== undefined ? (
+          <>
+            <div className="tabbar" role="tablist" aria-label="Open views">
+              <button className="tab" role="tab" aria-selected="true" type="button">
+                <Icon name="box" />
+                New environment{" "}
+                <span className="tab-close" aria-hidden="true">
+                  <Icon name="x" size="sm" />
+                </span>
+              </button>
+            </div>
+            <div className="env-scroll">
+              <EnvironmentForm
+                title="Create a new environment?"
+                note="Choose the packages you need. Nothing is downloaded until you confirm. Your notebooks keep running in the default environment until you choose another."
+                footnote="Installs with pixi into the app data folder. No administrator rights needed. The sizes are known only after pixi solves the environment."
+                initialName={`${environments.find((env) => env.isDefault)?.name ?? "default"}-2`}
+                initialMakeDefault={false}
+                cancelLabel="Cancel"
+                onCancel={() => setDraft(undefined)}
+                onCreated={(name) => {
+                  setDraft(undefined);
+                  setPicked(name);
+                }}
+                onName={setDraft}
+              />
+            </div>
+          </>
+        ) : chosen === undefined ? (
           <div className="env-scroll">
             <p className="empty">
               {status.data === undefined
@@ -202,7 +256,20 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                         <span className="digest">{chosen.lockDigest}</span>
                       </span>
                     )}
+                    {chosen.isDefault && (
+                      <span
+                        className="chip"
+                        title="Notebooks of this project run in this environment"
+                      >
+                        Default
+                      </span>
+                    )}
                   </div>
+                  {refusal !== undefined && (
+                    <p className="meta" role="alert">
+                      {refusal}
+                    </p>
+                  )}
                   <p className="meta env-meta">
                     <span>
                       {chosen.pythonVersion === undefined
@@ -239,6 +306,28 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                     </span>
                   </p>
                 </div>
+                <button
+                  className="btn btn-sm"
+                  type="button"
+                  disabled={chosen.isDefault || !chosen.ready}
+                  aria-disabled={chosen.isDefault || !chosen.ready}
+                  title={
+                    chosen.isDefault
+                      ? `${chosen.name} is already the default environment of this project`
+                      : chosen.ready
+                        ? "Notebooks of this project will run in this environment"
+                        : `${chosen.name} is not created yet`
+                  }
+                  onClick={() => {
+                    setRefusal(undefined);
+                    bridge.request("environments.setDefault", { name: chosen.name }).then(
+                      () => status.reload(),
+                      (error: unknown) => setRefusal(messageOf(error)),
+                    );
+                  }}
+                >
+                  Make default
+                </button>
                 <button
                   className="btn btn-sm"
                   type="button"

@@ -17,9 +17,11 @@
 7. **Keep as artifact** writes the output of a cell (a figure as PNG or SVG, a table as CSV) to `artifacts/<name>.<ext>` with a sidecar `<file>.artifact.json`: the content hash, the notebook, cell, run, environment and lock digest. It does not touch the ledger, which cannot be written without a ledger of the project and which a note or a kept output is not a claim for. A manuscript includes the file where it is (`artifacts/…`), and the hash says whether it is still what the run made (`changed since kept`).
 8. **Make a reference stays drawn unavailable**, with its reason: the library cannot take a reference by hand yet, and nothing in the server creates one from a file.
 
+9. **A second environment is made from the form of `environments-new.html`, and the default is chosen among several** (2026-11-04). The "+" of the Environments panel opens the same form a notebook with no environment shows (one component, `EnvironmentForm`; only its words, its proposed name, `Make this the default` unchecked and the way out, "Cancel", differ). The list shows the draft as its first row until it is created or cancelled. "Make default" in the header is live for a ready environment that is not the default, and says why when it is not. Both use methods that already existed (`environments.create`, `environments.setDefault`).
+
 ## Not built
 
-A reference made from an output; a second environment and the default among several (the form is drawn in `environments-new.html`); the agent's cells proposed to the Agent tab beyond its count.
+A reference made from an output; the agent's cells proposed to the Agent tab beyond its count.
 
 ## Consequences
 
