@@ -1,12 +1,13 @@
 /**
  * References — ADR-0063.
  *
- * A reference is a typed pointer to content, owned by the project: a passage of a library source, a kept
- * figure or table, a notebook cell, an agent's answer, a project file, a link. A note is always made on one,
- * and a manuscript may cite it or not. Each reference is one JSON file, `references/R-<id>.json`, in the
- * project; this module defines its shape, checks it, writes and reads its text, and says when two
- * references point at the same thing. It does no I/O: the store, the resolvers and the renderers are
- * adapters elsewhere (ADR-0063 decision 9).
+ * A note and a reference are one model (the owner, 2026-11-04): a note is a typed pointer to content,
+ * owned by the project (a passage of a library source, a kept figure or table, a notebook cell, an agent's
+ * answer, a project file, a link, or nothing but its own words), with the person's words as its body. It
+ * is a reference when a manuscript cites it; nothing is stored for that. Each one is a Markdown file under
+ * the project's `notes/`, the reference in its front matter. This module defines the shape, checks it,
+ * writes and reads the file's text, and says when two point at the same thing. It does no I/O: the store,
+ * the resolvers and the renderers are adapters elsewhere (ADR-0063 decision 9).
  */
 
 import type { ValidationProblem } from "./events.js";
@@ -21,6 +22,7 @@ export const REFERENCE_TYPES = [
   "answer",
   "file",
   "link",
+  "note",
 ] as const;
 export type ReferenceType = (typeof REFERENCE_TYPES)[number];
 
@@ -74,6 +76,9 @@ export interface LinkAnchor {
   readonly url: string;
 }
 
+/** A free note: it points at nothing but its own words. */
+export type NoteAnchor = Readonly<Record<string, never>>;
+
 interface Base<T extends ReferenceType, A> {
   /** `R-` and eight lower-case hex digits. */
   readonly id: string;
@@ -83,6 +88,8 @@ interface Base<T extends ReferenceType, A> {
   /** Who made it, and in which part of the app. */
   readonly origin: { readonly by: "person" | "agent"; readonly from: string };
   readonly title?: string;
+  /** The person's own tags (ADR-0030); vocabulary tags are written by their id. */
+  readonly tags?: readonly string[];
   readonly anchor: A;
 }
 
@@ -92,7 +99,14 @@ export type Reference =
   | Base<"cell", CellAnchor>
   | Base<"answer", AnswerAnchor>
   | Base<"file", FileAnchor>
-  | Base<"link", LinkAnchor>;
+  | Base<"link", LinkAnchor>
+  | Base<"note", NoteAnchor>;
+
+/** A note file: the reference, and the person's words below it. */
+export interface Note {
+  readonly reference: Reference;
+  readonly body: string;
+}
 
 const ID = /^R-[0-9a-f]{8}$/;
 const HASH = /^sha256:[0-9a-f]{64}$/;
@@ -245,6 +259,9 @@ const ANCHOR_CHECKS: Readonly<Record<ReferenceType, Check>> = {
   link: (a, at, problems) => {
     need(isHttpUrl(a.url), `${at}.url`, "must be an http or https URL", problems);
   },
+  note: (a, at, problems) => {
+    need(Object.keys(a).length === 0, at, "must be empty: a free note points at nothing", problems);
+  },
 };
 
 /** Whether `value` is a well-formed reference; whether its anchor still resolves is a resolver's question. */
@@ -298,28 +315,49 @@ function canonical(value: unknown): unknown {
   );
 }
 
-const TOP = ["id", "type", "title", "created", "origin", "anchor"] as const;
+const TOP = ["id", "type", "title", "tags", "created", "origin", "anchor"] as const;
+/** Written bare: they never hold a colon-led ambiguity, and readers of plain front matter see them as text. */
+const BARE = new Set<string>(["id", "type", "created"]);
 
-/** The file's text: the top keys in a fixed order, the rest sorted, two-space indent, a final newline. */
-export function formatReference(reference: Reference): string {
-  const record = reference as unknown as Record<string, unknown>;
-  const ordered = Object.fromEntries(
-    TOP.filter((key) => record[key] !== undefined).map((key) => [key, canonical(record[key])]),
+/**
+ * The note file's text: front matter with one key per line in a fixed order (the bare scalars as text,
+ * everything else as JSON, which is YAML flow), then the body. Equal notes give equal text.
+ */
+export function formatNote(note: Note): string {
+  const record = note.reference as unknown as Record<string, unknown>;
+  const head = TOP.filter((key) => record[key] !== undefined).map((key) =>
+    BARE.has(key)
+      ? `${key}: ${String(record[key])}`
+      : `${key}: ${JSON.stringify(canonical(record[key]))}`,
   );
-  return `${JSON.stringify(ordered, null, 2)}\n`;
+  const body = note.body.trim();
+  return ["---", ...head, "---", "", ...(body === "" ? [] : [body, ""])].join("\n");
 }
 
-export function parseReference(
+/** A note file read back, or why it is not one (a Markdown file with no reference in it is not). */
+export function parseNote(
   text: string,
-): { readonly reference: Reference } | { readonly problems: readonly ValidationProblem[] } {
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    return { problems: [{ path: "$", message: "is not JSON" }] };
+): { readonly note: Note } | { readonly problems: readonly ValidationProblem[] } {
+  const found = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
+  if (found === null) return { problems: [{ path: "$", message: "has no front matter" }] };
+  const value: Record<string, unknown> = {};
+  for (const line of (found[1] ?? "").split(/\r?\n/)) {
+    const at = line.indexOf(":");
+    if (at <= 0) continue;
+    const key = line.slice(0, at).trim();
+    const raw = line.slice(at + 1).trim();
+    if (BARE.has(key)) value[key] = raw;
+    else if ((TOP as readonly string[]).includes(key)) {
+      try {
+        value[key] = JSON.parse(raw);
+      } catch {
+        return { problems: [{ path: `$.${key}`, message: "is not JSON" }] };
+      }
+    }
   }
   const problems = validateReference(value);
-  return problems.length > 0 ? { problems } : { reference: value as Reference };
+  if (problems.length > 0) return { problems };
+  return { note: { reference: value as unknown as Reference, body: (found[2] ?? "").trim() } };
 }
 
 const words = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -344,7 +382,7 @@ const plainUrl = (value: string) => {
 /**
  * What the reference points at, and nothing else (ADR-0063 decision 13): the same text for the same anchor
  * whoever made it, when, under which id or title, in which project. Hash it to get the fingerprint that
- * lets two projects recognise one reference. Rectangles, runs and file locations are where a thing was
+ * lets two projects recognise one reference. A free note has no anchor and is only itself. Rectangles, runs and file locations are where a thing was
  * seen, not what it is, and are left out.
  */
 export function referenceIdentity(reference: Reference): string {
@@ -378,6 +416,9 @@ export function referenceIdentity(reference: Reference): string {
       }
       case "link":
         return { url: plainUrl(reference.anchor.url) };
+      case "note":
+        // A free note is its own content: two of them are never the same reference.
+        return { id: reference.id };
     }
   })();
   return JSON.stringify(canonical([reference.type, what]));

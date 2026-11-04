@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-04
 **Status:** Proposed (the owner's description of 2026-11-04; the architecture and "one file per reference" confirmed by the owner the same day; design only, nothing built, the set of types to be confirmed)
-**Implementation:** step 1 built (2026-11-04): the types, checks, file format and identity in `packages/core/src/reference.ts`, with tests. Steps 2–4 not built. No mockup draws a reference, its types or their renders; per CLAUDE.md rule 1 the UI waits for the owner's mockup.
+**Implementation:** step 1 built (2026-11-04): the types (with `note`), checks, the note file format and identity in `packages/core/src/reference.ts`, with tests. Steps 2–4 not built. No mockup draws a reference, its types or their renders; per CLAUDE.md rule 1 the UI waits for the owner's mockup.
 **Supersedes, when accepted:** the meaning of "Make a reference" in [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (a reference made in the library) and decision 8 of [ADR-0062](0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md).
 **Amends:** [ADR-0009](0009-named-libraries-with-resolution-path.md) (a library record stays qualified by its library; a *reference* is no longer that record), [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) decision 1 (anchor is now a reference).
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 8 (one notes system), [ADR-0038](0038-vocabulary-belongs-to-the-library-projects-select.md) (keywords are the library's; projects select), [ADR-0006](0006-structural-locators.md) (locators), [ADR-0016](0016-ledger-and-code-harness.md) (nothing here is a claim).
@@ -32,14 +32,24 @@ The owner's description (2026-11-04):
 5. **Using a reference is separate from making it.** A manuscript citing a reference is "using" it; no citation is created by making one. A reference is not a claim and does not touch the ledger ([ADR-0016](0016-ledger-and-code-harness.md)).
 6. **Shared meaning without the library.** Like keywords, references may be offered across projects as a selection (same anchor, own project copy); the exact mechanism is open (see below).
 
-## Architecture (the owner confirmed, 2026-11-04: one file per reference)
+## Amendment (the owner, 2026-11-04, later the same day): a note and a reference are one model
+
+*"Una nota y una referencia deberían ser el mismo modelo; la diferencia está en cómo se usa: si la nota es referenciada o no."* This replaces "one file per reference" below (decisions 2, 9 and 11 as first written):
+
+- **One file, the note.** Each one is `notes/<slug>.md`; its front matter is the reference (`id: R-<id>`, `type`, `title`, `tags`, `created`, `origin`, `anchor`; bare scalars as text, the rest as JSON, which is YAML flow), and its body is the person's words, possibly empty (a highlight). There is no `references/` folder.
+- **A note is a reference when a manuscript cites it.** That is derived from the index (decision 12), never stored.
+- **A free note has type `note`** and an empty anchor; it can be cited too, and renders with its own words. It is never the same reference as another note (its identity is its id).
+- **The two objections to one file are answered by the index and the fingerprint:** deleting a cited note is warned about from the index ("cited in …"); two notes on one passage are two references with the same fingerprint, grouped, not duplicated.
+- Built in core as `formatNote` / `parseNote` over the same `Reference` type.
+
+## Architecture (the owner confirmed, 2026-11-04; storage amended above)
 
 Checked before: three producers already write anchored notes, each with its own anchor format. PDF annotations put theirs in `@kinquiria/library` (`annotations.ts`, `PdfAnchor`). Notebook notes put theirs in `workbench-server/notebook-notes.ts`. `notes.create` takes a notebook-only anchor. The library owning a note format is the coupling this ADR removes.
 
 7. **The domain is in `@kinquiria/core`, pure.** `Reference` (`id`, `type`, `anchor`, `origin`, `createdAt`) and an `Anchor` union by type, built on the ADR-0006 `Locator`. The `PdfAnchor` moves out of the library and becomes the anchor of `source-passage`. Formatting and parsing the file live here, with no I/O.
 8. **Types are a registry.** Each `ReferenceType` says how its anchor is validated, resolved and rendered. A new type is a new entry; notes and manuscripts do not change.
 9. **Three ports.**
-   - `ReferenceStore`: **one file per reference, `references/R-<id>.json` in the project** (owner, 2026-11-04). Its disk adapter is in `workbench-server`, through `workspacePath`. A reference outlives its notes, several notes can share one, and a manuscript cites it without depending on any note.
+   - `ReferenceStore`: ~~one file per reference, `references/R-<id>.json`~~ the note files under `notes/` (amendment above). Its disk adapter is in `workbench-server`, through `workspacePath`. A reference outlives its notes, several notes can share one, and a manuscript cites it without depending on any note.
    - `AnchorResolver` per type: the library resolves source passages, the notebook resolves cells and artifacts, the agent resolves its transcript. The library is one target among others, not the owner.
    - `ReferenceRenderer` per type and output format, in `packages/writing` (decision 4).
 10. **One server method makes them all.** `references.create({ type, anchor, note? })` with the event `references.changed`. The PDF viewer, the notebook, the agent's answers and any later producer go through it. The three current paths move to it one at a time, and their existing notes are migrated (their `anchor` becomes a reference file plus `reference: R-<id>` in the note).

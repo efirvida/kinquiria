@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PDF_FRAGMENT_SPEC } from "./locator.js";
 import {
-  formatReference,
+  formatNote,
   isReferenceId,
-  parseReference,
+  parseNote,
   REFERENCE_TYPES,
   type Reference,
   referenceIdentity,
@@ -57,6 +57,7 @@ describe("reference types", () => {
       "answer",
       "file",
       "link",
+      "note",
     ]);
   });
 });
@@ -114,6 +115,14 @@ describe("validateReference", () => {
         origin: { by: "person", from: "agent" },
         anchor: { url: "https://example.org/paper" },
       },
+      {
+        id: "R-77777777",
+        type: "note",
+        created: "2026-11-04T10:00:00.000Z",
+        origin: { by: "person", from: "map" },
+        tags: ["fatigue", "kw:K-12"],
+        anchor: {},
+      },
     ];
     for (const sample of samples) assert.deepEqual(validateReference(sample), [], sample.type);
   });
@@ -164,22 +173,40 @@ describe("validateReference", () => {
   });
 });
 
-describe("formatReference and parseReference", () => {
-  it("round-trip, and the text is stable whatever the key order", () => {
-    const text = formatReference(passage);
-    assert.ok(text.endsWith("\n"));
-    assert.deepEqual(parseReference(text), { reference: passage });
-    const shuffled = JSON.parse(text) as Record<string, unknown>;
-    const reordered = Object.fromEntries(
-      Object.entries(shuffled).reverse(),
-    ) as unknown as Reference;
-    assert.equal(formatReference(reordered), text);
+describe("formatNote and parseNote", () => {
+  it("round-trip, with the reference in front matter and the words below", () => {
+    const note = {
+      reference: { ...passage, tags: ["S-N curve"] },
+      body: "Bathe says this is stable.\n\nSee page 13.",
+    };
+    const text = formatNote(note);
+    assert.ok(
+      text.startsWith('---\nid: R-0a1b2c3d\ntype: source-passage\ntitle: "Bathe on stability"\n'),
+    );
+    assert.ok(text.endsWith("See page 13.\n"));
+    assert.deepEqual(parseNote(text), { note });
   });
 
-  it("says why a file is not a reference", () => {
-    assert.deepEqual(parseReference("{"), { problems: [{ path: "$", message: "is not JSON" }] });
-    const bad = parseReference(JSON.stringify({ ...passage, type: "claim" }));
-    assert.ok("problems" in bad && bad.problems[0]?.path === "$.type");
+  it("is the same text whatever the key order, and an empty body writes nothing below", () => {
+    const reordered = Object.fromEntries(Object.entries(figure).reverse()) as unknown as Reference;
+    assert.equal(
+      formatNote({ reference: reordered, body: "" }),
+      formatNote({ reference: figure, body: "  " }),
+    );
+    assert.ok(formatNote({ reference: figure, body: "" }).endsWith("---\n"));
+  });
+
+  it("says why a file is not a note", () => {
+    assert.deepEqual(parseNote("just words"), {
+      problems: [{ path: "$", message: "has no front matter" }],
+    });
+    assert.deepEqual(parseNote("---\nanchor: {\n---\n"), {
+      problems: [{ path: "$.anchor", message: "is not JSON" }],
+    });
+    const bad = parseNote(
+      formatNote({ reference: figure, body: "" }).replace("type: figure", "type: claim"),
+    );
+    assert.ok("problems" in bad && bad.problems.some((p) => p.path === "$.type"));
   });
 });
 
@@ -235,6 +262,23 @@ describe("referenceIdentity", () => {
       referenceIdentity(link("HTTPS://Example.org/paper#x")),
       referenceIdentity(link("https://example.org/paper")),
     );
+  });
+});
+
+describe("a free note", () => {
+  it("points at nothing, and is never the same reference as another", () => {
+    const free: Reference = {
+      id: "R-88888888",
+      type: "note",
+      created: "2026-11-04T10:00:00.000Z",
+      origin: { by: "person", from: "map" },
+      anchor: {},
+    };
+    assert.deepEqual(
+      validateReference({ ...free, anchor: { url: "https://x.org" } }).map((p) => p.path),
+      ["$.anchor"],
+    );
+    assert.notEqual(referenceIdentity(free), referenceIdentity({ ...free, id: "R-99999999" }));
   });
 });
 
