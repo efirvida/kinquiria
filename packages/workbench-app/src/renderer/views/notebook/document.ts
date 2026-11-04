@@ -11,6 +11,8 @@ import {
   withText,
   // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 } from "./cells.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { type RunRecord, withRun } from "./runrecord.ts";
 import {
   type CellRef,
   type KernelInfo,
@@ -298,6 +300,18 @@ export class OpenDoc {
               ran: true,
               cell: withOutputs(row.cell, first ? [output] : [...outputsOf(row.cell), output]),
             }
+          : row,
+      ),
+    );
+  }
+
+  /** A run ended: its count and its measured use are kept with the cell, and where it ran (ADR-0043). */
+  recordRun(ref: CellRef, record: RunRecord): void {
+    const environment = this.disk?.kernel.environment;
+    this.put((current) =>
+      current.map((row) =>
+        refersTo(ref, row) && row.cell.cell_type === "code"
+          ? { ...row, ran: true, cell: withRun(row.cell, record, environment) }
           : row,
       ),
     );

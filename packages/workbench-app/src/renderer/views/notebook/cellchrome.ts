@@ -99,6 +99,18 @@ export function failingLine(outputs: readonly NbOutput[]): number | undefined {
   return undefined;
 }
 
+/**
+ * What an error shows under its headline: the traceback without the closing line that repeats the
+ * headline (`ename: evalue`), which the headline already says.
+ */
+export function traceBody(ename: string, evalue: string, traceback: readonly string[]): string {
+  const headline = `${ename}: ${evalue}`.trim();
+  const lines = traceback.join("\n").replace(ANSI, "").split("\n");
+  while (lines.length > 0 && lines[lines.length - 1]?.trim() === "") lines.pop();
+  if (lines[lines.length - 1]?.trim() === headline) lines.pop();
+  return lines.join("\n");
+}
+
 /** The kind of output a person can make a note or a reference from. */
 export type Rich = "figure" | "table";
 

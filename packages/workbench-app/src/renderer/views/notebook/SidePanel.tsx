@@ -2,7 +2,7 @@ import { Icon } from "../../ui/Icon";
 import type { KernelState } from "./chrome";
 import { JobsCard } from "./JobsCard";
 import { KernelCard } from "./KernelCard";
-import { type NotebookFile, notebookName } from "./types";
+import { type KernelInfo, type NotebookFile, notebookName } from "./types";
 
 /** The notebooks of the project, the open notebook's kernel and the jobs. */
 export function SidePanel({
@@ -10,6 +10,7 @@ export function SidePanel({
   active,
   error,
   kernel,
+  kernelInfo,
   interruptible,
   restartBlocked,
   onSelect,
@@ -21,6 +22,7 @@ export function SidePanel({
   active: string | undefined;
   error: string | undefined;
   kernel: KernelState | undefined;
+  kernelInfo: KernelInfo | undefined;
   interruptible: boolean;
   restartBlocked: string | undefined;
   onSelect(path: string): void;
@@ -82,6 +84,7 @@ export function SidePanel({
         </div>
       </div>
       <KernelCard
+        info={kernelInfo}
         state={kernel}
         interruptible={interruptible}
         restartBlocked={restartBlocked}

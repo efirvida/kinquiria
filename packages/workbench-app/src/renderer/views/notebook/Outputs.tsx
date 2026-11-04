@@ -1,15 +1,10 @@
 import { Fragment } from "react";
 import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
-import { failingLine, gotoBlocked, richKind } from "./cellchrome";
+import { failingLine, gotoBlocked, richKind, traceBody } from "./cellchrome";
 import { notAvailable, notBuilt } from "./controls";
 import { MAX_ROWS, type TableData, tableOf } from "./table";
 import type { NbOutput } from "./types";
-
-const ESCAPE = String.fromCharCode(27);
-const ANSI = new RegExp(`${ESCAPE}\\[[0-9;]*[A-Za-z]`, "g");
-/** A traceback arrives with terminal colour codes; the text is what the person reads. */
-const plain = (text: string) => text.replace(ANSI, "");
 
 const joined = (value: unknown): string | undefined =>
   typeof value === "string"
@@ -134,7 +129,7 @@ function One({
           <pre className="out-text is-error nb-error">
             {`${output.ename}: ${output.evalue}`}
             {line === undefined ? "" : `\n  at cell line ${line}`}
-            {`\n\n${plain(output.traceback.join("\n"))}`}
+            {`\n\n${traceBody(output.ename, output.evalue, output.traceback)}`}
           </pre>
           <div className="error-actions">
             <button

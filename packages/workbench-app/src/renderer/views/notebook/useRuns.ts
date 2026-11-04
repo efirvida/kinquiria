@@ -2,6 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import type { SavedCell } from "./document";
+import type { RunRecord } from "./runrecord";
 import {
   begin,
   dropPath,
@@ -23,6 +24,8 @@ export type { SavedCell };
 export interface RunSink {
   appendOutput(ref: CellRef, output: NbOutput, first: boolean): void;
   settleEmpty(ref: CellRef): void;
+  /** A run ended and reported its count and use: the cell keeps them. */
+  recordRun(ref: CellRef, record: RunRecord): void;
   /** A run ended: its outputs are saved (ADR-0051). */
   saveOutputs(): void;
   /** Writes the notebook as shown unless nothing is unsaved; the saved place of this row, or nothing if it could not be saved. */
@@ -59,6 +62,9 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     waiting?.(phase);
   }, []);
 
+  // What a finished run reported, until the run's entry is known (the end can come before the answer).
+  const reports = useRef(new Map<string, RunRecord>());
+
   const finish = useCallback(
     (entry: RunEntry, status: Phase) => {
       entry.phase = status;
@@ -66,6 +72,11 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
       // The run's own notebook, shown or not: its outputs are saved there (ADR-0051, decision 4).
       const sink = latest.current.sinkOf(entry.path);
       if (endsEmpty(entry, status)) sink?.settleEmpty(entry.ref);
+      const report = entry.runId === undefined ? undefined : reports.current.get(entry.runId);
+      if (report !== undefined && entry.runId !== undefined) {
+        reports.current.delete(entry.runId);
+        sink?.recordRun(entry.ref, report);
+      }
       sink?.saveOutputs();
       render();
     },
@@ -81,7 +92,12 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
     render();
   });
 
-  useEvent("notebook.run.done", ({ runId, status }) => {
+  useEvent("notebook.run.done", ({ runId, status, executionCount, usage }) => {
+    if (usage !== undefined)
+      reports.current.set(runId, {
+        ...(executionCount === undefined ? {} : { executionCount }),
+        usage,
+      });
     const entry = runDone(table.current, runId, status);
     if (entry) finish(entry, status);
   });

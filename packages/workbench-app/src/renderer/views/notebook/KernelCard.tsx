@@ -1,6 +1,7 @@
 import { Icon } from "../../ui/Icon";
 import type { KernelState } from "./chrome";
 import { NOTHING_RUNNING, notAvailable } from "./controls";
+import type { KernelInfo } from "./types";
 
 const WORDS: Record<KernelState, string> = { idle: "Idle", running: "Running", none: "No kernel" };
 
@@ -9,12 +10,15 @@ const NOT_REPORTED = "Not yet available: the server does not report it";
 
 /** The open notebook's kernel, as the mockup draws it; what `notebook.read` does not tell is "Not reported". */
 export function KernelCard({
+  info,
   state,
   interruptible,
   restartBlocked,
   onInterrupt,
   onRestart,
 }: {
+  /** What the server says the kernel is: its Python, where it runs and whether it is isolated. */
+  info: KernelInfo | undefined;
   state: KernelState | undefined;
   interruptible: boolean;
   /** Why Restart cannot act now, in words; nothing when it can. */
@@ -39,7 +43,13 @@ export function KernelCard({
       <dl className="kernel-list">
         <div>
           <dt>Environment</dt>
-          <dd title={NOT_REPORTED}>Not reported</dd>
+          {info?.environment === undefined ? (
+            <dd title={NOT_REPORTED}>Not reported</dd>
+          ) : (
+            <dd title="No scientific environment: the cells use the host toolchain only">
+              {info.environment}
+            </dd>
+          )}
         </div>
         <div>
           <dt>Lockfile</dt>
@@ -49,15 +59,29 @@ export function KernelCard({
         </div>
         <div>
           <dt>Python</dt>
-          <dd title={NOT_REPORTED}>Not reported</dd>
+          {info?.python === undefined ? (
+            <dd title={NOT_REPORTED}>Not reported</dd>
+          ) : (
+            <dd className="tnum">{info.python}</dd>
+          )}
         </div>
         <div>
           <dt>Sandbox</dt>
           <dd>
-            <span className="sandbox" title={NOT_REPORTED}>
-              <Icon name="lock" />
-              Not reported
-            </span>
+            {info?.sandboxed === undefined ? (
+              <span className="sandbox" title={NOT_REPORTED}>
+                <Icon name="lock" />
+                Not reported
+              </span>
+            ) : (
+              <span
+                className="sandbox"
+                title="Cells run with your own rights; nothing isolates them (ADR-0044)"
+              >
+                <Icon name="lock" />
+                {info.sandboxed ? "Sandboxed" : "Not sandboxed"}
+              </span>
+            )}
           </dd>
         </div>
         <div>

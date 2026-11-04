@@ -229,6 +229,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         error={createFailure ?? doc.files.error}
         onCreate={() => void newNotebook()}
         kernel={state}
+        kernelInfo={doc.kernel}
         interruptible={runs.interruptible}
         restartBlocked={restartBlocked}
         onSelect={openNotebook}

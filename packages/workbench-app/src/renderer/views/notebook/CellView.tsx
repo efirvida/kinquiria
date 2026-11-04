@@ -9,6 +9,7 @@ import { isAgentCell } from "./chrome";
 import { notBuilt } from "./controls";
 import { highlightPython } from "./highlight";
 import { Outputs } from "./Outputs";
+import { duration, runOf, type StoredRun, usageText } from "./runrecord";
 import type { Phase, Row, RunInfo } from "./types";
 
 /** Where the focus goes after an action that removed or moved the button that had it. */
@@ -56,7 +57,15 @@ const TONE: Record<Outcome, string> = {
 const RAN = new Set<Phase>(["running", "ok", "error", "cancelled"]);
 
 /** The gutter's state under the count: the mockup draws the time the run took, which is not recorded. */
-function GutterState({ outcome, words }: { outcome: Outcome; words: string }) {
+function GutterState({
+  outcome,
+  words,
+  stored,
+}: {
+  outcome: Outcome;
+  words: string;
+  stored: StoredRun | undefined;
+}) {
   if (outcome === "none")
     return (
       <span className="cell-state" title="Not run yet">
@@ -67,10 +76,14 @@ function GutterState({ outcome, words }: { outcome: Outcome; words: string }) {
   return (
     <span
       className={`cell-state${outcome === "ok" ? " is-ok" : outcome === "fail" ? " is-fail" : ""}`}
-      title={`${words}; ${unavailableBecause("how long the run took is not recorded")}`}
+      title={
+        stored === undefined
+          ? `${words}; ${unavailableBecause("how long the run took is not recorded")}`
+          : `${words} in ${duration(stored.wallSeconds)}`
+      }
     >
       <Icon name={ICON[outcome]} size="sm" />
-      <span className="tnum">—</span>
+      <span className="tnum">{stored === undefined ? "—" : duration(stored.wallSeconds)}</span>
     </span>
   );
 }
@@ -82,6 +95,7 @@ function RunMeta({
   words,
   number,
   full,
+  stored,
 }: {
   outcome: Outcome;
   run: RunInfo | undefined;
@@ -89,6 +103,8 @@ function RunMeta({
   number: number;
   /** The cell ran: otherwise (no kernel, a run that did not start) only the Run and its state are said. */
   full: boolean;
+  /** What the cell stored of its last run: its use and where it ran. */
+  stored: StoredRun | undefined;
 }) {
   const reason = (what: string) => unavailableBecause(what);
   return (
@@ -107,19 +123,33 @@ function RunMeta({
         </span>
         {full && (
           <>
-            <span
-              className="chip env-chip"
-              title={reason("the environment a cell ran in is not recorded")}
-            >
-              <Icon name="box" />
-              environment not recorded
-            </span>
-            <span
-              className="cell-usage tnum"
-              title={reason("a run's time, CPU and memory are not recorded")}
-            >
-              time, CPU and memory not recorded
-            </span>
+            {stored?.environment === undefined ? (
+              <span
+                className="chip env-chip"
+                title={reason("the environment a cell ran in is not recorded")}
+              >
+                <Icon name="box" />
+                environment not recorded
+              </span>
+            ) : (
+              <span
+                className="chip env-chip"
+                title="No scientific environment: the run used the host toolchain only"
+              >
+                <Icon name="box" />
+                {stored.environment}
+              </span>
+            )}
+            {stored === undefined ? (
+              <span
+                className="cell-usage tnum"
+                title={reason("a run's time, CPU and memory are not recorded")}
+              >
+                time, CPU and memory not recorded
+              </span>
+            ) : (
+              <span className="cell-usage tnum">{usageText(stored)}</span>
+            )}
           </>
         )}
       </div>
@@ -186,6 +216,7 @@ export const CellView = memo(function CellView({
   const waiting = agentWaiting(agent, cell, row.ran) && run === undefined && outputs.length === 0;
   const outcome = outcomeOf(cell, row.ran, outputs, run?.phase);
   const ranCount = countOf(cell);
+  const stored = runOf(cell);
   const words = run === undefined ? FILE_WORDS[outcome] : WORDS[run.phase];
   const stated = run?.message === undefined ? words : `${words}: ${run.message}`;
   const label = cellLabel({
@@ -281,7 +312,7 @@ export const CellView = memo(function CellView({
           <>
             {runButton}
             <span className="count tnum">[{ranCount ?? " "}]</span>
-            <GutterState outcome={outcome} words={words} />
+            <GutterState outcome={outcome} words={words} stored={stored} />
           </>
         ) : (
           <span className="cell-kind">{cell.cell_type === "markdown" ? "Markdown" : "Raw"}</span>
@@ -439,6 +470,7 @@ export const CellView = memo(function CellView({
             run={run}
             words={stated}
             number={number}
+            stored={stored}
             full={hasRun(cell, row.ran) || RAN.has(run?.phase as Phase)}
           />
         )}

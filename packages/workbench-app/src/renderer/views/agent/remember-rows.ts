@@ -55,7 +55,8 @@ function changedPair(before: string, after: string): [DiffRow, DiffRow] {
 
 /** The lines an edit takes away and puts in; the lines it keeps are not shown, as in the mockup. */
 export function changeRows(before: string, after: string): DiffRow[] {
-  const a = before.split("\n");
+  // An empty cell has no line to remove: a cell that is added is all additions.
+  const a = before === "" ? [] : before.split("\n");
   const b = after.split("\n");
   // Longest common subsequence of lines, so only what really changed is listed.
   const rowsOfTable = Array.from({ length: a.length + 1 }, () =>

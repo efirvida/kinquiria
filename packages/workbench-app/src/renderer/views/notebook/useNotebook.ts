@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "r
 import { type Request, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Docs } from "./docs";
 import type { DocIO, OpenDoc, SavedCell } from "./document";
+import { readTabs, restorable, TABS_KEY } from "./tabs";
 import type { KernelInfo, Notebook, NotebookFile, Row } from "./types";
 
 export type { SavedCell };
@@ -67,9 +68,27 @@ export function useNotebook(): NotebookDoc {
   useEffect(() => {
     if (started.current || listed === undefined) return;
     started.current = true;
+    // The tabs the person had open come back, the shown one last so that it is shown (a reload keeps them).
+    const back = restorable(
+      readTabs(localStorage.getItem(TABS_KEY)),
+      listed.map((file) => file.path),
+    );
+    if (back.length > 0) {
+      for (const path of back) store.open(path);
+      return;
+    }
     const first = (listed.find((file) => file.problem === undefined) ?? listed[0])?.path;
     if (first !== undefined) store.open(first);
   }, [listed, store]);
+  const { tabs: openTabs, active: shownTab } = snapshot;
+  useEffect(() => {
+    // Nothing is written before the first restore, or an empty list would erase what is kept.
+    if (!started.current) return;
+    localStorage.setItem(
+      TABS_KEY,
+      JSON.stringify({ tabs: openTabs, ...(shownTab === undefined ? {} : { active: shownTab }) }),
+    );
+  }, [openTabs, shownTab]);
 
   const { reload: reloadFiles } = files;
   useEvent("notebook.changed", ({ path, revision }) => {

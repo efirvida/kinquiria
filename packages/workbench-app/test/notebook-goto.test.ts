@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cellLine, gotoBlocked } from "../src/renderer/views/notebook/cellchrome.ts";
+import { cellLine, gotoBlocked, traceBody } from "../src/renderer/views/notebook/cellchrome.ts";
 
 describe("the line an error names", () => {
   it("reads a single frame of the cell", () => {
@@ -48,4 +48,23 @@ describe("whether Go to line can act", () => {
     assert.equal(gotoBlocked(4, 3), "the cell was edited since this run"));
   it("says the error names no line", () =>
     assert.equal(gotoBlocked(undefined, 3), "the error does not name a line"));
+});
+
+describe("the traceback under an error's headline", () => {
+  it("drops the closing line that repeats the headline", () => {
+    assert.equal(
+      traceBody("NameError", "name 'z' is not defined", [
+        "Traceback (most recent call last):",
+        '  File "<cell>", line 2, in <module>',
+        "NameError: name 'z' is not defined",
+      ]),
+      'Traceback (most recent call last):\n  File "<cell>", line 2, in <module>',
+    );
+  });
+  it("keeps a traceback that does not end with it, and has no colour codes", () => {
+    assert.equal(traceBody("E", "v", ["\u001b[31mline\u001b[0m", "other"]), "line\nother");
+  });
+  it("is empty when the headline was all there was", () => {
+    assert.equal(traceBody("E", "v", ["E: v"]), "");
+  });
 });
