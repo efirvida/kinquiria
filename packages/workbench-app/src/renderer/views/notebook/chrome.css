@@ -32,3 +32,11 @@ pre.src { display: block; }
 
 /* workbench.css sets the headings of every `.md` (agent replies, notes); a Markdown cell keeps the mockup's (notebook.css `.cell-md h1`). */
 .cell-md .md h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+
+/* Column widths of the Variables table: the mockup sets them in the markup, which the CSP does not allow here. */
+.var-table col:nth-child(2) { width: 84px; }
+.var-table col:nth-child(3) { width: 110px; }
+.var-table col:nth-child(4) { width: 70px; }
+
+/* A long line wraps in the read face, as it does in the editor (lineWrapping): the mockup's lines never overflow, a cell's can. */
+.src.has-lines .line { white-space: pre-wrap; overflow-wrap: anywhere; }

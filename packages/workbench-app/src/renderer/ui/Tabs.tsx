@@ -8,6 +8,8 @@ export interface TabSpec<Id extends string> {
   /** Under the label, in the larger "modes" look. */
   hint?: string;
   closeLabel?: string;
+  /** A count after the label (the Agent tab's cells waiting), left out when it is zero. */
+  count?: number;
 }
 
 export const tabId = (prefix: string, id: string) => `tab-${prefix ? `${prefix}-` : ""}${id}`;
@@ -72,6 +74,7 @@ export function Tabs<Id extends string>({
           data-mode={look === "modes" ? tab.id : undefined}
           role="tab"
           data-icon={tab.icon}
+          data-label={tab.label}
           type="button"
           id={tabId(prefix, tab.id)}
           aria-selected={tab.id === selected}
@@ -87,6 +90,9 @@ export function Tabs<Id extends string>({
             </span>
           ) : (
             tab.label
+          )}
+          {tab.count !== undefined && tab.count > 0 && (
+            <span className="tab-count">{tab.count}</span>
           )}
           {tab.closeLabel && (
             // biome-ignore lint/a11y/useKeyWithClickEvents: the mockup draws the close icon as an image (role img) inside the tab, so it has no key handler

@@ -24,6 +24,7 @@ import { cellsToRun, runAll } from "./runAll";
 import { SidePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
 import { baseName, notebookName, type Row } from "./types";
+import { useArtifacts } from "./useArtifacts";
 import { useNotebook } from "./useNotebook";
 import { useRuns } from "./useRuns";
 
@@ -31,6 +32,7 @@ import { useRuns } from "./useRuns";
 export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void }) {
   const doc = useNotebook();
   const runs = useRuns(doc.path, doc.docOf);
+  const artifacts = useArtifacts(doc.path, doc.dirty);
   const [selected, setSelected] = useState<string>();
   const [focus, setFocus] = useState<FocusRequest>();
   const [leaving, setLeaving] = useState<string>();
@@ -335,10 +337,10 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
               onAdd={add}
               onClearAll={clearAll}
             />
-            {(doc.failure ?? restartFailure) !== undefined && (
+            {(doc.failure ?? restartFailure ?? artifacts.problem) !== undefined && (
               <p className="notice is-error nb-notice" role="alert">
                 <Icon name="alert" />
-                {doc.failure ?? restartFailure}
+                {doc.failure ?? restartFailure ?? artifacts.problem}
               </p>
             )}
             {doc.conflict && (
@@ -371,6 +373,9 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
                     onRun={run}
                     onRunCell={runCell}
                     complete={complete}
+                    notebook={doc.path}
+                    project={info.data?.projectName}
+                    keeping={artifacts.forCell(index)}
                     onCancel={cancel}
                     onMove={onMove}
                     onDelete={remove}
@@ -400,7 +405,13 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
           </>
         )}
       </main>
-      <NotebookDock path={doc.path} cell={place} tab={dockTab} onTab={setDockTab} />
+      <NotebookDock
+        path={doc.path}
+        cell={place}
+        waiting={agent.notRun}
+        tab={dockTab}
+        onTab={setDockTab}
+      />
       {leaving !== undefined && (
         <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
           <p className="dialog-message">

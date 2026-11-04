@@ -12,7 +12,18 @@ export const MAX_ROWS = 500;
 
 const NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 
-const parseHtml = (html: string): Document => new DOMParser().parseFromString(html, "text/html");
+/**
+ * The HTML with no style in it: pandas writes `style="text-align: right;"` on its rows, and even a detached parse of an
+ * inline style is reported by the page's content security policy. Only the text of the cells is ever kept.
+ */
+export function withoutStyles(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style\s*>/gi, "")
+    .replace(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+}
+
+const parseHtml = (html: string): Document =>
+  new DOMParser().parseFromString(withoutStyles(html), "text/html");
 
 const textOf = (cell: Element): string => (cell.textContent ?? "").replace(/\s+/g, " ").trim();
 

@@ -60,7 +60,7 @@ function useDockTabs(hasDock: boolean): RailTab[] {
         element,
         icon: (element.dataset.icon ?? "panel-right") as IconName,
         agent: element.dataset.kind === "agent",
-        label: (element.textContent ?? "").trim(),
+        label: (element.dataset.label ?? element.textContent ?? "").trim(),
       }));
       setTabs((before) =>
         before.length === found.length &&

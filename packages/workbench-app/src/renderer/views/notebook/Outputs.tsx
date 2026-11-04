@@ -1,8 +1,9 @@
 import { Fragment } from "react";
 import { Icon } from "../../ui/Icon";
-import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
+import { unavailableBecause } from "../../ui/Unavailable";
 import { failingLine, gotoBlocked, richKind, traceBody } from "./cellchrome";
 import { notAvailable, notBuilt } from "./controls";
+import { fileKind, fileSize, type Keeping, type KeptArtifact, shortHash } from "./keeping";
 import { MAX_ROWS, type TableData, tableOf } from "./table";
 import type { NbOutput } from "./types";
 
@@ -152,15 +153,19 @@ function One({
   }
 }
 
-/** Notes and references made from a figure or a table output (ADR-0043): drawn, and not built. */
-function OutActions({ kind }: { kind: "figure" | "table" }) {
+/**
+ * A note and a reference made from a figure or a table output (notebook-note-artifact.html). The note is made;
+ * the reference is not: it needs a way to add a reference by hand to the library, which does not exist yet.
+ */
+function OutActions({ kind, onNote }: { kind: "figure" | "table"; onNote(): void }) {
   return (
     <fieldset className="out-actions" aria-label={`Actions for this ${kind} output`}>
       <button
         className="btn btn-sm"
         type="button"
         aria-label={`Make a note from this ${kind}`}
-        {...notBuilt("making a note from an output is not built yet")}
+        title={`Make a note from this ${kind}`}
+        onClick={onNote}
       >
         <Icon name="pencil" />
         Make a note
@@ -169,7 +174,9 @@ function OutActions({ kind }: { kind: "figure" | "table" }) {
         className="btn btn-sm"
         type="button"
         aria-label={`Make a reference from this ${kind}`}
-        {...notBuilt("a reference from an output needs the output kept as an artifact first")}
+        {...notBuilt(
+          "a reference needs the library to take a reference by hand, which it cannot yet; keep the output as an artifact and a manuscript can include the file where it is",
+        )}
       >
         <Icon name="book-open" />
         Make a reference
@@ -178,37 +185,73 @@ function OutActions({ kind }: { kind: "figure" | "table" }) {
   );
 }
 
-/** What the app does not know about a figure: whether it was kept, by which run, and which claim uses it. */
-function Kept() {
+/** An output kept as a file: its name, its content hash, the run that made it and whether the file is still what it was. */
+function Kept({ artifact, notebook }: { artifact: KeptArtifact; notebook: string | undefined }) {
   return (
-    <fieldset className="kept" aria-label="Kept as artifact">
+    <fieldset className="kept" aria-label={`Kept as artifact: ${artifact.file}`}>
       <span className="kept-label">
         <Icon name="pin" />
         Kept as artifact
       </span>
-      <code className="kept-name">not recorded</code>
+      <code className="kept-name">{artifact.file}</code>
+      <code className="captured-hash" title="Content hash, first 8 characters">
+        {shortHash(artifact.hash)}
+      </code>
       <span
         className="run-badge"
-        title={unavailableBecause("the run that produced this output is not recorded")}
+        title={`Run of ${notebook ?? "the notebook"}, cell ${artifact.cellIndex + 1}`}
       >
         <Icon name="cpu" />
-        <span className="env">environment not recorded</span>
+        <span className="env">{artifact.environment ?? "environment not recorded"}</span>
+        {artifact.lockDigest !== undefined && <span className="digest">{artifact.lockDigest}</span>}
       </span>
-      <span className="kept-used">Used by claim: not recorded</span>
+      {!artifact.intact && (
+        <span className="tag" title="The file no longer has the bytes it was kept with">
+          changed since kept
+        </span>
+      )}
+      <span className="kept-used" title={unavailableBecause("claims are not recorded here")}>
+        Used by claim: not recorded
+      </span>
     </fieldset>
   );
 }
 
-/** The files a run wrote, each with a Keep as artifact; the server reports none yet. */
-function Captured() {
+/** The figures and tables of this cell's run, each with a Keep as artifact: captured with the run, in the ledger of nothing. */
+function Captured({ keeping, cell }: { keeping: Keeping; cell: number }) {
+  const rows = keeping.candidates;
+  if (rows.length === 0) return null;
   return (
     <fieldset className="captured" aria-label="Outputs captured with this run">
       <p className="captured-note meta">
         Outputs are captured with the run. Nothing is in the ledger until you keep it.
       </p>
-      <Unavailable title="Files this run wrote">
-        {unavailableBecause("the files a run writes, with their hashes, are not recorded")}
-      </Unavailable>
+      {rows.map((row) => (
+        <div className="captured-row" key={`${row.cellIndex}-${row.output}`}>
+          <Icon name="file" />
+          <code className="captured-name">{row.file}</code>
+          <span className="captured-kind">{fileKind(row)}</span>
+          <span className="captured-size tnum">{fileSize(row.bytes)}</span>
+          <code className="captured-hash" title="Content hash, first 8 characters">
+            {shortHash(row.hash)}
+          </code>
+          <button
+            className="btn btn-sm"
+            type="button"
+            aria-label={`Keep as artifact: ${row.file}`}
+            {...(keeping.blocked === undefined
+              ? { title: `Keep ${row.file} of cell ${cell} as an artifact` }
+              : notAvailable(keeping.blocked))}
+            disabled={keeping.keeping !== undefined}
+            onClick={() => {
+              if (keeping.blocked === undefined) keeping.onKeep(row.output);
+            }}
+          >
+            <Icon name="pin" />
+            Keep as artifact
+          </button>
+        </div>
+      ))}
     </fieldset>
   );
 }
@@ -217,11 +260,19 @@ function Captured() {
 export function Outputs({
   outputs,
   cell,
+  notebook,
+  keeping,
+  onNote,
   lineCount,
   onGoTo,
 }: {
   outputs: readonly NbOutput[];
   cell: number;
+  /** The shown notebook's path, for the run badge of what is kept. */
+  notebook: string | undefined;
+  keeping: Keeping | undefined;
+  /** A note is to be made from the output at this place. */
+  onNote(output: number): void;
   /** The lines the cell's source has now, so a line from an earlier run can be told from one that still exists. */
   lineCount: number;
   onGoTo(line: number): void;
@@ -235,16 +286,16 @@ export function Outputs({
           // biome-ignore lint/suspicious/noArrayIndexKey: outputs have no identity of their own; they only ever append or clear
           <Fragment key={index}>
             <One output={output} cell={cell} lineCount={lineCount} onGoTo={onGoTo} />
-            {rich !== undefined && <OutActions kind={rich} />}
-            {rich === "figure" && (
-              <>
-                <Kept />
-                <Captured />
-              </>
-            )}
+            {rich !== undefined && <OutActions kind={rich} onNote={() => onNote(index)} />}
+            {keeping?.kept
+              .filter((artifact) => artifact.cellIndex === cell - 1 && artifact.output === index)
+              .map((artifact) => (
+                <Kept key={artifact.file} artifact={artifact} notebook={notebook} />
+              ))}
           </Fragment>
         );
       })}
+      {keeping !== undefined && <Captured keeping={keeping} cell={cell} />}
     </fieldset>
   );
 }

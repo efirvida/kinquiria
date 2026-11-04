@@ -168,8 +168,20 @@ export function pythonExtensions(options: {
       : [
           Prec.highest(
             keymap.of([
-              { key: "Mod-Enter", run: () => (run(false), true) },
-              { key: "Shift-Enter", run: () => (run(true), true) },
+              {
+                key: "Mod-Enter",
+                run: () => {
+                  run(false);
+                  return true;
+                },
+              },
+              {
+                key: "Shift-Enter",
+                run: () => {
+                  run(true);
+                  return true;
+                },
+              },
             ]),
           ),
         ]),

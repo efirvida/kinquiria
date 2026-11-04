@@ -1,13 +1,23 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HREF } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import { unavailableBecause } from "../../ui/Unavailable";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
-import { agentWaiting, cellLabel, countOf, hasRun, type Outcome, outcomeOf } from "./cellchrome";
+import {
+  agentWaiting,
+  cellLabel,
+  countOf,
+  hasRun,
+  type Outcome,
+  outcomeOf,
+  richKind,
+} from "./cellchrome";
 import { outputsOf, textOf } from "./cells";
 import { isAgentCell } from "./chrome";
-import { notBuilt } from "./controls";
 import { highlightPython, linesOf } from "./highlight";
+import type { Keeping } from "./keeping";
+import { NoteDialog, type NoteSubject } from "./NoteDialog";
 import { Outputs } from "./Outputs";
 import type { Completions } from "./python";
 import { duration, runOf, type StoredRun, usageText } from "./runrecord";
@@ -183,6 +193,9 @@ export const CellView = memo(function CellView({
   onRun,
   onRunCell,
   complete,
+  notebook,
+  project,
+  keeping,
   onCancel,
   onMove,
   onDelete,
@@ -202,6 +215,11 @@ export const CellView = memo(function CellView({
   /** Ctrl/⌘+Enter (advance: false) or Shift+Enter (advance: true) on a cell: it runs, and the next one is where the person goes. */
   onRunCell(row: Row, advance: boolean): void;
   complete?(source: string, cursor: number): Promise<Completions | undefined>;
+  /** The shown notebook's path, and the project's name: a note made here says where it came from. */
+  notebook: string | undefined;
+  project: string | undefined;
+  /** What this cell's outputs can keep as files, and what is kept. */
+  keeping: Keeping | undefined;
   onCancel(row: Row): void;
   onMove(key: string, by: -1 | 1): void;
   onDelete(key: string, index: number): void;
@@ -215,6 +233,9 @@ export const CellView = memo(function CellView({
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
   const section = useRef<HTMLElement>(null);
+  // A note being made from this cell or one of its outputs, and the one that was just made.
+  const [making, setMaking] = useState<NoteSubject>();
+  const [made, setMade] = useState<{ title: string; path: string }>();
   const outputs = outputsOf(cell);
   const running = run?.phase === "running";
   const agent = isAgentCell(cell);
@@ -272,6 +293,22 @@ export const CellView = memo(function CellView({
     onFocused();
   }, [focus, row.key, onFocused, edit]);
 
+  /** The note dialog, where it belongs: under the source for a cell, at the end for an output. */
+  const noteDialog = (shown: boolean) =>
+    shown && making !== undefined && notebook !== undefined ? (
+      <NoteDialog
+        notebook={notebook}
+        cellIndex={index}
+        run={countOf(cell)}
+        subject={making}
+        project={project}
+        onCancel={() => setMaking(undefined)}
+        onMade={(result) => {
+          setMaking(undefined);
+          setMade(result);
+        }}
+      />
+    ) : null;
   const source = textOf(cell);
   const lines = useMemo(() => (isCode ? linesOf(highlightPython(source)) : []), [isCode, source]);
   const runButton = running ? (
@@ -386,7 +423,11 @@ export const CellView = memo(function CellView({
               className="btn btn-ghost btn-sm"
               type="button"
               aria-label="Make a note from this cell"
-              {...notBuilt("making a note from a cell is not built yet")}
+              title="Make a note from this cell"
+              onClick={() => {
+                setMade(undefined);
+                setMaking({ kind: "cell" });
+              }}
             >
               <Icon name="pencil" />
               Make a note
@@ -506,12 +547,41 @@ export const CellView = memo(function CellView({
             full={hasRun(cell, row.ran) || RAN.has(run?.phase as Phase)}
           />
         )}
+        {noteDialog(making?.kind === "cell")}
         <Outputs
           outputs={outputs}
           cell={number}
+          notebook={notebook}
+          keeping={keeping}
+          onNote={(output) => {
+            const rich = richKind(outputs[output] as never);
+            const artifact = keeping?.kept.find(
+              (item) => item.cellIndex === index && item.output === output,
+            )?.name;
+            setMade(undefined);
+            setMaking({
+              kind: "output",
+              output,
+              what: rich ?? "output",
+              ...(artifact === undefined ? {} : { artifact }),
+            });
+          }}
           lineCount={source.split("\n").length}
           onGoTo={(line) => edit(line)}
         />
+        {noteDialog(making?.kind === "output")}
+        {made !== undefined && (
+          <p className="saved-line" role="status">
+            <Icon name="check-circle" />
+            <span>
+              Created <code>{made.path}</code> in Notes
+              {project === undefined ? "" : ` · ${project}`}.
+            </span>
+            <a className="btn btn-sm btn-ghost" href={HREF.map}>
+              Open notes
+            </a>
+          </p>
+        )}
         {row.ran && dirty && outputs.length > 0 && (
           <p className="meta nb-note">Outputs are kept when you save</p>
         )}

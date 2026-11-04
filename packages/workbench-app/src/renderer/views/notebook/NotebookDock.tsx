@@ -73,10 +73,13 @@ function NotebookAgent({ path, cell }: { path: string | undefined; cell: number 
 export function NotebookDock({
   path,
   cell,
+  waiting,
   tab,
   onTab,
 }: {
   path: string | undefined;
+  /** Cells the agent wrote and nobody has run: the Agent tab says how many. */
+  waiting: number;
   /** One-based place of the selected cell. */
   cell: number | undefined;
   tab: DockTab;
@@ -87,7 +90,7 @@ export function NotebookDock({
       <Tabs<DockTab>
         prefix="dock"
         label="Dock panels"
-        tabs={TABS}
+        tabs={TABS.map((spec) => (spec.id === "agent" ? { ...spec, count: waiting } : spec))}
         selected={tab}
         onSelect={onTab}
       />

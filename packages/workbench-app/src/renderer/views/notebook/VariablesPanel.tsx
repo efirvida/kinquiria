@@ -103,12 +103,12 @@ export function VariablesPanel({ path }: { path: string | undefined }) {
           </p>
         ) : (
           <div className="tbl is-scroll">
-            <table className="table" aria-label="Variables in the kernel">
+            <table className="table var-table" aria-label="Variables in the kernel">
               <colgroup>
                 <col />
-                <col style={{ width: 84 }} />
-                <col style={{ width: 110 }} />
-                <col style={{ width: 70 }} />
+                <col />
+                <col />
+                <col />
               </colgroup>
               <thead>
                 <tr>

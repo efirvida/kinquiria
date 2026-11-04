@@ -319,12 +319,12 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                     </button>
                   </div>
                   <div className="tbl is-scroll">
-                    <table className="table" aria-label="Installed packages">
+                    <table className="table pkg-table" aria-label="Installed packages">
                       <colgroup>
                         <col />
-                        <col style={{ width: 150 }} />
-                        <col style={{ width: 140 }} />
-                        <col style={{ width: 100 }} />
+                        <col />
+                        <col />
+                        <col />
                       </colgroup>
                       <thead>
                         <tr>
