@@ -1839,6 +1839,26 @@ export const METHODS = {
     ),
     result: object({ path: nonEmpty() }),
   },
+  /**
+   * A note made by a person from text of a grounded answer (ADR-0029 decision 8, ADR-0063 decision 10). `messageId` is
+   * the answer's text item. `answer` quotes `quote` (text of the answer, citations as `[n]`); `source-passage` is
+   * anchored on citation `citation` of the answer (a library passage, not stale); `note` is free. The note's origin
+   * is the agent and the session: it wrote the text. Making the same note twice returns the first (`existing`).
+   */
+  "references.create": {
+    params: object(
+      {
+        sessionId: nonEmpty(),
+        messageId: nonEmpty(),
+        type: oneOf(["answer", "source-passage", "note"]),
+        title: nonEmpty(),
+        text: str(),
+        tags: array(str()),
+      },
+      { citation: int(), quote: str() },
+    ),
+    result: object({ id: nonEmpty(), path: nonEmpty(), title: str(), existing: bool() }),
+  },
   "notebook.restart": {
     params: object({ path: nonEmpty() }),
     result: object({ restarted: bool() }),

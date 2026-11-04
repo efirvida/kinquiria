@@ -1,4 +1,5 @@
 import { Icon } from "../../ui/Icon";
+import { counted } from "./citations";
 import { SessionSub } from "./SessionState";
 import { KIND_WORDS, type Kind, kindIcon, type Session } from "./types";
 import { sessionWhen } from "./when";
@@ -45,6 +46,11 @@ export function SessionList({
                   <span className="sess-sub">
                     {session.kind === "literature" && session.run !== undefined ? (
                       <span>{`${session.run.queries} queries · ${session.run.found} found · ${session.run.screened} screened`}</span>
+                    ) : session.grounded !== undefined ? (
+                      <>
+                        {session.state === "working" && <SessionSub state={session.state} />}
+                        <span>{`grounded · ${counted(session.grounded.cited, "source", "sources")} cited`}</span>
+                      </>
                     ) : (
                       <SessionSub state={session.state} />
                     )}

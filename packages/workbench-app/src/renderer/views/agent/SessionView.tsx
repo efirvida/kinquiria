@@ -5,6 +5,8 @@ import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
+import { counted, startedAt } from "./citations";
+import { GroundedScope } from "./GroundedScope";
 import { SessionPopover } from "./SessionPopover";
 import { SessionState } from "./SessionState";
 import { type Answer, isBusy, KIND_WORDS, kindIcon, type Session } from "./types";
@@ -34,6 +36,7 @@ export function SessionView({ session }: { session: Session }) {
   const conversation = useConversation(session.id);
   const [problem, setProblem] = useState<string>();
   const busy = isBusy(session.state);
+  const grounded = session.grounded;
 
   const attempt = async (run: () => Promise<unknown>): Promise<boolean> => {
     try {
@@ -54,7 +57,12 @@ export function SessionView({ session }: { session: Session }) {
     conversation.error;
 
   return (
-    <section className="session" aria-label={KIND_WORDS[session.kind].one}>
+    <section
+      className="session"
+      aria-label={
+        grounded === undefined ? KIND_WORDS[session.kind].one : "Grounded research session"
+      }
+    >
       <header className="s-head">
         <div className="col">
           <div className="s-row">
@@ -76,7 +84,10 @@ export function SessionView({ session }: { session: Session }) {
                 <Icon name="external" />
               </button>
             )}
-            {session.kind === "research" && (
+            {grounded !== undefined && (
+              <GroundedScope sessionId={session.id} grounded={grounded} onProblem={setProblem} />
+            )}
+            {session.kind === "research" && grounded === undefined && (
               <SessionPopover
                 label="What the agent can do"
                 chip={
@@ -171,7 +182,20 @@ export function SessionView({ session }: { session: Session }) {
                 <span className="dotsep" aria-hidden="true" />
               </>
             )}
-            {session.kind === "research" && (
+            {grounded !== undefined && (
+              <>
+                <span className="item">
+                  <Icon name="library" />
+                  {`${counted(grounded.sources, "source", "sources")}, ${counted(grounded.notes, "note", "notes")}`}
+                </span>
+                <span className="dotsep" aria-hidden="true" />
+                <span className="item">
+                  <Icon name="clock" />
+                  Started {startedAt(session.createdAt)}
+                </span>
+              </>
+            )}
+            {session.kind === "research" && grounded === undefined && (
               <>
                 <span
                   className="item"
@@ -208,11 +232,22 @@ export function SessionView({ session }: { session: Session }) {
                 <span className="dotsep" aria-hidden="true" />
               </>
             )}
-            <SessionState state={session.state} />
+            {grounded === undefined && <SessionState state={session.state} />}
           </div>
         </div>
       </header>
-      {session.kind !== "literature" ? (
+      {grounded !== undefined ? (
+        <div className="s-mode">
+          <div className="col">
+            <Icon name="info" />
+            <p>
+              <b>Grounded.</b> The agent answers from the sources you selected and cites the passage
+              behind each statement. What it cannot find there, it says; it does not fill the gap
+              from memory.
+            </p>
+          </div>
+        </div>
+      ) : session.kind !== "literature" ? (
         <div className="s-mode">
           <div className="col">
             <Icon name="info" />
@@ -238,6 +273,14 @@ export function SessionView({ session }: { session: Session }) {
         items={conversation.items}
         dialogs={conversation.dialogs}
         busy={false}
+        {...(grounded === undefined
+          ? {}
+          : {
+              grounded: {
+                sessionId: session.id,
+                notes: grounded.items.find((item) => item.kind === "notes")?.label ?? "Notes",
+              },
+            })}
         onAnswer={(dialogId, answer: Answer) =>
           void attempt(async () => {
             await bridge.request("agent.dialog.answer", {
@@ -260,6 +303,7 @@ export function SessionView({ session }: { session: Session }) {
       <Composer
         disabled={false}
         kind={session.kind}
+        grounded={grounded !== undefined}
         working={busy}
         onSend={(text) =>
           attempt(() => bridge.request("agent.prompt", { sessionId: session.id, text }))

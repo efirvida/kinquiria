@@ -167,7 +167,7 @@ test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the ut
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
     await page.evaluate(() => { location.hash = "#/agent"; });
     await page.getByRole("button", { name: "Choose the kind of session" }).click({ timeout: 30_000 });
-    await page.getByRole("menuitem", { name: "Research session" }).click();
+    await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
     const box = page.getByRole("textbox", { name: "Message the agent" });
     await box.fill("What does the thesis library say about mesh refinement?");
     await box.press("Enter");

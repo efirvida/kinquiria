@@ -17,8 +17,11 @@ export function Composer({
   onStop,
   dock = false,
   kind,
+  grounded = false,
 }: {
   disabled: boolean;
+  /** The open session answers from the person's sources (ADR-0029): the box is "Ask your sources". */
+  grounded?: boolean;
   dock?: boolean;
   /** The kind of the open session: the Agent view's composer draws agent.html's model bar for it. */
   kind?: Kind;
@@ -63,7 +66,7 @@ export function Composer({
       <div className="col">
         <div className="composer-box">
           <label className="sr-only" htmlFor={id}>
-            Message the agent
+            {grounded ? "Ask your sources" : "Message the agent"}
           </label>
           <textarea
             className="textarea"
@@ -72,7 +75,9 @@ export function Composer({
             placeholder={
               dock
                 ? "Message the agent. Type @ to mention a keyword, concept or reference."
-                : "Message the agent"
+                : grounded
+                  ? "Ask your sources"
+                  : "Message the agent"
             }
             value={text}
             disabled={disabled}
@@ -96,6 +101,14 @@ export function Composer({
                 >
                   <option>{model ? model.id : "No model chosen"}</option>
                 </select>
+              </>
+            ) : grounded ? (
+              <>
+                <span className="composer-for">
+                  <Icon name="book-open" />
+                  {model ? `Grounded · ${model.id}` : "Grounded · no model chosen"}
+                </span>
+                <span className="grow" />
               </>
             ) : kind !== undefined ? (
               <>
@@ -165,6 +178,10 @@ export function Composer({
         {hint !== undefined ? (
           <p className="composer-reason" id={hintId}>
             {hint}
+          </p>
+        ) : grounded ? (
+          <p className="composer-hint">
+            Mention <code>@</code> a source or a note to narrow the answer to it.
           </p>
         ) : (
           <p className="composer-hint">

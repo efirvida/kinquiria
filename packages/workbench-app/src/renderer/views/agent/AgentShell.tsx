@@ -17,6 +17,8 @@ export function AgentShell({ onStatus }: { onStatus(text: string | undefined): v
   const available = status.data?.available === true;
   const sessions = useRequest("agent.sessions", available ? {} : null);
   useEvent("agent.state", sessions.reload);
+  // The scope or the counts of a grounded session changed: the header and the list row say so.
+  useEvent("agent.scope", sessions.reload);
   useEvent("discover.changed", sessions.reload);
   const [chosen, setChosen] = useState(() => sessionStorage.getItem(CHOSEN) ?? undefined);
   const [problem, setProblem] = useState<string>();
@@ -37,9 +39,12 @@ export function AgentShell({ onStatus }: { onStatus(text: string | undefined): v
     sessionStorage.setItem(CHOSEN, id);
     setChosen(id);
   };
-  const create = async (kind: StartableKind) => {
+  const create = async (kind: StartableKind, grounded = false) => {
     try {
-      const { sessionId } = await bridge.request("agent.session.create", { kind });
+      const { sessionId } = await bridge.request("agent.session.create", {
+        kind,
+        ...(grounded ? { grounded: {} } : {}),
+      });
       setProblem(undefined);
       choose(sessionId);
       sessions.reload();
@@ -93,7 +98,7 @@ export function AgentShell({ onStatus }: { onStatus(text: string | undefined): v
         <div className="panel-head">
           <h2 className="panel-title">Agent</h2>
         </div>
-        {available && <NewSessionMenu onCreate={(kind) => void create(kind)} />}
+        {available && <NewSessionMenu onCreate={(kind, grounded) => void create(kind, grounded)} />}
         <div className="panel-body">
           {problem !== undefined && (
             <p className="notice is-error" role="alert">

@@ -41,7 +41,7 @@ const sessionState = (page: Page) => page.locator(".s-meta");
 
 async function newSession(page: Page, kind: "Research" | "Code" = "Research"): Promise<void> {
   await page.getByRole("button", { name: "Choose the kind of session" }).click();
-  await page.getByRole("menuitem", { name: `${kind} session` }).click();
+  await page.getByRole("menuitem", { name: `${kind} session`, exact: kind === "Research" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /session$/i })).toBeVisible();
 }
 
@@ -167,7 +167,7 @@ test.describe("with a scripted agent", () => {
   test("New session asks for the kind, and sessions are grouped by kind", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
     await page.getByRole("button", { name: "Choose the kind of session" }).click();
-    await expect(page.getByRole("menuitem")).toHaveText([/Research session/, /Code session…/]);
+    await expect(page.getByRole("menuitem")).toHaveText([/^Research session$/, /^Grounded research session$/, /^Code session…$/]);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     await newSession(page, "Code");

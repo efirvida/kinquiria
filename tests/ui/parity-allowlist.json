@@ -1176,6 +1176,34 @@
     "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
   },
   {
+    "screen": "agent grounded",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "agent grounded",
+    "item": "link \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
+  },
+  {
+    "screen": "agent grounded",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true,\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
+    "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
+  },
+  {
+    "screen": "agent grounded",
+    "item": "button \"Remove tag basquin\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0029-grounded-conversation-and-notes-from-answers.md#amendment-2026-11-04-what-is-built-and-how-the-mockup-and-the-later-adrs-settle-the-open-points",
+    "reason": "The dashed tag \"basquin\" is a tag suggested from the passage. The server suggests none (notes.tagSuggestions lists vocabulary and tags in use, not tags for a passage), so the dialog draws none (amendment point 8)."
+  },
+  {
     "screen": "notebook",
     "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
     "kind": "missing",

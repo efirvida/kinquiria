@@ -97,7 +97,7 @@ test.describe("with a scripted agent", () => {
     const log = await record(page);
     await openApp(page, app, "#/agent");
     await page.getByRole("button", { name: "Choose the kind of session" }).click();
-    await page.getByRole("menuitem", { name: "Research session" }).click();
+    await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
     const box = page.getByRole("textbox", { name: "Message the agent" });
     await box.fill("What does the thesis library say about mesh refinement?");
     await box.press("Enter");

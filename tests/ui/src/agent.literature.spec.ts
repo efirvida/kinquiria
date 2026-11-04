@@ -86,11 +86,11 @@ test.describe("literature searches in the Agent view", () => {
     }
   });
 
-  test("the New session menu offers research and code only", async ({ page, app }) => {
+  test("the New session menu offers research, grounded research and code, and no literature search", async ({ page, app }) => {
     await openApp(page, app, "#/agent");
     await page.getByRole("button", { name: "Choose the kind of session" }).click();
     const menu = page.getByRole("menu", { name: "New session" });
-    await expect(menu.getByRole("menuitem")).toHaveCount(2);
+    await expect(menu.getByRole("menuitem")).toHaveCount(3);
     await expect(menu).not.toContainText("Literature");
   });
 });

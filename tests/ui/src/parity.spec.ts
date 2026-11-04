@@ -14,6 +14,7 @@ import { applyAllowlist, compare, inventory, validateAllowlist, type Difference,
 import { openFilesParity, seedFilesParity } from "./files-parity.ts";
 import { seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
+import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
 import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
@@ -52,6 +53,8 @@ const screens = [
   { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
   { screen: "files", mockup: "files.html", route: "#/files" },
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
+  // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
+  { screen: "agent grounded", mockup: "agent.html", route: "#/agent", mockupHash: "#grounded" },
   { screen: "discover", mockup: "discover.html", route: "#/discover" },
   { screen: "manuscript", mockup: "manuscript.html", route: "#/manuscript" },
   { screen: "map", mockup: "map.html", route: "#/map" },
@@ -171,7 +174,7 @@ test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/
 for (const pair of screens) {
   if (!("route" in pair)) continue;
   // The agent screen replays its own script, so that the session is the one agent.html draws.
-  const group = (register: () => void) => (pair.screen === "agent" ? test.describe("agent session", () => { test.use({ agent: agentParityScript }); register(); }) : register());
+  const group = (register: () => void) => (pair.screen === "agent" || pair.screen === "agent grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
   group(() => test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
     let readerRoute: string | undefined;
     if (pair.screen === "keywords") {
@@ -188,6 +191,7 @@ for (const pair of screens) {
       await seedTaxonomyParity(app);
     }
     if (pair.screen === "map") await seedMapParity(app);
+    if (pair.screen === "agent grounded") await seedGrounded(app);
     if (pair.screen === "vocabulary migration") {
       await seedLegacyVocabulary(app);
       // vocabulary-migration.html draws the Review queue chip in the side panel: a proposal waits.
@@ -238,7 +242,7 @@ for (const pair of screens) {
       const blocked: string[] = [];
       await guardNetwork(context, server.origin, blocked);
       const mockup = await context.newPage();
-      await mockup.goto(`${server.origin}/mockups/${pair.mockup}?theme=${info.project.name}`, { waitUntil: "networkidle" });
+      await mockup.goto(`${server.origin}/mockups/${pair.mockup}?theme=${info.project.name}${"mockupHash" in pair ? pair.mockupHash : ""}`, { waitUntil: "networkidle" });
       // reader.html is read on its Annotations tab, where the open note's row is (the app's driver below opens that tab).
       if (pair.screen === "reader") await mockup.evaluate(() => { location.hash = "#annotations"; });
       await mockup.evaluate(() => document.fonts.ready);
@@ -403,6 +407,8 @@ for (const pair of screens) {
         await expect(page.getByRole("tab", { name: /Ask the agent/ })).toBeVisible();
       } else if (pair.screen === "agent") {
         await openAgentParity(page);
+      } else if (pair.screen === "agent grounded") {
+        await openGroundedParity(page);
       }
       await page.evaluate(() => document.fonts.ready);
       // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.

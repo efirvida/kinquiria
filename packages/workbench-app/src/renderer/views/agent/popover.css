@@ -1,0 +1,6 @@
+/*
+ * The header popovers of a session (agent.css `.pop`). discover.css also defines `.pop` (a column with a gap, 352px
+ * wide) and is imported after agent.css, so inside a session header the Agent mockup's own rules are restated.
+ */
+.s-head .pop { display: block; width: 360px; top: calc(100% + 6px); }
+.s-head .pop[hidden] { display: none; }

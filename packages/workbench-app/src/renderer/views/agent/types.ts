@@ -32,3 +32,10 @@ export function upsert(items: readonly Item[], item: Item): Item[] {
   next[at] = item;
   return next;
 }
+
+/** What the header of a grounded session shows (ADR-0029): its scope, counts and the sources cited so far. */
+export type GroundedSummary = NonNullable<Session["grounded"]>;
+/** A citation of a grounded answer, numbered as the `[n]` in the text. */
+export type Citation = Extract<Item, { kind: "grounded_turn" }>["citations"][number];
+export type GroundedTurnItem = Extract<Item, { kind: "grounded_turn" }>;
+export type AnswerText = Extract<Item, { kind: "agent_text" }>;

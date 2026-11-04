@@ -51,6 +51,8 @@ test("session run summaries accept only complete integer counts, and remain opti
 
 const isAgent = (name: string) =>
   name.startsWith("agent.") ||
+  // A note made from an answer needs a session with an answer (ADR-0029 U5).
+  name === "references.create" ||
   name === "discover.ask" ||
   name === "keywords.variants.ask" ||
   name === "keywords.infer.ask" ||
@@ -789,6 +791,20 @@ test("every agent method's real response and every agent event pass the protocol
           event.event === "agent.state" && (event.data as { state: string }).state === "idle",
       ),
     );
+    // A note made from the answer the session wrote.
+    const answered = (await exercise("agent.transcript", { sessionId })) as {
+      items: { kind: string; id: string }[];
+    };
+    const answer = answered.items.find((item) => item.kind === "agent_text");
+    assert.ok(answer, "the session answered");
+    await exercise("references.create", {
+      sessionId,
+      messageId: answer.id,
+      type: "note",
+      title: "A note from the contract test",
+      text: "Words.",
+      tags: [],
+    });
     // A grounded session: its header data in the list, and a scope change announced.
     const grounded = (await exercise("agent.session.create", {
       kind: "research",

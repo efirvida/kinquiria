@@ -3,13 +3,24 @@ import { Icon } from "../../ui/Icon";
 import { kindIcon, type StartableKind } from "./types";
 
 // The mockup's words: "Code session…" announces a repository step that the app does not have yet.
-const KINDS: readonly { kind: StartableKind; words: string }[] = [
+const KINDS: readonly {
+  kind: StartableKind;
+  words: string;
+  grounded?: true;
+  icon?: "book-open";
+}[] = [
   { kind: "research", words: "Research session" },
+  // A research session that answers from the person's sources and cites them (ADR-0029).
+  { kind: "research", words: "Grounded research session", grounded: true, icon: "book-open" },
   { kind: "code", words: "Code session…" },
 ];
 
 /** *New session* starts a research session; its caret opens the menu of kinds (agent.html's split button). */
-export function NewSessionMenu({ onCreate }: { onCreate(kind: StartableKind): void }) {
+export function NewSessionMenu({
+  onCreate,
+}: {
+  onCreate(kind: StartableKind, grounded?: boolean): void;
+}) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -84,19 +95,19 @@ export function NewSessionMenu({ onCreate }: { onCreate(kind: StartableKind): vo
           ref={menu}
           onKeyDown={onKeyDown}
         >
-          {KINDS.map(({ kind, words }) => (
+          {KINDS.map(({ kind, words, grounded, icon }) => (
             <button
-              key={kind}
+              key={words}
               className="menu-item"
               type="button"
               role="menuitem"
               tabIndex={-1}
               onClick={() => {
                 setOpen(false);
-                onCreate(kind);
+                onCreate(kind, grounded === true);
               }}
             >
-              <Icon name={kindIcon(kind)} />
+              <Icon name={icon ?? kindIcon(kind)} />
               {words}
             </button>
           ))}

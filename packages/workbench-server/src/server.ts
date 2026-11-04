@@ -73,6 +73,7 @@ import {
   type SubscriptionPort,
 } from "./providers.js";
 import { createReaderService } from "./reader.js";
+import { createReferencesService } from "./references.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
@@ -601,6 +602,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     emit,
   });
+  const references = createReferencesService({
+    projectDir: options.projectDir,
+    now,
+    transcript: async (sessionId) => (await agent.transcript({ sessionId })).items,
+  });
 
   const keywordVariants = createKeywordVariantsService({
     workspace: options.projectDir,
@@ -867,6 +873,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "notes.create": (params) => notebook.makeNote(params),
+    "references.create": (params) => references.create(params),
     "environments.status": () => domainAsync(async () => await environments.status()),
     "environments.check": () =>
       domainAsync(async () => {

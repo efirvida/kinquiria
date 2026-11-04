@@ -1,0 +1,6 @@
+/* The grounded session (agent.html #session-grounded). Everything else is mockup.css and agent.css. */
+/* A citation the server could not resolve: struck, as the mockup draws an unresolved tag, and it leads nowhere. */
+.cite-unresolved { color: var(--ink-muted); text-decoration: line-through; cursor: help; }
+/* The toolbar sits over the first line of the selection, from the top of the answer. */
+.sel-bar { transform: translateY(calc(-100% - 6px)); }
+.trace-label .rest .i { vertical-align: -2px; }
