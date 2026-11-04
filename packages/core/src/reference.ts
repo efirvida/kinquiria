@@ -90,6 +90,10 @@ interface Base<T extends ReferenceType, A> {
   readonly title?: string;
   /** The person's own tags (ADR-0030); vocabulary tags are written by their id. */
   readonly tags?: readonly string[];
+  /** ISO 8601, when the words or the tags last changed. */
+  readonly updated?: string;
+  /** How the note is drawn where it was made (a PDF highlight's colour and mark); never part of its identity. */
+  readonly view?: { readonly color?: string; readonly mark?: "highlight" | "note" };
   readonly anchor: A;
 }
 
@@ -315,9 +319,19 @@ function canonical(value: unknown): unknown {
   );
 }
 
-const TOP = ["id", "type", "title", "tags", "created", "origin", "anchor"] as const;
+const TOP = [
+  "id",
+  "type",
+  "title",
+  "tags",
+  "created",
+  "updated",
+  "origin",
+  "view",
+  "anchor",
+] as const;
 /** Written bare: they never hold a colon-led ambiguity, and readers of plain front matter see them as text. */
-const BARE = new Set<string>(["id", "type", "created"]);
+const BARE = new Set<string>(["id", "type", "created", "updated"]);
 
 /**
  * The note file's text: front matter with one key per line in a fixed order (the bare scalars as text,

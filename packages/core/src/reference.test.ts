@@ -136,6 +136,16 @@ describe("validateReference", () => {
       "$.origin.by",
     ]);
     assert.deepEqual(problemsOf({ ...passage, title: 3 }), ["$.title"]);
+    assert.deepEqual(problemsOf({ ...passage, updated: "later" }), ["$.updated"]);
+    assert.deepEqual(problemsOf({ ...passage, view: { mark: "underline" } }), ["$.view"]);
+    assert.deepEqual(
+      problemsOf({
+        ...passage,
+        view: { color: "green", mark: "highlight" },
+        updated: "2026-11-05T00:00:00Z",
+      }),
+      [],
+    );
   });
 
   it("checks the anchor by the reference's type", () => {
