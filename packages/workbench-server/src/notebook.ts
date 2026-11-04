@@ -29,6 +29,7 @@ import {
 import type { Events, Methods } from "./methods.js";
 import {
   type ArtifactRecord,
+  describeCandidate,
   intact,
   keepArtifact,
   listArtifacts,
@@ -378,12 +379,33 @@ export function createNotebookService(options: NotebookServiceOptions) {
     params: Methods["notebook.artifacts"]["params"],
   ): Promise<Methods["notebook.artifacts"]["result"]> {
     return domainAsync(async () => {
-      const { rel } = confine(params.path);
-      return {
-        artifacts: listArtifacts(options.projectDir)
-          .filter((record) => record.source.notebook === rel)
-          .map(artifactView),
-      };
+      const { target, rel } = confine(params.path);
+      const kept = listArtifacts(options.projectDir).filter(
+        (record) => record.source.notebook === rel,
+      );
+      // Figures and tables of the notebook that are not kept yet, as they would be kept.
+      const notebook = parseNotebook(decode(await readBytes(target)));
+      const candidates = notebook.cells.flatMap((cell, cellIndex) =>
+        cell.cell_type !== "code"
+          ? []
+          : cell.outputs.flatMap((output, index) => {
+              const described = describeCandidate(options.projectDir, output, {
+                notebook: rel,
+                cellIndex,
+                output: index,
+              });
+              const already = kept.some(
+                (record) =>
+                  record.source.cellIndex === cellIndex &&
+                  record.source.output === index &&
+                  record.hash === described?.hash,
+              );
+              return described === undefined || already
+                ? []
+                : [{ cellIndex, output: index, ...described }];
+            }),
+      );
+      return { artifacts: kept.map(artifactView), candidates };
     });
   }
 

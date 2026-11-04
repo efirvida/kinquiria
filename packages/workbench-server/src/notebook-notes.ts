@@ -174,6 +174,37 @@ export function intact(projectDir: string, record: ArtifactRecord): boolean {
   }
 }
 
+/** The stem a kept output gets: the person's name, or the notebook, cell and output it came from. */
+export function stemFor(name: string | undefined, source: Provenance): string {
+  const notebookName = source.notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
+  return slug(
+    name ?? "",
+    slug(`${notebookName}-cell-${source.cellIndex + 1}-output-${source.output + 1}`, "output"),
+  );
+}
+
+/** The file an output would be kept as now (the first of its name that is free), for the person to see before they keep it. */
+export function candidateFile(projectDir: string, stem: string, extension: string): string {
+  for (let attempt = 1; attempt < 1000; attempt++) {
+    const file = `${attempt === 1 ? stem : `${stem}-${attempt}`}.${extension}`;
+    if (!existsSync(join(projectDir, "artifacts", file))) return file;
+  }
+  return `${stem}.${extension}`;
+}
+
+/** What a candidate looks like before it is kept: its file name, kind, size and hash. */
+export function describeCandidate(projectDir: string, output: NbOutput, source: Provenance) {
+  const kept = keepable(output);
+  if (kept === undefined || kept.kind === "text") return undefined;
+  return {
+    file: candidateFile(projectDir, stemFor(undefined, source), kept.extension),
+    kind: kept.kind,
+    mime: kept.mime,
+    bytes: kept.bytes.length,
+    hash: sha(kept.bytes),
+  };
+}
+
 /** Keeps an output as a file with its hash and where it came from; a name taken gets `-2`, `-3`… */
 export async function keepArtifact(
   projectDir: string,
@@ -189,14 +220,7 @@ export async function keepArtifact(
     throw new MethodError("rejected", "this output has nothing to keep as a file");
   const dir = join(projectDir, "artifacts");
   await mkdir(dir, { recursive: true });
-  const notebookName = input.source.notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
-  const base = slug(
-    input.name ?? "",
-    slug(
-      `${notebookName}-cell-${input.source.cellIndex + 1}-output-${input.source.output + 1}`,
-      "output",
-    ),
-  );
+  const base = stemFor(input.name, input.source);
   for (let attempt = 1; attempt < 1000; attempt++) {
     const stem = attempt === 1 ? base : `${base}-${attempt}`;
     const file = `${stem}.${kept.extension}`;

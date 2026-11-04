@@ -1685,7 +1685,20 @@ export const METHODS = {
   // The artifacts kept from a notebook, and whether each still has the bytes it was kept with.
   "notebook.artifacts": {
     params: object({ path: nonEmpty() }),
-    result: object({ artifacts: array(artifactView) }),
+    result: object({
+      artifacts: array(artifactView),
+      candidates: array(
+        object({
+          cellIndex: int(),
+          output: int(),
+          file: nonEmpty(),
+          kind: oneOf(["figure", "table", "text"]),
+          mime: nonEmpty(),
+          bytes: int(),
+          hash: nonEmpty(),
+        }),
+      ),
+    }),
   },
   // A note: a Markdown file in `notes/`, free or made from a cell or an output of a notebook (not a claim).
   "notes.create": {

@@ -896,3 +896,176 @@ test("notebooks are project files: outside the project, library roots and hidden
       await rm(library, { recursive: true, force: true });
     }
   }));
+
+test("the artifacts of a notebook: what is kept, and the figures and tables that could be", () =>
+  withHarness(async (h) => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).toString("base64");
+    const notebook = {
+      nbformat: 4,
+      nbformat_minor: 5,
+      metadata: {},
+      cells: [
+        { cell_type: "markdown", metadata: {}, source: ["# T"] },
+        {
+          cell_type: "code",
+          id: "plot",
+          metadata: {},
+          execution_count: 3,
+          source: ["plt.plot([1])"],
+          outputs: [
+            { output_type: "stream", name: "stdout", text: ["printed\n"] },
+            {
+              output_type: "display_data",
+              metadata: {},
+              data: { "image/png": png, "text/plain": ["<Figure>"] },
+            },
+            {
+              output_type: "execute_result",
+              execution_count: 3,
+              metadata: {},
+              data: {
+                "text/html": ["<table><tr><th>a</th></tr><tr><td>1</td></tr></table>"],
+                "text/plain": "a",
+              },
+            },
+          ],
+        },
+      ],
+    };
+    await writeFile(abs(h, "analysis/figs.ipynb"), JSON.stringify(notebook));
+    const before = await h.call("notebook.artifacts", { path: "analysis/figs.ipynb" });
+    assert.deepEqual(before.artifacts, []);
+    assert.deepEqual(
+      before.candidates.map((c) => [c.cellIndex, c.output, c.file, c.kind]),
+      [
+        [1, 1, "figs-cell-2-output-2.png", "figure"],
+        [1, 2, "figs-cell-2-output-3.csv", "table"],
+      ],
+      "a printed text is not offered, a figure and a table are",
+    );
+    const kept = await h.call("notebook.keepOutput", {
+      path: "analysis/figs.ipynb",
+      cellIndex: 1,
+      output: 1,
+      name: "S–N curve",
+    });
+    assert.equal(kept.artifact.file, "s-n-curve.png");
+    assert.equal(kept.artifact.intact, true);
+    assert.equal(kept.artifact.executionCount, 3);
+    assert.equal(kept.artifact.cellId, "plot");
+    assert.equal(readFileSync(abs(h, "artifacts/s-n-curve.png")).length, 7);
+    const after = await h.call("notebook.artifacts", { path: "analysis/figs.ipynb" });
+    assert.deepEqual(
+      after.artifacts.map((a) => a.name),
+      ["s-n-curve"],
+    );
+    assert.deepEqual(
+      after.candidates.map((c) => c.output),
+      [2],
+      "what is kept is no longer a candidate",
+    );
+    // Another notebook does not see them.
+    assert.deepEqual((await h.call("notebook.artifacts", { path: NB })).artifacts, []);
+    // A file changed since it was kept says so.
+    await writeFile(abs(h, "artifacts/s-n-curve.png"), "edited");
+    assert.equal(
+      (await h.call("notebook.artifacts", { path: "analysis/figs.ipynb" })).artifacts[0]?.intact,
+      false,
+    );
+    // A cell or an output that is not there is refused with where it looked.
+    assert.equal(
+      errorOf(
+        await h.raw("notebook.keepOutput", {
+          path: "analysis/figs.ipynb",
+          cellIndex: 1,
+          output: 9,
+        }),
+      ).code,
+      "not_found",
+    );
+    assert.equal(
+      errorOf(
+        await h.raw("notebook.keepOutput", {
+          path: "analysis/figs.ipynb",
+          cellIndex: 7,
+          output: 0,
+        }),
+      ).code,
+      "not_found",
+    );
+  }));
+
+test("a note made from an output names its notebook and cell, embeds the kept figure, and is not a claim", () =>
+  withHarness(async (h) => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64");
+    await writeFile(
+      abs(h, "analysis/figs2.ipynb"),
+      JSON.stringify({
+        nbformat: 4,
+        nbformat_minor: 5,
+        metadata: {},
+        cells: [
+          {
+            cell_type: "code",
+            id: "c",
+            metadata: {},
+            execution_count: 1,
+            source: ["x"],
+            outputs: [{ output_type: "display_data", metadata: {}, data: { "image/png": png } }],
+          },
+        ],
+      }),
+    );
+    const kept = await h.call("notebook.keepOutput", {
+      path: "analysis/figs2.ipynb",
+      cellIndex: 0,
+      output: 0,
+      name: "fig two",
+    });
+    const made = await h.call("notes.create", {
+      title: "A figure of the fit",
+      text: "It slopes down.",
+      tags: ["fatigue"],
+      anchor: {
+        notebook: "analysis/figs2.ipynb",
+        cellIndex: 0,
+        output: 0,
+        artifact: kept.artifact.name,
+      },
+    });
+    assert.equal(made.path, "notes/a-figure-of-the-fit.md");
+    const text = readFileSync(abs(h, made.path), "utf8");
+    assert.match(
+      text,
+      /^---\ntitle: A figure of the fit\ntags: \[fatigue\]\nnotebook: analysis\/figs2\.ipynb\ncell: c\noutput: 1\nrun: 1\nartifact: fig-two\.png\n/,
+    );
+    assert.match(text, /!\[A figure of the fit\]\(\.\.\/artifacts\/fig-two\.png\)/);
+    // A blank title is refused, by the schema or by the service, and nothing is written.
+    assert.ok(
+      ["invalid_params", "rejected"].includes(
+        errorOf(await h.raw("notes.create", { title: "  ", text: "", tags: [] })).code,
+      ),
+    );
+    assert.equal(
+      errorOf(
+        await h.raw("notes.create", {
+          title: "T",
+          text: "",
+          tags: [],
+          anchor: { notebook: "analysis/figs2.ipynb", cellIndex: 9 },
+        }),
+      ).code,
+      "not_found",
+    );
+    assert.equal(
+      errorOf(
+        await h.raw("notes.create", {
+          title: "T",
+          text: "",
+          tags: [],
+          anchor: { notebook: "../escape.ipynb", cellIndex: 0 },
+        }),
+      ).code,
+      "rejected",
+    );
+  }));
