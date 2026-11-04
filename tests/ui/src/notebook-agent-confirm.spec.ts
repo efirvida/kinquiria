@@ -222,6 +222,35 @@ test.describe("the edit confirmation", () => {
   });
 });
 
+const OFFER_ADD = {
+  kind: "edit",
+  notebook: "analysis/fatigue-sn-fit.ipynb",
+  cell: "cell 5",
+  before: "",
+  after: ["fit = np.polyfit(logN, logS, 1)", "print(fit)"].join("\n"),
+} as const;
+
+test.describe("the confirmation to add a cell", () => {
+  test.use({ agent: scriptFor(OFFER_ADD, { approved: true }, "Added it.") });
+
+  test("shows the new cell as additions only and answers like any edit", async ({ page, app }) => {
+    const posted = answers(page);
+    await openApp(page, app, "#/agent");
+    await ask(page);
+    const card = convo(page).getByRole("group", { name: /Change cell 5 of/ });
+    await expect(card).toBeVisible();
+    const diff = card.getByRole("group", {
+      name: "The change this confirmation asks for: no lines removed, two lines added in cell 5",
+    });
+    await expect(diff.locator(".gutter")).toHaveText(["+", "+"]);
+    await expect(diff.locator("del")).toHaveCount(0);
+    await expect(diff).toContainText("fit = np.polyfit(logN, logS, 1)");
+    await card.getByRole("button", { name: "Allow edit" }).click();
+    await expect(convo(page)).toContainText("Added it.");
+    expect(posted).toEqual([{ approved: true }]);
+  });
+});
+
 test.describe("every other confirmation", () => {
   test.use({
     agent: {

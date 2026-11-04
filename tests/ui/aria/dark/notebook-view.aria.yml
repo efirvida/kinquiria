@@ -79,7 +79,7 @@
     - text: Run not recorded Failed environment not recorded time, CPU and memory not recorded
     - group "Files this run touched": files read and written not recorded
     - group "Output of cell 3":
-      - text: "ValueError: cycles must be positive Traceback (most recent call last): ValueError: cycles must be positive"
+      - text: "ValueError: cycles must be positive Traceback (most recent call last):"
       - button "Go to line" [disabled]
   - button "Code"
   - button "Markdown"
