@@ -373,6 +373,21 @@ const embeddingTask = object(
     error: str(),
   },
 );
+const artifactView = object(
+  {
+    name: nonEmpty(),
+    file: nonEmpty(),
+    kind: oneOf(["figure", "table", "text"]),
+    mime: nonEmpty(),
+    bytes: int(),
+    hash: nonEmpty(),
+    createdAt: nonEmpty(),
+    intact: bool(),
+    cellIndex: int(),
+    output: int(),
+  },
+  { cellId: nonEmpty(), executionCount: int(), environment: nonEmpty(), lockDigest: nonEmpty() },
+);
 const environmentSummary = object(
   { name: nonEmpty(), ready: bool(), isDefault: bool(), requested: array(str()) },
   {
@@ -1661,6 +1676,29 @@ export const METHODS = {
         }),
       },
     ),
+  },
+  // An output of a cell kept as a file in `artifacts/`, with its hash and where it came from (not a claim).
+  "notebook.keepOutput": {
+    params: object({ path: nonEmpty(), cellIndex: int(), output: int() }, { name: str() }),
+    result: object({ artifact: artifactView }),
+  },
+  // The artifacts kept from a notebook, and whether each still has the bytes it was kept with.
+  "notebook.artifacts": {
+    params: object({ path: nonEmpty() }),
+    result: object({ artifacts: array(artifactView) }),
+  },
+  // A note: a Markdown file in `notes/`, free or made from a cell or an output of a notebook (not a claim).
+  "notes.create": {
+    params: object(
+      { title: nonEmpty(), text: str(), tags: array(str()) },
+      {
+        anchor: object(
+          { notebook: nonEmpty(), cellIndex: int() },
+          { output: int(), artifact: nonEmpty() },
+        ),
+      },
+    ),
+    result: object({ path: nonEmpty() }),
   },
   "notebook.restart": {
     params: object({ path: nonEmpty() }),

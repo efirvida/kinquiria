@@ -1,0 +1,321 @@
+/**
+ * What a notebook's cells and outputs become in the project (notebook-note-artifact.html; ADR-0043 amendment):
+ *
+ * - a note: a Markdown file under `notes/` that names the notebook, the cell and the run it was made from;
+ * - a kept artifact: the file of an output (a figure, a table, a text) in `artifacts/`, with its content hash and
+ *   its provenance in a sidecar, so that a manuscript can use the file where it is, and the hash says whether it
+ *   is still what the run made.
+ *
+ * Neither is a claim: nothing here touches the ledger (ADR-0016). Every path is built here, from a slug, and never
+ * from what a caller sends.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { mkdir, open, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { MethodError } from "./errors.js";
+import type { NbCell, NbOutput } from "./ipynb.js";
+import { sourceText } from "./ipynb.js";
+
+const joined = (value: unknown): string | undefined =>
+  typeof value === "string"
+    ? value
+    : Array.isArray(value) && value.every((part) => typeof part === "string")
+      ? value.join("")
+      : undefined;
+
+/** A file name made of what a person typed: lower-case ASCII, digits and single dashes. */
+export function slug(text: string, fallback: string): string {
+  const base = text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+  return base === "" ? fallback : base;
+}
+
+const ENTITIES: Record<string, string> = {
+  "&lt;": "<",
+  "&gt;": ">",
+  "&amp;": "&",
+  "&quot;": '"',
+  "&#x27;": "'",
+  "&#39;": "'",
+  "&nbsp;": " ",
+};
+const decode = (text: string): string =>
+  text.replace(/&(?:lt|gt|amp|quot|nbsp|#x27|#39);/g, (e) => ENTITIES[e] ?? e);
+
+/** The first table of an HTML string as CSV (pandas writes plain `<table>`s): its text, and nothing else. */
+export function tableCsv(html: string): string | undefined {
+  const table = /<table[\s\S]*?<\/table>/i.exec(html)?.[0];
+  if (table === undefined) return undefined;
+  const rows = [...table.matchAll(/<tr[\s\S]*?<\/tr>/gi)].map((row) =>
+    [...row[0].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) =>
+      decode((cell[1] ?? "").replace(/<[^>]*>/g, ""))
+        .replace(/\s+/g, " ")
+        .trim(),
+    ),
+  );
+  if (rows.length === 0) return undefined;
+  const quote = (value: string) =>
+    /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  return `${rows.map((row) => row.map(quote).join(",")).join("\n")}\n`;
+}
+
+/** What an output can be kept as: its file name extension, its media type, and its bytes. */
+export interface Kept {
+  readonly extension: string;
+  readonly mime: string;
+  readonly kind: "figure" | "table" | "text";
+  readonly bytes: Buffer;
+}
+
+export function keepable(output: NbOutput): Kept | undefined {
+  if (output.output_type === "stream")
+    return {
+      extension: "txt",
+      mime: "text/plain",
+      kind: "text",
+      bytes: Buffer.from(joined(output.text) ?? "", "utf8"),
+    };
+  if (output.output_type === "error") return undefined;
+  const data = output.data as Readonly<Record<string, unknown>>;
+  const png = joined(data["image/png"])?.replace(/\s+/g, "");
+  if (png !== undefined && /^[A-Za-z0-9+/]+={0,2}$/.test(png))
+    return {
+      extension: "png",
+      mime: "image/png",
+      kind: "figure",
+      bytes: Buffer.from(png, "base64"),
+    };
+  const svg = joined(data["image/svg+xml"]);
+  if (svg !== undefined)
+    return {
+      extension: "svg",
+      mime: "image/svg+xml",
+      kind: "figure",
+      bytes: Buffer.from(svg, "utf8"),
+    };
+  const csv = tableCsv(joined(data["text/html"]) ?? "");
+  if (csv !== undefined)
+    return { extension: "csv", mime: "text/csv", kind: "table", bytes: Buffer.from(csv, "utf8") };
+  const plain = joined(data["text/plain"]);
+  if (plain !== undefined)
+    return {
+      extension: "txt",
+      mime: "text/plain",
+      kind: "text",
+      bytes: Buffer.from(plain, "utf8"),
+    };
+  return undefined;
+}
+
+export interface Provenance {
+  readonly notebook: string;
+  readonly cellIndex: number;
+  readonly cellId?: string;
+  readonly output: number;
+  readonly executionCount?: number;
+  readonly environment?: string;
+  readonly lockDigest?: string;
+}
+
+export interface ArtifactRecord {
+  readonly schemaVersion: 1;
+  readonly name: string;
+  readonly file: string;
+  readonly kind: "figure" | "table" | "text";
+  readonly mime: string;
+  readonly bytes: number;
+  /** `sha256:` and 64 hex digits of the file. */
+  readonly hash: string;
+  readonly createdAt: string;
+  readonly source: Provenance;
+}
+
+const sha = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+
+/** The project's kept artifacts, as their sidecars say, in name order. */
+export function listArtifacts(projectDir: string): ArtifactRecord[] {
+  const dir = join(projectDir, "artifacts");
+  let names: string[] = [];
+  try {
+    names = readdirSync(dir).filter((name) => name.endsWith(".artifact.json"));
+  } catch {
+    return [];
+  }
+  const records: ArtifactRecord[] = [];
+  for (const name of names.sort()) {
+    try {
+      const record = JSON.parse(readFileSync(join(dir, name), "utf8")) as ArtifactRecord;
+      if (
+        record.schemaVersion === 1 &&
+        typeof record.file === "string" &&
+        typeof record.hash === "string"
+      )
+        records.push(record);
+    } catch {
+      /* a damaged sidecar is not an artifact */
+    }
+  }
+  return records.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Whether the file still has the bytes it was kept with. */
+export function intact(projectDir: string, record: ArtifactRecord): boolean {
+  try {
+    return sha(readFileSync(join(projectDir, "artifacts", record.file))) === record.hash;
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps an output as a file with its hash and where it came from; a name taken gets `-2`, `-3`… */
+export async function keepArtifact(
+  projectDir: string,
+  input: {
+    readonly output: NbOutput;
+    readonly name?: string;
+    readonly source: Provenance;
+    readonly now: Date;
+  },
+): Promise<ArtifactRecord> {
+  const kept = keepable(input.output);
+  if (kept === undefined)
+    throw new MethodError("rejected", "this output has nothing to keep as a file");
+  const dir = join(projectDir, "artifacts");
+  await mkdir(dir, { recursive: true });
+  const notebookName = input.source.notebook.replace(/^.*\//, "").replace(/\.ipynb$/i, "");
+  const base = slug(
+    input.name ?? "",
+    slug(
+      `${notebookName}-cell-${input.source.cellIndex + 1}-output-${input.source.output + 1}`,
+      "output",
+    ),
+  );
+  for (let attempt = 1; attempt < 1000; attempt++) {
+    const stem = attempt === 1 ? base : `${base}-${attempt}`;
+    const file = `${stem}.${kept.extension}`;
+    const side = `${stem}.${kept.extension}.artifact.json`;
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
+    try {
+      // `wx`: never over another artifact's file.
+      handle = await open(join(dir, file), "wx");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") continue;
+      throw error;
+    }
+    try {
+      await handle.writeFile(kept.bytes);
+    } finally {
+      await handle.close();
+    }
+    const record: ArtifactRecord = {
+      schemaVersion: 1,
+      name: stem,
+      file,
+      kind: kept.kind,
+      mime: kept.mime,
+      bytes: kept.bytes.length,
+      hash: sha(kept.bytes),
+      createdAt: input.now.toISOString(),
+      source: input.source,
+    };
+    await writeFile(join(dir, side), `${JSON.stringify(record, null, 2)}\n`);
+    return record;
+  }
+  throw new MethodError("rejected", "too many artifacts of that name");
+}
+
+/** What a note is made of: the person's words, and the notebook's cell or output it is anchored on. */
+export interface NoteInput {
+  readonly title: string;
+  readonly text: string;
+  readonly tags: readonly string[];
+  readonly anchor?: {
+    readonly notebook: string;
+    readonly cell: NbCell;
+    readonly cellIndex: number;
+    readonly output?: NbOutput;
+    readonly outputIndex?: number;
+    readonly artifact?: ArtifactRecord;
+  };
+  readonly now: Date;
+}
+
+// A plain scalar only when YAML cannot misread it: no colon, comma, hash, brace or quote.
+const yaml = (value: string): string =>
+  /^[\w ./-]+$/.test(value) && !/^[\s-]/.test(value) ? value : JSON.stringify(value);
+
+/** The Markdown of a note: front matter that names the notebook and the cell, the words, and the code or the output. */
+export function noteMarkdown(input: NoteInput): string {
+  const lines = [
+    "---",
+    `title: ${yaml(input.title)}`,
+    `tags: [${input.tags.map((t) => yaml(t)).join(", ")}]`,
+  ];
+  const anchor = input.anchor;
+  if (anchor !== undefined) {
+    lines.push(
+      `notebook: ${yaml(anchor.notebook)}`,
+      `cell: ${anchor.cell.id === undefined ? anchor.cellIndex + 1 : yaml(anchor.cell.id)}`,
+    );
+    if (anchor.outputIndex !== undefined) lines.push(`output: ${anchor.outputIndex + 1}`);
+    if (anchor.cell.cell_type === "code" && anchor.cell.execution_count !== null)
+      lines.push(`run: ${anchor.cell.execution_count}`);
+    if (anchor.artifact !== undefined)
+      lines.push(
+        `artifact: ${yaml(anchor.artifact.file)}`,
+        `artifact_hash: ${yaml(anchor.artifact.hash)}`,
+      );
+  }
+  lines.push(`created: ${input.now.toISOString()}`, "---", "");
+  lines.push(`# ${input.title}`, "");
+  if (input.text.trim() !== "") lines.push(input.text.trim(), "");
+  if (anchor !== undefined) {
+    if (anchor.output === undefined) {
+      lines.push("```python", sourceText(anchor.cell).replace(/\n+$/, ""), "```", "");
+    } else {
+      const kept = keepable(anchor.output);
+      if (anchor.artifact !== undefined && anchor.artifact.kind === "figure")
+        lines.push(`![${input.title}](../artifacts/${anchor.artifact.file})`, "");
+      else if (kept?.kind === "table")
+        lines.push("```csv", kept.bytes.toString("utf8").replace(/\n+$/, ""), "```", "");
+      else if (kept?.kind === "text")
+        lines.push("```text", kept.bytes.toString("utf8").replace(/\n+$/, ""), "```", "");
+      else if (kept?.kind === "figure")
+        lines.push("(A figure of the notebook; keep it as an artifact to embed it here.)", "");
+    }
+  }
+  return `${lines.join("\n").replace(/\n+$/, "")}\n`;
+}
+
+/** Writes the note as `notes/<slug>.md`, never over another note. */
+export async function writeNote(projectDir: string, input: NoteInput): Promise<string> {
+  const dir = join(projectDir, "notes");
+  await mkdir(dir, { recursive: true });
+  const base = slug(input.title, "note");
+  const markdown = noteMarkdown(input);
+  for (let attempt = 1; attempt < 1000; attempt++) {
+    const name = `${attempt === 1 ? base : `${base}-${attempt}`}.md`;
+    if (existsSync(join(dir, name))) continue;
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
+    try {
+      handle = await open(join(dir, name), "wx");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") continue;
+      throw error;
+    }
+    try {
+      await handle.writeFile(markdown, "utf8");
+    } finally {
+      await handle.close();
+    }
+    return `notes/${name}`;
+  }
+  throw new MethodError("rejected", "too many notes of that title");
+}

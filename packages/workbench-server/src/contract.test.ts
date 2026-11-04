@@ -100,6 +100,17 @@ const readCalls: Calls = [
   ["notebook.list", {}],
   ["notebook.read", { path: "analysis/coupons.ipynb" }],
   ["notebook.complete", { path: "analysis/coupons.ipynb", source: "pri", cursor: 3 }],
+  ["notebook.keepOutput", { path: "analysis/coupons.ipynb", cellIndex: 1, output: 0 }],
+  ["notebook.artifacts", { path: "analysis/coupons.ipynb" }],
+  [
+    "notes.create",
+    {
+      title: "From the notebook",
+      text: "words",
+      tags: [],
+      anchor: { notebook: "analysis/coupons.ipynb", cellIndex: 1, output: 0 },
+    },
+  ],
   ["notebook.variables", { path: "analysis/coupons.ipynb" }],
   ["notebook.variable", { path: "analysis/coupons.ipynb", name: "x" }],
   ["environments.status", {}],
@@ -846,6 +857,8 @@ test("every notebook method's real response and every notebook event pass the pr
     await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });
     await exercise("notebook.variables", { path: fixture.notebook });
     await exercise("notebook.variable", { path: fixture.notebook, name: "x" });
+    await exercise("notebook.keepOutput", { path: fixture.notebook, cellIndex: 1, output: 0 });
+    await exercise("notebook.artifacts", { path: fixture.notebook });
     await exercise("notebook.create", {});
     await exercise("notebook.permissions.list", {});
     await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });

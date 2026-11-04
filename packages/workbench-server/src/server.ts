@@ -491,6 +491,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const notebook = createNotebookService({
     projectDir: options.projectDir,
+    ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
     ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
     ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
@@ -857,6 +858,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.complete": (params) => notebook.complete(params),
     "notebook.variables": (params) => notebook.variables(params),
     "notebook.variable": (params) => notebook.variable(params),
+    "notebook.keepOutput": (params) => notebook.keepOutput(params),
+    "notebook.artifacts": (params) => notebook.artifacts(params),
+    "notes.create": (params) => notebook.makeNote(params),
     "environments.status": () => domainAsync(async () => await environments.status()),
     "environments.check": () =>
       domainAsync(async () => {

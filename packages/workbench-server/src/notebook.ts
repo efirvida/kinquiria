@@ -27,6 +27,13 @@ import {
   validateOutput,
 } from "./ipynb.js";
 import type { Events, Methods } from "./methods.js";
+import {
+  type ArtifactRecord,
+  intact,
+  keepArtifact,
+  listArtifacts,
+  writeNote,
+} from "./notebook-notes.js";
 
 /** Runs one cell's source and yields what it prints, returns and raises, as nbformat outputs. */
 export interface Kernel {
@@ -154,6 +161,8 @@ export interface NotebookServiceOptions {
    * what the Kernel card says.
    */
   readonly kernelGate?: () => KernelGate;
+  /** The clock, for what is written with a time; default the system's. */
+  readonly now?: () => Date;
   readonly changed: (path: string, revision: string) => void;
   readonly output: (runId: string, cellId: string, output: NbOutput) => void;
   readonly done: (runId: string, status: RunStatus, report?: RunReport) => void;
@@ -297,6 +306,123 @@ export function createNotebookService(options: NotebookServiceOptions) {
         revision: revisionOf(bytes),
         kernel: kernelInfo(),
       };
+    });
+  }
+
+  const clock = () => options.now?.() ?? new Date();
+
+  /** The cell and, when asked, the output of a notebook the person is looking at, by place. */
+  async function look(path: string, cellIndex: number, output?: number) {
+    const { target, rel } = confine(path);
+    const notebook = parseNotebook(decode(await readBytes(target)));
+    const cell = notebook.cells[cellIndex];
+    if (cell === undefined) throw new MethodError("not_found", `no cell at index ${cellIndex}`);
+    const outputs = cell.cell_type === "code" ? cell.outputs : [];
+    const out = output === undefined ? undefined : outputs[output];
+    if (output !== undefined && out === undefined)
+      throw new MethodError("not_found", `cell ${cellIndex + 1} has no output ${output + 1}`);
+    return { rel, notebook, cell, out };
+  }
+
+  const artifactView = (record: ArtifactRecord) => ({
+    name: record.name,
+    file: record.file,
+    kind: record.kind,
+    mime: record.mime,
+    bytes: record.bytes,
+    hash: record.hash,
+    createdAt: record.createdAt,
+    intact: intact(options.projectDir, record),
+    cellIndex: record.source.cellIndex,
+    output: record.source.output,
+    ...(record.source.cellId === undefined ? {} : { cellId: record.source.cellId }),
+    ...(record.source.executionCount === undefined
+      ? {}
+      : { executionCount: record.source.executionCount }),
+    ...(record.source.environment === undefined ? {} : { environment: record.source.environment }),
+    ...(record.source.lockDigest === undefined ? {} : { lockDigest: record.source.lockDigest }),
+  });
+
+  /** Keeps one output of a cell as a file with its hash and where it came from. */
+  function keepOutput(
+    params: Methods["notebook.keepOutput"]["params"],
+  ): Promise<Methods["notebook.keepOutput"]["result"]> {
+    return domainAsync(async () => {
+      const { rel, cell, out } = await look(params.path, params.cellIndex, params.output);
+      if (out === undefined) throw new MethodError("not_found", "no such output");
+      const info = kernelInfo();
+      const record = await keepArtifact(options.projectDir, {
+        output: out,
+        ...(params.name === undefined ? {} : { name: params.name }),
+        now: clock(),
+        source: {
+          notebook: rel,
+          cellIndex: params.cellIndex,
+          ...(cell.id === undefined ? {} : { cellId: cell.id }),
+          output: params.output,
+          ...(cell.cell_type === "code" && cell.execution_count !== null
+            ? { executionCount: cell.execution_count }
+            : {}),
+          ...(info.available && info.environment !== undefined
+            ? { environment: info.environment }
+            : {}),
+          ...(info.available && info.lockfile !== undefined ? { lockDigest: info.lockfile } : {}),
+        },
+      });
+      return { artifact: artifactView(record) };
+    });
+  }
+
+  /** The artifacts kept from this notebook. */
+  function artifacts(
+    params: Methods["notebook.artifacts"]["params"],
+  ): Promise<Methods["notebook.artifacts"]["result"]> {
+    return domainAsync(async () => {
+      const { rel } = confine(params.path);
+      return {
+        artifacts: listArtifacts(options.projectDir)
+          .filter((record) => record.source.notebook === rel)
+          .map(artifactView),
+      };
+    });
+  }
+
+  /** A note made from the notebook, or free: a Markdown file in `notes/` that says where it came from. */
+  function makeNote(
+    params: Methods["notes.create"]["params"],
+  ): Promise<Methods["notes.create"]["result"]> {
+    return domainAsync(async () => {
+      if (params.title.trim() === "") throw new MethodError("rejected", "a note needs a title");
+      const anchored =
+        params.anchor === undefined
+          ? undefined
+          : await look(params.anchor.notebook, params.anchor.cellIndex, params.anchor.output);
+      const artifact =
+        params.anchor?.artifact === undefined
+          ? undefined
+          : listArtifacts(options.projectDir).find(
+              (record) => record.name === params.anchor?.artifact,
+            );
+      const path = await writeNote(options.projectDir, {
+        title: params.title.trim(),
+        text: params.text,
+        tags: params.tags.map((tag) => tag.trim()).filter((tag) => tag !== ""),
+        ...(anchored === undefined || params.anchor === undefined
+          ? {}
+          : {
+              anchor: {
+                notebook: anchored.rel,
+                cell: anchored.cell,
+                cellIndex: params.anchor.cellIndex,
+                ...(anchored.out === undefined || params.anchor.output === undefined
+                  ? {}
+                  : { output: anchored.out, outputIndex: params.anchor.output }),
+                ...(artifact === undefined ? {} : { artifact }),
+              },
+            }),
+        now: clock(),
+      });
+      return { path };
     });
   }
 
@@ -623,6 +749,9 @@ export function createNotebookService(options: NotebookServiceOptions) {
     complete,
     variables,
     variable,
+    keepOutput,
+    artifacts,
+    makeNote,
     noteChanged,
     close,
   };
