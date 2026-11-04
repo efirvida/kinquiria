@@ -9,6 +9,7 @@
  *   use_notebook   read a notebook and its kernel state; it keeps nothing in scope
  *   notebook_read  the cells with their addresses and sources
  *   notebook_edit  write one cell, bound to the revision the caller read
+ *   notebook_insert  add one cell, marked as the agent's and not run
  *   execute_cell   run one cell, addressed by id or by declared index
  *
  * `read` and `edit` are Pi builtin names, still reserved for subagent charters,
@@ -71,6 +72,20 @@ export interface NotebookPort {
     readonly cells: readonly NotebookCellEdit[];
     readonly baseRevision: string;
   }): Promise<{ readonly revision: string }>;
+  /** Adds one cell, bound to the revision the caller read; the new cell's place, and id when the file gives cells ids. */
+  insertCell(
+    input: NotebookCellInsert,
+  ): Promise<{ readonly revision: string; readonly index: number; readonly cellId?: string }>;
+}
+
+/** A new cell the agent proposes: written into the file marked as the agent's, and not run (ADR-0033 decision 2). */
+export interface NotebookCellInsert {
+  readonly path: string;
+  readonly baseRevision: string;
+  readonly source: string;
+  readonly type: "code" | "markdown";
+  /** The cell it goes after; the end of the notebook without one. */
+  readonly after?: NotebookAddress;
 }
 
 export interface NotebookCellEdit {
@@ -254,6 +269,87 @@ export function notebookTools(
           cells: [{ address: addressed.address, source: String(params.source) }],
         });
         return answer({ status: "saved", revision: saved.revision });
+      },
+    },
+    {
+      name: "notebook_insert",
+      label: "Add one notebook cell",
+      description:
+        "Add one new cell (code by default), after the cell you name or at the end, bound to the revision you read. The cell is marked as written by the agent and is not run: call execute_cell with the id or index this answers to run it. One cell per call.",
+      parameters: {
+        type: "object",
+        properties: {
+          path,
+          source: { type: "string", description: "The new cell's source, complete" },
+          type: { type: "string", enum: ["code", "markdown"], description: "Defaults to code" },
+          afterCellId: {
+            type: "string",
+            minLength: 1,
+            description: "Put the cell after the cell with this nbformat id",
+          },
+          afterCellIndex: {
+            type: "integer",
+            minimum: 0,
+            description: "Put the cell after the cell at this zero-based position",
+          },
+          baseRevision: {
+            type: "string",
+            minLength: 1,
+            description: "The revision returned by use_notebook",
+          },
+        },
+        required: ["path", "source", "baseRevision"],
+        additionalProperties: false,
+      },
+      execute: async (params, context) => {
+        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (typeof params.baseRevision !== "string" || params.baseRevision === "")
+          return answer({
+            status: "invalid",
+            problem: "baseRevision is required: read the notebook first",
+          });
+        if (typeof params.source !== "string")
+          return answer({ status: "invalid", problem: "source must be a string" });
+        const type = params.type ?? "code";
+        if (type !== "code" && type !== "markdown")
+          return answer({ status: "invalid", problem: "type must be code or markdown" });
+        const named = addressOf({ cellId: params.afterCellId, cellIndex: params.afterCellIndex });
+        const hasAfter = params.afterCellId !== undefined || params.afterCellIndex !== undefined;
+        if (hasAfter && "problem" in named)
+          return answer({
+            status: "invalid",
+            problem: named.problem.replaceAll("cell", "afterCell"),
+          });
+        const notebookPath = String(params.path);
+        const notebook = await port.read(notebookPath);
+        const after = hasAfter && "address" in named ? named.address : undefined;
+        if (after !== undefined && cellAt(notebook, after) === undefined)
+          return answer({
+            status: "invalid",
+            problem: `${describeAddress(after)} does not exist in ${notebookPath}`,
+          });
+        const where = after === undefined ? "at the end" : `after ${describeAddress(after)}`;
+        // The place the cell will have: the card names it as any cell ("cell 6") and shows it as all additions.
+        const afterIndex = after === undefined ? undefined : cellAt(notebook, after)?.index;
+        const place = afterIndex === undefined ? notebook.cells.length : afterIndex + 1;
+        const allowed = await allowNotebookChange({
+          kind: "edit",
+          notebook: notebookPath,
+          title: `Add a ${type} cell ${where} of ${notebookPath}?`,
+          message: ["New cell:", capped(String(params.source))].join("\n"),
+          cell: { name: `cell ${place + 1}`, before: "", after: String(params.source) },
+          ui: context?.ui,
+          permissions: options.permissions,
+        });
+        if (!allowed) return answer({ status: "declined" });
+        const inserted = await port.insertCell({
+          path: notebookPath,
+          baseRevision: String(params.baseRevision),
+          source: String(params.source),
+          type,
+          ...(after === undefined ? {} : { after }),
+        });
+        return answer({ status: "saved", ...inserted });
       },
     },
     {
@@ -459,6 +555,14 @@ export const NOTEBOOK_CAPABILITIES: readonly CapabilityEntry[] = [
     "Replace one cell's source, bound to the revision that was read.",
     [],
     "One cell per call and a stale `baseRevision` is refused; it never rewrites the rest of the file.",
+    false,
+  ),
+  manifest(
+    "notebook_insert",
+    "code.notebook_insert",
+    "Add one cell to a notebook, bound to the revision that was read, marked as the agent's and not run.",
+    [],
+    "One cell per call and a stale `baseRevision` is refused; the cell is not run until execute_cell is called and confirmed.",
     false,
   ),
   manifest(

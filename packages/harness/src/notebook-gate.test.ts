@@ -27,6 +27,7 @@ const make = (kernel = true) => {
       calls.saved++;
       return { revision: "r2" };
     },
+    insertCell: async () => ({ revision: "r3", index: 1 }),
   };
   return { port, calls };
 };

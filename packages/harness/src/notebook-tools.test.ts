@@ -27,10 +27,11 @@ interface Calls {
   readonly read: string[];
   readonly saved: unknown[];
   readonly ran: unknown[];
+  readonly inserted: unknown[];
 }
 
 function fake(over: Partial<NotebookPort> = {}): { port: NotebookPort; calls: Calls } {
-  const calls: Calls = { read: [], saved: [], ran: [] };
+  const calls: Calls = { read: [], saved: [], ran: [], inserted: [] };
   const port: NotebookPort = {
     list: async () => summaries,
     read: async (path) => {
@@ -44,6 +45,10 @@ function fake(over: Partial<NotebookPort> = {}): { port: NotebookPort; calls: Ca
     save: async (input) => {
       calls.saved.push(input);
       return { revision: "sha256:bb" };
+    },
+    insertCell: async (input) => {
+      calls.inserted.push(input);
+      return { revision: "sha256:cc", index: 2, cellId: "new1" };
     },
     ...over,
   };
@@ -59,11 +64,11 @@ const yes = { ui: { hasUI: true, confirm: async () => true } };
 const detailsOf = (answer: { details: unknown }) => answer.details as Record<string, unknown>;
 
 describe("the notebook tools", () => {
-  it("are the four names the vocabulary settled on, and each says what it does", () => {
+  it("are the five names the vocabulary settled on, and each says what it does", () => {
     const tools = notebookTools(fake().port);
     assert.deepEqual(
       tools.map((tool) => tool.name),
-      ["use_notebook", "notebook_read", "notebook_edit", "execute_cell"],
+      ["use_notebook", "notebook_read", "notebook_edit", "notebook_insert", "execute_cell"],
     );
     for (const tool of tools) {
       assert.ok(tool.label.length > 0, `${tool.name} has a label`);
@@ -173,6 +178,7 @@ describe("the notebook tools", () => {
         ["use_notebook", "code.use_notebook"],
         ["notebook_read", "code.notebook_read"],
         ["notebook_edit", "code.notebook_edit"],
+        ["notebook_insert", "code.notebook_insert"],
         ["execute_cell", "code.execute_cell"],
       ],
     );
@@ -186,7 +192,7 @@ describe("the notebook tools", () => {
     }
   });
 
-  it("registers the four tools into the extension host, active and direct, with the port behind them", async () => {
+  it("registers the five tools into the extension host, active and direct, with the port behind them", async () => {
     const { port } = fake();
     const registered: {
       name: string;
@@ -201,6 +207,7 @@ describe("the notebook tools", () => {
         ["use_notebook", true, "direct"],
         ["notebook_read", true, "direct"],
         ["notebook_edit", true, "direct"],
+        ["notebook_insert", true, "direct"],
         ["execute_cell", true, "direct"],
       ],
     );
@@ -276,5 +283,106 @@ describe("the Pi bridge of a notebook confirmation", () => {
     )) as { details: { status?: string } };
     assert.equal(answer.details.status, "declined");
     assert.equal(calls.ran.length, 0);
+  });
+});
+
+describe("adding a cell", () => {
+  const insert = (params: Record<string, unknown> = {}) => ({
+    path: read.path,
+    source: "print('hola')",
+    baseRevision: "sha256:aa",
+    ...params,
+  });
+
+  it("asks first, then adds the cell and says where it went", async () => {
+    const { port, calls } = fake();
+    const asked: string[] = [];
+    const ui = {
+      hasUI: true,
+      confirm: async (title: string) => {
+        asked.push(title);
+        return true;
+      },
+    };
+    const answer = await byName(port, "notebook_insert").execute(insert(), { ui });
+    assert.deepEqual(asked, ["Add a code cell at the end of analysis/coupons.ipynb?"]);
+    assert.deepEqual(detailsOf(answer), {
+      status: "saved",
+      revision: "sha256:cc",
+      index: 2,
+      cellId: "new1",
+    });
+    assert.deepEqual(calls.inserted, [
+      { path: read.path, baseRevision: "sha256:aa", source: "print('hola')", type: "code" },
+    ]);
+  });
+
+  it("offers the person the cell as an addition to the place it will have", async () => {
+    const { port } = fake();
+    const offers: unknown[] = [];
+    const ui = {
+      hasUI: true,
+      confirm: async (_title: string, _message: string, offer?: unknown) => {
+        offers.push(offer);
+        return true;
+      },
+    };
+    await byName(port, "notebook_insert").execute(insert(), { ui });
+    await byName(port, "notebook_insert").execute(insert({ afterCellId: "fit" }), { ui });
+    assert.deepEqual(offers, [
+      { kind: "edit", notebook: read.path, cell: "cell 3", before: "", after: "print('hola')" },
+      { kind: "edit", notebook: read.path, cell: "cell 3", before: "", after: "print('hola')" },
+    ]);
+  });
+
+  it("puts the cell after the one named, and can be a Markdown cell", async () => {
+    const { port, calls } = fake();
+    await byName(port, "notebook_insert").execute(
+      insert({ afterCellId: "fit", type: "markdown" }),
+      yes,
+    );
+    assert.deepEqual(calls.inserted, [
+      {
+        path: read.path,
+        baseRevision: "sha256:aa",
+        source: "print('hola')",
+        type: "markdown",
+        after: { cellId: "fit" },
+      },
+    ]);
+  });
+
+  it("adds nothing when the person declines", async () => {
+    const { port, calls } = fake();
+    const no = { ui: { hasUI: true, confirm: async () => false } };
+    const answer = await byName(port, "notebook_insert").execute(insert(), no);
+    assert.equal(detailsOf(answer).status, "declined");
+    assert.equal(calls.inserted.length, 0);
+  });
+
+  it("refuses without a person to ask, and writes nothing", async () => {
+    const { port, calls } = fake();
+    await assert.rejects(() => byName(port, "notebook_insert").execute(insert()), /needs a person/);
+    assert.equal(calls.inserted.length, 0);
+  });
+
+  it("says what is wrong with a call before it asks anyone", async () => {
+    const { port, calls } = fake();
+    const tool = byName(port, "notebook_insert");
+    for (const params of [
+      insert({ baseRevision: "" }),
+      insert({ source: 3 }),
+      insert({ type: "raw" }),
+      insert({ afterCellId: "nope" }),
+      insert({ afterCellId: "fit", afterCellIndex: 1 }),
+    ]) {
+      assert.equal(detailsOf(await tool.execute(params, yes)).status, "invalid");
+    }
+    assert.equal(calls.inserted.length, 0);
+  });
+
+  it("answers unavailable when the session has no notebook port", async () => {
+    const answer = await byName(undefined, "notebook_insert").execute(insert());
+    assert.equal(detailsOf(answer).status, "unavailable");
   });
 });
