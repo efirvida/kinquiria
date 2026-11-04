@@ -15,13 +15,13 @@
 5. **Ctrl/⌘+Enter runs the cell where it is; Shift+Enter runs it and goes to the next, or adds one at the end** (Jupyter's). A Markdown cell "runs" by being read again.
 6. **Make a note** writes `notes/<slug>.md`: front matter with the title, tags, notebook, cell, output and run, then the person's words and the cell's code or the output (a table as CSV, a figure as the kept file). The tag field offers the vocabulary and the notes' own tags.
 7. **Keep as artifact** writes the output of a cell (a figure as PNG or SVG, a table as CSV) to `artifacts/<name>.<ext>` with a sidecar `<file>.artifact.json`: the content hash, the notebook, cell, run, environment and lock digest. It does not touch the ledger, which cannot be written without a ledger of the project and which a note or a kept output is not a claim for. A manuscript includes the file where it is (`artifacts/…`), and the hash says whether it is still what the run made (`changed since kept`).
-8. **Make a reference stays drawn unavailable**, with its reason: the library cannot take a reference by hand yet, and nothing in the server creates one from a file.
+8. ~~**Make a reference stays drawn unavailable**~~ Superseded by [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md) (2026-11-04): *Make a reference* on a kept figure or table opens the dialog of `notebook-note-artifact.html` (Title, Source read-only, Create reference) and makes a note with no words of type `figure` or `table` in the project's Notes. On an output not kept it is drawn unavailable with the mockup's reason (needs the output kept as an artifact first). The mockup's copy "in Library" became "in Notes" at the owner's request.
 
 9. **A second environment is made from the form of `environments-new.html`, and the default is chosen among several** (2026-11-04). The "+" of the Environments panel opens the same form a notebook with no environment shows (one component, `EnvironmentForm`; only its words, its proposed name, `Make this the default` unchecked and the way out, "Cancel", differ). The list shows the draft as its first row until it is created or cancelled. "Make default" in the header is live for a ready environment that is not the default, and says why when it is not. Both use methods that already existed (`environments.create`, `environments.setDefault`).
 
 ## Not built
 
-A reference made from an output; the agent's cells proposed to the Agent tab beyond its count.
+The agent's cells proposed to the Agent tab beyond its count.
 
 ## Consequences
 

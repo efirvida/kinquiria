@@ -193,8 +193,36 @@ test.describe("making notes and keeping outputs", () => {
     expect(note).toContain("type: figure");
     expect(note).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
     expect(note).toContain("![fatigue-sn-fit, cell 3 figure](../artifacts/fatigue-sn-fit-cell-3-output-2.svg)");
-    // Making a reference is drawn, and says why it cannot be made yet.
-    await expect(figure.getByRole("button", { name: "Make a reference from this figure" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  test("a reference is made from a kept figure only, with its source, and lives in Notes (ADR-0063)", async ({ page, app }) => {
+    await open(page, app);
+    const figure = cell(page, 3);
+    const make = figure.getByRole("button", { name: "Make a reference from this figure" });
+    // Not kept yet: drawn, and says why.
+    await expect(make).toHaveAttribute("aria-disabled", "true");
+    await expect(make).toHaveAttribute("title", /needs the output kept as an artifact first/);
+    await figure.getByRole("button", { name: /^Keep as artifact: fatigue-sn-fit-cell-3-output-2\.svg$/ }).click();
+    await expect(make).not.toHaveAttribute("aria-disabled", "true");
+    // Cancel makes nothing.
+    await make.click();
+    const dialog = page.getByRole("group", { name: "Make a reference from this figure" });
+    await expect(dialog).toContainText("becomes a reference in Notes");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await make.click();
+    await expect(dialog.getByLabel("Source")).toHaveValue(/^fatigue-sn-fit-cell-3-output-2\.svg · .*[0-9a-f]{8}$/);
+    await expect(dialog.getByLabel("Source")).toHaveAttribute("readonly", "");
+    await dialog.getByLabel("Title").fill("S–N curve of the coupons");
+    await dialog.getByRole("button", { name: "Create reference" }).click();
+    const saved = page.getByRole("status").filter({ hasText: "Created S–N curve of the coupons in Notes" });
+    await expect(saved).toBeVisible();
+    await expect(saved.getByRole("link", { name: "Open reference" })).toBeVisible();
+    // A note with no words of the person's, anchored on the kept file: a figure reference.
+    const text = readFileSync(project(app, "notes/s-n-curve-of-the-coupons.md"), "utf8");
+    expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: figure\ntitle: "S–N curve of the coupons"\n/);
+    expect(text).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
+    expect(text).toMatch(/"hash":"sha256:[0-9a-f]{64}"/);
   });
 
   test("an unsaved notebook cannot keep an output, and says why", async ({ page, app }) => {

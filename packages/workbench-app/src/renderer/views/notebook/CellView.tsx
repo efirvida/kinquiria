@@ -20,6 +20,7 @@ import type { Keeping } from "./keeping";
 import { NoteDialog, type NoteSubject } from "./NoteDialog";
 import { Outputs } from "./Outputs";
 import type { Completions } from "./python";
+import { ReferenceDialog } from "./ReferenceDialog";
 import { duration, runOf, type StoredRun, usageText } from "./runrecord";
 import type { Phase, Row, RunInfo } from "./types";
 
@@ -235,7 +236,9 @@ export const CellView = memo(function CellView({
   const section = useRef<HTMLElement>(null);
   // A note being made from this cell or one of its outputs, and the one that was just made.
   const [making, setMaking] = useState<NoteSubject>();
-  const [made, setMade] = useState<{ title: string; path: string }>();
+  const [made, setMade] = useState<{ title: string; path: string; reference?: boolean }>();
+  // A reference being made from a kept output of this cell (ADR-0063): the output's place.
+  const [referencing, setReferencing] = useState<number>();
   const outputs = outputsOf(cell);
   const running = run?.phase === "running";
   const agent = isAgentCell(cell);
@@ -426,6 +429,7 @@ export const CellView = memo(function CellView({
               title="Make a note from this cell"
               onClick={() => {
                 setMade(undefined);
+                setReferencing(undefined);
                 setMaking({ kind: "cell" });
               }}
             >
@@ -553,7 +557,13 @@ export const CellView = memo(function CellView({
           cell={number}
           notebook={notebook}
           keeping={keeping}
+          onReference={(output) => {
+            setMade(undefined);
+            setMaking(undefined);
+            setReferencing(output);
+          }}
           onNote={(output) => {
+            setReferencing(undefined);
             const rich = richKind(outputs[output] as never);
             const artifact = keeping?.kept.find(
               (item) => item.cellIndex === index && item.output === output,
@@ -570,7 +580,44 @@ export const CellView = memo(function CellView({
           onGoTo={(line) => edit(line)}
         />
         {noteDialog(making?.kind === "output")}
-        {made !== undefined && (
+        {referencing !== undefined &&
+          notebook !== undefined &&
+          (() => {
+            const artifact = keeping?.kept.find(
+              (item) => item.cellIndex === index && item.output === referencing,
+            );
+            const what = richKind(outputs[referencing] as never);
+            return artifact === undefined || (what !== "figure" && what !== "table") ? null : (
+              <ReferenceDialog
+                notebook={notebook}
+                cellIndex={index}
+                what={what}
+                artifact={artifact}
+                project={project}
+                onCancel={() => setReferencing(undefined)}
+                onMade={(result) => {
+                  setReferencing(undefined);
+                  setMade({ ...result, reference: true });
+                }}
+              />
+            );
+          })()}
+        {made?.reference === true && (
+          <p className="saved-line" role="status">
+            <Icon name="check-circle" />
+            <span>
+              Created{" "}
+              <a className="cite" href={HREF.map}>
+                {made.title}
+              </a>{" "}
+              in Notes{project === undefined ? "" : ` · ${project}`}.
+            </span>
+            <a className="btn btn-sm btn-ghost" href={HREF.map}>
+              Open reference
+            </a>
+          </p>
+        )}
+        {made !== undefined && made.reference !== true && (
           <p className="saved-line" role="status">
             <Icon name="check-circle" />
             <span>

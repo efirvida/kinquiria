@@ -154,10 +154,20 @@ function One({
 }
 
 /**
- * A note and a reference made from a figure or a table output (notebook-note-artifact.html). The note is made;
- * the reference is not: it needs a way to add a reference by hand to the library, which does not exist yet.
+ * A note and a reference made from a figure or a table output (notebook-note-artifact.html). A reference is a
+ * note with no words anchored on the kept artifact (ADR-0063), so it needs the output kept first.
  */
-function OutActions({ kind, onNote }: { kind: "figure" | "table"; onNote(): void }) {
+function OutActions({
+  kind,
+  kept,
+  onNote,
+  onReference,
+}: {
+  kind: "figure" | "table";
+  kept: boolean;
+  onNote(): void;
+  onReference(): void;
+}) {
   return (
     <fieldset className="out-actions" aria-label={`Actions for this ${kind} output`}>
       <button
@@ -174,9 +184,12 @@ function OutActions({ kind, onNote }: { kind: "figure" | "table"; onNote(): void
         className="btn btn-sm"
         type="button"
         aria-label={`Make a reference from this ${kind}`}
-        {...notBuilt(
-          "a reference needs the library to take a reference by hand, which it cannot yet; keep the output as an artifact and a manuscript can include the file where it is",
-        )}
+        {...(kept
+          ? { title: `Make a reference from this ${kind}` }
+          : notBuilt("a reference from an output needs the output kept as an artifact first"))}
+        onClick={() => {
+          if (kept) onReference();
+        }}
       >
         <Icon name="book-open" />
         Make a reference
@@ -263,6 +276,7 @@ export function Outputs({
   notebook,
   keeping,
   onNote,
+  onReference,
   lineCount,
   onGoTo,
 }: {
@@ -273,6 +287,8 @@ export function Outputs({
   keeping: Keeping | undefined;
   /** A note is to be made from the output at this place. */
   onNote(output: number): void;
+  /** A reference is to be made from the kept output at this place. */
+  onReference(output: number): void;
   /** The lines the cell's source has now, so a line from an earlier run can be told from one that still exists. */
   lineCount: number;
   onGoTo(line: number): void;
@@ -286,7 +302,18 @@ export function Outputs({
           // biome-ignore lint/suspicious/noArrayIndexKey: outputs have no identity of their own; they only ever append or clear
           <Fragment key={index}>
             <One output={output} cell={cell} lineCount={lineCount} onGoTo={onGoTo} />
-            {rich !== undefined && <OutActions kind={rich} onNote={() => onNote(index)} />}
+            {rich !== undefined && (
+              <OutActions
+                kind={rich}
+                kept={
+                  keeping?.kept.some(
+                    (artifact) => artifact.cellIndex === cell - 1 && artifact.output === index,
+                  ) === true
+                }
+                onNote={() => onNote(index)}
+                onReference={() => onReference(index)}
+              />
+            )}
             {keeping?.kept
               .filter((artifact) => artifact.cellIndex === cell - 1 && artifact.output === index)
               .map((artifact) => (
