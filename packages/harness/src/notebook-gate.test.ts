@@ -222,3 +222,37 @@ describe("remembered permissions", () => {
     assert.equal(granted.length, 0);
   });
 });
+
+describe("the offer a confirmation carries so the person can remember the answer", () => {
+  const offers = () => {
+    const seen: unknown[] = [];
+    return {
+      seen,
+      ui: {
+        hasUI: true,
+        confirm: async (_title: string, _message: string, offer?: unknown) => {
+          seen.push(offer);
+          return true;
+        },
+      },
+    };
+  };
+
+  it("holds the cell's code for a run", async () => {
+    const { port } = make();
+    const o = offers();
+    await tool(port, "execute_cell").execute(run(), { ui: o.ui });
+    assert.deepEqual(o.seen, [
+      { kind: "run", notebook: "a.ipynb", cell: 'cell "fit"', after: "fit()" },
+    ]);
+  });
+
+  it("holds the cell's source before and after for an edit", async () => {
+    const { port } = make();
+    const o = offers();
+    await tool(port, "notebook_edit").execute(edit(), { ui: o.ui });
+    assert.deepEqual(o.seen, [
+      { kind: "edit", notebook: "a.ipynb", cell: 'cell "fit"', before: "fit()", after: "fit(2)" },
+    ]);
+  });
+});

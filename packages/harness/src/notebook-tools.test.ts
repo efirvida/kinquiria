@@ -208,3 +208,73 @@ describe("the notebook tools", () => {
     assert.equal(detailsOf(opened as never).revision, "sha256:aa");
   });
 });
+
+describe("the Pi bridge of a notebook confirmation", () => {
+  const registerAll = (port: NotebookPort) => {
+    const tools: {
+      name: string;
+      execute: (
+        id: string,
+        params: Record<string, unknown>,
+        signal?: AbortSignal,
+        onUpdate?: unknown,
+        context?: unknown,
+      ) => Promise<unknown>;
+    }[] = [];
+    notebookExtension(port)({ registerTool: (tool) => tools.push(tool as never) });
+    return tools;
+  };
+
+  it("passes the offer in the confirm options and honours a richer answer", async () => {
+    const { port, calls } = fake();
+    const asked: unknown[] = [];
+    const context = {
+      hasUI: true,
+      ui: {
+        confirm: async (_t: string, _m: string, options: unknown) => {
+          asked.push(options);
+          return { approved: true, remember: { scope: "notebook" } };
+        },
+      },
+    };
+    const granted: unknown[] = [];
+    const tools: { name: string; execute: (...args: never[]) => Promise<unknown> }[] = [];
+    notebookExtension(port, {
+      permissions: {
+        allows: () => false,
+        grant: (...args) => void granted.push(args),
+      },
+    })({ registerTool: (tool) => tools.push(tool as never) });
+    const execute = tools.find((t) => t.name === "execute_cell");
+    await execute?.execute(
+      "t" as never,
+      { path: read.path, cellIndex: 0 } as never,
+      undefined as never,
+      undefined as never,
+      context as never,
+    );
+    assert.deepEqual(granted, [["run", "notebook", read.path]]);
+    assert.equal(calls.ran.length, 1);
+    assert.deepEqual((asked[0] as { remember: unknown }).remember, {
+      kind: "run",
+      notebook: read.path,
+      cell: "cell 0",
+      after: "print(1)",
+    });
+  });
+
+  it("still works when the context answers a boolean", async () => {
+    const { port, calls } = fake();
+    const context = { hasUI: true, ui: { confirm: async () => false } };
+    const execute = registerAll(port).find((t) => t.name === "execute_cell");
+    const answer = (await execute?.execute(
+      "t",
+      { path: read.path, cellIndex: 0 },
+      undefined,
+      undefined,
+      context,
+    )) as { details: { status?: string } };
+    assert.equal(answer.details.status, "declined");
+    assert.equal(calls.ran.length, 0);
+  });
+});
