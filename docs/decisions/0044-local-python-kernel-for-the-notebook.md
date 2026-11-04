@@ -87,3 +87,13 @@ printed, capped. Before this the outputs were only events, so with no notebook o
 could not tell what its cell had done. The agent can also add a cell (`notebook_insert`): it asks first, as for an
 edit (ADR-0052), marks the cell as the agent's (ADR-0033 decision 2) and does not run it.
 
+## Amendment (2026-11-04): the host Python is a stop-gap, not the design
+
+[ADR-0048](0048-person-creates-the-environment-on-first-use.md) decision 5 (the owner's) says that without a default
+environment the notebook says so and does **not** fall back to the host Python, and [ADR-0050](0050-notebook-opening-and-the-no-environment-screen.md)
+decision 3 says the person sees the create-environment screen instead. The default-on kernel above uses the host's
+`python3` and states it ("host toolchain only"); it contradicts those two decisions and exists only because
+environments cannot be created yet (ADR-0042: "creating or locating an environment on disk is not in this slice").
+It is to be replaced, not extended: when environments exist, the kernel uses the default environment's interpreter
+and with none it refuses with the reason. Until then, `KINQUIRIA_PYTHON_KERNEL=0` restores the refusal.
+
