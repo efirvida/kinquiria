@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-01
 **Status:** Proposed (mockup only; nothing in the app builds these elements yet)
-**Implementation:** `docs/design/mockups/notebook.html` and `docs/design/mockups/notebook.css`. Parity rows in `tests/ui/parity-allowlist.json` are **pending**: `pnpm --filter @kinquiria/workbench-app build` fails on this branch for reasons unrelated to this record (see Consequences), so the parity gate cannot run and this work is not "done" under `AGENTS.md` §2.
+**Implementation:** `docs/design/mockups/notebook.html` and `docs/design/mockups/notebook.css`. The notebook view (`packages/workbench-app/src/renderer/views/notebook`) draws these elements; the rows the parity gate lists are in the amendment of 2026-11-03.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [`docs/design/identity.md`](../design/identity.md) (run badge, notebook cell context menu); [notebook mockup spec](../../odd/tasks/notebook-cell-provenance-mockup.md); [research note](../research/2026-11-claude-science-reverse-engineering.md)
 
@@ -81,3 +81,18 @@ each present and `aria-disabled` with its reason:
 agent and styleguide maquettes. The reference path depends on "Keep as artifact" (unbuilt, above): a kept output is
 what `{{figure:ID}}` and `{{table:ID}}` resolve to in the manuscript build (`packages/writing/src/build.ts`).
 
+## Amendment (2026-11-03): what the parity gate lists
+
+The build is green again and the gate runs. The notebook view draws every element of the table above. Where a
+mockup element needs data the app does not have, the app draws the honest group instead (Jobs says no job is
+recorded; the captured outputs say the files a run wrote are not recorded) and the element that would carry that
+data is listed in `tests/ui/parity-allowlist.json` with this amendment as its reason:
+
+| Mockup element | Why the app does not draw it |
+| --- | --- |
+| `Open outputs` of a finished job | No server method lists jobs |
+| `Keep as artifact: fit-params.json` and `Keep as artifact: residuals.csv` | The files a run wrote are not recorded; the buttons would name files the project does not have |
+| `Go to line N`, drawn unavailable | It is built (ADR-0044 decision 4). The app enables it when the traceback names a line of the cell, so the disabled button is listed as missing and the enabled one as extra |
+
+The two accessible names of a table output (the mockup's caption and the app's cell name) are listed under
+ADR-0033 decision 3.
