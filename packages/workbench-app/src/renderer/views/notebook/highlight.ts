@@ -27,6 +27,22 @@ function classOf(style: string | null): string | undefined {
   return undefined;
 }
 
+/** The pieces of each line, in order: what the read face draws beside a line number. An empty cell has one empty line. */
+export function linesOf(pieces: readonly Piece[]): Piece[][] {
+  const lines: Piece[][] = [[]];
+  for (const piece of pieces) {
+    const parts = piece.text.split("\n");
+    parts.forEach((text, at) => {
+      if (at > 0) lines.push([]);
+      if (text !== "")
+        lines[lines.length - 1]?.push(
+          piece.cls === undefined ? { text } : { text, cls: piece.cls },
+        );
+    });
+  }
+  return lines;
+}
+
 /**
  * A cell's Python as the pieces the read face draws, from the same mode the editor uses, so that a
  * cell looks the same read as edited. The pieces always add up to the source.

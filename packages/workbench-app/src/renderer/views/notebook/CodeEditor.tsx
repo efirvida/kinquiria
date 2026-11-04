@@ -1,7 +1,7 @@
 import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { type RefObject, useEffect, useRef } from "react";
-import { labelled, pythonExtensions, stateOf } from "./python";
+import { type Completions, labelled, pythonExtensions, stateOf } from "./python";
 
 export interface FocusHandle {
   focus(): void;
@@ -17,20 +17,29 @@ export function CodeEditor({
   text,
   label,
   onChange,
+  onRun,
+  complete,
   handle,
 }: {
   text: string;
   label: string;
   onChange(text: string): void;
+  /** Ctrl/⌘+Enter (and Shift+Enter, with `advance`) ran the cell from the editor. */
+  onRun?(advance: boolean): void;
+  complete?(source: string, cursor: number): Promise<Completions | undefined>;
   handle: RefObject<FocusHandle | null>;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const changed = useRef(onChange);
+  const ran = useRef(onRun);
+  const asked = useRef(complete);
   const initial = useRef({ text, label });
   const name = useRef(new Compartment());
   const view = useRef<EditorView>(null);
   useEffect(() => {
     changed.current = onChange;
+    ran.current = onRun;
+    asked.current = complete;
   });
 
   useEffect(() => {
@@ -47,6 +56,10 @@ export function CodeEditor({
         pythonExtensions({
           label: name.current.of(labelled(initial.current.label)),
           onChange: (value) => changed.current(value),
+          // The editor is made once: these ask the latest callbacks, which change with the cell.
+          onRun: (advance) => ran.current?.(advance),
+          complete: (source, cursor) =>
+            asked.current?.(source, cursor) ?? Promise.resolve(undefined),
         }),
       ),
     });

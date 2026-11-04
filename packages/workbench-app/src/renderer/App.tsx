@@ -89,7 +89,6 @@ function Workbench({
     view === "start" ||
     view === "settings" ||
     view === "agent" ||
-    view === "notebook" ||
     view === "environments" ||
     view === "map";
   const extra = view === "agent" ? sessions : undefined;

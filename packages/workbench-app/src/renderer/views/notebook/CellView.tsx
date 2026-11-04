@@ -7,15 +7,16 @@ import { agentWaiting, cellLabel, countOf, hasRun, type Outcome, outcomeOf } fro
 import { outputsOf, textOf } from "./cells";
 import { isAgentCell } from "./chrome";
 import { notBuilt } from "./controls";
-import { highlightPython } from "./highlight";
+import { highlightPython, linesOf } from "./highlight";
 import { Outputs } from "./Outputs";
+import type { Completions } from "./python";
 import { duration, runOf, type StoredRun, usageText } from "./runrecord";
 import type { Phase, Row, RunInfo } from "./types";
 
 /** Where the focus goes after an action that removed or moved the button that had it. */
 export interface FocusRequest {
   key: string;
-  target: "editor" | "up" | "down";
+  target: "editor" | "cell" | "up" | "down";
 }
 
 /** The words of a run's state, as the session reports them. */
@@ -180,6 +181,8 @@ export const CellView = memo(function CellView({
   onSelect,
   onText,
   onRun,
+  onRunCell,
+  complete,
   onCancel,
   onMove,
   onDelete,
@@ -196,6 +199,9 @@ export const CellView = memo(function CellView({
   onSelect(key: string): void;
   onText(key: string, text: string): void;
   onRun(row: Row): void;
+  /** Ctrl/⌘+Enter (advance: false) or Shift+Enter (advance: true) on a cell: it runs, and the next one is where the person goes. */
+  onRunCell(row: Row, advance: boolean): void;
+  complete?(source: string, cursor: number): Promise<Completions | undefined>;
   onCancel(row: Row): void;
   onMove(key: string, by: -1 | 1): void;
   onDelete(key: string, index: number): void;
@@ -253,6 +259,11 @@ export const CellView = memo(function CellView({
       onFocused();
       return;
     }
+    if (focus.target === "cell") {
+      section.current?.focus();
+      onFocused();
+      return;
+    }
     const target =
       focus.target === "up" ? up.current : focus.target === "down" ? down.current : undefined;
     // A button at the end of the list is disabled; the other one is where the person was going.
@@ -262,7 +273,7 @@ export const CellView = memo(function CellView({
   }, [focus, row.key, onFocused, edit]);
 
   const source = textOf(cell);
-  const pieces = useMemo(() => (isCode ? highlightPython(source) : []), [isCode, source]);
+  const lines = useMemo(() => (isCode ? linesOf(highlightPython(source)) : []), [isCode, source]);
   const runButton = running ? (
     <button
       className="cell-run"
@@ -297,6 +308,14 @@ export const CellView = memo(function CellView({
         if (!(event.target as HTMLElement).closest(".agent-actions")) onSelect(row.key);
       }}
       onKeyDown={(event) => {
+        // The editor already took what it handles (a completion's Escape, its own Ctrl+Enter).
+        if (event.defaultPrevented) return;
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+          event.preventDefault();
+          setEditing(false);
+          onRunCell(row, event.shiftKey);
+          return;
+        }
         if (event.key === "Escape" && editing) {
           event.preventDefault();
           setEditing(false);
@@ -418,6 +437,11 @@ export const CellView = memo(function CellView({
               text={source}
               label={waiting ? "Python source, proposed by the agent" : "Python source"}
               onChange={(text) => onText(row.key, text)}
+              onRun={(advance) => {
+                setEditing(false);
+                onRunCell(row, advance);
+              }}
+              {...(complete === undefined ? {} : { complete })}
               handle={editor}
             />
           ) : (
@@ -434,22 +458,30 @@ export const CellView = memo(function CellView({
           // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
           // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the read source this way (notebook.html, `pre.src`)
           <pre
-            className="src"
+            className="src has-lines"
             aria-label={waiting ? "Python source, proposed by the agent" : "Python source"}
             onDoubleClick={() => edit()}
           >
             <code>
-              {pieces.map((piece, at) =>
-                piece.cls === undefined ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are recomputed whole from the text and have no identity
-                  <Fragment key={at}>{piece.text}</Fragment>
-                ) : (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: as above
-                  <span key={at} className={piece.cls}>
-                    {piece.text}
+              {lines.map((line, number) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a line has no identity but its number
+                <span key={number} className="line">
+                  <span className="ln" aria-hidden="true">
+                    {number + 1}
                   </span>
-                ),
-              )}
+                  {line.map((piece, at) =>
+                    piece.cls === undefined ? (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are recomputed whole from the text and have no identity
+                      <Fragment key={at}>{piece.text}</Fragment>
+                    ) : (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: as above
+                      <span key={at} className={piece.cls}>
+                        {piece.text}
+                      </span>
+                    ),
+                  )}
+                </span>
+              ))}
             </code>
           </pre>
         ) : cell.cell_type === "markdown" ? (

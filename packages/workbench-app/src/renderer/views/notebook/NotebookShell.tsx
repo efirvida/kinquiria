@@ -17,13 +17,13 @@ import {
 } from "./chrome";
 import { NO_KERNEL_TO_RESTART } from "./controls";
 import { createNotebook } from "./create";
-import { DockRail } from "./DockRail";
 import { FirstEnvironment } from "./FirstEnvironment";
+import { NotebookDock } from "./NotebookDock";
 import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
 import { cellsToRun, runAll } from "./runAll";
 import { SidePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
-import { baseName, notebookName } from "./types";
+import { baseName, notebookName, type Row } from "./types";
 import { useNotebook } from "./useNotebook";
 import { useRuns } from "./useRuns";
 
@@ -38,6 +38,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
 
   // No environment: the notebook offers to create one instead of showing cells that cannot run (ADR-0050).
   const [notNow, setNotNow] = useState(false);
+  const [dockTab, setDockTab] = useState<"variables" | "agent" | "review" | "claim">("variables");
   const info = useRequest("app.info", {});
   const needsEnvironment = doc.kernel?.needsEnvironment === true;
   useEffect(() => {
@@ -141,6 +142,42 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
       setRunningAll(false);
     }
   }, [runToEnd]);
+  /**
+   * Ctrl/⌘+Enter runs the cell where it is; Shift+Enter runs it and goes to the next, or adds one at the end
+   * (as Jupyter does). A Markdown cell "runs" by being read again.
+   */
+  const runCell = useCallback(
+    (row: Row, advance: boolean) => {
+      if (row.cell.cell_type === "code") void run(row);
+      if (!advance) {
+        setFocus({ key: row.key, target: "cell" });
+        return;
+      }
+      const rows = rowsRef.current;
+      const next = rows[rows.findIndex((candidate) => candidate.key === row.key) + 1];
+      if (next !== undefined) {
+        setSelected(next.key);
+        setFocus({ key: next.key, target: "cell" });
+        return;
+      }
+      const added = doc.add("code", row.key);
+      if (added !== undefined) {
+        setSelected(added);
+        setFocus({ key: added, target: "editor" });
+      }
+    },
+    [run, doc.add],
+  );
+  const { path: shownPath } = doc;
+  /** What the kernel offers at the cursor of a cell of the shown notebook. */
+  const complete = useCallback(
+    async (source: string, cursor: number) => {
+      if (shownPath === undefined) return undefined;
+      const answer = await bridge.request("notebook.complete", { path: shownPath, source, cursor });
+      return answer.busy === true ? undefined : answer;
+    },
+    [bridge, shownPath],
+  );
   const { interrupt } = runs;
   const interruptKernel = useCallback(() => {
     stopRunAll.current = true;
@@ -332,6 +369,8 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
                     onSelect={setSelected}
                     onText={setText}
                     onRun={run}
+                    onRunCell={runCell}
+                    complete={complete}
                     onCancel={cancel}
                     onMove={onMove}
                     onDelete={remove}
@@ -361,7 +400,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
           </>
         )}
       </main>
-      <DockRail waiting={agent.written} />
+      <NotebookDock path={doc.path} cell={place} tab={dockTab} onTab={setDockTab} />
       {leaving !== undefined && (
         <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
           <p className="dialog-message">

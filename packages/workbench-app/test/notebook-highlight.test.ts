@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { highlightPython } from "../src/renderer/views/notebook/highlight.ts";
+import { highlightPython, linesOf } from "../src/renderer/views/notebook/highlight.ts";
 
 const text = (parts: ReturnType<typeof highlightPython>) => parts.map((part) => part.text).join("");
 
@@ -28,5 +28,22 @@ describe("the Python a cell shows when it is read, not edited", () => {
 
   it("is empty for an empty cell", () => {
     assert.deepEqual(highlightPython(""), []);
+  });
+});
+
+describe("the lines of a read cell", () => {
+  it("are the pieces cut at each line break, with a line for an empty cell", () => {
+    const lines = linesOf(highlightPython('import os\n\nx = "a"'));
+    assert.equal(lines.length, 3);
+    assert.deepEqual(
+      lines.map((line) => line.map((piece) => piece.text).join("")),
+      ["import os", "", 'x = "a"'],
+    );
+    assert.equal(lines[0]?.[0]?.cls, "k");
+    assert.deepEqual(linesOf(highlightPython("")), [[]]);
+  });
+
+  it("keep a trailing line break as an empty last line, like an editor", () => {
+    assert.equal(linesOf(highlightPython("a = 1\n")).length, 2);
   });
 });
