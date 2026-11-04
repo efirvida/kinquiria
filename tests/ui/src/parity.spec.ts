@@ -62,6 +62,7 @@ const screens = [
   { screen: "notebook-dock", mockup: "notebook-dock.html", route: "#/notebook" },
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
   { screen: "environments-new", mockup: "environments-new.html", route: "#/environments" },
+  { screen: "environments-add", mockup: "environments-add.html", route: "#/environments" },
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
   { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
   { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
@@ -196,7 +197,7 @@ for (const pair of screens) {
     if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
     if (pair.screen === "notebook-dock") await seedNotebookDockParity(app);
     // The mockup's environment, made through the server by a pixi that needs no network.
-    if (pair.screen === "environments" || pair.screen === "environments-new") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+    if (pair.screen === "environments" || pair.screen === "environments-new" || pair.screen === "environments-add") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
       await seedTaxonomyParity(app);
       // taxonomy.html draws the Review queue chip in the side panel: a proposal waits.
@@ -364,6 +365,11 @@ for (const pair of screens) {
         await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
       } else if (pair.screen === "environments") {
         await expect(page.getByRole("main", { name: "Environment fatigue-fe" })).toBeVisible();
+      } else if (pair.screen === "environments-add") {
+        // The mockup is the state after typing “meshio” in the search and pressing Add on its first row.
+        await page.getByRole("main", { name: "Environment fatigue-fe" }).getByRole("searchbox", { name: "Search packages" }).fill("meshio");
+        await page.getByRole("button", { name: "Add meshio to fatigue-fe" }).click();
+        await expect(page.getByRole("group", { name: "Add meshio to fatigue-fe?" })).toBeVisible();
       } else if (pair.screen === "environments-new") {
         // The mockup has the form open on a name the person has typed.
         await page.getByRole("button", { name: "New environment" }).click();

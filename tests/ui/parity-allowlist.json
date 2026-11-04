@@ -1625,13 +1625,6 @@
   },
   {
     "screen": "environments",
-    "item": "button \"Add package…\" in main \"Environment fatigue-fe\" > region \"Packages\" {} icons=[\"i-plus\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
-    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
-  },
-  {
-    "screen": "environments",
     "item": "button \"Accept\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
@@ -1695,13 +1688,90 @@
   },
   {
     "screen": "environments",
-    "item": "button \"Add package…\" in main \"Environment fatigue-fe\" > region \"Packages\" {\"disabled\":true} icons=[]",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The bar draws its own kernel placeholder; the Environments mockup has none."
+  },
+  {
+    "screen": "environments-add",
+    "item": "link \"Used by # runs\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "How many runs used an environment is not recorded; the header says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {} icons=[\"i-refresh\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
+  },
+  {
+    "screen": "environments-add",
+    "item": "button \"Accept\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-check\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "button \"Reject\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "button \"Discuss\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-comment\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "heading \"Create environment ‘julia-ode’?\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "list \"\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "button \"Create environment\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments-add",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "environments-add",
+    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {\"disabled\":true} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
     "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
   },
   {
-    "screen": "environments",
+    "screen": "environments-add",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",

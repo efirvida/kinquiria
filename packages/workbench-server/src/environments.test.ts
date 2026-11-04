@@ -17,7 +17,7 @@ before(() => {
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A pixi that makes what the real one makes: the manifest, the environment with its interpreter, the lock. */
-function fakePixi(options: { failAdd?: string } = {}) {
+function fakePixi(options: { failAdd?: string; failSearch?: string; gate?: Promise<void> } = {}) {
   const calls: string[][] = [];
   const exec: Exec = async (_command, args, opts) => {
     calls.push([...args]);
@@ -29,7 +29,31 @@ function fakePixi(options: { failAdd?: string } = {}) {
       opts?.onLine?.("Created pixi.toml");
       return { code: 0, stdout: "", stderr: "" };
     }
+    if (args[0] === "search") {
+      if (options.failSearch !== undefined)
+        return { code: 1, stdout: "", stderr: options.failSearch };
+      const record = (name: string, version: string, timestamp: number) => ({
+        name,
+        version,
+        timestamp,
+        subdir: "noarch",
+      });
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          noarch: [
+            record("meshio", "5.3.4", 1000),
+            record("meshio", "5.3.5", 2000),
+            record("meshio-gmsh", "0.4.1", 1500),
+            record("numpy-meshio", "1.0", 1),
+          ],
+          "linux-64": [record("pygmsh", "7.1.17", 3000)],
+        }),
+        stderr: "Using channels: conda-forge\n",
+      };
+    }
     if (args[0] === "add") {
+      await options.gate;
       if (options.failAdd !== undefined) return { code: 1, stdout: "", stderr: options.failAdd };
       const manifest = String(args[args.indexOf("--manifest-path") + 1]);
       const root = dirname(manifest);
@@ -203,6 +227,243 @@ describe("the environments", () => {
         ["numpy", "2.1.3", "conda-forge"],
         ["pyvista", "0.44.2", "pypi"],
       ],
+    );
+  });
+});
+
+function ready(name: string, fake: ReturnType<typeof fakePixi>, extra: object = {}) {
+  const root = mkdtempSync(join(dir, `${name}-`));
+  writeFileSync(join(root, "pixi"), "");
+  const changes: number[] = [];
+  const environments = createEnvironments({
+    dataDir: join(root, "data"),
+    projectDir: root,
+    home: join(root, "home"),
+    env: { KINQUIRIA_PIXI: join(root, "pixi") },
+    platform: "linux",
+    arch: "x64",
+    exec: fake.exec,
+    changed: () => changes.push(1),
+    fetchJson: async (url) =>
+      url.endsWith("/conda-forge/meshio")
+        ? { summary: "I/O for many mesh formats" }
+        : Promise.reject(new Error("no summary")),
+    ...extra,
+  });
+  return { environments, changes };
+}
+
+describe("searching conda-forge", () => {
+  it("answers the latest version of each name, the exact name first, with the summary when there is one", async () => {
+    const fake = fakePixi();
+    const { environments } = ready("search", fake);
+    await environments.create({ name: "fe", packages: [], makeDefault: true });
+    const { packages: found, lastDependency } = await environments.search({
+      name: "fe",
+      query: "meshio",
+    });
+    assert.deepEqual(found, [
+      { name: "meshio", version: "5.3.5", summary: "I/O for many mesh formats" },
+      { name: "meshio-gmsh", version: "0.4.1" },
+      { name: "numpy-meshio", version: "1.0" },
+      { name: "pygmsh", version: "7.1.17" },
+    ]);
+    // The name and what starts with it first; fewer than the cap, so what contains it is asked too.
+    assert.deepEqual(
+      fake.calls.filter((c) => c[0] === "search").map((c) => c.at(-1)),
+      ["meshio*", "*meshio*"],
+    );
+    assert.equal(lastDependency, undefined, "the fake manifest has no dependencies");
+    writeFileSync(
+      join(environments.directoryOf("fe"), "pixi.toml"),
+      '[workspace]\nname = "fe"\n\n[dependencies]\n# the kernel\nipykernel = "*"\nfenics-dolfinx = ">=0.9"\n\n[tasks]\nx = "y"\n',
+    );
+    const again = await environments.search({ name: "fe", query: "meshio" });
+    assert.equal(again.lastDependency, 'fenics-dolfinx = ">=0.9"');
+    assert.deepEqual(validateResult("environments.search", again as never), []);
+  });
+
+  it("leaves out what the environment already has, and caps the answer", async () => {
+    const fake = fakePixi();
+    const { environments } = ready("search-has", fake);
+    await environments.create({ name: "fe", packages: [], makeDefault: true });
+    // The fake `pixi list` has numpy, pyvista and ipykernel; a name the environment has is not offered again.
+    const { packages: found } = await environments.search({ name: "fe", query: "numpy" });
+    assert.equal(
+      found.some((p) => p.name === "numpy"),
+      false,
+    );
+    const many = fakePixi();
+    const wide = many.exec;
+    const { environments: capped } = ready("search-cap", {
+      calls: many.calls,
+      exec: async (command, args, opts) => {
+        if (args[0] === "search") many.calls.push([...args]);
+        return args[0] === "search"
+          ? {
+              code: 0,
+              stdout: JSON.stringify({
+                noarch: Array.from({ length: 50 }, (_, i) => ({
+                  name: `pkg-${String(i).padStart(2, "0")}`,
+                  version: "1",
+                  timestamp: i,
+                })),
+              }),
+              stderr: "",
+            }
+          : wide(command, args, opts);
+      },
+    });
+    assert.equal((await capped.search({ query: "pkg" })).packages.length, 20);
+    assert.deepEqual(
+      many.calls.filter((c) => c[0] === "search").map((c) => c.at(-1)),
+      ["pkg*"],
+      "20 or more answers to the prefix: the contains search is not made",
+    );
+  });
+
+  it("says why when conda-forge cannot be reached, and refuses what is not a search", async () => {
+    const down = ready("search-down", fakePixi({ failSearch: "error sending request: dns error" }));
+    await assert.rejects(
+      () => down.environments.search({ query: "meshio" }),
+      (error) =>
+        error instanceof MethodError && /could not be reached.*network/.test(error.message),
+    );
+    const { environments } = ready("search-bad", fakePixi());
+    for (const query of ["", "a b", "x; rm -rf /", "--help"])
+      await assert.rejects(() => environments.search({ query }), MethodError, query);
+  });
+});
+
+describe("the summaries of a search", () => {
+  it("are asked once per name, and a row whose summary cannot be had stays honestly empty", async () => {
+    const urls: string[] = [];
+    const { environments } = ready("summaries", fakePixi(), {
+      fetchJson: async (url: string) => {
+        urls.push(url);
+        if (url.endsWith("/meshio")) return { summary: "I/O for many mesh formats" };
+        throw new Error("offline");
+      },
+    });
+    const first = await environments.search({ query: "meshio" });
+    assert.equal(first.packages[0]?.summary, "I/O for many mesh formats");
+    assert.equal(
+      first.packages.slice(1).every((p) => p.summary === undefined),
+      true,
+    );
+    assert.equal(first.packages.length, 4, "the search still answers");
+    const asked = urls.length;
+    await environments.search({ query: "meshio" });
+    assert.equal(
+      urls.length - asked,
+      first.packages.length - 1,
+      "the one that was read is not asked again; the ones that failed are",
+    );
+    assert.ok(urls.every((u) => u.startsWith("https://api.anaconda.org/package/conda-forge/")));
+  });
+});
+
+describe("adding a package", () => {
+  it("runs pixi add in the environment, reports the lines, and keeps what was asked", async () => {
+    const fake = fakePixi();
+    const { environments, changes } = ready("add", fake);
+    await environments.create({ name: "fe", packages: ["python"], makeDefault: true });
+    changes.length = 0;
+    await environments.add({ name: "fe", packages: ["meshio", " meshio ", "h5py>=3"] });
+    const add = fake.calls.filter((c) => c[0] === "add").at(-1) ?? [];
+    assert.deepEqual(add.slice(1), [
+      "--manifest-path",
+      join(environments.directoryOf("fe"), "pixi.toml"),
+      "meshio",
+      "h5py>=3",
+    ]);
+    assert.ok(changes.length >= 3, "the view is told as it advances");
+    const status = await environments.status();
+    assert.equal(status.creating, undefined);
+    assert.deepEqual(status.environments[0]?.requested, [
+      "ipykernel",
+      "python",
+      "meshio",
+      "h5py>=3",
+    ]);
+    assert.equal(status.environments[0]?.ready, true);
+  });
+
+  it("shows the installation while it runs and refuses a second one", async () => {
+    const options: { gate?: Promise<void> } = {};
+    const { environments } = ready("add-busy", fakePixi(options));
+    await environments.create({ name: "fe", packages: [], makeDefault: true });
+    let open: () => void = () => undefined;
+    options.gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const first = environments.add({ name: "fe", packages: ["meshio"] });
+    const conflict = (error: unknown) => error instanceof MethodError && error.code === "conflict";
+    await assert.rejects(() => environments.add({ name: "fe", packages: ["h5py"] }), conflict);
+    await assert.rejects(
+      () => environments.create({ name: "other", packages: [], makeDefault: false }),
+      conflict,
+    );
+    assert.equal((await environments.status()).creating?.name, "fe");
+    open();
+    await first;
+    assert.equal((await environments.status()).creating, undefined);
+  });
+
+  it("leaves the environment as it was when pixi fails, and says what pixi said", async () => {
+    const good = fakePixi();
+    const { environments } = ready("add-fail", good);
+    await environments.create({ name: "fe", packages: ["python"], makeDefault: true });
+    const folder = environments.directoryOf("fe");
+    const files = ["pixi.toml", "pixi.lock", "meta.json"];
+    const before = files.map((file) => readFileSync(join(folder, file), "utf8"));
+    // A pixi that edits the manifest and the lock and then fails: the service puts both back.
+    const messy: Exec = async (command, args, opts) => {
+      if (args[0] !== "add" || args.includes("--manifest-path") === false)
+        return good.exec(command, args, opts);
+      writeFileSync(join(folder, "pixi.toml"), "[workspace]\nbroken = 1\n");
+      writeFileSync(join(folder, "pixi.lock"), "half\n");
+      return { code: 1, stdout: "", stderr: "error: no candidates were found for nosuchpkg" };
+    };
+    const root = mkdtempSync(join(dir, "add-fail2-"));
+    writeFileSync(join(root, "pixi"), "");
+    const again = createEnvironments({
+      dataDir: join(folder, "..", ".."),
+      projectDir: root,
+      home: join(root, "home"),
+      env: { KINQUIRIA_PIXI: join(root, "pixi") },
+      platform: "linux",
+      exec: messy,
+    });
+    await assert.rejects(
+      () => again.add({ name: "fe", packages: ["nosuchpkg"] }),
+      (error) =>
+        error instanceof MethodError &&
+        /no candidates were found for nosuchpkg/.test(error.message),
+    );
+    assert.deepEqual(
+      files.map((file) => readFileSync(join(folder, file), "utf8")),
+      before,
+    );
+    const status = await again.status();
+    assert.equal(status.creating, undefined);
+    assert.equal(status.environments[0]?.ready, true);
+  });
+
+  it("refuses an environment that does not exist and a package that is not one", async () => {
+    const fake = fakePixi();
+    const { environments } = ready("add-bad", fake);
+    await environments.create({ name: "fe", packages: [], makeDefault: true });
+    await assert.rejects(() => environments.add({ name: "nope", packages: ["x"] }), MethodError);
+    await assert.rejects(() => environments.add({ name: "fe", packages: [] }), MethodError);
+    await assert.rejects(
+      () => environments.add({ name: "fe", packages: ["--channel=evil"] }),
+      MethodError,
+    );
+    assert.equal(
+      fake.calls.filter((c) => c[0] === "add").length,
+      1,
+      "only the creation ran pixi add",
     );
   });
 });

@@ -10,7 +10,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
@@ -87,6 +87,13 @@ export interface EnvironmentPackage {
   readonly sizeBytes?: number;
 }
 
+/** A package on conda-forge that matches a search: its latest version and, when conda-forge says it, its summary. */
+export interface FoundPackage {
+  readonly name: string;
+  readonly version: string;
+  readonly summary?: string;
+}
+
 export interface Creation {
   readonly name: string;
   readonly phase: "preparing" | "installing" | "finishing";
@@ -104,6 +111,8 @@ export interface EnvironmentsOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly exec?: Exec;
   readonly now?: () => Date;
+  /** Reads JSON from a URL, for api.anaconda.org (the summaries); a test passes its own. Absent: the global `fetch`. */
+  readonly fetchJson?: (url: string) => Promise<unknown>;
   /** Called when the state a view shows changed (a creation began, advanced or ended). */
   readonly changed?: () => void;
 }
@@ -113,6 +122,20 @@ const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const PACKAGE = /^[A-Za-z0-9][A-Za-z0-9._-]*([<>=!~][A-Za-z0-9.*<>=!~, _-]*)?$/;
 /** The interpreter the cells need. Always installed, whatever else the person picked. */
 export const REQUIRED_PACKAGES = ["ipykernel"] as const;
+
+/** What a person may type to search conda-forge: a name or part of one, with `*` as a wildcard. */
+const QUERY = /^[A-Za-z0-9*][A-Za-z0-9._*-]{0,59}$/;
+/** How long a summary is waited for: it is a label, and the search answers without it. */
+const SUMMARY_MS = 3000;
+
+async function fetchJson(url: string): Promise<unknown> {
+  const answer = await fetch(url, { signal: AbortSignal.timeout(SUMMARY_MS) });
+  if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
+  return (await answer.json()) as unknown;
+}
+
+/** The most packages one search answers with. */
+export const FOUND_LIMIT = 20;
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, "g");
 const sha8 = (text: string | Buffer) => createHash("sha256").update(text).digest("hex").slice(0, 8);
@@ -400,6 +423,198 @@ export function createEnvironments(options: EnvironmentsOptions) {
     }
   }
 
+  /** Summaries by package name, kept for the session; only the ones that were read are kept. */
+  const summaries = new Map<string, string>();
+  /** The summary api.anaconda.org keeps for a package, or nothing when it cannot be had in time. */
+  async function summaryOf(name: string): Promise<string | undefined> {
+    const cached = summaries.get(name);
+    if (cached !== undefined) return cached;
+    try {
+      const body = (await Promise.race([
+        (options.fetchJson ?? fetchJson)(
+          `https://api.anaconda.org/package/conda-forge/${encodeURIComponent(name)}`,
+        ),
+        new Promise<undefined>((resolve) =>
+          setTimeout(() => resolve(undefined), SUMMARY_MS).unref(),
+        ),
+      ])) as { summary?: unknown } | undefined;
+      const text = typeof body?.summary === "string" ? body.summary.trim() : "";
+      if (text === "") return undefined;
+      summaries.set(name, text);
+      return text;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The last line of `[dependencies]` in the manifest: what the diff of an addition shows above the new line. */
+  function lastDependency(name: string): string | undefined {
+    try {
+      let inside = false;
+      let last: string | undefined;
+      for (const raw of readFileSync(join(dirOf(name), "pixi.toml"), "utf8").split(/\r?\n/)) {
+        const line = raw.trim();
+        if (line.startsWith("[")) inside = line === "[dependencies]";
+        else if (inside && line !== "" && !line.startsWith("#")) last = line;
+      }
+      return last;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The packages on conda-forge that match a query, minus the ones the environment already has. */
+  async function search(input: { readonly name?: string; readonly query: string }): Promise<{
+    readonly packages: FoundPackage[];
+    /** The manifest's last dependency line, when an environment was named. */
+    readonly lastDependency?: string;
+  }> {
+    const query = input.query.trim();
+    if (!QUERY.test(query))
+      throw new MethodError(
+        "rejected",
+        "a search has letters, digits, - _ . and * (a wildcard), and at most 60 characters",
+      );
+    if (input.name !== undefined && (!NAME.test(input.name) || !existsSync(dirOf(input.name))))
+      throw new MethodError("not_found", "no such environment");
+    const pixi = await locatePixi();
+    if (!pixi.found || pixi.path === undefined)
+      throw new MethodError("rejected", pixi.reason ?? "pixi was not found");
+    let subdir: string;
+    try {
+      subdir = condaPlatform(platform, options.arch ?? process.arch);
+    } catch {
+      subdir = `${platform}-${options.arch ?? process.arch}`;
+    }
+    // The latest build of each name; the older ones and the other platforms only repeat it.
+    const latest = new Map<string, { version: string; timestamp: number }>();
+    const ask = async (pattern: string) => {
+      const answer = await exec(pixi.path as string, [
+        "search",
+        "--json",
+        "--channel",
+        "conda-forge",
+        "--platform",
+        subdir,
+        pattern,
+      ]);
+      if (answer.code !== 0) {
+        const said = tail(answer);
+        throw new MethodError(
+          "rejected",
+          /dns|connect|network|timed out|resolve|unreachable|error sending request/i.test(said)
+            ? `conda-forge could not be reached: check the network connection (${said})`
+            : said,
+        );
+      }
+      try {
+        const start = answer.stdout.indexOf("{");
+        const body = JSON.parse(start < 0 ? "{}" : answer.stdout.slice(start)) as Record<
+          string,
+          { name?: unknown; version?: unknown; timestamp?: unknown }[]
+        >;
+        for (const records of Object.values(body)) {
+          if (!Array.isArray(records)) continue;
+          for (const record of records) {
+            if (typeof record.name !== "string" || typeof record.version !== "string") continue;
+            const timestamp = typeof record.timestamp === "number" ? record.timestamp : 0;
+            const seen = latest.get(record.name);
+            if (seen === undefined || timestamp > seen.timestamp)
+              latest.set(record.name, { version: record.version, timestamp });
+          }
+        }
+      } catch {
+        throw new MethodError("rejected", "pixi answered a search in a form this app cannot read");
+      }
+    };
+    const installed = new Set(
+      input.name === undefined ? [] : (await packages(input.name)).map((p) => p.name),
+    );
+    const wanted = () => [...latest.keys()].filter((name) => !installed.has(name)).length;
+    // The name itself and what starts with it (`q*` holds `q`) first; anything containing it only to fill the cap.
+    await ask(query.includes("*") ? query : `${query}*`);
+    if (!query.includes("*") && wanted() < FOUND_LIMIT) await ask(`*${query}*`);
+    const needle = query.replaceAll("*", "").toLowerCase();
+    const rank = (name: string) => (name === needle ? 0 : name.startsWith(needle) ? 1 : 2);
+    const found = [...latest.entries()]
+      .filter(([name]) => !installed.has(name))
+      .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+      .slice(0, FOUND_LIMIT);
+    // Only the rows that are answered get a summary, all at once; a row without one has none.
+    const offered = await Promise.all(
+      found.map(async ([name, { version }]) => {
+        const summary = await summaryOf(name);
+        return { name, version, ...(summary === undefined ? {} : { summary }) };
+      }),
+    );
+    const last = input.name === undefined ? undefined : lastDependency(input.name);
+    return { packages: offered, ...(last === undefined ? {} : { lastDependency: last }) };
+  }
+
+  /**
+   * Adds packages to an environment: pixi edits the manifest, solves again and writes a new `pixi.lock`. Only
+   * one installation runs at a time. If pixi fails the manifest and the lock are put back as they were, so the
+   * environment stays what it was (pixi itself leaves the manifest alone when the solve fails).
+   */
+  async function add(input: { readonly name: string; readonly packages: readonly string[] }) {
+    const { name } = input;
+    const asked = [...new Set(input.packages.map((p) => p.trim()).filter((p) => p !== ""))];
+    if (!NAME.test(name) || !existsSync(interpreterOf(name)))
+      throw new MethodError("not_found", "no such environment");
+    if (asked.length === 0) throw new MethodError("rejected", "no package was asked for");
+    for (const pkg of asked)
+      if (!PACKAGE.test(pkg)) throw new MethodError("rejected", `not a package: ${pkg}`);
+    if (creating !== undefined)
+      throw new MethodError(
+        "conflict",
+        `an environment is being installed: ${creating.name}; wait for it to finish`,
+      );
+    const lines: string[] = [];
+    const advance = (phase: Creation["phase"], line?: string) => {
+      if (line !== undefined) lines.push(line);
+      creating = { name, phase, lines: lines.slice(-6) };
+      options.changed?.();
+    };
+    advance("preparing");
+    const manifest = join(dirOf(name), "pixi.toml");
+    const lock = join(dirOf(name), "pixi.lock");
+    const before = {
+      manifest: await readFile(manifest).catch(() => undefined),
+      lock: await readFile(lock).catch(() => undefined),
+    };
+    try {
+      const pixi = await locatePixi();
+      if (!pixi.found || pixi.path === undefined)
+        throw new MethodError("rejected", pixi.reason ?? "pixi was not found");
+      advance("installing");
+      const result = await exec(pixi.path, ["add", "--manifest-path", manifest, ...asked], {
+        onLine: (line) => advance("installing", line),
+      });
+      if (result.code !== 0) throw new Error(tail(result));
+      advance("finishing");
+      const meta = readMeta(name);
+      await writeFile(
+        join(dirOf(name), "meta.json"),
+        `${JSON.stringify(
+          {
+            createdAt: meta.createdAt ?? now().toISOString(),
+            requested: [...new Set([...(meta.requested ?? []), ...asked])],
+          },
+          null,
+          2,
+        )}\n`,
+      );
+    } catch (error) {
+      if (before.manifest !== undefined) await writeFile(manifest, before.manifest);
+      if (before.lock !== undefined) await writeFile(lock, before.lock);
+      if (error instanceof MethodError) throw error;
+      throw new MethodError("rejected", error instanceof Error ? error.message : String(error));
+    } finally {
+      creating = undefined;
+      options.changed?.();
+    }
+  }
+
   return {
     locatePixi,
     status,
@@ -407,6 +622,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
     defaultEnvironment,
     setDefault,
     create,
+    search,
+    add,
     packages,
     /** For tests: the folder an environment's pixi project is in. */
     directoryOf: dirOf,
