@@ -325,7 +325,9 @@ test("deleting a reference is excluding and discarding in one act; its files go,
     writeFileSync(
       join(fixture.projectDir, "notes", "n-1.md"),
       formatAnnotation({
-        id: "A-0badcafe",
+        actor: { id: "human:ana" },
+        project: "p",
+        id: "R-0badcafe",
         kind: "note",
         author: "person",
         created: "2026-10-25T12:00:00.000Z",
@@ -350,7 +352,7 @@ test("deleting a reference is excluding and discarding in one act; its files go,
     assert.equal(deleted.qualifiedRef, ref);
     assert.deepEqual(
       deleted.keptNotes.map((x) => x.id),
-      ["A-0badcafe"],
+      ["R-0badcafe"],
     );
     assert.ok(!(await refsOf(call)).includes(ref));
     assert.ok(!(await call("imports.list", {})).documents.some((x) => x.id === deleted.id));

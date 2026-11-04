@@ -68,16 +68,44 @@ function files(dir: string): string[] {
     });
 }
 
-/** A small, safe subset of YAML front matter: `key: value` and `key: [a, b]`. */
+/**
+ * A small, safe subset of YAML front matter: `key: value` and `key: [a, b]`. A value written as a JSON string
+ * (`title: "C: a"`, as the note files of ADR-0063 and the notebook's quoted titles are) is read as the text it
+ * holds; every other value is kept as written, so a legacy file reads as before.
+ */
 function frontMatter(text: string): { fields: Record<string, string>; body: string } {
-  const match = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
   if (!match) return { fields: {}, body: text };
   const fields: Record<string, string> = {};
-  for (const line of (match[1] ?? "").split("\n")) {
+  for (const line of (match[1] ?? "").split(/\r?\n/)) {
     const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
-    if (kv?.[1]) fields[kv[1]] = (kv[2] ?? "").trim();
+    if (kv?.[1]) fields[kv[1]] = unquote((kv[2] ?? "").trim());
   }
   return { fields, body: text.slice(match[0].length) };
+}
+
+function unquote(value: string): string {
+  if (!value.startsWith('"')) return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === "string" ? parsed : value;
+  } catch {
+    return value;
+  }
+}
+
+/** The quote a note on a passage of a source holds in its anchor. Legacy files repeat it in the body; new ones do not. */
+function anchorQuote(fields: Record<string, string>): string | undefined {
+  if (fields.type !== "source-passage" || fields.anchor === undefined) return undefined;
+  try {
+    const anchor = JSON.parse(fields.anchor) as {
+      locator?: { selectors?: { type?: string; exact?: unknown }[] };
+    };
+    const found = anchor.locator?.selectors?.find((s) => s.type === "TextQuoteSelector");
+    return typeof found?.exact === "string" && found.exact !== "" ? found.exact : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const slug = (path: string) => path.replace(/\.md$/, "").split(sep).join("/");
@@ -98,13 +126,21 @@ export function buildWorkspaceIndex(where: WorkspaceWhere): WorkspaceIndex {
     const { fields, body } = frontMatter(text);
     const heading = /^#\s+(.+)$/m.exec(body)?.[1]?.trim();
     const rel = relative(notesDir, file);
+    const quote = anchorQuote(fields);
     items.push({
       id: `note:${slug(rel)}`,
       kind: "note",
       title: fields.title || heading || slug(rel),
       locator: relative(root, file).split(sep).join("/"),
       revision: sha(bytes),
-      text: body,
+      // The quote is searchable as it was when the file repeated it in the body.
+      text:
+        quote === undefined
+          ? body
+          : `${quote
+              .split(/\r?\n/)
+              .map((l) => `> ${l}`)
+              .join("\n")}\n\n${body}`,
       links: [...new Set(wikilinks(body))],
     });
   }

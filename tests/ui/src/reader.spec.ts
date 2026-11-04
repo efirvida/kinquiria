@@ -360,7 +360,7 @@ test("reader: a highlight has one of five colours: chosen in the toolbar, kept i
   await page.keyboard.press("Escape");
   await expect(page.locator(".rd-marks mark.hl-green")).not.toHaveCount(0);
   await expect(notes(page).getByRole("img", { name: "Green" })).toBeVisible();
-  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain("color: green");
+  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain('"color":"green"');
 
   // It survives a reload, and so does the colour chosen for the next ones (the session remembers it).
   await page.reload();
@@ -380,17 +380,17 @@ test("reader: a highlight has one of five colours: chosen in the toolbar, kept i
   await expect(page.locator(".rd-marks mark.hl-green")).toHaveCount(0);
   await expect(notes(page).getByRole("img", { name: "Pink" })).toBeVisible();
   await expect(swatches.getByRole("radio", { name: "Pink" })).toHaveAttribute("aria-checked", "true");
-  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain("color: pink");
+  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain('"color":"pink"');
 
   // The editor of a note has the same row; the colour is saved with Save, not before.
   await card.getByRole("button", { name: "Add note" }).click();
   const editor = page.getByRole("dialog", { name: "Selected passage" });
   await editor.getByRole("radio", { name: "Blue" }).click();
   await editor.getByRole("textbox", { name: "Note text" }).fill("Now a note.");
-  await expect.poll(() => readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain("color: pink");
+  await expect.poll(() => readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain('"color":"pink"');
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".rd-marks mark.hl-blue")).not.toHaveCount(0);
-  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain("color: blue");
+  expect(readFileSync(notesOnDisk(app)[0]!, "utf8")).toContain('"color":"blue"');
 });
 
 test("reader: a library reference opens from Open PDF and from a double click, annotates, and survives a reload", async ({ page, app }) => {

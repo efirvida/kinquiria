@@ -147,7 +147,8 @@ test.describe("making notes and keeping outputs", () => {
     await dialog.getByRole("button", { name: "Create note" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Created notes/basquin-fit.md" })).toBeVisible();
     const text = readFileSync(project(app, "notes/basquin-fit.md"), "utf8");
-    expect(text).toMatch(/^---\ntitle: Basquin fit\ntags: \[fatigue\]\nnotebook: analysis\/fatigue-sn-fit\.ipynb\ncell: fit\nrun: 2\n/);
+    expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: cell\ntitle: "Basquin fit"\ntags: \["fatigue"\]\n/);
+    expect(text).toContain('anchor: {"cell":"fit","notebook":"analysis/fatigue-sn-fit.ipynb","run":2}');
     expect(text).toContain("b = −0.088.");
     expect(text).toContain("```python\nvalid = coupons[");
   });
@@ -164,7 +165,7 @@ test.describe("making notes and keeping outputs", () => {
     await dialog.getByLabel("Title").fill("A free thought");
     await dialog.getByRole("button", { name: "Create note" }).click();
     await expect(page.getByRole("status").filter({ hasText: "notes/a-free-thought.md" })).toBeVisible();
-    expect(readFileSync(project(app, "notes/a-free-thought.md"), "utf8")).not.toContain("notebook:");
+    expect(readFileSync(project(app, "notes/a-free-thought.md"), "utf8")).toMatch(/\ntype: note\n[\s\S]*\nanchor: \{\}\n/);
   });
 
   test("a figure is kept as a file with its hash, shows where it came from, and a note embeds it where it is", async ({ page, app }) => {
@@ -189,7 +190,8 @@ test.describe("making notes and keeping outputs", () => {
     await page.getByRole("group", { name: "Make a note from this figure" }).getByRole("button", { name: "Create note" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Created notes/" })).toBeVisible();
     const note = readFileSync(project(app, "notes/fatigue-sn-fit-cell-3-figure.md"), "utf8");
-    expect(note).toContain("artifact: fatigue-sn-fit-cell-3-output-2.svg");
+    expect(note).toContain("type: figure");
+    expect(note).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
     expect(note).toContain("![fatigue-sn-fit, cell 3 figure](../artifacts/fatigue-sn-fit-cell-3-output-2.svg)");
     // Making a reference is drawn, and says why it cannot be made yet.
     await expect(figure.getByRole("button", { name: "Make a reference from this figure" })).toHaveAttribute("aria-disabled", "true");

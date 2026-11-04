@@ -12,9 +12,11 @@ import {
   truncate,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { mock, test } from "node:test";
+import { parseNote } from "@kinquiria/core";
+import { readProject } from "@kinquiria/harness";
 
 const readFileText = (path: string) => readFileSync(path, "utf8");
 
@@ -1035,9 +1037,28 @@ test("a note made from an output names its notebook and cell, embeds the kept fi
     });
     assert.equal(made.path, "notes/a-figure-of-the-fit.md");
     const text = readFileSync(abs(h, made.path), "utf8");
-    assert.match(
-      text,
-      /^---\ntitle: A figure of the fit\ntags: \[fatigue\]\nnotebook: analysis\/figs2\.ipynb\ncell: c\noutput: 1\nrun: 1\nartifact: fig-two\.png\n/,
+    const parsed = parseNote(text);
+    assert.ok("note" in parsed, JSON.stringify(parsed));
+    const { reference } = parsed.note;
+    assert.equal(reference.type, "figure");
+    assert.equal(reference.title, "A figure of the fit");
+    assert.deepEqual(reference.tags, ["fatigue"]);
+    assert.equal(reference.origin.by, "person");
+    assert.equal(reference.origin.from, "notebook");
+    // Who answers for it and for which project: the same person id as the library's actions, and project.yaml's id.
+    assert.equal(reference.origin.actor.id, `human:${userInfo().username}`);
+    assert.equal(reference.origin.project, readProject(h.fixture.projectDir)?.project.id);
+    assert.ok(reference.origin.project.length > 0);
+    assert.deepEqual(
+      { ...reference.anchor, hash: undefined },
+      {
+        artifact: "artifacts/fig-two.png",
+        hash: undefined,
+        notebook: "analysis/figs2.ipynb",
+        cell: "c",
+        run: 1,
+        output: 0,
+      },
     );
     assert.match(text, /!\[A figure of the fit\]\(\.\.\/artifacts\/fig-two\.png\)/);
     // A blank title is refused, by the schema or by the service, and nothing is written.

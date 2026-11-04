@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { buildAnchor, formatAnnotation } from "@kinquiria/library";
+import { noteMarkdown } from "./notebook-notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 
 const item = (kind: "keyword" | "term" | "theme", id: string, label: string, resolved = true) => ({
@@ -79,6 +81,50 @@ test("a project with no notes has empty suggestions", async () => {
       themes: () => [],
     });
     assert.deepEqual(await service.suggestions(), { used: [], keywords: [], themes: [] });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the tags of notes in core's format (an annotation and a notebook note) are counted with a plain note's", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-note-tags-new-"));
+  try {
+    await mkdir(join(dir, "notes"), { recursive: true });
+    const annotation = formatAnnotation({
+      actor: { id: "human:ana" },
+      project: "p",
+      id: "R-0a1b2c3d",
+      kind: "note",
+      author: "person",
+      created: "2026-11-04T10:00:00.000Z",
+      updated: "2026-11-04T10:00:00.000Z",
+      ref: "thesis:S-0001",
+      anchor: buildAnchor({ asset: `sha256:${"a".repeat(64)}`, page: 1, rects: [[1, 2, 3, 4]] }),
+      text: "words",
+      tags: ["S–N curve", "a: b"],
+    });
+    await writeFile(join(dir, "notes", "pdf.md"), annotation);
+    await writeFile(
+      join(dir, "notes", "nb.md"),
+      noteMarkdown({
+        title: "T",
+        text: "",
+        tags: ["fatigue", "s-n curve"],
+        now: new Date("2026-11-04T12:00:00Z"),
+        origin: { actor: { id: "human:ana" }, project: "p" },
+      }),
+    );
+    await writeFile(join(dir, "notes", "plain.md"), '---\ntags: ["fatigue"]\n---\n');
+    const service = createNoteTagsService({
+      projectDir: dir,
+      themes: () => [],
+      selection: () => ({ items: [], cited: [], counts: {}, legacy: { unresolved: [] } }) as never,
+    });
+    assert.deepEqual((await service.suggestions()).used, [
+      { label: "fatigue", count: 2 },
+      { label: "s-n curve", count: 2 }, // files are read in name order: nb.md first
+      { label: "a: b", count: 1 },
+    ]);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

@@ -169,6 +169,9 @@ importers:
       '@kinquiria/compute':
         specifier: workspace:*
         version: link:../compute
+      '@kinquiria/core':
+        specifier: workspace:*
+        version: link:../core
       '@kinquiria/discovery':
         specifier: workspace:*
         version: link:../discovery

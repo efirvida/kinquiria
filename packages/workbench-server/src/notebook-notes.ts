@@ -9,13 +9,17 @@
  * Neither is a claim: nothing here touches the ledger (ADR-0016). Every path is built here, from a slug, and never
  * from what a caller sends.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, open, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { formatNote, type Reference } from "@kinquiria/core";
+import { readProject } from "@kinquiria/harness";
+import type { NoteOrigin } from "@kinquiria/library";
 import { MethodError } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import { sourceText } from "./ipynb.js";
+import { personActorId } from "./person.js";
 
 const joined = (value: unknown): string | undefined =>
   typeof value === "string"
@@ -269,37 +273,87 @@ export interface NoteInput {
     readonly artifact?: ArtifactRecord;
   };
   readonly now: Date;
+  /** `R-` and eight hex digits; made when absent. */
+  readonly id?: string;
+  /** Who answers for the note and the project it is made in (ADR-0063). */
+  readonly origin: NoteOrigin;
 }
 
-// A plain scalar only when YAML cannot misread it: no colon, comma, hash, brace or quote.
-const yaml = (value: string): string =>
-  /^[\w ./-]+$/.test(value) && !/^[\s-]/.test(value) ? value : JSON.stringify(value);
-
-/** The Markdown of a note: front matter that names the notebook and the cell, the words, and the code or the output. */
-export function noteMarkdown(input: NoteInput): string {
-  const lines = [
-    "---",
-    `title: ${yaml(input.title)}`,
-    `tags: [${input.tags.map((t) => yaml(t)).join(", ")}]`,
-  ];
-  const anchor = input.anchor;
-  if (anchor !== undefined) {
-    lines.push(
-      `notebook: ${yaml(anchor.notebook)}`,
-      `cell: ${anchor.cell.id === undefined ? anchor.cellIndex + 1 : yaml(anchor.cell.id)}`,
-    );
-    if (anchor.outputIndex !== undefined) lines.push(`output: ${anchor.outputIndex + 1}`);
-    if (anchor.cell.cell_type === "code" && anchor.cell.execution_count !== null)
-      lines.push(`run: ${anchor.cell.execution_count}`);
-    if (anchor.artifact !== undefined)
-      lines.push(
-        `artifact: ${yaml(anchor.artifact.file)}`,
-        `artifact_hash: ${yaml(anchor.artifact.hash)}`,
-      );
+/**
+ * Who answers for a note made now, and in which project (ADR-0063 `origin`): the person as every library record
+ * says it (`human:<os user>`), and the `project.id` of `project.yaml`, or the folder's name when the project has
+ * none (or a file that cannot be read), so that a note is never written without them.
+ */
+export function noteOrigin(projectDir: string, person?: string): NoteOrigin {
+  let id: unknown;
+  try {
+    id = readProject(projectDir)?.project.id;
+  } catch {
+    /* a broken descriptor is the agent tool's to report; the note still says which folder it was made in */
   }
-  lines.push(`created: ${input.now.toISOString()}`, "---", "");
-  lines.push(`# ${input.title}`, "");
+  return {
+    actor: { id: person ?? personActorId() },
+    project: typeof id === "string" && id.trim() !== "" ? id : basename(projectDir),
+  };
+}
+
+/** The reference a note is (ADR-0063): the notebook note's anchor, mapped onto core's types. */
+function referenceOf(input: NoteInput, id: string): Reference {
+  const base = {
+    id,
+    created: input.now.toISOString(),
+    origin: {
+      by: "person",
+      actor: input.origin.actor,
+      project: input.origin.project,
+      from: "notebook",
+    } as const,
+    title: input.title,
+    ...(input.tags.length === 0 ? {} : { tags: [...input.tags] }),
+  };
+  const anchor = input.anchor;
+  // No anchor: a free note, which points at nothing but its own words.
+  if (anchor === undefined) return { ...base, type: "note", anchor: {} };
+  // A cell without an id (nbformat < 4.5) is addressed by its position, 1-based as the legacy `cell:` line was.
+  const cell = anchor.cell.id ?? `index:${anchor.cellIndex + 1}`;
+  const run =
+    anchor.cell.cell_type === "code" && anchor.cell.execution_count !== null
+      ? anchor.cell.execution_count
+      : undefined;
+  const kept = anchor.artifact;
+  const artifactType =
+    kept === undefined
+      ? undefined
+      : /\.(?:png|svg)$/i.test(kept.file)
+        ? "figure"
+        : /\.csv$/i.test(kept.file)
+          ? "table"
+          : undefined;
+  if (kept !== undefined && artifactType !== undefined)
+    return {
+      ...base,
+      type: artifactType,
+      anchor: {
+        artifact: `artifacts/${kept.file}`,
+        hash: kept.hash,
+        notebook: anchor.notebook,
+        cell,
+        ...(run === undefined ? {} : { run }),
+        ...(anchor.outputIndex === undefined ? {} : { output: anchor.outputIndex }),
+      },
+    };
+  return {
+    ...base,
+    type: "cell",
+    anchor: { notebook: anchor.notebook, cell, ...(run === undefined ? {} : { run }) },
+  };
+}
+
+/** The words below the front matter: the title, the person's words, and the code or the output. */
+function bodyOf(input: NoteInput): string {
+  const lines = [`# ${input.title}`, ""];
   if (input.text.trim() !== "") lines.push(input.text.trim(), "");
+  const anchor = input.anchor;
   if (anchor !== undefined) {
     if (anchor.output === undefined) {
       lines.push("```python", sourceText(anchor.cell).replace(/\n+$/, ""), "```", "");
@@ -315,7 +369,13 @@ export function noteMarkdown(input: NoteInput): string {
         lines.push("(A figure of the notebook; keep it as an artifact to embed it here.)", "");
     }
   }
-  return `${lines.join("\n").replace(/\n+$/, "")}\n`;
+  return lines.join("\n");
+}
+
+/** The note's file text, written with core's `formatNote`: the reference in the front matter, the words below. */
+export function noteMarkdown(input: NoteInput): string {
+  const id = input.id ?? `R-${randomBytes(4).toString("hex")}`;
+  return formatNote({ reference: referenceOf(input, id), body: bodyOf(input) });
 }
 
 /** Writes the note as `notes/<slug>.md`, never over another note. */

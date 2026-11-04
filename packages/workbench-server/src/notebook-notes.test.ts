@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { parseNote } from "@kinquiria/core";
+import { PROJECT_SCHEMA } from "@kinquiria/harness";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import {
   intact,
@@ -10,6 +12,7 @@ import {
   keepable,
   listArtifacts,
   noteMarkdown,
+  noteOrigin,
   slug,
   tableCsv,
   writeNote,
@@ -45,6 +48,7 @@ const source: import("./notebook-notes.js").Provenance = {
   lockDigest: "e7f3a91c",
 };
 const now = new Date("2026-11-04T12:00:00Z");
+const ORIGIN = { actor: { id: "human:ana" }, project: "blade-fatigue-0a1b2c3d" };
 
 describe("names made from words", () => {
   it("are lower-case ASCII with single dashes, and never empty", () => {
@@ -128,86 +132,210 @@ describe("a note", () => {
     source: ["b = 1\n", "print(b)"],
   };
 
-  it("names its notebook, cell and run, and holds the person's words and the cell's code", () => {
+  const read = (text: string) => {
+    const parsed = parseNote(text);
+    assert.ok("note" in parsed, JSON.stringify(parsed));
+    return parsed.note;
+  };
+
+  it("is a cell note of core's model: names its notebook, cell and run, and holds the person's words and the cell's code", () => {
     const text = noteMarkdown({
+      id: "R-0a1b2c3d",
+      origin: { actor: { id: "human:ada" }, project: "fatigue-thesis" },
       title: "Basquin fit, cell 2",
       text: "b = -0.088.",
       tags: ["fatigue", "s-n curve"],
       anchor: { notebook: "analysis/fatigue-sn-fit.ipynb", cell: code, cellIndex: 1 },
       now,
     });
+    const { reference, body } = read(text);
+    assert.equal(reference.id, "R-0a1b2c3d");
+    assert.equal(reference.type, "cell");
+    assert.equal(reference.title, "Basquin fit, cell 2");
+    assert.deepEqual(reference.tags, ["fatigue", "s-n curve"]);
+    assert.deepEqual(reference.origin, {
+      by: "person",
+      actor: { id: "human:ada" },
+      project: "fatigue-thesis",
+      from: "notebook",
+    });
+    assert.deepEqual(reference.anchor, {
+      notebook: "analysis/fatigue-sn-fit.ipynb",
+      cell: "fit",
+      run: 2,
+    });
     assert.match(
-      text,
-      /^---\ntitle: "Basquin fit, cell 2"\ntags: \[fatigue, s-n curve\]\nnotebook: analysis\/fatigue-sn-fit\.ipynb\ncell: fit\nrun: 2\n/,
+      body,
+      /^# Basquin fit, cell 2\n\nb = -0\.088\.\n\n```python\nb = 1\nprint\(b\)\n```$/,
     );
-    assert.match(
-      text,
-      /# Basquin fit, cell 2\n\nb = -0\.088\.\n\n```python\nb = 1\nprint\(b\)\n```\n$/,
-    );
+    assert.match(text, /\ntitle: "Basquin fit, cell 2"\ntags: \["fatigue","s-n curve"\]\n/);
   });
 
-  it("embeds a kept figure where it is, and a table or text as a block", async () => {
+  it("addresses a cell with no id by its 1-based position", () => {
+    const { id: _id, ...noId } = code;
+    const { reference } = read(
+      noteMarkdown({
+        title: "T",
+        text: "",
+        tags: [],
+        anchor: { notebook: "n.ipynb", cell: noId, cellIndex: 4 },
+        now,
+        origin: ORIGIN,
+      }),
+    );
+    assert.deepEqual(reference.anchor, { notebook: "n.ipynb", cell: "index:5", run: 2 });
+  });
+
+  it("embeds a kept figure where it is (a figure note), a kept table is a table note, and a table or text as a block", async () => {
     const kept = await keepArtifact(dir, { output: figure, name: "the figure", source, now });
-    const withFigure = noteMarkdown({
-      title: "T",
-      text: "",
-      tags: [],
-      anchor: {
-        notebook: "n.ipynb",
-        cell: code,
-        cellIndex: 1,
-        output: figure,
-        outputIndex: 0,
-        artifact: kept,
-      },
-      now,
+    const withFigure = read(
+      noteMarkdown({
+        title: "T",
+        text: "",
+        tags: [],
+        anchor: {
+          notebook: "n.ipynb",
+          cell: code,
+          cellIndex: 1,
+          output: figure,
+          outputIndex: 0,
+          artifact: kept,
+        },
+        now,
+        origin: ORIGIN,
+      }),
+    );
+    assert.equal(withFigure.reference.type, "figure");
+    assert.deepEqual(withFigure.reference.anchor, {
+      artifact: "artifacts/the-figure.png",
+      hash: kept.hash,
+      notebook: "n.ipynb",
+      cell: "fit",
+      run: 2,
+      output: 0,
     });
-    assert.match(withFigure, /artifact: the-figure\.png\nartifact_hash: "sha256:/);
-    assert.match(withFigure, /!\[T\]\(\.\.\/artifacts\/the-figure\.png\)/);
-    assert.match(
+    assert.match(withFigure.body, /!\[T\]\(\.\.\/artifacts\/the-figure\.png\)/);
+    const keptTable = await keepArtifact(dir, { output: table, name: "the table", source, now });
+    const tableNote = read(
+      noteMarkdown({
+        title: "T",
+        text: "",
+        tags: [],
+        anchor: {
+          notebook: "n.ipynb",
+          cell: code,
+          cellIndex: 1,
+          output: table,
+          outputIndex: 1,
+          artifact: keptTable,
+        },
+        now,
+        origin: ORIGIN,
+      }),
+    );
+    assert.equal(tableNote.reference.type, "table");
+    assert.match(tableNote.body, /```csv\n,coupon,note\n/);
+    const unkept = read(
       noteMarkdown({
         title: "T",
         text: "",
         tags: [],
         anchor: { notebook: "n.ipynb", cell: code, cellIndex: 1, output: table, outputIndex: 1 },
         now,
+        origin: ORIGIN,
       }),
-      /```csv\n,coupon,note\n/,
     );
+    assert.equal(unkept.reference.type, "cell");
+    assert.match(unkept.body, /```csv\n,coupon,note\n/);
     assert.match(
-      noteMarkdown({
-        title: "T",
-        text: "",
-        tags: [],
-        anchor: { notebook: "n.ipynb", cell: code, cellIndex: 1, output: printed, outputIndex: 0 },
-        now,
-      }),
+      read(
+        noteMarkdown({
+          title: "T",
+          text: "",
+          tags: [],
+          anchor: {
+            notebook: "n.ipynb",
+            cell: code,
+            cellIndex: 1,
+            output: printed,
+            outputIndex: 0,
+          },
+          now,
+          origin: ORIGIN,
+        }),
+      ).body,
       /```text\nb = -0\.088\n```/,
     );
     assert.match(
-      noteMarkdown({
-        title: "T",
-        text: "",
-        tags: [],
-        anchor: { notebook: "n.ipynb", cell: code, cellIndex: 1, output: figure, outputIndex: 0 },
-        now,
-      }),
+      read(
+        noteMarkdown({
+          title: "T",
+          text: "",
+          tags: [],
+          anchor: { notebook: "n.ipynb", cell: code, cellIndex: 1, output: figure, outputIndex: 0 },
+          now,
+          origin: ORIGIN,
+        }),
+      ).body,
       /keep it as an artifact to embed it here/,
     );
   });
 
   it("is a free note without an anchor, written as notes/<slug>.md and never over another", async () => {
     mkdirSync(join(dir, "notes"), { recursive: true });
-    const one = await writeNote(dir, { title: "Free thought", text: "words", tags: [], now });
-    const two = await writeNote(dir, { title: "Free thought", text: "more words", tags: [], now });
+    const one = await writeNote(dir, {
+      title: "Free thought",
+      text: "words",
+      tags: [],
+      now,
+      origin: ORIGIN,
+    });
+    const two = await writeNote(dir, {
+      title: "Free thought",
+      text: "more words",
+      tags: [],
+      now,
+      origin: ORIGIN,
+    });
     assert.deepEqual([one, two], ["notes/free-thought.md", "notes/free-thought-2.md"]);
-    assert.doesNotMatch(readFileSync(join(dir, one), "utf8"), /notebook:/);
+    const { reference, body } = read(readFileSync(join(dir, one), "utf8"));
+    assert.equal(reference.type, "note");
+    assert.deepEqual(reference.anchor, {});
+    assert.match(reference.id, /^R-[0-9a-f]{8}$/);
+    assert.match(body, /^# Free thought\n\nwords$/);
+    assert.notEqual(read(readFileSync(join(dir, two), "utf8")).reference.id, reference.id);
   });
 
-  it("quotes a title that YAML would misread", () => {
-    assert.match(
-      noteMarkdown({ title: "C: a #1 {fit}", text: "", tags: ["a: b"], now }),
-      /title: "C: a #1 \{fit\}"\ntags: \["a: b"\]/,
-    );
+  it("keeps a title that YAML would misread, as a JSON string", () => {
+    const text = noteMarkdown({
+      title: "C: a #1 {fit}",
+      text: "",
+      tags: ["a: b"],
+      now,
+      origin: ORIGIN,
+    });
+    assert.match(text, /\ntitle: "C: a #1 \{fit\}"\ntags: \["a: b"\]/);
+    assert.equal(read(text).reference.title, "C: a #1 {fit}");
+  });
+});
+
+describe("who answers for a note", () => {
+  it("is the person and the project.id of project.yaml, or the folder's name when there is none", () => {
+    const folder = mkdtempSync(join(tmpdir(), "nb-origin-"));
+    try {
+      assert.equal(noteOrigin(folder).project, basename(folder));
+      assert.match(noteOrigin(folder).actor.id, /^human:./);
+      assert.deepEqual(noteOrigin(folder, "human:ada").actor, { id: "human:ada" });
+      writeFileSync(
+        join(folder, "project.yaml"),
+        `schema: ${PROJECT_SCHEMA}\nproject:\n  id: fatigue-thesis\n  title: Fatigue\n`,
+      );
+      assert.equal(noteOrigin(folder).project, "fatigue-thesis");
+      // A descriptor that cannot be read does not stop a note from being made.
+      writeFileSync(join(folder, "project.yaml"), "project: [broken");
+      assert.equal(noteOrigin(folder).project, basename(folder));
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });

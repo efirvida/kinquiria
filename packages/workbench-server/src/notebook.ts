@@ -33,6 +33,7 @@ import {
   intact,
   keepArtifact,
   listArtifacts,
+  noteOrigin,
   writeNote,
 } from "./notebook-notes.js";
 
@@ -443,6 +444,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
               },
             }),
         now: clock(),
+        origin: noteOrigin(options.projectDir),
       });
       return { path };
     });

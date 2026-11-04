@@ -57,6 +57,40 @@ describe("workspace index", () => {
   });
 });
 
+describe("workspace index reads the note files of ADR-0063 and still holds a person's plain notes", () => {
+  const A = `sha256:${"a".repeat(64)}`;
+  const quote = "mean life to failure of adhesive T1";
+
+  it("reads the title as the JSON string it is, finds the quote in the anchor of a passage note, and keeps wikilinks", () => {
+    writeFileSync(
+      join(workspace, "notes/basquin.md"),
+      '---\nid: R-0a1b2c3d\ntype: cell\ntitle: "Basquin fit: cell 2"\ntags: ["fatigue","s-n curve"]\ncreated: 2026-11-04T12:00:00.000Z\norigin: {"actor":{"id":"human:ada"},"by":"person","from":"notebook","project":"p"}\nanchor: {"cell":"fit","notebook":"n.ipynb"}\n---\n\n# Basquin fit\n\nSee [[spectrum-loading]].\n',
+    );
+    writeFileSync(
+      join(workspace, "notes/okonkwo-p3.md"),
+      `---\nid: R-0a1b2c3e\ntype: source-passage\ncreated: 2026-11-04T12:00:00.000Z\norigin: {"actor":{"id":"human:ada"},"by":"person","from":"pdf","project":"p"}\nview: {"mark":"highlight"}\nanchor: ${JSON.stringify({ locator: { assetId: A, selectors: [{ type: "TextQuoteSelector", exact: quote }] }, target: { source: "thesis:S-0001" } })}\n---\n`,
+    );
+    const items = buildWorkspaceIndex(where()).items;
+    const basquin = items.find((i) => i.id === "note:basquin");
+    assert.equal(basquin?.title, "Basquin fit: cell 2");
+    assert.deepEqual(basquin?.links, ["note:spectrum-loading"]);
+    const passage = items.find((i) => i.id === "note:okonkwo-p3");
+    assert.match(passage?.text ?? "", /^> mean life to failure of adhesive T1/);
+    assert.equal(workspaceSearch({ ...where(), query: "adhesive" }).hits[0]?.id, "note:okonkwo-p3");
+  });
+
+  it("keeps a plain note: one with front matter but no reference, and one with none", () => {
+    writeFileSync(
+      join(workspace, "notes/plain.md"),
+      '---\ntitle: My idea\ntags: ["x"]\n---\nmy words\n',
+    );
+    const items = buildWorkspaceIndex(where()).items;
+    assert.equal(items.find((i) => i.id === "note:plain")?.title, "My idea");
+    assert.match(items.find((i) => i.id === "note:plain")?.text ?? "", /my words/);
+    assert.equal(items.find((i) => i.id === "note:spectrum-loading")?.title, "Spectrum loading");
+  });
+});
+
 describe("workspace_search", () => {
   it("returns one line per hit with id, kind, title, locator and revision, and no content", () => {
     const out = workspaceSearch({ ...where(), query: "loading" });

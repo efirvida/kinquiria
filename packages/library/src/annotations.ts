@@ -2,7 +2,13 @@
  * Annotations on a PDF as anchored notes (ADR-0056, ADR-0013 decision 8). The model is pure: a note
  * is a Markdown file whose front matter carries the anchor, and this module writes and reads that
  * text and re-places an anchor in a new revision of the PDF. Nothing here touches the disk.
+ *
+ * Since ADR-0063 step 2 an annotation is a `source-passage` note of `@kinquiria/core`: it is written with
+ * core's `formatNote`, and `annotationToNote` / `noteToAnnotation` convert between that and the
+ * `AnnotationRecord` the relocation code works on. There is no other format: a file that is not such a note
+ * is not an annotation.
  */
+import { formatNote, type Note, parseNote, type Reference } from "@kinquiria/core";
 
 export const ANNOTATION_KINDS = ["highlight", "note"] as const;
 export type AnnotationKind = (typeof ANNOTATION_KINDS)[number];
@@ -59,6 +65,16 @@ export interface AnnotationRecord {
   readonly color?: AnnotationColor;
   /** The person's own tags (ADR-0030 decisions 2 and 5): free text, kept as written. */
   readonly tags?: readonly string[];
+  /** Who answers for the note (ADR-0063 `origin.actor`); the writer fills it in when a record has none. */
+  readonly actor?: { readonly id: string; readonly session?: string };
+  /** The `project.id` of the project the note was made in (ADR-0063 `origin.project`); the writer fills it in. */
+  readonly project?: string;
+}
+
+/** Who answers for a note and the project it is made in (ADR-0063 `origin`). */
+export interface NoteOrigin {
+  readonly actor: { readonly id: string; readonly session?: string };
+  readonly project: string;
 }
 
 export const MAX_TAGS = 20;
@@ -231,87 +247,111 @@ export function readAnchor(value: unknown): PdfAnchor | undefined {
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-/** The note's file text. The `>` block repeats the quote; it is regenerated, never read back as the body. */
-export function formatAnnotation(record: AnnotationRecord): string {
-  const head = [
-    "---",
-    `id: ${record.id}`,
-    `kind: ${record.kind}`,
-    `author: ${record.author}`,
-    ...(record.color === undefined ? [] : [`color: ${record.color}`]),
-    ...(cleanTags(record.tags ?? []).length === 0
-      ? []
-      : [`tags: ${JSON.stringify(cleanTags(record.tags ?? []))}`]),
-    `created: ${record.created}`,
-    `updated: ${record.updated}`,
-    ...(record.ref === undefined ? [] : [`ref: ${record.ref}`]),
-    ...(record.file === undefined ? [] : [`file: ${JSON.stringify(record.file)}`]),
-    `anchor: ${JSON.stringify(record.anchor)}`,
-    "---",
-    "",
-  ];
-  const quote = quoteOf(record.anchor)?.exact;
-  const quoted =
-    quote === undefined || quote === ""
-      ? []
-      : [...quote.split(/\r?\n/).map((line) => `> ${line}`.trimEnd()), ""];
-  const body = record.text.trim() === "" ? [] : [record.text.trim(), ""];
-  return [...head, ...quoted, ...body].join("\n");
+/** An annotation record as the note of core's model it is (ADR-0063): the mapping is in the docs of each field. */
+export function annotationToNote(record: AnnotationRecord): Note {
+  // A note is never written without who answers for it (ADR-0063).
+  if (record.actor === undefined || record.project === undefined)
+    throw new Error(`annotation ${record.id} has no actor or project`);
+  const { asset, page, selectors, rects } = record.anchor;
+  // The page lives in the FragmentSelector (`page=N`), which is what a locator requires; a record whose
+  // selectors lack it (never one built by `buildAnchor`) gets it added in front.
+  const selectorsWithPage: Selector[] = selectors.some(
+    (s) => s.type === "FragmentSelector" && pageOf(s.value) !== undefined,
+  )
+    ? [...selectors]
+    : [
+        { type: "FragmentSelector", conformsTo: PDF_FRAGMENT_SPEC, value: `page=${page}` },
+        ...selectors,
+      ];
+  const tags = cleanTags(record.tags ?? []);
+  const reference: Reference = {
+    id: record.id,
+    type: "source-passage",
+    created: record.created,
+    updated: record.updated,
+    origin: {
+      by: record.author,
+      actor: record.actor,
+      project: record.project,
+      from: "pdf",
+    },
+    ...(tags.length === 0 ? {} : { tags }),
+    view: { mark: record.kind, ...(record.color === undefined ? {} : { color: record.color }) },
+    anchor: {
+      target: {
+        ...(record.ref === undefined ? {} : { source: record.ref }),
+        ...(record.file === undefined ? {} : { file: record.file }),
+      },
+      locator: { assetId: asset, selectors: selectorsWithPage },
+      rects: rects.map(([x, y, w, h]) => [x, y, w, h] as const),
+    },
+  };
+  return { reference, body: record.text.trim() };
 }
 
-/** Read a note file back; undefined when it is not an annotation (no valid `anchor`). */
-export function parseAnnotation(text: string): AnnotationRecord | undefined {
-  const found = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
-  if (found === null) return undefined;
-  const fields = new Map<string, string>();
-  for (const line of (found[1] ?? "").split(/\r?\n/)) {
-    const at = line.indexOf(":");
-    if (at > 0) fields.set(line.slice(0, at).trim(), line.slice(at + 1).trim());
-  }
-  const id = fields.get("id");
-  const kind = fields.get("kind");
-  const raw = fields.get("anchor");
-  if (id === undefined || raw === undefined) return undefined;
-  if (kind !== "highlight" && kind !== "note") return undefined;
-  let anchor: PdfAnchor | undefined;
-  try {
-    anchor = readAnchor(JSON.parse(raw));
-  } catch {
-    return undefined;
-  }
-  if (anchor === undefined) return undefined;
-  const file = fields.get("file");
-  let fileName: string | undefined;
-  if (file !== undefined) {
-    try {
-      const parsed: unknown = JSON.parse(file);
-      fileName = typeof parsed === "string" ? parsed : file;
-    } catch {
-      fileName = file;
+const pageOf = (fragment: string): number | undefined => {
+  const found = /(?:^|&)page=([1-9]\d*)(?:&|$)/.exec(fragment);
+  return found === null ? undefined : Number(found[1]);
+};
+
+/** The annotation a note is, or undefined when it is not a note on a passage of a PDF. */
+export function noteToAnnotation(note: Note): AnnotationRecord | undefined {
+  const r = note.reference;
+  if (r.type !== "source-passage") return undefined;
+  const { target, locator, rects } = r.anchor;
+  const selectors: Selector[] = [];
+  let page: number | undefined;
+  for (const s of locator.selectors) {
+    if (s.type === "FragmentSelector" && s.conformsTo === PDF_FRAGMENT_SPEC) {
+      page ??= pageOf(s.value);
+      selectors.push({ type: "FragmentSelector", conformsTo: PDF_FRAGMENT_SPEC, value: s.value });
+    } else if (s.type === "TextQuoteSelector") {
+      selectors.push({
+        type: "TextQuoteSelector",
+        exact: s.exact,
+        ...(s.prefix === undefined ? {} : { prefix: s.prefix }),
+        ...(s.suffix === undefined ? {} : { suffix: s.suffix }),
+      });
     }
   }
-  // The body is what follows the regenerated quote block.
-  const lines = (found[2] ?? "").split(/\r?\n/);
-  let from = 0;
-  while (from < lines.length && (lines[from]?.startsWith(">") || lines[from]?.trim() === ""))
-    from += 1;
-  const created = fields.get("created") ?? "";
-  const ref = fields.get("ref");
-  const color = fields.get("color");
-  const tags = readTagsField(found[1] ?? "");
+  if (page === undefined) return undefined;
+  const anchor = readAnchor({
+    asset: locator.assetId,
+    page,
+    selectors,
+    rects: (rects ?? []).map((rect) => [...rect]),
+  });
+  if (anchor === undefined) return undefined;
+  const text = note.body.trim();
+  const kind = r.view?.mark ?? (text === "" ? "highlight" : "note");
+  const color = r.view?.color;
+  const tags = cleanTags(r.tags ?? []);
   return {
-    id,
+    id: r.id,
     kind,
-    author: fields.get("author") === "agent" ? "agent" : "person",
-    created,
-    updated: fields.get("updated") ?? created,
-    ...(ref === undefined ? {} : { ref }),
-    ...(fileName === undefined ? {} : { file: fileName }),
+    author: r.origin.by,
+    created: r.created,
+    updated: r.updated ?? r.created,
+    ...(target.source === undefined ? {} : { ref: target.source }),
+    ...(target.file === undefined ? {} : { file: target.file }),
+    actor: r.origin.actor,
+    project: r.origin.project,
+    anchor,
+    text,
     ...(isAnnotationColor(color) ? { color } : {}),
     ...(tags.length === 0 ? {} : { tags }),
-    anchor,
-    text: lines.slice(from).join("\n").trim(),
   };
+}
+
+/** The note's file text, written with core's `formatNote` (ADR-0063). */
+export function formatAnnotation(record: AnnotationRecord): string {
+  return formatNote(annotationToNote(record));
+}
+
+/** Read a note file back; undefined when it is not a note on a passage of a PDF. */
+export function parseAnnotation(text: string): AnnotationRecord | undefined {
+  const parsed = parseNote(text);
+  return "note" in parsed ? noteToAnnotation(parsed.note) : undefined;
 }
 
 /** A file-name stem from a title or a name. */

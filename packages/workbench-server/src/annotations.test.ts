@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tmpdir, userInfo } from "node:os";
+import { basename, join } from "node:path";
 import { test } from "node:test";
+import { parseNote } from "@kinquiria/core";
 import { buildAnchor, parseAnnotation } from "@kinquiria/library";
 import { createAnnotationsService } from "./annotations.js";
 import { InvalidParams, type MethodError } from "./errors.js";
@@ -68,10 +69,19 @@ test("a note is one Markdown file under notes/ that any reader can parse, and it
       anchor: anchorOn(A),
     });
     assert.match(annotation.notePath, /^notes\/okonkwo-2019-p3-[0-9a-f]{8}\.md$/);
-    assert.match(annotation.id, /^A-[0-9a-f]{8}$/);
+    assert.match(annotation.id, /^R-[0-9a-f]{8}$/);
     const onDisk = await readFile(join(dir, annotation.notePath), "utf8");
-    assert.match(onDisk, /^---\nid: A-/);
-    assert.match(onDisk, /\n> mean life to failure/);
+    assert.match(onDisk, /^---\nid: R-[0-9a-f]{8}\ntype: source-passage\n/);
+    // The file is a note of core's model, its words are the body, and the quote is in the anchor.
+    const parsed = parseNote(onDisk);
+    assert.ok("note" in parsed, JSON.stringify(parsed));
+    assert.equal(parsed.note.body, "Holds only for spectrum B.");
+    assert.equal(parsed.note.reference.id, annotation.id);
+    assert.equal(parsed.note.reference.origin.by, "person");
+    assert.equal(parsed.note.reference.origin.from, "pdf");
+    assert.equal(parsed.note.reference.origin.actor.id, `human:${userInfo().username}`);
+    // The project is the `project.id` of project.yaml, or the folder's name when there is none.
+    assert.equal(parsed.note.reference.origin.project, basename(dir));
     assert.equal(parseAnnotation(onDisk)?.text, "Holds only for spectrum B.");
     // A new service over the same folder: nothing is held in memory.
     const listed = await again().list({ qualifiedRef: "thesis:S-0001", byteHash: A });
@@ -240,7 +250,7 @@ test("through the server: events fire, the note shows up in the notes folder, an
     assert.ok(tree.entries.some((entry) => entry.path === made.annotation.notePath));
     const read = await call("files.read", { path: made.annotation.notePath });
     assert.equal(read.kind, "text");
-    assert.equal(errorOf(await raw("annotations.delete", { id: "A-00000000" })).code, "not_found");
+    assert.equal(errorOf(await raw("annotations.delete", { id: "R-00000000" })).code, "not_found");
     assert.equal(
       errorOf(
         await raw("annotations.create", { kind: "highlight", path: "p.pdf", anchor: { nope: 1 } }),
@@ -255,11 +265,14 @@ test("a highlight's colour is stored with it, changed by update, kept by a resta
     const base = { qualifiedRef: "thesis:S-0001", anchor: anchorOn(A) };
     const plain = await service.create({ kind: "highlight", ...base });
     assert.equal(plain.annotation.color, undefined);
-    assert.doesNotMatch(await readFile(join(dir, plain.annotation.notePath), "utf8"), /color:/);
+    assert.doesNotMatch(await readFile(join(dir, plain.annotation.notePath), "utf8"), /"color"/);
 
     const green = await service.create({ kind: "highlight", ...base, color: "green" });
     assert.equal(green.annotation.color, "green");
-    assert.match(await readFile(join(dir, green.annotation.notePath), "utf8"), /\ncolor: green\n/);
+    assert.match(
+      await readFile(join(dir, green.annotation.notePath), "utf8"),
+      /\nview: \{"color":"green","mark":"highlight"\}\n/,
+    );
     const listed = await again().list({ qualifiedRef: "thesis:S-0001", byteHash: A });
     assert.deepEqual(listed.annotations.map((a) => a.color).sort(), [undefined, "green"].sort());
 

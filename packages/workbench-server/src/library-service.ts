@@ -4,7 +4,6 @@
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
 import { existsSync, lstatSync, readFileSync } from "node:fs";
-import { userInfo } from "node:os";
 import { basename, delimiter, dirname, extname, join, resolve } from "node:path";
 import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
 import {
@@ -107,6 +106,7 @@ import {
 import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
+import { personActorId } from "./person.js";
 
 export const DEFAULT_LIBRARY_ID = "default";
 /** An import file larger than this is refused before it is read. */
@@ -510,7 +510,7 @@ function withManualKeywords(
 export function createLibraryService(options: LibraryServiceOptions) {
   const workspace = options.projectDir;
   /** The person at the keyboard, as the Keywords view names them (ADR-0011). */
-  const person = `human:${userInfo().username}`;
+  const person = personActorId();
 
   /**
    * The library folders outside the project that the harness may open: the home of new libraries and

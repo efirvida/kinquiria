@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@kinquiria/compute": "workspace:*",
+    "@kinquiria/core": "workspace:*",
     "@kinquiria/discovery": "workspace:*",
     "@kinquiria/driver": "workspace:*",
     "@kinquiria/harness": "workspace:*",

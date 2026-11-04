@@ -13,6 +13,9 @@
       "path": "../compute"
     },
     {
+      "path": "../core"
+    },
+    {
       "path": "../library"
     },
     {

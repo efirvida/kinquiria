@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { formatNote, parseNote } from "@kinquiria/core";
 import {
   ANNOTATION_COLORS,
   type AnnotationRecord,
+  annotationToNote,
   buildAnchor,
   cleanTags,
   DEFAULT_ANNOTATION_COLOR,
   formatAnnotation,
   isAnnotationColor,
   MAX_TAGS,
+  noteToAnnotation,
   parseAnnotation,
   quoteOf,
   readAnchor,
@@ -33,7 +36,7 @@ const anchor = buildAnchor({
   quote: { pageText: PAGE, start: 19, end: 49 },
 });
 const record: AnnotationRecord = {
-  id: "A-1",
+  id: "R-0a1b2c3d",
   kind: "note",
   author: "person",
   created: "2026-11-02T10:00:00.000Z",
@@ -41,6 +44,8 @@ const record: AnnotationRecord = {
   ref: "thesis:S-0001",
   anchor,
   text: "Holds only for spectrum B.",
+  actor: { id: "human:ada" },
+  project: "fatigue-thesis",
 };
 
 test("an anchor carries the page fragment with the union rectangle, and the quote with its context", () => {
@@ -61,11 +66,63 @@ test("a region with no text has the fragment and no quote", () => {
   assert.equal(quoteOf(region), undefined);
 });
 
-test("a note file round-trips, and the quote block is not read back as the body", () => {
+test("a note file is written in core's format, parses with core's parseNote and round-trips", () => {
   const text = formatAnnotation(record);
-  assert.match(text, /^---\nid: A-1\nkind: note\n/);
-  assert.match(text, /\n> .*mean life/);
+  assert.match(text, /^---\nid: R-0a1b2c3d\ntype: source-passage\n/);
+  assert.doesNotMatch(text, /^>/m);
+  const parsed = parseNote(text);
+  assert.ok("note" in parsed, JSON.stringify(parsed));
+  assert.equal(parsed.note.body, "Holds only for spectrum B.");
+  assert.equal(formatNote(parsed.note), text);
   assert.deepEqual(parseAnnotation(text), record);
+});
+
+test("the mapping: author to origin, ref to target.source, anchor to locator and rects, kind and colour to view", () => {
+  const full: AnnotationRecord = { ...record, color: "pink", tags: ["a", "b"], author: "agent" };
+  const { reference, body } = annotationToNote(full);
+  assert.equal(body, full.text);
+  assert.deepEqual(reference.origin, {
+    by: "agent",
+    actor: { id: "human:ada" },
+    project: "fatigue-thesis",
+    from: "pdf",
+  });
+  assert.deepEqual(reference.view, { mark: "note", color: "pink" });
+  assert.deepEqual(reference.tags, ["a", "b"]);
+  assert.equal(reference.type, "source-passage");
+  if (reference.type !== "source-passage") return;
+  assert.deepEqual(reference.anchor.target, { source: "thesis:S-0001" });
+  assert.equal(reference.anchor.locator.assetId, A);
+  assert.deepEqual(reference.anchor.locator.selectors, anchor.selectors);
+  assert.deepEqual(reference.anchor.rects, anchor.rects);
+  assert.deepEqual(noteToAnnotation(annotationToNote(full)), full);
+});
+
+test("the PdfAnchor survives the conversion exactly, and the page is in the fragment", () => {
+  const back = noteToAnnotation(annotationToNote(record));
+  assert.deepEqual(back?.anchor, anchor);
+  // A record whose fragment lacks the page (hand-built) gets `page=N` in front, and reads back with that page.
+  const bare: AnnotationRecord = {
+    ...record,
+    anchor: {
+      ...anchor,
+      page: 7,
+      selectors: anchor.selectors.filter((s) => s.type === "TextQuoteSelector"),
+    },
+  };
+  const note = annotationToNote(bare);
+  assert.equal(
+    note.reference.type === "source-passage" &&
+      note.reference.anchor.locator.selectors[0]?.type === "FragmentSelector" &&
+      note.reference.anchor.locator.selectors[0].value,
+    "page=7",
+  );
+  assert.equal(noteToAnnotation(note)?.anchor.page, 7);
+});
+
+test("a record with no one answering for it is never written (ADR-0063)", () => {
+  const { actor: _a, project: _p, ...bare } = record;
+  assert.throws(() => formatAnnotation(bare), /has no actor or project/);
 });
 
 test("a highlight has an empty body, a project file is kept by path", () => {
@@ -83,7 +140,30 @@ test("a multi-line body survives, and so does a body that starts with a heading"
 test("text that is not an annotation, or has a broken anchor, is not one", () => {
   assert.equal(parseAnnotation("# a plain note"), undefined);
   assert.equal(parseAnnotation("---\ntags: [a]\n---\nbody"), undefined);
-  assert.equal(parseAnnotation("---\nid: A-1\nkind: note\nanchor: {nope\n---\n"), undefined);
+  // A file in the format before ADR-0063 is not an annotation any more.
+  assert.equal(
+    parseAnnotation(
+      `---\nid: A-1a2b3c4d\nkind: note\nauthor: person\ncreated: 2026-11-02T10:00:00.000Z\nanchor: ${JSON.stringify(anchor)}\n---\n`,
+    ),
+    undefined,
+  );
+  assert.equal(parseAnnotation("---\nid: R-0a1b2c3d\ntype: note\ncreated: nope\n---\n"), undefined);
+  // A note of core's model that is not on a PDF passage is not an annotation.
+  assert.equal(
+    parseAnnotation(
+      formatNote({
+        reference: {
+          id: "R-0a1b2c3d",
+          type: "note",
+          created: "2026-11-02T10:00:00.000Z",
+          origin: { by: "person", actor: { id: "human:ada" }, project: "p", from: "notebook" },
+          anchor: {},
+        },
+        body: "free",
+      }),
+    ),
+    undefined,
+  );
   assert.equal(parseAnnotation(formatAnnotation(record).replace(A, "sha256:short")), undefined);
   assert.equal(readAnchor({ asset: A, page: 0, selectors: [], rects: [] }), undefined);
   assert.equal(readAnchor({ asset: A, page: 1, selectors: [{ type: "X" }], rects: [] }), undefined);
@@ -125,22 +205,22 @@ test("slugs are short file-name stems", () => {
   assert.equal(slugOf("???"), "pdf");
 });
 
-test("a highlight's colour is one of five names, kept in the front matter, and absent when it is the default", () => {
+test("a highlight's colour is one of five names, kept in the note's view, and absent when it is the default", () => {
   assert.deepEqual([...ANNOTATION_COLORS], ["yellow", "green", "blue", "pink", "orange"]);
   assert.equal(DEFAULT_ANNOTATION_COLOR, "yellow");
   for (const color of ANNOTATION_COLORS) {
     const coloured: AnnotationRecord = { ...record, color };
     const text = formatAnnotation(coloured);
-    assert.match(text, new RegExp(`\\ncolor: ${color}\\n`));
+    assert.match(text, new RegExp(`\\nview: \\{"color":"${color}","mark":"note"\\}\\n`));
     assert.deepEqual(parseAnnotation(text), coloured);
   }
   // No colour: nothing is written, and a file written before colours existed still reads, with none.
-  assert.doesNotMatch(formatAnnotation(record), /color:/);
+  assert.doesNotMatch(formatAnnotation(record), /"color"/);
   assert.equal(parseAnnotation(formatAnnotation(record))?.color, undefined);
   // A colour that is not one of the five is not read back as one.
   const invalid = formatAnnotation({ ...record, color: "green" }).replace(
-    "color: green",
-    "color: chartreuse",
+    '"color":"green"',
+    '"color":"chartreuse"',
   );
   assert.equal(parseAnnotation(invalid)?.color, undefined);
   assert.equal(isAnnotationColor("magenta"), false);

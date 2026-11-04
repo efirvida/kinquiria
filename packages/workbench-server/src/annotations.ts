@@ -20,13 +20,14 @@ import {
 } from "@kinquiria/library";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
+import { noteOrigin } from "./notebook-notes.js";
 
 const NOTES = "notes";
 const MAX_NOTE_BYTES = 512 * 1024;
 const MAX_FILES = 5000;
 const MAX_DEPTH = 4;
 const MAX_TEXT = 100_000;
-const ID = /^A-[0-9a-f]{8}$/;
+const ID = /^R-[0-9a-f]{8}$/;
 
 type Wire = Methods["annotations.list"]["result"]["annotations"][number];
 
@@ -140,7 +141,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
       throw new InvalidParams("params.color: one of yellow, green, blue, pink, orange");
     const tags = checkedTags(params.tags);
     const now = options.now().toISOString();
-    const id = `A-${randomBytes(4).toString("hex")}`;
+    const id = `R-${randomBytes(4).toString("hex")}`;
     const record: AnnotationRecord = {
       id,
       kind: params.kind,
@@ -150,6 +151,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
       ...where,
       anchor,
       text,
+      ...noteOrigin(options.projectDir),
       ...(params.color === undefined ? {} : { color: params.color }),
       ...(tags === undefined || tags.length === 0 ? {} : { tags }),
     };
