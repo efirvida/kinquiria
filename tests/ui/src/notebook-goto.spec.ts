@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { type Kernel, type NbOutput } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
+import { openEditor } from "./notebook-cells.ts";
 
 /**
  * Go to line (ADR-0043): a failed cell's button puts the cursor at the start of the line its
@@ -96,8 +97,7 @@ test.describe("with a kernel that names the line", () => {
 
   test("after the cell is edited so that the line is gone, the control says why", async ({ page, app }, info) => {
     const { cell, go } = await failed(page, app, info.project.name);
-    const editor = cell.getByRole("textbox", { name: "Python source" });
-    await editor.click();
+    const editor = await openEditor(cell);
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("x = 1");
     await expect(go).toHaveAttribute("aria-disabled", "true");

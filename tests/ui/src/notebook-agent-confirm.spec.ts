@@ -69,7 +69,7 @@ const scriptFor = (
 const convo = (page: Page) => page.getByRole("log", { name: "Conversation" });
 
 async function ask(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "New session" }).click();
+  await page.getByRole("button", { name: "Choose the kind of session" }).click();
   await page.getByRole("menuitem", { name: "Code session" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /session$/i })).toBeVisible();
   const composer = page.getByRole("textbox", { name: "Message the agent" });

@@ -1,0 +1,115 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Notebooks side panel":
+  - heading "Notebooks" [level=2]
+  - button "New notebook"
+  - text: In this project 4
+  - tree "Notebooks":
+    - treeitem "fatigue-sn-fit fatigue-fe" [level=1] [selected]
+    - treeitem "coupon-cleaning" [level=1]
+    - treeitem "fractography base" [level=1]
+    - treeitem "mesh-convergence fatigue-fe" [level=1]
+  - region "Kernel":
+    - heading "Kernel" [level=3]
+    - text: No environment
+    - term: Environment
+    - definition: None yet
+    - term: Lockfile
+    - definition: Created with the environment
+    - term: Python
+    - definition: Not available
+    - term: Sandbox
+    - definition: Environment only, no OS sandbox
+    - button "Interrupt" [disabled]
+    - button "Restart" [disabled]
+  - region "Jobs":
+    - heading "Jobs" [level=3]
+    - text: /Bootstrap \d+ % interval running/
+    - term: Deadline
+    - definition: /\d+:\d+ · \d+ min left/
+    - term: Grace
+    - definition: /\d+ s/
+    - term: Provider
+    - definition: local sandbox
+    - term: Logs
+    - definition: /runs\/\d+\/job\.log/
+    - text: Fatigue sweep, B1–B3 succeeded
+    - term: Harvest
+    - definition: 3 files · 2.4 MiB
+    - term: Archive
+    - definition: sweep-b1-b3.tar.zst
+    - button "Open outputs" [disabled]
+- main "Create an environment":
+  - group "Create an environment to run this notebook?":
+    - heading "Create an environment to run this notebook?" [level=3]
+    - paragraph: This notebook has no environment yet. Choose the packages you need. Nothing is downloaded until you confirm.
+    - text: Environment name
+    - textbox "Environment name" [disabled]: fatigue-fe
+    - list "Packages to install":
+      - listitem:
+        - checkbox "ipykernel · runs the cells required" [checked] [disabled]
+        - text: ipykernel · runs the cells required
+      - listitem:
+        - checkbox /python \d+\.\d+ conda-forge/ [checked] [disabled]
+        - text: /python \d+\.\d+ conda-forge/
+      - listitem:
+        - checkbox "pandas 2.3 conda-forge" [checked] [disabled]
+        - text: pandas 2.3 conda-forge
+      - listitem:
+        - checkbox /matplotlib \d+\.\d+ conda-forge/ [checked] [disabled]
+        - text: /matplotlib \d+\.\d+ conda-forge/
+      - listitem:
+        - checkbox "numpy 2.1 conda-forge" [disabled]
+        - text: numpy 2.1 conda-forge
+      - listitem:
+        - checkbox /scipy \d+\.\d+ conda-forge/ [disabled]
+        - text: /scipy \d+\.\d+ conda-forge/
+    - searchbox "Add a package from conda-forge" [disabled]
+    - checkbox "Make this the default environment for this project" [checked] [disabled]
+    - text: Make this the default environment for this project
+    - term: Download
+    - definition: /about \d+ MB/
+    - term: On disk
+    - definition: /about \d+ MB/
+    - paragraph
+    - paragraph: Installs with pixi into the app data folder. No administrator rights needed. You can create more environments later; this one stays the default.
+    - button "Not now" [disabled]
+    - button "Create environment" [disabled]
+- complementary "Dock, collapsed":
+  - button "Open the Agent panel, 1 cell waiting"
+  - button "Open the Review panel"
+  - button "Open the Claim panel"
+- contentinfo "Status bar":
+  - button "no kernel"
+  - button "no environment"
+  - button "1 agent cell not run"
+  - button "2 running"
+  - button "Cell 3 of 5"
+  - button "Python not available" [disabled]
+  - button "Environment only"

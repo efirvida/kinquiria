@@ -63,6 +63,55 @@
     "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
   },
   {
+    "screen": "notebook",
+    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Keep as artifact: fit-params.json\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-pin\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "The files a run wrote are not recorded, so no Keep as artifact is drawn for a file the project does not have; the group says so in words."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Keep as artifact: residuals.csv\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-pin\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "The files a run wrote are not recorded, so no Keep as artifact is drawn for a file the project does not have; the group says so in words."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Go to line #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, failed\" {\"disabled\":true} icons=[\"i-corner-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "Go to line is built (ADR-0044 decision 4): the mockup draws it unavailable, the app enables it when the traceback names a line of the cell."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Go to line #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, failed\" {} icons=[\"i-corner-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "Go to line is built (ADR-0044 decision 4): the mockup draws it unavailable, the app enables it when the traceback names a line of the cell."
+  },
+  {
+    "screen": "notebook",
+    "item": "table \"First five rows of coupons\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md#decision",
+    "reason": "A stored table output has no caption, so its accessible name carries data the app cannot have."
+  },
+  {
+    "screen": "notebook",
+    "item": "table \"Table output of cell #\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0033-map-and-notebook-agent-proposals-claims-and-backlinks-not-built.md#decision",
+    "reason": "A stored table output has no caption, so the app names it by its cell."
+  },
+  {
     "screen": "Settings models",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",

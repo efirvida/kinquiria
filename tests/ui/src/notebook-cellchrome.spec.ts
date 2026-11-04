@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, openApp, test, watch } from "./library-app.ts";
+import { openEditor, sourceOf } from "./notebook-cells.ts";
 import { seedNotebookParity } from "./notebook-parity.ts";
 
 /**
@@ -20,7 +21,7 @@ async function open(page: Page, app: Parameters<typeof openApp>[1], theme: strin
   await watch(page, app.origin);
   await openApp(page, app, "#/notebook");
   await page.getByRole("tree", { name: "Notebooks", exact: true }).getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
-  await expect(cells(page)).toHaveCount(4);
+  await expect(cells(page)).toHaveCount(5);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -35,14 +36,14 @@ test("each cell is named as the mockup names it, and says what is not recorded",
   const markdown = page.getByRole("region", { name: "Markdown cell" });
   await expect(markdown).toHaveCount(1);
   await expect(markdown.getByText("Markdown", { exact: true })).toBeVisible();
-  await expect(markdown.getByRole("textbox", { name: "Markdown source" })).toBeVisible();
+  await expect(markdown.getByRole("heading", { level: 1 })).toBeVisible();
   // A Markdown cell has no run badge, usage or files.
   await expect(markdown.locator(".run-meta, .touched")).toHaveCount(0);
 
   const first = page.getByRole("region", { name: "Code cell, run 1" });
   await expect(first.getByRole("button", { name: "Run cell" })).toBeVisible();
   await expect(first.locator(".count")).toHaveText("[1]");
-  await expect(first.getByRole("textbox", { name: "Python source" })).toBeVisible();
+  await expect(sourceOf(first)).toBeVisible();
   const meta = first.locator(".run-meta");
   await expect(meta.locator(".run-badge")).toContainText("Run not recorded");
   await expect(meta.locator(".run-badge")).toHaveAttribute("title", REASON);
@@ -87,7 +88,7 @@ test("each cell is named as the mockup names it, and says what is not recorded",
   await expect(agent.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
   await expect(agent.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
   await expect(agent.getByRole("button", { name: "Discard", exact: true })).toBeEnabled();
-  await expect(agent.getByRole("textbox", { name: "Python source, proposed by the agent" })).toBeVisible();
+  await expect(agent.getByLabel("Python source, proposed by the agent")).toBeVisible();
   // Not run: no run badge, usage or outputs.
   await expect(agent.locator(".run-meta, .touched, .out")).toHaveCount(0);
 });
@@ -96,46 +97,45 @@ test("the selected cell is named so and carries the tools; the unavailable ones 
   await seedNotebookParity(app);
   await open(page, app, info.project.name);
   const second = cells(page).nth(2);
-  await second.getByRole("textbox", { name: "Python source" }).click();
+  await sourceOf(second).click();
   const selected = page.getByRole("region", { name: "Code cell, run 2, selected" });
   await expect(selected).toBeVisible();
   await expect(selected).toHaveClass(/is-selected/);
   const tools = selected.getByRole("toolbar", { name: "Cell actions" });
-  await expect(tools.getByRole("button")).toHaveText(["", "", "", "", "Make a note", "", ""]);
-  await expect(tools.getByRole("button")).toHaveCount(7);
+  await expect(tools.getByRole("button")).toHaveText(["", "", "", "", "Make a note", ""]);
+  await expect(tools.getByRole("button")).toHaveCount(6);
   for (const name of ["Run cell", "Move cell up", "Move cell down", "Duplicate cell", "Delete cell"])
     await expect(tools.getByRole("button", { name })).toBeEnabled();
   await unavailable(tools.getByRole("button", { name: "Make a note from this cell" }));
   // Clicking an unavailable control does nothing.
   await tools.getByRole("button", { name: "Make a note from this cell" }).click({ force: true });
-  await expect(cells(page)).toHaveCount(4);
+  await expect(cells(page)).toHaveCount(5);
 });
 
-test("Duplicate cell, Move, Clear output, Delete and the agent's Edit and Discard still act", async ({ page, app }, info) => {
+test("Duplicate cell, Move, Delete and the agent's Edit and Discard still act", async ({ page, app }, info) => {
   await seedNotebookParity(app);
   await open(page, app, info.project.name);
-  const sourceOf = (n: number) => cells(page).nth(n).locator(".cm-content");
-  await cells(page).nth(2).getByRole("textbox", { name: "Python source" }).click();
+  await sourceOf(cells(page).nth(2)).click();
   await page.getByRole("toolbar", { name: "Cell actions" }).getByRole("button", { name: "Duplicate cell" }).click();
-  await expect(cells(page)).toHaveCount(5);
+  await expect(cells(page)).toHaveCount(6);
   // The copy follows the cell, takes its source and has not run: no count, no outputs.
   const copy = page.getByRole("region", { name: "Code cell, not run, selected" });
   await expect(copy).toBeVisible();
   await expect(copy.locator(".out")).toHaveCount(0);
-  await expect(sourceOf(3)).toContainText("valid = coupons");
+  await expect(sourceOf(cells(page).nth(3))).toContainText("valid = coupons");
   await expect(page.getByRole("region", { name: "Code cell, run 2" })).toHaveCount(1);
   await expect(page.getByRole("complementary", { name: "Dock, collapsed" }).getByRole("button", { name: /^Open the Agent panel, 1 cell waiting$/ })).toBeVisible();
 
-  // Move down, then Clear output on the original, then Delete the copy.
+  // Move up, then Delete the copy.
   const tools = page.getByRole("toolbar", { name: "Cell actions" });
   await tools.getByRole("button", { name: "Move cell up" }).click();
   await expect(page.getByRole("region", { name: "Code cell, not run, selected" })).toBeVisible();
   await expect(cells(page).nth(2)).toHaveAccessibleName("Code cell, not run, selected");
   await tools.getByRole("button", { name: "Delete cell" }).click();
-  await expect(cells(page)).toHaveCount(4);
+  await expect(cells(page)).toHaveCount(5);
 
-  await cells(page).nth(2).getByRole("textbox", { name: "Python source" }).click();
-  await page.getByRole("toolbar", { name: "Cell actions" }).getByRole("button", { name: "Clear output" }).click();
+  // Clear outputs, in the toolbar, empties every cell.
+  await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Clear outputs" }).click();
   await expect(cells(page).nth(2).locator(".out")).toHaveCount(0);
 
   // The agent's cell: Edit puts the cursor in it, Discard removes it.
@@ -143,7 +143,7 @@ test("Duplicate cell, Move, Clear output, Delete and the agent's Edit and Discar
   await agent.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(agent.getByRole("textbox", { name: "Python source, proposed by the agent" })).toBeFocused();
   await agent.getByRole("button", { name: "Discard", exact: true }).click();
-  await expect(cells(page)).toHaveCount(3);
+  await expect(cells(page)).toHaveCount(4);
   await expect(page.getByRole("region", { name: /written by the agent/ })).toHaveCount(0);
 });
 
@@ -155,7 +155,7 @@ test.describe("with a kernel", () => {
     await open(page, app, info.project.name);
     const agent = page.getByRole("region", { name: /^Code cell written by the agent, not run/ });
     await agent.getByRole("button", { name: "Run", exact: true }).click();
-    const ran = cells(page).nth(3);
+    const ran = cells(page).nth(4);
     await expect(ran.getByRole("status")).toContainText("ailed");
     await expect(ran.locator(".chip-agent")).toHaveCount(0);
     await expect(ran.locator(".run-badge")).toContainText("Run not recorded");

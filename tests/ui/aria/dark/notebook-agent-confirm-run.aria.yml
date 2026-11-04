@@ -26,16 +26,25 @@
 - complementary "Agent side panel":
   - heading "Agent" [level=2]
   - button "New session"
+  - button "Choose the kind of session"
+  - text: Research 0
+  - listbox "Research sessions"
+  - text: Literature searches 0
+  - listbox "Literature searches"
   - text: Code 1
-  - list "Code sessions":
-    - listitem:
-      - button "Run the bootstrap Needs you"
+  - listbox "Code sessions":
+    - option "Run the bootstrap 9 d Needs you" [selected]
+  - text: The dock's Agent tab follows the session you open here.
 - main "Agent session":
-  - region "Session":
+  - region "Code session":
     - heading "Run the bootstrap" [level=1]
-    - text: Code session Needs you
+    - text: ""
+    - 'button "Grounding · Project knowledge: not reported"'
+    - button "Session options" [disabled]
+    - text: "Repository: not yet available Branch: not yet available Environment not yet available Needs you"
+    - paragraph: The agent writes and tests the code, grounded in the project's sources and notes.
     - log "Conversation":
-      - text: You
+      - text: You –
       - paragraph: Run the bootstrap
       - group "Run the agent’s cell in analysis/fatigue-sn-fit.ipynb?":
         - heading "Run the agent’s cell in analysis/fatigue-sn-fit.ipynb?" [level=3]:
@@ -58,8 +67,15 @@
       - paragraph: "Edits and runs are remembered separately: allowing one does not allow the other."
     - text: Message the agent
     - textbox "Message the agent"
+    - text: Agent · no model chosen Model
+    - combobox "Model" [disabled]:
+      - option "No model chosen" [disabled] [selected]
+    - text: Thinking level
+    - combobox "Thinking level" [disabled]:
+      - 'option "Thinking: not available" [disabled] [selected]'
+    - button "Attach a file" [disabled]
     - button "Stop"
-    - button "Send" [disabled]
+    - button "Send message" [disabled]
     - paragraph: Enter sends. Shift+Enter makes a new line.
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"

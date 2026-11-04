@@ -62,12 +62,23 @@ function addCells(app: LibraryApp, ...cells: object[]) {
   writeDisk(app, notebook);
 }
 
-const cell = (page: Page, n: number, kind: "Code" | "Markdown" = "Code"): Locator =>
-  page.getByRole("region", { name: `${kind} cell ${n}`, exact: true });
-const python = (page: Page, n: number) =>
-  cell(page, n).getByRole("textbox", { name: `Python source of cell ${n}` });
-const runButton = (page: Page, n: number) => cell(page, n).getByRole("button", { name: "Run cell" });
-const save = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
+/** The mockup names a cell by its run, not its place: the nth region of the notebook. */
+const CELL = /^(Code|Markdown|Raw) cell/;
+const cell = (page: Page, n: number, _kind: "Code" | "Markdown" = "Code"): Locator =>
+  page.getByRole("region", { name: CELL }).nth(n - 1);
+/** A cell's source, read or being edited. */
+const python = (page: Page, n: number) => cell(page, n).locator("pre.src, .cm-content");
+const editor = (page: Page, n: number) =>
+  cell(page, n).getByRole("textbox", { name: "Python source" });
+/** The gutter's button: a selected cell has a second Run in its tools. */
+const runButton = (page: Page, n: number) => cell(page, n).getByRole("button", { name: "Run cell" }).first();
+/** The mockup has no Save button: a person saves with Ctrl+S (⌘S on a Mac). */
+const saveWithKeys = (page: Page) => page.keyboard.press("ControlOrMeta+s");
+/** A cell takes the focus, and Enter edits its source (the command mode of a notebook). */
+async function edit(page: Page, n: number) {
+  await cell(page, n).focus();
+  await page.keyboard.press("Enter");
+}
 const unsaved = (page: Page) => page.getByRole("img", { name: "Unsaved changes" });
 const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Notebook actions" });
 const conflictCard = (page: Page) =>
@@ -75,11 +86,12 @@ const conflictCard = (page: Page) =>
 
 async function openNotebook(page: Page, app: LibraryApp, cells = 3) {
   await openApp(page, app, "#/notebook");
-  await expect(page.getByRole("region", { name: /^(Code|Markdown) cell \d+$/ })).toHaveCount(cells);
+  await expect(page.getByRole("region", { name: CELL })).toHaveCount(cells);
 }
 
 async function typeAtEnd(page: Page, n: number, text: string) {
-  await python(page, n).click();
+  await edit(page, n);
+  await expect(editor(page, n)).toBeFocused();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(text);
 }
@@ -177,9 +189,7 @@ test("our CSS holds the static colours and tokens rules and no <style> is inject
 
 test("the cells read as the file says, with the stored outputs", async ({ page, app }) => {
   await openNotebook(page, app);
-  await expect(cell(page, 1, "Markdown").getByRole("textbox", { name: "Markdown source of cell 1" })).toHaveValue(
-    /^# Coupon fatigue/,
-  );
+  await expect(cell(page, 1).getByRole("heading", { level: 1, name: "Coupon fatigue" })).toBeVisible();
   await expect(python(page, 2)).toContainText("import pandas as pd");
   await expect(cell(page, 2).getByRole("group", { name: "Output of cell 2" })).toContainText(
     "stress_max_mpa",
@@ -189,15 +199,15 @@ test("the cells read as the file says, with the stored outputs", async ({ page, 
   await expect(failure).toContainText("cycles must be positive");
   await expect(failure).toContainText("Traceback (most recent call last):");
   // Neither the stored outputs nor opening the notebook change anything.
-  await expect(save(page)).toBeDisabled();
   await expect(unsaved(page)).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Notebooks" }).getByRole("button")).toHaveCount(1);
+  await expect(unsaved(page)).toHaveCount(0);
+  await expect(page.getByRole("tree", { name: "Notebooks" }).getByRole("treeitem")).toHaveCount(1);
 });
 
 test("Run with no kernel says why at the cell and changes nothing else", async ({ page, app }) => {
   const before = raw(app);
   await openNotebook(page, app);
-  await expect(page.getByRole("contentinfo").getByText(NO_KERNEL)).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByRole("button", { name: "no kernel" })).toHaveAttribute("title", NO_KERNEL);
   await expect(runButton(page, 2)).toBeVisible();
   await expect(runButton(page, 2)).toBeEnabled();
   await runButton(page, 2).click();
@@ -209,7 +219,7 @@ test("Run with no kernel says why at the cell and changes nothing else", async (
   await expect(cell(page, 2).getByRole("group", { name: "Output of cell 2" })).toContainText(
     "stress_max_mpa",
   );
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   await expect(unsaved(page)).toHaveCount(0);
   expect(raw(app)).toBe(before);
 });
@@ -222,11 +232,11 @@ test("editing a code cell and saving writes the file and keeps every unknown key
   await openNotebook(page, app);
   await typeAtEnd(page, 2, "\nprint(coupons.shape)");
   await expect(unsaved(page)).toBeVisible();
-  await expect(save(page)).toBeEnabled();
+  await expect(unsaved(page)).toBeVisible();
   expect(disk(app), "nothing is written before Save").toEqual(before);
 
-  await page.keyboard.press("Control+s");
-  await expect(save(page)).toBeDisabled();
+  await saveWithKeys(page);
+  await expect(unsaved(page)).toHaveCount(0);
   await expect(unsaved(page)).toHaveCount(0);
 
   const after = disk(app);
@@ -245,23 +255,27 @@ test("editing a code cell and saving writes the file and keeps every unknown key
   expect(raw(app)).toMatch(/\n "cells": \[/);
 });
 
-test("a Markdown cell is plain text in the reading face, editable, and saved", async ({
+test("a Markdown cell is read as Markdown, edited as text in the reading face, and saved", async ({
   page,
   app,
 }) => {
   await openNotebook(page, app);
-  const text = cell(page, 1, "Markdown").getByRole("textbox", { name: "Markdown source of cell 1" });
+  await expect(cell(page, 1).getByRole("heading", { level: 1 })).toHaveCount(1);
+  await edit(page, 1);
+  const text = cell(page, 1).getByRole("textbox", { name: "Markdown source" });
+  await expect(text).toBeFocused();
   expect(await text.evaluate((element) => getComputedStyle(element).fontFamily)).toMatch(/serif/i);
-  await text.click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("\n\nA second paragraph.");
-  await page.keyboard.press("Control+s");
-  await expect(save(page)).toBeDisabled();
+  await saveWithKeys(page);
+  await expect(unsaved(page)).toHaveCount(0);
   expect(sourceOf(cellOf(disk(app), "intro"))).toBe(
     "# Coupon fatigue\n\nLoad the eight coupons and fit the S-N line.\n\nA second paragraph.",
   );
-  // Rendered Markdown is not built: the text is shown as written, not as headings.
-  await expect(cell(page, 1, "Markdown").getByRole("heading")).toHaveCount(0);
+  // Escape leaves the text and the cell is read again, as Markdown.
+  await page.keyboard.press("Escape");
+  await expect(cell(page, 1).getByRole("heading", { level: 1, name: "Coupon fatigue" })).toBeVisible();
+  await expect(cell(page, 1).getByText("A second paragraph.")).toBeVisible();
 });
 
 test("cells are added, moved by keyboard, cleared and deleted; the file changes only at Save", async ({
@@ -272,16 +286,17 @@ test("cells are added, moved by keyboard, cleared and deleted; the file changes 
   await openNotebook(page, app);
 
   // Add a code cell and a Markdown cell; the new cell takes the focus.
-  await toolbar(page).getByRole("button", { name: "Add code cell" }).click();
+  await toolbar(page).getByRole("button", { name: "Code", exact: true }).click();
   await expect(cell(page, 4)).toBeVisible();
-  await expect(python(page, 4)).toBeFocused();
+  await expect(editor(page, 4)).toBeFocused();
   await page.keyboard.type("x = 1");
-  await toolbar(page).getByRole("button", { name: "Add Markdown cell" }).click();
-  const note = cell(page, 5, "Markdown").getByRole("textbox", { name: "Markdown source of cell 5" });
+  await toolbar(page).getByRole("button", { name: "Markdown", exact: true }).click();
+  const note = cell(page, 5, "Markdown").getByRole("textbox", { name: "Markdown source" });
   await expect(note).toBeFocused();
   await page.keyboard.type("Notes");
 
   // Move the first code cell down with the keyboard alone; the focus follows it.
+  await cell(page, 2).focus();
   const down = cell(page, 2).getByRole("button", { name: "Move cell down" });
   await down.focus();
   await page.keyboard.press("Enter");
@@ -296,20 +311,22 @@ test("cells are added, moved by keyboard, cleared and deleted; the file changes 
   await page.keyboard.press("Enter");
   await expect(python(page, 3)).toContainText("import pandas");
 
-  // Clearing an output is per cell, and the stored output of the other cell stays.
-  await cell(page, 2).getByRole("button", { name: "Clear output" }).click();
-  await expect(cell(page, 2).getByRole("group", { name: "Output of cell 2" })).toHaveCount(0);
+  // Clear outputs, in the toolbar, empties every cell.
   await expect(cell(page, 3).getByRole("group", { name: "Output of cell 3" })).toContainText(
     "stress_max_mpa",
   );
+  await toolbar(page).getByRole("button", { name: "Clear outputs" }).click();
+  await expect(cell(page, 2).getByRole("group", { name: "Output of cell 2" })).toHaveCount(0);
+  await expect(cell(page, 3).getByRole("group", { name: "Output of cell 3" })).toHaveCount(0);
 
   // Delete the new Markdown cell.
+  await cell(page, 5, "Markdown").focus();
   await cell(page, 5, "Markdown").getByRole("button", { name: "Delete cell" }).click();
   await expect(cell(page, 5, "Markdown")).toHaveCount(0);
   expect(raw(app), "nothing is written before Save").toBe(before);
 
-  await page.keyboard.press("Control+s");
-  await expect(save(page)).toBeDisabled();
+  await saveWithKeys(page);
+  await expect(unsaved(page)).toHaveCount(0);
   const after = disk(app);
   const order = after.cells.map((c) => c.id);
   expect(after.cells).toHaveLength(4);
@@ -317,8 +334,8 @@ test("cells are added, moved by keyboard, cleared and deleted; the file changes 
   expect(order[3]).toMatch(/^[0-9a-f]{8}$/);
   expect(sourceOf(after.cells[3] as Record<string, unknown>)).toBe("x = 1");
   expect(after.cells[3]?.cell_type).toBe("code");
-  expect(after.cells[1]?.outputs, "the cleared cell").toEqual([]);
-  expect((after.cells[2]?.outputs as unknown[]).length, "the other cell keeps its output").toBe(1);
+  expect(after.cells[1]?.outputs, "a cleared cell").toEqual([]);
+  expect(after.cells[2]?.outputs, "the other cell too").toEqual([]);
 });
 
 test("an outside write and then a save asks what to do; Keep mine overwrites", async ({
@@ -330,12 +347,12 @@ test("an outside write and then a save asks what to do; Keep mine overwrites", a
   const theirs = disk(app);
   theirs["x-theirs"] = true;
   writeDisk(app, theirs);
-  await save(page).click();
+  await saveWithKeys(page);
   await expect(conflictCard(page)).toBeVisible();
   expect(disk(app)["x-theirs"], "nothing is overwritten before the person chooses").toBe(true);
   await conflictCard(page).getByRole("button", { name: "Keep mine (overwrite)" }).click();
   await expect(conflictCard(page)).toHaveCount(0);
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   expect(sourceOf(cellOf(disk(app), "load"))).toContain("# mine");
 });
 
@@ -348,12 +365,12 @@ test("an outside write and then a save asks what to do; Reload theirs replaces t
   const theirs = disk(app);
   (cellOf(theirs, "load").source as string[]).push("\n# theirs");
   writeDisk(app, theirs);
-  await save(page).click();
+  await saveWithKeys(page);
   await conflictCard(page).getByRole("button", { name: "Reload theirs" }).click();
   await expect(conflictCard(page)).toHaveCount(0);
   await expect(python(page, 2)).toContainText("# theirs");
   await expect(python(page, 2)).not.toContainText("# mine");
-  await expect(save(page)).toBeDisabled();
+  await expect(unsaved(page)).toHaveCount(0);
   expect(sourceOf(cellOf(disk(app), "load"))).toContain("# theirs");
 });
 
@@ -378,10 +395,10 @@ test.describe("with a fake kernel", () => {
   }, info) => {
     const seen = await watch(page, app.origin);
     const before = raw(app);
-    const unknown = withUnknownKeys(app);
+    withUnknownKeys(app);
     await openNotebook(page, app);
     await expect(toolbar(page).getByText("Kernel: python · idle")).toBeVisible();
-    await expect(page.getByRole("contentinfo").getByText("Kernel: python · idle")).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByRole("button", { name: "kernel idle" })).toHaveAttribute("title", "Kernel: python · idle");
 
     await runButton(page, 2).click();
     const output = cell(page, 2).getByRole("group", { name: "Output of cell 2" });
@@ -390,16 +407,13 @@ test.describe("with a fake kernel", () => {
     await expect(output).not.toContainText("stress_max_mpa");
     await expect(cell(page, 2).getByRole("status").filter({ hasText: "Succeeded" })).toBeVisible();
     await expect(runButton(page, 2)).toBeVisible();
-    await expect(unsaved(page)).toBeVisible();
-    await expect(cell(page, 2).getByText("Outputs are kept when you save")).toBeVisible();
-    expect(disk(app), "the run wrote nothing").toEqual(unknown);
-    expect(raw(app)).not.toBe(before);
+    // A run saves its outputs when it ends (ADR-0051): nothing is left unsaved and the file holds them.
+    await expect(unsaved(page)).toHaveCount(0);
+    await expect(cell(page, 2).getByText("Outputs are kept when you save")).toHaveCount(0);
+    await expect.poll(() => raw(app)).not.toBe(before);
 
     await checkScreen(page, seen, info, "notebook-run");
 
-    await save(page).click();
-    await expect(save(page)).toBeDisabled();
-    await expect(cell(page, 2).getByText("Outputs are kept when you save")).toHaveCount(0);
     const stored = cellOf(disk(app), "load");
     expect(stored.outputs).toEqual([
       { output_type: "stream", name: "stdout", text: "reading coupons\n" },
@@ -419,7 +433,7 @@ test.describe("with a fake kernel", () => {
     app,
   }) => {
     await openNotebook(page, app);
-    await cell(page, 3).getByRole("button", { name: "Clear output" }).click();
+    await toolbar(page).getByRole("button", { name: "Clear outputs" }).click();
     await expect(cell(page, 3).getByRole("group", { name: "Output of cell 3" })).toHaveCount(0);
     await runButton(page, 3).click();
     const output = cell(page, 3).getByRole("group", { name: "Output of cell 3" });

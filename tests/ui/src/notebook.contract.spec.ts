@@ -66,8 +66,9 @@ const conforms = (exchanges: Exchange[]) => {
   }
 };
 
+/** The mockup names a cell by its run, not its place: the nth region of the notebook. */
 const cellRegion = (page: Page, n: number) =>
-  page.getByRole("region", { name: `Code cell ${n}`, exact: true });
+  page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(n - 1);
 
 test("every request and event of a walk through the Notebook view with no kernel honours the protocol", async ({
   page,
@@ -77,7 +78,7 @@ test("every request and event of a walk through the Notebook view with no kernel
   const log = await record(page);
   await openApp(page, app, "#/notebook");
   await expect(cellRegion(page, 2)).toBeVisible();
-  await cellRegion(page, 2).getByRole("button", { name: "Run cell" }).click();
+  await cellRegion(page, 2).getByRole("button", { name: "Run cell" }).first().click();
   await expect(cellRegion(page, 2).getByRole("status")).toContainText("No kernel:");
   await log.settle();
 
@@ -122,9 +123,9 @@ test.describe("with a fake kernel", () => {
     await openApp(page, app, "#/notebook");
     await expect(cellRegion(page, 4)).toBeVisible();
 
-    await cellRegion(page, 2).getByRole("button", { name: "Run cell" }).click();
+    await cellRegion(page, 2).getByRole("button", { name: "Run cell" }).first().click();
     await expect(cellRegion(page, 2).getByRole("status")).toContainText("Succeeded");
-    await cellRegion(page, 4).getByRole("button", { name: "Run cell" }).click();
+    await cellRegion(page, 4).getByRole("button", { name: "Run cell" }).first().click();
     await expect(cellRegion(page, 4).getByRole("group", { name: "Output of cell 4" })).toContainText(
       "waiting",
     );
@@ -132,14 +133,13 @@ test.describe("with a fake kernel", () => {
     await expect(cellRegion(page, 4).getByRole("status")).toContainText("Cancelled");
 
     // Save the outputs; then an outside write and a second save, which conflicts; keep mine.
-    const save = page.getByRole("button", { name: "Save", exact: true });
-    await save.click();
-    await expect(save).toBeDisabled();
-    await cellRegion(page, 3).getByRole("button", { name: "Clear output" }).click();
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
+    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Clear outputs" }).click();
     const theirs = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
     theirs["x-theirs"] = true;
     writeFileSync(path, `${JSON.stringify(theirs, null, 1)}\n`);
-    await save.click();
+    await page.keyboard.press("ControlOrMeta+s");
     const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
     await card.getByRole("button", { name: "Keep mine (overwrite)" }).click();
     await expect(card).toHaveCount(0);
@@ -164,7 +164,8 @@ test.describe("with a fake kernel", () => {
       expect(error.data).toEqual({ revision: expect.stringMatching(/^sha256:/) });
     }
     const saves = log.exchanges.filter((exchange) => exchange.method === "notebook.save");
-    expect(saves.filter((exchange) => (exchange.response as { ok: boolean }).ok)).toHaveLength(2);
+    // Two runs end and each saves its outputs (ADR-0051), then Ctrl+S, then Keep mine: four saves are accepted, one conflicts.
+    expect(saves.filter((exchange) => (exchange.response as { ok: boolean }).ok)).toHaveLength(4);
     expect(saves.filter((exchange) => !(exchange.response as { ok: boolean }).ok)).toHaveLength(1);
 
     const events = await log.events();

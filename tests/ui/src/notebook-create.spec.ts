@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
+import { openEditor, sourceOf } from "./notebook-cells.ts";
 
 /**
  * The Notebooks screen's "New notebook" button (ADR-0050): it makes `untitled.ipynb` (then `untitled-2.ipynb`...)
@@ -24,7 +25,7 @@ test("New notebook makes an untitled notebook and opens it; again makes untitled
   await expect(tab(page, "untitled.ipynb")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("main", { name: "Notebook untitled" })).toBeVisible();
   await expect(cells(page)).toHaveCount(1);
-  await expect(cells(page).first().getByRole("textbox", { name: "Python source" })).toBeVisible();
+  await expect(sourceOf(cells(page).first())).toBeVisible();
   if (process.env.NC_OUT) await page.screenshot({ path: join(process.env.NC_OUT, `${info.project.name}.png`) });
   const first = JSON.parse(readFileSync(disk(app, "untitled.ipynb"), "utf8"));
   expect(first.cells).toHaveLength(1);
@@ -35,8 +36,7 @@ test("New notebook makes an untitled notebook and opens it; again makes untitled
   await expect(tab(page, "untitled.ipynb")).toHaveAttribute("aria-selected", "false");
   expect(existsSync(disk(app, "untitled-2.ipynb"))).toBe(true);
 
-  const source = cells(page).first().getByRole("textbox", { name: "Python source" });
-  await source.click();
+  await openEditor(cells(page).first());
   await page.keyboard.type("answer = 42");
   await page.keyboard.press("Control+S");
   await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);

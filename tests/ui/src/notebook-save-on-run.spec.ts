@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { fakeKernel, type LibraryApp, openApp, test } from "./library-app.ts";
+import { openEditor } from "./notebook-cells.ts";
 
 /** ADR-0051: a run saves the notebook as shown, then runs what was saved; a save that fails runs nothing. */
 
@@ -24,8 +25,7 @@ async function openNotebook(page: Page, app: LibraryApp) {
 
 /** The fixture's third cell raises (it fits a line); a PLOT comment makes the fake kernel draw a figure instead. */
 async function typePlot(page: Page, n: number) {
-  const source = cell(page, n).getByRole("textbox", { name: "Python source" });
-  await source.click();
+  const source = await openEditor(cell(page, n));
   await expect(source).toBeFocused();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("\n# PLOT");
@@ -93,8 +93,7 @@ test.describe("a run saves first", () => {
     app,
   }) => {
     await openNotebook(page, app);
-    const source = cell(page, 3).getByRole("textbox", { name: "Python source" });
-    await source.click();
+    const source = await openEditor(cell(page, 3));
     await page.keyboard.press("Control+End");
     await page.keyboard.type("\n# WAIT");
     await runButton(page, 3).click();

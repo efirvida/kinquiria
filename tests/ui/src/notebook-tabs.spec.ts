@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import type { Kernel, NbOutput } from "@kinquiria/workbench-server";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
+import { openEditor, sourceOf } from "./notebook-cells.ts";
 import { seedNotebookParity } from "./notebook-parity.ts";
 
 /**
@@ -50,8 +51,7 @@ async function openFit(page: Page) {
   await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
 }
 async function typeIn(page: Page, text: string) {
-  const source = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("textbox", { name: "Python source" });
-  await source.click();
+  const source = await openEditor(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1));
   await expect(source).toBeFocused();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(text);
@@ -76,9 +76,11 @@ test("an edit survives showing another tab, and the other notebook is not unsave
   await expect(unsaved(page)).toBeVisible();
   const before = diskOf(app, CLEANING);
   await openFit(page);
-  await expect(unsaved(page)).toHaveCount(0);
+  // The mark is on the tab of the notebook that has changes, and on no other.
+  await expect(tab(page, FIT).getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
+  await expect(tab(page, CLEANING).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
   await tab(page, CLEANING).click();
-  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("textbox", { name: "Python source" })).toContainText("# MARK");
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).locator("pre.src, .cm-content")).toContainText("# MARK");
   await expect(unsaved(page)).toBeVisible();
   expect(diskOf(app, CLEANING)).toBe(before);
 });
@@ -140,7 +142,7 @@ test("closing a tab with unsaved edits asks first; a clean one closes at once", 
 
   // Reopened, the edit is gone.
   await tree(page).getByRole("treeitem", { name: /^coupon-cleaning/ }).click();
-  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).getByRole("textbox", { name: "Python source" })).not.toContainText("# MARK");
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).locator("pre.src, .cm-content")).not.toContainText("# MARK");
 
   // Nothing unsaved: it closes without asking, and the last tab closed leaves none shown.
   await page.getByRole("img", { name: `Close ${CLEANING}` }).click();

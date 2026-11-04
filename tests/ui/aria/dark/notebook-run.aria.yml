@@ -22,56 +22,85 @@
   - link "Environments" [disabled]
   - link "Settings":
     - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
 - complementary "Notebooks side panel":
   - heading "Notebooks" [level=2]
+  - button "New notebook"
   - text: In this project 1
-  - list "Notebooks":
-    - listitem:
-      - button "coupons 3 cells"
-- main "Notebook":
+  - tree "Notebooks":
+    - treeitem "coupons" [level=1] [selected]
+  - region "Kernel":
+    - heading "Kernel" [level=3]
+    - text: Idle
+    - term: Environment
+    - definition: Not reported
+    - term: Lockfile
+    - definition: Not reported
+    - term: Python
+    - definition: Not reported
+    - term: Sandbox
+    - definition: Not reported
+    - term: Started
+    - definition: Not reported
+    - button "Interrupt" [disabled]
+    - button "Restart"
+  - region "Jobs":
+    - heading "Jobs" [level=3]
+    - paragraph: "Jobs: not yet available"
+    - paragraph: The server runs no long jobs yet, so there is no state, deadline, harvest or output to open.
+- main "Notebook coupons":
+  - tablist "Open notebooks":
+    - tab "coupons.ipynb Close coupons.ipynb" [selected]:
+      - text: ""
+      - img "Close coupons.ipynb"
   - toolbar "Notebook actions":
-    - text: analysis/coupons.ipynb
-    - img "Unsaved changes"
-    - button "Save"
-    - button "Add code cell": Code
-    - button "Add Markdown cell"
-    - text: "Kernel: python · idle"
-  - region "Markdown cell 1":
+    - button "Run all"
+    - button "Interrupt kernel" [disabled]
+    - button "Restart kernel"
+    - button "Code"
+    - button "Markdown"
+    - button "Clear outputs"
+    - text: "2 of 2 code cells run Kernel: python · idle"
+  - region "Markdown cell":
     - text: ""
-    - toolbar "Cell actions":
-      - button "Move cell up" [disabled]
-      - button "Move cell down"
-      - button "Delete cell"
-    - textbox "Markdown source of cell 1": "# Coupon fatigue Load the eight coupons and fit the S-N line."
-  - region "Code cell 2":
+    - heading "Coupon fatigue" [level=1]
+    - paragraph: Load the eight coupons and fit the S-N line.
+  - region "Code cell, run 1, selected":
     - button "Run cell"
-    - text: "[1]"
+    - text: "[1] —"
     - toolbar "Cell actions":
+      - button "Run cell"
       - button "Move cell up"
       - button "Move cell down"
-      - button "Clear output"
+      - button "Duplicate cell"
+      - button "Make a note from this cell" [disabled]
       - button "Delete cell"
-    - textbox "Python source of cell 2"
+    - code: import pandas as pd coupons = pd.read_csv("../data/coupons.csv") coupons
+    - text: Run not recorded
     - status: Succeeded
+    - text: environment not recorded time, CPU and memory not recorded
+    - group "Files this run touched": files read and written not recorded
     - group "Output of cell 2": /reading coupons coupon cycles 0 C01 \d+/
-    - paragraph: Outputs are kept when you save
-  - region "Code cell 3":
+  - region "Code cell, run 2, failed":
     - button "Run cell"
-    - text: "[2]"
-    - toolbar "Cell actions":
-      - button "Move cell up"
-      - button "Move cell down" [disabled]
-      - button "Clear output"
-      - button "Delete cell"
-    - textbox "Python source of cell 3"
+    - text: "[2] —"
+    - code: import numpy as np np.polyfit(np.log10(coupons["cycles"]), np.log10(coupons["stress_max_mpa"]), 1)
+    - text: Run not recorded Failed environment not recorded time, CPU and memory not recorded
+    - group "Files this run touched": files read and written not recorded
     - group "Output of cell 3":
-      - paragraph:
-        - strong: ValueError
-        - text: ": cycles must be positive"
-      - text: "Traceback (most recent call last): ValueError: cycles must be positive"
+      - text: "ValueError: cycles must be positive Traceback (most recent call last): ValueError: cycles must be positive"
+      - button "Go to line" [disabled]
+  - button "Code"
+  - button "Markdown"
+- complementary "Dock, collapsed":
+  - button "Open the Agent panel, 0 cells waiting" [disabled]
+  - button "Open the Review panel" [disabled]
+  - button "Open the Claim panel" [disabled]
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
-  - 'button "Kernel: python · idle"'
+  - button "kernel idle"
   - button "No environment" [disabled]
   - button "0 running" [disabled]
+  - button "Cell 2 of 3" [disabled]
+  - button "Python"
   - 'button "Sandbox: not reported" [disabled]'

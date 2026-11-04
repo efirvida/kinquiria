@@ -59,11 +59,10 @@ test("the notebook's page chrome matches notebook.html", async ({ page, app, bro
     }
     expect(blocked, "mockup remote requests").toEqual([]);
     // What remains is named: the job's "Open outputs" belongs to a job the server cannot report, the width
-    // separator is the app shell's on every screen, and Save is the owner's open question (ADR-0051).
+    // separator is the app shell's on every screen.
     expect(mine.map((d) => `${d.kind}: ${d.item}`), "page chrome differences").toEqual([
       expect.stringContaining('missing: button "Open outputs"'),
       expect.stringContaining('extra: separator "Side panel width'),
-      expect.stringContaining('extra: button "Save"'),
     ]);
   } finally {
     await context.close();
@@ -81,9 +80,9 @@ test.describe("with a kernel", () => {
     const bar = page.getByRole("contentinfo");
     await expect(bar.getByRole("button", { name: "kernel idle" })).toBeVisible();
     await expect(bar.getByRole("button", { name: "1 agent cell not run" })).toBeVisible();
-    await expect(bar.getByRole("button", { name: /^Cell 3 of 4$/ })).toHaveAttribute("aria-disabled", "true");
+    await expect(bar.getByRole("button", { name: /^Cell 3 of 5$/ })).toHaveAttribute("aria-disabled", "true");
     const toolbar = page.getByRole("toolbar", { name: "Notebook actions" });
-    await expect(toolbar.getByText("2 of 3 code cells run")).toBeVisible();
+    await expect(toolbar.getByText("3 of 4 code cells run")).toBeVisible();
     // Run all and Restart are live with a kernel (notebook-restart-runall.spec.ts runs them).
     await expect(toolbar.getByRole("button", { name: "Run all" })).not.toHaveAttribute("aria-disabled", "true");
     await expect(toolbar.getByRole("button", { name: "Restart kernel" })).not.toHaveAttribute("aria-disabled", "true");
@@ -111,7 +110,7 @@ test.describe("with a kernel", () => {
     await watch(page, app.origin);
     await open(page, app);
     const toolbar = page.getByRole("toolbar", { name: "Notebook actions" });
-    const slow = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(4);
+    const slow = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(5);
     const interrupt = toolbar.getByRole("button", { name: "Interrupt kernel" });
     await expect(interrupt).toBeDisabled();
     await slow.getByRole("button", { name: "Run cell" }).click();
