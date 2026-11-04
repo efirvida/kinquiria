@@ -42,6 +42,17 @@ The owner's description (2026-11-04):
 - **The two objections to one file are answered by the index and the fingerprint:** deleting a cited note is warned about from the index ("cited in …"); two notes on one passage are two references with the same fingerprint, grouped, not duplicated.
 - Built in core as `formatNote` / `parseNote` over the same `Reference` type.
 
+## Amendment (the owner, 2026-11-04): private and public notes, and who answers for one
+
+*"Las anotaciones de la biblioteca pueden o no ser públicas para los demás proyectos que utilicen la biblioteca … solo el que publicó la nota tiene responsabilidad sobre ella … preparar el sistema para multiusuario."*
+
+- **Visibility is where the note lives, not a flag.** Private (the default): the project's `notes/`. Public: `<library root>/notes/`, same file format, seen by every project that reads that library. A flag would make every project search every other project for public notes, which it cannot know; the library it already reads.
+- **Only a note on that library's content can be public:** a `source-passage` whose target is a source of that library. A cell, an answer or a project file belongs to its project.
+- **Publishing and making private are explicit acts** that move the file. A read-only library (ADR-0009) takes no public notes.
+- **The publisher answers for a public note.** Only the project that published it (and, with several users, its actor) changes or withdraws it; any other project may cite it, or copy it into its own `notes/` to change it, and the fingerprint (decision 13) says both point at the same thing.
+- **Ready for several users without rewriting files:** `origin` carries `actor: { id, session? }`, the shape every library record already uses (`human:<name>` today; an agent with its session), and `project`, the `project.id` of `project.yaml`. With one user nothing checks the actor yet; with several the same fields decide who may change a note. Built in core (`Origin`).
+- Not built: the library location, publishing, the ownership check and their UI (needs a mockup).
+
 ## Architecture (the owner confirmed, 2026-11-04; storage amended above)
 
 Checked before: three producers already write anchored notes, each with its own anchor format. PDF annotations put theirs in `@kinquiria/library` (`annotations.ts`, `PdfAnchor`). Notebook notes put theirs in `workbench-server/notebook-notes.ts`. `notes.create` takes a notebook-only anchor. The library owning a note format is the coupling this ADR removes.

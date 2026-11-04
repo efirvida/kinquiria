@@ -79,6 +79,22 @@ export interface LinkAnchor {
 /** A free note: it points at nothing but its own words. */
 export type NoteAnchor = Readonly<Record<string, never>>;
 
+/**
+ * Who made a note, for which project, and where in the app (ADR-0063, the owner's 2026-11-04 rule: whoever
+ * published a note is responsible for it). The actor has the shape every library record already uses
+ * (`{ id, session? }`; a person is `human:<name>` today). With one user per installation nothing checks it
+ * yet; with several, the same fields say who may change a note, and no file has to be rewritten.
+ */
+export interface Origin {
+  readonly by: "person" | "agent";
+  /** Who answers for the note: the person, or the agent and the session it worked in. */
+  readonly actor: { readonly id: string; readonly session?: string };
+  /** The `project.id` of `project.yaml` of the project it was made in; its owner when it is made public. */
+  readonly project: string;
+  /** The part of the app it was made in. */
+  readonly from: string;
+}
+
 interface Base<T extends ReferenceType, A> {
   /** `R-` and eight lower-case hex digits. */
   readonly id: string;
@@ -86,7 +102,7 @@ interface Base<T extends ReferenceType, A> {
   /** ISO 8601. */
   readonly created: string;
   /** Who made it, and in which part of the app. */
-  readonly origin: { readonly by: "person" | "agent"; readonly from: string };
+  readonly origin: Origin;
   readonly title?: string;
   /** The person's own tags (ADR-0030); vocabulary tags are written by their id. */
   readonly tags?: readonly string[];
@@ -294,6 +310,22 @@ export function validateReference(value: unknown): readonly ValidationProblem[] 
       problems,
     );
     need(isNonEmptyString(origin.from), "$.origin.from", "must name the part of the app", problems);
+    const actor = origin.actor;
+    need(
+      isPlainObject(actor) &&
+        isNonEmptyString(actor.id) &&
+        optional(actor.session, isNonEmptyString) &&
+        Object.keys(actor).every((k) => k === "id" || k === "session"),
+      "$.origin.actor",
+      "must be { id, session? }: who answers for the note",
+      problems,
+    );
+    need(
+      isNonEmptyString(origin.project),
+      "$.origin.project",
+      "must be the project's id",
+      problems,
+    );
   }
   need(
     optional(value.title, (t) => typeof t === "string"),

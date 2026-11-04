@@ -15,7 +15,12 @@ const passage: Reference = {
   id: "R-0a1b2c3d",
   type: "source-passage",
   created: "2026-11-04T10:00:00.000Z",
-  origin: { by: "person", from: "pdf" },
+  origin: {
+    by: "person",
+    actor: { id: "human:ana" },
+    project: "blade-fatigue-0a1b2c3d",
+    from: "pdf",
+  },
   title: "Bathe on stability",
   anchor: {
     target: { source: "main:smith2020" },
@@ -34,7 +39,12 @@ const figure: Reference = {
   id: "R-11111111",
   type: "figure",
   created: "2026-11-04T10:00:00.000Z",
-  origin: { by: "person", from: "notebook" },
+  origin: {
+    by: "person",
+    actor: { id: "human:ana" },
+    project: "blade-fatigue-0a1b2c3d",
+    from: "notebook",
+  },
   anchor: {
     artifact: "artifacts/sn-curve.png",
     hash: `sha256:${"a".repeat(64)}`,
@@ -77,14 +87,24 @@ describe("validateReference", () => {
         id: "R-33333333",
         type: "cell",
         created: "2026-11-04T10:00:00.000Z",
-        origin: { by: "agent", from: "notebook" },
+        origin: {
+          by: "agent",
+          actor: { id: "agent:kinquiria", session: "s-1" },
+          project: "blade-fatigue-0a1b2c3d",
+          from: "notebook",
+        },
         anchor: { notebook: "fatigue.ipynb", cell: "c2", run: 4 },
       },
       {
         id: "R-44444444",
         type: "answer",
         created: "2026-11-04T10:00:00.000Z",
-        origin: { by: "person", from: "agent" },
+        origin: {
+          by: "person",
+          actor: { id: "human:ana" },
+          project: "blade-fatigue-0a1b2c3d",
+          from: "agent",
+        },
         anchor: {
           session: "s-1",
           turn: "t-7",
@@ -95,7 +115,12 @@ describe("validateReference", () => {
         id: "R-55555555",
         type: "file",
         created: "2026-11-04T10:00:00.000Z",
-        origin: { by: "person", from: "files" },
+        origin: {
+          by: "person",
+          actor: { id: "human:ana" },
+          project: "blade-fatigue-0a1b2c3d",
+          from: "files",
+        },
         anchor: {
           path: "data/coupons.csv",
           hash: `sha256:${"b".repeat(64)}`,
@@ -112,14 +137,24 @@ describe("validateReference", () => {
         id: "R-66666666",
         type: "link",
         created: "2026-11-04T10:00:00.000Z",
-        origin: { by: "person", from: "agent" },
+        origin: {
+          by: "person",
+          actor: { id: "human:ana" },
+          project: "blade-fatigue-0a1b2c3d",
+          from: "agent",
+        },
         anchor: { url: "https://example.org/paper" },
       },
       {
         id: "R-77777777",
         type: "note",
         created: "2026-11-04T10:00:00.000Z",
-        origin: { by: "person", from: "map" },
+        origin: {
+          by: "person",
+          actor: { id: "human:ana" },
+          project: "blade-fatigue-0a1b2c3d",
+          from: "map",
+        },
         tags: ["fatigue", "kw:K-12"],
         anchor: {},
       },
@@ -132,8 +167,15 @@ describe("validateReference", () => {
     assert.deepEqual(problemsOf({ ...passage, id: "R-xyz" }), ["$.id"]);
     assert.deepEqual(problemsOf({ ...passage, type: "claim" }), ["$.type"]);
     assert.deepEqual(problemsOf({ ...passage, created: "yesterday" }), ["$.created"]);
-    assert.deepEqual(problemsOf({ ...passage, origin: { by: "robot", from: "pdf" } }), [
+    assert.deepEqual(problemsOf({ ...passage, origin: { ...passage.origin, by: "robot" } }), [
       "$.origin.by",
+    ]);
+    assert.deepEqual(
+      problemsOf({ ...passage, origin: { ...passage.origin, actor: { name: "Ana" } } }),
+      ["$.origin.actor"],
+    );
+    assert.deepEqual(problemsOf({ ...passage, origin: { ...passage.origin, project: "" } }), [
+      "$.origin.project",
     ]);
     assert.deepEqual(problemsOf({ ...passage, title: 3 }), ["$.title"]);
     assert.deepEqual(problemsOf({ ...passage, updated: "later" }), ["$.updated"]);
@@ -227,7 +269,12 @@ describe("referenceIdentity", () => {
       ...passage,
       id: "R-ffffffff",
       created: "2027-01-01T00:00:00.000Z",
-      origin: { by: "agent", from: "agent" },
+      origin: {
+        by: "agent",
+        actor: { id: "agent:kinquiria", session: "s-1" },
+        project: "blade-fatigue-0a1b2c3d",
+        from: "agent",
+      },
       title: "another title",
       anchor: {
         ...passage.anchor,
@@ -282,7 +329,12 @@ describe("a free note", () => {
       id: "R-88888888",
       type: "note",
       created: "2026-11-04T10:00:00.000Z",
-      origin: { by: "person", from: "map" },
+      origin: {
+        by: "person",
+        actor: { id: "human:ana" },
+        project: "blade-fatigue-0a1b2c3d",
+        from: "map",
+      },
       anchor: {},
     };
     assert.deepEqual(
