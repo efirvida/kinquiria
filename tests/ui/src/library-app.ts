@@ -44,6 +44,43 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  *   `PLOT`           shows a PNG with a text/plain alternative
  *   anything else    prints `ok`
  */
+/** A kernel that holds the names notebook-dock.html draws, and completes `np.poly` as the editor's mockup does. */
+export const dockKernel: Kernel = {
+  ...({} as Kernel),
+  language: "python",
+  async *run() {},
+  async variables() {
+    return {
+      running: true,
+      variables: [
+        { name: "ax", type: "Axes", summary: "<Axes: xlabel='cycles'>", size: 0 },
+        { name: "b", type: "float64", summary: "-0.0878", size: 8 },
+        { name: "coupons", type: "DataFrame", summary: "48 × 7", size: 23654 },
+        { name: "logA", type: "float64", summary: "2.1002", size: 8 },
+        { name: "logN", type: "Series", summary: "46", size: 410 },
+        { name: "n", type: "ndarray", summary: "(50,)  float64", size: 400 },
+        { name: "r2", type: "float64", summary: "0.8832", size: 8 },
+        { name: "valid", type: "DataFrame", summary: "46 × 7", size: 22630 },
+      ],
+    };
+  },
+  async inspect(name: string) {
+    return name === "coupons"
+      ? { name, type: "DataFrame", summary: "48 × 7", size: 23654, table: { columns: ["", "coupon_id", "cycles", "stress"], rows: [["0", "BJ-B1-01", "523400", "38.0"], ["1", "BJ-B1-02", "154300", "44.0"], ["2", "BJ-B1-03", "4870", "60.0"]], shape: [48, 7] } }
+      : undefined;
+  },
+  async complete(source: string, cursor: number) {
+    const typed = /\w*$/.exec(source.slice(0, cursor))?.[0] ?? "";
+    const all = [
+      { name: "polyfit", kind: "function", detail: "(x, y, deg, rcond, full, w, cov)" },
+      { name: "polyval", kind: "function", detail: "(p, x)" },
+      { name: "polyder", kind: "function", detail: "(p, m=1)" },
+      { name: "poly1d", kind: "class", detail: "class" },
+    ];
+    return { from: cursor - typed.length, completions: all.filter((item) => item.name.startsWith(typed)) };
+  },
+};
+
 export const fakeKernel: Kernel = {
   language: "python",
   async *run(source, signal) {
@@ -270,6 +307,8 @@ export const test = base.extend<{
       settingsParity: info.title.startsWith("parity Settings"),
       pluginsOnline: info.title.startsWith("Provider plugins"),
       ...(info.title.startsWith("parity environments") || info.title.startsWith("parity notebook-first-use") ? { environments: true as const } : {}),
+      // The dock's Variables and the editor's completions need a kernel that holds names.
+      ...(info.title.startsWith("parity notebook-dock") ? { kernel: dockKernel } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(environments ? { environments } : {}),

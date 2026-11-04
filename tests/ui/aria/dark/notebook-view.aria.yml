@@ -24,6 +24,7 @@
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
+- separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Notebooks side panel":
   - heading "Notebooks" [level=2]
   - button "New notebook"
@@ -84,10 +85,20 @@
       - button "Go to line" [disabled]
   - button "Code"
   - button "Markdown"
-- complementary "Dock, collapsed":
-  - button "Open the Agent panel, 0 cells waiting" [disabled]
-  - button "Open the Review panel" [disabled]
-  - button "Open the Claim panel" [disabled]
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Variables" [selected]
+    - tab "Agent"
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Variables":
+    - heading "Variables" [level=2]
+    - text: 0 names · kernel not started
+    - button "Refresh variables"
+    - text: Search variables
+    - searchbox "Search variables"
+    - paragraph: The kernel has not run a cell yet, so it holds no variables. Run a cell and they appear here.
+  - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
   - button "no kernel"

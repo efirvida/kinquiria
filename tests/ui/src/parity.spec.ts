@@ -9,7 +9,7 @@ import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelC
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
-import { seedNotebookParity } from "./notebook-parity.ts";
+import { seedNotebookDockParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { openFilesParity, seedFilesParity } from "./files-parity.ts";
 import { seedSettingsModelsParity } from "./settings-parity.ts";
@@ -58,6 +58,8 @@ const screens = [
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
   // A notebook with no environment: the create-environment screen (ADR-0050).
   { screen: "notebook-first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
+  // The notebook with its dock open on Variables, and a cell being edited with the kernel's completions (ADR-0062).
+  { screen: "notebook-dock", mockup: "notebook-dock.html", route: "#/notebook" },
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
   { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
@@ -191,6 +193,7 @@ for (const pair of screens) {
       await seedQueuePair(app);
     }
     if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
+    if (pair.screen === "notebook-dock") await seedNotebookDockParity(app);
     // The mockup's environment, made through the server by a pixi that needs no network.
     if (pair.screen === "environments") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
@@ -240,6 +243,8 @@ for (const pair of screens) {
       await mockup.evaluate(() => document.fonts.ready);
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
+      // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
+      if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
@@ -341,6 +346,19 @@ for (const pair of screens) {
         // The mockup reads the note spectrum-loading-hypotheses: a person opens it from the Notes tree.
         await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /spectrum-loading-hypotheses/ }).click();
         await expect(page.getByRole("heading", { level: 1, name: "Spectrum loading hypotheses" })).toBeVisible();
+      } else if (pair.screen === "notebook-dock") {
+        // The mockup has fatigue-sn-fit open, its second code cell being edited with completions open.
+        const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
+        await notebooks.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
+        await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
+        await expect(page.getByRole("table", { name: "Variables in the kernel" })).toBeVisible();
+        const second = page.getByRole("region", { name: "Code cell, run 2" });
+        await second.focus();
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Control+End");
+        await page.keyboard.type("\nb, logA = np.poly");
+        await expect(second.locator(".cm-tooltip-autocomplete li").first()).toBeVisible();
+        await page.getByRole("row", { name: /coupons/ }).click();
       } else if (pair.screen === "notebook-first-use") {
         await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
       } else if (pair.screen === "environments") {

@@ -76,7 +76,7 @@ test("the open notebooks come back after a reload, the shown one still shown", a
 
   await page.reload();
   await openApp(page, app, "#/notebook");
-  await expect(page.getByRole("tab")).toHaveCount(2);
+  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(2);
   await expect(page.getByRole("tab", { name: /^coupon-cleaning\.ipynb/ })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -86,12 +86,12 @@ test("the open notebooks come back after a reload, the shown one still shown", a
 test("a notebook that is closed stays closed after a reload", async ({ page, app }) => {
   await seedNotebookParity(app);
   await openApp(page, app, "#/notebook");
-  await expect(page.getByRole("tab")).toHaveCount(1);
-  const only = await page.getByRole("tab").innerText();
+  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(1);
+  const only = await page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab").innerText();
   const name = only.trim().replace(/\s+/g, " ");
   await page.getByRole("img", { name: `Close ${name.split(" ")[0]}` }).click();
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(0);
   await page.reload();
   await openApp(page, app, "#/notebook");
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Open notebooks" }).getByRole("tab")).toHaveCount(0);
 });

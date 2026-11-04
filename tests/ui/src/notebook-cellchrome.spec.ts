@@ -58,7 +58,7 @@ test("each cell is named as the mockup names it, and says what is not recorded",
   await expect(first.getByRole("toolbar", { name: "Cell actions" })).toHaveCount(0);
   // The table output: its actions are drawn, unavailable.
   const table = first.getByRole("group", { name: "Actions for this table output" });
-  await unavailable(table.getByRole("button", { name: "Make a note from this table" }));
+  await expect(table.getByRole("button", { name: "Make a note from this table" })).toBeEnabled();
   await unavailable(table.getByRole("button", { name: "Make a reference from this table" }));
   await expect(table.getByRole("button", { name: "Make a note from this table" })).toHaveText("Make a note");
   await expect(table.getByRole("button", { name: "Make a reference from this table" })).toHaveText("Make a reference");
@@ -66,15 +66,13 @@ test("each cell is named as the mockup names it, and says what is not recorded",
   const second = page.getByRole("region", { name: "Code cell, run 2" });
   await expect(second).toBeVisible();
   const figure = second.getByRole("group", { name: "Actions for this figure output" });
-  await unavailable(figure.getByRole("button", { name: "Make a note from this figure" }));
+  await expect(figure.getByRole("button", { name: "Make a note from this figure" })).toBeEnabled();
   await unavailable(figure.getByRole("button", { name: "Make a reference from this figure" }));
-  const kept = second.getByRole("group", { name: "Kept as artifact" });
-  await expect(kept).toContainText("Kept as artifact");
-  await expect(kept).toContainText("not recorded");
-  await expect(kept.locator(".run-badge")).toBeVisible();
+  // Nothing is kept until the person keeps it: the run's figure is offered, with the name, size and hash it would have.
+  await expect(second.getByRole("group", { name: /^Kept as artifact/ })).toHaveCount(0);
   const captured = second.getByRole("group", { name: "Outputs captured with this run" });
   await expect(captured).toContainText("Outputs are captured with the run. Nothing is in the ledger until you keep it.");
-  await expect(captured).toContainText("not yet available");
+  await expect(captured.getByRole("button", { name: /^Keep as artifact: fatigue-sn-fit-cell-3-output-2\.svg$/ })).toBeEnabled();
   // An SVG output is never inlined: only the stored text alternative is shown.
   await expect(second.locator(".out .plot svg")).toHaveCount(0);
   await expect(second.getByRole("group", { name: "Output of cell 3" })).toContainText("S–N curve of 46 coupons");
@@ -106,10 +104,7 @@ test("the selected cell is named so and carries the tools; the unavailable ones 
   await expect(tools.getByRole("button")).toHaveCount(6);
   for (const name of ["Run cell", "Move cell up", "Move cell down", "Duplicate cell", "Delete cell"])
     await expect(tools.getByRole("button", { name })).toBeEnabled();
-  await unavailable(tools.getByRole("button", { name: "Make a note from this cell" }));
-  // Clicking an unavailable control does nothing.
-  await tools.getByRole("button", { name: "Make a note from this cell" }).click({ force: true });
-  await expect(cells(page)).toHaveCount(5);
+  await expect(tools.getByRole("button", { name: "Make a note from this cell" })).toBeEnabled();
 });
 
 test("Duplicate cell, Move, Delete and the agent's Edit and Discard still act", async ({ page, app }, info) => {
@@ -124,7 +119,7 @@ test("Duplicate cell, Move, Delete and the agent's Edit and Discard still act", 
   await expect(copy.locator(".out")).toHaveCount(0);
   await expect(sourceOf(cells(page).nth(3))).toContainText("valid = coupons");
   await expect(page.getByRole("region", { name: "Code cell, run 2" })).toHaveCount(1);
-  await expect(page.getByRole("complementary", { name: "Dock, collapsed" }).getByRole("button", { name: /^Open the Agent panel, 1 cell waiting$/ })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: /^Agent\s*1$/ })).toBeVisible();
 
   // Move up, then Delete the copy.
   const tools = page.getByRole("toolbar", { name: "Cell actions" });

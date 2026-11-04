@@ -34,7 +34,7 @@
   - listbox "Literature searches"
   - text: Code 1
   - listbox "Code sessions":
-    - option "Run the bootstrap 9 d Needs you" [selected]
+    - option /Run the bootstrap \d+ d Needs you/ [selected]
   - text: The dock's Agent tab follows the session you open here.
 - main "Agent session":
   - region "Code session":

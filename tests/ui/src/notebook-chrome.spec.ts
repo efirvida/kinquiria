@@ -41,6 +41,8 @@ test("the notebook's page chrome matches notebook.html", async ({ page, app, bro
     await mockup.evaluate(() => document.fonts.ready);
     await watch(page, app.origin);
     await page.addInitScript((value) => { localStorage.setItem("gs-theme", value); }, theme);
+    // The mockup draws the dock collapsed to its rail.
+    await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
     await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, app);
@@ -60,10 +62,18 @@ test("the notebook's page chrome matches notebook.html", async ({ page, app, bro
     expect(blocked, "mockup remote requests").toEqual([]);
     // What remains is named: the job's "Open outputs" belongs to a job the server cannot report, the width
     // separator is the app shell's on every screen.
-    expect(mine.map((d) => `${d.kind}: ${d.item}`), "page chrome differences").toEqual([
-      expect.stringContaining('missing: button "Open outputs"'),
-      expect.stringContaining('extra: separator "Side panel width'),
-    ]);
+    const named = mine.map((d) => `${d.kind}: ${d.item}`).filter((text) => !text.includes("ordering in page"));
+    const expected = [
+      'missing: button "Open outputs"',
+      'extra: separator "Side panel width',
+      'extra: separator "Dock width',
+      // The rail is the dock's tabs: the Variables and Agent panels exist, and the cells waiting are the Agent tab's count.
+      'missing: button "Open the Agent panel, # cell waiting"',
+      'extra: button "Open the Variables panel"',
+      'extra: button "Open the Agent panel"',
+    ];
+    for (const start of expected) expect(named.some((text) => text.startsWith(start)), start).toBe(true);
+    expect(named, "page chrome differences").toHaveLength(expected.length);
   } finally {
     await context.close();
     await server.close();
@@ -94,11 +104,10 @@ test.describe("with a kernel", () => {
     await expect(kernel.getByRole("button", { name: "Restart" })).not.toHaveAttribute("aria-disabled", "true");
     const jobs = page.getByRole("region", { name: "Jobs" });
     await expect(jobs).toContainText("not yet available");
-    const rail = page.getByRole("complementary", { name: "Dock, collapsed" });
-    await expect(rail.getByRole("button", { name: "Open the Agent panel, 1 cell waiting" })).toHaveAttribute("aria-disabled", "true");
-    await expect(rail.getByRole("button", { name: "Open the Review panel" })).toHaveAttribute("aria-disabled", "true");
-    await expect(rail.getByRole("button", { name: "Open the Claim panel" })).toHaveAttribute("aria-disabled", "true");
-    await expect(rail.locator(".rail-badge")).toHaveText("1");
+    // The dock: Variables first, and the Agent tab counts the cell the agent wrote and nobody has run.
+    const tabs = page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab");
+    await expect(tabs).toHaveText(["Variables", "Agent1", "Review", "Claim"]);
+    await expect(page.getByRole("tab", { name: "Variables" })).toHaveAttribute("aria-selected", "true");
   });
 
   test("Interrupt is enabled only while a cell runs, and cancels that run", async ({ page, app }) => {

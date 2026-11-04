@@ -80,3 +80,23 @@ export async function seedNotebookParity(app: LibraryApp): Promise<void> {
   await writeFile(join(analysis, "fatigue-sn-fit.ipynb"), `${JSON.stringify(FIT, null, 1)}\n`);
   await writeFile(join(analysis, "coupon-cleaning.ipynb"), `${JSON.stringify(CLEANING, null, 1)}\n`);
 }
+
+/**
+ * The notebook of notebook-dock.html: two code cells, the second being the one the person edits. The dock's mockup
+ * draws no Markdown cell, no failed cell and no agent cell, so the project's notebook holds none either.
+ */
+export async function seedNotebookDockParity(app: LibraryApp): Promise<void> {
+  const analysis = join(app.fixture.projectDir, "analysis");
+  await rm(join(analysis, "coupons.ipynb"), { force: true });
+  await mkdir(analysis, { recursive: true });
+  const dock = notebook([
+    code("load", 1, 'import pandas as pd\nimport numpy as np\n\ncoupons = pd.read_csv("data/coupons.csv")\ncoupons.head()', []),
+    code(
+      "fit",
+      2,
+      'valid = coupons[coupons["cycles"] > 0]\nlogN = np.log10(valid["cycles"])\nb, logA = np.polyfit(logN, logN, 1)',
+      [{ output_type: "stream", name: "stdout", text: ["b = -0.088   A = 125.9 MPa   R² = 0.883   n = 46\n"] }],
+    ),
+  ]);
+  await writeFile(join(analysis, "fatigue-sn-fit.ipynb"), `${JSON.stringify(dock, null, 1)}\n`);
+}
