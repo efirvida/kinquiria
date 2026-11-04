@@ -24,8 +24,8 @@
 fieldset.touched, fieldset.out-actions { padding: 0; border: 0; }
 fieldset.touched, fieldset.out-actions, fieldset.kept, fieldset.captured { margin-inline: 0; min-width: 0; }
 
-/* A selected agent cell: its tools open over the agent's buttons, so the bar sits below them. */
-.cell.is-agent.is-selected .agent-bar { margin-top: 18px; }
+/* The active agent cell: its tools open over the agent's buttons, so the bar sits below them. */
+.cell.is-agent .cell-main:has(> .cell-tools) > .agent-bar { margin-top: 18px; }
 
 /* discover.css names its source list `.src` too and lays it out as a flex column; a cell's source is a plain block. */
 pre.src { display: block; }
@@ -40,3 +40,7 @@ pre.src { display: block; }
 
 /* A long line wraps in the read face, as it does in the editor (lineWrapping): the mockup's lines never overflow, a cell's can. */
 .src.has-lines .line { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Shift+L hides the line numbers of the read face, as it hides the editor's gutter. */
+.src.has-lines.no-numbers { padding-left: var(--s-3); }
+.src.has-lines.no-numbers .ln { display: none; }

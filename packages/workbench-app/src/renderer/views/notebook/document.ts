@@ -1,6 +1,14 @@
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
 import {
+  type Done,
+  type Env,
+  type Op,
+  type Sel,
+  single,
+  // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+} from "./cellops.ts";
+import {
   blankCell,
   draftOf,
   idsAllowed,
@@ -11,6 +19,8 @@ import {
   withText,
   // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 } from "./cells.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { History } from "./history.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type RunRecord, withRun } from "./runrecord.ts";
 import {
@@ -80,6 +90,8 @@ export class OpenDoc {
   private revision: string | undefined;
   private reads = 0;
   private kernelReads = 0;
+  // Undo and redo of cell operations (Z, Shift+Z); a read of the file starts them over.
+  private readonly history = new History();
 
   readonly path: string;
   private readonly io: DocIO;
@@ -131,6 +143,7 @@ export class OpenDoc {
       this.rows = got.notebook.cells.map((cell) => ({ key: this.nextKey(), cell, ran: false }));
       this.conflict = undefined;
       this.failure = undefined;
+      this.history.clear();
       this.publish();
     } catch (error) {
       if (this.closed || read !== this.reads) return;
@@ -251,20 +264,73 @@ export class OpenDoc {
     this.edit(key, (cell) => withOutputs(cell, []));
   }
 
+  /** The tools a cell operation needs to make cells: a key for the view, and an id when the file has ids. */
+  private env(): Env {
+    const taken = new Set(this.rows.map((row) => row.cell.id).filter((id) => id !== undefined));
+    const allowed = this.disk !== undefined && idsAllowed(this.disk.notebook);
+    return {
+      key: () => this.nextKey(),
+      id: () => {
+        if (!allowed) return undefined;
+        const id = newId(taken);
+        taken.add(id);
+        return id;
+      },
+    };
+  }
+
+  /** Puts new cells in place as one operation that Z undoes; marks the notebook changed like an edit does. */
+  private structure(next: Row[], selBefore?: Sel, selAfter?: Sel): void {
+    const before = this.rows;
+    this.rows = next;
+    this.history.record({ before, after: next, selBefore, selAfter });
+    this.publish();
+  }
+
+  /**
+   * Runs a cell operation of the keyboard model on the selection. Answers where the selection goes, or
+   * nothing when the operation had nothing to do.
+   */
+  perform(op: Op, sel: Sel): Done | undefined {
+    const done = op(this.rows, sel, this.env());
+    if (done === undefined || done.rows === this.rows) return undefined;
+    this.structure(done.rows, sel, done.sel);
+    return done;
+  }
+
+  /** Z: the last cell operation is taken back, with the cell as it was (id, outputs, run record). */
+  undo(): { sel: Sel | undefined } | undefined {
+    const back = this.history.undo(this.rows);
+    if (back === undefined) return undefined;
+    this.put(back.rows);
+    return { sel: back.sel };
+  }
+
+  /** Shift+Z. */
+  redo(): { sel: Sel | undefined } | undefined {
+    const again = this.history.redo(this.rows);
+    if (again === undefined) return undefined;
+    this.put(again.rows);
+    return { sel: again.sel };
+  }
+
   remove(key: string): void {
-    this.put((current) => current.filter((row) => row.key !== key));
+    const at = this.rows.findIndex((row) => row.key === key);
+    if (at < 0) return;
+    const next = this.rows.filter((row) => row.key !== key);
+    const taken = next[at] ?? next[at - 1];
+    this.structure(next, single(key), taken === undefined ? undefined : single(taken.key));
   }
 
   move(key: string, by: -1 | 1): void {
-    this.put((current) => {
-      const at = current.findIndex((row) => row.key === key);
-      const to = at + by;
-      if (at < 0 || to < 0 || to >= current.length) return current;
-      const next = [...current];
-      const [row] = next.splice(at, 1);
-      if (row) next.splice(to, 0, row);
-      return next;
-    });
+    const current = this.rows;
+    const at = current.findIndex((row) => row.key === key);
+    const to = at + by;
+    if (at < 0 || to < 0 || to >= current.length) return;
+    const next = [...current];
+    const [row] = next.splice(at, 1);
+    if (row) next.splice(to, 0, row);
+    this.structure(next, single(key), single(key));
   }
 
   /** Add a cell after `after` (at the end without one); returns the new cell's key. */
@@ -274,12 +340,13 @@ export class OpenDoc {
     const taken = new Set(this.rows.map((row) => row.cell.id).filter((id) => id !== undefined));
     const cell = blankCell(kind, idsAllowed(disk.notebook) ? newId(taken) : undefined);
     const row: Row = { key: this.nextKey(), cell, ran: false };
-    this.put((current) => {
-      const at = current.findIndex((candidate) => candidate.key === after);
-      return at < 0
-        ? [...current, row]
-        : [...current.slice(0, at + 1), row, ...current.slice(at + 1)];
-    });
+    const current = this.rows;
+    const at = current.findIndex((candidate) => candidate.key === after);
+    this.structure(
+      at < 0 ? [...current, row] : [...current.slice(0, at + 1), row, ...current.slice(at + 1)],
+      after === undefined ? undefined : single(after),
+      single(row.key),
+    );
     return row.key;
   }
 
@@ -301,12 +368,12 @@ export class OpenDoc {
         : { ...rest, ...identity }
     ) as Row["cell"];
     const row: Row = { key: this.nextKey(), cell, ran: false };
-    this.put((current) => {
-      const place = current.findIndex((candidate) => candidate.key === key);
-      return place < 0
-        ? [...current, row]
-        : [...current.slice(0, place + 1), row, ...current.slice(place + 1)];
-    });
+    const current = this.rows;
+    this.structure(
+      [...current.slice(0, at + 1), row, ...current.slice(at + 1)],
+      single(key),
+      single(row.key),
+    );
     return row.key;
   }
 

@@ -19,7 +19,7 @@ import { highlightPython, linesOf } from "./highlight";
 import type { Keeping } from "./keeping";
 import { NoteDialog, type NoteSubject } from "./NoteDialog";
 import { Outputs } from "./Outputs";
-import type { Completions } from "./python";
+import type { Completions, RunHow } from "./python";
 import { ReferenceDialog } from "./ReferenceDialog";
 import { duration, runOf, type StoredRun, usageText } from "./runrecord";
 import type { Phase, Row, RunInfo } from "./types";
@@ -185,14 +185,19 @@ export const CellView = memo(function CellView({
   index,
   count,
   selected,
+  active,
+  numbers,
   dirty,
   run,
   focus,
   onFocused,
   onSelect,
+  onExtend,
+  onCollapse,
   onText,
   onRun,
   onRunCell,
+  onSplit,
   complete,
   notebook,
   project,
@@ -205,16 +210,28 @@ export const CellView = memo(function CellView({
   row: Row;
   index: number;
   count: number;
+  /** In the selection (one cell, or several: Shift+arrows, Shift+click, Ctrl/⌘+A). */
   selected: boolean;
+  /** The selection's active cell: the one with the keyboard, its tools and its editor. */
+  active: boolean;
+  /** Line numbers are shown, in the read face and in the editor (Shift+L). */
+  numbers: boolean;
   dirty: boolean;
   run: RunInfo | undefined;
   focus: FocusRequest | undefined;
   onFocused(): void;
+  /** The cell took the focus: it is the selection, unless it is the active cell already. */
   onSelect(key: string): void;
+  /** Shift+click: the selection extends to this cell. */
+  onExtend(key: string): void;
+  /** The cell is being edited: a selection of several is only this cell now. */
+  onCollapse(key: string): void;
   onText(key: string, text: string): void;
   onRun(row: Row): void;
-  /** Ctrl/⌘+Enter (advance: false) or Shift+Enter (advance: true) on a cell: it runs, and the next one is where the person goes. */
-  onRunCell(row: Row, advance: boolean): void;
+  /** Ctrl/⌘+Enter (stay), Shift+Enter (advance) or Alt+Enter (insert below) on a cell: it runs, and the person goes where the key says. */
+  onRunCell(row: Row, how: RunHow): void;
+  /** Ctrl+Shift+- in the editor, at this offset of the text. */
+  onSplit(row: Row, offset: number): void;
   complete?(source: string, cursor: number): Promise<Completions | undefined>;
   /** The shown notebook's path, and the project's name: a note made here says where it came from. */
   notebook: string | undefined;
@@ -226,7 +243,7 @@ export const CellView = memo(function CellView({
   onDelete(key: string, index: number): void;
   onDuplicate(key: string): void;
 }) {
-  const { cell } = row;
+  const { cell, key: rowKey } = row;
   const number = index + 1;
   const isCode = cell.cell_type === "code";
   const editor = useRef<FocusHandle>(null);
@@ -267,30 +284,42 @@ export const CellView = memo(function CellView({
   // A cell is read until the person edits it: Enter on the cell, a double click, or Edit on the agent's cell.
   const [editing, setEditing] = useState(false);
   const [asked, setAsked] = useState<{ line?: number }>();
-  const edit = useCallback((line?: number) => {
-    setEditing(true);
-    setAsked(line === undefined ? {} : { line });
-  }, []);
+  const edit = useCallback(
+    (line?: number) => {
+      setEditing(true);
+      setAsked(line === undefined ? {} : { line });
+      onCollapse(rowKey);
+    },
+    [onCollapse, rowKey],
+  );
   // The editor exists only once the cell is edited: the focus, or the line, is given when it is there.
   useEffect(() => {
     if (asked === undefined || !editing) return;
     setAsked(undefined);
     if (asked.line !== undefined) editor.current?.goTo?.(asked.line);
-    else (editor.current ?? text.current)?.focus();
+    else if (editor.current) editor.current.focus();
+    else if (text.current) {
+      // The caret follows the text, as in a new heading ("# " and then the title).
+      text.current.focus();
+      text.current.setSelectionRange(text.current.value.length, text.current.value.length);
+    }
   }, [asked, editing]);
   useEffect(() => {
-    if (!selected) setEditing(false);
-  }, [selected]);
+    if (!active) setEditing(false);
+  }, [active]);
 
   useEffect(() => {
     if (focus?.key !== row.key) return;
+    // Moving to a cell shows it only as far as it needs (never a jump of the view the person did not ask for).
     if (focus.target === "editor") {
       edit();
+      section.current?.scrollIntoView({ block: "nearest" });
       onFocused();
       return;
     }
     if (focus.target === "cell") {
-      section.current?.focus();
+      section.current?.focus({ preventScroll: true });
+      section.current?.scrollIntoView({ block: "nearest" });
       onFocused();
       return;
     }
@@ -378,15 +407,42 @@ export const CellView = memo(function CellView({
       onFocus={(event) => {
         if (!(event.target as HTMLElement).closest(".agent-actions")) onSelect(row.key);
       }}
+      onKeyDownCapture={(event) => {
+        // Ctrl+M leaves the editor for command mode, as Escape does (JupyterLab); the editor's own keys must not take it first.
+        if (
+          editing &&
+          event.ctrlKey &&
+          !event.shiftKey &&
+          !event.altKey &&
+          event.key.toLowerCase() === "m"
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          setEditing(false);
+          section.current?.focus();
+        }
+      }}
+      onMouseDown={(event) => {
+        // Shift+click on the cell (not on a control or in the editor) extends the selection to it.
+        if (!event.shiftKey || event.button !== 0) return;
+        if ((event.target as HTMLElement).closest("button, a, input, textarea, select, .src-host"))
+          return;
+        event.preventDefault();
+        onExtend(row.key);
+      }}
       onKeyDown={(event) => {
         // The editor already took what it handles (a completion's Escape, its own Ctrl+Enter).
         if (event.defaultPrevented) return;
-        if (event.key === "Enter" && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+        if (
+          event.key === "Enter" &&
+          (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        ) {
           event.preventDefault();
           setEditing(false);
-          onRunCell(row, event.shiftKey);
+          onRunCell(row, event.altKey ? "insert" : event.shiftKey ? "advance" : "stay");
           return;
         }
+        // Escape leaves the editor for command mode on this cell (JupyterLab).
         if (event.key === "Escape" && editing) {
           event.preventDefault();
           setEditing(false);
@@ -409,7 +465,7 @@ export const CellView = memo(function CellView({
         )}
       </div>
       <div className="cell-main">
-        {selected && (
+        {active && (
           <div className="cell-tools" role="toolbar" aria-label="Cell actions">
             {isCode && !running && (
               <button
@@ -513,10 +569,12 @@ export const CellView = memo(function CellView({
               text={source}
               label={waiting ? "Python source, proposed by the agent" : "Python source"}
               onChange={(text) => onText(row.key, text)}
-              onRun={(advance) => {
+              onRun={(how) => {
                 setEditing(false);
-                onRunCell(row, advance);
+                onRunCell(row, how);
               }}
+              onSplit={(offset) => onSplit(row, offset)}
+              numbers={numbers}
               {...(complete === undefined ? {} : { complete })}
               handle={editor}
             />
@@ -534,7 +592,7 @@ export const CellView = memo(function CellView({
           // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
           // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the read source this way (notebook.html, `pre.src`)
           <pre
-            className="src has-lines"
+            className={`src has-lines${numbers ? "" : " no-numbers"}`}
             aria-label={waiting ? "Python source, proposed by the agent" : "Python source"}
             onDoubleClick={() => edit()}
           >

@@ -89,7 +89,7 @@ test.describe("working in a notebook", () => {
     await expect(options.first()).toContainText("(x, y, deg)");
     await page.keyboard.press("Tab");
     await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toContainText("np.polyfit");
-    // Without a completion open Tab is the page's: it leaves the cell, as ever.
+    // Tab never leaves the cell (ADR-0064 decision 2, amending ADR-0062 decision 3): Escape is the way out.
     await page.keyboard.press("Escape");
     await expect(cell(page, 2)).toBeFocused();
   });

@@ -1,7 +1,7 @@
 import { Compartment } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorView, lineNumbers } from "@codemirror/view";
 import { type RefObject, useEffect, useRef } from "react";
-import { type Completions, labelled, pythonExtensions, stateOf } from "./python";
+import { type Completions, labelled, pythonExtensions, type RunHow, stateOf } from "./python";
 
 export interface FocusHandle {
   focus(): void;
@@ -18,27 +18,36 @@ export function CodeEditor({
   label,
   onChange,
   onRun,
+  onSplit,
+  numbers = true,
   complete,
   handle,
 }: {
   text: string;
   label: string;
   onChange(text: string): void;
-  /** Ctrl/⌘+Enter (and Shift+Enter, with `advance`) ran the cell from the editor. */
-  onRun?(advance: boolean): void;
+  /** Ctrl/⌘+Enter, Shift+Enter or Alt+Enter ran the cell from the editor. */
+  onRun?(how: RunHow): void;
+  /** Ctrl+Shift+- at this offset of the text. */
+  onSplit?(offset: number): void;
+  /** Line numbers are shown (Shift+L switches them for the notebook). */
+  numbers?: boolean;
   complete?(source: string, cursor: number): Promise<Completions | undefined>;
   handle: RefObject<FocusHandle | null>;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const changed = useRef(onChange);
   const ran = useRef(onRun);
+  const splitting = useRef(onSplit);
+  const gutter = useRef(new Compartment());
   const asked = useRef(complete);
-  const initial = useRef({ text, label });
+  const initial = useRef({ text, label, numbers });
   const name = useRef(new Compartment());
   const view = useRef<EditorView>(null);
   useEffect(() => {
     changed.current = onChange;
     ran.current = onRun;
+    splitting.current = onSplit;
     asked.current = complete;
   });
 
@@ -55,9 +64,11 @@ export function CodeEditor({
         initial.current.text,
         pythonExtensions({
           label: name.current.of(labelled(initial.current.label)),
+          numbers: gutter.current.of(initial.current.numbers ? lineNumbers() : []),
           onChange: (value) => changed.current(value),
           // The editor is made once: these ask the latest callbacks, which change with the cell.
-          onRun: (advance) => ran.current?.(advance),
+          onRun: (how) => ran.current?.(how),
+          onSplit: (offset) => splitting.current?.(offset),
           complete: (source, cursor) =>
             asked.current?.(source, cursor) ?? Promise.resolve(undefined),
         }),
@@ -90,6 +101,10 @@ export function CodeEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: name.current.reconfigure(labelled(label)) });
   }, [label]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: gutter.current.reconfigure(numbers ? lineNumbers() : []) });
+  }, [numbers]);
 
   return <div className="src-host" ref={host} />;
 }

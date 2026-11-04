@@ -59,7 +59,7 @@ export function newId(taken: ReadonlySet<string>): string {
   }
 }
 
-export function blankCell(kind: "code" | "markdown", id: string | undefined): NbCell {
+export function blankCell(kind: "code" | "markdown" | "raw", id: string | undefined): NbCell {
   const identity = id === undefined ? {} : { id };
   return kind === "code"
     ? {
@@ -70,5 +70,5 @@ export function blankCell(kind: "code" | "markdown", id: string | undefined): Nb
         outputs: [],
         source: [],
       }
-    : { cell_type: "markdown", ...identity, metadata: {}, source: [] };
+    : { cell_type: kind, ...identity, metadata: {}, source: [] };
 }

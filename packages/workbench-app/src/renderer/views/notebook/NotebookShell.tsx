@@ -6,20 +6,49 @@ import type { ViewStatus } from "../../ui/StatusBar";
 import "./chrome.css";
 import { ConflictCard } from "../manuscript/ConflictCard";
 import { CellView, type FocusRequest } from "./CellView";
+import { agentWaiting } from "./cellchrome";
+import {
+  changeType,
+  copyOf,
+  deleteCells,
+  extend,
+  extendTo,
+  extendToEdge,
+  heading,
+  insertCell,
+  mergeAbove,
+  mergeBelow,
+  mergeSelected,
+  moveActive,
+  moveBlock,
+  type Op,
+  pasteCells,
+  type Sel,
+  selectAll,
+  selectedKeys,
+  selectedRows,
+  single,
+  splitAt,
+  valid,
+} from "./cellops";
 import { outputsOf } from "./cells";
 import {
   agentCount,
+  isAgentCell,
   kernelLine,
   kernelState,
   languageOf,
   notebookStatus,
   runCount,
 } from "./chrome";
+import { clipboard } from "./clipboard";
 import { NO_KERNEL_TO_RESTART } from "./controls";
 import { createNotebook } from "./create";
 import { FirstEnvironment } from "./FirstEnvironment";
+import { type Command, commandFor, type Pending } from "./keys";
 import { NotebookDock } from "./NotebookDock";
 import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
+import type { RunHow } from "./python";
 import { cellsToRun, runAll } from "./runAll";
 import { SidePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
@@ -33,7 +62,10 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const doc = useNotebook();
   const runs = useRuns(doc.path, doc.docOf);
   const artifacts = useArtifacts(doc.path, doc.dirty);
-  const [selected, setSelected] = useState<string>();
+  // The selection (ADR-0064): the active cell, which has the keyboard, and the range Shift+arrows made. Cells are selected
+  // by key; a selection whose cells are gone (a reload of the file) is no selection.
+  const [selection, setSelection] = useState<Sel>();
+  const [numbers, setNumbers] = useState(true);
   const [focus, setFocus] = useState<FocusRequest>();
   const [leaving, setLeaving] = useState<string>();
   const onFocused = useCallback(() => setFocus(undefined), []);
@@ -55,6 +87,13 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   });
   const agent = agentCount(doc.rows);
   const cells = doc.rows.length;
+  const live =
+    selection !== undefined && valid(doc.rows, selection) === selection ? selection : undefined;
+  const selected = live?.active;
+  const marked = useMemo(
+    () => new Set(live === undefined ? [] : selectedKeys(doc.rows, live)),
+    [doc.rows, live],
+  );
   const open = doc.notebook !== undefined;
   const position = doc.rows.findIndex((row) => row.key === selected);
   const place = position < 0 ? undefined : position + 1;
@@ -77,6 +116,26 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
 
   const rowsRef = useRef(doc.rows);
   rowsRef.current = doc.rows;
+  const selectionRef = useRef(live);
+  selectionRef.current = live;
+  const setSelected = useCallback((key: string) => setSelection(single(key)), []);
+  /** A cell took the focus: it is the selection, unless it is the active cell already (then a range stays). */
+  const onSelect = useCallback(
+    (key: string) => setSelection((prev) => (prev?.active === key ? prev : single(key))),
+    [],
+  );
+  const onExtend = useCallback(
+    (key: string) =>
+      setSelection((prev) =>
+        prev === undefined ? single(key) : extendTo(rowsRef.current, prev, key),
+      ),
+    [],
+  );
+  /** A cell is edited: the range of a selection of several is only that cell now. */
+  const onCollapse = useCallback(
+    (key: string) => setSelection((prev) => (prev?.from === prev?.to ? prev : single(key))),
+    [],
+  );
 
   /** A notebook of the side list: opens a tab, or shows the one already open. */
   const openNotebook = (path: string) => {
@@ -145,30 +204,56 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     }
   }, [runToEnd]);
   /**
-   * Ctrl/⌘+Enter runs the cell where it is; Shift+Enter runs it and goes to the next, or adds one at the end
-   * (as Jupyter does). A Markdown cell "runs" by being read again.
+   * Ctrl/⌘+Enter runs where it is, Shift+Enter goes to the next cell (or adds one at the end, as Jupyter does) and
+   * Alt+Enter adds one below. With several cells selected they all run, in order, and the move is past the last.
+   * A Markdown cell "runs" by being read again. A cell the agent wrote and nobody has run is run only by the person
+   * on that cell (ADR-0052): a run of a selection leaves it for its own Run.
    */
   const runCell = useCallback(
-    (row: Row, advance: boolean) => {
-      if (row.cell.cell_type === "code") void run(row);
-      if (!advance) {
+    (row: Row, how: RunHow) => {
+      const rows = rowsRef.current;
+      const current = selectionRef.current;
+      const group =
+        current !== undefined && current.from !== current.to ? selectedRows(rows, current) : [row];
+      const last = group[group.length - 1] ?? row;
+      if (group.length === 1) {
+        if (row.cell.cell_type === "code") void run(row);
+      } else {
+        const keys = group
+          .filter(
+            (candidate) =>
+              candidate.cell.cell_type === "code" &&
+              !agentWaiting(isAgentCell(candidate.cell), candidate.cell, candidate.ran),
+          )
+          .map((candidate) => candidate.key);
+        if (keys.length > 0) {
+          stopRunAll.current = false;
+          void runAll({
+            keys,
+            rowOf: (key) => rowsRef.current.find((candidate) => candidate.key === key),
+            run: runToEnd,
+            stopped: () => stopRunAll.current,
+          });
+        }
+      }
+      if (how === "stay") {
         setFocus({ key: row.key, target: "cell" });
         return;
       }
-      const rows = rowsRef.current;
-      const next = rows[rows.findIndex((candidate) => candidate.key === row.key) + 1];
+      const next =
+        how === "advance" ? rows[rows.findIndex((c) => c.key === last.key) + 1] : undefined;
       if (next !== undefined) {
         setSelected(next.key);
         setFocus({ key: next.key, target: "cell" });
         return;
       }
-      const added = doc.add("code", row.key);
+      const added = doc.add("code", last.key);
       if (added !== undefined) {
         setSelected(added);
         setFocus({ key: added, target: "editor" });
       }
     },
-    [run, doc.add],
+    [run, runToEnd, doc.add, setSelected],
   );
   const { path: shownPath } = doc;
   /** What the kernel offers at the cursor of a cell of the shown notebook. */
@@ -185,6 +270,134 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     stopRunAll.current = true;
     interrupt();
   }, [interrupt]);
+
+  // Command mode (ADR-0064): the keys of JupyterLab 4 act on the selection when the focus is on a cell and not in a field.
+  const { perform, undo, redo } = doc;
+  const toActive = useCallback((to: Sel | undefined, edit = false) => {
+    setSelection(to);
+    if (to !== undefined) setFocus({ key: to.active, target: edit ? "editor" : "cell" });
+  }, []);
+  const apply = useCallback(
+    (op: Op) => {
+      const current = selectionRef.current;
+      if (current === undefined) return;
+      const done = perform(op, current);
+      if (done !== undefined) toActive(done.sel, done.edit === true);
+    },
+    [perform, toActive],
+  );
+  /** Ctrl+Shift+- in an editor: the cell ends at the cursor and the rest is a new cell, edited. */
+  const split = useCallback(
+    (row: Row, offset: number) => {
+      const done = perform(splitAt(offset), single(row.key));
+      if (done !== undefined) toActive(done.sel, true);
+    },
+    [perform, toActive],
+  );
+  const removeSelected = useCallback(
+    (op: Op, current: Sel) => {
+      for (const gone of selectedRows(rowsRef.current, current)) discard(gone);
+      apply(op);
+    },
+    [apply, discard],
+  );
+  const command = useCallback(
+    (name: Command) => {
+      const rows = rowsRef.current;
+      const current = selectionRef.current;
+      if (current === undefined) return;
+      const choose = (to: Sel) => toActive(to);
+      switch (name) {
+        case "up":
+          return choose(moveActive(rows, current, -1));
+        case "down":
+          return choose(moveActive(rows, current, 1));
+        case "extendUp":
+          return choose(extend(rows, current, -1));
+        case "extendDown":
+          return choose(extend(rows, current, 1));
+        case "extendTop":
+          return choose(extendToEdge(rows, current, "top"));
+        case "extendBottom":
+          return choose(extendToEdge(rows, current, "bottom"));
+        case "selectAll":
+          return choose(selectAll(rows, current));
+        case "insertAbove":
+          return apply(insertCell("above"));
+        case "insertBelow":
+          return apply(insertCell("below"));
+        case "headingAbove":
+          return apply(insertCell("above", "markdown", "# "));
+        case "headingBelow":
+          return apply(insertCell("below", "markdown", "# "));
+        case "delete":
+          return removeSelected(deleteCells, current);
+        case "cut":
+          clipboard.hold(copyOf(rows, current));
+          return removeSelected(deleteCells, current);
+        case "copy":
+          clipboard.hold(copyOf(rows, current));
+          return;
+        case "pasteBelow":
+          return apply(pasteCells(clipboard.cells, "below"));
+        case "pasteAbove":
+          return apply(pasteCells(clipboard.cells, "above"));
+        case "undo": {
+          const back = undo();
+          return back && toActive(back.sel);
+        }
+        case "redo": {
+          const again = redo();
+          return again && toActive(again.sel);
+        }
+        case "toMarkdown":
+          return apply(changeType("markdown"));
+        case "toCode":
+          return apply(changeType("code"));
+        case "toRaw":
+          return apply(changeType("raw"));
+        case "heading1":
+        case "heading2":
+        case "heading3":
+        case "heading4":
+        case "heading5":
+        case "heading6":
+          return apply(heading(Number(name.slice(-1))));
+        case "merge":
+          return apply(mergeSelected);
+        case "mergeAbove":
+          return apply(mergeAbove);
+        case "mergeBelow":
+          return apply(mergeBelow);
+        case "moveUp":
+          return apply(moveBlock(-1));
+        case "moveDown":
+          return apply(moveBlock(1));
+        case "lineNumbers":
+          return setNumbers((on) => !on);
+        case "interrupt":
+          if (runs.interruptible) interruptKernel();
+          return;
+      }
+    },
+    [apply, removeSelected, toActive, undo, redo, runs.interruptible, interruptKernel],
+  );
+  const chord = useRef<Pending | undefined>(undefined);
+  const onCommandKey = (event: React.KeyboardEvent) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    // Edit mode, and anything that takes text or is a dialog, is not command mode.
+    if (
+      (event.target as HTMLElement).closest(
+        "input, textarea, select, [contenteditable], .src-host, dialog, [role='dialog'], form",
+      )
+    )
+      return;
+    const mapped = commandFor(event, chord.current, Date.now());
+    chord.current = mapped.pending;
+    if (!mapped.taken) return;
+    event.preventDefault();
+    if (mapped.command !== undefined) command(mapped.command);
+  };
 
   const [restarting, setRestarting] = useState(false);
   const [restartFailure, setRestartFailure] = useState<string>();
@@ -244,7 +457,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         setFocus({ key: copy, target: "editor" });
       }
     },
-    [copyRow],
+    [copyRow, setSelected],
   );
   /** A button that disables itself drops the focus; the cell the person was in is where they were working. */
   const saveAndReturn = async (overwrite?: string) => {
@@ -353,7 +566,8 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
               </div>
             )}
             <div className="nb-scroll">
-              <div className="nb">
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: command mode (Jupyter's keys) listens for the keys of the cells inside */}
+              <div className="nb" onKeyDown={onCommandKey}>
                 {doc.rows.length === 0 && (
                   <p className="empty">This notebook has no cells. Add one above.</p>
                 )}
@@ -363,12 +577,17 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
                     row={row}
                     index={index}
                     count={doc.rows.length}
-                    selected={row.key === selected}
+                    selected={marked.has(row.key)}
+                    active={row.key === selected}
+                    numbers={numbers}
                     dirty={doc.dirty}
                     run={runs.of(row)}
                     focus={focus?.key === row.key ? focus : undefined}
                     onFocused={onFocused}
-                    onSelect={setSelected}
+                    onSelect={onSelect}
+                    onExtend={onExtend}
+                    onCollapse={onCollapse}
+                    onSplit={split}
                     onText={setText}
                     onRun={run}
                     onRunCell={runCell}

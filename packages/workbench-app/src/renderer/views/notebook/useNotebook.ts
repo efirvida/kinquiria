@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { type Request, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import type { Done, Op, Sel } from "./cellops";
 import { Docs } from "./docs";
 import type { DocIO, OpenDoc, SavedCell } from "./document";
 import { readTabs, restorable, TABS_KEY } from "./tabs";
@@ -39,6 +40,10 @@ export interface NotebookDoc {
   /** Add a cell after `after` (at the end without one); returns the new cell's key. */
   add(kind: "code" | "markdown", after?: string): string | undefined;
   duplicate(key: string): string | undefined;
+  /** A cell operation of the keyboard model on the selection (undoable); where the selection goes, or nothing when it did nothing. */
+  perform(op: Op, sel: Sel): Done | undefined;
+  undo(): { sel: Sel | undefined } | undefined;
+  redo(): { sel: Sel | undefined } | undefined;
   remove(key: string): void;
   move(key: string, by: -1 | 1): void;
 }
@@ -116,6 +121,9 @@ export function useNotebook(): NotebookDoc {
     [store],
   );
   const duplicate = useCallback((key: string) => store.active?.duplicate(key), [store]);
+  const perform = useCallback((op: Op, sel: Sel) => store.active?.perform(op, sel), [store]);
+  const undo = useCallback(() => store.active?.undo(), [store]);
+  const redo = useCallback(() => store.active?.redo(), [store]);
   const save = useCallback(
     async (overwrite?: string) => (await store.active?.save(overwrite)) ?? false,
     [store],
@@ -146,6 +154,9 @@ export function useNotebook(): NotebookDoc {
     clearOutput,
     add,
     duplicate,
+    perform,
+    undo,
+    redo,
     remove,
     move,
   };

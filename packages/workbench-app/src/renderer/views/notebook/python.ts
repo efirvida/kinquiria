@@ -4,18 +4,31 @@ import {
   type CompletionContext,
   type CompletionResult,
   completionKeymap,
+  completionStatus,
+  startCompletion,
 } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { ensureSyntaxTree, StreamLanguage, syntaxTree } from "@codemirror/language";
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentLess,
+  indentMore,
+} from "@codemirror/commands";
+import { ensureSyntaxTree, indentUnit, StreamLanguage, syntaxTree } from "@codemirror/language";
 import { python } from "@codemirror/legacy-modes/mode/python";
-import { EditorState, type Extension, Prec, RangeSetBuilder } from "@codemirror/state";
+import {
+  EditorSelection,
+  EditorState,
+  type Extension,
+  Prec,
+  RangeSetBuilder,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
   drawSelection,
   EditorView,
   keymap,
-  lineNumbers,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -133,36 +146,116 @@ const theme = EditorView.theme({
   ".cm-py-note": { color: "var(--syn-note)", fontStyle: "italic" },
 });
 
-/** One code cell's editor. Tab is left to the page, so that the keyboard can always leave a cell. */
+/** How a run key leaves the cell: Ctrl/⌘+Enter stays, Shift+Enter goes to the next, Alt+Enter adds a cell below. */
+export type RunHow = "stay" | "advance" | "insert";
+
+/** Tab without a completion: a selection is indented, else the cursor moves to the next stop of four spaces. */
+function indent(view: EditorView): boolean {
+  if (view.state.selection.ranges.some((range) => !range.empty)) return indentMore(view);
+  view.dispatch(
+    view.state.changeByRange((range) => {
+      const column = range.head - view.state.doc.lineAt(range.head).from;
+      const spaces = " ".repeat(4 - (column % 4));
+      return {
+        changes: { from: range.head, insert: spaces },
+        range: EditorSelection.cursor(range.head + spaces.length),
+      };
+    }),
+    { scrollIntoView: true, userEvent: "input" },
+  );
+  return true;
+}
+
+/** Whether the cursor follows a name or a dot: there is something to complete. */
+const afterName = (view: EditorView): boolean => {
+  const { head } = view.state.selection.main;
+  return head > 0 && /[\w.]/.test(view.state.doc.sliceString(head - 1, head));
+};
+
+/**
+ * One code cell's editor. Tab is Jupyter's (ADR-0064 decision 2): it accepts a completion that is open, asks the
+ * kernel after a name and shows what it offers, and indents when there is nothing to complete. The keyboard leaves
+ * the cell with Escape (or Ctrl+M), never with Tab.
+ */
 export function pythonExtensions(options: {
   /** The accessible name, in a compartment of the caller's so that it can change when the cell moves. */
   label: Extension;
+  /** The line numbers, in a compartment of the caller's so that Shift+L can switch them. */
+  numbers: Extension;
   onChange(text: string): void;
-  /** Ctrl/⌘+Enter runs the cell; Shift+Enter runs it and goes to the next. */
-  onRun?(advance: boolean): void;
+  /** Ctrl/⌘+Enter runs the cell; Shift+Enter runs it and goes to the next; Alt+Enter runs it and adds one below. */
+  onRun?(how: RunHow): void;
+  /** Ctrl+Shift+-: the cell ends at the cursor (an offset in the text) and the rest becomes a new cell. */
+  onSplit?(offset: number): void;
   /** What can follow the cursor, asked of the kernel; without it the editor completes nothing. */
   complete?(source: string, cursor: number): Promise<Completions | undefined>;
 }): Extension {
   const run = options.onRun;
+  const split = options.onSplit;
+  const ask = options.complete;
+  // What Tab asked of the kernel is used by the list it opens, so that the kernel is asked once.
+  let asked: { source: string; cursor: number; answer: Completions | undefined } | undefined;
+  const cached = ask
+    ? async (source: string, cursor: number) => {
+        if (asked?.source === source && asked.cursor === cursor) {
+          const { answer } = asked;
+          asked = undefined;
+          return answer;
+        }
+        return ask(source, cursor);
+      }
+    : undefined;
+  const tab = (view: EditorView): boolean => {
+    const status = completionStatus(view.state);
+    // A Tab in the first instants of a list (CodeMirror's interaction delay) waits; it never leaves the cell.
+    if (status === "active") {
+      acceptCompletion(view);
+      return true;
+    }
+    const { head, empty } = view.state.selection.main;
+    if (ask === undefined || !empty || !afterName(view)) return indent(view);
+    const source = view.state.doc.toString();
+    ask(source, head).then(
+      (answer) => {
+        // The person kept typing: the answer is for a place they have left.
+        if (view.state.doc.toString() !== source || view.state.selection.main.head !== head) return;
+        if (answer === undefined || answer.completions.length === 0) {
+          indent(view);
+          return;
+        }
+        asked = { source, cursor: head, answer };
+        startCompletion(view);
+      },
+      () => indent(view),
+    );
+    return true;
+  };
   return [
     StreamLanguage.define(python),
     highlighting,
     theme,
-    lineNumbers(),
+    options.numbers,
+    indentUnit.of("    "),
     history(),
     drawSelection(),
     EditorView.lineWrapping,
-    ...(options.complete === undefined
+    ...(cached === undefined
       ? []
       : [
           autocompletion({
-            override: [kernelSource(options.complete)],
+            override: [kernelSource(cached)],
             icons: false,
-            // Tab accepts a completion while one is open; with none it is left to the page (a way out of the cell).
+            // Tab is ours (above): it accepts, asks or indents.
             defaultKeymap: false,
           }),
-          Prec.high(keymap.of([{ key: "Tab", run: acceptCompletion }, ...completionKeymap])),
+          Prec.high(keymap.of(completionKeymap)),
         ]),
+    Prec.high(
+      keymap.of([
+        { key: "Tab", run: tab },
+        { key: "Shift-Tab", run: indentLess },
+      ]),
+    ),
     ...(run === undefined
       ? []
       : [
@@ -171,21 +264,44 @@ export function pythonExtensions(options: {
               {
                 key: "Mod-Enter",
                 run: () => {
-                  run(false);
+                  run("stay");
                   return true;
                 },
               },
               {
                 key: "Shift-Enter",
                 run: () => {
-                  run(true);
+                  run("advance");
+                  return true;
+                },
+              },
+              {
+                key: "Alt-Enter",
+                run: () => {
+                  run("insert");
                   return true;
                 },
               },
             ]),
           ),
         ]),
-    keymap.of([...defaultKeymap, ...historyKeymap]),
+    ...(split === undefined
+      ? []
+      : [
+          Prec.highest(
+            keymap.of(
+              ["Ctrl-Shift--", "Ctrl-_"].map((key) => ({
+                key,
+                run: (view: EditorView) => {
+                  split(view.state.selection.main.head);
+                  return true;
+                },
+              })),
+            ),
+          ),
+        ]),
+    // Escape is the way out of the editor (the cell's handler): CodeMirror's own Escape (it simplifies a selection) must not take it.
+    keymap.of([...defaultKeymap.filter((binding) => binding.key !== "Escape"), ...historyKeymap]),
     options.label,
     EditorView.updateListener.of((update) => {
       if (update.docChanged) options.onChange(update.state.doc.toString());
