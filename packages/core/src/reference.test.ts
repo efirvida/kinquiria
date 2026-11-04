@@ -296,8 +296,7 @@ describe("a free note", () => {
 describe("isReferenceId", () => {
   it("is R- and eight hex digits", () => {
     assert.ok(isReferenceId("R-0a1b2c3d"));
-    assert.ok(isReferenceId("A-0a1b2c3d"), "a legacy annotation id");
-    assert.ok(!isReferenceId("B-0a1b2c3d"));
+    assert.ok(!isReferenceId("A-0a1b2c3d"));
     assert.ok(!isReferenceId("R-0A1B2C3D"));
   });
 });
