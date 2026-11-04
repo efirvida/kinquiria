@@ -417,6 +417,33 @@ test("an error output comes through and the run ends with status error", () =>
     assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "error" });
   }));
 
+test("a run that ends carries the count and the use its kernel measured, and a cancelled one does not", () => {
+  const report = { executionCount: 7, wallSeconds: 1.5, cpuSeconds: 1, peakRssKb: 2048 };
+  const kernel: Kernel = {
+    language: "python",
+    async *run(source, signal) {
+      if (source.includes("WAIT"))
+        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+      yield stdout("x\n");
+    },
+    lastRun: () => report,
+  };
+  return withKernel(kernel, async (h) => {
+    const { runId } = (await h.call("notebook.run", { path: NB, cellId: "fit" })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    const done = eventsOf(h, "notebook.run.done")[0];
+    assert.deepEqual(validateEvent(done as never), []);
+    assert.deepEqual(done?.data, {
+      runId,
+      status: "ok",
+      executionCount: 7,
+      usage: { wallSeconds: 1.5, cpuSeconds: 1, peakRssKb: 2048 },
+    });
+  });
+});
+
 test("cancel stops a run that is waiting on the kernel and ends it as cancelled", () => {
   const kernel: Kernel = {
     language: "python",

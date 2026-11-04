@@ -1555,7 +1555,16 @@ export const METHODS = {
     result: object({
       notebook,
       revision,
-      kernel: object({ available: bool() }, { language: nonEmpty(), reason: nonEmpty() }),
+      kernel: object(
+        { available: bool() },
+        {
+          language: nonEmpty(),
+          reason: nonEmpty(),
+          python: nonEmpty(),
+          environment: nonEmpty(),
+          sandboxed: bool(),
+        },
+      ),
     }),
   },
   "notebook.save": {
@@ -1638,10 +1647,16 @@ export const EVENTS = {
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
   "notebook.output": object({ runId: nonEmpty(), cellId: nonEmpty(), output: notebookOutput }),
-  "notebook.run.done": object({
-    runId: nonEmpty(),
-    status: oneOf(["ok", "error", "cancelled"]),
-  }),
+  "notebook.run.done": object(
+    {
+      runId: nonEmpty(),
+      status: oneOf(["ok", "error", "cancelled"]),
+    },
+    {
+      executionCount: int(),
+      usage: object({ wallSeconds: num(), cpuSeconds: num(), peakRssKb: num() }),
+    },
+  ),
   "agent.item": object({ ...sessionRef, item: agentItem }),
   "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),

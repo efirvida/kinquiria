@@ -157,6 +157,7 @@ describe("a person's answer to the agent's notebook confirmation", () => {
         return { runId: "R-1" };
       },
       save: async () => ({ revision: "r2" }),
+      insertCell: async () => ({ revision: "r3", index: 1 }),
     };
     const ui = headlessUiCompat(async (request) => {
       asked.push(request);

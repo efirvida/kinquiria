@@ -27,8 +27,8 @@ const server = createWorkbenchServer({
   http: liveDiscoveryHttp(),
   keepSessions: true,
   providerNetwork: fetchProviderNetwork(),
-  // The local Python kernel is opt-in (ADR-0044 decision 6): KINQUIRIA_PYTHON_KERNEL=1 turns it on.
-  ...(process.env.KINQUIRIA_PYTHON_KERNEL === "1" ? { pythonKernel: {} } : {}),
+  // The local Python kernel is on (ADR-0044 amendment 2026-11-04); KINQUIRIA_PYTHON_KERNEL=0 turns it off.
+  ...(process.env.KINQUIRIA_PYTHON_KERNEL === "0" ? {} : { pythonKernel: {} }),
   ...(registry ? { registry: resolve(registry) } : {}),
   ...(agentScript
     ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }

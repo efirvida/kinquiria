@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -171,5 +171,67 @@ describe("the notebook port", () => {
         return true;
       },
     );
+  });
+});
+
+describe("adding a cell through the port", () => {
+  it("puts the new cell after the one named, marked as the agent's and not run, and touches nothing else", async () => {
+    const before = await port.read(PATH);
+    const added = await port.insertCell({
+      path: PATH,
+      baseRevision: before.revision,
+      source: "print('hola')",
+      type: "code",
+      after: { cellId: "load" },
+    });
+    assert.equal(added.index, 1);
+    assert.match(String(added.cellId), /^[0-9a-f]{8}$/);
+    const after = await port.read(PATH);
+    assert.equal(after.cells.length, before.cells.length + 1);
+    assert.equal(after.cells[1]?.source, "print('hola')");
+    assert.equal(after.cells[1]?.executionCount, null);
+    assert.equal(after.cells[1]?.outputs, 0);
+    // The neighbours are the same cells, in the same order.
+    assert.deepEqual(
+      after.cells.filter((_cell, index) => index !== 1).map((cell) => cell.source),
+      before.cells.map((cell) => cell.source),
+    );
+    const file = JSON.parse(readFileSync(join(dir, PATH), "utf8")) as {
+      cells: { id?: string; metadata: unknown }[];
+    };
+    assert.deepEqual(file.cells[1]?.metadata, { kinquiria: { origin: "agent" } });
+    assert.equal(file.cells[1]?.id, added.cellId);
+  });
+
+  it("adds a Markdown cell at the end when no cell is named", async () => {
+    const before = await port.read(PATH);
+    const added = await port.insertCell({
+      path: PATH,
+      baseRevision: before.revision,
+      source: "# Resultados",
+      type: "markdown",
+    });
+    assert.equal(added.index, before.cells.length);
+    assert.equal((await port.read(PATH)).cells.at(-1)?.type, "markdown");
+  });
+
+  it("refuses a stale revision and an address that does not exist, and writes nothing", async () => {
+    const current = await port.read(PATH);
+    await assert.rejects(
+      () => port.insertCell({ path: PATH, baseRevision: "sha256:old", source: "x", type: "code" }),
+      (error) => code(error) === "conflict",
+    );
+    await assert.rejects(
+      () =>
+        port.insertCell({
+          path: PATH,
+          baseRevision: current.revision,
+          source: "x",
+          type: "code",
+          after: { cellId: "nope" },
+        }),
+      (error) => code(error) === "not_found",
+    );
+    assert.equal((await port.read(PATH)).revision, current.revision);
   });
 });

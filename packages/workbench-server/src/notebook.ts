@@ -32,6 +32,16 @@ import type { Events, Methods } from "./methods.js";
 export interface Kernel {
   readonly language: string;
   run(source: string, signal: AbortSignal): AsyncIterable<NbOutput>;
+  /** What the cell that just ended counted and cost, when the kernel measures it (ADR-0044 decision 5). */
+  lastRun?(): RunReport | undefined;
+}
+
+/** What one finished cell counted and cost: stored with the cell by the view (ADR-0043). */
+export interface RunReport {
+  readonly executionCount?: number;
+  readonly wallSeconds: number;
+  readonly cpuSeconds: number;
+  readonly peakRssKb: number;
 }
 
 /**
@@ -82,9 +92,15 @@ export interface NotebookServiceOptions {
   readonly kernels?: KernelHost;
   /** Why there is no kernel, when the answer is not simply "this build has none" (ADR-0044). */
   readonly kernelUnavailableReason?: string;
+  /** What the host kernel is, for the Kernel card: said as it is, never guessed (ADR-0043). */
+  readonly kernelDescription?: {
+    readonly python?: string;
+    readonly environment: string;
+    readonly sandboxed: boolean;
+  };
   readonly changed: (path: string, revision: string) => void;
   readonly output: (runId: string, cellId: string, output: NbOutput) => void;
-  readonly done: (runId: string, status: RunStatus) => void;
+  readonly done: (runId: string, status: RunStatus, report?: RunReport) => void;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
@@ -226,7 +242,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
         kernel:
           language === undefined
             ? { available: false, reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON }
-            : { available: true, language },
+            : { available: true, language, ...(options.kernelDescription ?? {}) },
       };
     });
   }
@@ -348,7 +364,9 @@ export function createNotebookService(options: NotebookServiceOptions) {
     } finally {
       runs.delete(runId);
       void Promise.resolve(iterator?.return?.()).catch(() => undefined);
-      options.done(runId, status);
+      // A cancelled run has no count to keep; a finished or failed one has.
+      const report = status === "cancelled" ? undefined : active.lastRun?.();
+      options.done(runId, status, report);
     }
   }
 

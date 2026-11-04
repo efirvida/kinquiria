@@ -414,7 +414,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }
   };
 
-  const hosted: { readonly kernels?: KernelHost; readonly reason?: string } | undefined =
+  const hosted:
+    | { readonly kernels?: KernelHost; readonly reason?: string; readonly version?: string }
+    | undefined =
     options.pythonKernel === undefined || options.kernel !== undefined
       ? undefined
       : (() => {
@@ -422,6 +424,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           if (!availability.ok)
             return { reason: availability.reason ?? "the local Python kernel is unavailable" };
           return {
+            ...(availability.version === undefined ? {} : { version: availability.version }),
             kernels: createPythonKernelHost({
               ...options.pythonKernel,
               cwd: options.projectDir,
@@ -435,10 +438,39 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
     ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
     ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
+    ...(hosted?.kernels === undefined
+      ? {}
+      : {
+          // ADR-0044 decision 6: the local kernel uses the host's Python and is not sandboxed.
+          kernelDescription: {
+            ...(hosted.version === undefined ? {} : { python: hosted.version }),
+            environment: "host toolchain only",
+            sandboxed: false,
+          },
+        }),
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
       emit({ event: "notebook.output", data: { runId, cellId, output } }),
-    done: (runId, status) => emit({ event: "notebook.run.done", data: { runId, status } }),
+    done: (runId, status, report) =>
+      emit({
+        event: "notebook.run.done",
+        data: {
+          runId,
+          status,
+          ...(report === undefined
+            ? {}
+            : {
+                ...(report.executionCount === undefined
+                  ? {}
+                  : { executionCount: report.executionCount }),
+                usage: {
+                  wallSeconds: report.wallSeconds,
+                  cpuSeconds: report.cpuSeconds,
+                  peakRssKb: report.peakRssKb,
+                },
+              }),
+        },
+      }),
   });
 
   const notebookPermissions = createNotebookPermissions({

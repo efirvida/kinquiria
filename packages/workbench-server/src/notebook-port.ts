@@ -9,6 +9,7 @@
  * the file moved underneath, replace exactly one cell's source, save under that revision. Nothing
  * else in the notebook changes — not the cell type, not the outputs, not the neighbours.
  */
+import { randomBytes } from "node:crypto";
 import type {
   NotebookCellEdit,
   NotebookCellView,
@@ -22,6 +23,14 @@ import { type NbCell, sourceText } from "./ipynb.js";
 import { cellPosition, type createNotebookService } from "./notebook.js";
 
 type Service = ReturnType<typeof createNotebookService>;
+
+/** An 8-hex cell id, as the view makes them, that no cell of the notebook has. */
+function newCellId(taken: ReadonlySet<string>): string {
+  for (;;) {
+    const id = randomBytes(4).toString("hex");
+    if (!taken.has(id)) return id;
+  }
+}
 
 const cellView = (cell: NbCell, index: number): NotebookCellView => ({
   index,
@@ -46,6 +55,48 @@ export function createNotebookPort(service: Service): NotebookPort {
       };
     },
     run: async (input): Promise<NotebookRun> => service.run(input),
+    insertCell: (input) =>
+      domainAsync(async () => {
+        const current = await service.read({ path: input.path });
+        if (current.revision !== input.baseRevision)
+          throw new MethodError("conflict", "the file changed since it was read", {
+            revision: current.revision,
+          });
+        const cells = current.notebook.cells;
+        const place =
+          input.after === undefined ? cells.length : cellPosition(cells, input.after) + 1;
+        const taken = new Set(cells.map((cell) => cell.id).filter((id) => id !== undefined));
+        // nbformat 4.5 gave every cell an id; an older file's cells have none and a new one must not either.
+        const id = (current.notebook.nbformat_minor ?? 0) >= 5 ? newCellId(taken) : undefined;
+        const mark = { kinquiria: { origin: "agent" } };
+        const fresh: NbCell =
+          input.type === "code"
+            ? {
+                cell_type: "code",
+                ...(id === undefined ? {} : { id }),
+                execution_count: null,
+                metadata: mark,
+                outputs: [],
+                source: input.source,
+              }
+            : {
+                cell_type: "markdown",
+                ...(id === undefined ? {} : { id }),
+                metadata: mark,
+                source: input.source,
+              };
+        const next = [...cells.slice(0, place), fresh, ...cells.slice(place)];
+        const saved = await service.save({
+          path: input.path,
+          notebook: { ...current.notebook, cells: next },
+          baseRevision: current.revision,
+        });
+        return {
+          revision: saved.revision,
+          index: place,
+          ...(id === undefined ? {} : { cellId: id }),
+        };
+      }),
     save: (input: {
       readonly path: string;
       readonly cells: readonly NotebookCellEdit[];

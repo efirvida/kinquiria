@@ -13,7 +13,7 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { NbOutput } from "./ipynb.js";
-import type { Kernel, KernelHost } from "./notebook.js";
+import type { Kernel, KernelHost, RunReport } from "./notebook.js";
 
 /** Measured use of one cell. Today it is reported to the caller, not stored. */
 export interface CellUsage {
@@ -52,6 +52,8 @@ export interface PythonKernelOptions extends PythonKernelRequest {
 export interface KernelAvailability {
   readonly ok: boolean;
   readonly reason?: string;
+  /** The interpreter's version, as `3.12.4`, when it answered. */
+  readonly version?: string;
 }
 
 const DEFAULT_WALL_SECONDS = 120;
@@ -79,10 +81,14 @@ const pythonOf = (options: { python?: string }): string =>
 /** Whether a cell can run at all: the interpreter is required, figures are not. */
 export function pythonKernelAvailability(options: { python?: string } = {}): KernelAvailability {
   const python = pythonOf(options);
-  const probe = spawnSync(python, ["-I", "-B", "-c", "import sys; print(sys.version_info[0])"], {
-    encoding: "utf8",
-    timeout: 15000,
-  });
+  const probe = spawnSync(
+    python,
+    ["-I", "-B", "-c", "import platform; print(platform.python_version())"],
+    {
+      encoding: "utf8",
+      timeout: 15000,
+    },
+  );
   if (probe.error !== undefined || probe.status !== 0)
     return { ok: false, reason: `no usable Python interpreter at ${python}` };
   if (!probe.stdout.startsWith("3")) return { ok: false, reason: `${python} is not Python 3` };
@@ -91,8 +97,12 @@ export function pythonKernelAvailability(options: { python?: string } = {}): Ker
     timeout: 30000,
   });
   if (figures.status !== 0)
-    return { ok: true, reason: "matplotlib is unavailable: figures will not be captured" };
-  return { ok: true };
+    return {
+      ok: true,
+      version: probe.stdout.trim(),
+      reason: "matplotlib is unavailable: figures will not be captured",
+    };
+  return { ok: true, version: probe.stdout.trim() };
 }
 
 interface CellResult {
@@ -444,8 +454,18 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     return { result };
   };
 
+  let last: RunReport | undefined;
   const report = (result: CellResult): void => {
     const usage = result.usage;
+    if (usage !== undefined)
+      last = {
+        ...(typeof result.execution_count === "number"
+          ? { executionCount: result.execution_count }
+          : {}),
+        wallSeconds: Number(usage.wall_s ?? 0),
+        cpuSeconds: Number(usage.cpu_s ?? 0),
+        peakRssKb: Number(usage.peak_rss_kb ?? 0),
+      };
     if (usage !== undefined && options.onCell !== undefined)
       options.onCell({
         wallSeconds: Number(usage.wall_s ?? 0),
@@ -455,6 +475,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
   };
 
   async function cell(source: string, signal: AbortSignal): Promise<NbOutput[]> {
+    last = undefined;
     if (signal.aborted) return [];
     let current: Session;
     try {
@@ -539,7 +560,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     }
   }
 
-  return { language: "python", run, dispose: stop };
+  return { language: "python", run, lastRun: () => last, dispose: stop };
 }
 
 /** One local Python kernel per notebook path, made on first use; each stops itself when idle. */

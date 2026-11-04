@@ -110,6 +110,18 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.equal(text(next, "stdout"), "alive\n");
   });
 
+  it("remembers what the cell that just ended counted and cost, and forgets it for the next", async () => {
+    const kernel = make({ cwd: dir });
+    assert.equal(kernel.lastRun?.(), undefined);
+    await collect(kernel, "x = 1");
+    const first = kernel.lastRun?.();
+    assert.equal(first?.executionCount, 1);
+    assert.ok((first?.wallSeconds ?? -1) >= 0 && (first?.peakRssKb ?? 0) > 0);
+    await collect(kernel, "y = 2");
+    assert.equal(kernel.lastRun?.()?.executionCount, 2);
+    assert.equal(kernel.lastRun?.(), kernel.lastRun?.());
+  });
+
   it("reports the measured use of a cell", async () => {
     const seen: CellUsage[] = [];
     const kernel = make({ cwd: dir, onCell: (usage) => seen.push(usage) });
