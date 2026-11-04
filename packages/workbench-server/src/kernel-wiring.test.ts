@@ -105,7 +105,7 @@ describe("the server's opt-in python kernel", {
         await seed(h.fixture.projectDir, "print(6 * 7)");
         assert.equal(await runCell(h), "42\n");
       },
-      { pythonKernel: {} },
+      { pythonKernel: { python: process.env.KINQUIRIA_PYTHON ?? "python3" } },
     ));
 
   it("gives each notebook its own namespace", () =>
@@ -125,7 +125,7 @@ describe("the server's opt-in python kernel", {
         assert.equal(await runCell(h), "20\n");
         assert.equal(await runCell(h, other), "99\n");
       },
-      { pythonKernel: {} },
+      { pythonKernel: { python: process.env.KINQUIRIA_PYTHON ?? "python3" } },
     ));
 
   it("keeps the namespace between two runs of the same notebook", () =>
@@ -136,7 +136,7 @@ describe("the server's opt-in python kernel", {
         await seed(h.fixture.projectDir, "print(value + 22)");
         assert.equal(await runCell(h), "42\n");
       },
-      { pythonKernel: {} },
+      { pythonKernel: { python: process.env.KINQUIRIA_PYTHON ?? "python3" } },
     ));
 });
 
@@ -171,7 +171,7 @@ describe("the server's kernel limits come from the settings (ADR-0053)", {
         const errors = await errorsOf(h, runId);
         assert.deepEqual(errors, ["TimeoutError: cell exceeded 10 s"]);
       },
-      { pythonKernel: {} },
+      { pythonKernel: { python: process.env.KINQUIRIA_PYTHON ?? "python3" } },
     ));
 
   it("restarts a notebook's kernel: the namespace is lost, and an unused notebook answers false", () =>
@@ -194,7 +194,7 @@ describe("the server's kernel limits come from the settings (ADR-0053)", {
         };
         assert.match((await errorsOf(h, runId)).join(), /NameError/);
       },
-      { pythonKernel: {} },
+      { pythonKernel: { python: process.env.KINQUIRIA_PYTHON ?? "python3" } },
     ));
 
   it("restart cancels the notebook's running cell", () =>
@@ -216,7 +216,7 @@ describe("the server's kernel limits come from the settings (ADR-0053)", {
         }
         assert.equal(status, "cancelled");
       },
-      { pythonKernel: {} },
+      { pythonKernel: { python: process.env.KINQUIRIA_PYTHON ?? "python3" } },
     ));
 });
 

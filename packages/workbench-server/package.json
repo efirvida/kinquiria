@@ -34,6 +34,7 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
+    "@kinquiria/compute": "workspace:*",
     "@kinquiria/discovery": "workspace:*",
     "@kinquiria/driver": "workspace:*",
     "@kinquiria/harness": "workspace:*",

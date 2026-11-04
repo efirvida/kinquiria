@@ -163,6 +163,9 @@ importers:
 
   packages/workbench-server:
     dependencies:
+      '@kinquiria/compute':
+        specifier: workspace:*
+        version: link:../compute
       '@kinquiria/discovery':
         specifier: workspace:*
         version: link:../discovery

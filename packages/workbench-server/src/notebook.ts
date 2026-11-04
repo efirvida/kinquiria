@@ -76,6 +76,21 @@ export function cellPosition(cells: readonly NbCell[], address: CellAddress): nu
   return cellIndex;
 }
 
+export interface KernelDescription {
+  readonly python?: string;
+  readonly environment: string;
+  /** The first 8 characters of the environment's lock digest. */
+  readonly lockfile?: string;
+  readonly sandboxed: boolean;
+}
+
+export interface KernelGate {
+  readonly reason?: string;
+  /** The reason is that no environment exists: the view offers to create one (ADR-0050). */
+  readonly needsEnvironment?: boolean;
+  readonly description?: KernelDescription;
+}
+
 export const NO_KERNEL_REASON = "no managed environment or Jupyter server in this build";
 
 // Stored outputs can hold images: a notebook is allowed to be larger than a map.
@@ -93,11 +108,13 @@ export interface NotebookServiceOptions {
   /** Why there is no kernel, when the answer is not simply "this build has none" (ADR-0044). */
   readonly kernelUnavailableReason?: string;
   /** What the host kernel is, for the Kernel card: said as it is, never guessed (ADR-0043). */
-  readonly kernelDescription?: {
-    readonly python?: string;
-    readonly environment: string;
-    readonly sandboxed: boolean;
-  };
+  readonly kernelDescription?: KernelDescription;
+  /**
+   * Asked each time a notebook is read or a cell run: the kernel can be unavailable now and available later (the
+   * default environment is created, changed or removed). A reason refuses the run with it; the description is
+   * what the Kernel card says.
+   */
+  readonly kernelGate?: () => KernelGate;
   readonly changed: (path: string, revision: string) => void;
   readonly output: (runId: string, cellId: string, output: NbOutput) => void;
   readonly done: (runId: string, status: RunStatus, report?: RunReport) => void;
@@ -239,12 +256,23 @@ export function createNotebookService(options: NotebookServiceOptions) {
       return {
         notebook,
         revision: revisionOf(bytes),
-        kernel:
-          language === undefined
-            ? { available: false, reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON }
-            : { available: true, language, ...(options.kernelDescription ?? {}) },
+        kernel: kernelInfo(),
       };
     });
+  }
+
+  /** What the Kernel card says now: the gate is asked each time, so a new environment shows at once. */
+  function kernelInfo(): Methods["notebook.read"]["result"]["kernel"] {
+    if (language === undefined)
+      return { available: false, reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON };
+    const gate = options.kernelGate?.();
+    if (gate?.reason !== undefined)
+      return {
+        available: false,
+        reason: gate.reason,
+        ...(gate.needsEnvironment === true ? { needsEnvironment: true } : {}),
+      };
+    return { available: true, language, ...(gate?.description ?? options.kernelDescription ?? {}) };
   }
 
   function save(
@@ -410,10 +438,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
   async function run(
     params: Methods["notebook.run"]["params"],
   ): Promise<Methods["notebook.run"]["result"]> {
-    if (language === undefined)
+    const info = kernelInfo();
+    if (!info.available)
       return {
         status: "kernel_unavailable",
-        reason: options.kernelUnavailableReason ?? NO_KERNEL_REASON,
+        reason: info.reason ?? NO_KERNEL_REASON,
       };
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);

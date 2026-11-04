@@ -373,6 +373,31 @@ const embeddingTask = object(
     error: str(),
   },
 );
+const environmentSummary = object(
+  { name: nonEmpty(), ready: bool(), isDefault: bool(), requested: array(str()) },
+  {
+    python: nonEmpty(),
+    pythonVersion: nonEmpty(),
+    lockDigest: nonEmpty(),
+    createdAt: nonEmpty(),
+    sizeBytes: num(),
+  },
+);
+const environmentsResult = object(
+  {
+    pixi: object({ found: bool() }, { path: nonEmpty(), version: nonEmpty(), reason: nonEmpty() }),
+    platform: nonEmpty(),
+    environments: array(environmentSummary),
+  },
+  {
+    default: nonEmpty(),
+    creating: object({
+      name: nonEmpty(),
+      phase: oneOf(["preparing", "installing", "finishing"]),
+      lines: array(str()),
+    }),
+  },
+);
 const task = tagged("kind", {
   folder_import: folderImportTask,
   full_texts: fullTextsTask,
@@ -1562,7 +1587,9 @@ export const METHODS = {
           reason: nonEmpty(),
           python: nonEmpty(),
           environment: nonEmpty(),
+          lockfile: nonEmpty(),
           sandboxed: bool(),
+          needsEnvironment: bool(),
         },
       ),
     }),
@@ -1576,6 +1603,24 @@ export const METHODS = {
   "notebook.run": { params: notebookRunParams, result: runStart },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
   // Cancels the notebook's runs and stops its kernel (namespace lost); false when it has no kernel (ADR-0053).
+  // The environments notebooks run in, made with pixi in the app's data folder (ADR-0048).
+  "environments.status": { params: empty, result: environmentsResult },
+  // Looks for pixi again, for a person who has just installed it.
+  "environments.check": { params: empty, result: environmentsResult },
+  // Creates an environment from the packages asked for, plus the kernel's; answers when it is done.
+  "environments.create": {
+    params: object({ name: nonEmpty(), packages: array(nonEmpty()) }, { makeDefault: bool() }),
+    result: environmentsResult,
+  },
+  "environments.setDefault": { params: object({ name: nonEmpty() }), result: environmentsResult },
+  "environments.packages": {
+    params: object({ name: nonEmpty() }),
+    result: object({
+      packages: array(
+        object({ name: nonEmpty(), version: str() }, { channel: nonEmpty(), sizeBytes: num() }),
+      ),
+    }),
+  },
   "notebook.restart": {
     params: object({ path: nonEmpty() }),
     result: object({ restarted: bool() }),
@@ -1646,6 +1691,8 @@ export const EVENTS = {
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
+  /** An environment began, advanced or finished being created, or the default changed: read `environments.status`. */
+  "environments.changed": object({}),
   "notebook.output": object({ runId: nonEmpty(), cellId: nonEmpty(), output: notebookOutput }),
   "notebook.run.done": object(
     {

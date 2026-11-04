@@ -27,7 +27,11 @@ export type DisposableKernel = Kernel & { dispose(): void };
 
 /** What a host asks for; the working directory is the host's to supply. */
 export interface PythonKernelRequest {
-  readonly python?: string;
+  /**
+   * The interpreter, or a function that names it each time a process starts (the default environment's,
+   * which can change; `undefined` means there is none and the cell says so).
+   */
+  readonly python?: string | (() => string | undefined);
   readonly wallSeconds?: number;
   /** Stop the process after this many seconds without a cell. Default 1800 (ADR-0053). */
   readonly idleSeconds?: number;
@@ -75,8 +79,14 @@ export function kernelWorkerPath(): string {
   return found;
 }
 
-const pythonOf = (options: { python?: string }): string =>
-  options.python ?? process.env.KINQUIRIA_PYTHON ?? "python3";
+const pythonOf = (options: { python?: string | (() => string | undefined) }): string => {
+  if (typeof options.python === "function") {
+    const chosen = options.python();
+    if (chosen === undefined) throw new Error("no environment: create one to run cells");
+    return chosen;
+  }
+  return options.python ?? process.env.KINQUIRIA_PYTHON ?? "python3";
+};
 
 /** Whether a cell can run at all: the interpreter is required, figures are not. */
 export function pythonKernelAvailability(options: { python?: string } = {}): KernelAvailability {
@@ -250,7 +260,6 @@ const signalGroup = (child: ChildProcessWithoutNullStreams, signal: NodeJS.Signa
 };
 
 export function createPythonKernel(options: PythonKernelOptions): DisposableKernel {
-  const python = pythonOf(options);
   const wallLimit = (): number =>
     options.limits?.().wallSeconds ?? options.wallSeconds ?? DEFAULT_WALL_SECONDS;
   const idleLimitMs = (): number =>
@@ -284,6 +293,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     if (session !== undefined) return session;
     const path = options.workerPath ?? kernelWorkerPath();
     if (!existsSync(path)) throw new Error(`the kernel worker script is missing: ${path}`);
+    // The interpreter is named each time a process starts: the default environment can change between two.
+    const python = pythonOf(options);
     const child = spawn(python, ["-I", "-B", "-u", path], {
       cwd: options.cwd,
       stdio: ["pipe", "pipe", "pipe"],

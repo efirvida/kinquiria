@@ -58,7 +58,16 @@ const isAgent = (name: string) =>
   name === "taxonomy.themes.ask";
 // What only a kernel can produce: the first test has none, the notebook test below has one.
 const needsKernel = (name: string) =>
-  ["notebook.cancel", "notebook.output", "notebook.run.done"].includes(name);
+  [
+    "notebook.cancel",
+    "notebook.output",
+    "notebook.run.done",
+    // Creating an environment needs pixi and the network: environments.test.ts runs these with a fake pixi.
+    "environments.create",
+    "environments.setDefault",
+    "environments.packages",
+    "environments.changed",
+  ].includes(name);
 // What only a refresh that reaches a provider writes: the contract run is offline, so citations.test.ts emits it
 // with a faked provider and checks it against validateEvent.
 const needsProvider = (name: string) => name === "discover.citations.changed";
@@ -90,6 +99,8 @@ const readCalls: Calls = [
   ["map.read", { path: "maps/fatigue.canvas" }],
   ["notebook.list", {}],
   ["notebook.read", { path: "analysis/coupons.ipynb" }],
+  ["environments.status", {}],
+  ["environments.check", {}],
   ["notebook.permissions.list", {}],
   ["notebook.permissions.forget", { kind: "run", scope: "project" }],
   ["notebook.run", { path: "analysis/coupons.ipynb", cellId: "load" }],

@@ -21,7 +21,8 @@ import {
   type EmbeddingSupport,
   transformersSupport,
 } from "./embedding-tasks.js";
-import { type ErrorData, InvalidParams, MethodError } from "./errors.js";
+import { createEnvironments, type EnvironmentsOptions } from "./environments.js";
+import { domainAsync, type ErrorData, InvalidParams, MethodError } from "./errors.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
@@ -42,7 +43,12 @@ import { createManuscriptService } from "./manuscript.js";
 import { createMapService } from "./map.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import { ENDPOINT_PROVIDERS } from "./methods.js";
-import { createNotebookService, type Kernel, type KernelHost } from "./notebook.js";
+import {
+  createNotebookService,
+  type Kernel,
+  type KernelGate,
+  type KernelHost,
+} from "./notebook.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort } from "./notebook-port.js";
 import { createNoteTagsService } from "./notes-tags.js";
@@ -124,6 +130,8 @@ export interface WorkbenchServerOptions {
    * `kernel_unavailable`. The kernel is not sandboxed; when the interpreter is missing the reason says so.
    */
   pythonKernel?: PythonKernelRequest;
+  /** How environments are found and made; a test passes a fake `exec` and its own folders. */
+  environments?: Pick<EnvironmentsOptions, "exec" | "env" | "home" | "platform" | "arch" | "now">;
 }
 
 export interface WorkbenchServer {
@@ -414,31 +422,80 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }
   };
 
+  // The environments notebooks run in (ADR-0048): created by the person with pixi, in the app's data folder.
+  const environments = createEnvironments({
+    dataDir,
+    projectDir: options.projectDir,
+    ...(options.environments ?? {}),
+    changed: () => emit({ event: "environments.changed", data: {} }),
+  });
+  // The host's Python is a stop-gap for tests and development (ADR-0044 amendment): asked for with a fixed
+  // interpreter in the options or KINQUIRIA_PYTHON_KERNEL=host. Otherwise the kernel runs in the default environment
+  // and, with none, says so and does not fall back to the host.
+  const hostPython =
+    options.pythonKernel !== undefined &&
+    (typeof options.pythonKernel.python === "string" || env.KINQUIRIA_PYTHON_KERNEL === "host");
   const hosted:
-    | { readonly kernels?: KernelHost; readonly reason?: string; readonly version?: string }
+    | {
+        readonly kernels?: KernelHost;
+        readonly reason?: string;
+        readonly version?: string;
+        readonly gate?: () => KernelGate;
+      }
     | undefined =
     options.pythonKernel === undefined || options.kernel !== undefined
       ? undefined
-      : (() => {
-          const availability = pythonKernelAvailability(options.pythonKernel);
-          if (!availability.ok)
-            return { reason: availability.reason ?? "the local Python kernel is unavailable" };
-          return {
-            ...(availability.version === undefined ? {} : { version: availability.version }),
+      : hostPython
+        ? (() => {
+            const availability = pythonKernelAvailability({
+              ...(typeof options.pythonKernel.python === "string"
+                ? { python: options.pythonKernel.python }
+                : {}),
+            });
+            if (!availability.ok)
+              return { reason: availability.reason ?? "the local Python kernel is unavailable" };
+            return {
+              ...(availability.version === undefined ? {} : { version: availability.version }),
+              kernels: createPythonKernelHost({
+                ...options.pythonKernel,
+                cwd: options.projectDir,
+                limits: () => notebookLimits(),
+              }),
+            };
+          })()
+        : {
             kernels: createPythonKernelHost({
               ...options.pythonKernel,
+              python: () => environments.defaultEnvironment()?.python,
               cwd: options.projectDir,
               limits: () => notebookLimits(),
             }),
+            gate: (): KernelGate => {
+              const chosen = environments.defaultEnvironment();
+              if (chosen === undefined)
+                return {
+                  reason: "no environment: create one to run this notebook",
+                  needsEnvironment: true,
+                };
+              return {
+                description: {
+                  environment: chosen.name,
+                  ...(chosen.pythonVersion === undefined ? {} : { python: chosen.pythonVersion }),
+                  ...(chosen.lockDigest === undefined ? {} : { lockfile: chosen.lockDigest }),
+                  // ADR-0042 amendment: the environment is the boundary and no OS sandbox is applied.
+                  sandboxed: false,
+                },
+              };
+            },
           };
-        })();
 
   const notebook = createNotebookService({
     projectDir: options.projectDir,
     ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
     ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
     ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
-    ...(hosted?.kernels === undefined
+    ...(hosted?.gate === undefined ? {} : { kernelGate: hosted.gate }),
+    ...(hosted?.kernels === undefined || hosted.gate !== undefined
       ? {}
       : {
           // ADR-0044 decision 6: the local kernel uses the host's Python and is not sandboxed.
@@ -797,6 +854,28 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
     "notebook.restart": (params) => notebook.restart(params),
+    "environments.status": () => domainAsync(async () => await environments.status()),
+    "environments.check": () =>
+      domainAsync(async () => {
+        await environments.locatePixi(true);
+        return await environments.status();
+      }),
+    "environments.create": (params) =>
+      domainAsync(async () => {
+        await environments.create({
+          name: params.name,
+          packages: params.packages,
+          makeDefault: params.makeDefault ?? true,
+        });
+        return await environments.status();
+      }),
+    "environments.setDefault": (params) =>
+      domainAsync(async () => {
+        await environments.setDefault(params.name);
+        return await environments.status();
+      }),
+    "environments.packages": (params) =>
+      domainAsync(async () => ({ packages: await environments.packages(params.name) })),
     "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
     "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
     "tasks.list": () => ({
