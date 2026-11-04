@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -34,7 +35,8 @@
       - /url: "#/settings/sources"
     - link "Tools and packages 0 installing":
       - /url: "#/settings/tools"
-    - link "Environments" [disabled]
+    - link "Environments":
+      - /url: "#/environments"
     - link "Permissions and sandbox" [disabled]
     - link "Editor and LaTeX" [disabled]
     - link "Appearance" [disabled]

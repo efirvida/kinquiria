@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-02
 **Status:** Accepted (owner's decision; mockup and build not started for the screen itself)
-**Implementation:** none yet. The notebook view and the environment screen are not built.
+**Implementation:** decision 3 is built ([ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md)): with no environment the notebook shows the create-environment screen. Decisions 1 and 2 (opening the last notebook) are not.
 **Supersedes:** —
 **Related:** [ADR-0048](0048-person-creates-the-environment-on-first-use.md) (the person creates the environment, with pixi); [ADR-0049](0049-first-use-environment-proposal-not-built.md) (the first-use proposal drawn in `notebook-first-use.html`); `AGENTS.md` §1.
 

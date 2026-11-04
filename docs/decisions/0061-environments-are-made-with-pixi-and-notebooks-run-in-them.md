@@ -1,0 +1,31 @@
+# ADR-0061 — Environments are made with pixi, notebooks run in them, and what is not built is drawn
+
+**Date:** 2026-11-04
+**Status:** Proposed (builds ADR-0048, ADR-0049 and ADR-0050, which are the owner's decisions)
+**Implementation:** `packages/workbench-server/src/environments.ts` (the service), `server.ts` (the kernel gate), `kernel.ts` (the interpreter is named each time a process starts); the views `views/notebook/FirstEnvironment.tsx` and `views/environments/EnvironmentsShell.tsx`. Tests: `environments.test.ts`, `tests/ui/src/environments.spec.ts`, the parity pairs `notebook-first-use` and `environments`.
+**Supersedes:** the host-Python default of [ADR-0044](0044-local-python-kernel-for-the-notebook.md)'s amendment of 2026-11-04.
+**Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0048](0048-person-creates-the-environment-on-first-use.md); [ADR-0049](0049-first-use-environment-proposal-not-built.md); [ADR-0050](0050-notebook-opening-and-the-no-environment-screen.md); `AGENTS.md` §1.
+
+## Decision
+
+1. **An environment is a pixi project in the app's data folder** (`<data>/environments/<name>/`: `pixi.toml`, `pixi.lock`, the environment in `.pixi/envs/default`, and a `meta.json` of what the person asked for). It is made with the `pixi` the person installed (found at `KINQUIRIA_PIXI`, `~/.pixi/bin` or the `PATH`); the app never downloads pixi. Every command runs with an argument list, never a shell; a name or a package that is not one is refused.
+2. **The kernel runs in the project's default environment** (`<project>/.workbench/environment.json`) and, with none, `notebook.read` says `needsEnvironment` and a run is refused with the reason. There is no fallback to the host's Python (ADR-0048 decision 5). `KINQUIRIA_PYTHON_KERNEL=host`, or a fixed interpreter in the options, keeps the old behaviour for tests and development only.
+3. **The notebook with no environment shows the create-environment screen** (`notebook-first-use.html`): the person names it, chooses the packages (the kernel's is required), and nothing is downloaded until they confirm. The first environment becomes the default. A failed install leaves nothing behind and says what pixi said. *Not now* shows the notebook, whose runs say there is no environment.
+4. **The Environments screen lists what pixi made** (`environments.html`): the environments, the chosen one's header (Python, lock digest, creation date) and its packages as `pixi list` reports them, with a search, a channel filter and "Show all". The Kernel card, the status bar and the cell's run record name the environment, its Python and its lock digest; the sandbox reads *Environment only, no OS sandbox* (ADR-0042 amendment).
+5. **Not drawn as facts:** the mockup's sample versions and sizes. pixi chooses the versions and the sizes are known only after it solves, so the proposal says *Not estimated*.
+
+## What is drawn unavailable, and what the parity gate lists
+
+| Element | Why |
+| --- | --- |
+| *New environment* (side panel), *Add package…*, *Check for updates*, *More actions*, the *Lockfile* and *Runs* tabs | No method yet; creating a second environment has no form drawn (the mockup draws only the notebook's first-use proposal and an agent-asked card) |
+| *Needs your attention*: the agent's proposal and the create card of an environment asked for by a notebook | The agent cannot propose packages yet; each is a record, like a row of a table, and none is invented |
+| *Updated* and *Runs* of an environment (header) | Not recorded |
+
+The mockup draws the first-use proposal's controls unavailable (ADR-0049); they are built here, so each is listed in `tests/ui/parity-allowlist.json` as missing (the disabled one) and extra (the live one). The dock's count, the status bar's selected-cell and agent items, and the bar's *No kernel* placeholder on the Environments screen are data or composition of the bar and are listed too.
+
+## Consequences
+
+- Creating an environment needs pixi and the network (conda-forge). Without pixi the screen says so and *Create environment* is disabled with the reason; it looks again when the window gets the focus.
+- Windows: the interpreter's layout is `condaLayout` (ADR-0042), but `EnvironmentSandbox` is POSIX-only; creating works there, running a command is a later slice.
+- Open: a way to create another environment and to choose the default among several; they need a mockup of the form and of the choice.

@@ -56,6 +56,9 @@ const screens = [
   { screen: "manuscript", mockup: "manuscript.html", route: "#/manuscript" },
   { screen: "map", mockup: "map.html", route: "#/map" },
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
+  // A notebook with no environment: the create-environment screen (ADR-0050).
+  { screen: "notebook-first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
+  { screen: "environments", mockup: "environments.html", route: "#/environments" },
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
   { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
   { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
@@ -63,7 +66,7 @@ const screens = [
   // The Keywords screen while the project still holds its own vocabulary (ADR-0038 decision 6).
   { screen: "vocabulary migration", mockup: "vocabulary-migration.html", route: "#/library/keywords" },
   { screen: "reader", mockup: "reader.html", route: "#/reader?path=papers%2Fokonkwo-2019.pdf" },
-  ...["library-chart", "ledger", "environments", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
+  ...["library-chart", "ledger", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
 ];
 const output = join(root, "tests/ui/test-results");
 /** files.html draws "5 changed" (3 modified, 2 new) and the legend with them: a git project with that many changes. */
@@ -187,7 +190,9 @@ for (const pair of screens) {
       // vocabulary-migration.html draws the Review queue chip in the side panel: a proposal waits.
       await seedQueuePair(app);
     }
-    if (pair.screen === "notebook") await seedNotebookParity(app);
+    if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
+    // The mockup's environment, made through the server by a pixi that needs no network.
+    if (pair.screen === "environments") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
       await seedTaxonomyParity(app);
       // taxonomy.html draws the Review queue chip in the side panel: a proposal waits.
@@ -336,6 +341,10 @@ for (const pair of screens) {
         // The mockup reads the note spectrum-loading-hypotheses: a person opens it from the Notes tree.
         await page.getByRole("tree", { name: "Notes", exact: true }).getByRole("treeitem", { name: /spectrum-loading-hypotheses/ }).click();
         await expect(page.getByRole("heading", { level: 1, name: "Spectrum loading hypotheses" })).toBeVisible();
+      } else if (pair.screen === "notebook-first-use") {
+        await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
+      } else if (pair.screen === "environments") {
+        await expect(page.getByRole("main", { name: "Environment fatigue-fe" })).toBeVisible();
       } else if (pair.screen === "notebook") {
         // The mockup has one notebook open, fatigue-sn-fit, selected, with its second code cell selected.
         const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });

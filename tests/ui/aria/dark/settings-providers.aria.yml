@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -34,7 +35,8 @@
       - /url: "#/settings/sources"
     - link "Tools and packages 0 installing":
       - /url: "#/settings/tools"
-    - link "Environments" [disabled]
+    - link "Environments":
+      - /url: "#/environments"
     - link "Permissions and sandbox" [disabled]
     - link "Editor and LaTeX" [disabled]
     - link "Appearance" [disabled]
@@ -93,6 +95,30 @@
     - button "Save"
     - link "Cancel":
       - /url: "#/settings/models"
+  - region "Provider plugins":
+    - heading "Provider plugins" [level=2]
+    - paragraph: A plugin is a model-library package that adds providers to the list above. They are listed for every project on this machine.
+    - paragraph:
+      - strong: A plugin is code. Adding one runs it on this machine, and it sees the keys you give its providers. Add only plugins you trust.
+    - heading "Added plugins" [level=3]
+    - paragraph: No plugins added.
+    - heading "Found on this machine" [level=3]
+    - list "Found on this machine":
+      - listitem:
+        - paragraph: Claude Code
+        - paragraph: Claude Code is installed on this machine. This plugin lets the agent use Claude models through it. Check that Anthropic's terms allow this for your use.
+        - button "Install the Claude Code plugin"
+    - heading "Find plugins" [level=3]
+    - paragraph: Searching sends one request to the npm registry for Pi packages, only when you press Search. Installing downloads the package into this app's own folder and never runs its install scripts.
+    - text: Search the plugin registry
+    - searchbox "Search the plugin registry"
+    - button "Search"
+    - heading "Add from a folder" [level=3]
+    - paragraph: A plugin you have on this machine, given by its full path. Adding it loads it once to read the providers it offers; it is rejected if it fails or offers none.
+    - text: Plugin path
+    - textbox "Plugin path":
+      - /placeholder: /full/path/to/plugin
+    - button "Add plugin"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
   - button "No environment" [disabled]

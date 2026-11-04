@@ -1230,5 +1230,229 @@
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "agent.html draws the Tasks item as a link because it loads notify.js and has no .main; the app has no notifications view, so the item is the same disabled button as in every view (ADR-0055 decision 4)."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "textbox \"Environment name\" in main \"Create an environment\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "checkbox \"Make this the default environment for this <project>\" in main \"Create an environment\" {\"disabled\":true,\"checked\":\"true\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"Not now\" in main \"Create an environment\" {\"disabled\":true} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"Create environment\" in main \"Create an environment\" {\"disabled\":true} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"Open the Agent panel, # cell waiting\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The dock's count is data: the mockup's notebook has one cell waiting, the project's has none."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-box\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "textbox \"Environment name\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "checkbox \"Make this the default environment for this <project>\" in main \"Create an environment\" {\"checked\":\"true\"} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"Create environment\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws this control unavailable (ADR-0049); it is built, so the disabled one is missing and the live one extra."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"Open the Agent panel, # cells waiting\" in complementary \"Dock, collapsed\" {\"disabled\":true} icons=[\"i-sparkle\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The dock's count is data: the mockup's notebook has one cell waiting, the project's has none."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-lock\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "ordering in contentinfo \"Status bar\": [\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-cpu\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-box\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"expanded\\\":false} icons=[\\\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"disabled\\\":true} icons=[]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-box\\\"]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
+  },
+  {
+    "screen": "notebook-first-use",
+    "item": "ordering in contentinfo \"Status bar\": [\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-cpu\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {} icons=[\\\"i-box\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"expanded\\\":false} icons=[\\\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\\\"]\",\"button \\\"<status item>\\\" in contentinfo \\\"Status bar\\\" {\\\"disabled\\\":true} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The status bar's selected-cell and agent items are data of the mockup's notebook, and the bar draws its own environment and sandbox items."
+  },
+  {
+    "screen": "environments",
+    "item": "link \"Used by # runs\" in main \"Environment fatigue-fe\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "How many runs used an environment is not recorded; the header says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {} icons=[\"i-refresh\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Add package…\" in main \"Environment fatigue-fe\" > region \"Packages\" {} icons=[\"i-plus\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Accept\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-check\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Reject\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Discuss\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-comment\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "heading \"Create environment ‘julia-ode’?\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "list \"\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Cancel\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Create environment\" in main \"Environment fatigue-fe\" > complementary \"Needs your attention\" {} icons=[\"i-download\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The agent's proposal and the create card of an environment asked for by a notebook are records the app does not have; the aside says so in words."
+  },
+  {
+    "screen": "environments",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Check for updates\" in main \"Environment fatigue-fe\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"Add package…\" in main \"Environment fatigue-fe\" > region \"Packages\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The mockup draws it live; no server method exists, so it is drawn unavailable."
+  },
+  {
+    "screen": "environments",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"disabled\":true} icons=[\"i-cpu\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
+    "reason": "The bar draws its own kernel placeholder; the Environments mockup has none."
   }
 ]

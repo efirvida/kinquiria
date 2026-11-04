@@ -17,6 +17,7 @@ import {
 } from "@kinquiria/workbench-server";
 import { test as base, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
+import { fakePixi } from "./fake-pixi.ts";
 import { guardNetwork } from "./network.ts";
 import { recordRun, judge, recordExpansion } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
@@ -25,7 +26,7 @@ import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 /** An agent script (`{ version: 1, steps }`), typed through the server so that tests need no driver dependency. */
 export type AgentScript = Parameters<typeof scriptAgent>[0];
 
-export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook|settings)(\/[\w-]+)*$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notebook|environments|settings)(\/[\w-]+)*$/;
 
 /** A 1×1 transparent PNG, for an image output. */
 export const TINY_PNG =
@@ -120,7 +121,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { agent?: AgentScript; kernel?: Kernel; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
+  options: { agent?: AgentScript; kernel?: Kernel; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -191,6 +192,17 @@ export async function startLibraryApp(
     } } : options.pluginsOnline ? { providerNetwork: { ...network, online: () => true } } : {}),
     ...(options.agent ? { agent: scriptAgent(options.agent) } : {}),
     ...(options.kernel ? { kernel: options.kernel } : {}),
+    // The kernel that runs in the person's environment, made by a pixi that needs no network.
+    ...(options.environments
+      ? (() => {
+          const pixi = fakePixi(options.environments === true ? {} : options.environments);
+          writeFileSync(join(dir, "pixi"), "");
+          return {
+            pythonKernel: {},
+            environments: { exec: pixi.exec, env: { KINQUIRIA_PIXI: join(dir, "pixi") }, home: dir },
+          };
+        })()
+      : {}),
   });
   if (options.settingsParity) {
     const seed = async (method: string, params: object) => {
@@ -245,17 +257,22 @@ export const test = base.extend<{
   app: LibraryApp;
   agent: AgentScript | undefined;
   kernel: Kernel | undefined;
+  environments: { failAdd?: string; delayMs?: number } | true | undefined;
 }>({
   /** The script the agent replays; set it with `test.use({ agent })`. No script: the agent is unavailable. */
   agent: [undefined, { option: true }],
   /** The kernel notebooks run on; set it with `test.use({ kernel: fakeKernel })`. None: a run says there is no kernel. */
   kernel: [undefined, { option: true }],
-  app: async ({ agent, kernel }, use, info) => {
+  /** Notebooks run in an environment the person creates with a pixi that needs no network; `true` or its options. */
+  environments: [undefined, { option: true }],
+  app: async ({ agent, kernel, environments }, use, info) => {
     const app = await startLibraryApp({
       settingsParity: info.title.startsWith("parity Settings"),
       pluginsOnline: info.title.startsWith("Provider plugins"),
+      ...(info.title.startsWith("parity environments") || info.title.startsWith("parity notebook-first-use") ? { environments: true as const } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
+      ...(environments ? { environments } : {}),
     });
     try {
       if (info.title === "parity discover") seedDiscover(app, undefined, true);
