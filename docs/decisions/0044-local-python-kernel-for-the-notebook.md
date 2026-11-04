@@ -69,3 +69,11 @@ cost. The E2E specs (`odd/tasks/notebook-python-kernel-and-e2e.md`, T3) have som
   unreadable answer stops the process instead of being reinterpreted.
 - `dist/` does not carry the sidecar in this workspace; the resolver falls back to `src/`, and a publish step
   must copy the file. Recorded here so it is not discovered by a user.
+
+## Amendment (2026-11-04): the production entries can turn the kernel on
+
+Driving the app as a person did showed that no production entry passed `pythonKernel`: only the test launcher did, so
+in the app itself a cell could never run. `http-entry.js` and `utility-entry.js` (Electron) now pass
+`pythonKernel: {}` when `KINQUIRIA_PYTHON_KERNEL=1`. The default stays off (decision 6); whether it should be on by
+default, or switched from Settings, is the owner's decision.
+

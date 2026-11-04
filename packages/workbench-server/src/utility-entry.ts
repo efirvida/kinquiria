@@ -58,6 +58,8 @@ const server = createWorkbenchServer({
   lookupHttp: fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 }),
   keepSessions: true,
   providerNetwork: fetchProviderNetwork(),
+  // The local Python kernel is opt-in (ADR-0044 decision 6): KINQUIRIA_PYTHON_KERNEL=1 turns it on.
+  ...(process.env.KINQUIRIA_PYTHON_KERNEL === "1" ? { pythonKernel: {} } : {}),
   ...(registry ? { registry } : {}),
   ...(configDir ? { configDir } : {}),
   ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
