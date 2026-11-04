@@ -90,6 +90,9 @@ export function useNotebook(): NotebookDoc {
     );
   }, [openTabs, shownTab]);
 
+  // An environment was created or chosen: every open notebook learns what its kernel is now.
+  useEvent("environments.changed", () => store.refreshKernels());
+
   const { reload: reloadFiles } = files;
   useEvent("notebook.changed", ({ path, revision }) => {
     reloadFiles();

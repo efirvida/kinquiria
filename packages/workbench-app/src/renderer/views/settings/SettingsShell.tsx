@@ -15,7 +15,7 @@ const sections: readonly { route?: Route; label: string; icon: IconName }[] = [
   { route: "settings-models", label: "Models", icon: "bot" },
   { route: "settings-sources", label: "Data sources", icon: "database" },
   { route: "settings-tools", label: "Tools and packages", icon: "hammer" },
-  { label: "Environments", icon: "box" },
+  { route: "environments", label: "Environments", icon: "box" },
   { label: "Permissions and sandbox", icon: "shield-check" },
   { label: "Editor and LaTeX", icon: "file-code" },
   { label: "Appearance", icon: "palette" },

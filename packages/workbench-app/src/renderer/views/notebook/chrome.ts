@@ -88,6 +88,8 @@ export function notebookStatus(input: {
   position: number | undefined;
   agentNotRun: number;
   language: string | undefined;
+  /** What the server says the kernel is: its environment and Python, and that there is none to run in. */
+  info?: KernelInfo | undefined;
 }): ViewStatus {
   const items: StatusItem[] = [];
   if (input.state !== undefined && input.line !== undefined)
@@ -114,7 +116,62 @@ export function notebookStatus(input: {
       title: "Go to cell: not yet available",
       disabled: true,
     });
-  if (input.open && input.language !== undefined)
-    end.push({ text: input.language, title: "Language of the notebook" });
-  return { items, afterEnvironment, end };
+  if (input.open && input.language !== undefined) {
+    // The environment's Python says its version: "Python 3.12.4".
+    const known = input.info?.available === true ? input.info.python : undefined;
+    end.push(
+      known !== undefined && input.language === "Python"
+        ? { text: `Python ${known}`, title: "The Python of the notebook's environment" }
+        : { text: input.language, title: "Language of the notebook" },
+    );
+  }
+  const info = input.info;
+  if (info?.needsEnvironment === true) {
+    // No Python to name: the language item gives way to the mockup's "Python not available".
+    end.splice(0, end.length);
+    if (input.open && input.position !== undefined)
+      end.push({
+        text: `Cell ${input.position} of ${input.cells}`,
+        title: "Go to cell: not yet available",
+        disabled: true,
+      });
+    end.push({
+      text: "Python not available",
+      title: "No environment: no Python yet",
+      disabled: true,
+    });
+    return {
+      items,
+      environment: { text: "no environment", title: "No environment yet" },
+      sandbox: {
+        text: "Environment only",
+        title: "Environment only: commands run in their conda environment with no OS sandbox",
+      },
+      afterEnvironment,
+      end,
+    };
+  }
+  return {
+    items,
+    ...(info?.available === true && info.environment !== undefined
+      ? {
+          environment: {
+            text:
+              info.lockfile === undefined
+                ? `env ${info.environment}`
+                : `env ${info.environment} ${info.lockfile}`,
+            title:
+              info.lockfile === undefined
+                ? `Environment ${info.environment}`
+                : `Environment ${info.environment}, lockfile digest ${info.lockfile}`,
+          },
+          sandbox: {
+            text: "Environment only",
+            title: "Environment only: commands run in their conda environment with no OS sandbox",
+          },
+        }
+      : {}),
+    afterEnvironment,
+    end,
+  };
 }

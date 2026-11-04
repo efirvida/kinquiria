@@ -10,6 +10,7 @@ import { Splitter, usePanelShortcuts } from "./ui/Splitter";
 import { StatusBar, type StatusItem, type ViewStatus } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { AgentShell } from "./views/agent/AgentShell";
+import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell } from "./views/files/FilesShell";
 import { LibraryShell } from "./views/library/LibraryShell";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
@@ -71,7 +72,9 @@ function Workbench({
                 ? "map"
                 : route === "notebook"
                   ? "notebook"
-                  : "library";
+                  : route === "environments"
+                    ? "environments"
+                    : "library";
   const [libraries, setLibraries] = useState<StatusItem[]>([]);
   const [sessions, setSessions] = useState<string>();
   const [notebookStatus, setNotebookStatus] = useState<ViewStatus>({ items: [], end: [] });
@@ -87,6 +90,7 @@ function Workbench({
     view === "settings" ||
     view === "agent" ||
     view === "notebook" ||
+    view === "environments" ||
     view === "map";
   const extra = view === "agent" ? sessions : undefined;
   return (
@@ -138,6 +142,7 @@ function Workbench({
             <NotebookShell onStatus={setNotebookStatus} />
           </Suspense>
         )}
+        {view === "environments" && <EnvironmentsShell onStatus={setNotebookStatus} />}
         {view === "library" && <LibraryShell onStatus={setLibraries} />}
       </div>
       <StatusBar
@@ -149,7 +154,7 @@ function Workbench({
             ? libraries
             : view === "map"
               ? mapStatus
-              : view === "notebook"
+              : view === "notebook" || view === "environments"
                 ? notebookStatus.items
                 : extra === undefined
                   ? []
@@ -157,6 +162,12 @@ function Workbench({
         }
         afterEnvironment={view === "notebook" ? notebookStatus.afterEnvironment : undefined}
         endItems={view === "notebook" ? notebookStatus.end : undefined}
+        environmentItem={
+          view === "notebook" || view === "environments" ? notebookStatus.environment : undefined
+        }
+        sandboxItem={
+          view === "notebook" || view === "environments" ? notebookStatus.sandbox : undefined
+        }
       />
     </div>
   );

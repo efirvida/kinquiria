@@ -79,6 +79,7 @@ export class OpenDoc {
   private inflight: Promise<void> = Promise.resolve();
   private revision: string | undefined;
   private reads = 0;
+  private kernelReads = 0;
 
   readonly path: string;
   private readonly io: DocIO;
@@ -135,6 +136,25 @@ export class OpenDoc {
       if (this.closed || read !== this.reads) return;
       this.failure = messageOf(error);
       this.publish();
+    }
+  }
+
+  /**
+   * Reads what the kernel is now (an environment was created or chosen) without touching the cells: the
+   * person's edits, the outputs of runs and the revision stay as they are.
+   */
+  async refreshKernel(): Promise<void> {
+    const disk = this.disk;
+    if (!disk) return;
+    // Reads can come back in another order than they went: only the latest one is shown.
+    const asked = ++this.kernelReads;
+    try {
+      const got = await this.io.read(this.path);
+      if (this.closed || this.disk === undefined || asked !== this.kernelReads) return;
+      this.disk = { ...this.disk, kernel: got.kernel };
+      this.publish();
+    } catch {
+      /* the next read says what is wrong */
     }
   }
 

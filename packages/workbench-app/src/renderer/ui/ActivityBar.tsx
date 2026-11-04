@@ -35,7 +35,7 @@ const ENTRIES: readonly Entry[] = [
   { label: "Maps and notes", icon: "network", route: "map" },
   { label: "Notebooks", icon: "notebook", route: "notebook" },
   { label: "Ledger", icon: "list-checks" },
-  { label: "Environments", icon: "box" },
+  { label: "Environments", icon: "box", route: "environments" },
 ];
 const SETTINGS: Entry = {
   label: "Settings",

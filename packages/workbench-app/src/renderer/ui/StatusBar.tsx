@@ -14,6 +14,10 @@ export interface StatusItem {
 /** A view's status items: at the left after the connection, and at the right before the tasks. */
 export interface ViewStatus {
   items: readonly StatusItem[];
+  /** The environment the view works in, in place of the bar's "No environment". */
+  environment?: StatusItem;
+  /** What isolates the view's commands, in place of the bar's "Sandbox: not reported". */
+  sandbox?: StatusItem;
   /** After the environment, which the status bar always draws. */
   afterEnvironment?: readonly StatusItem[];
   end: readonly StatusItem[];
@@ -51,6 +55,8 @@ export function StatusBar({
   environmentFirst = false,
   afterEnvironment = [],
   endItems = [],
+  environmentItem,
+  sandboxItem,
 }: {
   connection: { state: "connected" | "failed" | "connecting"; text: string };
   items: readonly StatusItem[];
@@ -62,6 +68,10 @@ export function StatusBar({
   afterEnvironment?: readonly StatusItem[] | undefined;
   /** The view's own items at the right, after the tasks (the notebook's selected cell and language). */
   endItems?: readonly StatusItem[] | undefined;
+  /** The environment the view works in, in place of "No environment". */
+  environmentItem?: StatusItem | undefined;
+  /** What isolates the view's commands, in place of "Sandbox: not reported". */
+  sandboxItem?: StatusItem | undefined;
 }) {
   // What the view on screen published itself (the Files view); it comes after the shell's own items.
   const published = usePublishedStatus();
@@ -82,20 +92,26 @@ export function StatusBar({
       </button>
     </>
   );
+  const named = environmentItem ?? published?.environment;
   const environment = (
     <>
       <Sep />
-      <button
-        className="sb-item"
-        type="button"
-        aria-disabled="true"
-        title="Environment: not yet available"
-      >
-        <Icon name="box" />
-        No environment
-      </button>
+      {named === undefined ? (
+        <button
+          className="sb-item"
+          type="button"
+          aria-disabled="true"
+          title="Environment: not yet available"
+        >
+          <Icon name="box" />
+          No environment
+        </button>
+      ) : (
+        <Item item={{ icon: "box", ...named }} />
+      )}
     </>
   );
+  const isolation = sandboxItem ?? published?.sandbox;
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: a footer of the app is the page's contentinfo landmark, which takes a name.
     <footer className="statusbar" aria-label="Status bar">
@@ -142,15 +158,19 @@ export function StatusBar({
           <Item key={item.text} item={item} />
         ))}
         <Sep />
-        <button
-          className="sb-item"
-          type="button"
-          aria-disabled="true"
-          title="Sandbox: not yet available, the server does not report it"
-        >
-          <Icon name="lock" />
-          Sandbox: not reported
-        </button>
+        {isolation === undefined ? (
+          <button
+            className="sb-item"
+            type="button"
+            aria-disabled="true"
+            title="Sandbox: not yet available, the server does not report it"
+          >
+            <Icon name="lock" />
+            Sandbox: not reported
+          </button>
+        ) : (
+          <Item item={{ ...isolation, icon: "lock" }} />
+        )}
       </div>
     </footer>
   );

@@ -61,6 +61,11 @@ export class Docs {
     return doc;
   }
 
+  /** Every open notebook reads what its kernel is now. */
+  refreshKernels(): void {
+    for (const doc of this.docs.values()) void doc.refreshKernel();
+  }
+
   /** Shows an open tab; nothing for one that is not open. */
   select(path: string): void {
     if (!this.docs.has(path) || this.shown === path) return;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { messageOf, useBridge } from "../../bridge/bridge";
+import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import type { ViewStatus } from "../../ui/StatusBar";
@@ -18,6 +18,7 @@ import {
 import { NO_KERNEL_TO_RESTART } from "./controls";
 import { createNotebook } from "./create";
 import { DockRail } from "./DockRail";
+import { FirstEnvironment } from "./FirstEnvironment";
 import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
 import { cellsToRun, runAll } from "./runAll";
 import { SidePanel } from "./SidePanel";
@@ -35,6 +36,14 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const [leaving, setLeaving] = useState<string>();
   const onFocused = useCallback(() => setFocus(undefined), []);
 
+  // No environment: the notebook offers to create one instead of showing cells that cannot run (ADR-0050).
+  const [notNow, setNotNow] = useState(false);
+  const info = useRequest("app.info", {});
+  const needsEnvironment = doc.kernel?.needsEnvironment === true;
+  useEffect(() => {
+    if (!needsEnvironment) setNotNow(false);
+  }, [needsEnvironment]);
+  const proposing = doc.notebook !== undefined && needsEnvironment && !notNow;
   const kernel = kernelLine(doc.kernel, runs.running);
   const state = kernelState(doc.kernel, runs.running);
   const counts = runCount(doc.rows, (row) => {
@@ -57,8 +66,9 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         position: place,
         agentNotRun: agent.notRun,
         language,
+        info: doc.kernel,
       }),
-    [state, kernel, open, cells, place, agent.notRun, language],
+    [state, kernel, open, cells, place, agent.notRun, language, doc.kernel],
   );
   useEffect(() => onStatus(status), [status, onStatus]);
 
@@ -239,9 +249,15 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
       <main
         className="main"
         id={doc.path === undefined ? undefined : notebookPanelId(doc.path)}
-        aria-label={doc.path === undefined ? "Notebook" : `Notebook ${notebookName(doc.path)}`}
+        aria-label={
+          proposing
+            ? "Create an environment"
+            : doc.path === undefined
+              ? "Notebook"
+              : `Notebook ${notebookName(doc.path)}`
+        }
       >
-        {doc.tabs.length > 0 && (
+        {!proposing && doc.tabs.length > 0 && (
           <OpenNotebooks
             paths={doc.tabs}
             active={doc.path}
@@ -250,7 +266,9 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
             isDirty={doc.isDirty}
           />
         )}
-        {doc.path === undefined || doc.notebook === undefined ? (
+        {proposing ? (
+          <FirstEnvironment project={info.data?.projectName} onNotNow={() => setNotNow(true)} />
+        ) : doc.path === undefined || doc.notebook === undefined ? (
           <>
             {doc.failure !== undefined && (
               <p className="notice is-error" role="alert">

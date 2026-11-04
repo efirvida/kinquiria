@@ -26,6 +26,8 @@ export function KernelCard({
   onInterrupt(): void;
   onRestart(): void;
 }) {
+  const none = info?.needsEnvironment === true;
+  const NO_ENVIRONMENT = "No environment: create one first";
   return (
     <section className="card kernel-card" aria-labelledby="kernel-title">
       <div className="kernel-head">
@@ -36,14 +38,16 @@ export function KernelCard({
         {state !== undefined && (
           <span className="chip kernel-state">
             <span className="kdot" aria-hidden="true" />
-            {WORDS[state]}
+            {none ? "No environment" : WORDS[state]}
           </span>
         )}
       </div>
       <dl className="kernel-list">
         <div>
           <dt>Environment</dt>
-          {info?.environment === undefined ? (
+          {none ? (
+            <dd>None yet</dd>
+          ) : info?.environment === undefined ? (
             <dd title={NOT_REPORTED}>Not reported</dd>
           ) : (
             <dd title="No scientific environment: the cells use the host toolchain only">
@@ -53,13 +57,23 @@ export function KernelCard({
         </div>
         <div>
           <dt>Lockfile</dt>
-          <dd className="mono" title={NOT_REPORTED}>
-            Not reported
-          </dd>
+          {none ? (
+            <dd className="muted">Created with the environment</dd>
+          ) : info?.lockfile === undefined ? (
+            <dd className="mono" title={NOT_REPORTED}>
+              Not reported
+            </dd>
+          ) : (
+            <dd className="mono" title="First 8 characters of the sha256 of pixi.lock">
+              {info.lockfile}
+            </dd>
+          )}
         </div>
         <div>
           <dt>Python</dt>
-          {info?.python === undefined ? (
+          {none ? (
+            <dd className="muted">Not available</dd>
+          ) : info?.python === undefined ? (
             <dd title={NOT_REPORTED}>Not reported</dd>
           ) : (
             <dd className="tnum">{info.python}</dd>
@@ -68,18 +82,22 @@ export function KernelCard({
         <div>
           <dt>Sandbox</dt>
           <dd>
-            {info?.sandboxed === undefined ? (
+            {none || info?.sandboxed === false ? (
+              <span
+                className="sandbox"
+                title="Environment only: commands run in their conda environment with no OS sandbox"
+              >
+                Environment only, no OS sandbox
+              </span>
+            ) : info?.sandboxed === undefined ? (
               <span className="sandbox" title={NOT_REPORTED}>
                 <Icon name="lock" />
                 Not reported
               </span>
             ) : (
-              <span
-                className="sandbox"
-                title="Cells run with your own rights; nothing isolates them (ADR-0044)"
-              >
+              <span className="sandbox is-ok" title="Isolated from the rest of the machine">
                 <Icon name="lock" />
-                {info.sandboxed ? "Sandboxed" : "Not sandboxed"}
+                Sandboxed
               </span>
             )}
           </dd>
@@ -97,7 +115,9 @@ export function KernelCard({
           type="button"
           disabled={!interruptible}
           aria-disabled={!interruptible || undefined}
-          title={interruptible ? "Interrupt the running cell" : NOTHING_RUNNING}
+          title={
+            none ? NO_ENVIRONMENT : interruptible ? "Interrupt the running cell" : NOTHING_RUNNING
+          }
           onClick={onInterrupt}
         >
           <Icon name="square" />
@@ -106,10 +126,12 @@ export function KernelCard({
         <button
           className="btn btn-sm"
           type="button"
-          title={restartBlocked === undefined ? "Restart the kernel" : undefined}
-          {...(restartBlocked === undefined
-            ? { onClick: onRestart }
-            : notAvailable(restartBlocked))}
+          title={restartBlocked === undefined && !none ? "Restart the kernel" : undefined}
+          {...(none
+            ? { disabled: true, "aria-disabled": true, title: NO_ENVIRONMENT }
+            : restartBlocked === undefined
+              ? { onClick: onRestart }
+              : notAvailable(restartBlocked))}
         >
           <Icon name="refresh" />
           Restart
