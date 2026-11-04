@@ -512,6 +512,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path, revision) => emit({ event: "notebook.changed", data: { path, revision } }),
     output: (runId, cellId, output) =>
       emit({ event: "notebook.output", data: { runId, cellId, output } }),
+    clear: (runId, cellId, wait) =>
+      emit({ event: "notebook.output.clear", data: { runId, cellId, wait } }),
+    inputRequested: (runId, cellId, prompt, password) =>
+      emit({ event: "notebook.input.request", data: { runId, cellId, prompt, password } }),
     done: (runId, status, report) =>
       emit({
         event: "notebook.run.done",
@@ -860,6 +864,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.create": () => notebook.create(),
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
+    "notebook.input": (params) => notebook.input(params),
     "notebook.restart": (params) => notebook.restart(params),
     "notebook.complete": (params) => notebook.complete(params),
     "notebook.variables": (params) => notebook.variables(params),

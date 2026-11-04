@@ -14,6 +14,7 @@ import {
   kernelWorkerPath,
   pythonKernelAvailability,
 } from "./kernel.js";
+import type { RunHooks } from "./notebook.js";
 
 let dir: string;
 const availability: KernelAvailability = pythonKernelAvailability();
@@ -41,11 +42,15 @@ const collect = async (
   kernel: DisposableKernel,
   source: string,
   signal = new AbortController().signal,
+  hooks?: RunHooks,
 ): Promise<NbOutput[]> => {
   const outputs: NbOutput[] = [];
-  for await (const output of kernel.run(source, signal)) outputs.push(output);
+  for await (const output of kernel.run(source, signal, hooks)) outputs.push(output);
   return outputs;
 };
+
+/** Whether matplotlib is importable where the cells run (the figure tests need it, the rest do not). */
+const figures = availability.ok && availability.reason === undefined;
 
 describe("python kernel", { skip: availability.ok ? false : availability.reason }, () => {
   it("keeps one namespace across cells", async () => {
@@ -67,21 +72,22 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.match(kept.slice(cap), new RegExp(`${cap}`));
   });
 
-  it("reports the failing line of the cell and no machine path", async () => {
+  it("reports an error as ipykernel does: name, message and an ANSI-coloured traceback that names the line", async () => {
     const kernel = make({ cwd: dir });
     const outputs = await collect(kernel, 'a = 1\nb = 2\nraise ValueError("boom")');
     const failure = outputs.find((output) => output.output_type === "error");
     assert.ok(failure && failure.output_type === "error");
     assert.equal(failure.ename, "ValueError");
     assert.match(failure.evalue, /boom/);
-    assert.ok(
-      failure.traceback.some((line) => line.includes('File "<cell>", line 3')),
-      `traceback names the cell's line 3: ${failure.traceback.join(" | ")}`,
-    );
-    assert.ok(!failure.traceback.join("\n").includes(dir), "no absolute path in the traceback");
+    const traceback = failure.traceback.join("\n");
+    assert.match(traceback, /boom/);
+    assert.ok(traceback.includes("\u001b["), "ANSI escapes are kept, not stripped");
+    assert.match(traceback.split("\u001b").join(""), /line\D{0,12}3/);
   });
 
-  it("captures a matplotlib figure as a PNG output", async () => {
+  it("captures a matplotlib figure as a PNG output", {
+    skip: !figures && "no matplotlib",
+  }, async () => {
     const kernel = make({ cwd: dir });
     const outputs = await collect(
       kernel,
@@ -306,7 +312,7 @@ describe("python kernel: results, limits and lifecycle", {
     assert.equal(failure.ename, "TimeoutError");
   });
 
-  it("survives a subprocess writing to the real stdout and an input() call", async () => {
+  it("shows what a subprocess and raw fd writes print, and answers input() with an empty line when no one can", async () => {
     const kernel = make({ cwd: dir });
     const echoed = await collect(
       kernel,
@@ -314,11 +320,10 @@ describe("python kernel: results, limits and lifecycle", {
     );
     // A subprocess's and C code's output reaches the cell, as in Jupyter (order among them is not fixed).
     const printed = text(echoed, "stdout");
-    assert.match(printed, /^(?=[\s\S]*\bx\n)(?=[\s\S]*\braw\n)(?=[\s\S]*\bok\n)[\s\S]*$/);
-    const asked = await collect(kernel, "input('?')");
-    const failure = asked.find((output) => output.output_type === "error");
-    assert.ok(failure && failure.output_type === "error");
-    assert.equal(failure.ename, "EOFError");
+    assert.match(printed, /^(?=[\s\S]*\bx\r?\n)(?=[\s\S]*\braw\r?\n)(?=[\s\S]*\bok\n)[\s\S]*$/);
+    // A caller with no way to ask a person (no hooks) must not leave the kernel waiting for ever.
+    const asked = await collect(kernel, "print(repr(input('?')))");
+    assert.equal(text(asked, "stdout"), "''\n");
     assert.equal(text(await collect(kernel, "print('still')"), "stdout"), "still\n");
   });
 
@@ -386,14 +391,15 @@ describe("python kernel: results, limits and lifecycle", {
     assert.equal(text(outputs, "stdout"), "False\n");
   });
 
-  it("explains a dead worker with the tail of its stderr", async () => {
+  it("explains a dead kernel process with how it died, then starts a new one", async () => {
     const kernel = make({ cwd: dir });
+    await collect(kernel, "lost = 1");
     const outputs = await collect(kernel, "import ctypes\nctypes.string_at(0)");
     const failure = outputs.find((output) => output.output_type === "error");
     assert.ok(failure && failure.output_type === "error");
     assert.equal(failure.ename, "KernelError");
-    assert.match(failure.evalue, /Segmentation fault|Fatal Python error/);
-    assert.equal(text(await collect(kernel, "print('back')"), "stdout"), "back\n");
+    assert.match(failure.evalue, /died.*SIGSEGV/s);
+    assert.equal(text(await collect(kernel, "print('lost' in globals())"), "stdout"), "False\n");
   });
 });
 
@@ -552,12 +558,15 @@ describe("python kernel host", { skip: availability.ok ? false : availability.re
   });
 });
 
+const python = process.env.KINQUIRIA_PYTHON ?? "python3";
+
 describe("python kernel worker protocol", {
   skip: availability.ok ? false : availability.reason,
 }, () => {
-  it("answers a malformed request with a ProtocolError and survives SIGINT between cells", async () => {
-    const worker = spawn("python3", ["-I", "-B", "-u", kernelWorkerPath()], {
+  it("answers a malformed request with a ProtocolError, survives SIGINT between cells, relays events then done", async () => {
+    const worker = spawn(python, ["-I", "-B", "-u", kernelWorkerPath()], {
       stdio: ["pipe", "pipe", "ignore"],
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", PYTHONNOUSERSITE: "1" },
     });
     const replies: Record<string, unknown>[] = [];
     let buffer = "";
@@ -571,20 +580,233 @@ describe("python kernel worker protocol", {
     });
     try {
       assert.ok(await until(() => replies.length === 1), "the worker says it is ready");
-      assert.deepEqual(replies.shift(), { ready: true });
+      const ready = replies.shift();
+      assert.equal(ready?.ready, true);
+      assert.equal(typeof ready?.kernel_pid, "number");
       worker.stdin.write("[]\n");
       worker.stdin.write("not json\n");
       assert.ok(await until(() => replies.length === 2), "two protocol errors came back");
       for (const reply of replies)
         assert.equal((reply.error as { ename: string }).ename, "ProtocolError");
+      replies.length = 0;
       worker.kill("SIGINT");
       worker.stdin.write(`${JSON.stringify({ id: "a", code: "print(1)" })}\n`);
-      assert.ok(await until(() => replies.length === 3), "the worker still answers after SIGINT");
-      assert.equal(replies[2]?.id, "a");
-      assert.equal(replies[2]?.stdout, "1\n");
+      assert.ok(
+        await until(() => replies.some((r) => r.done === true)),
+        "it still answers after SIGINT",
+      );
+      const mine = replies.filter((r) => r.id === "a");
+      assert.ok(
+        mine.some(
+          (r) =>
+            r.event === "output" &&
+            (r.output as { output_type: string; text: string }).text === "1\n",
+        ),
+        "the print arrived as an output event",
+      );
+      const done = mine.at(-1);
+      assert.equal(done?.done, true);
+      assert.equal(done?.error, null);
+      assert.equal(done?.cap_bytes, 1024 * 1024);
     } finally {
       worker.kill("SIGKILL");
     }
+  });
+});
+
+/** A worker that behaves as if ipykernel were not installed: the real worker, with that package blocked. */
+const withoutIpykernel = (): string => {
+  const path = join(dir, `no-ipykernel-${created.length}.py`);
+  writeFileSync(
+    path,
+    [
+      "import runpy, sys",
+      "sys.modules['ipykernel'] = None",
+      `runpy.run_path(${JSON.stringify(kernelWorkerPath())}, run_name="__main__")`,
+      "",
+    ].join("\n"),
+  );
+  return path;
+};
+
+describe("python kernel: no ipykernel in the environment", () => {
+  it("refuses to start, names the missing package and what the environment needs, and runs nothing", async () => {
+    const kernel = make({ cwd: dir, python, workerPath: withoutIpykernel() });
+    const outputs = await collect(kernel, "print('must not run')");
+    assert.deepEqual(
+      outputs.map((output) => output.output_type),
+      ["error"],
+    );
+    const failure = outputs[0];
+    assert.ok(failure && failure.output_type === "error");
+    assert.equal(failure.ename, "KernelError");
+    assert.match(failure.evalue, /ipykernel is not installed in this environment/);
+    assert.match(failure.evalue, /needs the package ipykernel/);
+    assert.equal(text(outputs, "stdout"), "");
+  });
+});
+
+describe("python kernel: a real ipykernel behind the worker (ADR-0064)", {
+  skip: availability.ok ? false : availability.reason,
+}, () => {
+  it("delivers output while the cell still runs, in order, before the cell ends", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, "pass"); // start the kernel: its start is not what is timed
+    const seen: { at: number; text: string }[] = [];
+    const began = Date.now();
+    for await (const output of kernel.run(
+      "import time\nfor i in range(3):\n    print(i, flush=True)\n    time.sleep(0.6)",
+      new AbortController().signal,
+    ))
+      if (output.output_type === "stream")
+        seen.push({ at: Date.now() - began, text: String(output.text) });
+    const ended = Date.now() - began;
+    assert.equal(seen.map((s) => s.text).join(""), "0\n1\n2\n");
+    assert.ok(seen.length >= 3, `three separate arrivals: ${JSON.stringify(seen)}`);
+    const [first, , third] = seen;
+    assert.ok((first?.at ?? 9999) < 500, `the first print arrived at once (${first?.at} ms)`);
+    assert.ok((third?.at ?? 0) - (first?.at ?? 0) >= 800, "the prints arrive as they happen");
+    assert.ok(ended - (first?.at ?? 0) >= 1000, "the cell was still running after the first print");
+  });
+
+  it("answers input() and getpass() through the hooks, with the prompt and whether it is a password", async () => {
+    const kernel = make({ cwd: dir });
+    const asked: { prompt: string; password: boolean }[] = [];
+    const hooks: RunHooks = {
+      input: async (prompt, password) => {
+        asked.push({ prompt, password });
+        return password ? "s3cret" : "Ada";
+      },
+    };
+    const outputs = await collect(
+      kernel,
+      "import getpass\nname = input('who? ')\nsecret = getpass.getpass('key: ')\nprint('hi', name, len(secret))",
+      new AbortController().signal,
+      hooks,
+    );
+    assert.deepEqual(asked, [
+      { prompt: "who? ", password: false },
+      { prompt: "key: ", password: true },
+    ]);
+    assert.equal(text(outputs, "stdout"), "hi Ada 6\n");
+  });
+
+  it("ends the wait when a run is cancelled while it waits for input, and keeps the namespace", async () => {
+    const kernel = make({ cwd: dir });
+    const controller = new AbortController();
+    let asking!: () => void;
+    const asked = new Promise<void>((resolve) => {
+      asking = resolve;
+    });
+    const hooks: RunHooks = {
+      input: () => {
+        asking();
+        return new Promise<string>(() => undefined); // nobody answers
+      },
+    };
+    const running = collect(kernel, "keep = 3\ninput('?')", controller.signal, hooks);
+    await asked;
+    const began = Date.now();
+    controller.abort();
+    const outputs = await running;
+    assert.ok(Date.now() - began < 8000, "the cancel did not wait for an answer");
+    assert.ok(outputs.some((o) => o.output_type === "error" && o.ename === "KeyboardInterrupt"));
+    assert.equal(text(await collect(kernel, "print(keep)"), "stdout"), "3\n");
+  });
+
+  it("runs %timeit, !shell, display() and keeps every MIME type a cell displays", async () => {
+    const kernel = make({ cwd: dir });
+    const timed = await collect(kernel, "%timeit -n 5 -r 2 sum(range(100))");
+    assert.match(text(timed, "stdout"), /per loop/);
+    const shell = await collect(kernel, "!echo from-shell");
+    assert.match(text(shell, "stdout"), /from-shell/);
+    const shown = await collect(
+      kernel,
+      [
+        "from IPython.display import display",
+        "display({'text/plain': 'p', 'text/markdown': '**b** $x^2$', 'text/latex': '$$x$$',",
+        "         'image/svg+xml': '<svg xmlns=\"http://www.w3.org/2000/svg\"/>', 'text/html': '<b>h</b>',",
+        "         'application/json': {'a': 1}}, raw=True)",
+        "ipy = get_ipython()",
+        "print(type(ipy).__name__)",
+      ].join("\n"),
+    );
+    const bundle = shown.find((o) => o.output_type === "display_data");
+    assert.ok(bundle && bundle.output_type === "display_data");
+    assert.deepEqual(Object.keys(bundle.data).sort(), [
+      "application/json",
+      "image/svg+xml",
+      "text/html",
+      "text/latex",
+      "text/markdown",
+      "text/plain",
+    ]);
+    assert.deepEqual((bundle.data as Record<string, unknown>)["application/json"], { a: 1 });
+    assert.deepEqual(validateOutput(bundle), []);
+    assert.match(text(shown, "stdout"), /ZMQInteractiveShell/);
+  });
+
+  it("sends update_display_data as an output with the same display_id and update true, and clear_output to the hook", async () => {
+    const kernel = make({ cwd: dir });
+    const cleared: boolean[] = [];
+    const outputs = await collect(
+      kernel,
+      [
+        "from IPython.display import display, clear_output",
+        "h = display('first', display_id='box')",
+        "h.update('second')",
+        "clear_output(wait=True)",
+        "print('after')",
+      ].join("\n"),
+      new AbortController().signal,
+      { clear: (wait) => cleared.push(wait) },
+    );
+    const shown = outputs.filter((o) => o.output_type === "display_data");
+    assert.equal(shown.length, 2);
+    assert.equal(shown[0]?.display_id, "box");
+    assert.equal(shown[0]?.update, undefined);
+    assert.equal(shown[1]?.display_id, "box");
+    assert.equal(shown[1]?.update, true);
+    assert.deepEqual(cleared, [true]);
+  });
+
+  it("keeps ANSI escapes in a stream", async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(kernel, "print('\\x1b[31mred\\x1b[0m')");
+    assert.equal(text(outputs, "stdout"), "\u001b[31mred\u001b[0m\n");
+  });
+
+  it("shows a figure drawn with %matplotlib inline as a PNG display_data", {
+    skip: !figures && "no matplotlib",
+  }, async () => {
+    const kernel = make({ cwd: dir });
+    const outputs = await collect(
+      kernel,
+      "%matplotlib inline\nimport matplotlib.pyplot as plt\nplt.plot([1, 2, 3])",
+    );
+    const figure = outputs.find((o) => o.output_type === "display_data" && "image/png" in o.data);
+    assert.ok(figure, JSON.stringify(outputs.map((o) => o.output_type)));
+  });
+
+  it("restart clears the namespace, and the next cell runs in the new kernel", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, "gone = 1");
+    await kernel.restart();
+    assert.equal(text(await collect(kernel, "print('gone' in globals())"), "stdout"), "False\n");
+    const counted = await collect(kernel, "2 + 2");
+    const result = counted.find((o) => o.output_type === "execute_result");
+    assert.ok(result && result.output_type === "execute_result");
+    assert.equal(result.execution_count, 2, "the count starts again after a restart");
+  });
+
+  it("measures the kernel process: CPU time and peak memory, per cell", async () => {
+    const seen: CellUsage[] = [];
+    const kernel = make({ cwd: dir, onCell: (usage) => seen.push(usage) });
+    await collect(kernel, "pass");
+    await collect(kernel, "t = 0\nfor i in range(3_000_000):\n    t += i");
+    const [, busy] = seen;
+    assert.ok((busy?.cpuSeconds ?? 0) > 0.05, `cpu is measured (${busy?.cpuSeconds})`);
+    assert.ok((busy?.peakRssKb ?? 0) > 10_000, "peak RSS is the kernel process's");
   });
 });
 

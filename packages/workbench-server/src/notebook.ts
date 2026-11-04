@@ -40,7 +40,11 @@ import {
 /** Runs one cell's source and yields what it prints, returns and raises, as nbformat outputs. */
 export interface Kernel {
   readonly language: string;
-  run(source: string, signal: AbortSignal): AsyncIterable<NbOutput>;
+  /**
+   * Outputs are yielded as the kernel produces them (a long cell shows what it has printed so far). `hooks` carries what
+   * is not an output: `clear_output`, and an `input()` request that waits for a person (ADR-0064 decision 3).
+   */
+  run(source: string, signal: AbortSignal, hooks?: RunHooks): AsyncIterable<NbOutput>;
   /** What the cell that just ended counted and cost, when the kernel measures it (ADR-0044 decision 5). */
   lastRun?(): RunReport | undefined;
   /** What can follow the cursor, from the names the kernel holds; empty and `busy` while a cell runs. */
@@ -49,6 +53,14 @@ export interface Kernel {
   variables?(): Promise<VariablesAnswer>;
   /** A look at one variable: a table for frames, series and arrays, else its text. */
   inspect?(name: string): Promise<VariableDetail | undefined>;
+}
+
+/** What a running cell can ask of the caller besides emitting outputs. */
+export interface RunHooks {
+  /** `clear_output(wait)`: the cell's outputs so far are to be cleared (at once, or when the next output arrives). */
+  clear?(wait: boolean): void;
+  /** The cell called `input()` or `getpass()`: resolves with the person's answer. A cancelled run never answers. */
+  input?(prompt: string, password: boolean): Promise<string>;
 }
 
 export interface Completion {
@@ -168,6 +180,15 @@ export interface NotebookServiceOptions {
   readonly changed: (path: string, revision: string) => void;
   readonly output: (runId: string, cellId: string, output: NbOutput) => void;
   readonly done: (runId: string, status: RunStatus, report?: RunReport) => void;
+  /** `clear_output` of a running cell (ADR-0064): the view clears the cell's outputs, now or with the next output. */
+  readonly clear?: (runId: string, cellId: string, wait: boolean) => void;
+  /** The running cell asked for `input()`: the view shows a field and answers with `notebook.input`. */
+  readonly inputRequested?: (
+    runId: string,
+    cellId: string,
+    prompt: string,
+    password: boolean,
+  ) => void;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
@@ -535,6 +556,8 @@ export function createNotebookService(options: NotebookServiceOptions) {
   }
 
   const runs = new Map<string, { readonly controller: AbortController; readonly path: string }>();
+  /** A run that waits for the person's answer to `input()`; cancelling the run leaves the wait behind. */
+  const inputs = new Map<string, (value: string) => void>();
   /** Who else wants a run's outputs and end: the agent's port, which keeps them when no view is open. */
   const watchers = new Map<
     string,
@@ -571,7 +594,15 @@ export function createNotebookService(options: NotebookServiceOptions) {
       const aborted = new Promise<"aborted">((resolve) => {
         signal.addEventListener("abort", () => resolve("aborted"), { once: true });
       });
-      iterator = active.run(source, signal)[Symbol.asyncIterator]();
+      const hooks: RunHooks = {
+        clear: (wait) => options.clear?.(runId, cellId, wait),
+        input: (prompt, password) =>
+          new Promise<string>((resolve) => {
+            inputs.set(runId, resolve);
+            options.inputRequested?.(runId, cellId, prompt, password);
+          }),
+      };
+      iterator = active.run(source, signal, hooks)[Symbol.asyncIterator]();
       for (;;) {
         if (signal.aborted) {
           status = "cancelled";
@@ -599,6 +630,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
       status = signal.aborted ? "cancelled" : "error";
     } finally {
       runs.delete(runId);
+      inputs.delete(runId);
       void Promise.resolve(iterator?.return?.()).catch(() => undefined);
       // A cancelled run has no count to keep; a finished or failed one has.
       const report = status === "cancelled" ? undefined : active.lastRun?.();
@@ -652,6 +684,16 @@ export function createNotebookService(options: NotebookServiceOptions) {
     const entry = runs.get(params.runId);
     if (entry === undefined) throw new MethodError("not_found", "no such run");
     entry.controller.abort();
+    return {};
+  }
+
+  /** The person's answer to the `input()` a running cell is waiting on. */
+  function input(params: Methods["notebook.input"]["params"]): Record<string, never> {
+    const waiting = inputs.get(params.runId);
+    if (waiting === undefined)
+      throw new MethodError("not_found", "the run is not waiting for input");
+    inputs.delete(params.runId);
+    waiting(params.value);
     return {};
   }
 
@@ -769,6 +811,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     run,
     watch,
     cancel,
+    input,
     restart,
     complete,
     variables,

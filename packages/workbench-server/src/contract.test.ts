@@ -60,7 +60,10 @@ const isAgent = (name: string) =>
 const needsKernel = (name: string) =>
   [
     "notebook.cancel",
+    "notebook.input",
+    "notebook.input.request",
     "notebook.output",
+    "notebook.output.clear",
     "notebook.run.done",
     // Creating an environment needs pixi and the network: environments.test.ts runs these with a fake pixi.
     "environments.create",
@@ -830,8 +833,10 @@ test("every notebook method's real response and every notebook event pass the pr
     watch: false,
     kernel: {
       language: "python",
-      async *run(_source, signal) {
+      async *run(_source, signal, hooks) {
         yield { output_type: "stream", name: "stdout", text: "start\n" };
+        hooks?.clear?.(false);
+        await hooks?.input?.("name? ", false);
         await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
       },
     },
@@ -863,6 +868,13 @@ test("every notebook method's real response and every notebook event pass the pr
       attempt++
     )
       await new Promise((resolve) => setTimeout(resolve, 10));
+    for (
+      let attempt = 0;
+      attempt < 200 && !events.some((e) => e.event === "notebook.input.request");
+      attempt++
+    )
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    await exercise("notebook.input", { runId, value: "Ada" });
     await exercise("notebook.cancel", { runId });
     await exercise("notebook.restart", { path: fixture.notebook });
     await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });

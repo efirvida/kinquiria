@@ -469,6 +469,92 @@ test("cancel stops a run that is waiting on the kernel and ends it as cancelled"
   });
 });
 
+test("input(): the run announces the request, notebook.input answers it, and the answer reaches the kernel", () => {
+  const answers: string[] = [];
+  const kernel: Kernel = {
+    language: "python",
+    async *run(_source, _signal, hooks) {
+      yield stdout("before\n");
+      answers.push((await hooks?.input?.("name? ", false)) ?? "no hook");
+      hooks?.clear?.(true);
+      yield stdout("after\n");
+    },
+  };
+  return withKernel(kernel, async (h) => {
+    const { runId } = (await h.call("notebook.run", { path: NB, cellId: "load" })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.input.request").length === 1);
+    assert.deepEqual(eventsOf(h, "notebook.input.request")[0]?.data, {
+      runId,
+      cellId: "load",
+      prompt: "name? ",
+      password: false,
+    });
+    // Answered once; a second answer, or one for another run, is not_found.
+    assert.equal(
+      errorOf(await h.raw("notebook.input", { runId: "nope", value: "x" })).code,
+      "not_found",
+    );
+    await h.call("notebook.input", { runId, value: "Ada" });
+    assert.equal(
+      errorOf(await h.raw("notebook.input", { runId, value: "again" })).code,
+      "not_found",
+    );
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    assert.deepEqual(answers, ["Ada"]);
+    // Order on the wire: output, request, then (after the answer) clear, output, done.
+    const wire = h.events
+      .map((e) => e.event)
+      .filter(
+        (name) =>
+          name.startsWith("notebook.output") ||
+          name.startsWith("notebook.input") ||
+          name === "notebook.run.done",
+      );
+    assert.deepEqual(wire, [
+      "notebook.output",
+      "notebook.input.request",
+      "notebook.output.clear",
+      "notebook.output",
+      "notebook.run.done",
+    ]);
+    assert.deepEqual(eventsOf(h, "notebook.output.clear")[0]?.data, {
+      runId,
+      cellId: "load",
+      wait: true,
+    });
+  });
+});
+
+test("cancelling a run that waits for input ends the wait and the run", () => {
+  const kernel: Kernel = {
+    language: "python",
+    async *run(_source, signal, hooks) {
+      yield stdout("asking\n");
+      const answer = hooks?.input?.("?", false);
+      await Promise.race([
+        answer,
+        new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true })),
+      ]);
+    },
+  };
+  return withKernel(kernel, async (h) => {
+    const { runId } = (await h.call("notebook.run", { path: NB, cellId: "load" })) as {
+      runId: string;
+    };
+    await h.until(() => eventsOf(h, "notebook.input.request").length === 1);
+    await h.call("notebook.cancel", { runId });
+    await h.until(() => eventsOf(h, "notebook.run.done").length > 0);
+    assert.deepEqual(eventsOf(h, "notebook.run.done")[0]?.data, { runId, status: "cancelled" });
+    // The wait is gone with the run: there is nothing left to answer.
+    assert.equal(
+      errorOf(await h.raw("notebook.input", { runId, value: "late" })).code,
+      "not_found",
+    );
+  });
+});
+
 test("cancel ends a run whose kernel ignores the signal", () => {
   const kernel: Kernel = {
     language: "python",
