@@ -112,7 +112,11 @@ export interface Note {
   readonly body: string;
 }
 
-const ID = /^R-[0-9a-f]{8}$/;
+/**
+ * New notes get `R-`; a PDF annotation made before ADR-0063 keeps its `A-` id when it is rewritten, because
+ * the app and other notes already name it by that id.
+ */
+const ID = /^[RA]-[0-9a-f]{8}$/;
 const HASH = /^sha256:[0-9a-f]{64}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -272,7 +276,7 @@ const ANCHOR_CHECKS: Readonly<Record<ReferenceType, Check>> = {
 export function validateReference(value: unknown): readonly ValidationProblem[] {
   if (!isPlainObject(value)) return [{ path: "$", message: "reference must be an object" }];
   const problems: ValidationProblem[] = [];
-  need(isReferenceId(value.id), "$.id", "must be R- and eight lower-case hex digits", problems);
+  need(isReferenceId(value.id), "$.id", "must be R- (or a legacy A-) and eight lower-case hex digits", problems);
   const typed = (REFERENCE_TYPES as readonly unknown[]).includes(value.type);
   need(typed, "$.type", `must be one of ${REFERENCE_TYPES.join(", ")}`, problems);
   need(
