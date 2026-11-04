@@ -301,6 +301,34 @@ export function validateReference(value: unknown): readonly ValidationProblem[] 
     "must be text when present",
     problems,
   );
+  need(
+    optional(value.tags, (t) => Array.isArray(t) && t.every(isNonEmptyString)),
+    "$.tags",
+    "must be a list of tags when present",
+    problems,
+  );
+  need(
+    optional(
+      value.updated,
+      (u) => typeof u === "string" && ISO.test(u) && !Number.isNaN(Date.parse(u)),
+    ),
+    "$.updated",
+    "must be an ISO 8601 date and time when present",
+    problems,
+  );
+  need(
+    optional(
+      value.view,
+      (v) =>
+        isPlainObject(v) &&
+        optional(v.color, isNonEmptyString) &&
+        optional(v.mark, (m) => m === "highlight" || m === "note") &&
+        Object.keys(v).every((k) => k === "color" || k === "mark"),
+    ),
+    "$.view",
+    "must hold only a colour and a mark (highlight or note) when present",
+    problems,
+  );
   if (!isPlainObject(value.anchor))
     problems.push({ path: "$.anchor", message: "must be an object" });
   else if (typed) ANCHOR_CHECKS[value.type as ReferenceType](value.anchor, "$.anchor", problems);

@@ -138,6 +138,7 @@ describe("validateReference", () => {
     assert.deepEqual(problemsOf({ ...passage, title: 3 }), ["$.title"]);
     assert.deepEqual(problemsOf({ ...passage, updated: "later" }), ["$.updated"]);
     assert.deepEqual(problemsOf({ ...passage, view: { mark: "underline" } }), ["$.view"]);
+    assert.deepEqual(problemsOf({ ...passage, tags: ["ok", ""] }), ["$.tags"]);
     assert.deepEqual(
       problemsOf({
         ...passage,
