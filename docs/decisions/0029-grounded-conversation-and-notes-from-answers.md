@@ -40,6 +40,21 @@ Load-bearing: retrieval is not support (ADR-0001), so a located passage must nev
 10. **Citations persist with the message.** The session log keeps, per message, each citation as ids and a hash of the quoted text. Reopening a session shows the same citations; a source whose text asset has changed shows the citation as stale and does not show a quote that no longer matches.
 11. **The conversation speaks in work, never in tool names.** What the agent shows while it works is the work in plain words, as ADR-0013 decision 17 already requires for agents: "Searched your libraries for 'Basquin exponent, glass/epoxy' · 5 passages", "Looked in the thesis library for…", "Traced claim C-004", "Wrote src/sn_fit.py". Tool identifiers (`library_retrieve`, `workspace_search`, `ledger_lineage`), query syntax (`AND`, `OR`), the name of the retrieval method and raw handles or wikilink ids do not appear in the trace, the citations, the grounding popover or the note dialog. A person who wants the exact call has it in the session's log, not in the transcript. The same wording applies to the other sessions in `agent.html`, which were changed with this ADR. File paths and the commands a person knows (`pytest`) stay, because they are the content of the work. A test scans the transcript's text, as the one for internal agent names already does.
 
+## Amendment (2026-11-04): what is built, and how the mockup and the later ADRs settle the open points
+
+The owner asked to build every pending item without stopping to ask (2026-11-04). Where the mockup and this ADR differ, the mockup decides what is drawn (CLAUDE.md rule 1) and [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md) decides what a note is. Each point is listed so the owner can reverse it.
+
+1. **Origin (decision 8).** Not `origin: agent:<session>#<message>`: a note made from an answer is an ADR-0063 note whose `origin` is `{ by: "agent", actor: { id: <the agent's actor id>, session: <session id> }, project, from: "agent" }`. The agent wrote the text, so `by` stays `agent` after the person edits it, as decision 8 requires. The message is in the anchor: a note on the answer is type `answer` with `{ session, turn: <message id>, quote }`; a note on one cited passage is type `source-passage`, anchored on that passage.
+2. **The citation inside the note's text (decision 8).** The text field shows what the mockup shows, the citation as plain text: "[Okonkwo et al. 2019, p. 7]". The passage itself is the note's anchor (when the selection cites one) and is not lost.
+3. **Where it lives.** The mockup's two choices: *On a source passage · <source>, p. N · §* (when the selection cites exactly one passage; the default then) and *Free note*. A selection on the answer with no single passage is type `answer`, shown as *Free note* is not: it keeps its anchor on the answer. (The choice "Free note" writes type `note`.)
+4. **The header of a grounded session** is the mockup's `#session-grounded` header: "Answers from" scope chip and popover, session options, sources and notes counts, started time, and the mode line.
+5. **"Mention @ a source or a note"** is drawn as the mockup's hint; narrowing by mention is built when the composer can complete a source or a note name, and until then the hint is the mockup's text (listed as a difference in the report).
+6. **The notes space** is the project's `notes/`, named "Notes · <project>" as the notebook's dialogs already name it; in the scope popover it is one item with its count.
+7. **Tool names in the trace (decision 11)** are replaced by the work in plain words for every tool a grounded turn uses; the exact call goes to the session log.
+
+### Units
+U1 session scope and mode; U2 hit handles, the per-session hit registry, the retrieve-before-answer check and the resolver; U3 citations persisted with the message (ids and quote hash, stale when the text asset changed) and the plain-words trace; U4 the grounded UI of the mockup; U5 notes from answers. Their state is recorded under *Implementation* as they land.
+
 ## Options considered
 
 ### Option A — Instruct the agent to cite, and trust it
