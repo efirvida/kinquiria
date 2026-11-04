@@ -347,13 +347,13 @@ async function runPass(pass) {
       await rec("5b", "Save", "MISSING", "Not attempted: only an existing notebook is open and nothing may be saved into it (p1 rule)");
       return;
     }
-    const save = bar.getByRole("button", { name: "Save" });
-    const s = await info(save);
-    if (s.present && !s.disabled) await save.click();
+    // The mockup has no Save button (ADR-0033): a person saves with Ctrl+S.
+    const s = { present: true, disabled: false };
+    await page.keyboard.press("ControlOrMeta+s");
     await sleep(900);
     const dirty = await page.locator(".mod-dot").count();
     const alert = await text(page.getByRole("alert"));
-    await rec("5b", "Save (button)", s.present && !s.disabled && dirty === 0 && !alert ? "PASS" : "FAIL", `Save enabled=${s.present && !s.disabled}; unsaved dot after=${dirty}; alert «${alert}»`, "saved", true);
+    await rec("5b", "Save (Ctrl+S)", s.present && !s.disabled && dirty === 0 && !alert ? "PASS" : "FAIL", `Ctrl+S; unsaved dot after=${dirty}; alert «${alert}»`, "saved", true);
   });
 
   // ---------------------------------------------------------------- 6
@@ -456,8 +456,7 @@ async function runPass(pass) {
   await guard("8", "Persistence", async () => {
     if (!have) return void (await blocked("8", "Reload and reopen", "4"));
     if (probeOnly) return void (await rec("8", "Reload and reopen", "BLOCKED-BY-5", "nothing was saved (probe-only), so there is nothing to persist"));
-    const save = tb().getByRole("button", { name: "Save" });
-    if (!(await save.isDisabled())) await save.click();
+    await page.keyboard.press("ControlOrMeta+s");
     await sleep(900);
     const nowCells = await cells().count();
     const nowText = await text(page.locator("main.main"));
