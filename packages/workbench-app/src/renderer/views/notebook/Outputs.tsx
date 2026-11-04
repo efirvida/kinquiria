@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Icon } from "../../ui/Icon";
 import { unavailableBecause } from "../../ui/Unavailable";
 import { failingLine, gotoBlocked, richKind, traceBody } from "./cellchrome";
@@ -277,6 +277,8 @@ export function Outputs({
   keeping,
   onNote,
   onReference,
+  beforeKept,
+  afterKept,
   lineCount,
   onGoTo,
 }: {
@@ -289,6 +291,10 @@ export function Outputs({
   onNote(output: number): void;
   /** A reference is to be made from the kept output at this place. */
   onReference(output: number): void;
+  /** What follows an output's actions (a note being made from it, the line saying it was made), as the mockup orders it. */
+  beforeKept?(output: number): ReactNode;
+  /** What follows what is kept of an output (a reference being made from it, the line saying it was made). */
+  afterKept?(output: number): ReactNode;
   /** The lines the cell's source has now, so a line from an earlier run can be told from one that still exists. */
   lineCount: number;
   onGoTo(line: number): void;
@@ -314,11 +320,21 @@ export function Outputs({
                 onReference={() => onReference(index)}
               />
             )}
+            {beforeKept?.(index)}
             {keeping?.kept
               .filter((artifact) => artifact.cellIndex === cell - 1 && artifact.output === index)
               .map((artifact) => (
                 <Kept key={artifact.file} artifact={artifact} notebook={notebook} />
               ))}
+            {afterKept?.(index)}
+            {keeping?.justKept?.output === index && (
+              <p className="saved-line" role="status">
+                <Icon name="check-circle" />
+                <span>
+                  Kept <code>{keeping.justKept.file}</code> as an artifact.
+                </span>
+              </p>
+            )}
           </Fragment>
         );
       })}

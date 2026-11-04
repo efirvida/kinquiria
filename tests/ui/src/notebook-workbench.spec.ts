@@ -145,7 +145,11 @@ test.describe("making notes and keeping outputs", () => {
     await page.keyboard.press("Enter");
     await expect(dialog.getByText("fatigue", { exact: true })).toBeVisible();
     await dialog.getByRole("button", { name: "Create note" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Created notes/basquin-fit.md" })).toBeVisible();
+    // The mockup's line: the title as a link, where it lives, its file, and Open note.
+    const saved = page.getByRole("status").filter({ hasText: "Created Basquin fit in Notes" });
+    await expect(saved).toContainText(", notes/basquin-fit.md.");
+    await expect(saved.getByRole("link", { name: "Basquin fit" })).toBeVisible();
+    await expect(saved.getByRole("link", { name: "Open note" })).toBeVisible();
     const text = readFileSync(project(app, "notes/basquin-fit.md"), "utf8");
     expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: cell\ntitle: "Basquin fit"\ntags: \["fatigue"\]\n/);
     expect(text).toContain('anchor: {"cell":"fit","notebook":"analysis/fatigue-sn-fit.ipynb","run":2}');
@@ -178,6 +182,7 @@ test.describe("making notes and keeping outputs", () => {
     await keep.click();
     const kept = figure.getByRole("group", { name: "Kept as artifact: fatigue-sn-fit-cell-3-output-2.svg" });
     await expect(kept).toBeVisible();
+    await expect(figure.getByRole("status").filter({ hasText: "Kept fatigue-sn-fit-cell-3-output-2.svg as an artifact." })).toBeVisible();
     await expect(kept.locator(".captured-hash")).toHaveText(/^[0-9a-f]{8}$/);
     // The file is in the project, next to a sidecar that says what it is and where it came from.
     expect(existsSync(project(app, "artifacts/fatigue-sn-fit-cell-3-output-2.svg"))).toBe(true);
@@ -188,7 +193,8 @@ test.describe("making notes and keeping outputs", () => {
     await expect(keep).toHaveCount(0);
     await figure.getByRole("button", { name: "Make a note from this figure" }).click();
     await page.getByRole("group", { name: "Make a note from this figure" }).getByRole("button", { name: "Create note" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Created notes/" })).toBeVisible();
+    // The line sits under the figure it was made from, inside its output.
+    await expect(figure.getByRole("group", { name: /^Output of cell/ }).getByRole("status").filter({ hasText: "notes/fatigue-sn-fit-cell-3-figure.md" })).toBeVisible();
     const note = readFileSync(project(app, "notes/fatigue-sn-fit-cell-3-figure.md"), "utf8");
     expect(note).toContain("type: figure");
     expect(note).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');

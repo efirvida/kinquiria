@@ -236,7 +236,13 @@ export const CellView = memo(function CellView({
   const section = useRef<HTMLElement>(null);
   // A note being made from this cell or one of its outputs, and the one that was just made.
   const [making, setMaking] = useState<NoteSubject>();
-  const [made, setMade] = useState<{ title: string; path: string; reference?: boolean }>();
+  // `output` is the output it was made from; none for the cell itself.
+  const [made, setMade] = useState<{
+    title: string;
+    path: string;
+    reference?: boolean;
+    output?: number;
+  }>();
   // A reference being made from a kept output of this cell (ADR-0063): the output's place.
   const [referencing, setReferencing] = useState<number>();
   const outputs = outputsOf(cell);
@@ -308,10 +314,35 @@ export const CellView = memo(function CellView({
         onCancel={() => setMaking(undefined)}
         onMade={(result) => {
           setMaking(undefined);
-          setMade(result);
+          setMade({ ...result, ...(making.kind === "output" ? { output: making.output } : {}) });
         }}
       />
     ) : null;
+  /** The line under what a note or a reference was made from (notebook-note-artifact.html). */
+  const savedLine = (shown: typeof made) =>
+    shown === undefined ? null : (
+      <p className="saved-line" role="status">
+        <Icon name="check-circle" />
+        <span>
+          Created{" "}
+          <a className="cite" href={HREF.map}>
+            {shown.title}
+          </a>{" "}
+          in Notes{project === undefined ? "" : ` · ${project}`}
+          {shown.reference === true ? (
+            ""
+          ) : (
+            <>
+              , <code>{shown.path}</code>
+            </>
+          )}
+          .
+        </span>
+        <a className="btn btn-sm btn-ghost" href={HREF.map}>
+          {shown.reference === true ? "Open reference" : "Open note"}
+        </a>
+      </p>
+    );
   const source = textOf(cell);
   const lines = useMemo(() => (isCode ? linesOf(highlightPython(source)) : []), [isCode, source]);
   const runButton = running ? (
@@ -552,6 +583,7 @@ export const CellView = memo(function CellView({
           />
         )}
         {noteDialog(making?.kind === "cell")}
+        {made !== undefined && made.output === undefined && savedLine(made)}
         <Outputs
           outputs={outputs}
           cell={number}
@@ -576,59 +608,43 @@ export const CellView = memo(function CellView({
               ...(artifact === undefined ? {} : { artifact }),
             });
           }}
+          beforeKept={(output) => (
+            <>
+              {making?.kind === "output" && making.output === output && noteDialog(true)}
+              {made?.output === output && made.reference !== true && savedLine(made)}
+            </>
+          )}
+          afterKept={(output) => (
+            <>
+              {referencing === output &&
+                notebook !== undefined &&
+                (() => {
+                  const artifact = keeping?.kept.find(
+                    (item) => item.cellIndex === index && item.output === referencing,
+                  );
+                  const what = richKind(outputs[referencing] as never);
+                  return artifact === undefined ||
+                    (what !== "figure" && what !== "table") ? null : (
+                    <ReferenceDialog
+                      notebook={notebook}
+                      cellIndex={index}
+                      what={what}
+                      artifact={artifact}
+                      project={project}
+                      onCancel={() => setReferencing(undefined)}
+                      onMade={(result) => {
+                        setReferencing(undefined);
+                        setMade({ ...result, reference: true, output });
+                      }}
+                    />
+                  );
+                })()}
+              {made?.output === output && made.reference === true && savedLine(made)}
+            </>
+          )}
           lineCount={source.split("\n").length}
           onGoTo={(line) => edit(line)}
         />
-        {noteDialog(making?.kind === "output")}
-        {referencing !== undefined &&
-          notebook !== undefined &&
-          (() => {
-            const artifact = keeping?.kept.find(
-              (item) => item.cellIndex === index && item.output === referencing,
-            );
-            const what = richKind(outputs[referencing] as never);
-            return artifact === undefined || (what !== "figure" && what !== "table") ? null : (
-              <ReferenceDialog
-                notebook={notebook}
-                cellIndex={index}
-                what={what}
-                artifact={artifact}
-                project={project}
-                onCancel={() => setReferencing(undefined)}
-                onMade={(result) => {
-                  setReferencing(undefined);
-                  setMade({ ...result, reference: true });
-                }}
-              />
-            );
-          })()}
-        {made?.reference === true && (
-          <p className="saved-line" role="status">
-            <Icon name="check-circle" />
-            <span>
-              Created{" "}
-              <a className="cite" href={HREF.map}>
-                {made.title}
-              </a>{" "}
-              in Notes{project === undefined ? "" : ` · ${project}`}.
-            </span>
-            <a className="btn btn-sm btn-ghost" href={HREF.map}>
-              Open reference
-            </a>
-          </p>
-        )}
-        {made !== undefined && made.reference !== true && (
-          <p className="saved-line" role="status">
-            <Icon name="check-circle" />
-            <span>
-              Created <code>{made.path}</code> in Notes
-              {project === undefined ? "" : ` · ${project}`}.
-            </span>
-            <a className="btn btn-sm btn-ghost" href={HREF.map}>
-              Open notes
-            </a>
-          </p>
-        )}
         {row.ran && dirty && outputs.length > 0 && (
           <p className="meta nb-note">Outputs are kept when you save</p>
         )}

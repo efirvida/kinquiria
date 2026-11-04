@@ -11,6 +11,8 @@ export interface Keeping {
   readonly blocked: string | undefined;
   /** An output is being kept. */
   readonly keeping: number | undefined;
+  /** The output just kept and its file, for the mockup's "Kept … as an artifact." line. */
+  readonly justKept: { readonly output: number; readonly file: string } | undefined;
   onKeep(output: number): void;
 }
 
