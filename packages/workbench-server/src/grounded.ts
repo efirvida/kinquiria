@@ -1,0 +1,369 @@
+/**
+ * Grounded conversation on the server (ADR-0029 units U2 and U3): the session's hit registry, the resolver
+ * that turns the handles in the agent's text into numbered citations, the retrieve-before-answer check's
+ * bookkeeping, and the trace in plain words.
+ *
+ * Everything here is pure: `agent.ts` feeds it the driver's events and puts what it returns into the transcript.
+ * The registry is built from what the scoped retrieval tools returned (the tool's own result, which the agent read too),
+ * so a handle the agent writes that no result carried resolves to nothing and is counted as unresolved.
+ */
+import { createHash } from "node:crypto";
+import { GAP_MARKER, type GroundedHit } from "@kinquiria/harness";
+import type { AnswerSegment, GroundedCitation } from "./methods.js";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export const sha256 = (text: string): string =>
+  `sha256:${createHash("sha256").update(text).digest("hex")}`;
+
+const HANDLE_ONE = /^\[\[([hn]):(\d+)\]\]$/;
+const HANDLES = /\[\[([hn]):(\d+)\]\]/g;
+
+/**
+ * The tools whose results build the registry and count as a retrieval over the scope. They are the project's
+ * own (ADR-0029 decision 6): in a grounded session the harness scopes them and puts a handle on each hit.
+ */
+export const RETRIEVAL_TOOLS: ReadonlySet<string> = new Set([
+  "library_retrieve",
+  "library_search_across",
+  "workspace_search",
+]);
+
+/** The result of a tool as a record: Pi's `{ content, details }`, a JSON string, or the details themselves. */
+function resultRecord(result: unknown): Record<string, unknown> | undefined {
+  if (typeof result === "string") {
+    try {
+      const value: unknown = JSON.parse(result);
+      return isRecord(value) ? value : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  if (!isRecord(result)) return undefined;
+  if (isRecord(result.details) && Array.isArray(result.details.hits)) return result.details;
+  if (Array.isArray(result.hits)) return result;
+  const text = Array.isArray(result.content)
+    ? result.content
+        .map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : ""))
+        .join("")
+    : "";
+  return text === "" ? undefined : resultRecord(text);
+}
+
+const asHit = (value: unknown): GroundedHit | undefined => {
+  if (!isRecord(value)) return undefined;
+  const { handle, kind, label, text, score } = value;
+  if (typeof handle !== "string" || !HANDLE_ONE.test(handle)) return undefined;
+  if (kind !== "passage" && kind !== "note") return undefined;
+  if (typeof label !== "string" || typeof text !== "string") return undefined;
+  // A note never carries a literature handle, and a passage never a note handle: the kind letter is the rule.
+  if ((kind === "note") !== handle.startsWith("[[n:")) return undefined;
+  return { ...(value as unknown as GroundedHit), score: typeof score === "number" ? score : 0 };
+};
+
+export interface SearchOutcome {
+  readonly status: "ok" | "no_evidence";
+  readonly hits: readonly GroundedHit[];
+}
+
+/** What a scoped retrieval result holds, or nothing when it is not one. */
+export function searchOutcome(result: unknown): SearchOutcome | undefined {
+  const record = resultRecord(result);
+  if (record === undefined || !Array.isArray(record.hits)) return undefined;
+  const hits = record.hits.flatMap((hit) => {
+    const found = asHit(hit);
+    return found === undefined ? [] : [found];
+  });
+  return { status: hits.length > 0 ? "ok" : "no_evidence", hits };
+}
+
+/** Every hit a session's searches returned, by handle. Persisted with the session. */
+export class HitRegistry {
+  private readonly hits = new Map<string, GroundedHit>();
+  constructor(initial: readonly GroundedHit[] = []) {
+    for (const hit of initial) this.hits.set(hit.handle, hit);
+  }
+  add(hit: GroundedHit): void {
+    this.hits.set(hit.handle, hit);
+  }
+  get(handle: string): GroundedHit | undefined {
+    return this.hits.get(handle);
+  }
+  all(): GroundedHit[] {
+    return [...this.hits.values()];
+  }
+}
+
+/** What one turn (one prompt) has gathered. */
+export interface Turn {
+  readonly number: number;
+  /** Handle → citation number, by first appearance in the turn. */
+  readonly numbering: Map<string, number>;
+  readonly order: string[];
+  readonly unresolved: Set<string>;
+  /** Searches over the scope that returned (not failed). */
+  searches: number;
+  /** The queries of searches that found nothing. */
+  readonly empty: string[];
+  /** The gap lines the agent wrote, by the text item they are in. */
+  readonly gaps: Map<string, string[]>;
+  /** Whether the agent wrote any answer text. */
+  answered: boolean;
+}
+
+export const newTurn = (number: number): Turn => ({
+  number,
+  numbering: new Map(),
+  order: [],
+  unresolved: new Set(),
+  searches: 0,
+  empty: [],
+  gaps: new Map(),
+  answered: false,
+});
+
+const GAP_LINE = new RegExp(
+  `^\\s*(?:[-*]\\s+)?${GAP_MARKER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*(.*)$`,
+  "i",
+);
+// A handle still being typed at the end of streamed text: `[`, `[[`, `[[h`, `[[h:`, `[[h:3`, `[[h:3]`.
+const PARTIAL_HANDLE = /\[(?:\[(?:[hn](?::\d*\]?)?)?)?$/;
+
+export interface ResolvedText {
+  /** The text with each citation as `[n]` (`[?]` when unresolved), gap lines kept out. */
+  readonly text: string;
+  readonly segments: AnswerSegment[];
+}
+
+/**
+ * The agent's text for the person: handles become citations numbered by first appearance in the turn, gap lines
+ * are taken out into the turn's gaps, and a handle being typed is not shown. Pure apart from the turn it fills.
+ */
+export function resolveText(
+  textId: string,
+  raw: string,
+  registry: HitRegistry,
+  turn: Turn,
+): ResolvedText {
+  let source = raw.replace(PARTIAL_HANDLE, "");
+  const lines = source.split("\n");
+  const last = lines.at(-1)?.trim() ?? "";
+  if (last.length >= 4 && GAP_MARKER.toLowerCase().startsWith(last.toLowerCase())) lines.pop();
+  const gaps: string[] = [];
+  const kept: string[] = [];
+  for (const line of lines) {
+    const gap = GAP_LINE.exec(line);
+    if (gap === null) {
+      kept.push(line);
+      continue;
+    }
+    const said = (gap[1] ?? "").replace(HANDLES, "").replace(/\s+/g, " ").trim();
+    if (said !== "") gaps.push(said);
+  }
+  turn.gaps.set(textId, gaps);
+  source = kept
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/\s+$/, "");
+
+  const segments: AnswerSegment[] = [];
+  const push = (segment: AnswerSegment): void => {
+    const before = segments.at(-1);
+    if (segment.kind === "text" && before?.kind === "text")
+      segments[segments.length - 1] = { kind: "text", text: before.text + segment.text };
+    else if (segment.kind === "text" && segment.text === "") return;
+    else segments.push(segment);
+  };
+  let at = 0;
+  for (const match of source.matchAll(HANDLES)) {
+    const handle = match[0];
+    const start = match.index ?? 0;
+    // A citation sits against the statement it supports: drop the one space before it.
+    push({ kind: "text", text: source.slice(at, start).replace(/ $/, "") });
+    at = start + handle.length;
+    if (registry.get(handle) === undefined) {
+      turn.unresolved.add(handle);
+      push({ kind: "unresolved" });
+      continue;
+    }
+    let n = turn.numbering.get(handle);
+    if (n === undefined) {
+      n = turn.numbering.size + 1;
+      turn.numbering.set(handle, n);
+      turn.order.push(handle);
+    }
+    push({ kind: "citation", n });
+  }
+  push({ kind: "text", text: source.slice(at) });
+  const text = segments
+    .map((s) => (s.kind === "text" ? s.text : s.kind === "citation" ? `[${s.n}]` : "[?]"))
+    .join("");
+  return { text, segments };
+}
+
+/** The citation a resolved hit becomes. `quote` is the hit's stored text, nothing the model wrote. */
+export function citationOf(hit: GroundedHit, n: number): GroundedCitation {
+  return {
+    n,
+    kind: hit.kind,
+    evidence:
+      hit.kind === "passage" ? "literature" : hit.by === "agent" ? "agent-note" : "your-note",
+    label: hit.label,
+    stale: false,
+    quote: hit.text,
+    quoteHash: sha256(hit.text),
+    ...(hit.libraryId === undefined ? {} : { libraryId: hit.libraryId }),
+    ...(hit.sourceId === undefined ? {} : { sourceId: hit.sourceId }),
+    ...(hit.qualifiedRef === undefined ? {} : { qualifiedRef: hit.qualifiedRef }),
+    ...(hit.textAssetId === undefined ? {} : { textAssetId: hit.textAssetId }),
+    ...(hit.locator === undefined ? {} : { locator: hit.locator }),
+    ...(hit.block === undefined ? {} : { block: { start: hit.block.start, end: hit.block.end } }),
+    ...(hit.page === undefined ? {} : { page: hit.page }),
+    ...(hit.section === undefined ? {} : { section: hit.section }),
+    ...(hit.abstractOnly ? { abstractOnly: true } : {}),
+    ...(hit.noteId === undefined ? {} : { noteId: hit.noteId }),
+    ...(hit.notePath === undefined ? {} : { notePath: hit.notePath }),
+  };
+}
+
+export interface TurnSummary {
+  readonly state: "grounded" | "ungrounded";
+  readonly searches: number;
+  readonly citations: GroundedCitation[];
+  readonly unresolved: number;
+  readonly gaps: { text: string; origin: "agent" | "search" }[];
+}
+
+/**
+ * The end of a turn. A turn that answered with no search over the scope is `ungrounded` (ADR-0029 decision 2); this
+ * is bookkeeping in the code, not a line in the prompt. Gaps are the agent's own lines, and, when it wrote none and
+ * every search of the turn found nothing, one per query that found nothing.
+ */
+export function summarize(turn: Turn, registry: HitRegistry): TurnSummary | undefined {
+  if (!turn.answered && turn.order.length === 0 && turn.unresolved.size === 0) return undefined;
+  const agent = [...turn.gaps.values()].flat();
+  const searched = turn.searches > 0;
+  const nothingFound = searched && turn.empty.length === turn.searches;
+  const gaps: TurnSummary["gaps"] = agent.map((text) => ({ text, origin: "agent" }));
+  if (gaps.length === 0 && nothingFound)
+    for (const query of new Set(turn.empty)) gaps.push({ text: `“${query}”`, origin: "search" });
+  return {
+    state: turn.answered && !searched ? "ungrounded" : "grounded",
+    searches: turn.searches,
+    citations: turn.order.flatMap((handle, index) => {
+      const hit = registry.get(handle);
+      return hit === undefined ? [] : [citationOf(hit, index + 1)];
+    }),
+    unresolved: turn.unresolved.size,
+    gaps,
+  };
+}
+
+// ---- the trace in plain words (ADR-0029 decision 11) -------------------------------------------------------
+
+export interface Words {
+  /** The work, as a short phrase: becomes the item's `tool`. */
+  readonly tool: string;
+  /** The whole line the transcript shows. */
+  readonly summary: string;
+  readonly detail?: string;
+}
+
+const shorten = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const quoted = (names: readonly string[]): string => {
+  const marked = names.map((name) => `‘${name}’`);
+  return marked.length <= 1
+    ? (marked[0] ?? "")
+    : `${marked.slice(0, -1).join(", ")} and ${marked.at(-1)}`;
+};
+
+export interface Places {
+  /** Name of a library by id. */
+  name(id: string): string;
+  /** Name of a library by its root (a path as the agent passed it), when it is one of the project's. */
+  nameOfRoot(root: string): string | undefined;
+  /** Libraries and notes in scope now. */
+  readonly libraries: readonly string[];
+  readonly notes: boolean;
+}
+
+/** What a grounded turn's tool is called to the person. The exact call goes to the session's log. */
+export function plainWords(
+  tool: string,
+  input: unknown,
+  outcome: { readonly outcome?: SearchOutcome; readonly failed?: boolean },
+  places: Places,
+): Words {
+  const finished = outcome.outcome !== undefined || outcome.failed === true;
+  if (RETRIEVAL_TOOLS.has(tool)) {
+    const args = isRecord(input) ? input : {};
+    const query = typeof args.query === "string" ? shorten(args.query.trim(), 80) : "";
+    const root =
+      tool === "library_retrieve" && typeof args.libraryRoot === "string"
+        ? args.libraryRoot
+        : undefined;
+    const one = root === undefined ? undefined : places.nameOfRoot(root);
+    const subject =
+      tool === "workspace_search"
+        ? "your notes"
+        : one !== undefined
+          ? `Library ‘${one}’`
+          : "your libraries";
+    const looked = one !== undefined;
+    const verb = outcome.failed
+      ? looked
+        ? "Could not look in"
+        : "Could not search"
+      : looked
+        ? finished
+          ? "Looked in"
+          : "Looking in"
+        : finished
+          ? "Searched"
+          : "Searching";
+    const head = `${verb} ${subject}${query === "" ? "" : ` for “${query}”`}`;
+    const tail = outcome.outcome;
+    if (tail === undefined) return { tool: `${verb} ${subject}`, summary: head };
+    const passages = tail.hits.filter((hit) => hit.kind === "passage");
+    const notes = tail.hits.filter((hit) => hit.kind === "note");
+    const summary = `${head} · ${tail.hits.length === 0 ? "no passages" : plural(tail.hits.length, "passage", "passages")}`;
+    if (tail.hits.length === 0)
+      return {
+        tool: `${verb} ${subject}`,
+        summary,
+        detail: `Nothing in ${subject} matched. That is not proof that the sources lack the topic.`,
+      };
+    const sources = new Set(passages.map((hit) => `${hit.libraryId}/${hit.sourceId}`)).size;
+    const where = [...new Set(passages.map((hit) => hit.libraryId ?? ""))]
+      .filter((id) => id !== "")
+      .map((id) => places.name(id));
+    const meaning = tail.hits.some((hit) => hit.meaning === true);
+    const found = [
+      passages.length > 0
+        ? `${plural(passages.length, "passage", "passages")} from ${plural(sources, "source", "sources")} in Library ${quoted(where)}`
+        : "",
+      notes.length > 0
+        ? `${passages.length > 0 ? "and " : ""}${plural(notes.length, "passage", "passages")} from your notes`
+        : "",
+    ]
+      .filter((part) => part !== "")
+      .join(" ");
+    return {
+      tool: `${verb} ${subject}`,
+      summary,
+      detail: `${found}, matched on the words ${meaning ? "and the meaning " : ""}of your question. They were found, not checked against any claim.`,
+    };
+  }
+  if (tool === "library_sources")
+    return {
+      tool: "Looked through your libraries",
+      summary: "Looked through the records of your libraries",
+    };
+  return {
+    tool: "Worked in the project",
+    summary: finished ? "Worked in the project" : "Working in the project",
+  };
+}

@@ -121,10 +121,18 @@ export async function searchAcrossLibrariesTool(request: {
   languages?: readonly string[];
   limit?: number;
   match?: "any" | "all";
+  /**
+   * Only these libraries of the path (ids). Not part of the tool's schema: a grounded session sets it
+   * from its scope before the tool runs (extensions' `tool_call` hook in grounded.ts), so the agent cannot name others.
+   */
+  libraries?: readonly string[];
 }) {
   const registry = registryPath(request.workspace, request.registry);
   const projectDir = confined(request.workspace, request.projectDir);
-  const libraries = resolveProjectLibraryPath({ projectDir, registry });
+  const path = resolveProjectLibraryPath({ projectDir, registry });
+  const wanted = request.libraries;
+  const libraries =
+    wanted === undefined ? path : path.filter((library) => wanted.includes(library.id));
   return searchAcrossLibraries({ ...request, libraries });
 }
 export interface AcrossHit extends IndexedHit {

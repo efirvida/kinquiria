@@ -98,6 +98,7 @@ export type { PiLike, ToolContext, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
 export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
 export { importFolder, listImportFolder } from "./folder-import-tool.js";
+export * from "./grounded.js";
 export * from "./keyword-assertions.js";
 export * from "./keyword-groupings.js";
 export * from "./keyword-inference.js";
@@ -223,6 +224,7 @@ export type {
 } from "./retrieval-service.js";
 export {
   configuredEmbedder,
+  currentTextAssets,
   EMBEDDINGS_DIR_ENV,
   embedLibraryIndex,
   libraryIndexStatus,

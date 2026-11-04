@@ -26,6 +26,7 @@ import { domainAsync, type ErrorData, InvalidParams, MethodError } from "./error
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFullTextService } from "./fulltext.js";
+import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
 import { createImportTasks } from "./import-tasks.js";
 import {
   createPythonKernelHost,
@@ -123,6 +124,8 @@ export interface WorkbenchServerOptions {
   proposalsRoot?: string;
   /** Reaches the model. Absent means the agent is unavailable (ADR-0013 decision 20). */
   agent?: AgentOptions;
+  /** What a grounded session can be scoped to. Default: the project's libraries and notes; tests may stand in. */
+  groundedSources?: GroundedSources;
   /** Runs notebook cells. Absent in this build: a run then answers `kernel_unavailable` (ADR-0013 decisions 10, 12). */
   kernel?: Kernel;
   /**
@@ -575,6 +578,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const agent = createAgentService({
     sessionRun: discover.sessionRun,
+    sources:
+      options.groundedSources ??
+      createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() }),
     ...(options.keepSessions
       ? { sessionsDir: join(options.projectDir, ".workbench", "sessions") }
       : {}),
@@ -896,6 +902,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.status": () => agent.status(),
     "agent.sessions": () => agent.sessions(),
     "agent.session.create": (params) => agent.create(params),
+    "agent.session.setScope": (params) => agent.setScope(params),
     "agent.prompt": (params) => agent.prompt(params),
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),

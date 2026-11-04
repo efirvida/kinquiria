@@ -566,3 +566,33 @@ export async function rebuildLibraryIndex(
     }
   });
 }
+
+/**
+ * The text asset hash the library's index holds for each of `sourceIds` now, brought up to date first (ADR-0029
+ * decision 10): a citation whose recorded hash differs, or whose source is gone, is stale. A source with
+ * nothing indexed is absent from the map.
+ */
+export async function currentTextAssets(
+  request: { workspace: string; libraryRoot: string; sourceIds: readonly string[] },
+  options: RetrievalServiceOptions = {},
+): Promise<Map<string, string>> {
+  const root = checkedRoot(request);
+  const path = options.indexPath ?? retrievalIndexPath(request.workspace, request.libraryRoot);
+  const wanted = new Set(request.sourceIds);
+  return exclusive(path, async () => {
+    const index = await openCurrent(options, path, root);
+    try {
+      const rows = index.database.prepare("SELECT source_id, text_asset FROM sources").all() as {
+        source_id: string;
+        text_asset: string;
+      }[];
+      return new Map(
+        rows
+          .filter((row) => wanted.has(row.source_id))
+          .map((row) => [row.source_id, row.text_asset]),
+      );
+    } finally {
+      index.close();
+    }
+  });
+}

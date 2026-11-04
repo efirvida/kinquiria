@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { AgentScript } from "@kinquiria/driver";
 import { scriptAgent } from "./agent.js";
+import { appendSessionLog, loadSessions, saveSession } from "./agent-store.js";
 import { createFixtureProject } from "./fixture.js";
 import type { Methods } from "./methods.js";
 import { createWorkbenchServer } from "./server.js";
@@ -143,4 +145,58 @@ test("a restored conversation is resumed from Pi's own session file, and only re
   await third.idle(sessionId);
   assert.match(third.prompts[0] ?? "", /you have no other memory of it/);
   await third.server.close();
+});
+
+test("a grounded session keeps its scope, handle counter and hit registry; the exact calls go to a log beside it", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-store-grounded-"));
+  const hit = {
+    handle: "[[h:3]]",
+    kind: "passage" as const,
+    label: "Okonkwo et al. 2019 · p. 7",
+    text: "the quote",
+    score: 1,
+    sourceId: "S-0001",
+  };
+  saveSession(dir, {
+    id: "s1",
+    kind: "research",
+    title: "t",
+    createdAt: NOW.toISOString(),
+    state: "idle",
+    counter: 4,
+    items: [],
+    grounded: { libraries: ["thesis"], notes: true },
+    handleCounter: 3,
+    registry: [hit],
+  });
+  appendSessionLog(dir, "s1", { tool: "library_retrieve", input: { query: "q" } });
+  appendSessionLog(dir, "s1", { tool: "library_retrieve", input: { query: "r" } });
+  appendSessionLog(dir, "../escape", { tool: "x" });
+  const [loaded] = loadSessions(dir);
+  assert.deepEqual(loaded?.grounded, { libraries: ["thesis"], notes: true });
+  assert.equal(loaded?.handleCounter, 3);
+  assert.deepEqual(loaded?.registry, [hit]);
+  // The log is not read back as a session, and holds one call per line.
+  assert.equal(loadSessions(dir).length, 1);
+  const lines = readFileSync(join(dir, "s1.log.jsonl"), "utf8").trim().split("\n");
+  assert.deepEqual(
+    lines.map((line) => JSON.parse(line).input.query),
+    ["q", "r"],
+  );
+});
+
+test("a session saved before grounded mode loads as a plain one", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "wb-store-plain-"));
+  saveSession(dir, {
+    id: "s2",
+    kind: "research",
+    title: "t",
+    createdAt: NOW.toISOString(),
+    state: "idle",
+    counter: 1,
+    items: [],
+  });
+  const [loaded] = loadSessions(dir);
+  assert.equal(loaded?.grounded, undefined);
+  assert.equal(loaded?.registry, undefined);
 });

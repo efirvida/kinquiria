@@ -768,29 +768,155 @@ const manuscriptProposal = object(
 );
 
 const sessionState = oneOf(["idle", "working", "needs_you", "error"]);
+/**
+ * The scope of a grounded Research session (ADR-0029 decision 1), as asked for: the ids of the project's libraries
+ * and whether the project's notes are included. Both are optional; a grounded session created with neither
+ * (`grounded: {}`) answers from every library of the project, notes included.
+ */
+const groundedScopeParams = object({}, { libraries: array(nonEmpty()), notes: bool() });
+/** One line of the scope popover: a library of the project's path, or the project's notes. */
+const groundedScopeItem = tagged("kind", {
+  library: object({
+    kind: lit("library"),
+    id: nonEmpty(),
+    /** "Library ‘thesis’": the mockup's wording. */
+    label: str(),
+    /** Sources in the library (its "N sources"). */
+    sources: int(),
+    selected: bool(),
+    /** False when a library the scope names is no longer on the project's path; it is searched no more. */
+    available: bool(),
+  }),
+  notes: object({
+    kind: lit("notes"),
+    /** "Notes · <project title>". */
+    label: str(),
+    /** Notes in the project's notes folder (its "N notes"). */
+    count: int(),
+    selected: bool(),
+  }),
+});
+/** What the header of a grounded session needs (the mockup's chip, popover, counts and notice). */
+const groundedSummary = object({
+  /** Every library of the project's path, then the notes: each ticked or not. */
+  items: array(groundedScopeItem),
+  /** Sources in the ticked libraries ("49 sources"). */
+  sources: int(),
+  /** Notes in scope: the notes count when ticked, else 0 ("14 notes"). */
+  notes: int(),
+  /** Ticked sources with no full text: only their abstract is searched ("6 sources have no full text"). */
+  abstractOnly: int(),
+  /** Distinct sources the session has cited so far ("grounded · N sources cited" in the session list). */
+  cited: int(),
+});
 const sessionSummary = object(
   {
     id: nonEmpty(),
     kind: oneOf(["research", "code", "literature"]),
     title: str(),
     state: sessionState,
+    /** When the session started: the header's "Started …". */
     createdAt: str(),
   },
-  { message: str(), run: object({ queries: int(), found: int(), screened: int() }) },
+  {
+    message: str(),
+    run: object({ queries: int(), found: int(), screened: int() }),
+    /** Present exactly when the session is grounded. */
+    grounded: groundedSummary,
+  },
 );
 const runState = oneOf(["running", "done", "error"]);
 /** A trace element. Items are upserts: the same `id` again replaces the earlier item. */
+/**
+ * One piece of a grounded answer's text, in order (ADR-0029 decision 3): the UI never parses handles. `text` is
+ * plain text; `citation` is the citation numbered `n` (see `grounded_turn.citations`), drawn as `[n]` with its
+ * passage card; `unresolved` is a citation the server could not resolve (drawn as an unresolved citation, counted
+ * in `grounded_turn.unresolved`). Gap lines (see `gaps`) are not part of the segments.
+ */
+const answerSegment = tagged("kind", {
+  text: object({ kind: lit("text"), text: str() }),
+  citation: object({ kind: lit("citation"), n: int() }),
+  unresolved: object({ kind: lit("unresolved") }),
+});
+/**
+ * A citation of a grounded answer, numbered by first appearance in the turn (ADR-0029 decisions 3, 4, 9 and 10).
+ * `quote` is the stored text of the hit, never the model's wording; it is absent when `stale` (the source's text
+ * changed since, so the quote no longer matches). The card always says "Passage located. Support not checked."
+ * `evidence` tells a statement about the literature from one resting on notes: `agent-note` is never evidence
+ * for the literature and the UI says so ("agent-written note").
+ */
+const citation = object(
+  {
+    n: int(),
+    kind: oneOf(["passage", "note"]),
+    evidence: oneOf(["literature", "your-note", "agent-note"]),
+    /** "Okonkwo et al. 2019 · p. 7 · §4.1", "Your note · <title>" or "Agent-written note · <title>". */
+    label: str(),
+    stale: bool(),
+    /** sha256 of the quote as stored. */
+    quoteHash: str(),
+  },
+  {
+    quote: str(),
+    libraryId: str(),
+    sourceId: nonEmpty(),
+    qualifiedRef: nonEmpty(),
+    /** The text asset the passage was read from (content hash). */
+    textAssetId: str(),
+    /** ADR-0006 locator of the passage: page fragment and quote. */
+    locator: anything(),
+    /** The character range of the block in that text asset. */
+    block: object({ start: int(), end: int() }),
+    page: int(),
+    section: str(),
+    /** The source has no full text: the passage is from its abstract. */
+    abstractOnly: bool(),
+    noteId: str(),
+    notePath: str(),
+  },
+);
 const agentItem = tagged("kind", {
   user_text: object({ kind: lit("user_text"), id: nonEmpty(), text: str() }),
-  agent_text: object({ kind: lit("agent_text"), id: nonEmpty(), text: str() }),
-  tool: object({
-    kind: lit("tool"),
-    id: nonEmpty(),
-    tool: nonEmpty(),
-    state: runState,
-    summary: str(),
-  }),
+  agent_text: object(
+    { kind: lit("agent_text"), id: nonEmpty(), text: str() },
+    /** Grounded sessions only: `text` has each citation as `[n]` (`[?]` when unresolved); `segments` is the structured form. */
+    { segments: array(answerSegment) },
+  ),
+  tool: object(
+    {
+      kind: lit("tool"),
+      id: nonEmpty(),
+      tool: nonEmpty(),
+      state: runState,
+      summary: str(),
+    },
+    /**
+     * Grounded sessions only, where this item is plain words (ADR-0029 decision 11): `tool` is the work ("Searched
+     * your libraries"), `summary` the whole line of the mockup ("Searched your libraries for “q” · 5 passages"),
+     * `detail` the sentence under it, `ms` how long it took. No tool identifier, query syntax or handle in any.
+     */
+    { detail: str(), ms: int() },
+  ),
   work: object({ kind: lit("work"), id: nonEmpty(), label: nonEmpty(), state: runState }),
+  /**
+   * Grounded sessions only: the end of a turn that answered (one per turn, upserted by id `g<turn>`, after the
+   * turn's last text). `ungrounded`: the turn answered with no search over the scope, so the answer is not from the
+   * sources (draw it as such, never as an answer from the sources). `citations` is "Cited in this answer",
+   * numbered as in the segments; `gaps` are the lines for what the sources do not hold (the UI writes "Not found
+   * in the selected sources:" before each `text`); `origin: "search"` is a gap the server added because every
+   * search of the turn found nothing and the agent wrote none.
+   */
+  grounded_turn: object({
+    kind: lit("grounded_turn"),
+    id: nonEmpty(),
+    state: oneOf(["grounded", "ungrounded"]),
+    /** Searches over the scope in the turn. */
+    searches: int(),
+    citations: array(citation),
+    /** Citations the agent wrote that no search of the session returned. */
+    unresolved: int(),
+    gaps: array(object({ text: str(), origin: oneOf(["agent", "search"]) })),
+  }),
 });
 /** A confirmation about a notebook cell that offers "Don't ask again" (ADR-0052): the code, or the change. */
 const rememberOffer = object(
@@ -1743,9 +1869,24 @@ export const METHODS = {
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
   "agent.sessions": { params: empty, result: object({ sessions: array(sessionSummary) }) },
+  /**
+   * `grounded` (research sessions only; a code session refuses it) makes the session a grounded one: it answers
+   * from the scope, retrieves before answering and cites passages (ADR-0029). `{}` is the default scope: every
+   * library of the project's path, and the project's notes. Naming `libraries` ticks exactly those (ids of the
+   * path; an unknown id is `not_found`, an empty scope `invalid_params`). Without `grounded` nothing changes.
+   */
   "agent.session.create": {
-    params: object({ kind: oneOf(["research", "code"]) }),
+    params: object({ kind: oneOf(["research", "code"]) }, { grounded: groundedScopeParams }),
     result: object(sessionRef),
+  },
+  /**
+   * Change what a grounded session answers from; it applies to the next search. `libraries` is the ids to tick
+   * (all others are unticked), `notes` whether the project's notes are in. Refused with `rejected` while the agent
+   * is working and for a session that is not grounded. Announces `agent.scope`.
+   */
+  "agent.session.setScope": {
+    params: object({ ...sessionRef, libraries: array(nonEmpty()), notes: bool() }),
+    result: object({ grounded: groundedSummary }),
   },
   "agent.prompt": { params: object({ ...sessionRef, text: nonEmpty() }), result: empty },
   "agent.abort": { params: object(sessionRef), result: empty },
@@ -1799,6 +1940,8 @@ export const EVENTS = {
   "agent.item": object({ ...sessionRef, item: agentItem }),
   "agent.dialog": object({ ...sessionRef, dialogId: nonEmpty(), request: dialogRequest }),
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),
+  /** The scope or the counts of a grounded session changed: the header's data, whole. */
+  "agent.scope": object({ ...sessionRef, grounded: groundedSummary }),
 } as const satisfies Record<string, Schema<unknown>>;
 
 /** Server-only registries above stay enumerable by server contracts; bridge schemas add host APIs. */
@@ -1815,6 +1958,11 @@ export type EventName = keyof typeof BRIDGE_EVENTS;
 export type Events = { [E in EventName]: Infer<(typeof BRIDGE_EVENTS)[E]> };
 export type AgentItem = Events["agent.item"]["item"];
 export type AgentSession = Methods["agent.sessions"]["result"]["sessions"][number];
+export type GroundedSummary = NonNullable<AgentSession["grounded"]>;
+export type GroundedCitation = Extract<AgentItem, { kind: "grounded_turn" }>["citations"][number];
+export type AnswerSegment = NonNullable<
+  Extract<AgentItem, { kind: "agent_text" }>["segments"]
+>[number];
 export type AppInfo = Methods["app.info"]["result"];
 export type Task = Events["task.updated"]["task"];
 export type FolderImportTask = Extract<Task, { kind: "folder_import" }>;

@@ -8,7 +8,7 @@
  */
 
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
   AgentScript,
@@ -19,11 +19,38 @@ import type {
   PiDriver,
   SdkDriverOptions,
 } from "@kinquiria/driver";
-import { type NotebookPermissions, type NotebookPort, notebookExtension } from "@kinquiria/harness";
-import { loadSessions, saveSession } from "./agent-store.js";
+import {
+  type GroundedPort,
+  type GroundedScope,
+  groundedExtension,
+  type NotebookPermissions,
+  type NotebookPort,
+  notebookExtension,
+} from "@kinquiria/harness";
+import { appendSessionLog, loadSessions, saveSession } from "./agent-store.js";
 import type { CredentialsStore } from "./credentials.js";
-import { MethodError, safeMessage } from "./errors.js";
-import type { AgentItem, AgentSession, Methods, WorkKind } from "./methods.js";
+import { InvalidParams, MethodError, safeMessage } from "./errors.js";
+import {
+  HitRegistry,
+  newTurn,
+  type Places,
+  plainWords,
+  RETRIEVAL_TOOLS,
+  resolveText,
+  searchOutcome,
+  sha256,
+  summarize,
+  type Turn,
+} from "./grounded.js";
+import type { GroundedSources } from "./grounded-sources.js";
+import type {
+  AgentItem,
+  AgentSession,
+  GroundedCitation,
+  GroundedSummary,
+  Methods,
+  WorkKind,
+} from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import type { createProvidersService } from "./providers.js";
 import type { createRoutingService } from "./routing.js";
@@ -37,6 +64,8 @@ export interface AgentOptions {
     session?: { dir: string; file?: string },
     /** The kind of work whose route (Settings › Models) chooses the model; the conversation's when unset there. */
     work?: WorkKind,
+    /** A grounded session's scope and handle counter (ADR-0029): the driver offers the project's own retrieval tools over it and nothing wider. */
+    grounded?: GroundedPort,
   ): PiDriver | Promise<PiDriver>;
 }
 
@@ -71,7 +100,7 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw new MethodError("rejected", "A credential cannot be sent in a prompt.");
     },
-    async createDriver(onDialog, session, work) {
+    async createDriver(onDialog, session, work, grounded) {
       const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
       const model = route?.model.value;
       if (!model) throw new Error("Choose a conversation model in Settings.");
@@ -132,9 +161,15 @@ export function configuredAgent(options: {
         },
         ...(provider.baseUrl ? { endpoint: { baseUrl: provider.baseUrl } } : {}),
         ...(session ? { session } : {}),
-        ...(options.notebookPort === undefined
+        ...(options.notebookPort === undefined && grounded === undefined
           ? {}
-          : { extensionFactory: piExtension(options.notebookPort, options.notebookPermissions) }),
+          : {
+              extensionFactory: piExtension(
+                options.notebookPort,
+                options.notebookPermissions,
+                grounded,
+              ),
+            }),
         onDialog,
       });
     },
@@ -146,10 +181,19 @@ export function configuredAgent(options: {
  * is the one place the two meet: the runtime contract is the one the notebook-tools tests check.
  */
 function piExtension(
-  port: NotebookPort,
+  port: NotebookPort | undefined,
   permissions: NotebookPermissions | undefined,
+  grounded: GroundedPort | undefined,
 ): NonNullable<SdkDriverOptions["extensionFactory"]> {
-  return notebookExtension(port, permissions === undefined ? {} : { permissions });
+  const notebook =
+    port === undefined
+      ? undefined
+      : notebookExtension(port, permissions === undefined ? {} : { permissions });
+  const search = grounded === undefined ? undefined : groundedExtension(grounded);
+  return ((pi: never) => {
+    notebook?.(pi);
+    search?.(pi);
+  }) as NonNullable<SdkDriverOptions["extensionFactory"]>;
 }
 
 /** Script mode for tests and demos: every session replays `script` with a `ScriptedDriver`. */
@@ -305,6 +349,14 @@ interface Session {
   restored?: boolean;
   /** Pi's own file for this conversation: resuming it gives the agent its memory back. */
   piFile?: string | undefined;
+  /** A grounded session (ADR-0029): what it answers from, the hits its searches returned and the turn in progress. */
+  grounded?: { libraries: string[]; notes: boolean };
+  registry: HitRegistry;
+  handleCounter: number;
+  turn?: Turn | undefined;
+  turnItemId?: string | undefined;
+  /** Calls in flight, for the duration and the log. */
+  calls: Map<string, { name: string; input: unknown; started: number }>;
 }
 
 export interface AgentService {
@@ -313,6 +365,8 @@ export interface AgentService {
   /** `literature` is created only by Discover; the public method offers research and code. */
   create(params: {
     kind: AgentSession["kind"];
+    /** Makes a research session grounded (ADR-0029): see `agent.session.create`. */
+    grounded?: Methods["agent.session.create"]["params"]["grounded"];
     /** A task of its own kind of work, routed in Settings › Models; the public method never sets it. */
     work?: WorkKind;
   }): Promise<{ sessionId: string }>;
@@ -320,7 +374,13 @@ export interface AgentService {
   prompt(params: Methods["agent.prompt"]["params"] & { shown?: string }): Record<string, never>;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
   answer(params: Methods["agent.dialog.answer"]["params"]): Record<string, never>;
-  transcript(params: Methods["agent.transcript"]["params"]): Methods["agent.transcript"]["result"];
+  setScope(
+    params: Methods["agent.session.setScope"]["params"],
+  ): Methods["agent.session.setScope"]["result"];
+  /** Async since a grounded session checks its citations against the libraries' current texts (stale ones lose their quote). */
+  transcript(
+    params: Methods["agent.transcript"]["params"],
+  ): Promise<Methods["agent.transcript"]["result"]>;
   close(): Promise<void>;
 }
 
@@ -331,6 +391,8 @@ export function createAgentService(options: {
   /** Where conversations are kept between runs; without it they live only as long as the server. */
   sessionsDir?: string;
   sessionRun?(sessionId: string): AgentSession["run"];
+  /** The libraries and notes a grounded session can answer from. Absent: no session can be grounded. */
+  sources?: GroundedSources;
 }): AgentService {
   const sessions = new Map<string, Session>();
   let created = 0;
@@ -358,6 +420,13 @@ export function createAgentService(options: {
         counter: session.counter,
         ...(session.piFile === undefined ? {} : { piSession: session.piFile }),
         items: session.items,
+        ...(session.grounded === undefined
+          ? {}
+          : {
+              grounded: session.grounded,
+              handleCounter: session.handleCounter,
+              registry: session.registry.all(),
+            }),
       });
     } catch {
       // Keeping history is best effort: a full disk must not stop the conversation.
@@ -393,6 +462,12 @@ export function createAgentService(options: {
       failure: undefined,
       restored: true,
       piFile: saved.piSession,
+      ...(saved.grounded === undefined
+        ? {}
+        : { grounded: { libraries: [...saved.grounded.libraries], notes: saved.grounded.notes } }),
+      registry: new HitRegistry(saved.registry),
+      handleCounter: saved.handleCounter ?? 0,
+      calls: new Map(),
     });
   }
 
@@ -430,6 +505,182 @@ export function createAgentService(options: {
   const itemOf = (session: Session, id: string): AgentItem | undefined =>
     session.items.find((item) => item.id === id);
 
+  // ---- grounded sessions (ADR-0029) ----------------------------------------------------------------------
+  const sources = options.sources;
+  /** What the session may search now: its ticked libraries that are still on the project's path, and the notes. */
+  const scopeOf = (session: Session): GroundedScope => {
+    const ticked = new Set(session.grounded?.libraries ?? []);
+    const notes = sources?.notes();
+    return {
+      workspace: sources?.workspace ?? "",
+      libraries: (sources?.libraries() ?? [])
+        .filter((info) => ticked.has(info.id))
+        .map((info) => ({ id: info.id, name: info.name, root: info.root })),
+      ...(session.grounded?.notes && notes
+        ? { notes: { dir: notes.dir, label: notes.label } }
+        : {}),
+    };
+  };
+  const portOf = (session: Session): GroundedPort | undefined =>
+    session.grounded && sources
+      ? { scope: () => scopeOf(session), handle: () => ++session.handleCounter }
+      : undefined;
+  const placesOf = (session: Session): Places => {
+    const names = new Map((sources?.libraries() ?? []).map((info) => [info.id, info.name]));
+    return {
+      name: (id) => names.get(id) ?? id,
+      nameOfRoot: (root) =>
+        (sources?.libraries() ?? []).find(
+          (info) => resolve(sources?.workspace ?? "", root) === resolve(info.root),
+        )?.name,
+      libraries: scopeOf(session).libraries.map((library) => library.id),
+      notes: session.grounded?.notes === true && sources !== undefined,
+    };
+  };
+  const summaryOf = (session: Session): GroundedSummary | undefined => {
+    if (!session.grounded || !sources) return undefined;
+    const ticked = new Set(session.grounded.libraries);
+    const infos = sources.libraries();
+    const notes = sources.notes();
+    const chosen = infos.filter((info) => ticked.has(info.id));
+    const cited = new Set<string>();
+    for (const item of session.items)
+      if (item.kind === "grounded_turn")
+        for (const found of item.citations)
+          if (found.evidence === "literature" && found.qualifiedRef !== undefined)
+            cited.add(found.qualifiedRef);
+    return {
+      items: [
+        ...infos.map((info) => ({
+          kind: "library" as const,
+          id: info.id,
+          label: `Library ‘${info.name}’`,
+          sources: info.sources,
+          selected: ticked.has(info.id),
+          available: true,
+        })),
+        ...session.grounded.libraries
+          .filter((id) => !infos.some((info) => info.id === id))
+          .map((id) => ({
+            kind: "library" as const,
+            id,
+            label: `Library ‘${id}’`,
+            sources: 0,
+            selected: true,
+            available: false,
+          })),
+        {
+          kind: "notes" as const,
+          label: notes.label,
+          count: notes.count,
+          selected: session.grounded.notes,
+        },
+      ],
+      sources: chosen.reduce((total, info) => total + info.sources, 0),
+      notes: session.grounded.notes ? notes.count : 0,
+      abstractOnly: chosen.reduce((total, info) => total + info.noFullText, 0),
+      cited: cited.size,
+    };
+  };
+  const announceScope = (session: Session): void => {
+    const grounded = summaryOf(session);
+    if (grounded) options.emit({ event: "agent.scope", data: { sessionId: session.id, grounded } });
+  };
+  /** The exact call, for the person who wants it: the session's log, never the transcript. */
+  const logCall = (session: Session, entry: Record<string, unknown>): void => {
+    if (options.sessionsDir === undefined) return;
+    try {
+      appendSessionLog(options.sessionsDir, session.id, {
+        at: options.now().toISOString(),
+        ...entry,
+      });
+    } catch {
+      // The log is best effort, like the history.
+    }
+  };
+  /** The end of a turn of a grounded session: the citations, the gaps, and whether it was grounded at all. */
+  const finishTurn = (session: Session): void => {
+    const turn = session.turn;
+    const id = session.turnItemId;
+    session.turn = undefined;
+    session.turnItemId = undefined;
+    if (!session.grounded || turn === undefined || id === undefined) return;
+    const done = summarize(turn, session.registry);
+    if (done === undefined) return;
+    put(session, {
+      kind: "grounded_turn",
+      id,
+      state: done.state,
+      searches: done.searches,
+      citations: done.citations,
+      unresolved: done.unresolved,
+      gaps: done.gaps,
+    });
+    announceScope(session);
+  };
+  /** A scope as the person ticked it: known libraries of the path, at least one place to answer from. */
+  const checkedScope = (
+    ids: readonly string[],
+    notes: boolean,
+  ): { libraries: string[]; notes: boolean } => {
+    const known = new Set((sources?.libraries() ?? []).map((info) => info.id));
+    const libraries = [...new Set(ids)];
+    const unknown = libraries.find((id) => !known.has(id));
+    if (unknown !== undefined)
+      throw new MethodError("not_found", `library ${unknown} is not on the project's path`);
+    if (libraries.length === 0 && !notes)
+      throw new InvalidParams("choose at least one library, or the notes, to answer from");
+    return { libraries, notes };
+  };
+  /** The transcript with each citation checked against the text it was read from; a stale one loses its quote. */
+  const checked = async (session: Session): Promise<AgentItem[]> => {
+    const items = session.items.map((item) => ({ ...item }));
+    if (!session.grounded || !sources) return items;
+    const wanted = new Map<string, Set<string>>();
+    for (const item of items)
+      if (item.kind === "grounded_turn")
+        for (const found of item.citations)
+          if (
+            found.kind === "passage" &&
+            found.libraryId !== undefined &&
+            found.sourceId !== undefined
+          )
+            wanted.set(
+              found.libraryId,
+              (wanted.get(found.libraryId) ?? new Set()).add(found.sourceId),
+            );
+    const current = new Map<string, Map<string, string> | undefined>();
+    for (const [libraryId, ids] of wanted)
+      try {
+        current.set(libraryId, await sources.textAssets(libraryId, [...ids]));
+      } catch {
+        current.set(libraryId, undefined); // cannot be verified: not shown as matching
+      }
+    const stale = (found: GroundedCitation): boolean => {
+      if (found.quote === undefined || sha256(found.quote) !== found.quoteHash) return true;
+      if (found.kind === "note")
+        return found.notePath === undefined || !sources.noteHolds(found.notePath, found.quote);
+      const assets = found.libraryId === undefined ? undefined : current.get(found.libraryId);
+      return (
+        assets === undefined ||
+        found.sourceId === undefined ||
+        assets.get(found.sourceId) !== found.textAssetId
+      );
+    };
+    return items.map((item) =>
+      item.kind !== "grounded_turn"
+        ? item
+        : {
+            ...item,
+            citations: item.citations.map((found) => {
+              if (!stale(found)) return found;
+              const { quote: _hidden, ...rest } = found;
+              return { ...rest, stale: true };
+            }),
+          },
+    );
+  };
+
   const onEvent = (session: Session, event: DriverEvent): void => {
     switch (event.type) {
       case "turn_start":
@@ -445,6 +696,12 @@ export function createAgentService(options: {
         if (!session.text) session.rawText = "";
         session.rawText += event.text;
         session.text = { ...text, text: clean(session.rawText) };
+        if (session.grounded && session.turn) {
+          // The person reads citations, never handles; gap lines go to the turn's gaps.
+          const resolved = resolveText(text.id, session.text.text, session.registry, session.turn);
+          if (resolved.text.trim() !== "") session.turn.answered = true;
+          session.text = { ...text, text: resolved.text, segments: resolved.segments };
+        }
         put(session, session.text);
         return;
       }
@@ -452,7 +709,21 @@ export function createAgentService(options: {
         session.text = undefined;
         // The delegation is shown as work, not as the tool that starts it.
         if (event.name === "subagent") session.workers.set(event.id, workerOf(event.input));
-        else
+        else if (session.grounded) {
+          session.calls.set(event.id, {
+            name: event.name,
+            input: event.input,
+            started: Date.now(),
+          });
+          const words = plainWords(event.name, event.input, {}, placesOf(session));
+          put(session, {
+            kind: "tool",
+            id: `tool:${event.id}`,
+            tool: words.tool,
+            state: "running",
+            summary: words.summary,
+          });
+        } else
           put(session, {
             kind: "tool",
             id: `tool:${event.id}`,
@@ -463,6 +734,47 @@ export function createAgentService(options: {
         return;
       case "tool_end": {
         if (event.name === "subagent") return;
+        if (session.grounded) {
+          const call = session.calls.get(event.id);
+          session.calls.delete(event.id);
+          const input = call?.input;
+          const outcome =
+            RETRIEVAL_TOOLS.has(event.name) && !event.isError
+              ? searchOutcome(event.result)
+              : undefined;
+          if (outcome !== undefined && session.turn !== undefined) {
+            for (const hit of outcome.hits) session.registry.add(hit);
+            session.turn.searches++;
+            if (outcome.status === "no_evidence")
+              session.turn.empty.push(
+                String((input as { query?: unknown } | undefined)?.query ?? "").trim(),
+              );
+          }
+          const words = plainWords(
+            event.name,
+            input,
+            { ...(outcome === undefined ? {} : { outcome }), failed: event.isError },
+            placesOf(session),
+          );
+          const ms = call === undefined ? 0 : Math.max(0, Date.now() - call.started);
+          logCall(session, {
+            tool: event.name,
+            input,
+            ok: !event.isError,
+            result: describeResult(event.result),
+            ms,
+          });
+          put(session, {
+            kind: "tool",
+            id: `tool:${event.id}`,
+            tool: words.tool,
+            state: event.isError ? "error" : "done",
+            summary: words.summary,
+            ...(words.detail === undefined ? {} : { detail: words.detail }),
+            ms,
+          });
+          return;
+        }
         const before = itemOf(session, `tool:${event.id}`);
         const summary = describeResult(event.result);
         put(session, {
@@ -536,6 +848,7 @@ export function createAgentService(options: {
       return {
         sessions: [...sessions.values()].map((session) => {
           const run = session.kind === "literature" ? options.sessionRun?.(session.id) : undefined;
+          const grounded = summaryOf(session);
           return {
             id: session.id,
             kind: session.kind,
@@ -544,13 +857,25 @@ export function createAgentService(options: {
             createdAt: session.createdAt,
             ...(session.message === undefined ? {} : { message: session.message }),
             ...(run === undefined ? {} : { run }),
+            ...(grounded === undefined ? {} : { grounded }),
           };
         }),
       };
     },
-    async create({ kind, work }) {
+    async create({ kind, work, grounded }) {
       const agent = available();
       if (closed) throw new MethodError("closed", "server is closed");
+      let scope: { libraries: string[]; notes: boolean } | undefined;
+      if (grounded !== undefined) {
+        if (kind !== "research")
+          throw new InvalidParams("params.grounded: only a research session can be grounded");
+        if (!sources)
+          throw new MethodError("not_available", "Grounded sessions are not available.");
+        scope = checkedScope(
+          grounded.libraries ?? sources.libraries().map((info) => info.id),
+          grounded.notes ?? true,
+        );
+      }
       const session: Session = {
         id: `s${++created}`,
         kind,
@@ -572,9 +897,18 @@ export function createAgentService(options: {
         workers: new Map(),
         counter: 0,
         failure: undefined,
+        ...(scope === undefined ? {} : { grounded: scope }),
+        registry: new HitRegistry(),
+        handleCounter: 0,
+        calls: new Map(),
       };
       try {
-        const driver = await agent.createDriver(onDialog(session), piSessions(), work);
+        const driver = await agent.createDriver(
+          onDialog(session),
+          piSessions(),
+          work,
+          portOf(session),
+        );
         session.driver = driver;
         session.piFile = driver.sessionFile;
         keep(session);
@@ -610,14 +944,20 @@ export function createAgentService(options: {
       const earlier = restored ? conversationSoFar(session.items) : "";
       session.failure = undefined;
       session.text = undefined;
+      if (session.grounded) {
+        session.turn = newTurn(session.counter);
+        session.turnItemId = `g${++session.counter}`;
+      }
       put(session, { kind: "user_text", id: `u${++session.counter}`, text: visible });
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) =>
         driver.prompt(sent).then(
           () => {
+            finishTurn(session);
             if (session.failure === undefined) setState(session, "idle");
           },
           (error: unknown) => {
+            finishTurn(session);
             const message = clean(safeMessage(error, "The agent stopped unexpectedly."));
             session.failure = message;
             setState(session, "error", message);
@@ -631,12 +971,18 @@ export function createAgentService(options: {
       // file is gone does a new run take over, told what was said so far.
       const resumable = session.piFile !== undefined && existsSync(session.piFile);
       const failed = (error: unknown) => {
+        finishTurn(session);
         const message = clean(safeMessage(error, "The agent could not be started."));
         session.failure = message;
         setState(session, "error", message);
       };
       void Promise.resolve(
-        available().createDriver(onDialog(session), piSessions(session.piFile)),
+        available().createDriver(
+          onDialog(session),
+          piSessions(session.piFile),
+          undefined,
+          portOf(session),
+        ),
       ).then((driver) => {
         session.driver = driver;
         session.restored = false;
@@ -673,10 +1019,22 @@ export function createAgentService(options: {
       pending.resolve(answer === null ? undefined : answer);
       return {};
     },
-    transcript({ sessionId }) {
+    setScope({ sessionId, libraries, notes }) {
+      const session = find(sessionId);
+      if (!session.grounded) throw new MethodError("rejected", "This session is not grounded.");
+      if (session.state === "working" || session.state === "needs_you")
+        throw new MethodError("rejected", "The agent is already working.");
+      session.grounded = checkedScope(libraries, notes);
+      keep(session);
+      announceScope(session);
+      const grounded = summaryOf(session);
+      if (!grounded) throw new MethodError("not_available", "Grounded sessions are not available.");
+      return { grounded };
+    },
+    async transcript({ sessionId }) {
       const session = find(sessionId);
       return {
-        items: session.items.map((item) => ({ ...item })),
+        items: await checked(session),
         dialogs: [...session.dialogs].map(([dialogId, { request }]) => ({
           dialogId,
           request: request as Methods["agent.transcript"]["result"]["dialogs"][number]["request"],

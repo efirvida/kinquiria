@@ -789,6 +789,17 @@ test("every agent method's real response and every agent event pass the protocol
           event.event === "agent.state" && (event.data as { state: string }).state === "idle",
       ),
     );
+    // A grounded session: its header data in the list, and a scope change announced.
+    const grounded = (await exercise("agent.session.create", {
+      kind: "research",
+      grounded: {},
+    })) as { sessionId: string };
+    await exercise("agent.session.setScope", {
+      sessionId: grounded.sessionId,
+      libraries: ["thesis"],
+      notes: false,
+    });
+    await exercise("agent.sessions", {});
     await exercise("agent.abort", { sessionId });
     await exercise("agent.transcript", { sessionId });
     assert.deepEqual(
