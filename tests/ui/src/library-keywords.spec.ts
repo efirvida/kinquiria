@@ -104,7 +104,7 @@ test("Keywords use the selected library scope and open their detail in the dock"
   await expect(rows).toHaveCount(1);
 
   await dock.getByRole("tab", { name: "Review", exact: true }).click();
-  await expect(dock.getByText("Keyword proposals and review decisions have no server method.", { exact: true })).toBeVisible();
+  await expect(dock.getByText("The mockup draws this tab without a panel. Proposals are reviewed in the review queue.", { exact: true })).toBeVisible();
 });
 
 test("Keywords status support does not change the References library status", async ({ page, app }) => {

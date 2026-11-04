@@ -243,3 +243,13 @@ test("Search by meaning asks for consent before it downloads the model", async (
   await consent.getByRole("button", { name: "Cancel" }).click();
   await expect(consent).toHaveCount(0);
 });
+
+test("Settings tools: the environments link opens the Environments view", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/tools");
+  const link = page.getByRole("link", { name: "environments", exact: true });
+  await expect(link).toHaveAttribute("href", "#/environments");
+  await expect(link).not.toHaveAttribute("aria-disabled", "true");
+  await link.click();
+  await expect(page).toHaveURL(/#\/environments$/);
+  await expect(page.getByRole("link", { name: "Environments", exact: true })).toHaveAttribute("aria-current", "page");
+});

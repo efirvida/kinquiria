@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRequest } from "../../bridge/bridge";
 import { go } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -90,6 +91,12 @@ const workflows: { icon: IconName; title: string; description: string; action: s
 export function Start({ project }: { project: Project }) {
   const [prompt, setPrompt] = useState("");
   const [filter, setFilter] = useState("All");
+  const files = useRequest("files.tree", {});
+  const empty = files.data?.entries.every((entry) => entry.path === "project.yaml") ?? true;
+  // A project that has files is not a Start project (the same rule App follows when it opens).
+  useEffect(() => {
+    if (!empty) go("library");
+  }, [empty]);
   return (
     <>
       <aside className="sidepanel" aria-label="Files side panel">
@@ -107,7 +114,9 @@ export function Start({ project }: { project: Project }) {
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
             aria-label="Refresh file tree"
-            {...unavailable("Refresh file tree")}
+            title="Refresh file tree"
+            aria-busy={files.loading}
+            onClick={files.reload}
           >
             <Icon name="refresh" />
           </button>

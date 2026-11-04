@@ -56,7 +56,8 @@
   - heading "Tools and packages" [level=1]
   - paragraph:
     - text: Programs installed once for the whole app. Packages for a particular project live in its
-    - link "environments" [disabled]
+    - link "environments":
+      - /url: "#/environments"
     - text: .
   - region "Installed and available":
     - heading "Installed and available" [level=2]

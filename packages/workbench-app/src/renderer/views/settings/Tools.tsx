@@ -1,6 +1,7 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexes are checked by the surrounding length guards
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { NotebookKernel } from "./NotebookKernel";
@@ -483,10 +484,7 @@ export function Tools() {
     <>
       <Head title="Tools and packages">
         Programs installed once for the whole app. Packages for a particular project live in its{" "}
-        <a role="link" {...unavailable("Environment management has no settings view")}>
-          environments
-        </a>
-        .
+        <a href={HREF.environments}>environments</a>.
       </Head>
       <Section
         title="Installed and available"

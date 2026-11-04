@@ -895,7 +895,7 @@ export function KeywordDock({
           ) : (
             <Unavailable title={item.label}>
               {item.id === "review"
-                ? "Keyword proposals and review decisions have no server method."
+                ? "The mockup draws this tab without a panel. Proposals are reviewed in the review queue."
                 : "Claim bindings have no server method."}
             </Unavailable>
           )}
