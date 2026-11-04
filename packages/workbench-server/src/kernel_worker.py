@@ -313,6 +313,137 @@ def isolate():
     return open(request_fd, "r", encoding="utf-8", closefd=True)
 
 
+MAX_COMPLETIONS = 60
+MAX_VARIABLES = 500
+SUMMARY_CHARS = 80
+INSPECT_ROWS = 8
+INSPECT_COLUMNS = 12
+
+
+def clip(text, limit=SUMMARY_CHARS):
+    text = " ".join(str(text).split())
+    return text if len(text) <= limit else text[: limit - 1] + "\u2026"
+
+
+def cursor_of(code, pos):
+    """The 1-based line and 0-based column of a character offset."""
+    before = code[: max(0, min(pos, len(code)))]
+    line = before.count("\n") + 1
+    return line, len(before) - (before.rfind("\n") + 1)
+
+
+def complete(code, pos, namespace):
+    """What can follow the cursor: from the live namespace (jedi when the environment has it, else rlcompleter)."""
+    pos = max(0, min(pos, len(code)))
+    try:
+        import jedi  # noqa: PLC0415 - optional; the environment brings it with ipykernel.
+
+        line, column = cursor_of(code, pos)
+        found = jedi.Interpreter(code, [namespace]).complete(line, column)
+        items = []
+        for item in found[:MAX_COMPLETIONS]:
+            detail = ""
+            try:
+                signatures = item.get_signatures()
+                if signatures:
+                    detail = clip(signatures[0].to_string().split("(", 1)[-1].rsplit(")", 1)[0], 60)
+                    detail = f"({detail})"
+            except Exception:  # noqa: BLE001 - a signature that cannot be read is not a failure.
+                detail = ""
+            items.append({"name": item.name, "kind": item.type, "detail": detail or clip(item.description, 60)})
+        prefix = found[0].get_completion_prefix_length() if found else 0
+        return {"completions": items, "from": pos - prefix, "engine": "jedi"}
+    except ImportError:
+        pass
+    import rlcompleter  # noqa: PLC0415
+
+    start = pos
+    while start > 0 and (code[start - 1].isalnum() or code[start - 1] in "._"):
+        start -= 1
+    text = code[start:pos]
+    if text == "":
+        return {"completions": [], "from": pos, "engine": "rlcompleter"}
+    completer = rlcompleter.Completer(namespace)
+    items = []
+    for state in range(MAX_COMPLETIONS):
+        match = completer.complete(text, state)
+        if match is None:
+            break
+        name = match[len(text) - len(text.rsplit(".", 1)[-1]) :] if "." in text else match
+        items.append({"name": name.rstrip("("), "kind": "function" if match.endswith("(") else "statement", "detail": ""})
+    return {"completions": items, "from": pos - len(text.rsplit(".", 1)[-1]), "engine": "rlcompleter"}
+
+
+def describe_value(value):
+    """A short summary and a size that never run the value's own code beyond what is needed to name it."""
+    kind = type(value).__name__
+    shape = getattr(value, "shape", None)
+    try:
+        if isinstance(value, (bool, int, float, complex, str, bytes, type(None))):
+            return kind, clip(repr(value)), sys.getsizeof(value)
+        if shape is not None and hasattr(value, "dtype"):
+            nbytes = getattr(value, "nbytes", None)
+            dims = " \u00d7 ".join(str(n) for n in shape) if getattr(value, "ndim", 1) != 1 or not isinstance(shape, tuple) else f"({shape[0]},)"
+            if hasattr(value, "columns"):
+                return kind, " \u00d7 ".join(str(n) for n in shape), int(value.memory_usage(deep=False).sum())
+            return kind, f"{dims}  {value.dtype}", int(nbytes) if nbytes is not None else sys.getsizeof(value)
+        if shape is not None:
+            return kind, " \u00d7 ".join(str(n) for n in shape), int(value.memory_usage(deep=False).sum()) if hasattr(value, "memory_usage") else sys.getsizeof(value)
+        if isinstance(value, (list, tuple, set, frozenset, dict)):
+            return kind, f"{len(value)} items", sys.getsizeof(value)
+        return kind, clip(f"<{kind}>"), sys.getsizeof(value)
+    except Exception:  # noqa: BLE001 - a value that cannot be summarised is still listed.
+        return kind, "", 0
+
+
+def variables(namespace):
+    """The names a person made: not modules, functions, classes, builtins or private names."""
+    import types  # noqa: PLC0415
+
+    skipped = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
+    rows = []
+    for name in sorted(namespace):
+        if name.startswith("_") or name in ("In", "Out"):
+            continue
+        value = namespace[name]
+        if isinstance(value, skipped):
+            continue
+        kind, summary, size = describe_value(value)
+        rows.append({"name": name, "type": kind, "summary": summary, "size": size})
+        if len(rows) >= MAX_VARIABLES:
+            break
+    return {"variables": rows}
+
+
+def inspect_value(name, namespace):
+    """A look at one variable: a table for frames, series and arrays, else its (clipped) text."""
+    if name not in namespace:
+        return {"error": f"no variable named {name}"}
+    value = namespace[name]
+    kind, summary, size = describe_value(value)
+    out = {"name": name, "type": kind, "summary": summary, "size": size}
+    try:
+        if hasattr(value, "iloc") and hasattr(value, "columns"):
+            head = value.head(INSPECT_ROWS)
+            columns = [str(c) for c in list(head.columns)[:INSPECT_COLUMNS]]
+            rows = [[str(index)] + [clip(v, 24) for v in list(row)[:INSPECT_COLUMNS]] for index, row in zip(head.index, head.itertuples(index=False))]
+            out["table"] = {"columns": [""] + columns, "rows": rows, "shape": [int(n) for n in value.shape]}
+        elif hasattr(value, "iloc"):
+            head = value.head(INSPECT_ROWS)
+            out["table"] = {"columns": ["", str(getattr(value, "name", "") or "value")], "rows": [[str(i), clip(v, 24)] for i, v in zip(head.index, list(head))], "shape": [int(n) for n in value.shape]}
+        elif hasattr(value, "shape") and hasattr(value, "dtype") and getattr(value, "ndim", 0) in (1, 2):
+            rows = value[:INSPECT_ROWS]
+            if value.ndim == 1:
+                out["table"] = {"columns": ["", "value"], "rows": [[str(i), clip(v, 24)] for i, v in enumerate(list(rows))], "shape": [int(n) for n in value.shape]}
+            else:
+                out["table"] = {"columns": [""] + [str(i) for i in range(min(value.shape[1], INSPECT_COLUMNS))], "rows": [[str(i)] + [clip(v, 24) for v in list(row)[:INSPECT_COLUMNS]] for i, row in enumerate(rows)], "shape": [int(n) for n in value.shape]}
+        else:
+            out["text"] = clip(repr(value), 600)
+    except Exception as exc:  # noqa: BLE001 - what cannot be shown is said.
+        out["text"] = f"could not be shown: {type(exc).__name__}"
+    return out
+
+
 def handle(line, namespace):
     try:
         request = json.loads(line)
@@ -323,6 +454,23 @@ def handle(line, namespace):
         reply(protocol_error(None, "request must be an object"))
         return
     identifier = request.get("id")
+    operation = request.get("op")
+    if operation == "complete":
+        code, pos = request.get("code"), request.get("pos")
+        if not isinstance(code, str) or not isinstance(pos, int):
+            reply({"id": identifier, "error": "code and pos are required"})
+            return
+        try:
+            reply({"id": identifier, **complete(code, pos, namespace)})
+        except Exception as exc:  # noqa: BLE001 - completion is a courtesy and never breaks the kernel.
+            reply({"id": identifier, "completions": [], "from": pos, "engine": f"failed: {type(exc).__name__}"})
+        return
+    if operation == "variables":
+        reply({"id": identifier, **variables(namespace)})
+        return
+    if operation == "inspect":
+        reply({"id": identifier, **inspect_value(str(request.get("name", "")), namespace)})
+        return
     code = request.get("code")
     if not isinstance(code, str):
         reply(protocol_error(identifier, "code must be a string"))

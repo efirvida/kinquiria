@@ -854,6 +854,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.run": (params) => notebook.run(params),
     "notebook.cancel": (params) => notebook.cancel(params),
     "notebook.restart": (params) => notebook.restart(params),
+    "notebook.complete": (params) => notebook.complete(params),
+    "notebook.variables": (params) => notebook.variables(params),
+    "notebook.variable": (params) => notebook.variable(params),
     "environments.status": () => domainAsync(async () => await environments.status()),
     "environments.check": () =>
       domainAsync(async () => {

@@ -34,6 +34,45 @@ export interface Kernel {
   run(source: string, signal: AbortSignal): AsyncIterable<NbOutput>;
   /** What the cell that just ended counted and cost, when the kernel measures it (ADR-0044 decision 5). */
   lastRun?(): RunReport | undefined;
+  /** What can follow the cursor, from the names the kernel holds; empty and `busy` while a cell runs. */
+  complete?(source: string, cursor: number): Promise<CompleteAnswer>;
+  /** The names the kernel holds now (never starts it, and never runs a person's code). */
+  variables?(): Promise<VariablesAnswer>;
+  /** A look at one variable: a table for frames, series and arrays, else its text. */
+  inspect?(name: string): Promise<VariableDetail | undefined>;
+}
+
+export interface Completion {
+  readonly name: string;
+  readonly kind: string;
+  readonly detail: string;
+}
+export interface CompleteAnswer {
+  readonly completions: readonly Completion[];
+  /** The offset where the text the completion replaces begins. */
+  readonly from: number;
+  readonly busy?: boolean;
+}
+export interface VariableRow {
+  readonly name: string;
+  readonly type: string;
+  readonly summary: string;
+  readonly size: number;
+}
+export interface VariablesAnswer {
+  /** The kernel has a process: with none there is nothing to list. */
+  readonly running: boolean;
+  /** A cell is running: the list is not asked for and the view keeps what it has. */
+  readonly busy?: boolean;
+  readonly variables: readonly VariableRow[];
+}
+export interface VariableDetail extends VariableRow {
+  readonly text?: string;
+  readonly table?: {
+    readonly columns: readonly string[];
+    readonly rows: readonly (readonly string[])[];
+    readonly shape: readonly number[];
+  };
 }
 
 /** What one finished cell counted and cost: stored with the cell by the view (ADR-0043). */
@@ -499,5 +538,92 @@ export function createNotebookService(options: NotebookServiceOptions) {
     kernels?.dispose();
   }
 
-  return { list, read, save, create, run, watch, cancel, restart, noteChanged, close };
+  /** What can follow the cursor in a cell: the kernel's answer, empty when there is no kernel or it is busy. */
+  function complete(
+    params: Methods["notebook.complete"]["params"],
+  ): Promise<Methods["notebook.complete"]["result"]> {
+    return domainAsync(async () => {
+      const { rel } = confine(params.path);
+      if (!kernelInfo().available) return { completions: [], from: params.cursor };
+      const active = kernelOf(rel);
+      if (active?.complete === undefined) return { completions: [], from: params.cursor };
+      const answer = await active.complete(params.source, params.cursor);
+      return {
+        completions: answer.completions.map((c) => ({
+          name: c.name,
+          kind: c.kind,
+          detail: c.detail,
+        })),
+        from: answer.from,
+        ...(answer.busy === true ? { busy: true } : {}),
+      };
+    });
+  }
+
+  /** The kernel's variables. A notebook whose kernel never started has none, and asking does not start it. */
+  function variables(
+    params: Methods["notebook.variables"]["params"],
+  ): Promise<Methods["notebook.variables"]["result"]> {
+    return domainAsync(async () => {
+      const { rel } = confine(params.path);
+      const active = kernel ?? perNotebook.get(rel);
+      if (active?.variables === undefined) return { running: false, variables: [] };
+      const answer = await active.variables();
+      return {
+        running: answer.running,
+        ...(answer.busy === true ? { busy: true } : {}),
+        variables: answer.variables.map((v) => ({
+          name: v.name,
+          type: v.type,
+          summary: v.summary,
+          size: v.size,
+        })),
+      };
+    });
+  }
+
+  /** One variable, looked at: a table of its first rows, or its text. */
+  function variable(
+    params: Methods["notebook.variable"]["params"],
+  ): Promise<Methods["notebook.variable"]["result"]> {
+    return domainAsync(async () => {
+      const { rel } = confine(params.path);
+      const active = kernel ?? perNotebook.get(rel);
+      const detail = await active?.inspect?.(params.name);
+      if (detail === undefined) return { found: false };
+      return {
+        found: true,
+        name: detail.name,
+        type: detail.type,
+        summary: detail.summary,
+        size: detail.size,
+        ...(detail.text === undefined ? {} : { text: detail.text }),
+        ...(detail.table === undefined
+          ? {}
+          : {
+              table: {
+                columns: [...detail.table.columns],
+                rows: detail.table.rows.map((row) => [...row]),
+                shape: [...detail.table.shape],
+              },
+            }),
+      };
+    });
+  }
+
+  return {
+    list,
+    read,
+    save,
+    create,
+    run,
+    watch,
+    cancel,
+    restart,
+    complete,
+    variables,
+    variable,
+    noteChanged,
+    close,
+  };
 }

@@ -122,6 +122,74 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.equal(kernel.lastRun?.(), kernel.lastRun?.());
   });
 
+  it("lists the variables a person made, with their type and a short summary, and none of the rest", async () => {
+    const kernel = make({ cwd: dir });
+    assert.deepEqual(
+      await kernel.variables?.(),
+      { running: false, variables: [] },
+      "a kernel that never ran has none",
+    );
+    await collect(
+      kernel,
+      "import os\ndef f(): pass\nclass C: pass\n_hidden = 1\nx = 41\nname = 'coupons'\nitems = [1, 2, 3]\nrow = {'a': 1}",
+    );
+    const answer = await kernel.variables?.();
+    assert.equal(answer?.running, true);
+    const byName = Object.fromEntries((answer?.variables ?? []).map((v) => [v.name, v]));
+    assert.deepEqual(Object.keys(byName).sort(), ["items", "name", "row", "x"]);
+    assert.equal(byName.x?.type, "int");
+    assert.equal(byName.x?.summary, "41");
+    assert.equal(byName.name?.summary, "'coupons'");
+    assert.equal(byName.items?.summary, "3 items");
+    assert.ok((byName.x?.size ?? 0) > 0);
+  });
+
+  it("completes from the names the kernel holds, and says where the replaced text begins", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, "import math\nmeasurements = [1, 2]");
+    const source = "total = measu";
+    const names = await kernel.complete?.(source, source.length);
+    assert.ok(
+      names?.completions.some((c) => c.name === "measurements"),
+      JSON.stringify(names),
+    );
+    assert.equal(names?.from, source.length - "measu".length);
+    const member = "math.sq";
+    const members = await kernel.complete?.(member, member.length);
+    assert.ok(
+      members?.completions.some((c) => c.name === "sqrt"),
+      JSON.stringify(members),
+    );
+    assert.equal(members?.from, member.length - "sq".length);
+    const nothing = await kernel.complete?.("", 0);
+    assert.ok(Array.isArray(nothing?.completions));
+  });
+
+  it("looks at one variable without running anything of the person's", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, "values = [10, 20]\ntext = 'a' * 1000");
+    const list = await kernel.inspect?.("values");
+    assert.equal(list?.type, "list");
+    assert.equal(list?.text, "[10, 20]");
+    const long = await kernel.inspect?.("text");
+    assert.ok((long?.text?.length ?? 0) <= 600);
+    assert.equal(await kernel.inspect?.("nope"), undefined);
+  });
+
+  it("does not make a question wait behind a cell that is running", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, "x = 1");
+    const controller = new AbortController();
+    const running = collect(kernel, "import time\ntime.sleep(30)", controller.signal);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const started = Date.now();
+    assert.equal((await kernel.variables?.())?.busy, true);
+    assert.equal((await kernel.complete?.("x", 1))?.busy, true);
+    assert.ok(Date.now() - started < 1000, "answered at once");
+    controller.abort();
+    await running;
+  });
+
   it("reports the measured use of a cell", async () => {
     const seen: CellUsage[] = [];
     const kernel = make({ cwd: dir, onCell: (usage) => seen.push(usage) });

@@ -1621,6 +1621,47 @@ export const METHODS = {
       ),
     }),
   },
+  // What can follow the cursor in a cell, from the names the kernel holds (no model, no network).
+  "notebook.complete": {
+    params: object({ path: nonEmpty(), source: str(), cursor: int() }),
+    result: object(
+      {
+        completions: array(object({ name: nonEmpty(), kind: str(), detail: str() })),
+        from: int(),
+      },
+      { busy: bool() },
+    ),
+  },
+  // The names the kernel holds now; a kernel that never ran has none.
+  "notebook.variables": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        running: bool(),
+        variables: array(object({ name: nonEmpty(), type: str(), summary: str(), size: int() })),
+      },
+      { busy: bool() },
+    ),
+  },
+  // One variable looked at: a table of its first rows, or its text.
+  "notebook.variable": {
+    params: object({ path: nonEmpty(), name: nonEmpty() }),
+    result: object(
+      { found: bool() },
+      {
+        name: nonEmpty(),
+        type: str(),
+        summary: str(),
+        size: int(),
+        text: str(),
+        table: object({
+          columns: array(str()),
+          rows: array(array(str())),
+          shape: array(int()),
+        }),
+      },
+    ),
+  },
   "notebook.restart": {
     params: object({ path: nonEmpty() }),
     result: object({ restarted: bool() }),

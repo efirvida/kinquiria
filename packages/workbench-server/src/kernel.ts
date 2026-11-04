@@ -13,7 +13,16 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { NbOutput } from "./ipynb.js";
-import type { Kernel, KernelHost, RunReport } from "./notebook.js";
+import type {
+  CompleteAnswer,
+  Completion,
+  Kernel,
+  KernelHost,
+  RunReport,
+  VariableDetail,
+  VariableRow,
+  VariablesAnswer,
+} from "./notebook.js";
 
 /** Measured use of one cell. Today it is reported to the caller, not stored. */
 export interface CellUsage {
@@ -178,19 +187,40 @@ class Lines {
 /** One cell at a time: a notebook's cells share one namespace, not one thread. */
 class Gate {
   private tail: Promise<void> = Promise.resolve();
+  private waiting = 0;
   async enter(): Promise<() => void> {
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
     const previous = this.tail;
+    this.waiting++;
     this.tail = previous.then(() => held);
     await previous;
-    return release;
+    return () => {
+      this.waiting--;
+      release();
+    };
+  }
+  /** The gate if nobody holds it or waits for it right now, else nothing: a question never queues behind a cell. */
+  tryEnter(): (() => void) | undefined {
+    if (this.waiting > 0) return undefined;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.waiting++;
+    this.tail = this.tail.then(() => held);
+    return () => {
+      this.waiting--;
+      release();
+    };
   }
 }
 
 const DEFAULT_CAP_BYTES = 1024 * 1024;
+/** A completion or a look at a variable that takes longer than this is not worth waiting for. */
+const QUESTION_MS = 5000;
 
 /** A stream's text, ending with a line that says so when bytes were dropped (ADR-0044 §2). */
 const streamText = (kept: string, dropped: number, cap: number, name: string): string => {
@@ -562,6 +592,85 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     }
   }
 
+  /**
+   * One question to the worker (completions, the variables, a look at one): answered only when no cell holds the
+   * kernel, never queued behind one. `start` makes the process if there is none, for completions; the variables of
+   * a kernel that never ran have nothing to say and do not start it.
+   */
+  async function ask(
+    payload: Record<string, unknown>,
+    mayStart: boolean,
+  ): Promise<
+    | { readonly state: "busy" | "none" }
+    | { readonly state: "ok"; readonly body: Record<string, unknown> }
+  > {
+    const release = gate.tryEnter();
+    if (release === undefined) return { state: "busy" };
+    disarm();
+    try {
+      if (session === undefined && !mayStart) return { state: "none" };
+      let current: Session;
+      try {
+        current = start();
+      } catch {
+        return { state: "none" };
+      }
+      const notReady = await awaitReady(current, new AbortController().signal);
+      if (notReady !== undefined) return { state: "none" };
+      const id = randomUUID();
+      current.child.stdin.write(`${JSON.stringify({ id, ...payload })}\n`);
+      const answered = await Promise.race([
+        current.lines.next(),
+        new Promise<undefined>((resolve) => {
+          const timer = setTimeout(() => resolve(undefined), QUESTION_MS);
+          timer.unref();
+        }),
+      ]);
+      if (answered === undefined) {
+        // A worker that does not answer in time is not trusted with the next cell.
+        stop();
+        return { state: "none" };
+      }
+      try {
+        const body = JSON.parse(answered) as Record<string, unknown>;
+        return body.id === id ? { state: "ok", body } : { state: "none" };
+      } catch {
+        return { state: "none" };
+      }
+    } finally {
+      release();
+      if (session !== undefined) arm();
+    }
+  }
+
+  const complete = async (source: string, cursor: number): Promise<CompleteAnswer> => {
+    const answer = await ask({ op: "complete", code: source, pos: cursor }, true);
+    if (answer.state !== "ok")
+      return { completions: [], from: cursor, ...(answer.state === "busy" ? { busy: true } : {}) };
+    const body = answer.body as { completions?: Completion[]; from?: number };
+    return {
+      completions: Array.isArray(body.completions) ? body.completions : [],
+      from: typeof body.from === "number" ? body.from : cursor,
+    };
+  };
+
+  const variables = async (): Promise<VariablesAnswer> => {
+    const answer = await ask({ op: "variables" }, false);
+    if (!("body" in answer))
+      return answer.state === "busy"
+        ? { running: true, busy: true, variables: [] }
+        : { running: false, variables: [] };
+    const body = answer.body as { variables?: VariableRow[] };
+    return { running: true, variables: Array.isArray(body.variables) ? body.variables : [] };
+  };
+
+  const inspect = async (name: string): Promise<VariableDetail | undefined> => {
+    const answer = await ask({ op: "inspect", name }, false);
+    if (!("body" in answer)) return undefined;
+    if ("error" in answer.body) return undefined;
+    return answer.body as unknown as VariableDetail;
+  };
+
   async function* run(source: string, signal: AbortSignal): AsyncIterable<NbOutput> {
     const release = await gate.enter();
     try {
@@ -571,7 +680,15 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     }
   }
 
-  return { language: "python", run, lastRun: () => last, dispose: stop };
+  return {
+    language: "python",
+    run,
+    lastRun: () => last,
+    complete,
+    variables,
+    inspect,
+    dispose: stop,
+  };
 }
 
 /** One local Python kernel per notebook path, made on first use; each stops itself when idle. */

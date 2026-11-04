@@ -99,6 +99,9 @@ const readCalls: Calls = [
   ["map.read", { path: "maps/fatigue.canvas" }],
   ["notebook.list", {}],
   ["notebook.read", { path: "analysis/coupons.ipynb" }],
+  ["notebook.complete", { path: "analysis/coupons.ipynb", source: "pri", cursor: 3 }],
+  ["notebook.variables", { path: "analysis/coupons.ipynb" }],
+  ["notebook.variable", { path: "analysis/coupons.ipynb", name: "x" }],
   ["environments.status", {}],
   ["environments.check", {}],
   ["notebook.permissions.list", {}],
@@ -840,6 +843,9 @@ test("every notebook method's real response and every notebook event pass the pr
       await new Promise((resolve) => setTimeout(resolve, 10));
     await exercise("notebook.cancel", { runId });
     await exercise("notebook.restart", { path: fixture.notebook });
+    await exercise("notebook.complete", { path: fixture.notebook, source: "pri", cursor: 3 });
+    await exercise("notebook.variables", { path: fixture.notebook });
+    await exercise("notebook.variable", { path: fixture.notebook, name: "x" });
     await exercise("notebook.create", {});
     await exercise("notebook.permissions.list", {});
     await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
