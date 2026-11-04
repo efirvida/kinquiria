@@ -7,7 +7,7 @@ import { InvalidParams } from "./errors.js";
 import type { NbOutput } from "./ipynb.js";
 import type { Kernel } from "./notebook.js";
 import { createNotebookService } from "./notebook.js";
-import { createNotebookPort } from "./notebook-port.js";
+import { createNotebookPort, textOfOutputs } from "./notebook-port.js";
 
 const PATH = "analysis/coupons.ipynb";
 
@@ -87,13 +87,40 @@ describe("the notebook port", () => {
     assert.equal(read.kernel.available, true);
   });
 
-  it("runs a cell by index, and the outputs arrive as events", async () => {
+  it("runs a cell by index, waits for it, keeps its outputs in the file and says what it printed", async () => {
     const answer = await port.run({ path: PATH, cellIndex: 1 });
     assert.ok("runId" in answer);
-    for (let attempt = 0; attempt < 200 && done.length === 0; attempt++)
-      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal("status" in answer ? answer.status : undefined, "ok");
+    assert.equal("outputs" in answer ? answer.outputs : undefined, "ok");
+    // The events went out as for any run, and the cell holds what the run printed although no view was open.
     assert.deepEqual(done, ["ok"]);
     assert.deepEqual(outputs, ["stream"]);
+    assert.equal((await port.read(PATH)).cells[1]?.outputs, 1);
+    const file = JSON.parse(readFileSync(join(dir, PATH), "utf8")) as {
+      cells: { outputs?: { text?: string }[] }[];
+    };
+    assert.equal(file.cells[1]?.outputs?.[0]?.text, "ok\n");
+  });
+
+  it("names what a run printed, returned and raised as text, and a figure as a figure", () => {
+    assert.equal(
+      textOfOutputs([
+        { output_type: "stream", name: "stdout", text: "a\n" },
+        {
+          output_type: "execute_result",
+          execution_count: 1,
+          metadata: {},
+          data: { "text/plain": "2" },
+        },
+        { output_type: "display_data", metadata: {}, data: { "image/png": "AA==" } },
+        { output_type: "error", ename: "ValueError", evalue: "boom", traceback: [] },
+      ]),
+      "a\n\n2\n[a figure was drawn]\nValueError: boom",
+    );
+    assert.match(
+      textOfOutputs([{ output_type: "stream", name: "stdout", text: "x".repeat(50) }], 10),
+      /cut at 10/,
+    );
   });
 
   it("replaces exactly one cell and changes nothing else", async () => {

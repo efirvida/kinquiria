@@ -60,7 +60,13 @@ export interface NotebookRead {
 }
 
 export type NotebookRun =
-  | { readonly runId: string }
+  | {
+      readonly runId: string;
+      /** How the run ended, when the port waited for it. */
+      readonly status?: "ok" | "error" | "cancelled";
+      /** What the cell printed and returned, as text, capped; the cell keeps the full outputs. */
+      readonly outputs?: string;
+    }
   | { readonly status: "kernel_unavailable"; readonly reason: string };
 
 export interface NotebookPort {
@@ -356,7 +362,7 @@ export function notebookTools(
       name: "execute_cell",
       label: "Run one notebook cell",
       description:
-        "Run one cell and return the run's id. Outputs arrive as the notebook's own run events, not in this answer. When the build has no kernel the answer says `kernel_unavailable` and why.",
+        "Run one cell and wait for it to end. The answer says how it ended and what it printed (capped); the cell keeps its full outputs in the notebook. When the build has no kernel the answer says `kernel_unavailable` and why.",
       parameters: {
         type: "object",
         properties: {

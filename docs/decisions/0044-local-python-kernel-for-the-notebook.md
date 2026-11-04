@@ -80,3 +80,10 @@ kernel is still not sandboxed and the Kernel card says so ("host toolchain only"
 server still answers `kernel_unavailable` with the reason. A run that ends now also reports its execution count and its
 measured use (`notebook.run.done`: `executionCount`, `usage`), which the view stores with the cell (decision 5 is
 no longer "reported and not stored").
+
+A run the agent starts (`execute_cell`) now waits for the run to end, writes the outputs, the count and the use into
+the cell and the file (as the view does for a run it starts, ADR-0051), and answers with how it ended and what it
+printed, capped. Before this the outputs were only events, so with no notebook open the result was lost and the agent
+could not tell what its cell had done. The agent can also add a cell (`notebook_insert`): it asks first, as for an
+edit (ADR-0052), marks the cell as the agent's (ADR-0033 decision 2) and does not run it.
+

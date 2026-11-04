@@ -318,6 +318,24 @@ export function createNotebookService(options: NotebookServiceOptions) {
   }
 
   const runs = new Map<string, { readonly controller: AbortController; readonly path: string }>();
+  /** Who else wants a run's outputs and end: the agent's port, which keeps them when no view is open. */
+  const watchers = new Map<
+    string,
+    {
+      readonly output: (output: NbOutput) => void;
+      readonly done: (status: RunStatus, report: RunReport | undefined) => void;
+    }
+  >();
+  /** Watch one run from its start; call right after `run` answers, before its first event. */
+  const watch = (
+    runId: string,
+    watcher: {
+      readonly output: (output: NbOutput) => void;
+      readonly done: (status: RunStatus, report: RunReport | undefined) => void;
+    },
+  ): void => {
+    watchers.set(runId, watcher);
+  };
 
   /** Pass the kernel's outputs on, in order, until it ends, fails, is cancelled or says something invalid. */
   async function execute(
@@ -356,6 +374,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
           break;
         }
         options.output(runId, cellId, next.value);
+        watchers.get(runId)?.output(next.value);
         if (next.value.output_type === "error") status = "error";
       }
     } catch {
@@ -367,6 +386,9 @@ export function createNotebookService(options: NotebookServiceOptions) {
       // A cancelled run has no count to keep; a finished or failed one has.
       const report = status === "cancelled" ? undefined : active.lastRun?.();
       options.done(runId, status, report);
+      const watcher = watchers.get(runId);
+      watchers.delete(runId);
+      watcher?.done(status, report);
     }
   }
 
@@ -448,5 +470,5 @@ export function createNotebookService(options: NotebookServiceOptions) {
     kernels?.dispose();
   }
 
-  return { list, read, save, create, run, cancel, restart, noteChanged, close };
+  return { list, read, save, create, run, watch, cancel, restart, noteChanged, close };
 }
