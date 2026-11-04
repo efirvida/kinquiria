@@ -11,6 +11,8 @@
 .ask { border: 1.5px solid var(--agent); border-radius: var(--radius-card); background: var(--surface); }
 .ask:focus-within { box-shadow: var(--focus-ring); }
 .ask-label { display: flex; align-items: center; gap: 6px; padding: var(--s-3) var(--s-4) 0; font-size: var(--text-sm); font-weight: 600; color: var(--agent); }
+/* discover.css (the mockup's, imported by app.css) gives every `.ask .textarea` a serif face; Start's mockup has none. */
+.start .ask .textarea { font-family: inherit; }
 .ask .textarea { display: block; width: 100%; min-height: 96px; padding: var(--s-2) var(--s-4); border: 0; background: transparent; box-shadow: none; font-size: var(--text-xl); line-height: 1.5; }
 .ask .textarea:focus-visible { box-shadow: none; }
 .ask-bar { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-3); }

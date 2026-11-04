@@ -140,8 +140,8 @@ fieldset.dialog { margin: 0; min-width: 0; }
 .disc { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 .disc-panel, .disc > .res-bar { flex: none; }
 .disc > .table-scroll { flex: 1; min-height: 0; overflow: auto; }
-.ask { display: flex; flex-direction: column; gap: var(--s-2); }
-.ask .ask-go { margin-top: 0; }
+.disc .ask { display: flex; flex-direction: column; gap: var(--s-2); }
+.disc .ask .ask-go { margin-top: 0; }
 .dq .notice { margin: var(--s-2) 0 0; }
 fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 .prov-set > .field-label { padding: 0; }
