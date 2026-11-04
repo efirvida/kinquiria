@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-04
 **Status:** Proposed (the owner's description of 2026-11-04; the architecture and "one file per reference" confirmed by the owner the same day; design only, nothing built, the set of types to be confirmed)
-**Implementation:** none. No mockup draws a reference, its types or their renders; per CLAUDE.md rule 1 the UI waits for the owner's mockup.
+**Implementation:** step 1 built (2026-11-04): the types, checks, file format and identity in `packages/core/src/reference.ts`, with tests. Steps 2–4 not built. No mockup draws a reference, its types or their renders; per CLAUDE.md rule 1 the UI waits for the owner's mockup.
 **Supersedes, when accepted:** the meaning of "Make a reference" in [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (a reference made in the library) and decision 8 of [ADR-0062](0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md).
 **Amends:** [ADR-0009](0009-named-libraries-with-resolution-path.md) (a library record stays qualified by its library; a *reference* is no longer that record), [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) decision 1 (anchor is now a reference).
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 8 (one notes system), [ADR-0038](0038-vocabulary-belongs-to-the-library-projects-select.md) (keywords are the library's; projects select), [ADR-0006](0006-structural-locators.md) (locators), [ADR-0016](0016-ledger-and-code-harness.md) (nothing here is a claim).
