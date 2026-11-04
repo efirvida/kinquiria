@@ -3,6 +3,7 @@ import { Icon } from "../../ui/Icon";
 import { Unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { failingLine, gotoBlocked, richKind } from "./cellchrome";
 import { notAvailable, notBuilt } from "./controls";
+import { MAX_ROWS, type TableData, tableOf } from "./table";
 import type { NbOutput } from "./types";
 
 const ESCAPE = String.fromCharCode(27);
@@ -19,8 +20,53 @@ const joined = (value: unknown): string | undefined =>
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
+/** A DataFrame's table as the mockup draws it: column headers, a row header, numbers to the right. */
+function Table({ data, cell }: { data: TableData; cell: number }) {
+  const shown = data.rows.slice(0, MAX_ROWS);
+  // Headers are one column wider than the cells when the rows carry a header of their own.
+  const offset = data.rows.some((row) => row.header !== undefined) ? 1 : 0;
+  return (
+    <>
+      <table className="out-table" aria-label={`Table output of cell ${cell}`}>
+        <thead>
+          <tr>
+            {data.head.map((name, at) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: columns have no identity but their place
+              <th key={at} scope="col" className={data.numeric[at - offset] ? "r" : undefined}>
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((row, at) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity but their place
+            <tr key={at}>
+              {row.header !== undefined && <th scope="row">{row.header}</th>}
+              {row.cells.map((value, column) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: as above
+                <td key={column} className={data.numeric[column] ? "r" : undefined}>
+                  {value}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {data.rows.length > shown.length && (
+        <p className="meta nb-note">
+          The first {shown.length} of {data.rows.length} rows are shown.
+        </p>
+      )}
+    </>
+  );
+}
+
 /** What a result or a display holds, in the order this build can show it: an image, text, HTML as source text. */
-function Bundle({ data }: { data: Readonly<Record<string, unknown>> }) {
+function Bundle({ data, cell }: { data: Readonly<Record<string, unknown>>; cell: number }) {
+  const table = richKind({ output_type: "display_data", data, metadata: {} }) === "table";
+  const rows = table ? tableOf(joined(data["text/html"]) ?? "") : undefined;
+  if (rows !== undefined) return <Table data={rows} cell={cell} />;
   const png = joined(data["image/png"])?.replace(/\s+/g, "");
   const text = joined(data["text/plain"]);
   const html = joined(data["text/html"]);
@@ -61,10 +107,12 @@ function Bundle({ data }: { data: Readonly<Record<string, unknown>> }) {
 
 function One({
   output,
+  cell,
   lineCount,
   onGoTo,
 }: {
   output: NbOutput;
+  cell: number;
   lineCount: number;
   onGoTo(line: number): void;
 }) {
@@ -105,7 +153,7 @@ function One({
       );
     }
     default:
-      return <Bundle data={output.data} />;
+      return <Bundle data={output.data} cell={cell} />;
   }
 }
 
@@ -191,7 +239,7 @@ export function Outputs({
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: outputs have no identity of their own; they only ever append or clear
           <Fragment key={index}>
-            <One output={output} lineCount={lineCount} onGoTo={onGoTo} />
+            <One output={output} cell={cell} lineCount={lineCount} onGoTo={onGoTo} />
             {rich !== undefined && <OutActions kind={rich} />}
             {rich === "figure" && (
               <>

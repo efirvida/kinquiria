@@ -160,7 +160,7 @@ fieldset.prov-set { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* Class names the mockups reuse for different things: put back what each view's own rule says. */
 /* The notebook mockup's `.src` is a code block; Discover's From sources panel is a form. */
-.src { margin: 0; overflow: visible; border: 0; border-radius: 0; font: inherit; tab-size: initial; padding: var(--s-3); background: var(--surface); }
+section.src { margin: 0; overflow: visible; border: 0; border-radius: 0; font: inherit; tab-size: initial; padding: var(--s-3); background: var(--surface); }
 /* The Files mockup's `.summary` is the CSV's sticky header; the import review's is a line of text. */
 .imp .summary { position: static; z-index: auto; background: none; border-bottom: 0; }
 /* The activity bar's `.act` is a 40px button; in the import review it is a stack of controls in a cell. */

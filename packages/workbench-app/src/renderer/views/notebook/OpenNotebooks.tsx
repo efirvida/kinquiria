@@ -17,11 +17,14 @@ export function OpenNotebooks({
   active,
   onSelect,
   onClose,
+  isDirty,
 }: {
   paths: readonly string[];
   active: string | undefined;
   onSelect(path: string): void;
   onClose(path: string): void;
+  /** Whether the notebook has changes that are not saved: its tab says so, as the Save button used to. */
+  isDirty(path: string): boolean;
 }) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // The focused tab is the one the key acts on; `active` may lag a render behind fast key repeats.
@@ -69,6 +72,14 @@ export function OpenNotebooks({
           >
             <Icon name="notebook" />
             {name}{" "}
+            {isDirty(path) && (
+              <span
+                className="mod-dot"
+                title="Unsaved changes"
+                role="img"
+                aria-label="Unsaved changes"
+              />
+            )}
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: for the pointer only, as the mockup draws it (a button cannot live inside a tab); the keyboard closes with Delete on the tab */}
             <span
               className="tab-close"

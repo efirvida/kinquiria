@@ -1,26 +1,19 @@
 import { Icon } from "../../ui/Icon";
 import { NOTHING_RUNNING, notAvailable } from "./controls";
 
-/** The notebook's actions above the cells, as the mockup draws them, after the path and Save the view already had. */
+/** The notebook's actions above the cells, as the mockup draws them. A person saves with Ctrl+S or ⌘S (ADR-0033 decision 5). */
 export function Toolbar({
-  path,
-  dirty,
-  saving,
   runs,
   kernel,
   interruptible,
   runAllBlocked,
   restartBlocked,
-  onSave,
   onRunAll,
   onInterrupt,
   onRestart,
   onAdd,
   onClearAll,
 }: {
-  path: string;
-  dirty: boolean;
-  saving: boolean;
   runs: { run: number; code: number };
   /** The kernel in one line; the chip says it. */
   kernel: string | undefined;
@@ -29,7 +22,6 @@ export function Toolbar({
   runAllBlocked: string | undefined;
   /** Why Restart cannot act now, in words; nothing when it can. */
   restartBlocked: string | undefined;
-  onSave(): void;
   onRunAll(): void;
   onInterrupt(): void;
   onRestart(): void;
@@ -38,20 +30,6 @@ export function Toolbar({
 }) {
   return (
     <div className="nb-toolbar" role="toolbar" aria-label="Notebook actions">
-      <span className="nb-path">{path}</span>
-      {dirty && (
-        <span className="mod-dot" title="Unsaved changes" role="img" aria-label="Unsaved changes" />
-      )}
-      <button
-        className="btn btn-sm btn-primary"
-        type="button"
-        disabled={!dirty || saving}
-        onClick={onSave}
-      >
-        <Icon name="check" />
-        Save
-      </button>
-      <span className="tb-sep" aria-hidden="true" />
       <button
         className="btn btn-sm"
         type="button"

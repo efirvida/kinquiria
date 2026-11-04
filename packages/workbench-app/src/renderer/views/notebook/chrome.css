@@ -9,7 +9,6 @@
 .sidepanel .jobs-card .unavailable { margin-top: var(--s-3); }
 
 /* The toolbar stays one line: the path (not in the mockup, kept) gives way first, the chip next. */
-.nb-toolbar .nb-path { flex: 0 1 auto; min-width: 0; margin-right: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .nb-toolbar .meta { flex: none; white-space: nowrap; }
 .nb-toolbar .chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -27,3 +26,9 @@ fieldset.touched, fieldset.out-actions, fieldset.kept, fieldset.captured { margi
 
 /* A selected agent cell: its tools open over the agent's buttons, so the bar sits below them. */
 .cell.is-agent.is-selected .agent-bar { margin-top: 18px; }
+
+/* discover.css names its source list `.src` too and lays it out as a flex column; a cell's source is a plain block. */
+pre.src { display: block; }
+
+/* workbench.css sets the headings of every `.md` (agent replies, notes); a Markdown cell keeps the mockup's (notebook.css `.cell-md h1`). */
+.cell-md .md h1 { margin: 0; font-size: 22px; line-height: 1.3; }

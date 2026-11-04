@@ -1,11 +1,13 @@
-import { memo, useEffect, useRef } from "react";
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
+import { MarkdownText } from "../../ui/Markdown";
 import { unavailableBecause } from "../../ui/Unavailable";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
 import { agentWaiting, cellLabel, countOf, hasRun, type Outcome, outcomeOf } from "./cellchrome";
 import { outputsOf, textOf } from "./cells";
 import { isAgentCell } from "./chrome";
 import { notBuilt } from "./controls";
+import { highlightPython } from "./highlight";
 import { Outputs } from "./Outputs";
 import type { Phase, Row, RunInfo } from "./types";
 
@@ -150,7 +152,6 @@ export const CellView = memo(function CellView({
   onRun,
   onCancel,
   onMove,
-  onClear,
   onDelete,
   onDuplicate,
 }: {
@@ -167,7 +168,6 @@ export const CellView = memo(function CellView({
   onRun(row: Row): void;
   onCancel(row: Row): void;
   onMove(key: string, by: -1 | 1): void;
-  onClear(key: string): void;
   onDelete(key: string, index: number): void;
   onDuplicate(key: string): void;
 }) {
@@ -178,6 +178,7 @@ export const CellView = memo(function CellView({
   const text = useRef<HTMLTextAreaElement>(null);
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
+  const section = useRef<HTMLElement>(null);
   const outputs = outputsOf(cell);
   const running = run?.phase === "running";
   const agent = isAgentCell(cell);
@@ -196,18 +197,41 @@ export const CellView = memo(function CellView({
     selected,
   });
 
+  // A cell is read until the person edits it: Enter on the cell, a double click, or Edit on the agent's cell.
+  const [editing, setEditing] = useState(false);
+  const [asked, setAsked] = useState<{ line?: number }>();
+  const edit = useCallback((line?: number) => {
+    setEditing(true);
+    setAsked(line === undefined ? {} : { line });
+  }, []);
+  // The editor exists only once the cell is edited: the focus, or the line, is given when it is there.
+  useEffect(() => {
+    if (asked === undefined || !editing) return;
+    setAsked(undefined);
+    if (asked.line !== undefined) editor.current?.goTo?.(asked.line);
+    else (editor.current ?? text.current)?.focus();
+  }, [asked, editing]);
+  useEffect(() => {
+    if (!selected) setEditing(false);
+  }, [selected]);
+
   useEffect(() => {
     if (focus?.key !== row.key) return;
+    if (focus.target === "editor") {
+      edit();
+      onFocused();
+      return;
+    }
     const target =
       focus.target === "up" ? up.current : focus.target === "down" ? down.current : undefined;
     // A button at the end of the list is disabled; the other one is where the person was going.
     const usable = target && !target.disabled ? target : (up.current?.disabled ? down : up).current;
-    if (focus.target === "editor") (editor.current ?? text.current)?.focus();
-    else usable?.focus();
+    usable?.focus();
     onFocused();
-  }, [focus, row.key, onFocused]);
+  }, [focus, row.key, onFocused, edit]);
 
   const source = textOf(cell);
+  const pieces = useMemo(() => (isCode ? highlightPython(source) : []), [isCode, source]);
   const runButton = running ? (
     <button
       className="cell-run"
@@ -232,11 +256,24 @@ export const CellView = memo(function CellView({
   );
   return (
     <section
+      ref={section}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a cell takes the focus as a unit (ADR-0033 decision 5): Enter edits its source, Escape leaves it
+      tabIndex={0}
       className={`cell cell-${isCode ? "code" : "md"}${selected ? " is-selected" : ""}${waiting ? " is-agent" : ""}`}
       aria-label={label}
       // Pressing Run, Edit or Discard must not select the cell: its tools would open over those buttons.
       onFocus={(event) => {
         if (!(event.target as HTMLElement).closest(".agent-actions")) onSelect(row.key);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && editing) {
+          event.preventDefault();
+          setEditing(false);
+          section.current?.focus();
+        } else if (event.key === "Enter" && event.target === event.currentTarget) {
+          event.preventDefault();
+          edit();
+        }
       }}
     >
       <div className="cell-gutter">
@@ -304,17 +341,6 @@ export const CellView = memo(function CellView({
               <Icon name="pencil" />
               Make a note
             </button>
-            {outputs.length > 0 && (
-              <button
-                className="btn btn-ghost btn-icon btn-sm"
-                type="button"
-                aria-label="Clear output"
-                title="Clear output"
-                onClick={() => onClear(row.key)}
-              >
-                <Icon name="eye-off" />
-              </button>
-            )}
             <button
               className="btn btn-ghost btn-icon btn-sm"
               type="button"
@@ -340,11 +366,7 @@ export const CellView = memo(function CellView({
                 <Icon name="play" />
                 Run
               </button>
-              <button
-                className="btn btn-sm"
-                type="button"
-                onClick={() => (editor.current ?? text.current)?.focus()}
-              >
+              <button className="btn btn-sm" type="button" onClick={() => edit()}>
                 <Icon name="pencil" />
                 Edit
               </button>
@@ -359,22 +381,57 @@ export const CellView = memo(function CellView({
             </span>
           </div>
         )}
-        {isCode ? (
-          <CodeEditor
-            text={source}
-            label={waiting ? "Python source, proposed by the agent" : "Python source"}
-            onChange={(text) => onText(row.key, text)}
-            handle={editor}
-          />
+        {editing ? (
+          isCode ? (
+            <CodeEditor
+              text={source}
+              label={waiting ? "Python source, proposed by the agent" : "Python source"}
+              onChange={(text) => onText(row.key, text)}
+              handle={editor}
+            />
+          ) : (
+            <textarea
+              className="nb-md"
+              ref={text}
+              rows={Math.max(2, source.split("\n").length)}
+              aria-label={cell.cell_type === "markdown" ? "Markdown source" : "Raw source"}
+              value={source}
+              onChange={(event) => onText(row.key, event.target.value)}
+            />
+          )
+        ) : isCode ? (
+          // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the read source this way (notebook.html, `pre.src`)
+          <pre
+            className="src"
+            aria-label={waiting ? "Python source, proposed by the agent" : "Python source"}
+            onDoubleClick={() => edit()}
+          >
+            <code>
+              {pieces.map((piece, at) =>
+                piece.cls === undefined ? (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are recomputed whole from the text and have no identity
+                  <Fragment key={at}>{piece.text}</Fragment>
+                ) : (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: as above
+                  <span key={at} className={piece.cls}>
+                    {piece.text}
+                  </span>
+                ),
+              )}
+            </code>
+          </pre>
+        ) : cell.cell_type === "markdown" ? (
+          // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
+          <div onDoubleClick={() => edit()}>
+            <MarkdownText text={source} />
+          </div>
         ) : (
-          <textarea
-            className="nb-md"
-            ref={text}
-            rows={Math.max(2, source.split("\n").length)}
-            aria-label={cell.cell_type === "markdown" ? "Markdown source" : "Raw source"}
-            value={source}
-            onChange={(event) => onText(row.key, event.target.value)}
-          />
+          // biome-ignore lint/a11y/noStaticElementInteractions: as above
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: named like the mockup's `pre.src`
+          <pre className="src" aria-label="Raw source" onDoubleClick={() => edit()}>
+            <code>{source}</code>
+          </pre>
         )}
         {isCode && (hasRun(cell, row.ran) || run !== undefined) && (
           <RunMeta
@@ -389,7 +446,7 @@ export const CellView = memo(function CellView({
           outputs={outputs}
           cell={number}
           lineCount={source.split("\n").length}
-          onGoTo={(line) => editor.current?.goTo?.(line)}
+          onGoTo={(line) => edit(line)}
         />
         {row.ran && dirty && outputs.length > 0 && (
           <p className="meta nb-note">Outputs are kept when you save</p>

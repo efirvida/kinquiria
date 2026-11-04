@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
@@ -106,7 +106,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     }
   };
 
-  const { remove: removeRow, move, setText, clearOutput } = doc;
+  const { remove: removeRow, move, setText } = doc;
   const { run, cancel, discard, runToEnd } = runs;
 
   // Run all (ADR-0051): the cells run one after another through each cell's own Run. Interrupt and
@@ -197,14 +197,6 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     },
     [copyRow],
   );
-  const onClear = useCallback(
-    (key: string) => {
-      clearOutput(key);
-      setFocus({ key, target: "editor" });
-    },
-    [clearOutput],
-  );
-
   /** A button that disables itself drops the focus; the cell the person was in is where they were working. */
   const saveAndReturn = async (overwrite?: string) => {
     if (selected !== undefined) setFocus({ key: selected, target: "editor" });
@@ -216,12 +208,18 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     for (const row of rowsRef.current) if (outputsOf(row.cell).length > 0) clearCell(row.key);
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      void doc.save();
-    }
-  };
+  // Ctrl+S or ⌘S saves wherever the focus is: a cell removed with the focus on its button leaves the focus on the page.
+  const { save } = doc;
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void save();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [save]);
 
   return (
     <>
@@ -241,7 +239,6 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         className="main"
         id={doc.path === undefined ? undefined : notebookPanelId(doc.path)}
         aria-label={doc.path === undefined ? "Notebook" : `Notebook ${notebookName(doc.path)}`}
-        onKeyDown={onKeyDown}
       >
         {doc.tabs.length > 0 && (
           <OpenNotebooks
@@ -249,6 +246,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
             active={doc.path}
             onSelect={doc.show}
             onClose={askClose}
+            isDirty={doc.isDirty}
           />
         )}
         {doc.path === undefined || doc.notebook === undefined ? (
@@ -270,15 +268,11 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         ) : (
           <>
             <Toolbar
-              path={doc.path}
-              dirty={doc.dirty}
-              saving={doc.saving}
               runs={counts}
               kernel={kernel}
               interruptible={runs.interruptible}
               runAllBlocked={runAllBlocked}
               restartBlocked={restartBlocked}
-              onSave={() => void saveAndReturn()}
               onRunAll={() => void runAllNotebook()}
               onInterrupt={interruptKernel}
               onRestart={() => void restartKernel()}
@@ -321,7 +315,6 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
                     onRun={run}
                     onCancel={cancel}
                     onMove={onMove}
-                    onClear={onClear}
                     onDelete={remove}
                     onDuplicate={onDuplicate}
                   />
