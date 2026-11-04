@@ -218,3 +218,34 @@
 .nb-note-artifact .saved-line .i { margin-top: 0; }
 .nb-note-artifact .saved-line .btn { margin-left: var(--s-2); }
 .nb-note-artifact .kept .captured-hash { margin-left: calc(var(--s-1) * -1); }
+
+/* ---------- Line numbers, completions and the Variables panel (notebook-dock.html) ---------- */
+.src.has-lines { padding-left: 0; }
+.src.has-lines code { display: block; white-space: normal; }
+.src .line { display: block; white-space: pre; padding-right: var(--s-3); }
+.src .line.is-current { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.src .ln {
+  display: inline-block; box-sizing: border-box; width: 3.4ch; margin-right: var(--s-3); padding-right: var(--s-2);
+  text-align: right; color: var(--ink-faint); font-variant-numeric: tabular-nums; user-select: none;
+  border-right: 1px solid var(--border);
+}
+.src.is-editing { box-shadow: inset 0 0 0 2px var(--primary); }
+.src .caret { display: inline-block; width: 1.5px; height: 1.15em; margin-left: 1px; vertical-align: text-bottom; background: var(--ink); }
+.src-wrap { position: relative; }
+.complete {
+  position: absolute; z-index: 5; left: calc(3.4ch + var(--s-3) + 10ch); bottom: -4px; transform: translateY(100%);
+  min-width: 320px; max-width: 480px; margin: 0; padding: var(--s-1); list-style: none;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float);
+  font: 400 var(--code-size) / 21px var(--font-mono);
+}
+.complete li { display: flex; align-items: center; gap: var(--s-2); height: 24px; padding: 0 var(--s-2); border-radius: var(--radius-control); }
+.complete li[aria-selected="true"] { background: var(--primary-soft); }
+.c-kind { display: grid; place-items: center; width: 18px; color: var(--syn-fn); }
+.c-name { white-space: nowrap; }
+.c-name b { font-weight: 600; color: var(--primary); }
+.c-detail { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font-size: var(--text-sm); }
+.nb-hint { margin-top: var(--s-5); }
+.var-tools { flex: none; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); }
+.var-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+.dock .table tr.is-selected { background: var(--primary-soft); }
+.var-detail { display: flex; flex-direction: column; gap: var(--s-2); }
