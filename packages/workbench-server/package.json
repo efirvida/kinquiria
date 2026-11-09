@@ -38,6 +38,6 @@
     "@kinquiria/driver": "workspace:*",
     "@kinquiria/harness": "workspace:*",
     "@kinquiria/library": "workspace:*",
-    "pi-subagents": "0.83.0"
+    "pi-subagents": "0.84.0"
   }
 }
