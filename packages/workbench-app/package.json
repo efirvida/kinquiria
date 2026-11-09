@@ -25,7 +25,7 @@
     "@kinquiria/library": "workspace:*",
     "@kinquiria/workbench-server": "workspace:*",
     "@xyflow/react": "12.12.0",
-    "electron": "45.0.0",
+    "electron": "45.2.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
