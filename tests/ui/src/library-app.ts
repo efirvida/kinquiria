@@ -17,7 +17,7 @@ import {
 } from "@kinquiria/workbench-server";
 import { test as base, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
-import { fakePixi } from "./fake-pixi.ts";
+import { fakePixi, fetchChanneldata } from "./fake-pixi.ts";
 import { guardNetwork } from "./network.ts";
 import { recordRun, judge, recordExpansion } from "../../../packages/harness/dist/index.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
@@ -236,7 +236,7 @@ export async function startLibraryApp(
           writeFileSync(join(dir, "pixi"), "");
           return {
             pythonKernel: {},
-            environments: { exec: pixi.exec, env: { KINQUIRIA_PIXI: join(dir, "pixi") }, home: dir },
+            environments: { exec: pixi.exec, env: { KINQUIRIA_PIXI: join(dir, "pixi") }, home: dir, fetchJson: fetchChanneldata },
           };
         })()
       : {}),

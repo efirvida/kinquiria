@@ -1,13 +1,18 @@
 // biome-ignore-all lint/a11y: the mockup draws these controls with ARIA roles on generic elements, and the parity gate pins that markup
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import type { ViewStatus } from "../../ui/StatusBar";
 import { Unavailable, unavailable, unavailableBecause } from "../../ui/Unavailable";
 import { EnvironmentForm } from "./EnvironmentForm";
+import { type Found, FoundPackages } from "./FoundPackages";
 import { size } from "./format";
 
 const SHOWN = 10;
+/** The pause after the last key before conda-forge is asked. */
+const DEBOUNCE_MS = 350;
+/** What the server accepts as a search; anything else is only filtered locally. */
+const SEARCHABLE = /^[A-Za-z0-9*][A-Za-z0-9._*-]{0,59}$/;
 
 const day = (iso: string | undefined): string | undefined =>
   iso === undefined
@@ -43,6 +48,39 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
   const [query, setQuery] = useState("");
   const [channel, setChannel] = useState<"all" | "conda-forge" | "pypi">("all");
   const [all, setAll] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  // What conda-forge has for the query (environments-add.html), asked after a pause and for the chosen environment.
+  const [found, setFound] = useState<Found>();
+  const [searched, setSearched] = useState(0);
+  const chosenName = chosen?.name;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `searched` asks again after a package was added
+  useEffect(() => {
+    const text = query.trim();
+    if (chosenName === undefined || !SEARCHABLE.test(text)) {
+      setFound(undefined);
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      bridge.request("environments.search", { name: chosenName, query: text }).then(
+        (answer) => {
+          if (!current) return;
+          setRefusal(undefined);
+          setFound(answer);
+        },
+        (error: unknown) => {
+          if (!current) return;
+          setFound(undefined);
+          setRefusal(messageOf(error));
+        },
+      );
+    }, DEBOUNCE_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [bridge, query, chosenName, searched]);
 
   useEffect(
     () =>
@@ -372,6 +410,7 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                 <section className="pkgs" aria-label="Packages">
                   <div className="pkg-tools">
                     <div className="field pkg-search">
+                      <Icon name="search" />
                       <label className="sr-only" htmlFor="pkg-q">
                         Search packages
                       </label>
@@ -380,6 +419,7 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                         id="pkg-q"
                         type="search"
                         placeholder={`Search ${total} packages`}
+                        ref={search}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                       />
@@ -397,13 +437,14 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                       ))}
                     </div>
                     <span className="meta grow pkg-count" id="pkg-count">
-                      Showing {shown.length} of {rows.length}
+                      Showing {shown.length} of {total}
                     </span>
                     <button
                       className="btn btn-ghost btn-sm"
                       type="button"
-                      {...unavailable("Adding a package has no server method")}
+                      onClick={() => search.current?.focus()}
                     >
+                      <Icon name="plus" />
                       Add package…
                     </button>
                   </div>
@@ -428,6 +469,13 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                         </tr>
                       </thead>
                       <tbody id="pkg-body">
+                        {rows.length === 0 && query.trim() !== "" && (
+                          <tr>
+                            <td colSpan={4} className="meta">
+                              No installed package matches “{query.trim()}”.
+                            </td>
+                          </tr>
+                        )}
                         {shown.map((row) => (
                           <tr key={row.name}>
                             <td className="cell-title">{row.name}</td>
@@ -440,13 +488,13 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                     </table>
                   </div>
                   <div className="pkg-foot">
-                    {rows.length > SHOWN && (
+                    {total > SHOWN && (
                       <button
                         className="btn btn-ghost btn-sm"
                         type="button"
                         onClick={() => setAll(!all)}
                       >
-                        {all ? "Show fewer" : `Show all ${rows.length} packages`}
+                        {all ? "Show fewer" : `Show all ${total} packages`}
                         <Icon name="chevron-down" />
                       </button>
                     )}
@@ -454,6 +502,17 @@ export function EnvironmentsShell({ onStatus }: { onStatus(status: ViewStatus): 
                       {total - fromPypi} from conda-forge, {fromPypi} from pypi
                     </span>
                   </div>
+                  {found !== undefined && chosen !== undefined && (
+                    <FoundPackages
+                      environment={chosen.name}
+                      found={found}
+                      onAdded={() => {
+                        status.reload();
+                        packages.reload();
+                        setSearched((n) => n + 1);
+                      }}
+                    />
+                  )}
                 </section>
                 <aside className="env-aside" aria-label="Needs your attention">
                   <h2 className="section-label aside-label">

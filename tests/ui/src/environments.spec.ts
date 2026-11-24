@@ -125,11 +125,13 @@ test.describe("the Environments screen", () => {
     await expect(rows.first()).toContainText("pyvista");
     await expect(rows.first()).toContainText("pypi");
     // What no method serves yet is drawn and says why.
-    for (const name of ["Check for updates", "Add package…"]) {
-      const control = page.getByRole("button", { name });
-      await expect(control).toHaveAttribute("aria-disabled", "true");
-      await expect(control).toHaveAttribute("title", /not yet available/);
-    }
+    const control = page.getByRole("button", { name: "Check for updates" });
+    await expect(control).toHaveAttribute("aria-disabled", "true");
+    await expect(control).toHaveAttribute("title", /not yet available/);
+    // Adding a package is built: its button is live and puts the cursor in the search.
+    await expect(main.getByRole("button", { name: "Add package…" })).toBeEnabled();
+    await main.getByRole("button", { name: "Add package…" }).click();
+    await expect(main.getByRole("searchbox", { name: "Search packages" })).toBeFocused();
     await expect(bar(page)).toContainText(/fatigue-fe [0-9a-f]{8}/);
     await expect(bar(page)).toContainText("env install idle");
   });
@@ -176,5 +178,87 @@ test.describe("the Environments screen", () => {
     await openApp(page, app, "#/environments");
     await expect(page.getByRole("main", { name: "Environments" })).toContainText("There is no environment to show");
     await expect(page.getByRole("complementary", { name: "Environments side panel" })).toContainText("No environment yet");
+  });
+});
+
+test.describe("adding a package", () => {
+  test.use({ environments: { delayMs: 1200 } });
+
+  const found = (page: Page) => page.getByRole("region", { name: "On conda-forge" });
+  const confirm = (page: Page) => page.getByRole("group", { name: /^Add .* to fatigue-fe\?$/ });
+
+  test("searches the installed list and conda-forge, asks before adding, and the table gains the package", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+    const seen = await watch(page, app.origin);
+    await openApp(page, app, "#/environments");
+    const main = page.getByRole("main", { name: "Environment fatigue-fe" });
+    const search = main.getByRole("searchbox", { name: "Search packages" });
+    // An installed match shows in the installed table, as before; conda-forge lists only what is not installed.
+    await search.fill("numpy");
+    await expect(page.locator("#pkg-body tr")).toHaveCount(1);
+    await expect(found(page)).toBeVisible();
+    await expect(found(page).getByRole("row", { name: /^numpy / })).toHaveCount(0);
+    // No installed match: the row says so, and conda-forge answers with its rows (3 for meshio).
+    await search.fill("meshio");
+    await expect(page.locator("#pkg-body")).toContainText("No installed package matches “meshio”.");
+    await expect(page.locator("#pkg-count")).toHaveText("Showing 0 of 15");
+    await expect(found(page).getByRole("heading", { name: /On conda-forge/ })).toContainText("3");
+    const table = found(page).getByRole("table", { name: "Packages on conda-forge" });
+    await expect(table.getByRole("columnheader")).toHaveText(["Name", "Latest", "Summary", "Actions"]);
+    await expect(table.getByRole("row", { name: /^meshio 5\.3\.5 I\/O for many mesh formats/ })).toBeVisible();
+    // Nothing is asked of pixi to add until the person confirms.
+    const add = table.getByRole("button", { name: "Add meshio to fatigue-fe" });
+    await expect(add).not.toHaveAttribute("aria-expanded", /.*/);
+    await add.click();
+    await expect(add).toHaveAttribute("aria-expanded", "true");
+    const dialog = confirm(page);
+    await expect(dialog.getByRole("heading", { name: "Add meshio to fatigue-fe?" })).toBeVisible();
+    await expect(dialog).toContainText("pixi.toml · dependencies");
+    await expect(dialog.locator(".diff")).toContainText('python = "*"');
+    await expect(dialog.locator(".diff ins")).toHaveText('meshio = "*"');
+    await expect(dialog.locator(".sizes")).toContainText("Not estimated");
+    await expect(dialog).toContainText("Adding re-solves the environment and writes a new pixi.lock.");
+    // Cancel leaves everything as it was.
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(add).not.toHaveAttribute("aria-expanded", /.*/);
+    const digest = async () => ((await app.call("environments.status", {})) as { environments: { lockDigest: string; requested: string[] }[] }).environments[0];
+    const before = await digest();
+    // Add: the status line follows pixi, the status bar says an install runs, then the table has the package.
+    await add.click();
+    await dialog.getByRole("button", { name: "Add package" }).click();
+    await expect(dialog.getByRole("status")).toContainText("Installing");
+    await expect(dialog.getByRole("status")).toContainText("Solving the environment");
+    await expect(bar(page)).toContainText("env installing");
+    await expect(dialog).toHaveCount(0);
+    await expect(bar(page)).toContainText("env install idle");
+    const after = await digest();
+    expect(after?.lockDigest).not.toBe(before?.lockDigest);
+    expect(after?.requested).toContain("meshio=*");
+    // Installed now: it is no longer offered, and the lock digest in the status bar moved.
+    await expect(found(page).getByRole("row", { name: /^meshio 5/ })).toHaveCount(0);
+    await expect(bar(page)).toContainText(after?.lockDigest ?? "?");
+    // ...and the installed table, refreshed, has it (the tab count and the table's own count follow).
+    await expect(main.getByRole("tab", { name: /^Packages/ })).toContainText("16");
+    await expect(page.locator("#pkg-body tr")).toHaveCount(1);
+    await expect(page.locator("#pkg-body tr").first()).toContainText("meshio");
+    await expect(page.locator("#pkg-body tr").first()).toContainText("5.3.5");
+    expect(seen.errors, "console and uncaught errors").toEqual([]);
+  });
+
+  test("says what pixi said when the package cannot be added, and the environment stays as it was", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
+    await openApp(page, app, "#/environments");
+    const before = (await app.call("environments.status", {})) as { environments: { lockDigest: string }[] };
+    await page.getByRole("main", { name: "Environment fatigue-fe" }).getByRole("searchbox", { name: "Search packages" }).fill("nosuchpackage");
+    await found(page).getByRole("button", { name: "Add nosuchpackage to fatigue-fe" }).click();
+    await confirm(page).getByRole("button", { name: "Add package" }).click();
+    await expect(confirm(page).getByRole("alert")).toContainText("No candidates were found for nosuchpackage");
+    await expect(confirm(page).getByRole("button", { name: "Add package" })).toBeEnabled();
+    const after = (await app.call("environments.status", {})) as { environments: { lockDigest: string; ready: boolean }[]; creating?: unknown };
+    expect(after.environments[0]?.lockDigest).toBe(before.environments[0]?.lockDigest);
+    expect(after.environments[0]?.ready).toBe(true);
+    expect(after.creating).toBeUndefined();
+    await expect(bar(page)).toContainText("env install idle");
   });
 });

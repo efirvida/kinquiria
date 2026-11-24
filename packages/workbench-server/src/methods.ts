@@ -1758,6 +1758,21 @@ export const METHODS = {
     result: environmentsResult,
   },
   "environments.setDefault": { params: object({ name: nonEmpty() }), result: environmentsResult },
+  // The packages on conda-forge that match a query (at most 20, the ones the environment has left out).
+  "environments.search": {
+    params: object({ query: nonEmpty() }, { name: nonEmpty() }),
+    result: object(
+      {
+        packages: array(object({ name: nonEmpty(), version: nonEmpty() }, { summary: nonEmpty() })),
+      },
+      { lastDependency: nonEmpty() },
+    ),
+  },
+  // Adds packages to an environment (pixi re-solves and writes a new pixi.lock); answers when it is done.
+  "environments.add": {
+    params: object({ name: nonEmpty(), packages: array(nonEmpty()) }),
+    result: environmentsResult,
+  },
   "environments.packages": {
     params: object({ name: nonEmpty() }),
     result: object({
@@ -1948,7 +1963,7 @@ export const EVENTS = {
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   "map.changed": object({ path: nonEmpty(), revision }),
   "notebook.changed": object({ path: nonEmpty(), revision }),
-  /** An environment began, advanced or finished being created, or the default changed: read `environments.status`. */
+  /** An environment began, advanced or finished being created or changed, or the default changed: read `environments.status`. */
   "environments.changed": object({}),
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`

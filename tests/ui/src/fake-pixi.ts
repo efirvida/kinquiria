@@ -1,14 +1,31 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Exec } from "../../../packages/workbench-server/src/environments.ts";
 
 /**
  * A pixi that makes what the real one makes (the manifest, the environment with its interpreter and the lock)
  * without the network, for the specs of the create-environment screen. `calls` says what it was asked.
- * `failAdd` makes the install fail with that message, as pixi does when a package does not exist.
+ * `failAdd` makes the install fail with that message, as pixi does when a package does not exist; asking for
+ * `nosuchpackage` fails the way the real solver does. A search finds the `CATALOG` names that contain the query.
  */
+/** What the fake conda-forge has: the names a search finds, and the summaries its channeldata keeps. */
+const CATALOG = [
+  { name: "meshio", version: "5.3.5", summary: "I/O for many mesh formats" },
+  { name: "meshio-gmsh", version: "0.4.1", summary: "Gmsh readers for meshio" },
+  { name: "pygmsh", version: "7.1.17", summary: "Python frontend for Gmsh", also: "meshio" },
+  { name: "numpy", version: "2.1.3", summary: "Array computing" },
+  { name: "nosuchpackage", version: "1.0", summary: "Listed by a stale index, gone from the solver" },
+];
+
+/** What `fetchJson` answers for a package's page on api.anaconda.org: no network in the specs. */
+export const fetchChanneldata = async (url: string): Promise<unknown> => ({
+  summary: CATALOG.find((pkg) => url.endsWith(`/${pkg.name}`))?.summary,
+});
+
 export function fakePixi(options: { failAdd?: string; delayMs?: number } = {}) {
   const calls: string[][] = [];
+  /** The packages added to an environment that already existed: `pixi list` shows them from then on. */
+  const added: { name: string; version: string }[] = [];
   const exec: Exec = async (_command, args, opts) => {
     calls.push([...args]);
     if (args[0] === "--version") return { code: 0, stdout: "pixi 0.84.0\n", stderr: "" };
@@ -19,8 +36,22 @@ export function fakePixi(options: { failAdd?: string; delayMs?: number } = {}) {
       opts?.onLine?.("Created pixi.toml");
       return { code: 0, stdout: "", stderr: "" };
     }
+    if (args[0] === "search") {
+      const needle = String(args.at(-1)).replaceAll("*", "");
+      const matching = CATALOG.filter((pkg) => `${pkg.name} ${"also" in pkg ? pkg.also : ""}`.includes(needle));
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          noarch: matching.map((pkg, i) => ({ name: pkg.name, version: pkg.version, timestamp: 1000 + i, subdir: "noarch" })),
+        }),
+        stderr: "Using channels: conda-forge\n",
+      };
+    }
     if (args[0] === "add") {
       opts?.onLine?.("Solving the environment");
+      const manifest = String(args[args.indexOf("--manifest-path") + 1]);
+      if (args.some((arg) => arg.startsWith("nosuchpackage")))
+        return { code: 1, stdout: "", stderr: "Cannot solve the request because of: No candidates were found for nosuchpackage *." };
       if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, options.delayMs));
       if (options.failAdd !== undefined) return { code: 1, stdout: "", stderr: options.failAdd };
       const root = dirname(String(args[args.indexOf("--manifest-path") + 1]));
@@ -29,7 +60,16 @@ export function fakePixi(options: { failAdd?: string; delayMs?: number } = {}) {
       mkdirSync(join(prefix, "conda-meta"), { recursive: true });
       writeFileSync(join(prefix, "bin", "python"), "");
       writeFileSync(join(prefix, "conda-meta", "python-3.12.4-h1234_0.json"), "{}");
-      writeFileSync(join(root, "pixi.lock"), "version: 6\n");
+      // The manifest gains one line per package, as pixi writes it: `name = "constraint"`.
+      const existing = existsSync(join(root, "pixi.lock"));
+      const text = readFileSync(manifest, "utf8");
+      if (!text.includes("[dependencies]")) appendFileSync(manifest, "\n[dependencies]\n");
+      for (const spec of args.slice(args.indexOf("--manifest-path") + 2)) {
+        const [, name = spec, constraint = "*"] = spec.match(/^([A-Za-z0-9._-]+)=?(.*)$/) ?? [];
+        appendFileSync(manifest, `${name} = "${constraint === "" ? "*" : constraint}"\n`);
+        if (existing) added.push({ name, version: CATALOG.find((pkg) => pkg.name === name)?.version ?? "1.0" });
+      }
+      writeFileSync(join(root, "pixi.lock"), `version: 6\n# ${args.join(" ")}\n`);
       opts?.onLine?.("Installed python");
       return { code: 0, stdout: "", stderr: "" };
     }
@@ -40,6 +80,7 @@ export function fakePixi(options: { failAdd?: string; delayMs?: number } = {}) {
           { name: "numpy", version: "2.1.3", source: "conda-forge", kind: "conda", size_bytes: 31_000_000 },
           { name: "pyvista", version: "0.44.2", kind: "pypi", size_bytes: 8_900_000 },
           { name: "ipykernel", version: "6.29.5", source: "conda-forge", kind: "conda", size_bytes: 400_000 },
+          ...added.map((pkg) => ({ ...pkg, source: "conda-forge", kind: "conda", size_bytes: 500_000 })),
           ...Array.from({ length: 12 }, (_, i) => ({ name: `pkg-${String(i).padStart(2, "0")}`, version: `1.${i}`, source: "conda-forge", kind: "conda", size_bytes: 1_000 * (i + 1) })),
         ]),
         stderr: "",

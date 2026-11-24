@@ -18,11 +18,15 @@
 
 | Element | Why |
 | --- | --- |
-| *New environment* (side panel), *Add package…*, *Check for updates*, *More actions*, the *Lockfile* and *Runs* tabs | No method yet; creating a second environment has no form drawn (the mockup draws only the notebook's first-use proposal and an agent-asked card) |
+| *Check for updates*, *More actions*, the *Lockfile* and *Runs* tabs | No method yet |
 | *Needs your attention*: the agent's proposal and the create card of an environment asked for by a notebook | The agent cannot propose packages yet; each is a record, like a row of a table, and none is invented |
 | *Updated* and *Runs* of an environment (header) | Not recorded |
 
 The mockup draws the first-use proposal's controls unavailable (ADR-0049); they are built here, so each is listed in `tests/ui/parity-allowlist.json` as missing (the disabled one) and extra (the live one). The dock's count, the status bar's selected-cell and agent items, and the bar's *No kernel* placeholder on the Environments screen are data or composition of the bar and are listed too.
+
+## Adding a package (environments-add.html)
+
+The search of the Packages tab filters the installed list and, after a pause, asks conda-forge (`environments.search`: `pixi search --json` for the name and what starts with it (`q*`), then what contains it (`*q*`) only when that gave fewer than 20; the latest version of each name, at most 20, minus what the environment has; only those rows reach the app). Each row's summary is asked of api.anaconda.org, all at once, with a 3 s limit, and kept for the session once read; a row whose summary could not be read has none. *Add* opens the confirmation; confirming runs `environments.add`, which is `pixi add name=*` in the environment's folder: pixi writes `name = "*"` (the line the diff shows) and the solver chooses the version. It shares the single installation slot of creating (`creating` in the status, `environments.changed`), so a second install is refused while one runs. If pixi fails, `pixi.toml`, `pixi.lock` and `meta.json` are put back as they were (pixi leaves the manifest alone when the solve fails; this is a second guarantee). *Download* and *On disk* stay *Not estimated*: pixi reports no size before it installs. A search that fails (no network) says so in the alert under the environment's title.
 
 ## Consequences
 

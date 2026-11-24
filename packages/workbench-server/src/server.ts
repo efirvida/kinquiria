@@ -135,7 +135,10 @@ export interface WorkbenchServerOptions {
    */
   pythonKernel?: PythonKernelRequest;
   /** How environments are found and made; a test passes a fake `exec` and its own folders. */
-  environments?: Pick<EnvironmentsOptions, "exec" | "env" | "home" | "platform" | "arch" | "now">;
+  environments?: Pick<
+    EnvironmentsOptions,
+    "exec" | "env" | "home" | "platform" | "arch" | "now" | "fetchJson"
+  >;
 }
 
 export interface WorkbenchServer {
@@ -892,6 +895,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           packages: params.packages,
           makeDefault: params.makeDefault ?? true,
         });
+        return await environments.status();
+      }),
+    "environments.search": (params) =>
+      domainAsync(async () =>
+        environments.search({
+          query: params.query,
+          ...(params.name === undefined ? {} : { name: params.name }),
+        }),
+      ),
+    "environments.add": (params) =>
+      domainAsync(async () => {
+        await environments.add({ name: params.name, packages: params.packages });
         return await environments.status();
       }),
     "environments.setDefault": (params) =>
