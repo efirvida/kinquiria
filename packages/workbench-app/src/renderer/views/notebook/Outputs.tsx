@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
+import { Equation } from "../../ui/Math";
+import { latexSource } from "../../ui/math-tree";
 import { unavailableBecause } from "../../ui/Unavailable";
 import { type AnsiSpan, ansiSpans } from "./ansi";
 import { failingLine, gotoBlocked, richKind, traceBody } from "./cellchrome";
@@ -105,16 +107,24 @@ function Bundle({ data, cell }: { data: Readonly<Record<string, unknown>>; cell:
   if (markdown !== undefined)
     return (
       <div className="out-md">
-        <MarkdownText text={markdown} />
+        <MarkdownText text={markdown} math />
       </div>
     );
   const latex = joined(data["text/latex"]);
-  if (latex !== undefined && png === undefined)
+  if (latex !== undefined && png === undefined) {
+    const { src, display } = latexSource(latex);
     return (
-      <p className="out-md">
-        <code className="math">{latex.replace(/^\s*\$\$?|\$\$?\s*$/g, "").trim()}</code>
-      </p>
+      <div className="out-md">
+        {display ? (
+          <Equation src={src} display />
+        ) : (
+          <p>
+            <Equation src={src} />
+          </p>
+        )}
+      </div>
     );
+  }
   if (png !== undefined && BASE64.test(png))
     return (
       <figure className="plot">

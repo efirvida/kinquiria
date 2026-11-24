@@ -37,3 +37,5 @@
 .out-md > :last-child { margin-bottom: 0; }
 .out-md code { font-size: 13.5px; padding: 0 4px; border-radius: 4px; background: var(--sunken); }
 .out-md code.math { color: var(--syn-math); }
+.out-md math { font-size: 1.1em; }
+.out-md math[display="block"] { display: block math; text-align: center; margin: var(--s-2) 0; }

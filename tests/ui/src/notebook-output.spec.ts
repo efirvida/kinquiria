@@ -41,7 +41,7 @@ const kernel = {
       return;
     }
     if (source.includes("RICH")) {
-      yield shown({ "text/markdown": "**Basquin:** with *b* = -0.088" });
+      yield shown({ "text/markdown": "**Basquin:** $S = A N^b$ with *b* = -0.088" });
       yield shown({ "text/latex": "$$S = A N^b$$" });
       yield shown({ "image/svg+xml": '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><script>window.__ran = 1</script></svg>' });
       return;
@@ -111,11 +111,19 @@ test("clear_output removes what the cell had shown", async ({ page, app }) => {
   await expect(out).not.toContainText("first");
 });
 
-test("Markdown is drawn, LaTeX is shown as its source, and an SVG is an image whose script never runs", async ({ page, app }) => {
+test("Markdown is drawn, LaTeX is drawn as MathML, and an SVG is an image whose script never runs", async ({ page, app }) => {
+  const csp: string[] = [];
+  page.on("console", (m) => csp.push(m.text()));
   await run(page, app, "RICH");
   const out = cell(page, 1).getByRole("group", { name: "Output of cell 1" });
   await expect(out.locator("strong", { hasText: "Basquin:" })).toBeVisible();
-  await expect(out.locator("code.math")).toHaveText("S = A N^b");
+  await expect(out.locator("math")).toHaveCount(2);
+  await expect(out.locator("math").first()).toContainText("S=ANb");
+  await expect(out.locator('math[display="block"]')).toBeVisible();
+  await expect(out.locator("code.math")).toHaveCount(0);
+  expect(await out.locator("[style]").count()).toBe(0);
+  expect(await out.locator("script").count()).toBe(0);
+  expect(csp.filter((m) => /content security policy/i.test(m))).toEqual([]);
   await expect(out.locator('img[src^="data:image/svg+xml"]')).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __ran?: number }).__ran)).toBeUndefined();
 });

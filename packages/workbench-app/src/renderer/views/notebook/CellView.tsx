@@ -622,7 +622,7 @@ export const CellView = memo(function CellView({
         ) : cell.cell_type === "markdown" ? (
           // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
           <div onDoubleClick={() => edit()}>
-            <MarkdownText text={source} />
+            <MarkdownText text={source} math />
           </div>
         ) : (
           // biome-ignore lint/a11y/noStaticElementInteractions: as above

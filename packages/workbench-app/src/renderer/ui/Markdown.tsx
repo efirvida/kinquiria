@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import { Equation } from "./Math";
 import { prepareMarkdown, wikilinkTarget } from "./markdown-text";
 
 /** A citation travels through Markdown as a link whose address starts with this. */
@@ -18,17 +20,39 @@ export function MarkdownText({
   text,
   wikilinks = false,
   cite,
+  math = false,
 }: {
   text: string /** Draw `[[Target]]` as the mockup's chip (a note's link to a claim or a note). */;
   wikilinks?: boolean;
   /** Draw a link `#cite:<n>` (or `#cite:?`) as the caller's citation: an answer's numbered passages. */
   cite?(n: number | undefined): ReactNode;
+  /** Draw `$…$` and `$$…$$` as equations (a notebook's Markdown); off, a dollar sign is only a dollar sign. */
+  math?: boolean;
 }) {
   return (
     <div className="md">
       <Markdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={math ? [remarkGfm, remarkMath] : [remarkGfm]}
         components={{
+          ...(math
+            ? {
+                pre: ({ node, children }) => {
+                  const first = node?.children[0];
+                  const cls =
+                    first?.type === "element"
+                      ? (first.properties?.className as string[] | undefined)
+                      : undefined;
+                  return cls?.includes("math-display") ? <>{children}</> : <pre>{children}</pre>;
+                },
+                code: ({ className, children }) => {
+                  const cls = className ?? "";
+                  const src = String(children).replace(/\n$/, "");
+                  if (cls.includes("math-display")) return <Equation src={src} display />;
+                  if (cls.includes("math-inline")) return <Equation src={src} />;
+                  return <code className={className}>{children}</code>;
+                },
+              }
+            : {}),
           a: ({ href, children }) => {
             if (cite !== undefined && href?.startsWith(CITE_PREFIX)) {
               const n = Number(href.slice(CITE_PREFIX.length));
