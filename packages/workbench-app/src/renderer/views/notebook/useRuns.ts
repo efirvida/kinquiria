@@ -5,10 +5,12 @@ import type { SavedCell } from "./document";
 import type { RunRecord } from "./runrecord";
 import {
   begin,
+  clearAsked,
   dropPath,
   endsEmpty,
   entryOf,
   forget,
+  inputAsked,
   isLive,
   newTable,
   outputArrived,
@@ -23,6 +25,7 @@ export type { SavedCell };
 /** What the runs need of a notebook they write into. */
 export interface RunSink {
   appendOutput(ref: CellRef, output: NbOutput, first: boolean): void;
+  clearOutputs(ref: CellRef): void;
   settleEmpty(ref: CellRef): void;
   /** A run ended and reported its count and use: the cell keeps them. */
   recordRun(ref: CellRef, record: RunRecord): void;
@@ -90,6 +93,17 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
       .sinkOf(arrived.entry.path)
       ?.appendOutput(arrived.entry.ref, output, arrived.first);
     render();
+  });
+
+  useEvent("notebook.output.clear", ({ runId, cellId, wait }) => {
+    const entry = clearAsked(table.current, runId, cellId);
+    if (!entry) return;
+    if (!wait) latest.current.sinkOf(entry.path)?.clearOutputs(entry.ref);
+    render();
+  });
+
+  useEvent("notebook.input.request", ({ runId, cellId, prompt, password }) => {
+    if (inputAsked(table.current, runId, cellId, { prompt, password })) render();
   });
 
   useEvent("notebook.run.done", ({ runId, status, executionCount, usage }) => {
@@ -242,15 +256,17 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
       last?.phase === entry.phase &&
       last.runId === entry.runId &&
       last.received === entry.received &&
-      last.message === entry.message
+      last.message === entry.message &&
+      last.input === entry.input
     )
       return last;
-    const { phase, runId, received, message } = entry;
+    const { phase, runId, received, message, input } = entry;
     const info: RunInfo = {
       phase,
       received,
       ...(runId === undefined ? {} : { runId }),
       ...(message === undefined ? {} : { message }),
+      ...(input === undefined ? {} : { input }),
     };
     shown.current.set(entry, info);
     return info;

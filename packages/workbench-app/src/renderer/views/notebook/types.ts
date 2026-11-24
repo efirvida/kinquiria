@@ -22,6 +22,8 @@ export interface RunInfo {
   runId?: string;
   received: number;
   message?: string;
+  /** The cell called `input()` or `getpass()` and waits for an answer. */
+  input?: { prompt: string; password: boolean } | undefined;
 }
 
 /** Which row a run's outputs belong to: a cell's `id` when it has one, else the view's own key. */

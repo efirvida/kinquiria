@@ -8,6 +8,8 @@ export interface RunEntry extends RunInfo {
   readonly eventCell: string;
   /** The row was deleted before the run's answer: cancel it when the answer names it. */
   discarded?: boolean;
+  /** `clear_output(wait=True)`: the next output replaces what the cell shows instead of following it. */
+  clearPending?: boolean;
 }
 
 /**
@@ -84,7 +86,8 @@ export function outputArrived(
 ): { entry: RunEntry; first: boolean } | undefined {
   const entry = matchOutput(table, runId, cellId);
   if (!entry) return undefined;
-  const first = entry.received === 0;
+  const first = entry.received === 0 || entry.clearPending === true;
+  entry.clearPending = false;
   entry.received++;
   return { entry, first };
 }
@@ -97,6 +100,7 @@ export function runDone(table: RunTable, runId: string, status: Phase): RunEntry
     return undefined;
   }
   entry.phase = status;
+  entry.input = undefined;
   return entry;
 }
 
@@ -113,3 +117,25 @@ export function runAnswered(table: RunTable, entry: RunEntry, runId: string): Ph
 /** A run that ended having printed nothing leaves its cell with no output, unless it was cancelled. */
 export const endsEmpty = (entry: RunEntry, status: Phase): boolean =>
   entry.received === 0 && status !== "cancelled";
+
+/** The running cell asked for a line of input, or it was answered (nothing). */
+export function inputAsked(
+  table: RunTable,
+  runId: string,
+  cellId: string,
+  asked: { prompt: string; password: boolean } | undefined,
+): RunEntry | undefined {
+  const entry = matchOutput(table, runId, cellId);
+  if (entry) entry.input = asked;
+  return entry;
+}
+
+/** `clear_output`: now, or (wait) when the next output arrives. */
+export function clearAsked(table: RunTable, runId: string, cellId: string): RunEntry | undefined {
+  const entry = matchOutput(table, runId, cellId);
+  if (entry) {
+    entry.clearPending = true;
+    entry.received++;
+  }
+  return entry;
+}

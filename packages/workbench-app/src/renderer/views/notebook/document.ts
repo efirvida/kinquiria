@@ -1,4 +1,5 @@
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+
 import { messageOf, refusalOf } from "../../bridge/refusal.ts";
 import {
   type Done,
@@ -21,6 +22,8 @@ import {
 } from "./cells.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { History } from "./history.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { placeOutput } from "./outputflow.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { type RunRecord, withRun } from "./runrecord.ts";
 import {
@@ -385,8 +388,19 @@ export class OpenDoc {
           ? {
               ...row,
               ran: true,
-              cell: withOutputs(row.cell, first ? [output] : [...outputsOf(row.cell), output]),
+              cell: withOutputs(row.cell, placeOutput(outputsOf(row.cell), output, first)),
             }
+          : row,
+      ),
+    );
+  }
+
+  /** `clear_output()` in a running cell: its outputs go now. */
+  clearOutputs(ref: CellRef): void {
+    this.put((current) =>
+      current.map((row) =>
+        refersTo(ref, row) && outputsOf(row.cell).length > 0
+          ? { ...row, ran: true, cell: withOutputs(row.cell, []) }
           : row,
       ),
     );

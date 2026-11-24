@@ -1,9 +1,12 @@
 import { Fragment, type ReactNode } from "react";
 import { Icon } from "../../ui/Icon";
+import { MarkdownText } from "../../ui/Markdown";
 import { unavailableBecause } from "../../ui/Unavailable";
+import { type AnsiSpan, ansiSpans } from "./ansi";
 import { failingLine, gotoBlocked, richKind, traceBody } from "./cellchrome";
 import { notAvailable, notBuilt } from "./controls";
 import { fileKind, fileSize, type Keeping, type KeptArtifact, shortHash } from "./keeping";
+import { settleText } from "./outputflow";
 import { MAX_ROWS, type TableData, tableOf } from "./table";
 import type { NbOutput } from "./types";
 
@@ -13,6 +16,26 @@ const joined = (value: unknown): string | undefined =>
     : Array.isArray(value) && value.every((part) => typeof part === "string")
       ? value.join("")
       : undefined;
+
+/** Text with the colour the kernel gave it: spans with classes, never markup. */
+function Ansi({ text }: { text: string }) {
+  const spans: AnsiSpan[] = ansiSpans(text);
+  return (
+    <>
+      {spans.map((span, at) =>
+        span.classes.length === 0 ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: spans have no identity but their place
+          <Fragment key={at}>{span.text}</Fragment>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: as above
+          <span key={at} className={span.classes.join(" ")}>
+            {span.text}
+          </span>
+        ),
+      )}
+    </>
+  );
+}
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -66,6 +89,32 @@ function Bundle({ data, cell }: { data: Readonly<Record<string, unknown>>; cell:
   const png = joined(data["image/png"])?.replace(/\s+/g, "");
   const text = joined(data["text/plain"]);
   const html = joined(data["text/html"]);
+  // An SVG is drawn as an image, so nothing in it runs.
+  const svg = joined(data["image/svg+xml"]);
+  if (svg !== undefined)
+    return (
+      <figure className="plot">
+        <img
+          className="nb-image"
+          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
+          alt={text ?? "Output image"}
+        />
+      </figure>
+    );
+  const markdown = joined(data["text/markdown"]);
+  if (markdown !== undefined)
+    return (
+      <div className="out-md">
+        <MarkdownText text={markdown} />
+      </div>
+    );
+  const latex = joined(data["text/latex"]);
+  if (latex !== undefined && png === undefined)
+    return (
+      <p className="out-md">
+        <code className="math">{latex.replace(/^\s*\$\$?|\$\$?\s*$/g, "").trim()}</code>
+      </p>
+    );
   if (png !== undefined && BASE64.test(png))
     return (
       <figure className="plot">
@@ -117,10 +166,14 @@ function One({
       return output.name === "stderr" ? (
         <>
           <p className="meta nb-note">stderr</p>
-          <pre className="out-text nb-stderr">{joined(output.text) ?? ""}</pre>
+          <pre className="out-text nb-stderr">
+            <Ansi text={settleText(joined(output.text) ?? "")} />
+          </pre>
         </>
       ) : (
-        <pre className="out-text">{joined(output.text) ?? ""}</pre>
+        <pre className="out-text">
+          <Ansi text={settleText(joined(output.text) ?? "")} />
+        </pre>
       );
     case "error": {
       const line = failingLine([output]);
@@ -130,7 +183,7 @@ function One({
           <pre className="out-text is-error nb-error">
             {`${output.ename}: ${output.evalue}`}
             {line === undefined ? "" : `\n  at cell line ${line}`}
-            {`\n\n${traceBody(output.ename, output.evalue, output.traceback)}`}
+            <Ansi text={`\n\n${traceBody(output.ename, output.evalue, output.traceback, true)}`} />
           </pre>
           <div className="error-actions">
             <button
@@ -281,7 +334,10 @@ export function Outputs({
   afterKept,
   lineCount,
   onGoTo,
+  asking,
 }: {
+  /** The field for what a running cell asked with `input()`, after its outputs. */
+  asking?: ReactNode;
   outputs: readonly NbOutput[];
   cell: number;
   /** The shown notebook's path, for the run badge of what is kept. */
@@ -299,7 +355,7 @@ export function Outputs({
   lineCount: number;
   onGoTo(line: number): void;
 }) {
-  if (outputs.length === 0) return null;
+  if (outputs.length === 0 && asking === undefined) return null;
   return (
     <fieldset className="out" aria-label={`Output of cell ${cell}`}>
       {outputs.map((output, index) => {
@@ -338,6 +394,7 @@ export function Outputs({
           </Fragment>
         );
       })}
+      {asking}
       {keeping !== undefined && <Captured keeping={keeping} cell={cell} />}
     </fieldset>
   );

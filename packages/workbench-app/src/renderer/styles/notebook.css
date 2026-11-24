@@ -39,7 +39,6 @@
 .nb-cell-status { display: block; margin-top: var(--s-2); }
 .nb-note { margin: 0; }
 fieldset.out { margin: var(--s-2) 0 0; padding: 0; border: 0; min-width: 0; }
-.out-text.nb-stderr { color: var(--ink-muted); border-left: 3px solid var(--border-strong); padding-left: var(--s-2); }
 
 .nb-image { display: block; max-width: 100%; height: auto; }
 

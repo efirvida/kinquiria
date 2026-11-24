@@ -103,12 +103,20 @@ export function failingLine(outputs: readonly NbOutput[]): number | undefined {
  * What an error shows under its headline: the traceback without the closing line that repeats the
  * headline (`ename: evalue`), which the headline already says.
  */
-export function traceBody(ename: string, evalue: string, traceback: readonly string[]): string {
+export function traceBody(
+  ename: string,
+  evalue: string,
+  traceback: readonly string[],
+  colour = false,
+): string {
   const headline = `${ename}: ${evalue}`.trim();
-  const lines = traceback.join("\n").replace(ANSI, "").split("\n");
-  while (lines.length > 0 && lines[lines.length - 1]?.trim() === "") lines.pop();
-  if (lines[lines.length - 1]?.trim() === headline) lines.pop();
-  return lines.join("\n");
+  const lines = traceback.join("\n").split("\n");
+  const plain = (line: string | undefined) => line?.replace(ANSI, "").trim();
+  while (lines.length > 0 && plain(lines[lines.length - 1]) === "") lines.pop();
+  if (plain(lines[lines.length - 1]) === headline) lines.pop();
+  const body = lines.join("\n");
+  // The colour the kernel chose is kept for the view to draw; otherwise the text is plain.
+  return colour ? body : body.replace(ANSI, "");
 }
 
 /** The kind of output a person can make a note or a reference from. */

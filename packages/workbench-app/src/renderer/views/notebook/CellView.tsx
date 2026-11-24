@@ -22,6 +22,7 @@ import { Outputs } from "./Outputs";
 import type { Completions, RunHow } from "./python";
 import { ReferenceDialog } from "./ReferenceDialog";
 import { duration, runOf, type StoredRun, usageText } from "./runrecord";
+import { StdinField } from "./StdinField";
 import type { Phase, Row, RunInfo } from "./types";
 
 /** Where the focus goes after an action that removed or moved the button that had it. */
@@ -643,6 +644,11 @@ export const CellView = memo(function CellView({
         {noteDialog(making?.kind === "cell")}
         {made !== undefined && made.output === undefined && savedLine(made)}
         <Outputs
+          asking={
+            running && run?.runId !== undefined && run.input !== undefined ? (
+              <StdinField runId={run.runId} asked={run.input} cell={number} />
+            ) : undefined
+          }
           outputs={outputs}
           cell={number}
           notebook={notebook}

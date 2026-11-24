@@ -75,7 +75,8 @@ test("each cell is named as the mockup names it, and says what is not recorded",
   await expect(captured.getByRole("button", { name: /^Keep as artifact: fatigue-sn-fit-cell-3-output-2\.svg$/ })).toBeEnabled();
   // An SVG output is never inlined: only the stored text alternative is shown.
   await expect(second.locator(".out .plot svg")).toHaveCount(0);
-  await expect(second.getByRole("group", { name: "Output of cell 3" })).toContainText("S–N curve of 46 coupons");
+  // An SVG output is a figure now (an image, so nothing in it runs); its words are its name.
+  await expect(second.getByRole("group", { name: "Output of cell 3" }).getByRole("img", { name: /S–N curve of 46 coupons/ })).toBeVisible();
 
   const agent = page.getByRole("region", { name: "Code cell written by the agent, not run" });
   await expect(agent).toHaveClass(/is-agent/);
