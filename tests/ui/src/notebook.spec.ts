@@ -166,15 +166,17 @@ test("our CSS holds the static colours and tokens rules and no <style> is inject
     [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map((l) => l.href),
   );
   expect(hrefs.length).toBeGreaterThan(0);
+  const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
+  // `--total-scale-factor` is set by pdf.js at run time on the page it draws (the reader's text layer reads it).
+  const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string).concat("--total-scale-factor"));
+  // A lazily loaded chunk uses the tokens that tokens.css, in another chunk, defines.
   let built = "";
   for (const href of hrefs) {
     const css = await (await page.context().request.get(href)).text();
-    expect(checkCss(css, new Set()), `built ${href}`).toEqual([]);
+    expect(checkCss(css, defined), `built ${href}`).toEqual([]);
     built += css;
   }
   expect(built, "the Notebook rules are part of the built CSS").toContain(".nb-cell-status");
-  const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
-  const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
   const sources = (await readdir(`${root}packages/workbench-app/src/renderer`, { recursive: true }))
     .filter((name) => name.endsWith(".css"))
     .map((name) => `${root}packages/workbench-app/src/renderer/${name}`);
