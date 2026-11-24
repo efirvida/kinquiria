@@ -17,7 +17,8 @@ import "./grounded.css";
 /** What the grounded turns draw and do: the selection in the answers, and the ways to leave a note. */
 export interface GroundedContext {
   selection: AnswerSelection | undefined;
-  onNote(draft: NoteDraft): void;
+  /** Absent in a dock: notes from an answer are made in the session page only (ADR-0029 amendment 13). */
+  onNote: ((draft: NoteDraft) => void) | undefined;
   onCopy(text: string): void;
 }
 
@@ -50,6 +51,7 @@ export function GroundedText({
 }) {
   const text = useMemo(() => markdownOf(item), [item]);
   const selection = grounded.selection?.messageId === item.id ? grounded.selection : undefined;
+  const onNote = grounded.onNote;
   return (
     <div className="msg-body" data-message={item.id}>
       <MarkdownText
@@ -66,7 +68,8 @@ export function GroundedText({
                 stale: found.stale,
                 href: passageHref(found),
               }}
-              onNote={() => grounded.onNote(draftFromCitation(item.id, found))}
+              notes={onNote !== undefined}
+              onNote={() => onNote?.(draftFromCitation(item.id, found))}
             />
           );
         }}
@@ -83,7 +86,7 @@ export function GroundedText({
             className="btn btn-sm btn-primary"
             type="button"
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => grounded.onNote(draftFromSelection(selection, citations))}
+            onClick={() => onNote?.(draftFromSelection(selection, citations))}
           >
             <Icon name="pencil" />
             Make a note
@@ -139,6 +142,7 @@ export function CitedList({
   grounded: GroundedContext;
 }) {
   if (turn.citations.length === 0) return null;
+  const onNote = grounded.onNote;
   return (
     <section className="sources" aria-label="Sources cited in this answer">
       <div className="trace-label">
@@ -169,18 +173,20 @@ export function CitedList({
               >
                 <Icon name="external" />
               </button>
-              <button
-                className="btn btn-ghost btn-icon btn-sm"
-                type="button"
-                aria-label={`Make a note from the passage of source ${citation.n}`}
-                title="Make a note from the passage"
-                {...(citation.stale ? { "aria-disabled": true } : {})}
-                onClick={() => {
-                  if (!citation.stale) grounded.onNote(draftFromCitation(messageId, citation));
-                }}
-              >
-                <Icon name="pencil" />
-              </button>
+              {onNote !== undefined && (
+                <button
+                  className="btn btn-ghost btn-icon btn-sm"
+                  type="button"
+                  aria-label={`Make a note from the passage of source ${citation.n}`}
+                  title="Make a note from the passage"
+                  {...(citation.stale ? { "aria-disabled": true } : {})}
+                  onClick={() => {
+                    if (!citation.stale) onNote(draftFromCitation(messageId, citation));
+                  }}
+                >
+                  <Icon name="pencil" />
+                </button>
+              )}
             </li>
           );
         })}
@@ -200,6 +206,7 @@ export function AnswerActions({
   grounded: GroundedContext;
 }) {
   const selection = grounded.selection;
+  const onNote = grounded.onNote;
   const selected = selection !== undefined && texts.some((t) => t.id === selection.messageId);
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the actions as a div with role="group"
@@ -222,7 +229,7 @@ export function AnswerActions({
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
           if (selection !== undefined && selected)
-            grounded.onNote(draftFromSelection(selection, turn.citations));
+            onNote?.(draftFromSelection(selection, turn.citations));
         }}
       >
         <Icon name="pencil" />

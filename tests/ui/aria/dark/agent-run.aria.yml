@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."

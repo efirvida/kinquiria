@@ -30,7 +30,7 @@ function toolIcon(tool: string): IconName {
 }
 
 /** What the person wrote. */
-function UserMessage({
+export function UserMessage({
   item,
   timed = false,
 }: {
@@ -145,7 +145,7 @@ function FromYourSources() {
 }
 
 /** One turn of the agent: a single head, then its text and its rows in the order they came. */
-function AgentTurn({
+export function AgentTurn({
   pieces,
   timed = false,
   grounded,
@@ -202,7 +202,7 @@ function AgentTurn({
       last !== undefined && (
         <CitedList key="cited" turn={ending} messageId={last.id} grounded={grounded} />
       ),
-      texts.length > 0 && (
+      texts.length > 0 && grounded.onNote !== undefined && (
         <AnswerActions key="actions" texts={texts} turn={ending} grounded={grounded} />
       ),
     );
@@ -236,6 +236,28 @@ export function groupTurns(
     }
   }
   return turns;
+}
+
+/**
+ * What a dock draws of a grounded turn (agent-dock-grounded.html): the turn as the session page draws it, with no
+ * selection and no way to make a note (ADR-0029 amendment 13). The citation opens the source in the Reader.
+ */
+export const DOCK_GROUNDED: GroundedContext = {
+  selection: undefined,
+  onNote: undefined,
+  onCopy: () => undefined,
+};
+
+/** The turns of a dock, in the order they came: a grounded session's as agent-dock-grounded.html, any other row by row. */
+export function DockTurns({ items, grounded }: { items: readonly Item[]; grounded: boolean }) {
+  if (!grounded) return items.map((item) => <TraceItem key={item.id} item={item} />);
+  return groupTurns(items).map((turn) =>
+    turn.kind === "user" ? (
+      <UserMessage key={turn.item.id} item={turn.item} />
+    ) : (
+      <AgentTurn key={turn.pieces[0]?.id} pieces={turn.pieces} grounded={DOCK_GROUNDED} />
+    ),
+  );
 }
 
 /** One trace element on its own (the dock shows it row by row). */

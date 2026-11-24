@@ -2,7 +2,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "./Composer";
-import { TraceItem } from "./Conversation";
+import { DockTurns } from "./Conversation";
 import { DialogCard } from "./DialogCard";
 import { isBusy } from "./types";
 import { useConversation } from "./useConversation";
@@ -38,9 +38,7 @@ export function SessionTranscript({
     <>
       <div className="dock-scroll" ref={scroller}>
         {children}
-        {conversation.items.map((item) => (
-          <TraceItem key={item.id} item={item} />
-        ))}
+        <DockTurns items={conversation.items} grounded={session?.grounded !== undefined} />
         {conversation.dialogs.map((dialog) => (
           <DialogCard
             key={dialog.dialogId}

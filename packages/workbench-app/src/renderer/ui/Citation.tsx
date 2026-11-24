@@ -20,7 +20,16 @@ export interface CitationView {
  * supports the statement: "Passage located. Support not checked." (ADR-0029 decision 4). A stale citation shows no
  * quote and says so.
  */
-export function CitationMark({ citation, onNote }: { citation: CitationView; onNote?(): void }) {
+export function CitationMark({
+  citation,
+  onNote,
+  notes = true,
+}: {
+  citation: CitationView;
+  onNote?(): void;
+  /** False where a note cannot be made from a passage (the dock, ADR-0029 amendment 13): the card has no button. */
+  notes?: boolean;
+}) {
   const id = useId();
   return (
     <span className="cite-wrap" data-n={citation.n}>
@@ -40,16 +49,18 @@ export function CitationMark({ citation, onNote }: { citation: CitationView; onN
           <span>
             {citation.stale ? "Support not checked." : "Passage located. Support not checked."}
           </span>
-          <button
-            className="btn btn-sm"
-            type="button"
-            {...(citation.stale || onNote === undefined
-              ? unavailable("A note from a passage that changed")
-              : { onClick: onNote })}
-          >
-            <Icon name="pencil" />
-            Make a note
-          </button>
+          {notes && (
+            <button
+              className="btn btn-sm"
+              type="button"
+              {...(citation.stale || onNote === undefined
+                ? unavailable("A note from a passage that changed")
+                : { onClick: onNote })}
+            >
+              <Icon name="pencil" />
+              Make a note
+            </button>
+          )}
         </span>
       </span>
     </span>
