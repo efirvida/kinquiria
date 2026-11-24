@@ -71,6 +71,8 @@ The Reader reads the page's text, then `findPassage` (`views/reader/anchor.ts`) 
 
 Why `q` and not the block offsets: the block `{start,end}` and `locator` index the stored text asset, not the PDF's page text, so they cannot be placed on the page without a mapping that does not exist; the quote is the one thing both sides share. Reversible: drop `q` from `passageHash`; `&page=N` alone keeps working.
 
+The highlight is temporary (2026-11-24, reversible): it fades out, with no animation and no new style, after 8 seconds (`PASSAGE_HIGHLIGHT_MS`, `views/reader/passage-highlight.ts`), and goes at once when a find starts, when the person clicks in the page text, or when the address changes (the same link opened again shows it again). To reverse it: use `passage` directly in `matchesOf` instead of `cited.shown`.
+
 ## Options considered
 
 ### Option A — Instruct the agent to cite, and trust it

@@ -33,3 +33,35 @@ test("reader: &page=2&q=… shows the cited passage with the find highlight; a q
   await expect(page.locator(".rd-slot[data-page='2']")).toBeInViewport();
   await expect(page.locator(".rd-match")).toHaveCount(0);
 });
+
+test("reader: the cited passage's highlight is there, and gone after 8 seconds", async ({
+  page,
+  app,
+}) => {
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  copyFileSync(TINY, join(app.fixture.projectDir, "papers", "okonkwo-2019.pdf"));
+  const base = `#/reader?path=${encodeURIComponent("papers/okonkwo-2019.pdf")}&page=2`;
+  const quote = "Life to failure was defined as a 20 percent\nloss of stiffness";
+  await page.clock.install();
+  await openApp(page, app, `${base}&q=${encodeURIComponent(quote)}`);
+  const mark = page.locator(".rd-slot[data-page='2'] .rd-match.is-current");
+  await expect(mark.first()).toBeVisible();
+  await page.clock.fastForward(7000);
+  await expect(mark.first()).toBeVisible();
+  await page.clock.fastForward(2000);
+  await expect(page.locator(".rd-match")).toHaveCount(0);
+});
+
+test("reader: the cited passage's highlight goes at once on a click in the page text", async ({
+  page,
+  app,
+}) => {
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  copyFileSync(TINY, join(app.fixture.projectDir, "papers", "okonkwo-2019.pdf"));
+  const base = `#/reader?path=${encodeURIComponent("papers/okonkwo-2019.pdf")}&page=2`;
+  const quote = "Life to failure was defined as a 20 percent\nloss of stiffness";
+  await openApp(page, app, `${base}&q=${encodeURIComponent(quote)}`);
+  await expect(page.locator(".rd-slot[data-page='2'] .rd-match.is-current").first()).toBeVisible();
+  await page.locator(".rd-slot[data-page='2'] .rd-canvas").click({ position: { x: 5, y: 5 } });
+  await expect(page.locator(".rd-match")).toHaveCount(0);
+});

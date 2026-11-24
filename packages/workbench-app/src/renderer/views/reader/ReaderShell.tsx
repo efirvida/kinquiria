@@ -22,6 +22,7 @@ import "./chrome.css";
 import { NO_SUGGESTIONS, type TagSuggestions } from "../notes/note-tags";
 import { excerpt, findMatches, findPassage, locatorText, type Match, shortName } from "./anchor";
 import { NoteCard } from "./NoteCard";
+import { usePassageHighlight } from "./passage-highlight";
 import { ReaderAnnotations } from "./ReaderAnnotations";
 import { type DockTab, ReaderDock } from "./ReaderDock";
 import { type MenuRow, ReaderMenu } from "./ReaderMenu";
@@ -245,9 +246,26 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     const match = findPassage(text.text, asked.quote);
     return match === undefined ? undefined : { page: at, match };
   }, [asked.page, asked.quote, pdf?.pages, texts, scanned]);
+  // The cited passage is temporary: 8 seconds, or until a find starts, a click in the page text, or the address changes.
+  const cited = usePassageHighlight(asked.hash, passage !== undefined);
+  const dismissCited = cited.dismiss;
+  useEffect(() => {
+    if (findOpen) dismissCited();
+  }, [findOpen, dismissCited]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the listener re-binds when another PDF mounts the gutter.
+  useEffect(() => {
+    const box = gutter.current;
+    if (box === null) return;
+    const onDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest(".rd-slot") !== null)
+        dismissCited();
+    };
+    box.addEventListener("pointerdown", onDown);
+    return () => box.removeEventListener("pointerdown", onDown);
+  }, [dismissCited, opening.state]);
   const matchesOf = useCallback(
     (number: number) => {
-      if (!findOpen && passage !== undefined)
+      if (!findOpen && passage !== undefined && cited.shown)
         return passage.page === number
           ? { matches: [passage.match], current: 0 }
           : { matches: [], current: undefined };
@@ -258,7 +276,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           : undefined;
       return { matches, current };
     },
-    [hits, hit, findOpen, passage],
+    [hits, hit, findOpen, passage, cited.shown],
   );
   const findStatus =
     query.trim() === ""
