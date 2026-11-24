@@ -15,6 +15,7 @@ import {
 } from "./cellchrome";
 import { outputsOf, textOf } from "./cells";
 import { isAgentCell } from "./chrome";
+import { headingLevel, outputsHidden } from "./collapse";
 import { highlightPython, linesOf } from "./highlight";
 import type { Keeping } from "./keeping";
 import { NoteDialog, type NoteSubject } from "./NoteDialog";
@@ -207,6 +208,10 @@ export const CellView = memo(function CellView({
   onMove,
   onDelete,
   onDuplicate,
+  collapsed,
+  hiding,
+  onToggleHeading,
+  onShowOutputs,
 }: {
   row: Row;
   index: number;
@@ -243,6 +248,13 @@ export const CellView = memo(function CellView({
   onMove(key: string, by: -1 | 1): void;
   onDelete(key: string, index: number): void;
   onDuplicate(key: string): void;
+  /** A heading whose section is collapsed (JupyterLab's `heading_collapsed`), and how many cells it hides. */
+  collapsed: boolean;
+  hiding: number;
+  /** The chevron of a heading. */
+  onToggleHeading(key: string): void;
+  /** The line that stands for hidden outputs (`O`): shows them. */
+  onShowOutputs(key: string): void;
 }) {
   const { cell, key: rowKey } = row;
   const number = index + 1;
@@ -264,6 +276,8 @@ export const CellView = memo(function CellView({
   // A reference being made from a kept output of this cell (ADR-0063): the output's place.
   const [referencing, setReferencing] = useState<number>();
   const outputs = outputsOf(cell);
+  // `O` hides the outputs (JupyterLab's `outputs_hidden`); a cell that asks for input() shows its field.
+  const hideOutputs = outputsHidden(cell) && outputs.length > 0 && run?.input === undefined;
   const running = run?.phase === "running";
   const agent = isAgentCell(cell);
   // A run in this session, or outputs the file holds, mean the agent's cell has been run even when the file keeps no count.
@@ -462,7 +476,21 @@ export const CellView = memo(function CellView({
             <GutterState outcome={outcome} words={words} stored={stored} />
           </>
         ) : (
-          <span className="cell-kind">{cell.cell_type === "markdown" ? "Markdown" : "Raw"}</span>
+          <>
+            <span className="cell-kind">{cell.cell_type === "markdown" ? "Markdown" : "Raw"}</span>
+            {headingLevel(cell) !== undefined && (collapsed || active) && (
+              <button
+                className="btn btn-ghost btn-icon btn-sm heading-toggle"
+                type="button"
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? "Expand section" : "Collapse section"}
+                title={collapsed ? "Expand section" : "Collapse section"}
+                onClick={() => onToggleHeading(rowKey)}
+              >
+                <Icon name={collapsed ? "chevron-right" : "chevron-down"} />
+              </button>
+            )}
+          </>
         )}
       </div>
       <div className="cell-main">
@@ -623,6 +651,11 @@ export const CellView = memo(function CellView({
           // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
           <div onDoubleClick={() => edit()}>
             <MarkdownText text={source} math />
+            {collapsed && hiding > 0 && headingLevel(cell) !== undefined && (
+              <p className="meta heading-hidden">
+                {hiding === 1 ? "1 cell hidden" : `${hiding} cells hidden`}
+              </p>
+            )}
           </div>
         ) : (
           // biome-ignore lint/a11y/noStaticElementInteractions: as above
@@ -643,72 +676,92 @@ export const CellView = memo(function CellView({
         )}
         {noteDialog(making?.kind === "cell")}
         {made !== undefined && made.output === undefined && savedLine(made)}
-        <Outputs
-          asking={
-            running && run?.runId !== undefined && run.input !== undefined ? (
-              <StdinField runId={run.runId} asked={run.input} cell={number} />
-            ) : undefined
-          }
-          outputs={outputs}
-          cell={number}
-          notebook={notebook}
-          keeping={keeping}
-          onReference={(output) => {
-            setMade(undefined);
-            setMaking(undefined);
-            setReferencing(output);
-          }}
-          onNote={(output) => {
-            setReferencing(undefined);
-            const rich = richKind(outputs[output] as never);
-            const artifact = keeping?.kept.find(
-              (item) => item.cellIndex === index && item.output === output,
-            )?.name;
-            setMade(undefined);
-            setMaking({
-              kind: "output",
-              output,
-              what: rich ?? "output",
-              ...(artifact === undefined ? {} : { artifact }),
-            });
-          }}
-          beforeKept={(output) => (
-            <>
-              {making?.kind === "output" && making.output === output && noteDialog(true)}
-              {made?.output === output && made.reference !== true && savedLine(made)}
-            </>
-          )}
-          afterKept={(output) => (
-            <>
-              {referencing === output &&
-                notebook !== undefined &&
-                (() => {
-                  const artifact = keeping?.kept.find(
-                    (item) => item.cellIndex === index && item.output === referencing,
-                  );
-                  const what = richKind(outputs[referencing] as never);
-                  return artifact === undefined ||
-                    (what !== "figure" && what !== "table") ? null : (
-                    <ReferenceDialog
-                      notebook={notebook}
-                      cellIndex={index}
-                      what={what}
-                      artifact={artifact}
-                      project={project}
-                      onCancel={() => setReferencing(undefined)}
-                      onMade={(result) => {
-                        setReferencing(undefined);
-                        setMade({ ...result, reference: true, output });
-                      }}
-                    />
-                  );
-                })()}
-              {made?.output === output && made.reference === true && savedLine(made)}
-            </>
-          )}
-          lineCount={source.split("\n").length}
-          onGoTo={(line) => edit(line)}
-        />
+        {hideOutputs ? (
+          <div className="out">
+            <div className="out-hidden">
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                aria-expanded="false"
+                aria-label={`Show the output of cell ${number}`}
+                onClick={() => onShowOutputs(rowKey)}
+              >
+                <Icon name="eye-off" />
+                Show output
+              </button>
+              <span className="meta">
+                {outputs.length === 1 ? "1 output hidden" : `${outputs.length} outputs hidden`}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <Outputs
+            asking={
+              running && run?.runId !== undefined && run.input !== undefined ? (
+                <StdinField runId={run.runId} asked={run.input} cell={number} />
+              ) : undefined
+            }
+            outputs={outputs}
+            cell={number}
+            notebook={notebook}
+            keeping={keeping}
+            onReference={(output) => {
+              setMade(undefined);
+              setMaking(undefined);
+              setReferencing(output);
+            }}
+            onNote={(output) => {
+              setReferencing(undefined);
+              const rich = richKind(outputs[output] as never);
+              const artifact = keeping?.kept.find(
+                (item) => item.cellIndex === index && item.output === output,
+              )?.name;
+              setMade(undefined);
+              setMaking({
+                kind: "output",
+                output,
+                what: rich ?? "output",
+                ...(artifact === undefined ? {} : { artifact }),
+              });
+            }}
+            beforeKept={(output) => (
+              <>
+                {making?.kind === "output" && making.output === output && noteDialog(true)}
+                {made?.output === output && made.reference !== true && savedLine(made)}
+              </>
+            )}
+            afterKept={(output) => (
+              <>
+                {referencing === output &&
+                  notebook !== undefined &&
+                  (() => {
+                    const artifact = keeping?.kept.find(
+                      (item) => item.cellIndex === index && item.output === referencing,
+                    );
+                    const what = richKind(outputs[referencing] as never);
+                    return artifact === undefined ||
+                      (what !== "figure" && what !== "table") ? null : (
+                      <ReferenceDialog
+                        notebook={notebook}
+                        cellIndex={index}
+                        what={what}
+                        artifact={artifact}
+                        project={project}
+                        onCancel={() => setReferencing(undefined)}
+                        onMade={(result) => {
+                          setReferencing(undefined);
+                          setMade({ ...result, reference: true, output });
+                        }}
+                      />
+                    );
+                  })()}
+                {made?.output === output && made.reference === true && savedLine(made)}
+              </>
+            )}
+            lineCount={source.split("\n").length}
+            onGoTo={(line) => edit(line)}
+          />
+        )}
         {row.ran && dirty && outputs.length > 0 && (
           <p className="meta nb-note">Outputs are kept when you save</p>
         )}

@@ -21,6 +21,8 @@ import {
   // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 } from "./cells.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { hiding, withHeadingCollapsed, withOutputsHidden } from "./collapse.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { History } from "./history.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { placeOutput } from "./outputflow.ts";
@@ -301,6 +303,22 @@ export class OpenDoc {
     return done;
   }
 
+  /**
+   * A cell that is hidden has the focus (a cell was added in a collapsed section): the headings that hide it open, as JupyterLab
+   * does for the active cell. Not an undo step: the person did not ask for it.
+   */
+  reveal(key: string): void {
+    let rows = this.rows;
+    for (let guard = 0; guard < rows.length; guard++) {
+      const owner = hiding(rows).get(key);
+      if (owner === undefined) break;
+      rows = rows.map((one) =>
+        one.key === owner ? { ...one, cell: withHeadingCollapsed(one.cell, false) } : one,
+      );
+    }
+    if (rows !== this.rows) this.put(rows);
+  }
+
   /** Z: the last cell operation is taken back, with the cell as it was (id, outputs, run record). */
   undo(): { sel: Sel | undefined } | undefined {
     const back = this.history.undo(this.rows);
@@ -388,7 +406,11 @@ export class OpenDoc {
           ? {
               ...row,
               ran: true,
-              cell: withOutputs(row.cell, placeOutput(outputsOf(row.cell), output, first)),
+              // A run shows its outputs again (JupyterLab's `CodeCell.execute` does): hidden ones would hide the new run.
+              cell: withOutputs(
+                first ? withOutputsHidden(row.cell, false) : row.cell,
+                placeOutput(outputsOf(row.cell), output, first),
+              ),
             }
           : row,
       ),

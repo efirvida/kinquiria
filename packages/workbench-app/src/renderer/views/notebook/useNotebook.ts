@@ -42,6 +42,8 @@ export interface NotebookDoc {
   duplicate(key: string): string | undefined;
   /** A cell operation of the keyboard model on the selection (undoable); where the selection goes, or nothing when it did nothing. */
   perform(op: Op, sel: Sel): Done | undefined;
+  /** The headings that hide this cell open (it has the focus). */
+  reveal(key: string): void;
   undo(): { sel: Sel | undefined } | undefined;
   redo(): { sel: Sel | undefined } | undefined;
   remove(key: string): void;
@@ -122,6 +124,7 @@ export function useNotebook(): NotebookDoc {
   );
   const duplicate = useCallback((key: string) => store.active?.duplicate(key), [store]);
   const perform = useCallback((op: Op, sel: Sel) => store.active?.perform(op, sel), [store]);
+  const reveal = useCallback((key: string) => store.active?.reveal(key), [store]);
   const undo = useCallback(() => store.active?.undo(), [store]);
   const redo = useCallback(() => store.active?.redo(), [store]);
   const save = useCallback(
@@ -155,6 +158,7 @@ export function useNotebook(): NotebookDoc {
     add,
     duplicate,
     perform,
+    reveal,
     undo,
     redo,
     remove,

@@ -33,7 +33,11 @@ export type Command =
   | "moveUp"
   | "moveDown"
   | "lineNumbers"
-  | "interrupt";
+  | "interrupt"
+  | "restart"
+  | "toggleOutputs"
+  | "headingLeft"
+  | "headingRight";
 
 export interface Stroke {
   key: string;
@@ -66,6 +70,9 @@ const PLAIN: Record<string, Command> = {
   m: "toMarkdown",
   y: "toCode",
   r: "toRaw",
+  o: "toggleOutputs",
+  arrowleft: "headingLeft",
+  arrowright: "headingRight",
   "1": "heading1",
   "2": "heading2",
   "3": "heading3",
@@ -89,7 +96,7 @@ const SHIFTED: Record<string, Command> = {
   l: "lineNumbers",
 };
 
-const CHORDS: Record<string, Command> = { d: "delete", i: "interrupt" };
+const CHORDS: Record<string, Command> = { d: "delete", i: "interrupt", "0": "restart" };
 
 export interface Mapped {
   command?: Command;

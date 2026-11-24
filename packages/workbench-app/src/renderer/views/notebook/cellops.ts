@@ -5,6 +5,8 @@ import {
   withText,
   // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 } from "./cells.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { blockEnd, hiddenKeys } from "./collapse.ts";
 import type { NbCell, Row } from "./types";
 
 /**
@@ -27,7 +29,6 @@ export interface Sel {
 export const single = (key: string): Sel => ({ active: key, from: key, to: key });
 
 const at = (rows: readonly Row[], key: string): number => rows.findIndex((row) => row.key === key);
-const clamp = (value: number, size: number): number => Math.max(0, Math.min(size - 1, value));
 
 /** The selection if every key in it is still a cell; else the first cell (or nothing). */
 export function valid(rows: readonly Row[], sel: Sel | undefined): Sel | undefined {
@@ -63,21 +64,31 @@ function between(rows: readonly Row[], anchor: number, active: number, keep?: st
   return { active: key, from: first.key, to: last.key };
 }
 
-/** ↑ ↓ K J: the neighbour becomes the only selected cell. At the end of the notebook nothing moves. */
+/** The place of the next cell that is shown from `from`, going by `by`; where `from` is when there is none. Cells under a collapsed heading are skipped. */
+function shown(rows: readonly Row[], from: number, by: -1 | 1): number {
+  const hidden = hiddenKeys(rows);
+  for (let place = from + by; place >= 0 && place < rows.length; place += by)
+    if (!hidden.has(rows[place]?.key ?? "")) return place;
+  return from;
+}
+
+/** ↑ ↓ K J: the next cell that is shown becomes the only selected cell. At the end of the notebook nothing moves. */
 export function moveActive(rows: readonly Row[], sel: Sel, by: -1 | 1): Sel {
-  const next = rows[clamp(at(rows, sel.active) + by, rows.length)];
+  const next = rows[shown(rows, at(rows, sel.active), by)];
   return next === undefined ? sel : single(next.key);
 }
 
-/** Shift+↑ / Shift+↓: the range grows towards `by` from its anchor, and shrinks when it comes back. */
+/** Shift+↑ / Shift+↓: the range grows towards `by` from its anchor, and shrinks when it comes back. Hidden cells are stepped over. */
 export function extend(rows: readonly Row[], sel: Sel, by: -1 | 1): Sel {
-  const active = clamp(at(rows, sel.active) + by, rows.length);
+  const active = shown(rows, at(rows, sel.active), by);
   return between(rows, anchorOf(rows, sel), active);
 }
 
 /** Shift+Home / Shift+End. */
 export function extendToEdge(rows: readonly Row[], sel: Sel, edge: "top" | "bottom"): Sel {
-  return between(rows, anchorOf(rows, sel), edge === "top" ? 0 : rows.length - 1);
+  const hidden = hiddenKeys(rows);
+  const last = rows.findLastIndex((row) => !hidden.has(row.key));
+  return between(rows, anchorOf(rows, sel), edge === "top" ? 0 : last);
 }
 
 /** Shift+click: every cell between the active one and the one clicked; the active cell stays. */
@@ -143,6 +154,13 @@ export function retype(cell: NbCell, kind: "code" | "markdown" | "raw"): NbCell 
 
 const rowFor = (cell: NbCell, env: Env): Row => ({ key: env.key(), cell, ran: false });
 
+/** Where a new cell goes: above the active cell, or below it and below what it hides, so that the new cell is shown. */
+function placeFor(rows: readonly Row[], sel: Sel, where: "above" | "below"): number {
+  const place = at(rows, sel.active);
+  if (place < 0) return place;
+  return where === "below" ? blockEnd(rows, place) + 1 : place;
+}
+
 function insert(rows: readonly Row[], place: number, made: Row[], edit: boolean): Done {
   const next = [...rows.slice(0, place), ...made, ...rows.slice(place)];
   const first = made[0];
@@ -159,7 +177,7 @@ export function insertCell(
   text = "",
 ): Op {
   return (rows, sel, env) => {
-    const place = at(rows, sel.active) + (where === "below" ? 1 : 0);
+    const place = placeFor(rows, sel, where);
     if (place < 0 && rows.length > 0) return undefined;
     const cell = blankCell(kind, env.id());
     const made = rowFor(text === "" ? cell : withText(cell, text), env);
@@ -171,7 +189,7 @@ export function insertCell(
 export const insertAtEnd =
   (kind: "code" | "markdown"): Op =>
   (rows, sel, env) => {
-    const place = rows.length === 0 ? 0 : at(rows, sel.active) + 1;
+    const place = rows.length === 0 ? 0 : placeFor(rows, sel, "below");
     return insert(rows, Math.max(0, place), [rowFor(blankCell(kind, env.id()), env)], false);
   };
 
@@ -198,7 +216,7 @@ export function pasteCells(cells: readonly NbCell[], where: "above" | "below"): 
       const id = env.id();
       return rowFor((id === undefined ? rest : { ...rest, id }) as NbCell, env);
     });
-    const place = rows.length === 0 ? 0 : at(rows, sel.active) + (where === "below" ? 1 : 0);
+    const place = rows.length === 0 ? 0 : placeFor(rows, sel, where);
     return insert(rows, Math.max(0, place), made, false);
   };
 }
@@ -309,19 +327,28 @@ export function splitAt(offset: number): Op {
   };
 }
 
-/** Ctrl+Shift+↑ / ↓: the selected block swaps places with its neighbour. The selection stays. */
+/**
+ * Ctrl+Shift+↑ / ↓: the selected block swaps places with the next cell that is shown, and with what that cell hides when it is a
+ * collapsed heading. The selection stays.
+ */
 export function moveBlock(by: -1 | 1): Op {
   return (rows, sel) => {
     const from = at(rows, sel.from);
     const to = at(rows, sel.to);
     if (from < 0 || (by < 0 && from === 0) || (by > 0 && to === rows.length - 1)) return undefined;
     const block = rows.slice(from, to + 1);
-    const neighbour = rows[by < 0 ? from - 1 : to + 1];
-    if (neighbour === undefined) return undefined;
-    const next =
-      by < 0
-        ? [...rows.slice(0, from - 1), ...block, neighbour, ...rows.slice(to + 1)]
-        : [...rows.slice(0, from), neighbour, ...block, ...rows.slice(to + 2)];
+    if (by < 0) {
+      const start = shown(rows, from, -1);
+      if (start === from) return undefined;
+      const neighbour = rows.slice(start, from);
+      return {
+        rows: [...rows.slice(0, start), ...block, ...neighbour, ...rows.slice(to + 1)],
+        sel,
+      };
+    }
+    const end = blockEnd(rows, to + 1);
+    const neighbour = rows.slice(to + 1, end + 1);
+    const next = [...rows.slice(0, from), ...neighbour, ...block, ...rows.slice(end + 1)];
     return { rows: next, sel };
   };
 }

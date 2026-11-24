@@ -554,3 +554,277 @@ test.describe("the mockup's selected cell", () => {
     await mock.screenshot({ path: `/tmp/kbd-shots/${info.project.name}-mockup-selected.png` });
   });
 });
+
+/** The methods the page calls on the server, in order, with their parameters. */
+function rpc(page: Page): { method: string; params: Record<string, unknown> }[] {
+  const seen: { method: string; params: Record<string, unknown> }[] = [];
+  page.on("request", (request) => {
+    if (!request.url().endsWith("/rpc") || request.method() !== "POST") return;
+    try {
+      const body = JSON.parse(request.postData() ?? "{}") as { method?: string; params?: Record<string, unknown> };
+      if (body.method?.startsWith("notebook.")) seen.push({ method: body.method, params: body.params ?? {} });
+    } catch {
+      /* not a call */
+    }
+  });
+  return seen;
+}
+
+test.describe("0 0 restarts the kernel after a confirmation (§3.4, B14)", () => {
+  test("one 0 waits; 0 0 asks; Cancel and the corner Close do nothing; Restart (also Enter) calls notebook.restart and the focus returns to the cell", async ({ page, app }) => {
+    const seen = rpc(page);
+    await start(page, app);
+    const restarts = () => seen.filter((call) => call.method === "notebook.restart").length;
+    const dialog = page.getByRole("alertdialog", { name: "Restart the kernel?" });
+    await cell(page, 3).focus();
+    await page.keyboard.press("0");
+    await expect(dialog).toHaveCount(0);
+    await page.waitForTimeout(1100);
+    await page.keyboard.press("0");
+    await expect(dialog).toHaveCount(0);
+    // 0 0: the question, and the words JupyterLab's dialog has (B14).
+    await press(page, "0", "0");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("All variables will be lost");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(cell(page, 3)).toBeFocused();
+    await press(page, "0", "0");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(restarts()).toBe(0);
+    // Restart is the default button: Enter confirms.
+    await press(page, "0", "0");
+    await expect(dialog.getByRole("button", { name: "Restart" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(restarts).toBe(1);
+    expect(seen.find((call) => call.method === "notebook.restart")?.params).toEqual({ path: app.fixture.notebook });
+    await expect(cell(page, 3)).toBeFocused();
+    // And the button. While the kernel restarts the toolbar's Restart is disabled and so is the key; it is ready again when that ends.
+    await expect(page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Restart kernel" })).not.toHaveAttribute("aria-disabled", "true");
+    await press(page, "0", "0");
+    await dialog.getByRole("button", { name: "Restart", exact: true }).click();
+    await expect.poll(restarts).toBe(2);
+  });
+
+  test("in edit mode a 0 is a character: typing 00 in a cell never asks", async ({ page, app }) => {
+    await start(page, app);
+    await cell(page, 3).focus();
+    await press(page, "Enter");
+    await expect(cell(page, 3).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await page.keyboard.type("00");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await press(page, "Escape");
+    expect((await sources(page, app))[2]).toContain("00");
+  });
+
+  test("the toolbar's Restart still acts at once, as before (no dialog)", async ({ page, app }) => {
+    const seen = rpc(page);
+    await start(page, app);
+    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Restart kernel" }).click();
+    await expect.poll(() => seen.filter((call) => call.method === "notebook.restart").length).toBe(1);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  });
+});
+
+test.describe("O hides and shows the outputs (B21, §3.3)", () => {
+  const output = (page: Page, n: number) => cell(page, n).getByRole("group", { name: `Output of cell ${n}` });
+  const hiddenLine = (page: Page, n: number) => cell(page, n).getByRole("button", { name: `Show the output of cell ${n}` });
+
+  test("O hides the output of the selected cell, Z brings it back, the file keeps the outputs and the jupyter flag", async ({ page, app }) => {
+    await start(page, app);
+    await cell(page, 2).focus();
+    await expect(output(page, 2)).toContainText("one");
+    await page.keyboard.press("o");
+    await expect(output(page, 2)).toHaveCount(0);
+    await expect(hiddenLine(page, 2)).toBeVisible();
+    await expect(cell(page, 2)).toBeFocused();
+    await save(page);
+    const written = disk(app).cells[1] as Cell & { outputs: unknown[]; metadata: Record<string, unknown> };
+    expect(written.metadata.jupyter).toEqual({ outputs_hidden: true });
+    expect(written.outputs).toHaveLength(1);
+    await page.keyboard.press("z");
+    await expect(output(page, 2)).toContainText("one");
+    await save(page);
+    expect((disk(app).cells[1] as Cell & { metadata: object }).metadata).toEqual({});
+    await press(page, "o", "o");
+    await expect(output(page, 2)).toContainText("one");
+  });
+
+  test("the line stands in for the output and shows it again; a file written by JupyterLab opens with it hidden", async ({ page, app }) => {
+    const list = FIVE();
+    list[1] = code("a", "a = 1", 1, { metadata: { jupyter: { outputs_hidden: true } } });
+    await start(page, app, list);
+    await expect(output(page, 2)).toHaveCount(0);
+    await expect(cell(page, 2)).toContainText("1 output hidden");
+    await hiddenLine(page, 2).click();
+    await expect(output(page, 2)).toContainText("one");
+    await expect(cell(page, 2)).toHaveAccessibleName(/selected$/);
+  });
+
+  test("on a selection every code cell with an output is hidden; a second press shows them all; Shift+O is not taken", async ({ page, app }) => {
+    const list = FIVE();
+    list[3] = code("c", "c = 3", 2);
+    await start(page, app, list);
+    await cell(page, 2).focus();
+    await press(page, "Shift+ArrowDown", "Shift+ArrowDown", "o");
+    await expect(output(page, 2)).toHaveCount(0);
+    await expect(output(page, 4)).toHaveCount(0);
+    await press(page, "o");
+    await expect(output(page, 2)).toBeVisible();
+    await expect(output(page, 4)).toBeVisible();
+    await press(page, "Shift+o");
+    await expect(output(page, 2)).toBeVisible();
+  });
+
+  test("running a cell shows its outputs again", async ({ page, app }) => {
+    await start(page, app);
+    await cell(page, 3).focus();
+    await press(page, "Enter");
+    await page.keyboard.insertText("print(1)");
+    await press(page, "Escape");
+    await cell(page, 2).focus();
+    await press(page, "o");
+    await expect(output(page, 2)).toHaveCount(0);
+    await press(page, "Control+Enter");
+    await expect(output(page, 2)).toBeVisible();
+  });
+});
+
+test.describe("headings collapse with ← and → (B20, §3.2)", () => {
+  const OUTLINE = (): Cell[] => [
+    md("hA", "# A"),
+    code("a1", "a1 = 1", 1),
+    md("hA1", "## A.1"),
+    code("a2", "a2 = 2"),
+    md("hB", "# B"),
+    code("b1", "b1 = 3"),
+  ];
+  const toggle = (page: Page, n: number, name: "Collapse section" | "Expand section") => cell(page, n).getByRole("button", { name });
+
+  test("← collapses the heading under the cursor: the cells under it go, the heading says how many, ↑ ↓ skip them", async ({ page, app }) => {
+    await start(page, app, OUTLINE());
+    await cell(page, 1).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(cells(page)).toHaveCount(3);
+    await expect(cells(page).first()).toContainText("3 cells hidden");
+    await expect(toggle(page, 1, "Expand section")).toHaveAttribute("aria-expanded", "false");
+    await expect(cell(page, 1)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(cell(page, 2)).toContainText("B");
+    await expect(cell(page, 2)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(cell(page, 1)).toBeFocused();
+    // Shift+↓ takes the next cell that is shown, not the hidden one.
+    await page.keyboard.press("Shift+ArrowDown");
+    await expect(selected(page)).toHaveCount(2);
+    // The file agrees with JupyterLab's own key.
+    await save(page);
+    expect((disk(app).cells[0] as Cell & { metadata: object }).metadata).toEqual({ heading_collapsed: true });
+    expect(disk(app).cells).toHaveLength(6);
+  });
+
+  test("→ expands it; on a cell ← goes to the heading above, → to the next heading; the chevron does the same as the keys", async ({ page, app }) => {
+    await start(page, app, OUTLINE());
+    await cell(page, 4).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(cell(page, 3)).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(cells(page)).toHaveCount(5);
+    await expect(cells(page).nth(2)).toContainText("1 cell hidden");
+    await page.keyboard.press("ArrowRight");
+    await expect(cells(page)).toHaveCount(6);
+    await cell(page, 2).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(cell(page, 3)).toBeFocused();
+    // The chevron: it shows on the selected heading, and always on a collapsed one.
+    await cell(page, 1).focus();
+    await expect(toggle(page, 5, "Collapse section")).toHaveCount(0);
+    await toggle(page, 1, "Collapse section").click();
+    await expect(cells(page)).toHaveCount(3);
+    await expect(cell(page, 1)).toHaveAccessibleName(/selected$/);
+    await toggle(page, 1, "Expand section").click();
+    await expect(cells(page)).toHaveCount(6);
+  });
+
+  test("a file with heading_collapsed (written by JupyterLab) opens collapsed", async ({ page, app }) => {
+    const list = OUTLINE();
+    list[0] = { ...md("hA", "# A"), metadata: { heading_collapsed: true } };
+    seed(app, list);
+    await openApp(page, app, "#/notebook");
+    await expect(cells(page)).toHaveCount(3);
+    await expect(toggle(page, 1, "Expand section")).toBeVisible();
+  });
+
+  test("a new cell below a collapsed heading is shown: the section opens, and the cell is where B puts it", async ({ page, app }) => {
+    const list = OUTLINE();
+    list[0] = { ...md("hA", "# A"), metadata: { heading_collapsed: true } };
+    seed(app, list);
+    await openApp(page, app, "#/notebook");
+    await expect(cells(page)).toHaveCount(3);
+    await cell(page, 1).focus();
+    await press(page, "b");
+    await expect(cells(page)).toHaveCount(7);
+    await expect(cell(page, 5)).toHaveAccessibleName(/selected$/);
+    expect(await sources(page, app)).toEqual(["# A", "a1 = 1", "## A.1", "a2 = 2", "", "# B", "b1 = 3"]);
+  });
+
+  test("a collapsed section is one thing: D D deletes it whole and Z brings it back, Ctrl+Shift+↓ moves it whole", async ({ page, app }) => {
+    const list = OUTLINE();
+    list[0] = { ...md("hA", "# A"), metadata: { heading_collapsed: true } };
+    seed(app, list);
+    await openApp(page, app, "#/notebook");
+    await expect(cells(page)).toHaveCount(3);
+    await cell(page, 1).focus();
+    await press(page, "d", "d");
+    await expect(cells(page)).toHaveCount(2);
+    expect(await sources(page, app)).toEqual(["# B", "b1 = 3"]);
+    await press(page, "z");
+    await expect(cells(page)).toHaveCount(3);
+    expect(await sources(page, app)).toEqual(["# A", "a1 = 1", "## A.1", "a2 = 2", "# B", "b1 = 3"]);
+    // Move the collapsed section down past the next heading, whole.
+    await cell(page, 1).focus();
+    await press(page, "Control+Shift+ArrowDown");
+    expect(await sources(page, app)).toEqual(["# B", "# A", "a1 = 1", "## A.1", "a2 = 2", "b1 = 3"]);
+    // b1 now follows A's section with no heading after it, so A hides it too: B and A are what is shown.
+    await expect(cells(page)).toHaveCount(2);
+  });
+
+  test("Z undoes a collapse and Shift+Z does it again", async ({ page, app }) => {
+    await start(page, app, OUTLINE());
+    await cell(page, 1).focus();
+    await press(page, "ArrowLeft");
+    await expect(cells(page)).toHaveCount(3);
+    await press(page, "z");
+    await expect(cells(page)).toHaveCount(6);
+    await save(page);
+    expect((disk(app).cells[0] as Cell & { metadata: object }).metadata).toEqual({});
+    await press(page, "Shift+z");
+    await expect(cells(page)).toHaveCount(3);
+  });
+
+  test("Run all still runs the hidden cells, in order", async ({ page, app }) => {
+    const seen = rpc(page);
+    const list = OUTLINE();
+    list[0] = { ...md("hA", "# A"), metadata: { heading_collapsed: true } };
+    seed(app, list);
+    await openApp(page, app, "#/notebook");
+    await expect(cells(page)).toHaveCount(3);
+    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Run all" }).click();
+    await expect.poll(() => seen.filter((call) => call.method === "notebook.run").length).toBe(3);
+    expect(seen.filter((call) => call.method === "notebook.run").map((call) => call.params.cellId)).toEqual(["a1", "a2", "b1"]);
+  });
+
+  test("Shift+Enter on a collapsed heading runs the code under it and moves to the next cell that is shown", async ({ page, app }) => {
+    const seen = rpc(page);
+    const list = OUTLINE();
+    list[0] = { ...md("hA", "# A"), metadata: { heading_collapsed: true } };
+    seed(app, list);
+    await openApp(page, app, "#/notebook");
+    await cell(page, 1).focus();
+    await press(page, "Shift+Enter");
+    await expect.poll(() => seen.filter((call) => call.method === "notebook.run").length).toBe(2);
+    await expect(cell(page, 2)).toBeFocused();
+  });
+});

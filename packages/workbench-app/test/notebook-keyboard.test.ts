@@ -130,8 +130,25 @@ describe("command keys (JupyterLab 4 defaults)", () => {
     const i = commandFor(stroke("i"), undefined, 0);
     assert.equal(commandFor(stroke("i"), i.pending, 100).command, "interrupt");
   });
-  it("0 0 (restart) is not a key: it needs the confirmation dialog no mockup draws", () => {
-    assert.equal(commandFor(stroke("0"), undefined, 0).taken, false);
+  it("0 0 restarts the kernel (inventory §3.4, B14), within a second; one 0 only waits; Shift+0 and Ctrl+0 are the page's", () => {
+    const first = commandFor(stroke("0"), undefined, 1000);
+    assert.equal(first.command, undefined);
+    assert.equal(first.taken, true);
+    assert.deepEqual(first.pending, { key: "0", at: 1000 });
+    assert.equal(commandFor(stroke("0"), first.pending, 1600).command, "restart");
+    assert.equal(commandFor(stroke("0"), first.pending, 2600).command, undefined, "too late");
+    assert.equal(commandFor(stroke("d"), first.pending, 1200).command, undefined, "another key");
+    assert.equal(commandFor(stroke("0", { ctrlKey: true }), undefined, 0).taken, false);
+    assert.equal(commandFor(stroke("0", { shiftKey: true }), undefined, 0).taken, false);
+  });
+  it("O toggles the outputs; ← and → are the heading keys (inventory §3.2 B20, §3.3)", () => {
+    assert.equal(cmd(stroke("o")), "toggleOutputs");
+    assert.equal(cmd(stroke("ArrowLeft")), "headingLeft");
+    assert.equal(cmd(stroke("ArrowRight")), "headingRight");
+  });
+  it("Shift+O (scrolling) and Shift+R (side-by-side render) are not taken", () => {
+    assert.equal(commandFor(stroke("O", { shiftKey: true }), undefined, 0).taken, false);
+    assert.equal(commandFor(stroke("R", { shiftKey: true }), undefined, 0).taken, false);
   });
 });
 

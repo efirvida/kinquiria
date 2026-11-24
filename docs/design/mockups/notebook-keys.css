@@ -1,0 +1,11 @@
+/* What the notebook's command-mode keys add to notebook.css (notebook-keys.html only; ADR-0064): a heading's chevron and the count of the cells it hides, and the line that stands for hidden outputs. Tokens only. */
+
+/* The chevron of a heading sits in the gutter under the cell kind; the count is a quiet line under the heading. */
+.heading-toggle { margin-top: 2px; }
+.heading-hidden { margin: 0; padding-bottom: var(--s-1); }
+
+/* Hidden outputs: one line in the output's place, as quiet as a note. */
+.out-hidden { display: flex; align-items: center; gap: var(--s-2); }
+
+/* The restart question: as wide as the app's other confirmations (workbench.css gives every .modal this width in the app). */
+.restart-ask { width: min(440px, calc(100vw - 2 * var(--s-6))); }

@@ -42,6 +42,16 @@ import {
   runCount,
 } from "./chrome";
 import { clipboard } from "./clipboard";
+import {
+  blockEnd,
+  headingCollapsed,
+  headingKey,
+  hiddenCounts,
+  hiding,
+  setCollapsed,
+  toggleOutputs,
+  widen,
+} from "./collapse";
 import { NO_KERNEL_TO_RESTART } from "./controls";
 import { createNotebook } from "./create";
 import { FirstEnvironment } from "./FirstEnvironment";
@@ -94,6 +104,9 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     () => new Set(live === undefined ? [] : selectedKeys(doc.rows, live)),
     [doc.rows, live],
   );
+  // Cells under a collapsed heading are not drawn (ADR-0064); they stay in the notebook, and Run all still runs them.
+  const hidden = useMemo(() => hiding(doc.rows), [doc.rows]);
+  const hiddenCount = useMemo(() => hiddenCounts(doc.rows), [doc.rows]);
   const open = doc.notebook !== undefined;
   const position = doc.rows.findIndex((row) => row.key === selected);
   const place = position < 0 ? undefined : position + 1;
@@ -119,6 +132,12 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const selectionRef = useRef(live);
   selectionRef.current = live;
   const setSelected = useCallback((key: string) => setSelection(single(key)), []);
+  // The active cell is under a collapsed heading (a cell was added in the section): the heading opens, as in JupyterLab.
+  const owner = selected === undefined ? undefined : hidden.get(selected);
+  const { reveal } = doc;
+  useEffect(() => {
+    if (selected !== undefined && owner !== undefined) reveal(selected);
+  }, [owner, selected, reveal]);
   /** A cell took the focus: it is the selection, unless it is the active cell already (then a range stays). */
   const onSelect = useCallback(
     (key: string) => setSelection((prev) => (prev?.active === key ? prev : single(key))),
@@ -170,15 +189,21 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     else closeTab(path);
   };
 
+  /** The key a new cell goes after: the cell, or the last cell of the section it hides when it is a collapsed heading. */
+  const afterBlock = (key: string | undefined): string | undefined => {
+    const rows = rowsRef.current;
+    const at = rows.findIndex((row) => row.key === key);
+    return at < 0 ? key : rows[blockEnd(rows, at)]?.key;
+  };
   const add = (kind: "code" | "markdown") => {
-    const key = doc.add(kind, selected);
+    const key = doc.add(kind, afterBlock(selected));
     if (key !== undefined) {
       setSelected(key);
       setFocus({ key, target: "editor" });
     }
   };
 
-  const { remove: removeRow, move, setText } = doc;
+  const { remove: removeRow, setText } = doc;
   const { run, cancel, discard, runToEnd } = runs;
 
   // Run all (ADR-0051): the cells run one after another through each cell's own Run. Interrupt and
@@ -212,7 +237,9 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const runCell = useCallback(
     (row: Row, how: RunHow) => {
       const rows = rowsRef.current;
-      const current = selectionRef.current;
+      const picked = selectionRef.current;
+      // A collapsed heading is its whole section: what it hides runs with it.
+      const current = picked === undefined ? undefined : widen(rows, picked);
       const group =
         current !== undefined && current.from !== current.to ? selectedRows(rows, current) : [row];
       const last = group[group.length - 1] ?? row;
@@ -271,6 +298,31 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     interrupt();
   }, [interrupt]);
 
+  const [restarting, setRestarting] = useState(false);
+  const [restartFailure, setRestartFailure] = useState<string>();
+  const restartPath = doc.path;
+  const restartKernel = useCallback(async () => {
+    if (restartPath === undefined) return;
+    stopRunAll.current = true;
+    setRestarting(true);
+    setRestartFailure(undefined);
+    try {
+      await bridge.request("notebook.restart", { path: restartPath });
+    } catch (error) {
+      setRestartFailure(messageOf(error));
+    } finally {
+      setRestarting(false);
+    }
+  }, [bridge, restartPath]);
+  const restartBlocked =
+    doc.kernel === undefined || !doc.kernel.available
+      ? NO_KERNEL_TO_RESTART
+      : restarting
+        ? "the kernel is restarting"
+        : undefined;
+  // `0 0` asks before it restarts (ADR-0064 decision 1, notebook-keys.html); the toolbar's and the side panel's Restart act at once, as before.
+  const [askRestart, setAskRestart] = useState(false);
+
   // Command mode (ADR-0064): the keys of JupyterLab 4 act on the selection when the focus is on a cell and not in a field.
   const { perform, undo, redo } = doc;
   const toActive = useCallback((to: Sel | undefined, edit = false) => {
@@ -281,7 +333,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     (op: Op) => {
       const current = selectionRef.current;
       if (current === undefined) return;
-      const done = perform(op, current);
+      const done = perform(op, widen(rowsRef.current, current));
       if (done !== undefined) toActive(done.sel, done.edit === true);
     },
     [perform, toActive],
@@ -296,7 +348,8 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   );
   const removeSelected = useCallback(
     (op: Op, current: Sel) => {
-      for (const gone of selectedRows(rowsRef.current, current)) discard(gone);
+      for (const gone of selectedRows(rowsRef.current, widen(rowsRef.current, current)))
+        discard(gone);
       apply(op);
     },
     [apply, discard],
@@ -333,10 +386,10 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         case "delete":
           return removeSelected(deleteCells, current);
         case "cut":
-          clipboard.hold(copyOf(rows, current));
+          clipboard.hold(copyOf(rows, widen(rows, current)));
           return removeSelected(deleteCells, current);
         case "copy":
-          clipboard.hold(copyOf(rows, current));
+          clipboard.hold(copyOf(rows, widen(rows, current)));
           return;
         case "pasteBelow":
           return apply(pasteCells(clipboard.cells, "below"));
@@ -378,9 +431,35 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         case "interrupt":
           if (runs.interruptible) interruptKernel();
           return;
+        case "restart":
+          // `0 0` asks first, as JupyterLab does: the kernel's variables are lost.
+          if (restartBlocked === undefined) setAskRestart(true);
+          return;
+        case "toggleOutputs":
+          return apply(toggleOutputs);
+        case "headingLeft":
+        case "headingRight": {
+          const answer = headingKey(
+            rows,
+            current.active,
+            name === "headingLeft" ? "left" : "right",
+          );
+          if (answer === undefined) return;
+          if ("go" in answer) return choose(single(answer.go));
+          return apply(setCollapsed(answer.collapse));
+        }
       }
     },
-    [apply, removeSelected, toActive, undo, redo, runs.interruptible, interruptKernel],
+    [
+      apply,
+      removeSelected,
+      toActive,
+      undo,
+      redo,
+      runs.interruptible,
+      interruptKernel,
+      restartBlocked,
+    ],
   );
   const chord = useRef<Pending | undefined>(undefined);
   const onCommandKey = (event: React.KeyboardEvent) => {
@@ -399,28 +478,6 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
     if (mapped.command !== undefined) command(mapped.command);
   };
 
-  const [restarting, setRestarting] = useState(false);
-  const [restartFailure, setRestartFailure] = useState<string>();
-  const restartPath = doc.path;
-  const restartKernel = useCallback(async () => {
-    if (restartPath === undefined) return;
-    stopRunAll.current = true;
-    setRestarting(true);
-    setRestartFailure(undefined);
-    try {
-      await bridge.request("notebook.restart", { path: restartPath });
-    } catch (error) {
-      setRestartFailure(messageOf(error));
-    } finally {
-      setRestarting(false);
-    }
-  }, [bridge, restartPath]);
-  const restartBlocked =
-    doc.kernel === undefined || !doc.kernel.available
-      ? NO_KERNEL_TO_RESTART
-      : restarting
-        ? "the kernel is restarting"
-        : undefined;
   const runAllBlocked =
     doc.kernel === undefined || !doc.kernel.available
       ? (doc.kernel?.reason ?? "no kernel is attached")
@@ -443,10 +500,28 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   );
   const onMove = useCallback(
     (key: string, by: -1 | 1) => {
-      move(key, by);
+      // A collapsed heading moves with what it hides, and past a collapsed section whole.
+      perform(moveBlock(by), widen(rowsRef.current, single(key)));
       setFocus({ key, target: by < 0 ? "up" : "down" });
     },
-    [move],
+    [perform],
+  );
+  /** The chevron of a heading, or the `O` bar of an output: the same operations as the keys, on that cell. */
+  const onToggleHeading = useCallback(
+    (key: string) => {
+      const row = rowsRef.current.find((candidate) => candidate.key === key);
+      if (row === undefined) return;
+      perform(setCollapsed(!headingCollapsed(row.cell)), single(key));
+      setSelection(single(key));
+    },
+    [perform],
+  );
+  const onShowOutputs = useCallback(
+    (key: string) => {
+      perform(toggleOutputs, single(key));
+      setSelection(single(key));
+    },
+    [perform],
   );
   const { duplicate: copyRow } = doc;
   const onDuplicate = useCallback(
@@ -571,36 +646,42 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
                 {doc.rows.length === 0 && (
                   <p className="empty">This notebook has no cells. Add one above.</p>
                 )}
-                {doc.rows.map((row, index) => (
-                  <CellView
-                    key={row.key}
-                    row={row}
-                    index={index}
-                    count={doc.rows.length}
-                    selected={marked.has(row.key)}
-                    active={row.key === selected}
-                    numbers={numbers}
-                    dirty={doc.dirty}
-                    run={runs.of(row)}
-                    focus={focus?.key === row.key ? focus : undefined}
-                    onFocused={onFocused}
-                    onSelect={onSelect}
-                    onExtend={onExtend}
-                    onCollapse={onCollapse}
-                    onSplit={split}
-                    onText={setText}
-                    onRun={run}
-                    onRunCell={runCell}
-                    complete={complete}
-                    notebook={doc.path}
-                    project={info.data?.projectName}
-                    keeping={artifacts.forCell(index)}
-                    onCancel={cancel}
-                    onMove={onMove}
-                    onDelete={remove}
-                    onDuplicate={onDuplicate}
-                  />
-                ))}
+                {doc.rows.map((row, index) =>
+                  hidden.has(row.key) ? null : (
+                    <CellView
+                      key={row.key}
+                      row={row}
+                      index={index}
+                      count={doc.rows.length}
+                      selected={marked.has(row.key)}
+                      active={row.key === selected}
+                      numbers={numbers}
+                      dirty={doc.dirty}
+                      run={runs.of(row)}
+                      focus={focus?.key === row.key ? focus : undefined}
+                      onFocused={onFocused}
+                      onSelect={onSelect}
+                      onExtend={onExtend}
+                      onCollapse={onCollapse}
+                      onSplit={split}
+                      onText={setText}
+                      onRun={run}
+                      onRunCell={runCell}
+                      complete={complete}
+                      notebook={doc.path}
+                      project={info.data?.projectName}
+                      keeping={artifacts.forCell(index)}
+                      onCancel={cancel}
+                      onMove={onMove}
+                      onDelete={remove}
+                      onDuplicate={onDuplicate}
+                      collapsed={headingCollapsed(row.cell)}
+                      hiding={hiddenCount.get(row.key) ?? 0}
+                      onToggleHeading={onToggleHeading}
+                      onShowOutputs={onShowOutputs}
+                    />
+                  ),
+                )}
                 <div className="add-cell">
                   <button
                     className="btn btn-sm btn-ghost"
@@ -631,6 +712,34 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         tab={dockTab}
         onTab={setDockTab}
       />
+      {askRestart && (
+        <Modal
+          title="Restart the kernel?"
+          alert
+          className="restart-ask"
+          onCancel={() => setAskRestart(false)}
+        >
+          <p className="dialog-note">
+            Restart the kernel of {baseName(doc.path ?? "")}? All variables will be lost.
+          </p>
+          <div className="dialog-actions">
+            <button className="btn" type="button" onClick={() => setAskRestart(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary"
+              type="button"
+              data-autofocus
+              onClick={() => {
+                setAskRestart(false);
+                void restartKernel();
+              }}
+            >
+              Restart
+            </button>
+          </div>
+        </Modal>
+      )}
       {leaving !== undefined && (
         <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
           <p className="dialog-message">
