@@ -259,8 +259,9 @@ export function scopeCall(
   if (!GROUNDED_TOOLS.has(toolName)) return undefined;
   const scope = port.scope();
   const places = scope.libraries.map((l) => `${l.name} (${l.root})`).join("; ");
-  // Where the project lives is the session's to say, never the call's.
-  delete input.workspace;
+  // Where the project lives is the session's to say, never the call's. A tool that requires it (workspace_search)
+  // is given the session's, so a call that left it out, or named another, searches the project and nothing else.
+  input.workspace = scope.workspace;
   if (toolName === "workspace_search") {
     const kinds = (
       Array.isArray(input.kinds) ? input.kinds : ["note", "proposal", "claim", "reference"]

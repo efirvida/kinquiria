@@ -274,7 +274,7 @@ test("the scope is enforced before the tool runs, whatever the agent passed", as
   const input: Record<string, unknown> = { query: "x", workspace: "/elsewhere" };
   assert.equal(scopeCall(one, "library_retrieve", input), undefined);
   assert.equal(input.libraryRoot, thesis.root);
-  assert.equal(input.workspace, undefined);
+  assert.equal(input.workspace, dir);
   // Several selected and none named: asked to name one, from the selection only.
   const both = port({ workspace: dir, libraries: [thesis, other] });
   assert.match(
@@ -300,6 +300,8 @@ test("the scope is enforced before the tool runs, whatever the agent passed", as
   // Notes: left out of workspace_search when not ticked.
   const kinds: Record<string, unknown> = { query: "x" };
   assert.equal(scopeCall(one, "workspace_search", kinds), undefined);
+  // The tool requires `workspace`: a call that left it out is given the session's, never undefined (a live Haiku run hit this).
+  assert.equal(kinds.workspace, dir);
   assert.deepEqual(kinds.kinds, ["proposal", "claim", "reference"]);
   assert.equal(scopeCall(one, "workspace_search", { kinds: ["note"] })?.block, true);
   const withNotes: Record<string, unknown> = {};
