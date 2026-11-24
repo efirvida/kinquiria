@@ -231,6 +231,9 @@ const clean = (text: string): string => text.replace(FORBIDDEN, "assistant");
 const shorten = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
+/** Tools that only reach other tools: a grounded session draws what they do, not them. */
+const PLUMBING_TOOLS: ReadonlySet<string> = new Set(["capability_search", "capability_call"]);
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -357,6 +360,8 @@ interface Session {
   turnItemId?: string | undefined;
   /** Calls in flight, for the duration and the log. */
   calls: Map<string, { name: string; input: unknown; started: number }>;
+  /** Ids of the model-issued calls that made a call of their own (Pi reports it as `<id>/<n>`), for `capability_call`. */
+  nested: Set<string>;
 }
 
 export interface AgentService {
@@ -468,6 +473,7 @@ export function createAgentService(options: {
       registry: new HitRegistry(saved.registry),
       handleCounter: saved.handleCounter ?? 0,
       calls: new Map(),
+      nested: new Set(),
     });
   }
 
@@ -715,6 +721,11 @@ export function createAgentService(options: {
             input: event.input,
             started: Date.now(),
           });
+          // Tool discovery is plumbing, and a call through `capability_call` is drawn by the call it makes (Pi
+          // reports that one as its own event, with the inner tool's name): neither draws a row of its own.
+          if (PLUMBING_TOOLS.has(event.name)) return;
+          const parent = event.id.lastIndexOf("/");
+          if (parent > 0) session.nested.add(event.id.slice(0, parent));
           const words = plainWords(event.name, event.input, {}, placesOf(session));
           put(session, {
             kind: "tool",
@@ -738,32 +749,46 @@ export function createAgentService(options: {
           const call = session.calls.get(event.id);
           session.calls.delete(event.id);
           const input = call?.input;
+          const ms = call === undefined ? 0 : Math.max(0, Date.now() - call.started);
+          const logIt = () =>
+            logCall(session, {
+              tool: event.name,
+              input,
+              ok: !event.isError,
+              result: describeResult(event.result),
+              ms,
+            });
+          logIt();
+          if (event.name === "capability_search") return;
+          let name = event.name;
+          let args = input;
+          if (event.name === "capability_call") {
+            // The call it made drew its own row and registered its own hits.
+            if (session.nested.delete(event.id)) return;
+            // A host that does not report the nested call: the wrapper stands for the tool it ran, and its
+            // result is that tool's result. Without a tool to name, only a failure is drawn.
+            const asked = isRecord(input) ? input : {};
+            if (typeof asked.tool === "string") {
+              name = asked.tool;
+              args = asked.arguments ?? {};
+            } else if (!event.isError) return;
+          }
           const outcome =
-            RETRIEVAL_TOOLS.has(event.name) && !event.isError
-              ? searchOutcome(event.result)
-              : undefined;
+            RETRIEVAL_TOOLS.has(name) && !event.isError ? searchOutcome(event.result) : undefined;
           if (outcome !== undefined && session.turn !== undefined) {
             for (const hit of outcome.hits) session.registry.add(hit);
             session.turn.searches++;
             if (outcome.status === "no_evidence")
               session.turn.empty.push(
-                String((input as { query?: unknown } | undefined)?.query ?? "").trim(),
+                String((args as { query?: unknown } | undefined)?.query ?? "").trim(),
               );
           }
           const words = plainWords(
-            event.name,
-            input,
+            name,
+            args,
             { ...(outcome === undefined ? {} : { outcome }), failed: event.isError },
             placesOf(session),
           );
-          const ms = call === undefined ? 0 : Math.max(0, Date.now() - call.started);
-          logCall(session, {
-            tool: event.name,
-            input,
-            ok: !event.isError,
-            result: describeResult(event.result),
-            ms,
-          });
           put(session, {
             kind: "tool",
             id: `tool:${event.id}`,
@@ -901,6 +926,7 @@ export function createAgentService(options: {
         registry: new HitRegistry(),
         handleCounter: 0,
         calls: new Map(),
+        nested: new Set(),
       };
       try {
         const driver = await agent.createDriver(

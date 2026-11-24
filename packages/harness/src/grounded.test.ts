@@ -404,3 +404,86 @@ test("the extension is hooks only: it scopes the call, annotates the result and 
   assert.match(brief.message.content, /Notes · P/);
   assert.equal("a [[h:3]] b [[n:4]] [[x:1]]".match(HANDLE)?.join(","), "[[h:3]],[[n:4]]");
 });
+
+/**
+ * Pi 1.4 (`agent-session.js` `_executeNestedToolCall`): a call a tool makes through `ctx.executeTool()` runs through
+ * the same hooks as a model-issued one: `tool_call` then `tool_result` fire with the INNER tool's name (and a
+ * `parentToolCallId`), `tool_call` may mutate or block the very `args` object that runs, and what `tool_result`
+ * returns is what `executeTool` hands back to the caller. This replays that pipeline over the extension.
+ */
+function nestedPipeline(hooks: Record<string, (event: never) => unknown>) {
+  return async (
+    name: string,
+    args: Record<string, unknown>,
+    run: (args: Record<string, unknown>) => Promise<{ content: { type: string; text?: string }[] }>,
+  ) => {
+    const blocked = (
+      hooks.tool_call as (e: unknown) => { block: true; reason: string } | undefined
+    )({ toolName: name, toolCallId: "outer/1", parentToolCallId: "outer", input: args });
+    if (blocked)
+      return { isError: true, result: { content: [{ type: "text", text: blocked.reason }] } };
+    const result = await run(args);
+    const hook = (
+      hooks.tool_result as (
+        e: unknown,
+      ) => { content: { text: string }[]; details: unknown } | undefined
+    )({
+      toolName: name,
+      toolCallId: "outer/1",
+      parentToolCallId: "outer",
+      input: args,
+      isError: false,
+      content: result.content,
+      details: undefined,
+    });
+    return { isError: false, result: hook ?? result };
+  };
+}
+
+test("a call made through capability_call is scoped and shaped like the direct call (Pi fires the hooks for nested calls)", async () => {
+  const library = await seed("thesis");
+  const hooks: Record<string, (event: never) => unknown> = {};
+  const host = {
+    on: (name: string, handler: (event: never) => unknown) => {
+      hooks[name] = handler;
+    },
+  } as unknown as GroundedExtensionHost;
+  groundedExtension(port({ workspace: dir, libraries: [library] }))(host);
+  const nested = nestedPipeline(hooks);
+
+  // Where to look is replaced, a hit comes back with a handle.
+  let ran: Record<string, unknown> = {};
+  const ok = await nested(
+    "library_retrieve",
+    { query: "Basquin exponent", libraryRoot: "/elsewhere" },
+    async (args) => {
+      ran = args;
+      return {
+        content: [
+          { type: "text", text: JSON.stringify(await retrieve(library, "Basquin exponent")) },
+        ],
+      };
+    },
+  );
+  assert.equal(ok.isError, true, "a library outside the scope is refused");
+  const inScope = await nested("library_retrieve", { query: "Basquin exponent" }, async (args) => {
+    ran = args;
+    return {
+      content: [
+        { type: "text", text: JSON.stringify(await retrieve(library, "Basquin exponent")) },
+      ],
+    };
+  });
+  assert.equal(ran.libraryRoot, library.root);
+  const body = JSON.parse(inScope.result.content[0]?.text ?? "{}");
+  assert.ok(body.hits.length > 0 && typeof body.hits[0].handle === "string");
+
+  // Notes are not among the sources: the nested workspace_search is blocked before it runs.
+  let executed = false;
+  const noNotes = await nested("workspace_search", { query: "x", kinds: ["note"] }, async () => {
+    executed = true;
+    return { content: [] };
+  });
+  assert.equal(noNotes.isError, true);
+  assert.equal(executed, false);
+});

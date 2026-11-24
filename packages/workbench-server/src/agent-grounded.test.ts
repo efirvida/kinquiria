@@ -699,3 +699,112 @@ test("a reopened grounded session keeps its scope, its handles and its counter",
     { keep: true },
   );
 });
+
+/** A driver that replays the events of a model run that reaches a search through `capability_call`. */
+function throughCapabilityCall(reported: boolean, fails = false): AgentOptions {
+  const hit = {
+    handle: "[[h:1]]",
+    kind: "passage",
+    label: "Okonkwo 2019 · p. 7",
+    text: "The Basquin exponent was fitted.",
+    score: 1,
+  };
+  const result = { status: "ok", hits: [hit], searched: { libraries: [], notes: false } };
+  const shaped = { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+  const arguments_ = { query: "Basquin exponent" };
+  const send = (event: Exclude<DriverEvent, { type: "dialog" }>) =>
+    ({ action: "event", event }) as const;
+  return {
+    async createDriver(onDialog) {
+      return ScriptedDriver.create(
+        {
+          version: 1,
+          steps: [
+            { action: "prompt", text: "*" },
+            send({ type: "tool_start", id: "s1", name: "capability_search", input: { text: "x" } }),
+            send({
+              type: "tool_end",
+              id: "s1",
+              name: "capability_search",
+              result: { content: [{ type: "text", text: "{}" }] },
+              isError: false,
+            }),
+            send({
+              type: "tool_start",
+              id: "c1",
+              name: "capability_call",
+              input: { tool: "library_retrieve", arguments: arguments_ },
+            }),
+            ...(reported
+              ? [
+                  send({
+                    type: "tool_start",
+                    id: "c1/1",
+                    name: "library_retrieve",
+                    input: arguments_,
+                  }),
+                  send({
+                    type: "tool_end",
+                    id: "c1/1",
+                    name: "library_retrieve",
+                    result: shaped,
+                    isError: false,
+                  }),
+                ]
+              : []),
+            send({
+              type: "tool_end",
+              id: "c1",
+              name: "capability_call",
+              result: fails ? { content: [{ type: "text", text: "refused" }] } : shaped,
+              isError: fails,
+            }),
+            send({ type: "text", text: "The exponent was fitted [[h:1]]." }),
+          ],
+        },
+        onDialog,
+      );
+    },
+  };
+}
+
+for (const reported of [true, false])
+  test(`a call through capability_call is drawn and registered as the tool it ran (nested call ${reported ? "reported, as Pi does" : "not reported"}); capability_search draws nothing`, () =>
+    withRig(throughCapabilityCall(reported), async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", {
+        kind: "research",
+        grounded: {},
+      });
+      await rig.call("agent.prompt", { sessionId, text: "Basquin?" });
+      await rig.idle(sessionId);
+      const items = rig.items(sessionId);
+      const rows = items.filter((i) => i.kind === "tool");
+      assert.equal(rows.length, 1, JSON.stringify(rows));
+      const row = rows[0];
+      assert.ok(row?.kind === "tool");
+      assert.equal(row.state, "done");
+      assert.match(row.summary, /^Searched Library|^Searched your libraries/);
+      assert.match(row.summary, /· 1 passage$/);
+      assert.ok(!items.some((i) => i.kind === "tool" && /Working in the project/.test(i.summary)));
+      const turn = items.find((i) => i.kind === "grounded_turn");
+      assert.ok(turn?.kind === "grounded_turn");
+      assert.equal(turn.state, "grounded");
+      assert.equal(turn.searches, 1);
+      assert.equal(turn.citations.length, 1);
+      assert.equal(turn.unresolved, 0);
+    }));
+
+test("a refused capability_call that ran no nested call is drawn as the failed tool it named", () =>
+  withRig(throughCapabilityCall(false, true), async (rig) => {
+    const { sessionId } = await rig.call("agent.session.create", {
+      kind: "research",
+      grounded: {},
+    });
+    await rig.call("agent.prompt", { sessionId, text: "Basquin?" });
+    await rig.idle(sessionId);
+    const rows = rig.items(sessionId).filter((i) => i.kind === "tool");
+    assert.equal(rows.length, 1);
+    assert.ok(rows[0]?.kind === "tool");
+    assert.equal(rows[0].state, "error");
+    assert.match(rows[0].summary, /^Could not search/);
+  }));
