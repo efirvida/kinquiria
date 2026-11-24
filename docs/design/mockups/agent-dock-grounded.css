@@ -1,0 +1,5 @@
+/*
+ * A grounded turn in the Agent tab of a dock (ADR-0029, amendment). The components are the session page's
+ * (agent.css, mockup.css); this adds only what the dock's narrow column needs. Applies tokens only.
+ */
+.dock .msg-agent { gap: var(--s-2); }
