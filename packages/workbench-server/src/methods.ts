@@ -1743,6 +1743,10 @@ export const METHODS = {
   "notebook.create": { params: empty, result: object({ path: nonEmpty(), revision }) },
   "notebook.run": { params: notebookRunParams, result: runStart },
   "notebook.cancel": { params: object({ runId: nonEmpty() }), result: empty },
+  // The person's answer to the `input()` / `getpass()` a running cell is waiting on (event `notebook.input.request`).
+  // `not_found` when the run is not waiting (it ended, was cancelled, or was already answered). Cancelling a run that
+  // waits for input ends the wait (ADR-0064 decision 3).
+  "notebook.input": { params: object({ runId: nonEmpty(), value: str() }), result: empty },
   // Cancels the notebook's runs and stops its kernel (namespace lost); false when it has no kernel (ADR-0053).
   // The environments notebooks run in, made with pixi in the app's data folder (ADR-0048).
   "environments.status": { params: empty, result: environmentsResult },
@@ -1946,7 +1950,20 @@ export const EVENTS = {
   "notebook.changed": object({ path: nonEmpty(), revision }),
   /** An environment began, advanced or finished being created, or the default changed: read `environments.status`. */
   "environments.changed": object({}),
+  // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
+  // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
+  // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs
+  // of a run, applied in order (with `notebook.output.clear`), are exactly the cell's final outputs.
   "notebook.output": object({ runId: nonEmpty(), cellId: nonEmpty(), output: notebookOutput }),
+  // `clear_output(wait)` in a running cell: clear the cell's outputs now, or (wait) when the next output arrives.
+  "notebook.output.clear": object({ runId: nonEmpty(), cellId: nonEmpty(), wait: bool() }),
+  // The running cell called `input()` / `getpass()` (`password` true): show a field, answer with `notebook.input`.
+  "notebook.input.request": object({
+    runId: nonEmpty(),
+    cellId: nonEmpty(),
+    prompt: str(),
+    password: bool(),
+  }),
   "notebook.run.done": object(
     {
       runId: nonEmpty(),

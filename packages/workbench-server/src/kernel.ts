@@ -1,6 +1,8 @@
 /**
- * The notebook's local Python kernel (ADR-0044): one long-lived process per
- * notebook, one cell at a time, JSON lines over stdio.
+ * The notebook's local Python kernel (ADR-0044, amended by ADR-0064 decision 3): one long-lived
+ * worker per notebook, one cell at a time, JSON lines over stdio. The worker is a bridge to a real
+ * ipykernel (started with jupyter_client in the environment's Python): output reaches the caller
+ * the moment the kernel produces it, and `input()` is answered through `RunHooks`.
  *
  * This kernel is **not** sandboxed. ADR-0042's isolation posture does not apply
  * here and no network restriction is imposed: a cell runs with the user's own
@@ -18,6 +20,7 @@ import type {
   Completion,
   Kernel,
   KernelHost,
+  RunHooks,
   RunReport,
   VariableDetail,
   VariableRow,
@@ -32,7 +35,7 @@ export interface CellUsage {
 }
 
 /** A kernel plus the one thing the interface does not need but a host does: shutting it down. */
-export type DisposableKernel = Kernel & { dispose(): void };
+export type DisposableKernel = Kernel & { dispose(): void; restart(): Promise<void> };
 
 /** What a host asks for; the working directory is the host's to supply. */
 export interface PythonKernelRequest {
@@ -111,6 +114,17 @@ export function pythonKernelAvailability(options: { python?: string } = {}): Ker
   if (probe.error !== undefined || probe.status !== 0)
     return { ok: false, reason: `no usable Python interpreter at ${python}` };
   if (!probe.stdout.startsWith("3")) return { ok: false, reason: `${python} is not Python 3` };
+  // Cells run in a real ipykernel (ADR-0064): without it and jupyter_client there is no kernel to start.
+  const bridge = spawnSync(python, ["-I", "-B", "-c", "import ipykernel, jupyter_client"], {
+    encoding: "utf8",
+    timeout: 30000,
+  });
+  if (bridge.status !== 0)
+    return {
+      ok: false,
+      version: probe.stdout.trim(),
+      reason: `ipykernel (with jupyter_client) is not installed for ${python}: cells run in a real ipykernel, so the environment needs the package ipykernel`,
+    };
   const figures = spawnSync(python, ["-I", "-B", "-c", "import matplotlib"], {
     encoding: "utf8",
     timeout: 30000,
@@ -124,24 +138,20 @@ export function pythonKernelAvailability(options: { python?: string } = {}): Ker
   return { ok: true, version: probe.stdout.trim() };
 }
 
-interface CellResult {
+/** One line the worker writes while a cell runs, or the line that ends it. */
+interface WorkerLine {
   readonly id?: string | null;
-  readonly stdout?: string;
-  readonly stderr?: string;
+  readonly event?: string;
+  readonly done?: boolean;
+  readonly output?: NbOutput;
+  readonly wait?: boolean;
+  readonly prompt?: string;
+  readonly password?: boolean;
+  readonly kernel_pid?: number | null;
+  readonly execution_count?: number | null;
   readonly dropped?: { readonly stdout?: number; readonly stderr?: number };
   readonly cap_bytes?: number;
-  readonly execution_count?: number;
-  readonly result?: {
-    readonly data?: Readonly<Record<string, unknown>>;
-    readonly execution_count?: number;
-  } | null;
-  readonly images?: readonly string[];
-  readonly error?: {
-    readonly ename?: string;
-    readonly evalue?: string;
-    readonly traceback?: readonly string[];
-    readonly error_lineno?: number | null;
-  } | null;
+  readonly error?: { readonly ename?: string; readonly evalue?: string } | string | null;
   readonly usage?: {
     readonly wall_s?: number;
     readonly cpu_s?: number;
@@ -222,46 +232,17 @@ const DEFAULT_CAP_BYTES = 1024 * 1024;
 /** A completion or a look at a variable that takes longer than this is not worth waiting for. */
 const QUESTION_MS = 5000;
 
-/** A stream's text, ending with a line that says so when bytes were dropped (ADR-0044 §2). */
-const streamText = (kept: string, dropped: number, cap: number, name: string): string => {
-  if (dropped <= 0) return kept;
-  const lead = kept === "" || kept.endsWith("\n") ? "" : "\n";
-  return `${kept}${lead}[kernel: ${dropped} bytes of ${name} were dropped; the cap is ${cap} bytes per stream]\n`;
-};
-
-/** `keepError` false leaves out the worker's own error, for a caller that reports its own reason. */
-const outputOf = (result: CellResult, keepError = true): NbOutput[] => {
-  const outputs: NbOutput[] = [];
-  const cap = typeof result.cap_bytes === "number" ? result.cap_bytes : DEFAULT_CAP_BYTES;
-  const out = streamText(result.stdout ?? "", Number(result.dropped?.stdout ?? 0), cap, "stdout");
-  const err = streamText(result.stderr ?? "", Number(result.dropped?.stderr ?? 0), cap, "stderr");
-  if (out !== "") outputs.push({ output_type: "stream", name: "stdout", text: out });
-  if (err !== "") outputs.push({ output_type: "stream", name: "stderr", text: err });
-  for (const image of result.images ?? [])
-    if (typeof image === "string" && image !== "")
-      outputs.push({ output_type: "display_data", data: { "image/png": image }, metadata: {} });
-  const value = result.result;
-  if (value !== null && value !== undefined && value.data !== undefined)
-    outputs.push({
-      output_type: "execute_result",
-      execution_count:
-        typeof value.execution_count === "number"
-          ? value.execution_count
-          : (result.execution_count ?? null),
-      data: value.data,
-      metadata: {},
-    });
-  const failure = result.error;
-  if (keepError && failure !== null && failure !== undefined)
-    outputs.push(
-      errorOutput(
-        typeof failure.ename === "string" ? failure.ename : "KernelError",
-        typeof failure.evalue === "string" ? failure.evalue : "",
-        Array.isArray(failure.traceback) ? failure.traceback : [],
-      ),
-    );
-  return outputs;
-};
+/** The line that says a stream was cut, appended after what the stream already showed (ADR-0044 §2). */
+const droppedNote = (
+  dropped: number,
+  cap: number,
+  name: "stdout" | "stderr",
+  endedWithNewline: boolean,
+): NbOutput => ({
+  output_type: "stream",
+  name,
+  text: `${endedWithNewline ? "" : "\n"}[kernel: ${dropped} bytes of ${name} were dropped; the cap is ${cap} bytes per stream]\n`,
+});
 
 const STDERR_TAIL_BYTES = 8 * 1024;
 /** Ceiling on the wait for the stderr pipe to drain after the process exits. */
@@ -275,9 +256,21 @@ interface Session {
   stderrTail: string;
   /** True once the worker's ready line has been read. */
   isReady: boolean;
+  /** The ipykernel process the worker bridges to: it leads its own session, so a group kill of the worker misses it. */
+  kernelPid: number | undefined;
   /** Resolves with the first line the worker wrote: its ready line, or something unexpected. */
   readonly firstLine: Promise<string>;
 }
+
+/** The kernel the worker started leads its own session (jupyter_client does that to interrupt its children). */
+const killKernel = (pid: number | undefined): void => {
+  if (pid === undefined || process.platform === "win32") return;
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    /* already gone */
+  }
+};
 
 const signalGroup = (child: ChildProcessWithoutNullStreams, signal: NodeJS.Signals): void => {
   try {
@@ -307,7 +300,10 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     disarm();
     const current = session;
     session = undefined;
-    if (current !== undefined) signalGroup(current.child, "SIGKILL");
+    if (current !== undefined) {
+      signalGroup(current.child, "SIGKILL");
+      killKernel(current.kernelPid);
+    }
   };
 
   /** An idle process is a resource nobody is using: it goes away, and the next cell starts a new one. */
@@ -335,7 +331,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         LC_ALL: "C.UTF-8",
         PYTHONNOUSERSITE: "1",
         PYTHONIOENCODING: "utf-8",
-        MPLBACKEND: "Agg",
+        // No MPLBACKEND: ipykernel picks matplotlib's inline backend itself, so figures arrive as display_data.
         ...options.env,
       },
     });
@@ -350,11 +346,14 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       exited,
       stderrTail: "",
       isReady: false,
+      kernelPid: undefined,
       firstLine: lines.next(),
     };
     child.once("exit", (code, signal) => {
-      // Whatever the worker left running goes with it; and only the current process clears state.
+      // Whatever the worker left running goes with it (its kernel too, when it did not leave cleanly);
+      // and only the current process clears state.
       signalGroup(child, "SIGKILL");
+      if (signal !== null || code !== 0) killKernel(started.kernelPid);
       if (session === started) {
         session = undefined;
         disarm();
@@ -404,28 +403,18 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     | { kind: "aborted" }
     | { kind: "exited"; how: string };
 
-  /** An answer that arrives within the grace period after an interrupt, or nothing. */
-  const graceful = async (
-    current: Session,
-    settled: Promise<string>,
-  ): Promise<string | undefined> => {
-    let timer: NodeJS.Timeout | undefined;
-    const late = await Promise.race([
-      settled,
-      current.exited.then(() => undefined),
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => resolve(undefined), GRACE_MS);
-      }),
-    ]);
-    if (timer !== undefined) clearTimeout(timer);
-    return late;
-  };
-
-  const isReadyLine = (line: string): boolean => {
+  const readyOf = (line: string): { kernelPid?: number; fatal?: string } | undefined => {
     try {
-      return (JSON.parse(line) as { ready?: unknown } | null)?.ready === true;
+      const body = JSON.parse(line) as {
+        ready?: unknown;
+        fatal?: unknown;
+        kernel_pid?: unknown;
+      } | null;
+      if (typeof body?.fatal === "string") return { fatal: body.fatal };
+      if (body?.ready !== true) return undefined;
+      return typeof body.kernel_pid === "number" ? { kernelPid: body.kernel_pid } : {};
     } catch {
-      return false;
+      return undefined;
     }
   };
 
@@ -447,8 +436,15 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     });
     if (timer !== undefined) clearTimeout(timer);
     if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
-    if (outcome.kind === "line" && isReadyLine(outcome.line)) {
+    const ready = outcome.kind === "line" ? readyOf(outcome.line) : undefined;
+    if (ready?.fatal !== undefined) {
+      // The worker refuses to start (ipykernel missing, say) and says why; nothing falls back to another executor.
+      stop();
+      return [errorOutput("KernelError", ready.fatal, [])];
+    }
+    if (ready !== undefined) {
       current.isReady = true;
+      current.kernelPid = ready.kernelPid;
       return undefined;
     }
     if (outcome.kind === "exited") {
@@ -472,59 +468,42 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     return failure === undefined ? [] : [errorOutput("KernelError", failure, [])];
   };
 
-  const parse = (line: string, id: string): { result: CellResult } | { failure: NbOutput[] } => {
-    if (Buffer.byteLength(line, "utf8") > MAX_LINE_BYTES)
-      return {
-        failure: [errorOutput("KernelError", "the kernel returned an oversized result", [])],
-      };
-    let result: CellResult;
-    try {
-      result = JSON.parse(line) as CellResult;
-    } catch {
-      return {
-        failure: [errorOutput("KernelError", "the kernel returned an unreadable result", [])],
-      };
-    }
-    if (typeof result !== "object" || result === null)
-      return {
-        failure: [errorOutput("KernelError", "the kernel returned an unreadable result", [])],
-      };
-    if (result.id !== undefined && result.id !== id)
-      // A stray line means this process can no longer be trusted to answer in order.
-      return { failure: [errorOutput("KernelError", "the kernel answered a different cell", [])] };
-    return { result };
-  };
-
   let last: RunReport | undefined;
-  const report = (result: CellResult): void => {
-    const usage = result.usage;
-    if (usage !== undefined)
-      last = {
-        ...(typeof result.execution_count === "number"
-          ? { executionCount: result.execution_count }
-          : {}),
-        wallSeconds: Number(usage.wall_s ?? 0),
-        cpuSeconds: Number(usage.cpu_s ?? 0),
-        peakRssKb: Number(usage.peak_rss_kb ?? 0),
-      };
-    if (usage !== undefined && options.onCell !== undefined)
-      options.onCell({
-        wallSeconds: Number(usage.wall_s ?? 0),
-        cpuSeconds: Number(usage.cpu_s ?? 0),
-        peakRssKb: Number(usage.peak_rss_kb ?? 0),
-      });
+  const report = (line: WorkerLine): void => {
+    const usage = line.usage;
+    if (usage === undefined) return;
+    last = {
+      ...(typeof line.execution_count === "number" ? { executionCount: line.execution_count } : {}),
+      wallSeconds: Number(usage.wall_s ?? 0),
+      cpuSeconds: Number(usage.cpu_s ?? 0),
+      peakRssKb: Number(usage.peak_rss_kb ?? 0),
+    };
+    options.onCell?.({
+      wallSeconds: last.wallSeconds,
+      cpuSeconds: last.cpuSeconds,
+      peakRssKb: last.peakRssKb,
+    });
   };
 
-  async function cell(source: string, signal: AbortSignal): Promise<NbOutput[]> {
+  const unreadable = (what: string): NbOutput[] => [errorOutput("KernelError", what, [])];
+
+  /**
+   * One cell. Outputs are yielded as the worker relays them, so a long cell shows what it has printed so far;
+   * the run ends with the worker's `done` line. Interrupt (cancel, or the wall limit) keeps the namespace.
+   */
+  async function* cell(
+    source: string,
+    signal: AbortSignal,
+    hooks: RunHooks | undefined,
+  ): AsyncGenerator<NbOutput> {
     last = undefined;
-    if (signal.aborted) return [];
+    if (signal.aborted) return;
     let current: Session;
     try {
       current = start();
     } catch (error) {
-      return [
-        errorOutput("KernelError", error instanceof Error ? error.message : String(error), []),
-      ];
+      yield errorOutput("KernelError", error instanceof Error ? error.message : String(error), []);
+      return;
     }
     const id = randomUUID();
     const wallSeconds = wallLimit();
@@ -532,61 +511,179 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     disarm();
     try {
       const notReady = await awaitReady(current, signal);
-      if (notReady !== undefined) return notReady;
+      if (notReady !== undefined) {
+        yield* notReady;
+        return;
+      }
       current.child.stdin.write(`${JSON.stringify({ id, code: source })}\n`);
-      const settled = current.lines.next();
-      const timers: NodeJS.Timeout[] = [];
-      let onAbort: (() => void) | undefined;
-      const outcome = await new Promise<Outcome>((resolve) => {
-        timers.push(setTimeout(() => resolve({ kind: "timeout" }), wallSeconds * 1000));
-        onAbort = () => resolve({ kind: "aborted" });
-        signal.addEventListener("abort", onAbort, { once: true });
-        void settled.then((line) => resolve({ kind: "line", line }));
-        void current.exited.then((how) => resolve({ kind: "exited", how }));
-      });
-      for (const timer of timers) clearTimeout(timer);
-      if (onAbort !== undefined) signal.removeEventListener("abort", onAbort);
 
-      if (outcome.kind === "exited") {
-        // The last stderr bytes may still be in the pipe when the exit is announced.
-        await drained(current.child.stderr);
-        if (session === current) session = undefined;
-        return [
-          errorOutput(
-            "KernelError",
-            `the kernel process exited (${outcome.how})${trace(current)}`,
-            [],
-          ),
-        ];
-      }
-      if (outcome.kind === "aborted" || outcome.kind === "timeout") {
-        signalGroup(current.child, "SIGINT");
-        const late = await graceful(current, settled);
-        const parsed = late === undefined ? undefined : parse(late, id);
-        if (parsed === undefined || "failure" in parsed) {
-          stop();
-          return outcome.kind === "aborted"
-            ? []
-            : [errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, [])];
+      // A single pending read: a line is never asked for twice, so none is lost to an abandoned wait.
+      let pending: Promise<string> | undefined;
+      const deadline = Date.now() + wallSeconds * 1000;
+      let interrupted: "abort" | "timeout" | undefined;
+      let graceEnd = 0;
+      const aborted = new Promise<"aborted">((resolve) => {
+        if (signal.aborted) resolve("aborted");
+        else signal.addEventListener("abort", () => resolve("aborted"), { once: true });
+      });
+      const exited = current.exited.then((how) => ({ exited: how }));
+      const ended = aborted;
+      const tail = { stdout: true, stderr: true };
+
+      for (;;) {
+        pending ??= current.lines.next();
+        const waits: Promise<unknown>[] = [pending.then((line) => ({ line })), exited];
+        let timer: NodeJS.Timeout | undefined;
+        if (interrupted === undefined) {
+          waits.push(ended);
+          waits.push(
+            new Promise<"timeout">((resolve) => {
+              timer = setTimeout(() => resolve("timeout"), Math.max(0, deadline - Date.now()));
+            }),
+          );
+        } else {
+          waits.push(
+            new Promise<"grace">((resolve) => {
+              timer = setTimeout(() => resolve("grace"), Math.max(0, graceEnd - Date.now()));
+            }),
+          );
         }
-        report(parsed.result);
-        return outcome.kind === "aborted"
-          ? outputOf(parsed.result)
-          : [
-              ...outputOf(parsed.result, false),
-              errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, []),
-            ];
+        const outcome = (await Promise.race(waits)) as
+          | { line: string }
+          | { exited: string }
+          | "aborted"
+          | "timeout"
+          | "grace";
+        if (timer !== undefined) clearTimeout(timer);
+
+        if (outcome === "aborted" || outcome === "timeout") {
+          interrupted = outcome === "aborted" ? "abort" : "timeout";
+          graceEnd = Date.now() + GRACE_MS;
+          signalGroup(current.child, "SIGINT");
+          continue;
+        }
+        if (outcome === "grace") {
+          // The kernel did not answer the interrupt: this process is not trusted with another cell.
+          stop();
+          if (interrupted === "timeout")
+            yield errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, []);
+          return;
+        }
+        if ("exited" in outcome) {
+          // The last stderr bytes may still be in the pipe when the exit is announced.
+          await drained(current.child.stderr);
+          if (session === current) session = undefined;
+          yield errorOutput(
+            "KernelError",
+            `the kernel process exited (${outcome.exited})${trace(current)}`,
+            [],
+          );
+          return;
+        }
+
+        // A line.
+        pending = undefined;
+        if (Buffer.byteLength(outcome.line, "utf8") > MAX_LINE_BYTES) {
+          stop();
+          yield* unreadable("the kernel returned an oversized result");
+          return;
+        }
+        let line: WorkerLine;
+        try {
+          line = JSON.parse(outcome.line) as WorkerLine;
+        } catch {
+          stop();
+          yield* unreadable("the kernel returned an unreadable result");
+          return;
+        }
+        if (typeof line !== "object" || line === null) {
+          stop();
+          yield* unreadable("the kernel returned an unreadable result");
+          return;
+        }
+        if (line.id !== undefined && line.id !== id) {
+          // A stray line means this process can no longer be trusted to answer in order.
+          stop();
+          yield* unreadable("the kernel answered a different cell");
+          return;
+        }
+        if (typeof line.kernel_pid === "number") current.kernelPid = line.kernel_pid;
+
+        if (line.event === "output" && line.output !== undefined) {
+          // A cell cut short by the wall limit shows the limit, not the interrupt it was stopped with.
+          if (interrupted === "timeout" && line.output.output_type === "error") continue;
+          if (line.output.output_type === "error" && line.output.ename === "KernelError") {
+            // The kernel process itself died: what it wrote to stderr on the way out explains it.
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            yield errorOutput("KernelError", `${line.output.evalue}${trace(current)}`, []);
+            continue;
+          }
+          if (line.output.output_type === "stream") {
+            const name = line.output.name === "stderr" ? "stderr" : "stdout";
+            const text = Array.isArray(line.output.text)
+              ? line.output.text.join("")
+              : String(line.output.text);
+            if (text !== "") tail[name] = text.endsWith("\n");
+          }
+          yield line.output;
+          continue;
+        }
+        if (line.event === "clear") {
+          hooks?.clear?.(line.wait === true);
+          continue;
+        }
+        if (line.event === "input_request") {
+          let answer = "";
+          if (hooks?.input !== undefined && interrupted === undefined) {
+            // The wall limit still holds while the cell waits: a prompt nobody answers cannot keep the kernel forever.
+            let limit: NodeJS.Timeout | undefined;
+            const reply = await Promise.race([
+              hooks.input(String(line.prompt ?? ""), line.password === true).then(
+                (value) => ({ value }),
+                () => ({ value: "" }),
+              ),
+              aborted,
+              exited,
+              new Promise<"timeout">((resolve) => {
+                limit = setTimeout(() => resolve("timeout"), Math.max(0, deadline - Date.now()));
+              }),
+            ]);
+            if (limit !== undefined) clearTimeout(limit);
+            if (typeof reply === "string") {
+              interrupted = reply === "aborted" ? "abort" : "timeout";
+              graceEnd = Date.now() + GRACE_MS;
+              signalGroup(current.child, "SIGINT");
+              continue;
+            }
+            if (!("value" in reply)) continue; // the process exited: the next turn reports it
+            answer = reply.value;
+          }
+          current.child.stdin.write(`${JSON.stringify({ op: "input_reply", value: answer })}\n`);
+          continue;
+        }
+        if (line.event !== undefined) continue; // status, and anything a newer worker adds
+
+        if (line.done === true) {
+          const cap = typeof line.cap_bytes === "number" ? line.cap_bytes : DEFAULT_CAP_BYTES;
+          for (const name of ["stdout", "stderr"] as const) {
+            const lost = Number(line.dropped?.[name] ?? 0);
+            if (lost > 0) yield droppedNote(lost, cap, name, tail[name]);
+          }
+          if (interrupted === "timeout")
+            yield errorOutput("TimeoutError", `cell exceeded ${wallSeconds} s`, []);
+          report(line);
+          return;
+        }
+        // Anything else is the worker refusing the request.
+        const refusal =
+          typeof line.error === "object" && line.error !== null ? line.error : undefined;
+        yield errorOutput(
+          refusal?.ename ?? "KernelError",
+          refusal?.evalue ?? "the kernel returned an unreadable result",
+          [],
+        );
+        return;
       }
-      const parsed = parse(outcome.line, id);
-      if ("failure" in parsed) {
-        stop();
-        const [first] = parsed.failure;
-        if (first?.output_type === "error")
-          return [errorOutput(first.ename, `${first.evalue}${trace(current)}`, [])];
-        return parsed.failure;
-      }
-      report(parsed.result);
-      return outputOf(parsed.result);
     } finally {
       if (session === current) arm();
     }
@@ -671,12 +768,55 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     return answer.body as unknown as VariableDetail;
   };
 
-  async function* run(source: string, signal: AbortSignal): AsyncIterable<NbOutput> {
+  async function* run(
+    source: string,
+    signal: AbortSignal,
+    hooks?: RunHooks,
+  ): AsyncIterable<NbOutput> {
     const release = await gate.enter();
     try {
-      for (const output of await cell(source, signal)) yield output;
+      yield* cell(source, signal, hooks);
     } finally {
       release();
+    }
+  }
+
+  /**
+   * restart_kernel (ADR-0053): the namespace is lost and the next cell starts fresh. It waits its turn behind a cell
+   * that is being interrupted; a worker that does not answer is stopped and the next cell starts a new one.
+   */
+  async function restart(): Promise<void> {
+    const release = await gate.enter();
+    disarm();
+    try {
+      const current = session;
+      if (current === undefined || !current.isReady) {
+        stop();
+        return;
+      }
+      const id = randomUUID();
+      current.child.stdin.write(`${JSON.stringify({ id, op: "restart" })}\n`);
+      const answered = await Promise.race([
+        current.lines.next(),
+        current.exited.then(() => undefined),
+        new Promise<undefined>((resolve) => {
+          const timer = setTimeout(() => resolve(undefined), GRACE_MS * 3);
+          timer.unref();
+        }),
+      ]);
+      let restarted = false;
+      try {
+        const body =
+          answered === undefined ? undefined : (JSON.parse(answered) as Record<string, unknown>);
+        restarted = body?.id === id && body.restarted === true;
+        if (restarted && typeof body?.kernel_pid === "number") current.kernelPid = body.kernel_pid;
+      } catch {
+        restarted = false;
+      }
+      if (!restarted) stop();
+    } finally {
+      release();
+      if (session !== undefined) arm();
     }
   }
 
@@ -684,6 +824,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     language: "python",
     run,
     lastRun: () => last,
+    restart,
     complete,
     variables,
     inspect,
@@ -699,7 +840,7 @@ export function createPythonKernelHost(options: PythonKernelOptions): KernelHost
     restart(path) {
       const kernel = made.get(path);
       if (kernel === undefined) return false;
-      kernel.dispose();
+      void kernel.restart().catch(() => kernel.dispose());
       return true;
     },
     language: "python",

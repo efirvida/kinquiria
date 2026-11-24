@@ -97,3 +97,37 @@ environments cannot be created yet (ADR-0042: "creating or locating an environme
 It is to be replaced, not extended: when environments exist, the kernel uses the default environment's interpreter
 and with none it refuses with the reason. Until then, `KINQUIRIA_PYTHON_KERNEL=0` restores the refusal.
 
+
+## Amendment (2026-11-04): the worker is a bridge to a real ipykernel ([ADR-0064](0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md) decision 3)
+
+Decisions 2–5 above describe a worker that executes cells itself (`exec`, `FdCapture`, matplotlib `Agg`). That executor is
+gone. `kernel_worker.py` now starts the environment's **ipykernel** with `jupyter_client` and relays its messages; the
+host protocol is extended compatibly (JSON lines, one cell at a time, the namespace shared across the notebook's cells):
+
+- **Per cell**, the worker sends `execute_request` and writes one line per IOPub message as it arrives (`stream`,
+  `display_data`, `update_display_data`, `execute_result`, `error`, `clear_output`, `status`), then a `done` line. A
+  result is therefore no longer one line at the end: `Kernel.run` yields each output when the kernel produces it.
+  MIME bundles pass whole; ANSI escapes in streams and tracebacks are kept; `input_request` is answered through the app.
+- **What stays measured, per cell, by the bridge:** wall time; CPU time (user + system) and peak resident memory of the
+  *kernel process*, read from `/proc/<pid>` (Linux; elsewhere CPU and memory read 0, no dependency is added); the 1 MiB
+  per-stream cap, with the dropped bytes counted and said in a closing line (`[kernel: N bytes of stdout were dropped; the
+  cap is 1048576 bytes per stream]`); the result's `text/plain` is held to the same cap.
+- **Figures** are matplotlib's inline `display_data` with `image/png` (ipykernel's own backend; `MPLBACKEND` is no longer
+  forced to `Agg`). They are outputs like any other and are kept as files where the notebook already keeps them.
+- **Interrupt** (cancel, wall limit) reaches the kernel through `jupyter_client`; the namespace is kept. **Restart** is
+  `restart_kernel`: the namespace is lost and the execution count starts again. The wall limit also bounds a cell that
+  waits for `input()`.
+- **Variables, inspection and completion** (ADR-0062) run inside the kernel: completion is `complete_request` (IPython's
+  jedi completer); variables and inspect are silent `user_expressions` through a small helper module kept in
+  `sys.modules` under a private name, so nothing is added to the person's namespace and no cell code runs beyond naming
+  a value. They answer `busy` while a cell holds the kernel, as before.
+- **Not started without ipykernel.** If `ipykernel` or `jupyter_client` is missing in the environment the worker refuses
+  to start and the cell's error says which package is missing and that the environment needs it; there is no fallback to
+  the old executor. `pythonKernelAvailability` (host-Python mode) reports it too.
+- The kernel process leads its own session (as `jupyter_client` starts it), so the host also kills its process group on
+  `dispose` and when the worker dies badly.
+
+Superseded by this: the traceback is ipykernel's (ANSI-coloured, `Cell In[n], line k`), no longer "only the cell's frames,
+no machine paths"; `input()` no longer ends in `EOFError` (a caller with no way to ask a person gets an empty answer); the
+`resource`/`/proc/self` measurement and the file-descriptor capture of the worker are removed (ipykernel captures fd 1/2
+itself).

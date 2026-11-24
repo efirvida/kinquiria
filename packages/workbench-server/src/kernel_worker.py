@@ -1,14 +1,28 @@
 #!/usr/bin/env python3
-"""Cell host for the notebook's local Python kernel (ADR-0044).
+"""Bridge between the notebook's host and a real ipykernel (ADR-0044, amended by ADR-0064 decision 3).
 
-One process for the notebook's lifetime. Each request on standard input is
-`{"id": "...", "code": "..."}`; each answer on standard output is one line with
-the cell's captured streams, its figures as PNG, its error and its measured use.
-Nothing here is sandboxed: this process runs whatever the cell says, with the
-user's own rights. That is why the kernel is opt-in.
+One process for the notebook's lifetime. It starts the environment's ipykernel with
+`jupyter_client` and speaks a line protocol with the node side on its own pipes:
 
-The namespace survives across cells. A cell that raises or is interrupted leaves
-the worker alive and the namespace intact.
+  requests (one JSON object per line on standard input)
+    {"id", "code"}                       run a cell
+    {"id", "op": "complete", "code", "pos"}
+    {"id", "op": "variables"}
+    {"id", "op": "inspect", "name"}
+    {"id", "op": "restart"}              restart_kernel: the namespace is lost
+    {"op": "input_reply", "value"}       the answer to an `input_request` of the running cell
+  lines written
+    {"ready": true, "kernel_pid": N}     once the kernel answers; or {"fatal": "..."} and exit
+    {"id", "event": "output", "output"}  an nbformat output, the moment the kernel produced it
+    {"id", "event": "clear", "wait"}     clear_output
+    {"id", "event": "input_request", "prompt", "password"}
+    {"id", "event": "status", "state"}   the kernel's busy / idle
+    {"id", "done": true, ...}            the cell ended: error, counts, dropped bytes, usage
+    {"id", ...}                          the answer to any other request
+
+Nothing here is sandboxed: the kernel runs whatever the cell says, with the user's own rights. That is
+why the kernel is opt-in. Streams and tracebacks are relayed byte for byte: ANSI escapes are kept.
+A SIGINT while a cell runs interrupts the kernel (the namespace is kept); between cells it is ignored.
 """
 
 import signal
@@ -17,272 +31,24 @@ import signal
 # neither kill the interpreter during its imports nor leave a stray result behind.
 signal.signal(signal.SIGINT, signal.SIG_IGN)
 
-import ast  # noqa: E402
-import base64
-import codecs
-import faulthandler
-import io
-import json
-import linecache
-import os
-import sys
-import threading
-import time
-import traceback
+import faulthandler  # noqa: E402
+import importlib.util  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import queue  # noqa: E402
+import sys  # noqa: E402
+import threading  # noqa: E402
+import time  # noqa: E402
 
 CAP_BYTES = 1024 * 1024
-CELL = "<cell>"
-
-try:  # matplotlib is optional: a plain-Python session must still work.
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as pyplot
-
-    pyplot.show = lambda *args, **kwargs: None  # Agg holds the figures until we capture them.
-except Exception:  # noqa: BLE001 - any import failure means "no figures", never a crash.
-    pyplot = None
-
-try:
-    import resource
-except ImportError:  # Windows
-    resource = None
-
-
-class Capped(io.StringIO):
-    """A text buffer that keeps at most `cap` bytes and counts what it dropped."""
-
-    def __init__(self, cap):
-        super().__init__()
-        self.cap = cap
-        self.taken = 0
-        self.dropped = 0
-        self.lock = threading.Lock()  # the cell's prints and the fd drains write here together
-
-    def write(self, text):
-        with self.lock:
-            return self._write(str(text))
-
-    def _write(self, text):
-        size = len(text.encode("utf-8"))
-        room = self.cap - self.taken
-        if room <= 0:
-            self.dropped += size
-            return len(text)
-        if size <= room:
-            self.taken += size
-            return super().write(text)
-        kept = text.encode("utf-8")[:room].decode("utf-8", "ignore")
-        kept_bytes = len(kept.encode("utf-8"))
-        self.taken += kept_bytes
-        self.dropped += size - kept_bytes
-        super().write(kept)
-        return len(text)
-
-
-class FdCapture:
-    """Send everything written to file descriptor `fd` (children, C code) into `sink` for a while.
-
-    The pipe is drained by a thread as it fills, so a chatty child can never block on a full pipe;
-    the sink applies the cap and counts what it drops. `close` puts the descriptor back.
-    """
-
-    def __init__(self, fd, sink):
-        self.fd = fd
-        self.sink = sink
-        self.saved = os.dup(fd)
-        self.reader, writer = os.pipe()
-        os.dup2(writer, fd)
-        os.close(writer)
-        self.thread = threading.Thread(target=self.drain, daemon=True)
-        self.thread.start()
-
-    def drain(self):
-        decoder = codecs.getincrementaldecoder("utf-8")("replace")
-        while True:
-            try:
-                chunk = os.read(self.reader, 65536)
-            except OSError:
-                break
-            if not chunk:
-                break
-            self.sink.write(decoder.decode(chunk))
-        tail = decoder.decode(b"", final=True)
-        if tail:
-            self.sink.write(tail)
-
-    def close(self):
-        os.dup2(self.saved, self.fd)  # the last write end in this process goes away
-        os.close(self.saved)
-        # A child that outlived the cell may hold the pipe open: do not wait for it forever.
-        self.thread.join(timeout=2.0)
-        try:
-            os.close(self.reader)
-        except OSError:
-            pass
-
-
-def cpu_seconds():
-    if resource is not None:
-        own = resource.getrusage(resource.RUSAGE_SELF)
-        return float(own.ru_utime + own.ru_stime)
-    return time.process_time()
-
-
-def peak_rss_kb():
-    try:
-        with open("/proc/self/status", encoding="ascii", errors="replace") as status:
-            for line in status:
-                if line.startswith("VmHWM:"):
-                    return int(line.split()[1])
-    except OSError:
-        pass
-    if resource is not None:
-        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        # ru_maxrss is KiB on Linux and bytes on macOS.
-        return int(peak // 1024 if sys.platform == "darwin" else peak)
-    return 0
-
-
-def describe(exc):
-    """The error as the notebook shows it: only the cell's own frames, no machine paths."""
-    names = type(exc).__name__
-    message = str(exc)
-    lines = []
-    lineno = None
-    call = None
-    tb = exc.__traceback__
-    while tb is not None:
-        if tb.tb_frame.f_code.co_filename == CELL:
-            lineno = tb.tb_lineno
-            call = tb.tb_frame.f_code.co_name
-            source = linecache.getline(CELL, lineno).strip()
-            lines.append(f'  File "{CELL}", line {lineno}, in {call}')
-            if source:
-                lines.append(f"    {source}")
-        tb = tb.tb_next
-    lines.append(f"{names}: {message}")
-    return {
-        "ename": names,
-        "evalue": message,
-        "traceback": lines,
-        "error_lineno": lineno,
-        "error_call": call,
-    }
-
-
-def figures():
-    if pyplot is None:
-        return []
-    try:
-        numbers = pyplot.get_fignums()
-    except Exception:  # noqa: BLE001
-        return []
-    images = []
-    for number in numbers:
-        figure = pyplot.figure(number)
-        try:
-            buffer = io.BytesIO()
-            figure.savefig(buffer, format="png", dpi=figure.dpi, bbox_inches="tight")
-            images.append(base64.b64encode(buffer.getvalue()).decode("ascii"))
-        except Exception:  # noqa: BLE001 - an unrenderable figure is not a cell failure.
-            pass
-        finally:
-            pyplot.close(figure)
-    return images
-
-
-EXECUTIONS = 0
-INTERRUPTED = {
-    "ename": "KeyboardInterrupt",
-    "evalue": "interrupted",
-    "traceback": [],
-    "error_lineno": None,
-    "error_call": None,
-}
-
-
-def result_of(value):
-    """The `execute_result` data for a cell's last expression: text/plain, plus text/html if offered."""
-    plain = repr(value)
-    raw = plain.encode("utf-8")
-    if len(raw) > CAP_BYTES:
-        plain = raw[:CAP_BYTES].decode("utf-8", "ignore")
-        plain += f"\n[kernel: {len(raw) - len(plain.encode('utf-8'))} bytes of the value's repr dropped; the cap is {CAP_BYTES} bytes]"
-    data = {"text/plain": plain}
-    html = getattr(value, "_repr_html_", None)
-    if callable(html):
-        try:
-            rendered = html()
-        except Exception:  # noqa: BLE001 - a broken HTML repr must not hide the value.
-            rendered = None
-        if isinstance(rendered, str) and len(rendered.encode("utf-8")) <= CAP_BYTES:
-            data["text/html"] = rendered
-    return {"data": data, "execution_count": EXECUTIONS}
-
-
-def run_cell(code, namespace):
-    global EXECUTIONS
-    EXECUTIONS += 1
-    value = None
-    has_value = False
-    out, err = Capped(CAP_BYTES), Capped(CAP_BYTES)
-    saved = sys.stdout, sys.stderr
-    linecache.cache[CELL] = (len(code), None, code.splitlines(True), CELL)
-    wall_start, cpu_start = time.perf_counter(), cpu_seconds()
-    failure = None
-    captures = []
-    try:
-        sys.stdout, sys.stderr = out, err
-        captures.append(FdCapture(1, out))
-        captures.append(FdCapture(2, err))
-        tree = ast.parse(code, CELL, "exec")
-        last = None
-        if tree.body and isinstance(tree.body[-1], ast.Expr):
-            last = ast.Expression(tree.body.pop().value)
-        exec(compile(tree, CELL, "exec"), namespace)  # noqa: S102 - this is the product.
-        if last is not None:
-            value = eval(compile(last, CELL, "eval"), namespace)  # noqa: S307
-            if value is not None:
-                value = result_of(value)
-                has_value = True
-    except KeyboardInterrupt:
-        failure = dict(INTERRUPTED)
-    except BaseException as exc:  # noqa: BLE001 - SystemExit in a cell must not kill the host.
-        failure = describe(exc)
-    finally:
-        sys.stdout, sys.stderr = saved
-        for capture in reversed(captures):
-            capture.close()
-    wall = time.perf_counter() - wall_start
-    cpu = cpu_seconds() - cpu_start
-    return {
-        "stdout": out.getvalue(),
-        "stderr": err.getvalue(),
-        "dropped": {"stdout": out.dropped, "stderr": err.dropped},
-        "cap_bytes": CAP_BYTES,
-        "execution_count": EXECUTIONS,
-        "result": value if has_value else None,
-        "error": failure,
-        "images": figures(),
-        "usage": {"wall_s": round(wall, 6), "cpu_s": round(cpu, 6), "peak_rss_kb": peak_rss_kb()},
-    }
-
+STARTUP_SECONDS = 60
+QUESTION_SECONDS = 4.0
+POLL = 0.02
+MAX_COMPLETIONS = 60
 
 PROTOCOL = None
-FAULTS = None
-
-
-def protocol_error(identifier, message):
-    return {
-        "id": identifier,
-        "error": {"ename": "ProtocolError", "evalue": message, "traceback": [], "error_lineno": None, "error_call": None},
-        "stdout": "",
-        "stderr": "",
-        "dropped": {"stdout": 0, "stderr": 0},
-        "images": [],
-        "usage": {"wall_s": 0.0, "cpu_s": 0.0, "peak_rss_kb": peak_rss_kb()},
-    }
+REQUESTS = queue.Queue()
+INTERRUPT = threading.Event()
 
 
 def reply(payload):
@@ -291,18 +57,16 @@ def reply(payload):
 
 
 def isolate():
-    """Give the protocol its own pipes so nothing a cell does can touch it.
+    """Give the protocol its own pipes so nothing the kernel or its children print can touch it.
 
-    Replies go to a private duplicate of the original stdout, requests come from a
-    duplicate of the original stdin. File descriptors 0, 1 and 2 are then free for
-    the cell: 1 follows 2 (a subprocess's output is a diagnostic, not a reply) and
-    0 is the null device, so `input()` ends in EOFError instead of blocking.
+    Replies go to a private duplicate of the original stdout, requests come from a duplicate of the
+    original stdin. File descriptors 0, 1 and 2 are then free: 1 follows 2 (a diagnostic, not a reply)
+    and 0 is the null device, so nothing the kernel starts can read the host's requests.
     """
-    global PROTOCOL, FAULTS
-    # A crash of the interpreter itself reports on the worker's real stderr, which a cell's
-    # descriptor capture does not touch: the host shows its tail when the process dies.
-    FAULTS = os.fdopen(os.dup(2), "w")
-    faulthandler.enable(file=FAULTS)
+    global PROTOCOL
+    # A crash of the interpreter itself reports on the worker's real stderr: the host shows its tail.
+    faults = os.fdopen(os.dup(2), "w")
+    faulthandler.enable(file=faults)
     reply_fd = os.dup(1)
     request_fd = os.dup(0)
     os.dup2(2, 1)
@@ -310,68 +74,60 @@ def isolate():
     os.dup2(null, 0)
     os.close(null)
     PROTOCOL = open(reply_fd, "w", encoding="utf-8", closefd=True)
-    return open(request_fd, "r", encoding="utf-8", closefd=True)
+    return open(request_fd, "r", encoding="utf-8", closefd=True), faults
 
 
-MAX_COMPLETIONS = 60
+def read_requests(stream):
+    # Its own thread: the main thread waits on the kernel and on this queue together.
+    for line in stream:
+        REQUESTS.put(line)
+    REQUESTS.put(None)
+
+
+def on_interrupt(_signum, _frame):
+    INTERRUPT.set()
+
+
+def missing_package():
+    for name in ("ipykernel", "jupyter_client"):
+        try:
+            found = importlib.util.find_spec(name)
+        except (ImportError, ValueError):
+            found = None
+        if found is None:
+            return name
+    return None
+
+
+# --- what the kernel is asked about names (ADR-0062), run inside the kernel -----------------------------------
+
+HELPER_SOURCE = r'''
+import sys
+import types
+
 MAX_VARIABLES = 500
 SUMMARY_CHARS = 80
 INSPECT_ROWS = 8
 INSPECT_COLUMNS = 12
+HIDDEN = ("In", "Out", "exit", "quit", "get_ipython")
+
+
+class Payload:
+    """What a user expression returns so the reply carries it as application/json, whole."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def _repr_json_(self):
+        return self.value
+
+    def __repr__(self):
+        return "<kinquiria>"
 
 
 def clip(text, limit=SUMMARY_CHARS):
     text = " ".join(str(text).split())
-    return text if len(text) <= limit else text[: limit - 1] + "\u2026"
-
-
-def cursor_of(code, pos):
-    """The 1-based line and 0-based column of a character offset."""
-    before = code[: max(0, min(pos, len(code)))]
-    line = before.count("\n") + 1
-    return line, len(before) - (before.rfind("\n") + 1)
-
-
-def complete(code, pos, namespace):
-    """What can follow the cursor: from the live namespace (jedi when the environment has it, else rlcompleter)."""
-    pos = max(0, min(pos, len(code)))
-    try:
-        import jedi  # noqa: PLC0415 - optional; the environment brings it with ipykernel.
-
-        line, column = cursor_of(code, pos)
-        found = jedi.Interpreter(code, [namespace]).complete(line, column)
-        items = []
-        for item in found[:MAX_COMPLETIONS]:
-            detail = ""
-            try:
-                signatures = item.get_signatures()
-                if signatures:
-                    detail = clip(signatures[0].to_string().split("(", 1)[-1].rsplit(")", 1)[0], 60)
-                    detail = f"({detail})"
-            except Exception:  # noqa: BLE001 - a signature that cannot be read is not a failure.
-                detail = ""
-            items.append({"name": item.name, "kind": item.type, "detail": detail or clip(item.description, 60)})
-        prefix = found[0].get_completion_prefix_length() if found else 0
-        return {"completions": items, "from": pos - prefix, "engine": "jedi"}
-    except ImportError:
-        pass
-    import rlcompleter  # noqa: PLC0415
-
-    start = pos
-    while start > 0 and (code[start - 1].isalnum() or code[start - 1] in "._"):
-        start -= 1
-    text = code[start:pos]
-    if text == "":
-        return {"completions": [], "from": pos, "engine": "rlcompleter"}
-    completer = rlcompleter.Completer(namespace)
-    items = []
-    for state in range(MAX_COMPLETIONS):
-        match = completer.complete(text, state)
-        if match is None:
-            break
-        name = match[len(text) - len(text.rsplit(".", 1)[-1]) :] if "." in text else match
-        items.append({"name": name.rstrip("("), "kind": "function" if match.endswith("(") else "statement", "detail": ""})
-    return {"completions": items, "from": pos - len(text.rsplit(".", 1)[-1]), "engine": "rlcompleter"}
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def describe_value(value):
@@ -383,27 +139,25 @@ def describe_value(value):
             return kind, clip(repr(value)), sys.getsizeof(value)
         if shape is not None and hasattr(value, "dtype"):
             nbytes = getattr(value, "nbytes", None)
-            dims = " \u00d7 ".join(str(n) for n in shape) if getattr(value, "ndim", 1) != 1 or not isinstance(shape, tuple) else f"({shape[0]},)"
+            dims = " × ".join(str(n) for n in shape) if getattr(value, "ndim", 1) != 1 or not isinstance(shape, tuple) else f"({shape[0]},)"
             if hasattr(value, "columns"):
-                return kind, " \u00d7 ".join(str(n) for n in shape), int(value.memory_usage(deep=False).sum())
+                return kind, " × ".join(str(n) for n in shape), int(value.memory_usage(deep=False).sum())
             return kind, f"{dims}  {value.dtype}", int(nbytes) if nbytes is not None else sys.getsizeof(value)
         if shape is not None:
-            return kind, " \u00d7 ".join(str(n) for n in shape), int(value.memory_usage(deep=False).sum()) if hasattr(value, "memory_usage") else sys.getsizeof(value)
+            return kind, " × ".join(str(n) for n in shape), int(value.memory_usage(deep=False).sum()) if hasattr(value, "memory_usage") else sys.getsizeof(value)
         if isinstance(value, (list, tuple, set, frozenset, dict)):
             return kind, f"{len(value)} items", sys.getsizeof(value)
         return kind, clip(f"<{kind}>"), sys.getsizeof(value)
-    except Exception:  # noqa: BLE001 - a value that cannot be summarised is still listed.
+    except Exception:
         return kind, "", 0
 
 
 def variables(namespace):
     """The names a person made: not modules, functions, classes, builtins or private names."""
-    import types  # noqa: PLC0415
-
     skipped = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, type)
     rows = []
     for name in sorted(namespace):
-        if name.startswith("_") or name in ("In", "Out"):
+        if name.startswith("_") or name in HIDDEN:
             continue
         value = namespace[name]
         if isinstance(value, skipped):
@@ -412,13 +166,13 @@ def variables(namespace):
         rows.append({"name": name, "type": kind, "summary": summary, "size": size})
         if len(rows) >= MAX_VARIABLES:
             break
-    return {"variables": rows}
+    return Payload({"variables": rows})
 
 
 def inspect_value(name, namespace):
     """A look at one variable: a table for frames, series and arrays, else its (clipped) text."""
     if name not in namespace:
-        return {"error": f"no variable named {name}"}
+        return Payload({"error": "no variable named " + name})
     value = namespace[name]
     kind, summary, size = describe_value(value)
     out = {"name": name, "type": kind, "summary": summary, "size": size}
@@ -439,12 +193,404 @@ def inspect_value(name, namespace):
                 out["table"] = {"columns": [""] + [str(i) for i in range(min(value.shape[1], INSPECT_COLUMNS))], "rows": [[str(i)] + [clip(v, 24) for v in list(row)[:INSPECT_COLUMNS]] for i, row in enumerate(rows)], "shape": [int(n) for n in value.shape]}
         else:
             out["text"] = clip(repr(value), 600)
-    except Exception as exc:  # noqa: BLE001 - what cannot be shown is said.
-        out["text"] = f"could not be shown: {type(exc).__name__}"
-    return out
+    except Exception as exc:
+        out["text"] = "could not be shown: " + type(exc).__name__
+    return Payload(out)
+'''
+
+# Installed once per kernel with a silent request. The helper lives in sys.modules under a private name and
+# leaves nothing in the person's namespace.
+INSTALL_CODE = (
+    "def __kinquiria_install():\n"
+    "    import sys, types\n"
+    "    module = types.ModuleType('_kinquiria_inspect')\n"
+    "    exec(compile(" + repr(HELPER_SOURCE) + ", '<kinquiria>', 'exec'), module.__dict__)\n"
+    "    sys.modules['_kinquiria_inspect'] = module\n"
+    "__kinquiria_install()\n"
+    "del __kinquiria_install\n"
+)
 
 
-def handle(line, namespace):
+# --- measuring the kernel process -----------------------------------------------------------------------------
+
+try:
+    TICKS = os.sysconf("SC_CLK_TCK")
+except (ValueError, OSError, AttributeError):
+    TICKS = 100
+
+
+def cpu_seconds(pid):
+    """User plus system time of the kernel process, from /proc (Linux); 0 where /proc does not exist."""
+    if not pid:
+        return 0.0
+    try:
+        with open(f"/proc/{pid}/stat", encoding="ascii", errors="replace") as stat:
+            fields = stat.read().rsplit(")", 1)[1].split()
+        return (int(fields[11]) + int(fields[12])) / TICKS
+    except (OSError, IndexError, ValueError):
+        return 0.0
+
+
+def peak_rss_kb(pid):
+    if not pid:
+        return 0
+    try:
+        with open(f"/proc/{pid}/status", encoding="ascii", errors="replace") as status:
+            for line in status:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1])
+    except (OSError, ValueError):
+        pass
+    return 0
+
+
+# --- the bridge -----------------------------------------------------------------------------------------------
+
+
+def error_of(ename, evalue, traceback=None):
+    return {"ename": ename, "evalue": evalue, "traceback": traceback or [], "error_lineno": None, "error_call": None}
+
+
+class Bridge:
+    def __init__(self):
+        self.km = None
+        self.kc = None
+        self.helper = False
+        self.current = None
+
+    # lifecycle
+
+    def pid(self):
+        provisioner = getattr(self.km, "provisioner", None)
+        return getattr(provisioner, "pid", None) if provisioner is not None else None
+
+    def exit_reason(self):
+        try:
+            code = self.km.provisioner.process.poll()
+        except Exception:  # noqa: BLE001
+            return ""
+        if code is None:
+            return ""
+        if code < 0:
+            try:
+                return f" ({signal.Signals(-code).name})"
+            except ValueError:
+                return f" (signal {-code})"
+        return f" (exit code {code})"
+
+    def alive(self):
+        try:
+            return self.km is not None and self.km.is_alive()
+        except Exception:  # noqa: BLE001
+            return False
+
+    def start(self):
+        from jupyter_client.manager import KernelManager  # noqa: PLC0415
+
+        km = KernelManager(kernel_name="python3", transport="ipc" if os.name == "posix" else "tcp")
+        km.start_kernel(cwd=os.getcwd())
+        kc = km.blocking_client()
+        kc.start_channels()
+        try:
+            kc.wait_for_ready(timeout=STARTUP_SECONDS)
+        except Exception:
+            kc.stop_channels()
+            km.shutdown_kernel(now=True)
+            raise
+        self.km, self.kc, self.helper = km, kc, False
+
+    def close(self):
+        km, kc = self.km, self.kc
+        self.km = self.kc = None
+        try:
+            if kc is not None:
+                kc.stop_channels()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if km is not None:
+                km.shutdown_kernel(now=True)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def ensure(self):
+        if not self.alive():
+            self.close()
+            self.start()
+
+    def restart(self):
+        if not self.alive():
+            self.close()
+            self.start()
+            return
+        self.km.restart_kernel(now=True)
+        self.kc.wait_for_ready(timeout=STARTUP_SECONDS)
+        self.helper = False
+
+    # a question the kernel answers through the shell channel
+
+    def drain_iopub(self):
+        while True:
+            try:
+                self.kc.get_iopub_msg(timeout=0)
+            except queue.Empty:
+                return
+
+    def request(self, send, timeout=QUESTION_SECONDS):
+        """The shell reply for the request `send` makes, or None; iopub is drained so it never backs up."""
+        msg_id = send()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            self.drain_iopub()
+            try:
+                msg = self.kc.get_shell_msg(timeout=POLL)
+            except queue.Empty:
+                if not self.alive():
+                    return None
+                continue
+            if msg["parent_header"].get("msg_id") == msg_id:
+                self.drain_iopub()
+                return msg["content"]
+        return None
+
+    def install_helper(self):
+        if self.helper:
+            return True
+        content = self.request(lambda: self.kc.execute(INSTALL_CODE, silent=True, store_history=False))
+        self.helper = bool(content and content.get("status") == "ok")
+        return self.helper
+
+    def expression(self, text):
+        """The JSON a helper returns for `text`, evaluated in the person's namespace; None when it cannot."""
+        self.ensure()
+        if not self.install_helper():
+            return None
+        content = self.request(
+            lambda: self.kc.execute("", silent=True, store_history=False, user_expressions={"v": text})
+        )
+        if not content:
+            return None
+        value = (content.get("user_expressions") or {}).get("v") or {}
+        if value.get("status") != "ok":
+            return None
+        return (value.get("data") or {}).get("application/json")
+
+    def complete(self, code, pos):
+        self.ensure()
+        content = self.request(lambda: self.kc.complete(code, pos))
+        if not content or content.get("status") != "ok":
+            return {"completions": [], "from": pos, "engine": "ipykernel"}
+        matches = content.get("matches") or []
+        typed = (content.get("metadata") or {}).get("_jupyter_types_experimental") or []
+        items = []
+        if typed:
+            for entry in typed[:MAX_COMPLETIONS]:
+                signature = entry.get("signature") or ""
+                items.append({"name": entry.get("text", ""), "kind": entry.get("type") or "statement", "detail": signature})
+        else:
+            for match in matches[:MAX_COMPLETIONS]:
+                items.append({"name": match, "kind": "statement", "detail": ""})
+        start = content.get("cursor_start")
+        return {"completions": items, "from": start if isinstance(start, int) else pos, "engine": "ipykernel"}
+
+    # a cell
+
+    def usage(self, wall, cpu_before):
+        pid = self.pid()
+        return {
+            "wall_s": round(wall, 6),
+            "cpu_s": round(max(0.0, cpu_seconds(pid) - cpu_before), 6),
+            "peak_rss_kb": peak_rss_kb(pid),
+        }
+
+    def wait_for_input(self, identifier, message):
+        """Ask the host for the answer to an input_request and give it to the kernel; an interrupt ends the wait."""
+        self.drain_pending_output(identifier, 0.15)
+        content = message["content"]
+        reply({"id": identifier, "event": "input_request", "prompt": str(content.get("prompt", "")), "password": bool(content.get("password"))})
+        while True:
+            if INTERRUPT.is_set() or not self.alive():
+                return
+            try:
+                line = REQUESTS.get(timeout=POLL)
+            except queue.Empty:
+                continue
+            if line is None:
+                REQUESTS.put(None)
+                return
+            try:
+                request = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(request, dict) and request.get("op") == "input_reply":
+                self.kc.input(str(request.get("value", "")))
+                return
+
+    def drain_pending_output(self, identifier, seconds):
+        """Relay what the kernel printed just before it asked: it travels on another socket and may lag."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            try:
+                msg = self.kc.get_iopub_msg(timeout=POLL)
+            except queue.Empty:
+                return
+            self.relay(identifier, msg, self.current)
+
+    def relay(self, identifier, msg, cell):
+        kind = msg["msg_type"]
+        content = msg["content"]
+        if msg["parent_header"].get("msg_id") != cell.msg_id:
+            return
+        if kind == "stream":
+            cell.stream(identifier, content.get("name", "stdout"), str(content.get("text", "")))
+        elif kind in ("display_data", "update_display_data"):
+            output = {"output_type": "display_data", "data": content.get("data") or {}, "metadata": content.get("metadata") or {}}
+            display_id = (content.get("transient") or {}).get("display_id")
+            if display_id:
+                output["display_id"] = display_id
+            if kind == "update_display_data":
+                output["update"] = True
+            reply({"id": identifier, "event": "output", "output": output})
+        elif kind == "execute_result":
+            reply({
+                "id": identifier,
+                "event": "output",
+                "output": {
+                    "output_type": "execute_result",
+                    "execution_count": content.get("execution_count"),
+                    "data": cell.capped(content.get("data") or {}),
+                    "metadata": content.get("metadata") or {},
+                },
+            })
+        elif kind == "error":
+            cell.error = error_of(content.get("ename", "Error"), content.get("evalue", ""), [str(t) for t in content.get("traceback") or []])
+            reply({"id": identifier, "event": "output", "output": {"output_type": "error", "ename": cell.error["ename"], "evalue": cell.error["evalue"], "traceback": cell.error["traceback"]}})
+        elif kind == "clear_output":
+            reply({"id": identifier, "event": "clear", "wait": bool(content.get("wait"))})
+        elif kind == "status":
+            reply({"id": identifier, "event": "status", "state": content.get("execution_state", "")})
+        elif kind == "execute_input":
+            count = content.get("execution_count")
+            if isinstance(count, int):
+                cell.execution_count = count
+
+    def execute(self, identifier, code):
+        try:
+            self.ensure()
+        except Exception as exc:  # noqa: BLE001
+            return self.finish(identifier, Cell(None), error_of("KernelError", f"the kernel could not start: {type(exc).__name__}: {exc}"), 0.0, 0.0)
+        INTERRUPT.clear()
+        cell = Cell(None)
+        self.current = cell
+        pid = self.pid()
+        cpu_before = cpu_seconds(pid)
+        start = time.perf_counter()
+        cell.msg_id = self.kc.execute(code, silent=False, store_history=True, allow_stdin=True, stop_on_error=True)
+        replied = False
+        idle = False
+        interrupted = False
+        died = None
+        while not (replied and idle):
+            if INTERRUPT.is_set() and not interrupted:
+                interrupted = True
+                try:
+                    self.km.interrupt_kernel()
+                except Exception:  # noqa: BLE001
+                    pass
+            progressed = False
+            try:
+                msg = self.kc.get_iopub_msg(timeout=POLL)
+                progressed = True
+                self.relay(identifier, msg, cell)
+                if msg["msg_type"] == "status" and msg["parent_header"].get("msg_id") == cell.msg_id and msg["content"].get("execution_state") == "idle":
+                    idle = True
+            except queue.Empty:
+                pass
+            try:
+                stdin = self.kc.get_stdin_msg(timeout=0)
+                if stdin["msg_type"] == "input_request" and stdin["parent_header"].get("msg_id") == cell.msg_id:
+                    self.wait_for_input(identifier, stdin)
+            except queue.Empty:
+                pass
+            try:
+                shell = self.kc.get_shell_msg(timeout=0)
+                if shell["parent_header"].get("msg_id") == cell.msg_id:
+                    replied = True
+                    count = shell["content"].get("execution_count")
+                    if isinstance(count, int):
+                        cell.execution_count = count
+            except queue.Empty:
+                pass
+            if not progressed and not self.alive():
+                died = "the kernel process died while the cell ran" + self.exit_reason() + "; the next cell starts a new one and its names are lost"
+                break
+        wall = time.perf_counter() - start
+        failure = cell.error
+        if died is not None:
+            failure = error_of("KernelError", died)
+            reply({"id": identifier, "event": "output", "output": {"output_type": "error", "ename": failure["ename"], "evalue": failure["evalue"], "traceback": []}})
+        return self.finish(identifier, cell, failure, wall, cpu_before)
+
+    def finish(self, identifier, cell, failure, wall, cpu_before):
+        return {
+            "id": identifier,
+            "done": True,
+            "execution_count": cell.execution_count,
+            "error": failure,
+            "dropped": {"stdout": cell.dropped["stdout"], "stderr": cell.dropped["stderr"]},
+            "cap_bytes": CAP_BYTES,
+            "usage": self.usage(wall, cpu_before),
+            "kernel_pid": self.pid(),
+        }
+
+
+class Cell:
+    """What one cell has produced so far: the byte cap per stream and what it dropped."""
+
+    def __init__(self, msg_id):
+        self.msg_id = msg_id
+        self.taken = {"stdout": 0, "stderr": 0}
+        self.dropped = {"stdout": 0, "stderr": 0}
+        self.error = None
+        self.execution_count = None
+
+    def stream(self, identifier, name, text):
+        if name not in self.taken:
+            name = "stderr" if name == "stderr" else "stdout"
+        raw = text.encode("utf-8")
+        room = CAP_BYTES - self.taken[name]
+        if room <= 0:
+            self.dropped[name] += len(raw)
+            return
+        if len(raw) > room:
+            kept = raw[:room].decode("utf-8", "ignore")
+            kept_bytes = len(kept.encode("utf-8"))
+            self.dropped[name] += len(raw) - kept_bytes
+            self.taken[name] += kept_bytes
+            text = kept
+        else:
+            self.taken[name] += len(raw)
+        if text != "":
+            reply({"id": identifier, "event": "output", "output": {"output_type": "stream", "name": name, "text": text}})
+
+    def capped(self, data):
+        """A result's text/plain can be as large as the value's repr: it is held to the same cap."""
+        plain = data.get("text/plain")
+        if isinstance(plain, str):
+            raw = plain.encode("utf-8")
+            if len(raw) > CAP_BYTES:
+                kept = raw[:CAP_BYTES].decode("utf-8", "ignore")
+                lost = len(raw) - len(kept.encode("utf-8"))
+                data = dict(data)
+                data["text/plain"] = kept + f"\n[kernel: {lost} bytes of the value's repr dropped; the cap is {CAP_BYTES} bytes]"
+        return data
+
+
+def protocol_error(identifier, message):
+    return {"id": identifier, "error": error_of("ProtocolError", message)}
+
+
+def handle(line, bridge):
     try:
         request = json.loads(line)
     except ValueError:
@@ -455,52 +601,78 @@ def handle(line, namespace):
         return
     identifier = request.get("id")
     operation = request.get("op")
+    if operation == "input_reply":
+        return  # nobody is waiting for it: a late answer is dropped
     if operation == "complete":
         code, pos = request.get("code"), request.get("pos")
         if not isinstance(code, str) or not isinstance(pos, int):
             reply({"id": identifier, "error": "code and pos are required"})
             return
         try:
-            reply({"id": identifier, **complete(code, pos, namespace)})
+            reply({"id": identifier, **bridge.complete(code, max(0, min(pos, len(code))))})
         except Exception as exc:  # noqa: BLE001 - completion is a courtesy and never breaks the kernel.
             reply({"id": identifier, "completions": [], "from": pos, "engine": f"failed: {type(exc).__name__}"})
         return
     if operation == "variables":
-        reply({"id": identifier, **variables(namespace)})
+        found = None
+        try:
+            found = bridge.expression("__import__('_kinquiria_inspect').variables(get_ipython().user_ns)")
+        except Exception:  # noqa: BLE001
+            pass
+        reply({"id": identifier, "variables": (found or {}).get("variables", [])})
         return
     if operation == "inspect":
-        reply({"id": identifier, **inspect_value(str(request.get("name", "")), namespace)})
+        found = None
+        try:
+            name = str(request.get("name", ""))
+            found = bridge.expression(f"__import__('_kinquiria_inspect').inspect_value({name!r}, get_ipython().user_ns)")
+        except Exception:  # noqa: BLE001
+            pass
+        reply({"id": identifier, **(found or {"error": "no answer"})})
+        return
+    if operation == "restart":
+        try:
+            bridge.restart()
+            reply({"id": identifier, "restarted": True, "kernel_pid": bridge.pid()})
+        except Exception as exc:  # noqa: BLE001
+            reply({"id": identifier, "restarted": False, "error": f"{type(exc).__name__}: {exc}"})
         return
     code = request.get("code")
     if not isinstance(code, str):
         reply(protocol_error(identifier, "code must be a string"))
         return
-    try:
-        result = run_cell(code, namespace)
-    except KeyboardInterrupt:  # landed after the cell's own handler, while collecting figures
-        result = protocol_error(identifier, "interrupted")
-        result["error"] = dict(INTERRUPTED)
-    result["id"] = identifier
-    reply(result)
+    reply(bridge.execute(identifier, code))
 
 
 def main():
-    requests = isolate()
-    namespace = {"__name__": "__main__", "__builtins__": __builtins__}
-    # Startup is over: interrupts mean "stop the cell" again, then the host may send requests.
-    signal.signal(signal.SIGINT, signal.default_int_handler)
-    reply({"ready": True})
-    while True:
-        try:
-            line = requests.readline()
-            if line == "":
+    requests, _faults = isolate()
+    absent = missing_package()
+    if absent is not None:
+        where = sys.executable
+        extra = "" if absent == "ipykernel" else " (it normally comes with ipykernel)"
+        reply({"fatal": f"{absent} is not installed in this environment ({where}). Cells run in a real ipykernel, so the environment needs the package ipykernel{extra}; add it to the environment's packages."})
+        return
+    bridge = Bridge()
+    try:
+        bridge.start()
+    except Exception as exc:  # noqa: BLE001
+        reply({"fatal": f"the Python kernel did not start: {type(exc).__name__}: {exc}"})
+        bridge.close()
+        return
+    threading.Thread(target=read_requests, args=(requests,), daemon=True).start()
+    # Startup is over: an interrupt means "stop the cell" again, then the host may send requests.
+    signal.signal(signal.SIGINT, on_interrupt)
+    reply({"ready": True, "kernel_pid": bridge.pid()})
+    try:
+        while True:
+            line = REQUESTS.get()
+            if line is None:
                 return
             line = line.strip()
             if line:
-                handle(line, namespace)
-        except KeyboardInterrupt:
-            # An interrupt that lands between cells belongs to no cell: the host stays up.
-            continue
+                handle(line, bridge)
+    finally:
+        bridge.close()
 
 
 if __name__ == "__main__":
