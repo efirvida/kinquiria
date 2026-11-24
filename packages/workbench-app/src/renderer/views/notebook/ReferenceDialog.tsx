@@ -49,7 +49,8 @@ export function ReferenceDialog({
     setWorking(true);
     setFailure(undefined);
     try {
-      const made = await bridge.request("notes.create", {
+      const made = await bridge.request("references.create", {
+        from: "notebook",
         title: title.trim(),
         text: "",
         tags: [],

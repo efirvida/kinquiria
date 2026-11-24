@@ -60,7 +60,8 @@ export function NoteDialog({
     setWorking(true);
     setFailure(undefined);
     try {
-      const made = await bridge.request("notes.create", {
+      const made = await bridge.request("references.create", {
+        from: "notebook",
         title,
         text,
         tags: typing.trim() === "" ? tags : [...tags, typing.trim()],

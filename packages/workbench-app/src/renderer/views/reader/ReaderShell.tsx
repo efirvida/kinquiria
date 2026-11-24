@@ -279,7 +279,8 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       if (pdf === undefined || where === undefined) return;
       setBusy(true);
       try {
-        await bridge.request("annotations.create", {
+        await bridge.request("references.create", {
+          from: "pdf",
           ...where,
           kind,
           text,

@@ -29,6 +29,7 @@ const MAX_DEPTH = 4;
 const MAX_TEXT = 100_000;
 const ID = /^R-[0-9a-f]{8}$/;
 
+type PdfParams = Omit<Extract<Methods["references.create"]["params"], { from: "pdf" }>, "from">;
 type Wire = Methods["annotations.list"]["result"]["annotations"][number];
 
 export interface AnnotationsServiceOptions {
@@ -127,7 +128,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     return { annotations: mine.map(({ record, path }) => wire(record, path, params.byteHash)) };
   }
 
-  async function create(params: Methods["annotations.create"]["params"]) {
+  async function create(params: PdfParams) {
     const where = one(params);
     const anchor = readAnchor(params.anchor);
     if (anchor === undefined) throw new InvalidParams("params.anchor: not a PDF anchor");
@@ -210,7 +211,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
 
   return {
     list: (params: Methods["annotations.list"]["params"]) => domainAsync(() => list(params)),
-    create: (params: Methods["annotations.create"]["params"]) => domainAsync(() => create(params)),
+    create: (params: PdfParams) => domainAsync(() => create(params)),
     update: (params: Methods["annotations.update"]["params"]) => domainAsync(() => update(params)),
     delete: (params: Methods["annotations.delete"]["params"]) => domainAsync(() => remove(params)),
   };

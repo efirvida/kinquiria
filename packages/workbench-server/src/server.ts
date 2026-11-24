@@ -613,6 +613,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     now,
     transcript: async (sessionId) => (await agent.transcript({ sessionId })).items,
+    notebook: (params) => notebook.makeNote(params),
+    pdf: async (params) => (await annotations.create(params)).annotation,
   });
 
   const keywordVariants = createKeywordVariantsService({
@@ -854,7 +856,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "reader.objects": (params) => reader.objects(params),
     "notes.tagSuggestions": () => noteTags.suggestions(),
     "annotations.list": (params) => annotations.list(params),
-    "annotations.create": (params) => annotations.create(params),
     "annotations.update": (params) => annotations.update(params),
     "annotations.delete": (params) => annotations.delete(params),
     "manuscript.list": () => manuscript.list(),
@@ -880,7 +881,6 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.variable": (params) => notebook.variable(params),
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
-    "notes.create": (params) => notebook.makeNote(params),
     "references.create": (params) => references.create(params),
     "environments.status": () => domainAsync(async () => await environments.status()),
     "environments.check": () =>

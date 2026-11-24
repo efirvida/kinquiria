@@ -24,7 +24,8 @@ import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { AgentItem, GroundedCitation, Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
 
-type Params = Methods["references.create"]["params"];
+type AllParams = Methods["references.create"]["params"];
+type Params = Extract<AllParams, { from: "answer" }>;
 type Result = Methods["references.create"]["result"];
 
 /** Whitespace folded, so a quote still matches text the browser or the model wrapped differently. */
@@ -37,6 +38,10 @@ export function createReferencesService(options: {
   now: () => Date;
   /** The session's items, citations checked against the texts they were read from (`agent.transcript`). */
   transcript(sessionId: string): Promise<readonly AgentItem[]>;
+  /** A note made from a notebook (cell, output or free); the path of the file it wrote. */
+  notebook(params: Extract<AllParams, { from: "notebook" }>): Promise<{ path: string }>;
+  /** An annotation of a PDF, written as a core note. */
+  pdf(params: Extract<AllParams, { from: "pdf" }>): Promise<NonNullable<Result["annotation"]>>;
 }) {
   const notesDir = join(options.projectDir, "notes");
 
@@ -161,8 +166,35 @@ export function createReferencesService(options: {
     throw new MethodError("rejected", "too many notes of that title");
   }
 
+  async function fromNotebook(params: Extract<AllParams, { from: "notebook" }>): Promise<Result> {
+    const { path } = await options.notebook(params);
+    const parsed = parseNote(readFileSync(join(options.projectDir, path), "utf8"));
+    if (!("note" in parsed)) throw new MethodError("rejected", "The note was written unreadable.");
+    const { reference } = parsed.note;
+    return {
+      id: reference.id,
+      path,
+      title: reference.title ?? params.title.trim(),
+      existing: false,
+    };
+  }
+
+  async function fromPdf(params: Extract<AllParams, { from: "pdf" }>): Promise<Result> {
+    const annotation = await options.pdf(params);
+    return {
+      id: annotation.id,
+      path: annotation.notePath,
+      title: params.title?.trim() || annotation.notePath,
+      existing: false,
+      annotation,
+    };
+  }
+
   return {
-    create(params: Params): Promise<Result> {
+    create(all: AllParams): Promise<Result> {
+      if (all.from === "notebook") return fromNotebook(all);
+      if (all.from === "pdf") return fromPdf(all);
+      const params = all;
       return domainAsync(async () => {
         if (params.title.trim() === "") throw new MethodError("rejected", "a note needs a title");
         const items = await options.transcript(params.sessionId);

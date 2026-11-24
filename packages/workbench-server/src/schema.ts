@@ -83,6 +83,36 @@ export function object<R extends Shape, O extends Shape = Record<never, never>>(
   };
 }
 
+type Variants = Record<string, Schema<unknown>>;
+type VariantOf<K extends string, V extends Variants> = {
+  [N in keyof V & string]: Infer<V[N]> extends infer T ? { readonly [P in K]: N } & T : never;
+}[keyof V & string];
+
+/**
+ * One of several objects, told apart by the value of the field `tag`. Each variant is the object WITHOUT that
+ * field; the field's value names the variant.
+ */
+export function variants<const K extends string, V extends Variants>(
+  tag: K,
+  byName: V,
+): Schema<Flat<VariantOf<K, V>>> {
+  return {
+    check: (value, path, problems) => {
+      if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+      const name = value[tag];
+      if (name === undefined) return void problems.push(`${path}.${tag}: required`);
+      const variant =
+        typeof name === "string" && Object.hasOwn(byName, name) ? byName[name] : undefined;
+      if (variant === undefined)
+        return void problems.push(
+          `${path}.${tag}: expected one of ${Object.keys(byName).join(", ")}`,
+        );
+      const { [tag]: _tag, ...rest } = value;
+      variant.check(rest, path, problems);
+    },
+  };
+}
+
 export function validate(schema: Schema<unknown>, value: unknown, root = "$"): string[] {
   const problems: string[] = [];
   schema.check(value, root, problems);

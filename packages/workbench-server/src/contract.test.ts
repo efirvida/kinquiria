@@ -110,8 +110,9 @@ const readCalls: Calls = [
   ["notebook.keepOutput", { path: "analysis/coupons.ipynb", cellIndex: 1, output: 0 }],
   ["notebook.artifacts", { path: "analysis/coupons.ipynb" }],
   [
-    "notes.create",
+    "references.create",
     {
+      from: "notebook",
       title: "From the notebook",
       text: "words",
       tags: [],
@@ -409,7 +410,8 @@ test("every method's real response and every emitted event pass the protocol val
       await exercise("reader.read", { handle: opened.handle, offset: 0, length: 1024 });
       await exercise("reader.objects", { handle: opened.handle });
       await exercise("reader.open", { qualifiedRef: "thesis:S-0001" });
-      const made = (await exercise("annotations.create", {
+      const made = (await exercise("references.create", {
+        from: "pdf",
         kind: "note",
         path: "papers/known.pdf",
         text: "Contract note",
@@ -706,7 +708,7 @@ test("every method's real response and every emitted event pass the protocol val
       assert.deepEqual(
         [...seen].sort(),
         Object.keys(METHODS)
-          .filter((name) => !isAgent(name) && !needsKernel(name))
+          .filter((name) => (!isAgent(name) || name === "references.create") && !needsKernel(name))
           .sort(),
         "every method but the agent's and the kernel's is exercised",
       );
@@ -803,6 +805,7 @@ test("every agent method's real response and every agent event pass the protocol
     const answer = answered.items.find((item) => item.kind === "agent_text");
     assert.ok(answer, "the session answered");
     await exercise("references.create", {
+      from: "answer",
       sessionId,
       messageId: answer.id,
       type: "note",

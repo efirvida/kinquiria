@@ -139,6 +139,7 @@ test("a note on a cited passage is a source-passage note anchored on that passag
   withServer(async (rig) => {
     const before = rig.notes().length;
     const made = await rig.call("references.create", {
+      from: "answer" as const,
       sessionId: rig.session,
       messageId: rig.message,
       type: "source-passage",
@@ -172,6 +173,7 @@ test("a note on a cited passage is a source-passage note anchored on that passag
 test("a note on a selection of the answer is an answer note: the message and the quoted text", () =>
   withServer(async (rig) => {
     const made = await rig.call("references.create", {
+      from: "answer" as const,
       sessionId: rig.session,
       messageId: rig.message,
       type: "answer",
@@ -192,6 +194,7 @@ test("a note on a selection of the answer is an answer note: the message and the
 test("a free note anchors nothing but keeps its origin", () =>
   withServer(async (rig) => {
     const made = await rig.call("references.create", {
+      from: "answer" as const,
       sessionId: rig.session,
       messageId: rig.message,
       type: "note",
@@ -210,6 +213,7 @@ test("the same note twice from the same answer is one note, and the second call 
   withServer(async (rig) => {
     const start = rig.notes().length;
     const params = {
+      from: "answer" as const,
       sessionId: rig.session,
       messageId: rig.message,
       type: "source-passage" as const,
@@ -238,6 +242,7 @@ test("refusals: no such message, a quote that is not in the answer, a citation t
   withServer(async (rig) => {
     const start = rig.notes().length;
     const base = {
+      from: "answer" as const,
       sessionId: rig.session,
       messageId: rig.message,
       type: "answer" as const,
@@ -278,6 +283,7 @@ test("a selection of the rendered answer matches the answer's Markdown source", 
   withServer(async (rig) => {
     // The page shows `b = -0.092` without its backticks; the quote is what the person selected.
     const made = await rig.call("references.create", {
+      from: "answer" as const,
       sessionId: rig.session,
       messageId: rig.message,
       type: "answer",
@@ -296,6 +302,7 @@ test("a passage whose source changed since the answer cannot anchor a note", () 
   return withServer(async (rig) => {
     const start = rig.notes().length;
     const response = await rig.raw("references.create", {
+      from: "answer" as const,
       sessionId: rig.session,
       messageId: rig.message,
       type: "source-passage",

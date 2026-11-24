@@ -1110,7 +1110,8 @@ test("a note made from an output names its notebook and cell, embeds the kept fi
       output: 0,
       name: "fig two",
     });
-    const made = await h.call("notes.create", {
+    const made = await h.call("references.create", {
+      from: "notebook",
       title: "A figure of the fit",
       text: "It slopes down.",
       tags: ["fatigue"],
@@ -1150,12 +1151,20 @@ test("a note made from an output names its notebook and cell, embeds the kept fi
     // A blank title is refused, by the schema or by the service, and nothing is written.
     assert.ok(
       ["invalid_params", "rejected"].includes(
-        errorOf(await h.raw("notes.create", { title: "  ", text: "", tags: [] })).code,
+        errorOf(
+          await h.raw("references.create", {
+            from: "notebook",
+            title: "  ",
+            text: "",
+            tags: [],
+          }),
+        ).code,
       ),
     );
     assert.equal(
       errorOf(
-        await h.raw("notes.create", {
+        await h.raw("references.create", {
+          from: "notebook",
           title: "T",
           text: "",
           tags: [],
@@ -1166,7 +1175,8 @@ test("a note made from an output names its notebook and cell, embeds the kept fi
     );
     assert.equal(
       errorOf(
-        await h.raw("notes.create", {
+        await h.raw("references.create", {
+          from: "notebook",
           title: "T",
           text: "",
           tags: [],

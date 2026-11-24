@@ -240,20 +240,26 @@ test("a region with no text layer is annotated by its rectangle alone", () =>
 test("through the server: events fire, the note shows up in the notes folder, and a path outside the project cannot be written", () =>
   withHarness(async ({ call, raw, events, fixture }) => {
     const opened = await call("reader.open", { path: "papers/known.pdf" });
-    const made = await call("annotations.create", {
+    const made = await call("references.create", {
+      from: "pdf",
       kind: "highlight",
       path: "papers/known.pdf",
       anchor: anchorOn(opened.byteHash),
     });
     assert.ok(events.some((event) => event.event === "annotations.changed"));
     const tree = await call("files.tree", { dir: "notes" });
-    assert.ok(tree.entries.some((entry) => entry.path === made.annotation.notePath));
-    const read = await call("files.read", { path: made.annotation.notePath });
+    assert.ok(tree.entries.some((entry) => entry.path === made.annotation?.notePath));
+    const read = await call("files.read", { path: made.annotation?.notePath ?? "" });
     assert.equal(read.kind, "text");
     assert.equal(errorOf(await raw("annotations.delete", { id: "R-00000000" })).code, "not_found");
     assert.equal(
       errorOf(
-        await raw("annotations.create", { kind: "highlight", path: "p.pdf", anchor: { nope: 1 } }),
+        await raw("references.create", {
+          from: "pdf",
+          kind: "highlight",
+          path: "p.pdf",
+          anchor: { nope: 1 },
+        }),
       ).code,
       "invalid_params",
     );

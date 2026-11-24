@@ -69,6 +69,7 @@ export function NoteFromAnswer({
     setFailure(undefined);
     try {
       const made = await bridge.request("references.create", {
+        from: "answer",
         sessionId,
         messageId: draft.messageId,
         type,

@@ -4,7 +4,15 @@
  * test validates results and events, with the same declarations.
  */
 
-import { ANNOTATION_METHODS } from "./annotations-methods.js";
+import {
+  ANNOTATION_METHODS,
+  annotation,
+  annotationAnchor,
+  annotationColor,
+  annotationKind,
+  annotationTags,
+  annotationWhere,
+} from "./annotations-methods.js";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
 import { citationsMethods } from "./citations-methods.js";
 import { FOLDER_IMPORT_METHODS, typedByPerson } from "./folder-import-methods.js";
@@ -38,6 +46,7 @@ import {
   record,
   type Schema,
   str,
+  variants,
 } from "./schema.js";
 import { THEME_PROPOSALS_METHODS } from "./theme-proposals-methods.js";
 import { VOCABULARY_METHODS } from "./vocabulary-methods.js";
@@ -1845,19 +1854,6 @@ export const METHODS = {
       ),
     }),
   },
-  // A note: a Markdown file in `notes/`, free or made from a cell or an output of a notebook (not a claim).
-  "notes.create": {
-    params: object(
-      { title: nonEmpty(), text: str(), tags: array(str()) },
-      {
-        anchor: object(
-          { notebook: nonEmpty(), cellIndex: int() },
-          { output: int(), artifact: nonEmpty() },
-        ),
-      },
-    ),
-    result: object({ path: nonEmpty() }),
-  },
   /**
    * A note made by a person from text of a grounded answer (ADR-0029 decision 8, ADR-0063 decision 10). `messageId` is
    * the answer's text item. `answer` quotes `quote` (text of the answer, citations as `[n]`); `source-passage` is
@@ -1865,18 +1861,45 @@ export const METHODS = {
    * is the agent and the session: it wrote the text. Making the same note twice returns the first (`existing`).
    */
   "references.create": {
-    params: object(
-      {
-        sessionId: nonEmpty(),
-        messageId: nonEmpty(),
-        type: oneOf(["answer", "source-passage", "note"]),
-        title: nonEmpty(),
-        text: str(),
-        tags: array(str()),
-      },
-      { citation: int(), quote: str() },
+    params: variants("from", {
+      answer: object(
+        {
+          sessionId: nonEmpty(),
+          messageId: nonEmpty(),
+          type: oneOf(["answer", "source-passage", "note"]),
+          title: nonEmpty(),
+          text: str(),
+          tags: array(str()),
+        },
+        { citation: int(), quote: str() },
+      ),
+      // A note: a Markdown file in `notes/`, free or made from a cell or an output of a notebook (not a claim).
+      // Its type (note, cell, figure, table) follows from the anchor.
+      notebook: object(
+        { title: nonEmpty(), text: str(), tags: array(str()) },
+        {
+          anchor: object(
+            { notebook: nonEmpty(), cellIndex: int() },
+            { output: int(), artifact: nonEmpty() },
+          ),
+        },
+      ),
+      // An annotation of a PDF (ADR-0056): a `source-passage` note anchored on the page, with its view.
+      pdf: object(
+        { kind: annotationKind, anchor: annotationAnchor },
+        {
+          ...annotationWhere,
+          text: str(),
+          title: str(),
+          color: annotationColor,
+          tags: annotationTags,
+        },
+      ),
+    }),
+    result: object(
+      { id: nonEmpty(), path: nonEmpty(), title: str(), existing: bool() },
+      { annotation },
     ),
-    result: object({ id: nonEmpty(), path: nonEmpty(), title: str(), existing: bool() }),
   },
   "notebook.restart": {
     params: object({ path: nonEmpty() }),

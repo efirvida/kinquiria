@@ -433,8 +433,8 @@ export function createNotebookService(options: NotebookServiceOptions) {
 
   /** A note made from the notebook, or free: a Markdown file in `notes/` that says where it came from. */
   function makeNote(
-    params: Methods["notes.create"]["params"],
-  ): Promise<Methods["notes.create"]["result"]> {
+    params: Extract<Methods["references.create"]["params"], { from: "notebook" }>,
+  ): Promise<{ path: string }> {
     return domainAsync(async () => {
       if (params.title.trim() === "") throw new MethodError("rejected", "a note needs a title");
       const anchored =
