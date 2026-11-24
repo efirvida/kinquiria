@@ -137,7 +137,7 @@ test.describe("a grounded session: scope, citations, notes", () => {
     await expect(first).toHaveAttribute("aria-describedby", (await card.getAttribute("id")) ?? "");
     // The number leads to the source, at the passage's page.
     const href = await first.getAttribute("href");
-    expect(href).toMatch(/^#\/reader\?ref=thesis%3AS-0001&page=7$/);
+    expect(href).toMatch(/^#\/reader\?ref=thesis%3AS-0001&page=7(&q=.+)?$/);
   });
 
   test("the gap the agent wrote is a line of its own, and what is cited is listed with two actions", async ({ page, app }) => {
@@ -155,7 +155,7 @@ test.describe("a grounded session: scope, citations, notes", () => {
     await expect(rows.nth(2).locator(".src-loc")).toHaveText("ch. 4 · p. 135");
     // Open at the passage: the reader, on that source, at its page.
     await list.getByRole("button", { name: "Open source 2 at the passage", exact: true }).click();
-    await expect(page).toHaveURL(/#\/reader\?ref=thesis%3AS-0002&page=4$/);
+    await expect(page).toHaveURL(/#\/reader\?ref=thesis%3AS-0002&page=4(&q=.+)?$/);
   });
 
   test("Make a note from selection is unavailable until text of an answer is selected; the toolbar offers Make a note and Copy", async ({ page, app, context }) => {

@@ -94,6 +94,41 @@ export function findMatches(text: string, query: string): Match[] {
   return found;
 }
 
+/** Letters and digits only, lower case, each with where it sits in the text: blanks, line breaks and hyphens drop out. */
+function skeleton(text: string): { chars: string; at: number[] } {
+  let chars = "";
+  const at: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i] ?? "";
+    if (/[\p{L}\p{N}]/u.test(char)) {
+      chars += char.toLowerCase();
+      at.push(i);
+    }
+  }
+  return { chars, at };
+}
+
+const PASSAGE_FALLBACK_LETTERS = 40;
+
+/**
+ * Where a cited passage's `quote` sits in a page's text, or undefined. Compares letters and digits only, so line breaks,
+ * hyphenation and different spacing between the two extractions do not matter. Tries the whole quote, then its first letters.
+ */
+export function findPassage(text: string, quote: string): Match | undefined {
+  const want = skeleton(quote).chars;
+  if (want === "") return undefined;
+  const page = skeleton(text);
+  for (const needle of [want, want.slice(0, PASSAGE_FALLBACK_LETTERS)]) {
+    if (needle.length < 8) continue;
+    const index = page.chars.indexOf(needle);
+    if (index >= 0) {
+      const start = page.at[index] ?? 0;
+      return { start, end: (page.at[index + needle.length - 1] ?? start) + 1 };
+    }
+  }
+  return undefined;
+}
+
 export interface Box {
   readonly left: number;
   readonly top: number;

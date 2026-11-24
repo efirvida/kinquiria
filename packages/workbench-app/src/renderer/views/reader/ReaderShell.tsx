@@ -20,7 +20,7 @@ import { usePublishStatus } from "../../ui/viewStatus";
 import "../../../../../../docs/design/mockups/reader.css";
 import "./chrome.css";
 import { NO_SUGGESTIONS, type TagSuggestions } from "../notes/note-tags";
-import { excerpt, findMatches, locatorText, type Match, shortName } from "./anchor";
+import { excerpt, findMatches, findPassage, locatorText, type Match, shortName } from "./anchor";
 import { NoteCard } from "./NoteCard";
 import { ReaderAnnotations } from "./ReaderAnnotations";
 import { type DockTab, ReaderDock } from "./ReaderDock";
@@ -91,9 +91,13 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
   const [query, setQuery] = useState("");
   const [currentHit, setCurrentHit] = useState(0);
   // A long PDF has its text read only when a search or a note from another revision needs every page.
+  const asked = useReaderPage();
   const scanning =
     pdf !== undefined &&
-    (pdf.pages <= SCAN_ALL_UP_TO || findOpen || items.some((item) => !item.current));
+    (pdf.pages <= SCAN_ALL_UP_TO ||
+      findOpen ||
+      asked.quote !== undefined ||
+      items.some((item) => !item.current));
   const { texts, scanned, withText } = usePageTexts(pdf?.doc, scanning);
   const placements = usePlacements(items, pdf, texts, scanned);
   const source = useRequest(
@@ -190,7 +194,6 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     setJump((now) => ({ page: to, n: (now?.n ?? 0) + 1 }));
   }, []);
   const key = JSON.stringify(target);
-  const asked = useReaderPage();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a different PDF starts at its first page.
   useEffect(() => {
@@ -232,8 +235,22 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       goTo(hit.page);
     }
   }, [hit, query, currentHit, goTo]);
+  // A cited passage (`&page=N&q=…`) is shown with the find-hit highlight on its page, once that page's text is read.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed as pages are read.
+  const passage = useMemo(() => {
+    const at =
+      asked.page === undefined ? undefined : Math.min(asked.page, pdf?.pages ?? asked.page);
+    const text = at === undefined ? undefined : texts.get(at);
+    if (at === undefined || text === undefined || asked.quote === undefined) return undefined;
+    const match = findPassage(text.text, asked.quote);
+    return match === undefined ? undefined : { page: at, match };
+  }, [asked.page, asked.quote, pdf?.pages, texts, scanned]);
   const matchesOf = useCallback(
     (number: number) => {
+      if (!findOpen && passage !== undefined)
+        return passage.page === number
+          ? { matches: [passage.match], current: 0 }
+          : { matches: [], current: undefined };
       const matches = hits.filter((item) => item.page === number).map((item) => item.match);
       const current =
         hit !== undefined && hit.page === number
@@ -241,7 +258,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
           : undefined;
       return { matches, current };
     },
-    [hits, hit],
+    [hits, hit, findOpen, passage],
   );
   const findStatus =
     query.trim() === ""

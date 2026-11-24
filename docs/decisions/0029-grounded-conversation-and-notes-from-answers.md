@@ -63,6 +63,14 @@ The owner asked to build every pending item without stopping to ask (2026-11-04)
 ### Units
 U1 session scope and mode; U2 hit handles, the per-session hit registry, the retrieve-before-answer check and the resolver; U3 citations persisted with the message (ids and quote hash, stale when the text asset changed) and the plain-words trace; U4 the grounded UI of the mockup; U5 notes from answers. Their state is recorded under *Implementation* as they land.
 
+## Amendment (2026-11-24): "Open source N at the passage" selects the passage
+
+The link of a passage citation (`a.cite-n`, the cited row's "Open source N at the passage", session page and dock) is `#/reader?ref=<qualifiedRef>&page=N&q=<quote>`. `q` is the first ~120 characters of the stored passage text (`quote`), blanks collapsed, cut at a word, URL-encoded (`passageHash` in `views/reader/target.ts`); there is no `q` when the passage has no text. `page` is as before.
+
+The Reader reads the page's text, then `findPassage` (`views/reader/anchor.ts`) looks for the quote there comparing letters and digits only, lower case, so line breaks, hyphenation and spacing differences between the index's extraction and the PDF's do not matter; if the whole quote is absent it tries its first 40 letters. A match is drawn with the find-hit highlight (`.rd-match.is-current`) on that page; no control or style is added. Opening the find bar replaces it by the find's own hits. When the quote is not found (the PDF's text differs, a scan, a leading ellipsis only) the Reader stays at the page and shows nothing new.
+
+Why `q` and not the block offsets: the block `{start,end}` and `locator` index the stored text asset, not the PDF's page text, so they cannot be placed on the page without a mapping that does not exist; the quote is the one thing both sides share. Reversible: drop `q` from `passageHash`; `&page=N` alone keeps working.
+
 ## Options considered
 
 ### Option A — Instruct the agent to cite, and trust it

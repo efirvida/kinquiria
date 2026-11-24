@@ -86,9 +86,9 @@ test.describe("the Agent dock draws a grounded turn", () => {
   test("a citation and the open button of a cited row lead to the Reader on that source and page", async ({ page, app }) => {
     await askInTheDock(page, app);
     const d = dock(page);
-    await expect(d.locator('a.cite-n[data-n="1"]')).toHaveAttribute("href", /^#\/reader\?ref=.+&page=7$/);
+    await expect(d.locator('a.cite-n[data-n="1"]')).toHaveAttribute("href", /^#\/reader\?ref=.+&page=7(&q=.+)?$/);
     await d.getByRole("button", { name: "Open source 2 at the passage", exact: true }).click();
-    await expect(page).toHaveURL(/#\/reader\?ref=.+&page=4$/);
+    await expect(page).toHaveURL(/#\/reader\?ref=.+&page=4(&q=.+)?$/);
   });
 
   test("a session that is not grounded keeps its rows as before", async ({ page, app }) => {
