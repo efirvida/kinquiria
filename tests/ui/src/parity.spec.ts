@@ -14,6 +14,7 @@ import { applyAllowlist, compare, inventory, validateAllowlist, type Difference,
 import { openFilesParity, seedFilesParity } from "./files-parity.ts";
 import { seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
+import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
 import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
@@ -63,6 +64,8 @@ const screens = [
   { screen: "notebook-first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
   // The notebook with its dock open on Variables, and a cell being edited with the kernel's completions (ADR-0062).
   { screen: "notebook-dock", mockup: "notebook-dock.html", route: "#/notebook" },
+  // The same notebook with its dock on the Agent tab, holding one grounded turn (ADR-0029 amendment 13).
+  { screen: "agent-dock-grounded", mockup: "agent-dock-grounded.html", route: "#/notebook" },
   { screen: "environments", mockup: "environments.html", route: "#/environments" },
   { screen: "environments-new", mockup: "environments-new.html", route: "#/environments" },
   { screen: "environments-add", mockup: "environments-add.html", route: "#/environments" },
@@ -175,7 +178,7 @@ test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/
 for (const pair of screens) {
   if (!("route" in pair)) continue;
   // The agent screen replays its own script, so that the session is the one agent.html draws.
-  const group = (register: () => void) => (pair.screen === "agent" || pair.screen === "agent grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
+  const group = (register: () => void) => (pair.screen === "agent" || pair.screen === "agent grounded" || pair.screen === "agent-dock-grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
   group(() => test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
     let readerRoute: string | undefined;
     if (pair.screen === "keywords") {
@@ -199,7 +202,7 @@ for (const pair of screens) {
       await seedQueuePair(app);
     }
     if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
-    if (pair.screen === "notebook-dock") await seedNotebookDockParity(app);
+    if (pair.screen === "notebook-dock" || pair.screen === "agent-dock-grounded") await seedNotebookDockParity(app);
     // The mockup's environment, made through the server by a pixi that needs no network.
     if (pair.screen === "environments" || pair.screen === "environments-new" || pair.screen === "environments-add") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
@@ -252,6 +255,7 @@ for (const pair of screens) {
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
       if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
+      if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
       if (pair.screen === "keywords") {
@@ -365,6 +369,16 @@ for (const pair of screens) {
         await page.keyboard.type("\nb, logA = np.poly");
         await expect(second.locator(".cm-tooltip-autocomplete li").first()).toBeVisible();
         await page.getByRole("row", { name: /coupons/ }).click();
+      } else if (pair.screen === "agent-dock-grounded") {
+        // The mockup is fatigue-sn-fit with its dock on the Agent tab, after one grounded question.
+        await askGroundedInTheDock(page, { kernel: true });
+        // ...and its second code cell being edited with the kernel's completions open, as in notebook-dock.html.
+        const second = page.getByRole("region", { name: "Code cell, run 2" });
+        await second.focus();
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Control+End");
+        await page.keyboard.type("\nb, logA = np.poly");
+        await expect(second.locator(".cm-tooltip-autocomplete li").first()).toBeVisible();
       } else if (pair.screen === "notebook-first-use") {
         await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
       } else if (pair.screen === "environments") {

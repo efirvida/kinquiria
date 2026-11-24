@@ -1,38 +1,14 @@
 import { expect, type Page } from "@playwright/test";
 import { GROUNDED_TITLE, mainScript } from "./agent-grounded.ts";
+import { askGroundedInTheDock, dock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { openApp, test } from "./library-app.ts";
 import { seedNotebookDockParity } from "./notebook-parity.ts";
-
-/**
- * A grounded turn in the Agent tab of a dock (docs/design/mockups/agent-dock-grounded.html, ADR-0029 amendment 13).
- * No screen of the app starts a grounded session from a dock yet, so the notebook dock's first message is made to
- * start one: the page's own `agent.session.create` request is rewritten to ask for a grounded research session, the
- * way the Agent view asks for one. Everything after that is the app's own.
- */
-async function startGroundedFromTheDock(page: Page): Promise<void> {
-  await page.route("**/rpc", async (route) => {
-    const request = route.request();
-    const body = JSON.parse(request.postData() ?? "{}") as { method?: string; params?: Record<string, unknown> };
-    if (body.method !== "agent.session.create") return route.continue();
-    await route.continue({
-      postData: JSON.stringify({ ...body, params: { ...body.params, kind: "research", grounded: {} } }),
-    });
-  });
-}
-
-const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
 
 async function askInTheDock(page: Page, app: Parameters<typeof seedNotebookDockParity>[0]): Promise<void> {
   await seedNotebookDockParity(app);
   await startGroundedFromTheDock(page);
   await openApp(page, app, "#/notebook");
-  await page.getByRole("tree", { name: "Notebooks", exact: true }).getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
-  await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
-  await dock(page).getByRole("tab", { name: /^Agent/ }).click();
-  const composer = dock(page).getByRole("textbox", { name: "Message the agent" });
-  await composer.fill(GROUNDED_TITLE);
-  await composer.press("Enter");
-  await expect(dock(page).locator("a.cite-n")).toHaveCount(3);
+  await askGroundedInTheDock(page);
 }
 
 test.describe("the Agent dock draws a grounded turn", () => {

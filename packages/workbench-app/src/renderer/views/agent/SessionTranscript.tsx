@@ -22,7 +22,7 @@ export function SessionTranscript({
   useEvent("agent.state", sessions.reload);
   const session = sessions.data?.sessions.find((item) => item.id === sessionId);
   const [error, setError] = useState<string>();
-  const scroller = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLElement>(null);
   useFollowEnd(scroller, [conversation.items, conversation.dialogs]);
   const attempt = async (request: () => Promise<unknown>) => {
     try {
@@ -36,7 +36,14 @@ export function SessionTranscript({
   };
   return (
     <>
-      <div className="dock-scroll" ref={scroller}>
+      <section
+        className="dock-scroll"
+        ref={scroller}
+        // The mockup names the dock's scrolling conversation (agent-dock-grounded.html): a region a keyboard can scroll.
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
+        tabIndex={0}
+        aria-label="Agent conversation"
+      >
         {children}
         <DockTurns items={conversation.items} grounded={session?.grounded !== undefined} />
         {conversation.dialogs.map((dialog) => (
@@ -62,7 +69,7 @@ export function SessionTranscript({
             {error ?? conversation.error ?? sessions.error}
           </p>
         )}
-      </div>
+      </section>
       <Composer
         dock
         disabled={!session}

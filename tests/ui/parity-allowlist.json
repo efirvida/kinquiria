@@ -1638,6 +1638,146 @@
     "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
   },
   {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "tab \"fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open notebooks\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "tab \"Agent #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The Agent tab counts the cells the agent wrote and nobody has run; the project's notebook has none (data)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The status bar's agent-cell item is data of the mockup's notebook."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "tab \"fatigue-sn-fit.ipynb Unsaved changes Close fatigue-sn-fit.ipynb\" in main \"Notebook fatigue-sn-fit\" > tablist \"Open notebooks\" {\"selected\":true} icons=[\"i-notebook\",\"i-x\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Run cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-play\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Move cell up\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Move cell down\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {\"disabled\":true} icons=[\"i-arrow-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Duplicate cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-copy\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-pencil\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Delete cell\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "tab \"Agent\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-sparkle\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The Agent tab counts the cells the agent wrote and nobody has run; the project's notebook has none (data)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "textbox \"Message the agent\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The Agent tab's panel starts a code session about the notebook with the first message (decision 1), so the dock draws the composer, its model choice and Send; the mockup draws the finished turn only."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "combobox \"Model\" in complementary \"Dock\" {\"disabled\":true,\"expanded\":false} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The Agent tab's panel starts a code session about the notebook with the first message (decision 1), so the dock draws the composer, its model choice and Send; the mockup draws the finished turn only."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Send message\" in complementary \"Dock\" {} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The Agent tab's panel starts a code session about the notebook with the first message (decision 1), so the dock draws the composer, its model choice and Send; the mockup draws the finished turn only."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\",\"listbox \\\"Completions\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\",\"listbox \\\"Completions\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
+  },
+  {
     "screen": "environments",
     "item": "link \"Used by # runs\" in main \"Environment fatigue-fe\" {} icons=[]",
     "kind": "missing",

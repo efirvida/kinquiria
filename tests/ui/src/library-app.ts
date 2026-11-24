@@ -308,7 +308,7 @@ export const test = base.extend<{
       pluginsOnline: info.title.startsWith("Provider plugins"),
       ...(info.title.startsWith("parity environments") || info.title.startsWith("parity notebook-first-use") ? { environments: true as const } : {}),
       // The dock's Variables and the editor's completions need a kernel that holds names.
-      ...(info.title.startsWith("parity notebook-dock") ? { kernel: dockKernel } : {}),
+      ...((info.title.startsWith("parity notebook-dock") || info.title.startsWith("parity agent-dock-grounded")) ? { kernel: dockKernel } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(environments ? { environments } : {}),
