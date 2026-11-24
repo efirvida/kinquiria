@@ -29,7 +29,7 @@ import { FALLBACK_SIZE, ReaderPages, type Size } from "./ReaderPages";
 import { ReaderReference } from "./ReaderReference";
 import { ReaderToolbar, ZOOMS } from "./ReaderToolbar";
 import { SelectionPopover } from "./SelectionPopover";
-import { useReaderTarget } from "./target";
+import { useReaderPage, useReaderTarget } from "./target";
 import type { Annotation, DetectedObject, Pending, Tool } from "./types";
 import {
   SCAN_ALL_UP_TO,
@@ -190,6 +190,7 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     setJump((now) => ({ page: to, n: (now?.n ?? 0) + 1 }));
   }, []);
   const key = JSON.stringify(target);
+  const asked = useReaderPage();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a different PDF starts at its first page.
   useEffect(() => {
@@ -198,6 +199,16 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
     setEditing(undefined);
     setViewing(undefined);
   }, [key]);
+
+  // A link that names a page (`&page=N`) opens the PDF there once it is drawn, instead of at page 1.
+  const openedAt = useRef<string>(undefined);
+  const pagesOfPdf = pdf?.pages;
+  useEffect(() => {
+    if (asked.page === undefined || pagesOfPdf === undefined || openedAt.current === asked.hash)
+      return;
+    openedAt.current = asked.hash;
+    goTo(Math.min(asked.page, pagesOfPdf));
+  }, [asked, pagesOfPdf, goTo]);
 
   // ---- find in document ----
   // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed as pages are read.

@@ -30,6 +30,16 @@ export function parseTarget(hash: string): ReaderTarget | undefined {
   return undefined;
 }
 
+/** The page an address asks for (`&page=N`, as a grounded answer's "Open source N at the passage" builds it); undefined when it names none. */
+export function parsePage(hash: string): number | undefined {
+  const at = hash.indexOf("?");
+  if (!hash.startsWith("#/reader") || at < 0) return undefined;
+  const value = new URLSearchParams(hash.slice(at + 1)).get("page");
+  if (value === null || !/^\d+$/.test(value)) return undefined;
+  const page = Number(value);
+  return page >= 1 && Number.isSafeInteger(page) ? page : undefined;
+}
+
 /** The waiting document a reader path names (`inbox:D-0007`, Documents to review); undefined for any other target. */
 export function inboxIdOf(target: ReaderTarget | undefined): string | undefined {
   return target !== undefined && "path" in target
@@ -51,3 +61,9 @@ const current = (): ReaderTarget | undefined => {
 };
 export const useReaderTarget = (): ReaderTarget | undefined =>
   useSyncExternalStore(subscribe, current);
+
+/** The page in the address now, and the address itself, so the same link opened again asks again. */
+export const useReaderPage = (): { readonly page: number | undefined; readonly hash: string } => {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  return { page: parsePage(hash), hash };
+};

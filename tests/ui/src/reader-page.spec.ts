@@ -1,0 +1,18 @@
+import { copyFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect } from "@playwright/test";
+import { openApp, test } from "./library-app.ts";
+
+/** A link with `&page=N` (a grounded answer's "Open source N at the passage") opens the PDF at page N. */
+const TINY = join(import.meta.dirname, "../fixtures/reader/okonkwo-2019.pdf");
+
+test("reader: #/reader?path=…&page=2 opens the PDF at page 2, not page 1", async ({ page, app }) => {
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  copyFileSync(TINY, join(app.fixture.projectDir, "papers", "okonkwo-2019.pdf"));
+  await openApp(page, app, `#/reader?path=${encodeURIComponent("papers/okonkwo-2019.pdf")}&page=2`);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("article", { name: "Page 2 of okonkwo-2019" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Page number" })).toHaveValue("2");
+  await expect(page.locator(".rd-slot[data-page='2']")).toBeInViewport();
+  await expect(page.locator(".rd-slot[data-page='1']")).not.toBeInViewport({ ratio: 0.5 });
+});
