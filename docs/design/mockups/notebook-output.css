@@ -1,0 +1,39 @@
+/* What a running cell's output adds to notebook.css: coloured text, the answer to input(), Markdown and SVG outputs. Tokens only. */
+
+/* ANSI colours: eight roles from the palette, never a colour of their own, so both themes keep contrast. */
+.ansi-fg-0 { color: var(--ink-muted); }
+.ansi-fg-1 { color: var(--refuted); }
+.ansi-fg-2 { color: var(--supported); }
+.ansi-fg-3 { color: var(--author-5); }
+.ansi-fg-4 { color: var(--author-2); }
+.ansi-fg-5 { color: var(--author-4); }
+.ansi-fg-6 { color: color-mix(in srgb, var(--author-2) 55%, var(--supported)); }
+.ansi-fg-7 { color: var(--ink-faint); }
+.ansi-bg-0, .ansi-bg-1, .ansi-bg-2, .ansi-bg-3, .ansi-bg-4, .ansi-bg-5, .ansi-bg-6, .ansi-bg-7 { border-radius: 2px; }
+.ansi-bg-0 { background: color-mix(in srgb, var(--ink-muted) 25%, transparent); }
+.ansi-bg-1 { background: color-mix(in srgb, var(--refuted) 22%, transparent); }
+.ansi-bg-2 { background: color-mix(in srgb, var(--supported) 22%, transparent); }
+.ansi-bg-3 { background: color-mix(in srgb, var(--author-5) 22%, transparent); }
+.ansi-bg-4 { background: color-mix(in srgb, var(--author-2) 22%, transparent); }
+.ansi-bg-5 { background: color-mix(in srgb, var(--author-4) 22%, transparent); }
+.ansi-bg-6 { background: color-mix(in srgb, var(--author-2) 22%, var(--supported)); }
+.ansi-bg-7 { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.ansi-bold { font-weight: 600; }
+.ansi-dim { opacity: .7; }
+.ansi-italic { font-style: italic; }
+.ansi-underline { text-decoration: underline; }
+
+/* A stream that is stderr: the word first, a rule beside the text second. */
+.out-text.nb-stderr { color: var(--ink-muted); border-left: 3px solid var(--border-strong); padding-left: var(--s-2); }
+
+/* input(): the prompt, a field and the button that answers it, in the cell's output. */
+.stdin { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.stdin-prompt { font: 400 var(--code-size) / 21px var(--font-mono); color: var(--ink); white-space: pre-wrap; }
+.stdin-field { flex: 1 1 200px; min-width: 0; font-family: var(--font-mono); }
+
+/* Markdown a cell displayed: read as prose, small, in the output's column. */
+.out-md { font-size: var(--read-size); line-height: var(--leading-read); max-width: var(--read-measure); }
+.out-md > :first-child { margin-top: 0; }
+.out-md > :last-child { margin-bottom: 0; }
+.out-md code { font-size: 13.5px; padding: 0 4px; border-radius: 4px; background: var(--sunken); }
+.out-md code.math { color: var(--syn-math); }
