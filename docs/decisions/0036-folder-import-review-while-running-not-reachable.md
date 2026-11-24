@@ -30,3 +30,7 @@ The structural parity gate lists the two buttons in `tests/ui/parity-allowlist.j
 ## Compliance
 
 No mockup is modified. The allowances name exactly the two elements above.
+
+## Amendment (2026-11-24): decision 2 is superseded by ADR-0055 decision 2
+
+[ADR-0055](0055-parity-scope-label-and-shell-chrome.md) decision 2 now governs the Resume and Cancel pair: it is drawn only while an import runs, the finished state shows the second pair, and the owner decided (L85) that the app is right once the import is done. Its allowances cite ADR-0055 in `tests/ui/parity-allowlist.json`; no entry cites this record any more (0 of them).

@@ -1,8 +1,8 @@
 # ADR-0044 — A local Python kernel for the notebook, opt-in and with declared limits
 
 **Date:** 2026-11-01
-**Status:** Proposed (implemented; wired through the server's opt-in `pythonKernel` option, off by default)
-**Implementation:** `packages/workbench-server/src/kernel.ts` (`createPythonKernel`, `pythonKernelAvailability`), `packages/workbench-server/src/kernel_worker.py` (the cell host), `packages/workbench-server/src/kernel.test.ts`, wiring in `server.ts` (`pythonKernel?`), `notebook.ts` (`kernelUnavailableReason`), `kernel-wiring.test.ts`
+**Status:** Accepted (2026-11-24, the owner approved the audit). History: Proposed (implemented; wired through the server's `pythonKernel` option, then opt-in and off by default; on by default since the amendment of 2026-11-04, and since ADR-0061 it runs in the project's default environment).
+**Implementation:** **Current state (2026-11-24):** the kernel is on by default (amendment of 2026-11-04, decision 6 is superseded by it); with no default environment it refuses with a reason and does not fall back to the host Python ([ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md) decision 2; the host Python remains only for tests and development via `KINQUIRIA_PYTHON_KERNEL=host`); `kernel_worker.py` is a bridge to a real ipykernel ([ADR-0064](0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md) decision 3), so decisions 2 to 5 below describe an executor that no longer exists. Files: `packages/workbench-server/src/kernel.ts` (`createPythonKernel`, `pythonKernelAvailability`), `kernel_worker.py` (the bridge), `kernel.test.ts`, wiring in `server.ts` (`pythonKernel?`), `notebook.ts` (`kernelUnavailableReason`), `kernel-wiring.test.ts`.
 **Supersedes:** —
 **Related:** [ADR-0013](0013-desktop-workbench.md) (decisions 10, 12, 13, 20); [ADR-0015](0015-deterministic-ui-testing.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [`odd/tasks/notebook-python-kernel-and-e2e.md`](../../odd/tasks/notebook-python-kernel-and-e2e.md)
 
@@ -19,20 +19,20 @@ and show figures.
 
 ## Decision
 
-1. **One process per notebook, cells serialized.** `python3 -I -B -u kernel_worker.py`, one JSON line per
+1. *(Partly superseded: the process is still one per notebook, but it starts the environment's interpreter and an ipykernel, not the host `python3`.)* **One process per notebook, cells serialized.** `python3 -I -B -u kernel_worker.py`, one JSON line per
    cell on stdin and one per answer on stdout. The namespace persists across cells, which is what a notebook
    means; a cell that raises or is interrupted leaves the worker alive and the namespace intact.
-2. **Captured streams are capped and the cap is measured.** 1 MiB per stream, with the dropped byte count
+2. *(Carried over 2026-11-24: ADR-0064 decision 3 keeps this measured, now by the ipykernel bridge rather than the custom executor.)* **Captured streams are capped and the cap is measured.** 1 MiB per stream, with the dropped byte count
    reported. A silent truncation is not allowed: the reader must be able to tell that text was lost.
-3. **Figures become `image/png` outputs.** `MPLBACKEND=Agg`; after a cell, every open figure is saved to a
+3. *(Carried over 2026-11-24: ADR-0064 decision 3 keeps this measured, now by the ipykernel bridge rather than the custom executor.)* **Figures become `image/png` outputs.** `MPLBACKEND=Agg`; after a cell, every open figure is saved to a
    PNG buffer and closed. `plt.show()` is a no-op, so it neither blocks nor warns repeatedly.
-4. **The error is a structure, not a dump.** `ename`, `evalue`, the cell's own traceback lines with
+4. *(Carried over 2026-11-24: ADR-0064 decision 3 keeps this measured, now by the ipykernel bridge rather than the custom executor.)* **The error is a structure, not a dump.** `ename`, `evalue`, the cell's own traceback lines with
    `File "<cell>", line N`, and the failing line/call. No absolute path from the machine, and no frames from
    the worker itself, leave the process.
-5. **Use is measured per cell.** `wall_s`, `cpu_s` and peak RSS are reported to the caller
+5. *(Partly superseded: use is now stored with the cell, amendment 2026-11-04.)* **Use is measured per cell.** `wall_s`, `cpu_s` and peak RSS are reported to the caller
    (`onCell`). Today they are reported and not stored; storing them is the mockup's provenance strip
    (ADR-0043) and a later slice.
-6. **Boundaries are declared, not implied.** The kernel is **not** sandboxed: ADR-0042's posture does not
+6. *(Opt-in superseded 2026-11-04: on by default; host-Python fallback superseded by ADR-0061.)* **Boundaries are declared, not implied.** The kernel is **not** sandboxed: ADR-0042's posture does not
    apply, no network restriction is imposed, and packages are not managed. That is why it is **opt-in**: with
    no option, the server still answers `kernel_unavailable`. A run never writes the `.ipynb`; outputs stream
    as events and the view saves what a person keeps.

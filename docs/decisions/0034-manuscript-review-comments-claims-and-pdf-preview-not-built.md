@@ -40,3 +40,7 @@ Load-bearing: the agent's changes are proposals that a person accepts (ADR-0013 
 - A person cannot save from a button. This follows from the mockup; if the owner wants it back it needs a mockup first.
 - When a server method for comments, tracked changes, claims or a rendered page lands, its allowances are removed from the allowlist in the same change that wires the element.
 - The seed rejects the fixture's stale proposal, because the mockup has one waiting proposal and no state for a stale one; the app still shows a stale proposal as it did, with Accept off.
+
+## Amendment (2026-11-24): allowlist count
+
+Consequences say the screen passes with exactly the allowances of decision 3. In `tests/ui/parity-allowlist.json` today **0** entries cite this record; the three entries on screen `manuscript` cite `docs/design/identity.md#workbench-layout` (2, the splitters) and ADR-0013 decision 24 (1).

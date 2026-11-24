@@ -1,8 +1,8 @@
 # ADR-0018 — Semantic retrieval as a derived accelerator, gated by a measured lexical failure
 
 **Date:** 2026-10-25
-**Status:** Proposed, amended 2026-10-28 (the gate is met for cross-language queries; vectors become an optional accelerator in one SQLite file; LanceDB is not chosen)
-**Implementation:** no embeddings. Lexical retrieval only (`packages/library/src/retrieve.ts`, ADR-0007), ranked by any content term since #192. A first spike ran on 2026-10-25: `experiments/rag-spike/` (result below).
+**Status:** Accepted (2026-11-24, the owner approved the audit). History: Proposed, amended 2026-10-28 (the gate is met for cross-language queries; vectors become an optional accelerator in one SQLite file; LanceDB is not chosen).
+**Implementation (rewritten 2026-11-24 to match the code):** vectors are built and used. `packages/library/src/retrieval-vectors.ts` (vector store in the retrieval index), `embedding.ts` (embedding contract), `language.ts` (language per source), `retrieval-index.ts` (fusion; per-model no-answer floor, 0.78 for `Xenova/multilingual-e5-small`), and `packages/workbench-server/src/embedding-tasks.ts` (embedding as a task). Lexical retrieval stays the fallback (`retrieve.ts`, ADR-0007). The 2026-10-25 spike is in `experiments/rag-spike/` (result below). (Replaces "no embeddings".)
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md) (contract, trigger, one derived index); [ADR-0013](0013-desktop-workbench.md) decision 17; [ADR-0002](0002-recoverable-portable-ledger.md)
 

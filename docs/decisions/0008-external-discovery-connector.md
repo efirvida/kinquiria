@@ -1,8 +1,8 @@
 # ADR-0008 — External literature discovery enters only through the ingestion pipeline
 
 **Date:** 2026-10-23
-**Status:** Proposed (design intent only; amended 2026-10-24: own Node.js connectors instead of a findpapers subprocess; nothing implemented)
-**Implementation (2026-10-24):** `packages/discovery/src` (typed query; OpenAlex, Crossref, arXiv, Semantic Scholar, PubMed, IEEE, Scopus, Web of Science; credentials; spacing, retries, pagination). No connector has been run against a live service.
+**Status:** Proposed (amended 2026-10-24: own Node.js connectors instead of a findpapers subprocess; amended 2026-11-24: the connectors are built, see Implementation). Acceptance checks listed below have not been run; Accepted waits for them.
+**Implementation (amended 2026-11-24):** `packages/discovery/src`: typed query (`query.ts`); eight providers, OpenAlex and Crossref in `providers.ts`, arXiv, Semantic Scholar, PubMed, IEEE, Scopus and Web of Science in `providers-more.ts`; credentials (`credentials.ts`); per-host spacing (`host-limit.ts`), retries and pagination (`paging.ts`); `discover.ts`, which asks providers one after another and returns a `coverage` entry for each. Tests: `providers.test.ts`, `credentials.test.ts`, `discover.test.ts`, `resilience.test.ts`, `pagination.test.ts`, `live-fixes.test.ts`, among others. (Replaces "nothing implemented" and "no connector has been run".)
 **Supersedes:** —
 **Narrowed by:** [ADR-0010](0010-acquisition-and-enrichment.md) (discovery is one of two entries to the shared enrichment path)
 **Related:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §10.7, §22; [ADR-0004](0004-local-first-scientific-extraction.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md)
@@ -59,6 +59,8 @@
 - Quality advantage over manual search is unmeasured.
 
 ## Acceptance (prospective, not executed)
+
+Acceptance checks listed below have not been run; Accepted waits for them.
 
 - Re-running the same search does not increase canonical Sources, authorships or CitationEdges.
 - A provider failure appears in the coverage record and does not abort the others silently.

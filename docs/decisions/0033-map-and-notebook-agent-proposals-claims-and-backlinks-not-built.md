@@ -37,3 +37,7 @@ Load-bearing: the agent's changes are proposals that a person accepts (ADR-0013 
 - A person cannot save from a button, and cannot edit a map by list. Both follow from the mockups; if the owner wants either back it needs a mockup first.
 - When a server method for backlinks lands, the two Backlinks entries leave the allowlist in the same change that wires the button. When one for proposals, claims or agent cells lands, the element drawn unavailable is wired, and decision 2's metadata convention is replaced by the method's own record.
 - The metadata key of decision 2 is a convention of the view, not of the server; it is not written by anything today.
+
+## Amendment (2026-11-24): allowlist count
+
+Consequences say four entries on two screens. In `tests/ui/parity-allowlist.json` today **2** entries cite this record, both on screen `notebook` (the table output of a cell, missing and extra). None is on screen `map`, and none is for the Backlinks button.
