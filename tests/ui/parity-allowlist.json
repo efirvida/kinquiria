@@ -3589,5 +3589,152 @@
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
   }
 ]
