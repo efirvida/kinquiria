@@ -1,7 +1,7 @@
 # ADR-0062 — The notebook as a workplace: the dock with Variables, completions and line numbers, Ctrl+Enter, notes and kept outputs
 
 **Date:** 2026-11-04
-**Status:** Proposed (the owner's requests of 2026-11-04, built from `notebook-dock.html`, `notebook-note-artifact.html` and `environments-new.html`)
+**Status:** Accepted (2026-11-25, the owner asked to close the notebook ADRs; built and verified). History: Proposed (the owner's requests of 2026-11-04, built from `notebook-dock.html`, `notebook-note-artifact.html` and `environments-new.html`)
 **Implementation:** the dock `views/notebook/NotebookDock.tsx` and `VariablesPanel.tsx`; the editor `CodeEditor.tsx` and `python.ts`; the kernel's `kernel_worker.py` (`complete`, `variables`, `inspect`) and `kernel.ts`; `packages/workbench-server/src/notebook-notes.ts` (notes and kept artifacts); `NoteDialog.tsx` and `Outputs.tsx`. Tests: `kernel.test.ts`, `notebook-notes.test.ts`, `notebook.test.ts`, `tests/ui/src/notebook-workbench.spec.ts`.
 **Supersedes:** the notes and artifact rows of the ADR-0043 amendment of 2026-11-02 (Make a note, Keep as artifact are built; Make a reference is not)
 **Related:** [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md) (Monaco); [ADR-0044](0044-local-python-kernel-for-the-notebook.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md); [ADR-0016](0016-ledger-and-code-harness.md) (nothing here is a claim); `AGENTS.md` §1.

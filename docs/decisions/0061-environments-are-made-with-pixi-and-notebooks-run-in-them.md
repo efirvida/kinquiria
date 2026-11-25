@@ -1,7 +1,7 @@
 # ADR-0061 — Environments are made with pixi, notebooks run in them, and what is not built is drawn
 
 **Date:** 2026-11-04
-**Status:** Proposed (builds ADR-0048, ADR-0049 and ADR-0050, which are the owner's decisions)
+**Status:** Accepted (2026-11-25, the owner asked to close the notebook ADRs; built and verified). History: Proposed (builds ADR-0048, ADR-0049 and ADR-0050, which are the owner's decisions)
 **Implementation:** `packages/workbench-server/src/environments.ts` (the service), `server.ts` (the kernel gate), `kernel.ts` (the interpreter is named each time a process starts); the views `views/notebook/FirstEnvironment.tsx` and `views/environments/EnvironmentsShell.tsx`. Tests: `environments.test.ts`, `tests/ui/src/environments.spec.ts`, the parity pairs `notebook-first-use` and `environments`.
 **Supersedes:** the host-Python default of [ADR-0044](0044-local-python-kernel-for-the-notebook.md)'s amendment of 2026-11-04.
 **Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0048](0048-person-creates-the-environment-on-first-use.md); [ADR-0049](0049-first-use-environment-proposal-not-built.md); [ADR-0050](0050-notebook-opening-and-the-no-environment-screen.md); `AGENTS.md` §1.

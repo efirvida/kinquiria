@@ -125,6 +125,7 @@ const readCalls: Calls = [
   ["environments.check", {}],
   ["notebook.permissions.list", {}],
   ["notebook.permissions.forget", { kind: "run", scope: "project" }],
+  ["notebook.permissions.grant", { kind: "restart" }],
   ["notebook.run", { path: "analysis/coupons.ipynb", cellId: "load" }],
   ["tasks.list", {}],
   ["discover.providers", {}],
@@ -419,6 +420,9 @@ test("every method's real response and every emitted event pass the protocol val
       };
       await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
       await exercise("files.delete", { path: "scratch" });
+      // The project's viewer associations: one is set, shows in the next read, and is removed.
+      await exercise("project.viewers.set", { glob: "*.dat", viewer: "csv" });
+      await exercise("project.viewers.set", { glob: "*.dat", remove: true });
       const pdf = (await exercise("files.tree", { dir: "papers" })) as {
         entries: { path: string }[];
       };
@@ -929,6 +933,7 @@ test("every notebook method's real response and every notebook event pass the pr
     await exercise("notebook.create", {});
     await exercise("notebook.permissions.list", {});
     await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
+    await exercise("notebook.permissions.grant", { kind: "restart" });
     for (
       let attempt = 0;
       attempt < 200 && !events.some((e) => e.event === "notebook.run.done");

@@ -36,7 +36,7 @@ const server = createWorkbenchServer({
 });
 const http = await serveHttp(
   server,
-  staticDir ? { staticDir: resolve(staticDir), token } : { token },
+  staticDir ? { staticDir: resolve(staticDir), token, projectDir } : { token, projectDir },
 );
 console.log(JSON.stringify({ origin: http.origin, token }));
 

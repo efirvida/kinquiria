@@ -1958,5 +1958,117 @@
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#what-is-drawn-unavailable-and-what-the-parity-gate-lists",
     "reason": "The bar draws its own kernel placeholder; the Environments mockup has none."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Restart and run all\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-corner-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
+  },
+  {
+    "screen": "notebook",
+    "item": "button \"Restart and clear outputs\" in main \"Notebook fatigue-sn-fit\" {\"disabled\":true} icons=[\"i-eye-off\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
+  },
+  {
+    "screen": "notebook-dock",
+    "item": "button \"Restart and run all\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-corner-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
+  },
+  {
+    "screen": "notebook-dock",
+    "item": "button \"Restart and clear outputs\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-eye-off\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Restart and run all\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-corner-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "button \"Restart and clear outputs\" in main \"Notebook fatigue-sn-fit\" {} icons=[\"i-eye-off\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
+    "reason": "The toolbar's Restart and run all / Restart and clear outputs icon buttons are drawn by notebook-keys.html (ADR-0064); this older mockup's toolbar predates them."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "button \"Open outputs\" in complementary \"Notebooks side panel\" > region \"Jobs\" {\"disabled\":true} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#amendment-2026-11-03-what-the-parity-gate-lists",
+    "reason": "No server method lists jobs, so the Jobs card draws no job and the Open outputs of a finished job has nothing to open; the card says so in words."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Markdown cell, selected\" {\"disabled\":true} icons=[\"i-pencil\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "button \"Open the Agent panel, # cell waiting\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "button \"Open the Variables panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "button \"Open the Agent panel\" in complementary \"Dock, collapsed\" {} icons=[\"i-sparkle\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies the dock (resizable, 340–800 px)."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "button \"Make a note from this cell\" in main \"Notebook fatigue-sn-fit\" > region \"Markdown cell, selected\" {} icons=[\"i-pencil\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The mockup draws Make a note unavailable; it is built, so the disabled one is missing and the live one extra. Keep as artifact is offered for each figure and table of the run (decision 7)."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"Restart the kernel?\\\" in page {\\\"level\\\":2} icons=[]\",\"checkbox \\\"Do not ask me again\\\" in page {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Restart\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
+  },
+  {
+    "screen": "notebook-keys",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Notebooks side panel\\\" in page {} icons=[]\",\"main \\\"Notebook fatigue-sn-fit\\\" in page {} icons=[]\",\"button \\\"Close\\\" in page {} icons=[\\\"i-x\\\"]\",\"heading \\\"Restart the kernel?\\\" in page {\\\"level\\\":2} icons=[]\",\"checkbox \\\"Do not ask me again\\\" in page {\\\"checked\\\":\\\"false\\\"} icons=[]\",\"button \\\"Cancel\\\" in page {} icons=[]\",\"button \\\"Restart\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the Variables and Agent panels exist and the cells waiting are the Agent tab's count."
   }
 ]

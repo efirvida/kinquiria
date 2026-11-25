@@ -4,12 +4,12 @@ import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, wri
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
-import { openApp, test, watch } from "./library-app.ts";
+import { fakeKernel, openApp, test, watch } from "./library-app.ts";
 import { seedInferredParity, seedKeywordMapParity, seedKeywordParity, seedPanelCounts, seedQueuePair, seedReviewQueueParity, seedTaxonomyParity, seedThemeProposalsParity } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
-import { seedNotebookDockParity, seedNotebookParity } from "./notebook-parity.ts";
+import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { openFilesParity, seedFilesParity } from "./files-parity.ts";
 import { seedSettingsModelsParity } from "./settings-parity.ts";
@@ -62,6 +62,8 @@ const screens = [
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
   // A notebook with no environment: the create-environment screen (ADR-0050).
   { screen: "notebook-first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
+  // The notebook's command-mode keys (ADR-0064): a collapsed heading, hidden output, a Markdown cell beside its source and the restart question.
+  { screen: "notebook-keys", mockup: "notebook-keys.html", route: "#/notebook" },
   // The notebook with its dock open on Variables, and a cell being edited with the kernel's completions (ADR-0062).
   { screen: "notebook-dock", mockup: "notebook-dock.html", route: "#/notebook" },
   // The same notebook with its dock on the Agent tab, holding one grounded turn (ADR-0029 amendment 13).
@@ -178,7 +180,8 @@ test.use({ agent: JSON.parse(readFileSync(join(root, "packages/workbench-server/
 for (const pair of screens) {
   if (!("route" in pair)) continue;
   // The agent screen replays its own script, so that the session is the one agent.html draws.
-  const group = (register: () => void) => (pair.screen === "agent" || pair.screen === "agent grounded" || pair.screen === "agent-dock-grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
+  // notebook-keys.html draws the restart question, which a kernel's Restart asks: this pair has the fake kernel the e2e journeys use.
+  const group = (register: () => void) => (pair.screen === "notebook-keys" ? test.describe("with a kernel", () => { test.use({ kernel: fakeKernel }); register(); }) : pair.screen === "agent" || pair.screen === "agent grounded" || pair.screen === "agent-dock-grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
   group(() => test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
     let readerRoute: string | undefined;
     if (pair.screen === "keywords") {
@@ -203,6 +206,7 @@ for (const pair of screens) {
     }
     if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await seedNotebookParity(app);
     if (pair.screen === "notebook-dock" || pair.screen === "agent-dock-grounded") await seedNotebookDockParity(app);
+    if (pair.screen === "notebook-keys") await seedNotebookKeysParity(app);
     // The mockup's environment, made through the server by a pixi that needs no network.
     if (pair.screen === "environments" || pair.screen === "environments-new" || pair.screen === "environments-add") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"] });
     if (pair.screen === "taxonomy") {
@@ -253,7 +257,7 @@ for (const pair of screens) {
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
-      if (pair.screen === "notebook" || pair.screen === "notebook-first-use") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
+      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
       await openApp(page, app, readerRoute ?? pair.route);
@@ -403,6 +407,22 @@ for (const pair of screens) {
         await expect(page.getByRole("main", { name: "Notebook fatigue-sn-fit" })).toBeVisible();
         await page.getByRole("region", { name: "Code cell, run 2" }).getByLabel("Python source").click();
         await expect(page.getByRole("region", { name: "Code cell, run 2, selected" })).toBeVisible();
+      } else if (pair.screen === "notebook-keys") {
+        // As notebook.html: one notebook open, fatigue-sn-fit. Then the states notebook-keys.html draws, reached by the keys it is about.
+        const notebooks = page.getByRole("tree", { name: "Notebooks", exact: true });
+        await page.getByRole("img", { name: "Close coupon-cleaning.ipynb" }).click();
+        await notebooks.getByRole("treeitem", { name: /^fatigue-sn-fit/ }).click();
+        await page.getByRole("tab", { name: /^fatigue-sn-fit\.ipynb/ }).click();
+        const cells = page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ });
+        await expect(cells).toHaveCount(4);
+        // Shift+R on the last Markdown cell draws it beside its source; the heading of the S–N fit is the selected cell; 0 0 asks.
+        await cells.nth(3).focus();
+        await page.keyboard.press("Shift+r");
+        await expect(cells.nth(3).getByLabel("Markdown source")).toBeVisible();
+        await cells.nth(1).focus();
+        await page.keyboard.press("0");
+        await page.keyboard.press("0");
+        await expect(page.getByRole("alertdialog", { name: "Restart the kernel?" })).toBeVisible();
       } else if (pair.screen.startsWith("Settings")) {
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         // The mockup shows the Scopus key box open: that is a state, reached by pressing "Set key…".

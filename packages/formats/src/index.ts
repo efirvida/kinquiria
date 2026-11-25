@@ -1,4 +1,13 @@
 export {
+  type Association,
+  type ChosenViewer,
+  type CompiledGlob,
+  chooseViewer,
+  compileGlob,
+  DEFAULT_VIEWERS,
+  viewerFormat,
+} from "./associations.js";
+export {
   type ColumnSummary,
   type NumberSummary,
   parseCsv,

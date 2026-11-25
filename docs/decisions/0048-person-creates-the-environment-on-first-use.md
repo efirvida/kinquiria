@@ -1,7 +1,7 @@
 # ADR-0048 — The person creates the environment, on first use, from packages they choose
 
 **Date:** 2026-11-02
-**Status:** Proposed (owner's decision recorded; no code yet; the proposal is drawn in `notebook-first-use.html`, ADR-0049)
+**Status:** Accepted (2026-11-25, the owner asked to close the notebook ADRs; built and verified). History: Proposed (owner's decision recorded; no code yet; the proposal is drawn in `notebook-first-use.html`, ADR-0049)
 **Implementation:** [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md): the service is `packages/workbench-server/src/environments.ts` (pixi, in the app's data folder), and the notebook view's first-use proposal is built. The Miniconda offer at install (decision 1) is not.
 **Supersedes:** —
 **Related:** [ADR-0042](0042-execution-environment-and-isolation-provenance.md) (environment descriptor, snapshot, conda-only posture, one lock per platform); [ADR-0044](0044-local-python-kernel-for-the-notebook.md) (the kernel); [`AGENTS.md`](../../CLAUDE.md) §1 (no UI without a mockup page)

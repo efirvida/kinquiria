@@ -131,7 +131,7 @@ test("Duplicate cell, Move, Delete and the agent's Edit and Discard still act", 
   await expect(cells(page)).toHaveCount(5);
 
   // Clear outputs, in the toolbar, empties every cell.
-  await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Clear outputs" }).click();
+  await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Clear outputs", exact: true }).click();
   await expect(cells(page).nth(2).locator(".out")).toHaveCount(0);
 
   // The agent's cell: Edit puts the cursor in it, Discard removes it.

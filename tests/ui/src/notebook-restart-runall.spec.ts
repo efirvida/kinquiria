@@ -69,7 +69,7 @@ test.describe("with a kernel", () => {
     const seen = calls(page);
     await open(page, app, 3);
     await expect(toolbar(page).getByText("0 of 3 code cells run")).toBeVisible();
-    const runAll = toolbar(page).getByRole("button", { name: "Run all" });
+    const runAll = toolbar(page).getByRole("button", { name: "Run all", exact: true });
     await expect(runAll).not.toHaveAttribute("aria-disabled", "true");
     await runAll.click();
     await expect(toolbar(page).getByText("3 of 3 code cells run")).toBeVisible();
@@ -91,7 +91,7 @@ test.describe("with a kernel", () => {
     ]);
     const seen = calls(page);
     await open(page, app, 4);
-    await toolbar(page).getByRole("button", { name: "Run all" }).click();
+    await toolbar(page).getByRole("button", { name: "Run all", exact: true }).click();
     await expect(cell(page, 2).getByRole("status").filter({ hasText: "Failed" })).toBeVisible();
     await expect(toolbar(page).getByText("2 of 3 code cells run")).toBeVisible();
     await expect(outputOf(page, 3)).toHaveCount(0);
@@ -105,7 +105,7 @@ test.describe("with a kernel", () => {
     seed(app, [code("one", "a = 1"), code("blank", ""), code("two", "b = 2")]);
     const seen = calls(page);
     await open(page, app, 3);
-    await toolbar(page).getByRole("button", { name: "Run all" }).click();
+    await toolbar(page).getByRole("button", { name: "Run all", exact: true }).click();
     await expect(outputOf(page, 3)).toContainText("ok");
     expect(seen.filter((c) => c.method === "notebook.run").map((c) => c.params.cellId)).toEqual([
       "one",
@@ -117,12 +117,12 @@ test.describe("with a kernel", () => {
     seed(app, [code("slow", "WAIT"), code("after", "d = 4")]);
     await open(page, app, 2);
     const interrupt = toolbar(page).getByRole("button", { name: "Interrupt kernel" });
-    await toolbar(page).getByRole("button", { name: "Run all" }).click();
+    await toolbar(page).getByRole("button", { name: "Run all", exact: true }).click();
     await expect(interrupt).toBeEnabled();
     await interrupt.click();
     await expect(cell(page, 1).getByRole("status").filter({ hasText: "Cancelled" })).toBeVisible();
     await expect(outputOf(page, 2)).toHaveCount(0);
-    await expect(toolbar(page).getByRole("button", { name: "Run all" })).not.toHaveAttribute(
+    await expect(toolbar(page).getByRole("button", { name: "Run all", exact: true })).not.toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -134,7 +134,7 @@ test.describe("with a kernel", () => {
   }) => {
     seed(app, [{ cell_type: "markdown", id: "note", metadata: {}, source: ["notes"] }]);
     await open(page, app, 1);
-    const runAll = toolbar(page).getByRole("button", { name: "Run all" });
+    const runAll = toolbar(page).getByRole("button", { name: "Run all", exact: true });
     await expect(runAll).toHaveAttribute("aria-disabled", "true");
     await expect(runAll).toHaveAttribute("title", /^Not available: .*no code cell/);
   });
@@ -181,7 +181,7 @@ test.describe("with a kernel", () => {
     seed(app, [code("one", "a = 1")]);
     const seen = calls(page);
     await open(page, app, 1);
-    await toolbar(page).getByRole("button", { name: "Run all" }).focus();
+    await toolbar(page).getByRole("button", { name: "Run all", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(outputOf(page, 1)).toContainText("ok");
     await toolbar(page).getByRole("button", { name: "Restart kernel" }).focus();
@@ -195,7 +195,7 @@ test.describe("with a kernel", () => {
   }, info) => {
     seed(app, [code("one", "a = 1")]);
     await open(page, app, 1);
-    await toolbar(page).getByRole("button", { name: "Run all" }).click();
+    await toolbar(page).getByRole("button", { name: "Run all", exact: true }).click();
     await expect(outputOf(page, 1)).toContainText("ok");
     // NB_OUT: the screenshot the orchestrator looks at, next to the mockup's.
     if (process.env.NB_OUT)
@@ -210,7 +210,7 @@ test.describe("without a kernel", () => {
     seed(app, [code("one", "a = 1")]);
     const seen = calls(page);
     await open(page, app, 1);
-    const runAll = toolbar(page).getByRole("button", { name: "Run all" });
+    const runAll = toolbar(page).getByRole("button", { name: "Run all", exact: true });
     const restart = toolbar(page).getByRole("button", { name: "Restart kernel" });
     await expect(runAll).toHaveAttribute("aria-disabled", "true");
     await expect(runAll).toHaveAttribute("title", /^Not available: no managed environment/);

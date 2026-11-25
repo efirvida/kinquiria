@@ -1,7 +1,7 @@
 Make the Files view the document host of the project: one viewer per file type, editable where the type allows, over one generic document service. This implements [ADR-0060](../../docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md).
 Branch: one feature branch per phase (`feat/doc-host-<phase>`). Delivery: local work units; nothing is pushed without the owner. Runners: `node --test`, `tsc --build`, Vite, Playwright parity and screenshots, Biome.
 
-**Status (2026-11-25): ADR-0060 accepted by the owner; S1, S2 and S4 (server side) and R1, R2 and R3 (renderer, no visible change) are built, see `## Observed`. Everything else is not started.** On 2026-11-03 the owner had asked for design and documentation only.
+**Status (2026-11-25): ADR-0060 accepted by the owner; S1 to S5 (server side and Electron main) and R1 to R3 (renderer, no visible change) are built, see `## Observed`. Everything else is not started.** On 2026-11-03 the owner had asked for design and documentation only.
 
 ## Specs (the owner's words)
 
@@ -73,7 +73,7 @@ S2 | S1,S7 | S1 | done 2026-11-25 | **Generic document service** (`workbench-ser
 - The old `kind`-tagged `files.read` result keeps working until R2 switches the renderer (both shapes under one method with `version: 2` in params, or a new method name, decided in the unit and recorded).
 - Tests: conflict, validation refusal per format, atomicity (a crash between temp and rename leaves the old file), confinement (Common rules), and delete refusing a directory that is not empty.
 
-S3 | S5,S6 | S2 | pending | **Byte stream.**
+S3 | S5,S6 | S2 | done 2026-11-25 | **Byte stream.**
 - `files.stream` (Electron: a privileged `kq-file:` scheme registered in `main/main.ts`, `Range` support, the project's confinement; browser build: an HTTP route on the existing token).
 - `reader.read` becomes a client of the same reader, with no change to its contract.
 - CSP in `renderer/index.html`: add `kq-file:` to `img-src`, `media-src` and `connect-src`, and add `worker-src 'self'` (for U1). Record the new policy in ADR-0060.
@@ -83,7 +83,7 @@ S4 | S12 | S2 | done 2026-11-25 | **Aliases.**
 - `manuscript.save`, `map.save` and `notebook.save` become thin calls into `files.write`. `manuscript.changed`, `map.changed` and `notebook.changed` are emitted from the same place as `files.changed`.
 - No change in their results or errors. The existing server tests of the three services pass unchanged, and that is the evidence.
 
-S5 | S8,S9 | S2 | pending | **Associations in `project.yaml`** (ADR-0025).
+S5 | S8,S9 | S2 | done 2026-11-25 | **Associations in `project.yaml`** (ADR-0025).
 - A new optional `viewers` key: a list of `{ glob, viewer }`, first match wins, unknown keys kept.
 - Read by `files.read` to choose `format` and a preferred viewer. Written by a new `project.viewers.set`.
 - Defaults are not written to the file; they live in code (`.tex` → manuscript, `.md` → markdown).
@@ -284,3 +284,28 @@ L3. Corrections during design: the chart library is not a new decision (ADR-0013
 - Stale baselines and the failing manuscript editor, map and parity specs at HEAD (not touched here).
 - `files.read` removal, the `@kinquiria/formats` dependency in the app, `HostApi.contribute`/`publishSelection`/`openPath`.
 - No "Unsaved changes" dot in `OpenFiles` or Save button (M1 pending). Closing a tab drops its buffer without asking; revisit when files become editable.
+
+### S3, S5 (2026-11-25; nothing committed)
+
+**Built**
+- **S3.** `workbench-server/src/stream.ts`: `createFileStreamer({projectDir}).serve({path, range?, method?})` returns `{status, headers, body}`; `parseRange`; `readRange`, which `reader.read` now also reads with (contract and tests unchanged). Browser build: `GET|HEAD /files/<path>` in `transport-http.ts` (token in the query or Bearer; on when `projectDir` is passed, `http-entry.ts` does). Electron: `main/main.ts` registers the privileged `kq-file` scheme before ready and `protocol.handle("kq-file")` serves `kq-file://project/<path>` of the open project through the same streamer (lazy import of `@kinquiria/workbench-server`). CSP of `renderer/index.html`: `worker-src 'self'`, `kq-file:` in `img-src`, `media-src` and `connect-src`; recorded in ADR-0060 Implementation. There is no `files.stream` RPC method (decision recorded in the ADR).
+- **S5.** `packages/formats/src/associations.ts` (`compileGlob`, `chooseViewer`, `DEFAULT_VIEWERS`, `viewerFormat`); `workbench-server/src/viewers.ts` (`readViewerSettings`, `createViewerSettings().set` = `project.viewers.set`); `files.read2` gains `viewer`, `viewerFrom`, `problems`; `manuscript.build` takes an optional `path` (default: `locations.manuscript`). `project.yaml` is edited by replacing the text of the `viewers` key only (the server has no YAML dependency and the lockfile may not change), verified by parsing the candidate in a scratch folder first.
+- ADR-0060 Open item 2 now records the owner's decision: viewer contributions are a second section under the tree (as the Outline of `files-manuscript.html`).
+
+**RED then GREEN**
+- RED (S5 pure): `tsc -p packages/formats` failed with `TS2305 … has no exported member 'chooseViewer'` (and `compileGlob`, `Association`, `DEFAULT_VIEWERS`, `viewerFormat`) before `associations.ts` existed. RED (S3): `tsc --build` failed with `TS2307 Cannot find module './stream.js'` and `TS2353 'projectDir' does not exist in type 'HttpOptions'`. RED (S5 server): the tests were written before `viewers.ts`; I did not run a separate failing compile for them.
+- A first GREEN run of `stream.test.ts` had two real failures, both fixed: a test of mine asserted no body on 416 (the answer has a short text), and `new URL` folded `%2e%2e` before the route saw it, so the route now reads the raw request path (an encoded `..` is `400`, not `404`).
+- GREEN: `node --test packages/formats/dist/*.test.js`: 44 pass, 0 fail (9 new). Server: see the figures in the report; `stream.test.ts` 11 pass, `viewers.test.ts` and the new `documents.test.ts` tests pass.
+- Evidence lines covered: range reads (open ended, suffix, clamped end), 416 (malformed, several ranges, past the end, empty file), confinement (`..`, encoded `..`, absolute, NUL, malformed escape, outside path, symlink file, symlinked folder, symlink inside a real folder, `.git`, a folder, a missing file, a path through a file), MIME by format, `nosniff`, token (query, Bearer, wrong, missing), HEAD and 405; associations precedence, broken glob reported by `files.read2` and by `chooseViewer` and not thrown, a `project.yaml` that does not parse still lets a read through, `project.yaml` byte for byte outside `viewers` (comments, CRLF, quoting, unknown keys, keys after it, a missing final newline), `locations.manuscript` (the file, `..`, absolute, empty, a missing file, `manuscript.build` with and without a path).
+
+**Decisions (also in ADR-0060)**
+- The stream refuses `.git` (reads of `files.read2` do not); a `..` segment is `400` even when it would stay inside.
+- A new association goes to the front of the list; the same glob changes in place; an empty list removes the key; comments inside the old `viewers` block are not kept.
+- A glob with no `/` matches the file name at any depth.
+
+**Open**
+- Electron's `kq-file` handler and the new CSP were type-checked but not run in a live Electron window (no U6 consumer yet). `protocol.handle` and `registerSchemesAsPrivileged` need a first real load, in U6.
+- `main.ts` imports `@kinquiria/workbench-server` (the whole package, lazily). A `./stream` subpath export in `packages/workbench-server/package.json` would be lighter; `package.json` was outside this unit's edit surface.
+- `tests/ui/src/app.spec.ts` asserts the CSP by substring; it was not run.
+- The machine was heavily loaded (load average above 17): the server test files that start a server take 10 to 40 s each, so the default `--test-timeout` of a short run fails them; run with a long timeout.
+- `project.viewers.set` writes through `documents.commit`, so a hand edit of `project.yaml` between its read and write comes back as `conflict`.

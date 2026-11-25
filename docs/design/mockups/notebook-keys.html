@@ -212,6 +212,8 @@
         <button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Run all</button>
         <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Interrupt kernel" title="Not available: no cell is running" disabled aria-disabled="true"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button>
         <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Restart kernel" title="Restart kernel"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Restart and run all" title="Restart the kernel, then run every cell"><svg class="i" aria-hidden="true"><use href="#i-corner-down"/></svg></button>
+        <button class="btn btn-sm btn-icon btn-ghost" type="button" aria-label="Restart and clear outputs" title="Restart the kernel, then clear every output"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg></button>
         <span class="tb-sep" aria-hidden="true"></span>
         <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Code</button>
         <button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Markdown</button>
@@ -286,6 +288,21 @@
             </div>
           </section>
 
+          <!-- A Markdown cell beside its source (Shift+R in command mode): the source on the left, the cell as it reads on the right. -->
+          <section class="cell cell-md" aria-label="Markdown cell">
+            <div class="cell-gutter">
+              <span class="cell-kind">Markdown</span>
+            </div>
+            <div class="cell-main">
+              <div class="md-side">
+                <pre class="src" aria-label="Markdown source"><code>The fit leaves out the **aborted** tests.</code></pre>
+                <div class="md">
+                  <p>The fit leaves out the <strong>aborted</strong> tests.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <div class="add-cell"><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Code</button><button class="btn btn-sm btn-ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Markdown</button></div>
         </div>
       </div>
@@ -299,13 +316,34 @@
 
   </div>
 
-  <!-- Pressing 0 twice in command mode: the kernel is restarted only after this confirmation. Restart is the default, so Enter confirms. -->
+  <!-- Pressing 0 twice in command mode: the kernel is restarted only after this confirmation. Restart is the default, so Enter confirms. "Do not ask me again" is remembered in the app configuration and forgotten in Settings, with the other remembered notebook permissions. -->
   <div class="scrim">
     <div class="dialog modal restart-ask" role="alertdialog" aria-modal="true" aria-labelledby="restart-title">
       <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       <h2 class="dialog-title" id="restart-title">Restart the kernel?</h2>
       <p class="dialog-note">Restart the kernel of fatigue-sn-fit.ipynb? All variables will be lost.</p>
+      <label class="ask-remember"><input type="checkbox"><span>Do not ask me again</span></label>
       <div class="dialog-actions"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button">Restart</button></div>
+    </div>
+  </div>
+
+  <!-- The toolbar's Restart and run all, and Restart and clear outputs, ask the same question in the same dialog, in their own words. Shown one at a time, in place of the one above. -->
+  <div class="scrim" hidden>
+    <div class="dialog modal restart-ask" role="alertdialog" aria-modal="true" aria-labelledby="restart-run-title">
+      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <h2 class="dialog-title" id="restart-run-title">Restart the kernel and run all cells?</h2>
+      <p class="dialog-note">Restart the kernel of fatigue-sn-fit.ipynb and run all cells? All variables will be lost.</p>
+      <label class="ask-remember"><input type="checkbox"><span>Do not ask me again</span></label>
+      <div class="dialog-actions"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button">Restart and run all</button></div>
+    </div>
+  </div>
+  <div class="scrim" hidden>
+    <div class="dialog modal restart-ask" role="alertdialog" aria-modal="true" aria-labelledby="restart-clear-title">
+      <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <h2 class="dialog-title" id="restart-clear-title">Restart the kernel and clear all outputs?</h2>
+      <p class="dialog-note">Restart the kernel of fatigue-sn-fit.ipynb and clear all outputs? All variables will be lost.</p>
+      <label class="ask-remember"><input type="checkbox"><span>Do not ask me again</span></label>
+      <div class="dialog-actions"><button class="btn" type="button">Cancel</button><button class="btn btn-primary" type="button">Restart and clear outputs</button></div>
     </div>
   </div>
 

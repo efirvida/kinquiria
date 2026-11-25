@@ -3,10 +3,13 @@ import { readFile, realpath } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import type { WorkbenchServer } from "./server.js";
+import { createFileStreamer } from "./stream.js";
 
 export interface HttpOptions {
   staticDir?: string;
   token: string;
+  /** The project whose files `GET /files/<path>` streams (ADR-0060). Without it the route answers 404. */
+  projectDir?: string;
 }
 
 const MAX_BODY = 1024 * 1024;
@@ -35,6 +38,10 @@ export async function serveHttp(
   const expected = digest(options.token);
   const authorized = (candidate: string | null | undefined) =>
     typeof candidate === "string" && timingSafeEqual(digest(candidate), expected);
+  const streamer =
+    options.projectDir === undefined
+      ? undefined
+      : createFileStreamer({ projectDir: options.projectDir });
   const staticRoot = options.staticDir ? await realpath(options.staticDir) : undefined;
   const streams = new Set<ServerResponse>();
   let port = 0;
@@ -111,6 +118,41 @@ export async function serveHttp(
           streams.delete(response);
         });
         return;
+      }
+
+      // The raw request path: `new URL` would fold `%2e%2e` into the path before the streamer could refuse it.
+      const rawPath = (request.url ?? "").split(/[?#]/, 1)[0] ?? "";
+      if (rawPath.startsWith("/files/")) {
+        if (streamer === undefined) return text(response, 404, "Not found");
+        // An <img> or <video> cannot set headers, so the token may travel in the query, as for /events.
+        const header = request.headers.authorization ?? "";
+        const bearer = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
+        if (!authorized(url.searchParams.get("token")) && !authorized(bearer))
+          return text(response, 401, "Unauthorized");
+        let path: string;
+        try {
+          path = decodeURIComponent(rawPath.slice("/files/".length));
+        } catch {
+          return text(response, 400, "Bad path");
+        }
+        const answer = await streamer.serve({
+          path,
+          range: request.headers.range,
+          method:
+            request.method === "HEAD"
+              ? "HEAD"
+              : request.method === "GET"
+                ? "GET"
+                : ("OTHER" as "GET"),
+        });
+        response.writeHead(answer.status, answer.headers);
+        if (answer.body === undefined || request.method === "HEAD") {
+          answer.body?.destroy();
+          return void response.end();
+        }
+        answer.body.on("error", () => response.destroy());
+        response.on("close", () => answer.body?.destroy());
+        return void answer.body.pipe(response);
       }
 
       if (request.method !== "GET" && request.method !== "HEAD")

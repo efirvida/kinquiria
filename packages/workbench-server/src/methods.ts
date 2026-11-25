@@ -500,6 +500,11 @@ const documentContent: Schema<{ text: string } | { json: unknown }> = {
 };
 const documentOptional = {
   mediaType: str(),
+  /** The viewer that opens it (ADR-0060 §3): an association of `project.yaml`, the manuscript location, or the default. */
+  viewer: nonEmpty(),
+  viewerFrom: oneOf(["association", "location", "default"]),
+  /** Associations of `project.yaml` that could not apply (a broken glob, a text viewer on binary bytes). */
+  problems: array(str()),
   content: documentContent,
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
@@ -1752,6 +1757,11 @@ export const METHODS = {
     params: object({ path: nonEmpty() }, { revision: nonEmpty() }),
     result: empty,
   },
+  // The project's viewer associations in `project.yaml` (ADR-0060 §3): a glob and a viewer, or the glob to remove.
+  "project.viewers.set": {
+    params: object({ glob: nonEmpty() }, { viewer: nonEmpty(), remove: lit(true) }),
+    result: empty,
+  },
   "manuscript.list": {
     params: empty,
     result: object({
@@ -1782,7 +1792,8 @@ export const METHODS = {
     result: object({ status: proposalStatus }),
   },
   "manuscript.build": {
-    params: object({ path: nonEmpty() }),
+    // Without a path it builds the main file of `locations.manuscript` in `project.yaml`.
+    params: object({}, { path: nonEmpty() }),
     result: object({ status: lit("toolchain_unavailable"), reason: nonEmpty() }),
   },
   "map.list": {
@@ -2003,7 +2014,7 @@ export const METHODS = {
       permissions: array(
         object(
           {
-            kind: oneOf(["run", "edit"]),
+            kind: oneOf(["run", "edit", "restart"]),
             scope: oneOf(["notebook", "project", "everywhere"]),
             grantedAt: nonEmpty(),
           },
@@ -2014,10 +2025,19 @@ export const METHODS = {
   },
   "notebook.permissions.forget": {
     params: object(
-      { kind: oneOf(["run", "edit"]), scope: oneOf(["notebook", "project", "everywhere"]) },
+      {
+        kind: oneOf(["run", "edit", "restart"]),
+        scope: oneOf(["notebook", "project", "everywhere"]),
+      },
       { notebook: nonEmpty() },
     ),
     result: object({ forgotten: bool() }),
+  },
+  // "Do not ask me again" on the restart question of the notebook (ADR-0064): the person's own answer, remembered everywhere.
+  // It grants only this kind; the agent's run and edit are granted by its own confirmation (ADR-0052).
+  "notebook.permissions.grant": {
+    params: object({ kind: oneOf(["restart"]) }),
+    result: object({ granted: bool() }),
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },
