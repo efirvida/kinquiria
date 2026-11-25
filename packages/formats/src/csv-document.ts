@@ -171,3 +171,134 @@ export function applyCellEdits(text: string, edits: readonly CellEdit[], delimit
   }
   return out + text.slice(at);
 }
+
+interface Splice {
+  readonly start: number;
+  readonly end: number;
+  readonly insert: string;
+}
+
+/** Applies splices that do not overlap, in text order; two at one position keep their order. */
+function splice(text: string, splices: readonly Splice[]): string {
+  const ordered = splices
+    .map((one, index) => ({ one, index }))
+    .sort((a, b) => a.one.start - b.one.start || a.index - b.index);
+  let out = "";
+  let at = 0;
+  for (const { one } of ordered) {
+    out += text.slice(at, one.start) + one.insert;
+    at = one.end;
+  }
+  return out + text.slice(at);
+}
+
+/** The line ending the document mostly uses: the first one it has, or a line feed. */
+function eolOf(doc: CsvDocument): string {
+  return doc.lines.find((line) => line.eol !== "")?.eol ?? "\n";
+}
+
+/** The line (index into `doc.lines`) of a record. */
+function lineOfRecord(doc: CsvDocument, row: number): number {
+  const record = doc.records[row];
+  if (record === undefined) throw new RangeError(`row ${row} does not exist`);
+  return doc.lines.indexOf(record);
+}
+
+/** The offset where a line starts: its first cell's start, or after the previous line for a blank one. */
+function lineStart(doc: CsvDocument, index: number): number {
+  let at = doc.bom ? 1 : 0;
+  for (let i = 0; i < index; i++) {
+    const line = doc.lines[i] as CsvLine;
+    const last = line.cells[line.cells.length - 1];
+    at = (last === undefined ? at : last.end) + line.eol.length;
+  }
+  return at;
+}
+
+/** The end of a line, its ending included. */
+function lineEnd(doc: CsvDocument, index: number): number {
+  const line = doc.lines[index] as CsvLine;
+  const last = line.cells[line.cells.length - 1];
+  return (last === undefined ? lineStart(doc, index) : last.end) + line.eol.length;
+}
+
+/**
+ * Adds an empty record after record `after` (0 is the header, so the first data row is `after = 0`), with as many
+ * empty cells as the header has columns. Only the new line is written; every other byte is the original.
+ */
+export function insertRow(text: string, after: number, delimiter = ","): string {
+  const doc = parseCsvDocument(text, delimiter);
+  const index = lineOfRecord(doc, after);
+  const line = doc.lines[index] as CsvLine;
+  const columns = (doc.records[0] as CsvLine).cells.length;
+  const blank = delimiter.repeat(columns - 1);
+  const eol = eolOf(doc);
+  const end = lineEnd(doc, index);
+  // The last line has no ending: it takes one, and the new line, the last now, takes none.
+  if (line.eol === "") return splice(text, [{ start: end, end, insert: eol + blank }]);
+  return splice(text, [{ start: end, end, insert: blank + eol }]);
+}
+
+/** Removes data record `row` (the header, record 0, is not a row that can be removed). */
+export function deleteRow(text: string, row: number, delimiter = ","): string {
+  if (row < 1) throw new RangeError("the header row cannot be deleted");
+  const doc = parseCsvDocument(text, delimiter);
+  const index = lineOfRecord(doc, row);
+  const line = doc.lines[index] as CsvLine;
+  const start = lineStart(doc, index);
+  const end = lineEnd(doc, index);
+  // The last line has no ending: the line before gives up its own, so the file ends as it did.
+  if (line.eol === "" && index > 0) {
+    const before = doc.lines[index - 1] as CsvLine;
+    return splice(text, [{ start: start - before.eol.length, end, insert: "" }]);
+  }
+  return splice(text, [{ start, end, insert: "" }]);
+}
+
+/**
+ * Adds a column after column `after` (-1 puts it first): `name` in the header and an empty cell in every other record.
+ * A ragged row shorter than the place gets the cells it lacks.
+ */
+export function insertColumn(text: string, after: number, name: string, delimiter = ","): string {
+  if (!Number.isInteger(after) || after < -1)
+    throw new RangeError("a column is a whole number from -1");
+  const doc = parseCsvDocument(text, delimiter);
+  const splices: Splice[] = [];
+  doc.records.forEach((record, row) => {
+    const value = row === 0 ? encodeCsvCell(name, delimiter) : "";
+    const at = after + 1;
+    const cell = record.cells[at];
+    if (cell !== undefined)
+      splices.push({ start: cell.start, end: cell.start, insert: value + delimiter });
+    else {
+      const last = record.cells[record.cells.length - 1] as CsvCell;
+      splices.push({
+        start: last.end,
+        end: last.end,
+        insert: delimiter.repeat(at - record.cells.length + 1) + value,
+      });
+    }
+  });
+  return splice(text, splices);
+}
+
+/** Removes column `col` from every record that has it. The last column of a table is not removed. */
+export function deleteColumn(text: string, col: number, delimiter = ","): string {
+  const doc = parseCsvDocument(text, delimiter);
+  const width = (doc.records[0] as CsvLine).cells.length;
+  if (!Number.isInteger(col) || col < 0 || col >= width)
+    throw new RangeError(`column ${col} does not exist`);
+  if (width === 1) throw new RangeError("the only column of a table cannot be deleted");
+  const splices: Splice[] = [];
+  for (const record of doc.records) {
+    const cell = record.cells[col];
+    if (cell === undefined) continue;
+    const next = record.cells[col + 1];
+    if (next !== undefined) splices.push({ start: cell.start, end: next.start, insert: "" });
+    else {
+      const before = record.cells[col - 1] as CsvCell;
+      splices.push({ start: before.end, end: cell.end, insert: "" });
+    }
+  }
+  return splice(text, splices);
+}

@@ -61,6 +61,8 @@ export interface SectionContribution {
 export interface LiveContributions {
   readonly sections?: readonly SectionContribution[];
   readonly toolbar?: ReactNode;
+  /** The viewer's own find in the toolbar is not shown while this is set (the CSV's Text mode, which has the editor's own find). */
+  readonly hideSearch?: boolean;
   readonly dock?: {
     readonly tabs: readonly DockTabContribution[];
     /** The tab shown until the person chooses another. */

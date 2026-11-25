@@ -109,7 +109,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     priority: 0,
     modes: VIEW,
     scrolls: true,
-    contributions: ({ read, path }) => {
+    contributions: ({ read, path, text }) => {
       if (read.format !== "csv") return none;
       const { totalRows, columns } = read.facts;
       return {
@@ -124,6 +124,8 @@ export const VIEWERS: readonly ViewerDefinition[] = [
           { text: "UTF-8", title: "Encoding" },
           { text: "CSV", title: "File type" },
         ],
+        // A table is edited cell by cell and saved by the host; above the edit limit the buffer is not offered, so it is only read.
+        save: text === undefined ? { editable: false, reason: NOT_EDITABLE } : { editable: true },
         search: { label: "Find in table", placeholder: "Find in table" },
         actions: [
           { label: "Open in notebook", icon: "notebook", feature: "Opening a file in a notebook" },

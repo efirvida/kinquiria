@@ -20,7 +20,11 @@ export {
   type CsvCell,
   type CsvDocument,
   type CsvLine,
+  deleteColumn,
+  deleteRow,
   encodeCsvCell,
+  insertColumn,
+  insertRow,
   parseCsvDocument,
   serializeCsvDocument,
 } from "./csv-document.js";

@@ -25,6 +25,7 @@ export function FileViewer({
   host,
   error,
   toolbar,
+  searchHidden,
   onCopyPath,
 }: {
   path: string;
@@ -33,6 +34,8 @@ export function FileViewer({
   error: string | undefined;
   /** What the open viewer put beside Copy path (the manuscript's mode switch and Build). */
   toolbar?: ReactNode;
+  /** The viewer's own find is not drawn (its other mode has one of its own). */
+  searchHidden?: boolean | undefined;
   onCopyPath(): void;
 }) {
   const dir = dirName(path);
@@ -64,7 +67,7 @@ export function FileViewer({
             </p>
           )}
         </div>
-        {contributions?.search && (
+        {contributions?.search && searchHidden !== true && (
           <div className="field find">
             <Icon name="search" />
             <input

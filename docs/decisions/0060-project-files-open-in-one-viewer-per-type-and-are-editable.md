@@ -60,6 +60,17 @@ S5 (associations), 2026-11-25:
 **Refines:** [ADR-0013](0013-desktop-workbench.md) decision 11 (viewers are plugins by media type) and decision 15 (ECharts for charts, three.js only in viewer plugins). **Supersedes, when step 5 lands:** ADR-0013 decision 5 in its choice of CodeMirror 6.
 **Related:** [ADR-0006](0006-structural-locators.md) (locators); [ADR-0013](0013-desktop-workbench.md) decisions 4 (agent writes are proposals), 8 (anchored notes), 9 (charts carry their denominator), 10 (the file on disk is the only truth); [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md); [ADR-0052](0052-agent-notebook-changes-ask-with-a-remembered-choice.md); [ADR-0056](0056-pdf-reader-and-annotations.md).
 
+### U3. Editing a CSV or TSV
+
+U3 (CSV editing), 2026-11-25, built from `files-csv-edit.html` (drawn by the agent from `files.html` and `files-text.html`; the owner has not reviewed it yet):
+
+- **A CSV or TSV opens as an editable table with a Table / Text mode switch in the head.** Table edits a cell (double click, Enter or F2; Esc cancels, Enter and Tab commit), adds or deletes a row or a column from the edit bar, and Text is the shared buffer in Monaco. Both write the same buffer, so the host's single Save, the tab's dot and the conflict card are the ones of every text file. A cell edit rewrites only that cell's bytes and quotes only that cell (`applyCellEdits`); adding or deleting a row or a column (`insertRow`, `deleteRow`, `insertColumn`, `deleteColumn` in `@kinquiria/formats`) writes only the line or the cells it adds or removes.
+- **`files.html` shows the same file without the edit controls, so on that page the app draws extra: the Table and Text buttons, Save, and the four edit-bar buttons** (Add row, Delete row, Add column, Delete column; the two deletes are drawn unavailable until a cell is selected). `files.html` stays the mockup of the read view; `files-csv-edit.html` is the mockup of the same file once it can be edited.
+- **The summary above the table is computed from the buffer, so it follows every edit**; it is the same `summarizeColumns` the server uses. The spread row stays the honest "not yet available" line.
+- **A column name cannot be edited in the table**; a new column is named `new_column` (`new_column_2` and so on when taken) and is renamed in Text mode. *Why:* the mockup draws no editing of the header; asking the owner for it is open item U3-1.
+- **Above the 2 MB edit limit the table is read-only, as before: no mode switch and no edit bar, and Save is drawn unavailable with the reason**, as for a text above the limit (U1). The mockup draws no state for it.
+- **`@kinquiria/workbench-app` now depends on `@kinquiria/formats`** (workspace dependency, no new package): the renderer parses and edits the buffer itself rather than asking the server per keystroke.
+
 ## Context
 
 The researcher builds their work out of project files: data, notes, manuscripts, notebooks, maps, figures, papers. Every tool of the app (library, agent, notebook kernel, ledger) ends up reading or writing one of those files. This ADR therefore decides the centre of the app, not one view.
