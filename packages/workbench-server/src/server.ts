@@ -879,6 +879,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.read2": (params) => documents.read(params),
     "files.write": (params) => documents.write(params),
     "files.create": (params) => documents.create(params),
+    "files.mkdir": (params) => documents.mkdir(params),
     "files.rename": (params) => documents.rename(params),
     "files.delete": (params) => documents.delete(params),
     "project.viewers.set": (params) => domainAsync(() => viewerSettings.set(params)),

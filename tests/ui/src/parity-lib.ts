@@ -57,7 +57,8 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         const configuration = el.closest('main[aria-label="Settings"], .settings, .settings-main');
         const dataRow = row && !configuration && !row.querySelector("th[scope=col], [role=columnheader]") && !row.closest("thead");
         const record = el.closest("[role=treeitem], [role=option], [role=listitem], li, .sess, .msg, .react-flow__node, .map-node, .nd, .nd-group");
-        const inRecords = record && !configuration && !record.closest("nav, [role=navigation], [role=menu], .settings-nav");
+        // The name row of the Files tree (files-new.html) is a control being typed in, not a file record, though the mockup draws it as an li.
+        const inRecords = record && !configuration && !el.closest(".tree-new") && !record.closest("nav, [role=navigation], [role=menu], .settings-nav");
         // The claims, maps and manuscripts a reference is used in are records, like table rows.
         const used = el.closest('[aria-labelledby="used-label"] dd, .claim-chip');
         // The nodes of a network figure are records, like table rows: how many there are depends on the works.

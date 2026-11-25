@@ -377,8 +377,9 @@ test("the controls the mockup draws are there, and those without a method say so
   await openApp(page, app, "#/files");
   await openFile(page, ["data/"], "coupons.csv");
   const panel = page.getByRole("complementary", { name: "Files side panel" });
-  await expect(panel.getByRole("button", { name: "New file" })).toHaveAttribute("aria-disabled", "true");
-  await expect(panel.getByRole("button", { name: "New folder" })).toHaveAttribute("aria-disabled", "true");
+  // New file and New folder have their methods now (files-create.spec.ts).
+  await expect(panel.getByRole("button", { name: "New file" })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(panel.getByRole("button", { name: "New folder" })).not.toHaveAttribute("aria-disabled", "true");
   await expect(panel.getByRole("button", { name: "Refresh" })).not.toHaveAttribute("aria-disabled", "true");
   await expect(viewer(page).getByRole("button", { name: "Open in notebook" })).toHaveAttribute(
     "title",
@@ -498,7 +499,7 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
   await item(page, "data/").focus();
   await page.keyboard.press("Shift+F10");
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem")).toHaveText(["Import PDFs into library…", "Copy path"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Import PDFs into library…", "Copy path", "New file…", "New folder…"]);
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Copy path" })).toBeFocused();

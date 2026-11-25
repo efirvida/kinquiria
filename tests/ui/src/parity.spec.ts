@@ -54,6 +54,10 @@ const screens = [
   { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
   { screen: "files", mockup: "files.html", route: "#/files" },
   // A text file open in the editor (files-text.html): its three states, the conflict card, a dirty edit, and a file above the edit limit.
+  // A name being typed in the tree (files-new.html, drafted by the agent: ADR-0060 note): New file, New folder, and an existing name refused.
+  { screen: "files new", mockup: "files-new.html", route: "#/files", mockupHash: "#file" },
+  { screen: "files new folder", mockup: "files-new.html", route: "#/files", mockupHash: "#folder" },
+  { screen: "files new error", mockup: "files-new.html", route: "#/files", mockupHash: "#error" },
   { screen: "files text", mockup: "files-text.html", route: "#/files", mockupHash: "#conflict" },
   { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
   { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
@@ -233,7 +237,7 @@ for (const pair of screens) {
       // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
       await seedThemeProposalsParity(app);
     }
-    if (pair.screen === "files") {
+    if (pair.screen === "files" || pair.screen.startsWith("files new")) {
       await seedFilesParity(app);
       await seedFilesChanges(app.fixture.projectDir);
     }
@@ -350,6 +354,16 @@ for (const pair of screens) {
       } else if (pair.screen === "files") {
         await openFilesParity(page);
         await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
+      } else if (pair.screen.startsWith("files new")) {
+        // files-new.html: coupons.csv is open (the folder data/ is its folder), and a name is being typed under data/.
+        await openFilesParity(page);
+        await page.getByRole("button", { name: pair.screen === "files new folder" ? "New folder" : "New file", exact: true }).click();
+        const input = page.getByRole("textbox", { name: pair.screen === "files new folder" ? "New folder name" : "New file name" });
+        await input.fill(pair.screen === "files new folder" ? "analysis" : pair.screen === "files new error" ? "coupons.csv" : "notes.md");
+        if (pair.screen === "files new error") {
+          await input.press("Enter");
+          await expect(page.getByRole("alert").filter({ hasText: "already exists" })).toBeVisible();
+        }
       } else if (pair.screen === "files binary") {
         await openFilesBinaryParity(page);
       } else if (filesText !== undefined) {

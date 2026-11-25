@@ -1,5 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
+import { NewEntryRow } from "./NewEntryRow";
+import type { NewKind } from "./newEntry";
 import type { Entry, Vcs } from "./types";
 import type { Row } from "./useFileTree";
 
@@ -40,12 +42,22 @@ export function FileTree({
   onToggle,
   onOpen,
   onMenu,
+  creating,
 }: {
   rows: readonly Row[];
   selected: string | undefined;
   onToggle(entry: Entry): void;
   onOpen(entry: Entry): void;
   onMenu(request: MenuRequest): void;
+  /** A name being typed: the row appears first under `dir` ("" is the root) and answers `submit` or `cancel`. */
+  creating?:
+    | {
+        kind: NewKind;
+        dir: string;
+        submit(name: string): Promise<string | undefined>;
+        cancel(): void;
+      }
+    | undefined;
 }) {
   const items = useRef(new Map<string, HTMLDivElement>());
   const [focused, setFocused] = useState<string>();
@@ -92,13 +104,27 @@ export function FileTree({
     onMenu({ entry, x: event.clientX, y: event.clientY, opener: event.currentTarget });
   };
 
+  const nameRow = creating && (
+    <NewEntryRow
+      key="new-entry"
+      kind={creating.kind}
+      level={
+        creating.dir === ""
+          ? 1
+          : (rows.find((row) => row.entry.path === creating.dir)?.level ?? 0) + 1
+      }
+      onSubmit={creating.submit}
+      onCancel={creating.cancel}
+    />
+  );
   return (
     <div className="tree" role="tree" aria-label="Project files">
+      {creating?.dir === "" && nameRow}
       {rows.map((row, index) => {
         const { entry } = row;
         const isDir = entry.kind === "dir";
         const marker = entry.status === undefined ? undefined : MARKER[entry.status];
-        return (
+        return [
           <div
             key={entry.path}
             ref={(element) => {
@@ -136,8 +162,9 @@ export function FileTree({
                 />
               </span>
             )}
-          </div>
-        );
+          </div>,
+          creating && creating.dir !== "" && creating.dir === entry.path ? nameRow : null,
+        ];
       })}
     </div>
   );

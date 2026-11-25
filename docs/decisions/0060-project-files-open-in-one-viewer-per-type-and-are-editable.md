@@ -235,6 +235,15 @@ Built from `files-media.html` (drawn by the agent, as the owner allowed). Audio 
 
 The owner asked for one text editor, with one set of styles, everywhere. Notebook code cells move from CodeMirror 6 to the shared `ui/TextEditor.tsx` (Monaco), so the colour scheme, font and size of Settings > Appearance (ADR-0065) apply to cells exactly as to Files. The cell keeps what makes it a cell: run keys (Ctrl/⌘+Enter, Shift+Enter, Alt+Enter), split at the cursor (Ctrl+Shift+-), kernel completions, the cell-position label, the line-number switch (Shift+L), go to line, and focus handles. A notebook shows many editors: the cell that is not visible or focused draws its source as plain highlighted text and mounts Monaco on focus or when it scrolls in. The CodeMirror packages and the shadow-root workaround are removed when the last user is gone. Notebook mockups still draw the CodeMirror look; the difference is listed in the parity allowlist with this section.
 
+### U9. New file and New folder in the Files tree (owner, 2026-11-25)
+
+Built from `files-new.html` (+ `files-new.css`), **a mockup drafted by the agent** from `files.html` with the owner's authorisation, since no mockup drew the flow. It draws an inline name row in the tree, one level under the chosen folder (the folder of the open file, or the root): an input with the file or folder icon, Enter creates, Esc cancels, and a refusal in words under the input; states `#file`, `#folder`, `#error`. The owner should review it like any mockup; it changes only when the owner asks.
+
+- `files.mkdir { path }` (new method) makes a folder, parents included, with the confinement of `files.create`: inside the project, never `.git`, never the project itself, never the ledger journal; an existing path is refused with `already exists`.
+- A file name is one name; a folder name may hold `/` to nest. The app refuses an empty name, an absolute path, `.`, `..` and `.git` before asking, and shows the server's reason otherwise.
+- After creating, the new file opens in its viewer (text for an extension no viewer knows); a new folder, and the folders on the way to it, open and the new one is selected. Choosing a folder in the tree now selects its row.
+- The folder's context menu gains `New file…` and `New folder…`, which context-menus.html already lists.
+
 ### 10. Proposed, not decided: the 3D scientific viewer
 
 `.vtk`, `.vtu`, `.stl` and similar need a `mesh` viewer. It is the natural first plugin viewer. It needs its own study:
