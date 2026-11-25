@@ -1,0 +1,13 @@
+/* Files with a media file or a binary file open (files-media.html). Loaded after mockup.css and files.css. Tokens only. */
+.workbench.has-rail { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr) 44px; }
+[data-show][hidden] { display: none !important; }
+
+.media-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: var(--s-4); background: var(--sunken); overflow: auto; }
+.media-frame { position: relative; width: min(100%, 960px); aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--border-strong); border-radius: var(--radius-card); overflow: hidden; }
+.media-frame .media-el { width: 100%; height: 100%; display: block; }
+.media-poster { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; pointer-events: none; }
+.media-audio { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); width: min(100%, 560px); padding: var(--s-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); color: var(--ink-muted); }
+.media-audio .media-el { width: 100%; }
+.file-facts { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-3); max-width: 520px; }
+.viewer-head .btn[title="Open in the system application"] { white-space: nowrap; }
+.i-xl { width: 40px; height: 40px; }
