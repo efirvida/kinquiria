@@ -58,14 +58,15 @@ test("every request the Files view makes honours the protocol, and none names an
   await Promise.all(pending);
 
   const methods = new Set(exchanges.map((e) => e.method));
-  for (const expected of ["app.info", "files.tree", "files.read"]) {
+  for (const expected of ["app.info", "files.tree", "files.read2"]) {
     expect(methods, `the walk used ${expected}`).toContain(expected);
   }
-  const reads = exchanges.filter((e) => e.method === "files.read");
-  const kinds = new Set(
-    reads.map((e) => (e.response as { result?: { kind?: string } }).result?.kind),
+  // The host reads every file through the document service (ADR-0060 R2) and tells it by `format`.
+  const reads = exchanges.filter((e) => e.method === "files.read2");
+  const formats = new Set(
+    reads.map((e) => (e.response as { result?: { format?: string } }).result?.format),
   );
-  for (const kind of ["csv", "text", "binary", "image"]) expect(kinds, kind).toContain(kind);
+  for (const format of ["csv", "text", "binary", "image"]) expect(formats, format).toContain(format);
 
   for (const { method, params, response } of exchanges) {
     expect(method, "inside the allowed families").toMatch(ALLOWED);

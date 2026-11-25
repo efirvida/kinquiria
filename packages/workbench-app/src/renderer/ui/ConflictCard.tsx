@@ -1,4 +1,4 @@
-import { Icon } from "../../ui/Icon";
+import { Icon } from "./Icon";
 
 /** The file changed under the person's unsaved text. Their text stays; they choose which side wins. */
 export function ConflictCard({

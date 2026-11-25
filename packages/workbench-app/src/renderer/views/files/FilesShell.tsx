@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
-import { useEvent } from "../../bridge/bridge";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useBridge, useEvent } from "../../bridge/bridge";
 import { goImport } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
 import { Unavailable, unavailable } from "../../ui/Unavailable";
 import { usePublishStatus } from "../../ui/viewStatus";
+import { viewerFor } from "../../viewers";
+import type { HostApi } from "../../viewers/types";
 import { DockAgent } from "./DockAgent";
 import { FileTree, type MenuRequest, TreeLegend } from "./FileTree";
-import { FileViewer, hasOwnScroll } from "./FileViewer";
+import { FileViewer } from "./FileViewer";
 import { FolderMenu } from "./FolderMenu";
 import { OpenFiles, PREFIX } from "./OpenFiles";
 import { baseName, type Entry } from "./types";
-import { useFile } from "./useFile";
+import { useDocuments, useFile } from "./useFile";
 import { useFileTree } from "./useFileTree";
 
 type DockTab = "agent" | "review" | "claim";
@@ -22,24 +24,22 @@ const DOCK_TABS: readonly TabSpec<DockTab>[] = [
   { id: "claim", label: "Claim", icon: "target" },
 ];
 
-/** A changed path names an open file when it is the file itself or a dir above it. */
-const names = (changed: string, path: string): boolean =>
-  changed === path || path.startsWith(`${changed}/`);
-
 /** The Files activity: the project tree, the open files, and the dock (files.html). */
 export function FilesShell({ projectName }: { projectName: string | undefined }) {
   const tree = useFileTree();
   const [tabs, setTabs] = useState<readonly string[]>([]);
   const [active, setActive] = useState<string>();
   const [menu, setMenu] = useState<MenuRequest>();
-  const file = useFile(active);
+  const bridge = useBridge();
+  const documents = useDocuments();
+  const file = useFile(documents, active);
+  const host = useMemo<HostApi>(() => ({ request: (m, p) => bridge.request(m, p) }), [bridge]);
   const [dockTab, setDockTab] = useState<DockTab>("agent");
 
   const { refresh } = tree;
-  const { reload } = file;
-  useEvent("files.changed", ({ paths }) => {
+  useEvent("files.changed", ({ paths, revisions }) => {
     refresh(paths);
-    if (active !== undefined && paths.some((path) => names(path, active))) reload();
+    void documents.changed(paths, revisions);
   });
 
   const open = useCallback((entry: Entry) => {
@@ -51,23 +51,30 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
     (path: string) => {
       const index = tabs.indexOf(path);
       const remaining = tabs.filter((candidate) => candidate !== path);
+      documents.close(path);
       setTabs(remaining);
       if (path === active) setActive(remaining[Math.min(index, remaining.length - 1)]);
     },
-    [tabs, active],
+    [tabs, active, documents],
   );
 
   // Ctrl+W (Cmd+W on a Mac) closes the tab being read, wherever the focus is in this view.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "w" && active) {
+      if (!(event.ctrlKey || event.metaKey) || !active) return;
+      const key = event.key.toLowerCase();
+      if (key === "w") {
         event.preventDefault();
         close(active);
+      } else if (key === "s") {
+        // Ctrl+S saves the buffer of the tab being read, where the focus is in this view; the host's one path to save.
+        event.preventDefault();
+        void documents.state(active).document?.save();
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [active, close]);
+  }, [active, close, documents]);
 
   const closeMenu = useCallback(
     (restoreFocus: boolean) => {
@@ -82,7 +89,9 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
       ? tree.collapse(entry.path)
       : tree.expand(entry.path);
 
-  const content = file.content;
+  const doc = file.document;
+  const viewer = doc === undefined ? undefined : viewerFor(doc.format);
+  const contributions = viewer && doc ? viewer.contributions(doc) : undefined;
   const changed = tree.changes.modified + tree.changes.new;
   const status = {
     items:
@@ -95,17 +104,7 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
             },
           ]
         : [],
-    end:
-      content?.kind === "csv"
-        ? [
-            {
-              text: `${content.totalRows} × ${content.columns.length}`,
-              title: "Rows × columns",
-            },
-            { text: "UTF-8", title: "Encoding" },
-            { text: "CSV", title: "File type" },
-          ]
-        : [],
+    end: contributions?.status ?? [],
   };
   usePublishStatus(status, JSON.stringify(status));
   return (
@@ -169,16 +168,12 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
         ) : (
           <>
             <OpenFiles paths={tabs} active={active} onSelect={setActive} onClose={close} />
-            <TabPanel
-              prefix={PREFIX}
-              id={active}
-              className="tab-fill"
-              focusable={!hasOwnScroll(content)}
-            >
+            <TabPanel prefix={PREFIX} id={active} className="tab-fill" focusable={!viewer?.scrolls}>
               <FileViewer
                 key={active}
                 path={active}
-                content={content}
+                document={doc}
+                host={host}
                 error={file.error}
                 onCopyPath={() => void copyText(active)}
               />

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { messageOf } from "../../bridge/bridge";
 import { goReference } from "../../route";
+import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import type { StatusItem } from "../../ui/StatusBar";
 import { Unavailable } from "../../ui/Unavailable";
-import { ConflictCard } from "../manuscript/ConflictCard";
 import { CanvasTools, MapCanvas, type Tool } from "./MapCanvas";
 import { NewMapDialog } from "./NewMapDialog";
 import { MapActionsContext } from "./nodes";

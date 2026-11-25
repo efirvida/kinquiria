@@ -1,0 +1,86 @@
+import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
+import type { ComponentType } from "react";
+import type { IconName } from "../ui/Icon";
+
+/** What the server read a file as (`files.read2`): the variants are told apart by `format`. */
+export type DocumentRead = Methods["files.read2"]["result"];
+export type FormatId = DocumentRead["format"];
+export type CsvRead = Extract<DocumentRead, { format: "csv" }>;
+export type Dispose = () => void;
+
+/**
+ * The shared buffer of one open file (ADR-0060 §5). Every mode and viewer of the tab edits this
+ * handle, never a private copy, and the host saves it: one path for save and for conflicts.
+ */
+export interface DocumentHandle {
+  readonly path: string;
+  readonly format: FormatId;
+  /** What the server said when the file was read: facts, size, media type, and `limit` when it is not offered whole. */
+  readonly read: DocumentRead;
+  /** The revision the buffer is based on; a save is made at it. */
+  readonly revision: string;
+  /** The buffer of a text format: the text as the person has it. Absent for bytes, for JSON formats and above the limit. */
+  readonly text: string | undefined;
+  readonly dirty: boolean;
+  /** The file changed outside under the person's unsaved text; `revision` is the one found on disk. */
+  readonly conflict: { readonly revision: string } | undefined;
+  readonly saving: boolean;
+  /** Why the last save failed, in words. */
+  readonly failure: string | undefined;
+  setText(text: string): void;
+  /** Saves at the base revision, or at `overwrite` when the person chose to keep theirs over a conflict. */
+  save(overwrite?: string): Promise<void>;
+  /** Reads the file again and drops the buffer. */
+  reload(): Promise<void>;
+}
+
+/** What a viewer may ask of the host. Data in, data out, so a viewer can later run behind a frame. */
+export interface HostApi {
+  request<M extends MethodName>(
+    method: M,
+    params: Methods[M]["params"],
+  ): Promise<Methods[M]["result"]>;
+}
+
+export interface StatusItem {
+  readonly text: string;
+  readonly title: string;
+}
+
+/**
+ * What a viewer adds to the host's chrome, as data computed from the document alone (so the host can draw it before the
+ * viewer's code has loaded): the facts under the title, the status bar's end, a search box in the toolbar and the actions
+ * the viewer offers but the server cannot do yet.
+ */
+export interface Contributions {
+  readonly meta: readonly string[];
+  readonly status: readonly StatusItem[];
+  readonly search?: { readonly label: string; readonly placeholder: string };
+  readonly actions: readonly {
+    readonly label: string;
+    readonly icon: IconName;
+    readonly feature: string;
+  }[];
+}
+
+export interface ViewerProps {
+  document: DocumentHandle;
+  mode: string;
+  host: HostApi;
+  /** The text of the toolbar's search box, when the viewer contributed one. */
+  find: string;
+}
+
+export interface ViewerDefinition {
+  /** The folder of the viewer under `viewers/`. */
+  readonly id: string;
+  readonly formats: readonly FormatId[];
+  /** The higher wins when two viewers open the same format; ties go to the smaller id. */
+  readonly priority: number;
+  /** The first is the default. */
+  readonly modes: readonly { readonly id: string; readonly label: string }[];
+  /** Whether the body holds a scroll region of its own, which then takes the keyboard focus. */
+  readonly scrolls: boolean;
+  contributions(document: DocumentHandle): Contributions;
+  readonly load: () => Promise<{ default: ComponentType<ViewerProps> }>;
+}

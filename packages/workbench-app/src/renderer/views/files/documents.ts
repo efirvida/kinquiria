@@ -1,0 +1,205 @@
+import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { messageOf, refusalOf } from "../../bridge/refusal.ts";
+import type { DocumentHandle, DocumentRead } from "../../viewers/types.ts";
+
+/** The part of the bridge the buffer uses. */
+export interface Port {
+  request<M extends MethodName>(
+    method: M,
+    params: Methods[M]["params"],
+  ): Promise<Methods[M]["result"]>;
+}
+
+/**
+ * What the host asks `files.read2` to hold as content. A text above it is not offered whole, and the viewer shows its
+ * beginning through the old `files.read` until the byte stream (S3) exists.
+ */
+export const OFFERED_BYTES = 512 * 1024;
+
+/** A changed path names an open file when it is the file itself or a dir above it. */
+const names = (changed: string, path: string): boolean =>
+  changed === path || path.startsWith(`${changed}/`);
+
+interface Entry {
+  read: DocumentRead;
+  /** The text as the disk had it when the buffer was based on it. */
+  base: string | undefined;
+  /** The person's text. */
+  text: string | undefined;
+  conflict: { revision: string } | undefined;
+  saving: boolean;
+  failure: string | undefined;
+  handle: DocumentHandle;
+}
+
+/** One path's state: its handle once read, or why it could not be. */
+export interface DocumentState {
+  readonly document: DocumentHandle | undefined;
+  readonly error: string | undefined;
+}
+
+const textOf = (read: DocumentRead): string | undefined =>
+  read.content !== undefined && "text" in read.content ? read.content.text : undefined;
+
+/**
+ * The host's document buffers (ADR-0060 §5): one per open tab, kept while the tab is open whichever tab is shown.
+ * An outside change reloads a clean buffer and never replaces a dirty one: it marks a conflict, and the person chooses.
+ * Pure of React: the shell subscribes and renders from `state`.
+ */
+export class DocumentStore {
+  private readonly entries = new Map<string, Entry>();
+  private readonly errors = new Map<string, string>();
+  private readonly pending = new Set<string>();
+  private readonly listeners = new Set<() => void>();
+  private version = 0;
+
+  private readonly port: Port;
+
+  constructor(port: Port) {
+    this.port = port;
+  }
+
+  /** Changes on every update, for `useSyncExternalStore`. */
+  snapshot = (): number => this.version;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  state(path: string): DocumentState {
+    return { document: this.entries.get(path)?.handle, error: this.errors.get(path) };
+  }
+
+  /** Reads a path once: a path already open keeps its buffer. */
+  async open(path: string): Promise<void> {
+    if (this.entries.has(path) || this.pending.has(path)) return;
+    await this.load(path);
+  }
+
+  close(path: string): void {
+    this.entries.delete(path);
+    this.errors.delete(path);
+    this.emit();
+  }
+
+  /** The announcements of `files.changed`; `revisions` is what the server knows of each path it changed itself. */
+  async changed(
+    paths: readonly string[],
+    revisions?: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    const open = [...this.entries.keys()].filter((path) => paths.some((c) => names(c, path)));
+    await Promise.all(open.map((path) => this.outside(path, revisions?.[path])));
+  }
+
+  private async outside(path: string, announced: string | undefined): Promise<void> {
+    const entry = this.entries.get(path);
+    if (entry === undefined || entry.saving) return;
+    let revision = announced;
+    if (revision === undefined) {
+      try {
+        revision = (await this.port.request("files.read2", { path, maxBytes: 1 })).revision;
+      } catch {
+        revision = "absent";
+      }
+    }
+    const now = this.entries.get(path);
+    if (now === undefined || now.saving || revision === now.read.revision) return;
+    if (this.isDirty(now)) {
+      now.conflict = { revision };
+      this.rebuild(path, now);
+      this.emit();
+    } else await this.load(path);
+  }
+
+  private isDirty = (entry: Entry): boolean =>
+    entry.text !== undefined && entry.text !== entry.base;
+
+  /** Reads the file and replaces the buffer with it. */
+  private async load(path: string): Promise<void> {
+    this.pending.add(path);
+    try {
+      const read = await this.port.request("files.read2", { path, maxBytes: OFFERED_BYTES });
+      const text = textOf(read);
+      const next: Entry = {
+        read,
+        base: text,
+        text,
+        conflict: undefined,
+        saving: false,
+        failure: undefined,
+        handle: undefined as unknown as DocumentHandle,
+      };
+      this.entries.set(path, next);
+      this.errors.delete(path);
+      this.rebuild(path, next);
+    } catch (failure) {
+      this.errors.set(path, messageOf(failure));
+    } finally {
+      this.pending.delete(path);
+      this.emit();
+    }
+  }
+
+  private edit(path: string, text: string): void {
+    const entry = this.entries.get(path);
+    if (entry === undefined || entry.read.content === undefined || !("text" in entry.read.content))
+      return;
+    entry.text = text;
+    this.rebuild(path, entry);
+    this.emit();
+  }
+
+  private async save(path: string, overwrite?: string): Promise<void> {
+    const entry = this.entries.get(path);
+    if (entry === undefined || entry.text === undefined || entry.saving) return;
+    const sent = entry.text;
+    entry.saving = true;
+    this.rebuild(path, entry);
+    this.emit();
+    try {
+      const { revision } = await this.port.request("files.write", {
+        path,
+        text: sent,
+        baseRevision: overwrite ?? entry.read.revision,
+      });
+      entry.read = { ...entry.read, revision } as DocumentRead;
+      entry.base = sent;
+      entry.conflict = undefined;
+      entry.failure = undefined;
+    } catch (failure) {
+      const refusal = refusalOf(failure);
+      if (refusal.code === "conflict" && refusal.revision !== undefined)
+        entry.conflict = { revision: refusal.revision };
+      else entry.failure = messageOf(failure);
+    } finally {
+      entry.saving = false;
+      this.rebuild(path, entry);
+      this.emit();
+    }
+  }
+
+  /** A new handle per change, so a component that holds it renders again. */
+  private rebuild(path: string, entry: Entry): void {
+    entry.handle = {
+      path,
+      format: entry.read.format,
+      read: entry.read,
+      revision: entry.read.revision,
+      text: entry.text,
+      dirty: this.isDirty(entry),
+      conflict: entry.conflict,
+      saving: entry.saving,
+      failure: entry.failure,
+      setText: (text) => this.edit(path, text),
+      save: (overwrite) => this.save(path, overwrite),
+      reload: () => this.load(path),
+    };
+  }
+
+  private emit(): void {
+    this.version++;
+    for (const listener of this.listeners) listener();
+  }
+}

@@ -1,7 +1,7 @@
 Make the Files view the document host of the project: one viewer per file type, editable where the type allows, over one generic document service. This implements [ADR-0060](../../docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md).
 Branch: one feature branch per phase (`feat/doc-host-<phase>`). Delivery: local work units; nothing is pushed without the owner. Runners: `node --test`, `tsc --build`, Vite, Playwright parity and screenshots, Biome.
 
-**Status (2026-11-25): ADR-0060 accepted by the owner; S1, S2 and S4 are built (server side, see `## Observed`). Everything else is not started.** On 2026-11-03 the owner had asked for design and documentation only.
+**Status (2026-11-25): ADR-0060 accepted by the owner; S1, S2 and S4 (server side) and R1, R2 and R3 (renderer, no visible change) are built, see `## Observed`. Everything else is not started.** On 2026-11-03 the owner had asked for design and documentation only.
 
 ## Specs (the owner's words)
 
@@ -92,7 +92,7 @@ S5 | S8,S9 | S2 | pending | **Associations in `project.yaml`** (ADR-0025).
 
 ### Renderer, no visible change
 
-R1 | S4,S7 | — | pending | **Viewer registry.**
+R1 | S4,S7 | — | done 2026-11-25 | **Viewer registry.**
 - `renderer/viewers/types.ts` (`ViewerDefinition`, `ViewerProps`, `HostApi`, `Contributions` as in ADR-0060 §4) and `renderer/viewers/index.ts`.
 - The five `case` branches of `views/files/FileViewer.tsx` become `viewers/text`, `csv`, `image`, `pdf` and `binary`, each lazy. `FileViewer.tsx` resolves through the registry only.
 - Contract test (`test/viewer-registry.test.ts`):
@@ -103,9 +103,9 @@ R1 | S4,S7 | — | pending | **Viewer registry.**
   - no viewer module imports another viewer or `views/files/*` (checked by reading the import graph).
 - Evidence: the aria baselines `files-*` and the parity of `files` pass unchanged.
 
-R2 | S12 | R1, S2 | pending | **Renderer on `files.read` v2.** `useFile` reads `format`, `facts` and content. The `kind` union leaves `views/files/types.ts`. Evidence: the same files baselines pass unchanged.
+R2 | S12 | R1, S2 | done 2026-11-25 | **Renderer on `files.read` v2.** `useFile` reads `format`, `facts` and content. The `kind` union leaves `views/files/types.ts`. Evidence: the same files baselines pass unchanged.
 
-R3 | S1,S12 | R2 | pending | **The host's document buffer.**
+R3 | S1,S12 | R2 | done 2026-11-25 | **The host's document buffer.**
 - `DocumentHandle` (ADR-0060 §5) and a per-tab store in the host: dirty, save (Ctrl+S), conflict.
 - `ConflictCard` moves from `views/manuscript/` to `ui/` and stays one component. It is used by the manuscript, the map (`MapShell` renders it today) and the host.
 - Nothing is editable yet, so nothing changes on screen.
@@ -260,3 +260,27 @@ L3. Corrections during design: the chart library is not a new decision (ADR-0013
 - `files.rename` of a folder announces each file under it; a very large folder would emit a long `files.changed`.
 - The `rename` of a file is link-then-unlink (never replaces a target); for a folder it checks the target first and then renames, which has a small race window.
 - `files.read2` hashes the whole file for pdf, media, image and binary (streamed, not held in memory); fine for now, to revisit with S3.
+
+### R1, R2, R3 (2026-11-25, renderer, no visible change; nothing committed)
+
+**Built**
+- `renderer/viewers/types.ts` (`ViewerDefinition`, `ViewerProps`, `HostApi`, `Contributions`, `DocumentHandle`) and `viewers/index.ts` (`VIEWERS`, `viewersFor` by priority then id, `viewerFor(format, preferred?)`). Five lazy viewers, one folder each: `text` (text, markdown, latex, ipynb, canvas), `csv`, `image`, `pdf`, `binary` (binary, media). `viewers/shared/legacyRead.ts` is the only shared code. `FileViewer.tsx` is the host chrome (title, meta, find, copy path, actions, notices, conflict card) and resolves the body through the registry only.
+- R2: `views/files/documents.ts` is `DocumentStore`, pure of React, over `files.read2` (asked with `maxBytes` 512 KiB, the old default, so the truncation note of a long text stays); `useFile(store, path)` reads it with `useSyncExternalStore`. The `kind` union and `Content`/`CsvContent` types are gone from `views/files/types.ts`; `baseName`, `dirName`, `formatBytes` moved to `ui/paths.ts` and are re-exported.
+- R3: one buffer per open tab in `DocumentStore` (kept while another tab is shown, dropped on close), `dirty`, `save` (`files.write` at the base revision, or at the revision the person chose to overwrite), `conflict`, and Ctrl+S in `FilesShell`. `files.changed` goes to the store with its `revisions`: an unnamed revision is learned with `files.read2` `maxBytes: 1`; own echoes are ignored; a clean buffer reloads; a dirty one keeps its text and gets `conflict`; a save refused with `conflict` also sets it. `ConflictCard` moved with `git mv` to `ui/ConflictCard.tsx`, one component for manuscript, map, notebook and the host (`FileViewer` renders it; it cannot show today because nothing edits). `ui/Facts.tsx` holds `Facts` and `BinaryFacts` (shared by pdf, binary, image, text). Nothing is editable, so no dirty mark, Save button or Monaco was drawn.
+
+**Deviations, all to keep the screen identical**
+- `files.read2` carries no CSV rows, no image bytes and no text above the offer, and the app cannot parse CSV (it does not depend on `@kinquiria/formats`; no new dependency was allowed). The viewers `csv`, `image` and `text` (above the offer, and for ipynb/canvas whose content is JSON) therefore also ask the old `files.read` through `host.request`. **`files.read` stays on the server until S3 (stream) and a `@kinquiria/formats` dependency in the app exist**; the one-line change is the workspace dependency plus `parseCsv` in the csv viewer.
+- `ViewerDefinition` has a pure `contributions(document)` (meta under the title, status-bar end, a search box, the unavailable actions) and `scrolls`, and `ViewerProps` has `find`, because the host must draw that chrome before a viewer's code has loaded and the aria baselines must not flash. `HostApi.contribute`, `publishSelection` and `openPath` of ADR-0060 §4 are not built yet (no consumer); `HostApi` has `request` only. Decide at U1/A1.
+- A text of 512 KiB or more that is not valid text for the old read, or a csv above 16 MiB, shows facts or nothing, as a rare edge; the meta line "N lines" of a notebook or canvas (valid JSON) is no longer shown, because the host has no raw text for it. Neither is in a fixture.
+- Edited outside the unit's surfaces, by necessity: the one-line import of `ConflictCard` in `views/notebook/NotebookShell.tsx`.
+
+**RED then GREEN**
+- RED: `node --test test/document-store.test.ts test/viewer-registry.test.ts` failed with `ERR_MODULE_NOT_FOUND` for `views/files/documents.ts` and `viewers/index.ts`. After building, the import-graph test was proven live by adding to a viewer an import of another viewer, then one of `views/files/types`: it failed both times.
+- GREEN: 7 buffer tests (switch tab keeps the buffer; clean outside change reloads; unnamed revision learned; dirty outside change keeps the edit and marks the conflict, save refused, overwrite wins; refused save marks the conflict; save at the base revision and own echo ignored; subscribers and failed read) and 8 registry tests pass. `node --test test/*.test.ts` in `packages/workbench-app`: 533 pass, 0 fail. `tsc --build` clean. `biome check` on the touched files: clean (one pre-existing unused-parameter warning in the moved CSV code).
+- Playwright (`tests/ui`): I ran files, files.contract, manuscript, manuscript.contract, map, map.contract and parity in both themes on my tree (56 failed, 132 passed) and the same specs, light only, on a copy of HEAD built without my change (26 failed, 67 passed). **The baselines do not pass at HEAD**: the same tests fail with the same diffs (the Environments link is not disabled any more, tree rows say `data/` where the baseline says `""`, the manuscript editor textbox is not found, `parity manuscript`, `map`, `Settings models`, `startup`). The `files-csv` and `files-image` diffs on my tree are line for line the ones at HEAD. No baseline was regenerated. The only new failure was `files.contract.spec.ts`, which asserted `files.read`; it now asserts `files.read2` and the formats csv, text, binary and image, and passes in both themes. Dark was not run at HEAD; the dark failures on my tree are the mirror of the light ones.
+- Screenshots were not taken: there is no visible change and the unchanged-baseline evidence above is what the task asked for; the baselines themselves are stale and need the owner's decision before they can serve as evidence.
+
+**Open**
+- Stale baselines and the failing manuscript editor, map and parity specs at HEAD (not touched here).
+- `files.read` removal, the `@kinquiria/formats` dependency in the app, `HostApi.contribute`/`publishSelection`/`openPath`.
+- No "Unsaved changes" dot in `OpenFiles` or Save button (M1 pending). Closing a tab drops its buffer without asking; revisit when files become editable.

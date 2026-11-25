@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { type Build, BuildPane } from "./BuildPane";
-import { ConflictCard } from "./ConflictCard";
 import { DecideDialog } from "./DecideDialog";
 import { Editor, type EditorHandle } from "./Editor";
 import { Proposals } from "./Proposals";

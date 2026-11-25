@@ -4,7 +4,7 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import type { ViewStatus } from "../../ui/StatusBar";
 import "./chrome.css";
-import { ConflictCard } from "../manuscript/ConflictCard";
+import { ConflictCard } from "../../ui/ConflictCard";
 import { CellView, type FocusRequest } from "./CellView";
 import { agentWaiting } from "./cellchrome";
 import {
