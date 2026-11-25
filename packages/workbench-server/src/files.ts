@@ -9,8 +9,8 @@ import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
+import { parseCsv, summarizeColumns } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
-import { parseCsv, summarizeColumns } from "./csv.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 

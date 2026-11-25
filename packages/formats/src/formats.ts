@@ -1,0 +1,162 @@
+/**
+ * The format half of a file type that needs no I/O (ADR-0060 §1): the id, the extension table,
+ * sniffing and per-format validation. The server uses it to choose and check; the app uses the
+ * same ids to choose a viewer.
+ */
+
+export const FORMAT_IDS = [
+  "text",
+  "markdown",
+  "latex",
+  "csv",
+  "ipynb",
+  "canvas",
+  "image",
+  "pdf",
+  "media",
+  "binary",
+] as const;
+export type FormatId = (typeof FORMAT_IDS)[number];
+
+/** Formats whose content is text the person can read; anything else is bytes. */
+const TEXT_LIKE: ReadonlySet<FormatId> = new Set([
+  "text",
+  "markdown",
+  "latex",
+  "csv",
+  "ipynb",
+  "canvas",
+]);
+export const isTextFormat = (format: FormatId): boolean => TEXT_LIKE.has(format);
+
+interface Known {
+  readonly format: FormatId;
+  readonly mediaType: string;
+}
+
+const kinds = (format: FormatId, entries: Record<string, string>): [string, Known][] =>
+  Object.entries(entries).map(([ext, mediaType]) => [ext, { format, mediaType }]);
+
+const BY_EXTENSION: ReadonlyMap<string, Known> = new Map([
+  ...kinds("markdown", { ".md": "text/markdown", ".markdown": "text/markdown" }),
+  ...kinds("latex", { ".tex": "application/x-tex" }),
+  ...kinds("csv", { ".csv": "text/csv", ".tsv": "text/tab-separated-values" }),
+  ...kinds("ipynb", { ".ipynb": "application/x-ipynb+json" }),
+  ...kinds("canvas", { ".canvas": "application/json" }),
+  ...kinds("image", {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".avif": "image/avif",
+    ".bmp": "image/bmp",
+  }),
+  ...kinds("pdf", { ".pdf": "application/pdf" }),
+  ...kinds("media", {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
+    ".flac": "audio/flac",
+    ".m4a": "audio/mp4",
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".mov": "video/quicktime",
+    ".mkv": "video/x-matroska",
+  }),
+  ...kinds("binary", {
+    ".zip": "application/zip",
+    ".gz": "application/gzip",
+    ".tar": "application/x-tar",
+    ".parquet": "application/vnd.apache.parquet",
+    ".npy": "application/x-npy",
+    ".h5": "application/x-hdf5",
+  }),
+  ...kinds("text", {
+    ".txt": "text/plain",
+    ".log": "text/plain",
+    ".json": "application/json",
+    ".yaml": "application/yaml",
+    ".yml": "application/yaml",
+    ".toml": "application/toml",
+    ".bib": "text/x-bibtex",
+    ".py": "text/x-python",
+  }),
+]);
+
+const extensionOf = (path: string): string => {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  return dot <= 0 ? "" : name.slice(dot).toLowerCase();
+};
+
+/** How much of a file is looked at to tell text from binary. */
+export const SNIFF_BYTES = 8192;
+
+/**
+ * `binary` when the head has a NUL byte or is not UTF-8, `text` otherwise. A multi-byte character
+ * cut by the end of the head is not a fault: the head is read as a stream.
+ */
+export function sniff(head: Uint8Array): "text" | "binary" {
+  const bytes = head.subarray(0, SNIFF_BYTES);
+  if (bytes.includes(0)) return "binary";
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: true });
+    return "text";
+  } catch {
+    return "binary";
+  }
+}
+
+/**
+ * The format of a file: the extension first, then the bytes. `head` is the start of the file; a
+ * text format whose head is binary, and an unknown extension with a binary head, are `binary`.
+ * Without a head only the extension speaks, and an unknown one is `text`.
+ */
+export function formatOf(path: string, head?: Uint8Array): FormatId {
+  const known = BY_EXTENSION.get(extensionOf(path));
+  const format: FormatId = known?.format ?? "text";
+  if (head !== undefined && isTextFormat(format) && sniff(head) === "binary") return "binary";
+  return format;
+}
+
+/** The media type by extension, or `undefined` when the extension is not known. */
+export const mediaTypeOf = (path: string): string | undefined =>
+  BY_EXTENSION.get(extensionOf(path))?.mediaType;
+
+/** The delimiter of a delimited-text file. */
+export const delimiterOf = (path: string): string => (extensionOf(path) === ".tsv" ? "\t" : ",");
+
+/** The other formats that can open a file of this format: a text format other than `text` can be opened as text (an SVG too, by its viewer). */
+export function candidatesOf(format: FormatId): FormatId[] {
+  return isTextFormat(format) && format !== "text" ? ["text"] : [];
+}
+
+/** A validator of a parsed JSON document: the problems found, the first one first. */
+export type JsonValidator = (value: unknown) => string[];
+export type JsonValidators = Partial<Record<"ipynb" | "canvas", JsonValidator>>;
+
+/**
+ * The problems that stop `text` from being written as this format, the first first. A binary
+ * format is never written as text. The notebook and canvas validators stay with their modules and
+ * are passed in, so this package needs none of them.
+ */
+export function validateContent(
+  format: FormatId,
+  text: string,
+  validators: JsonValidators,
+): string[] {
+  if (!isTextFormat(format)) return [`a ${format} file cannot be written as text`];
+  if (text.includes("\0")) return ["text must not contain a NUL byte"];
+  if (format !== "ipynb" && format !== "canvas") return [];
+  const validator = validators[format];
+  if (validator === undefined) return [`no validator for ${format}`];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return ["not valid JSON"];
+  }
+  return validator(parsed);
+}

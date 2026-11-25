@@ -6,13 +6,13 @@
  * `sha256:…` of the file's bytes, the form proposals record. This build has no TeX toolchain, so
  * nothing here starts a process.
  */
-import { createHash, randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { lstat, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { extname, join, normalize, relative, sep } from "node:path";
+import { outlineOf, titleOf } from "@kinquiria/formats";
 import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness";
+import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
-import { outlineOf, titleOf } from "./latex-outline.js";
 import type { Methods } from "./methods.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
@@ -30,19 +30,28 @@ export interface ManuscriptServiceOptions {
   readonly proposalsRoot?: string;
   readonly now: () => Date;
   readonly changed: (path: string, revision: string) => void;
+  /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
+  readonly documents?: DocumentService;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
 const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
-const revisionOf = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 const TOOLCHAIN_REASON =
   "This build ships no TeX toolchain, so the manuscript cannot be compiled here. Your text is saved and unchanged.";
 
 export function createManuscriptService(options: ManuscriptServiceOptions) {
   const proposalsRoot = options.proposalsRoot ?? DEFAULT_PROPOSALS_ROOT;
+  const documents =
+    options.documents ??
+    createDocumentService({
+      projectDir: options.projectDir,
+      changed: (paths, revisions) => {
+        for (const path of paths) options.changed(path, revisions[path] as string);
+      },
+    });
 
   const confine = (path: string): { root: string; target: string; rel: string } => {
     if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
@@ -80,13 +89,6 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     const run = tail.then(operation, operation);
     tail = run.catch(() => undefined);
     return run;
-  };
-
-  // The revision last announced per file, so the watcher does not repeat what a save announced.
-  const announced = new Map<string, string>();
-  const announce = (path: string, revision: string) => {
-    announced.set(path, revision);
-    options.changed(path, revision);
   };
 
   async function list(): Promise<Methods["manuscript.list"]["result"]> {
@@ -139,25 +141,14 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
         const bytes = Buffer.from(params.text, "utf8");
-        if (bytes.length > MAX_TEX_BYTES) throw new MethodError("rejected", "text too large");
-        const current = revisionOf(await readTex(target));
-        if (current !== params.baseRevision)
-          throw new MethodError("conflict", "the file changed since it was read", {
-            revision: current,
-          });
-        // A temporary file beside the target, then a rename: a reader sees the old file or the new.
-        const mode = (await lstat(target)).mode & 0o777;
-        const temporary = `${target}.${randomUUID()}.tmp`;
-        try {
-          await writeFile(temporary, bytes, { flag: "wx", mode });
-          await rename(temporary, target);
-        } catch (error) {
-          await unlink(temporary).catch(() => undefined);
-          throw error;
-        }
-        const revision = revisionOf(bytes);
-        announce(rel, revision);
-        return { revision };
+        return documents.commit({
+          rel,
+          target,
+          bytes,
+          baseRevision: params.baseRevision,
+          limit: MAX_TEX_BYTES,
+          tooLarge: "text too large",
+        });
       }),
     );
   }
@@ -219,7 +210,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         );
         if (outcome.status === "accepted") {
           const { target, rel } = confine(row.path);
-          announce(rel, revisionOf(await readFile(target)));
+          documents.announce(rel, revisionOf(await readFile(target)));
         }
         return { status: outcome.status };
       }),
@@ -245,7 +236,10 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           if (errno(error) === "ENOENT") return "absent";
           throw error;
         });
-        if (announced.get(rel) !== revision) announce(rel, revision);
+        if (documents.announced(rel) !== revision) {
+          documents.note(rel, revision);
+          options.changed(rel, revision);
+        }
       } catch {
         // Outside the project, a symlink, unreadable: not ours to announce.
       }

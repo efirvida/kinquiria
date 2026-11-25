@@ -396,6 +396,29 @@ test("every method's real response and every emitted event pass the protocol val
       await exercise("files.read", { path: "table.csv" });
       await exercise("files.read", { path: "plot.png" });
       await exercise("files.read", { path: "blob.bin" });
+      // The document service: read in every format, then write, create, rename and delete.
+      const csvDoc = (await exercise("files.read2", { path: "table.csv" })) as {
+        format: string;
+        revision: string;
+      };
+      assert.equal(csvDoc.format, "csv");
+      await exercise("files.read2", { path: "plot.png" });
+      await exercise("files.read2", { path: "blob.bin" });
+      await exercise("files.create", { path: "scratch/new.md", text: "# new\n" });
+      const scratch = (await exercise("files.read2", { path: "scratch/new.md" })) as {
+        revision: string;
+      };
+      await exercise("files.write", {
+        path: "scratch/new.md",
+        baseRevision: scratch.revision,
+        text: "# changed\n",
+      });
+      await exercise("files.rename", { from: "scratch/new.md", to: "scratch/moved.md" });
+      const moved = (await exercise("files.read2", { path: "scratch/moved.md" })) as {
+        revision: string;
+      };
+      await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
+      await exercise("files.delete", { path: "scratch" });
       const pdf = (await exercise("files.tree", { dir: "papers" })) as {
         entries: { path: string }[];
       };
@@ -926,8 +949,9 @@ test("every notebook method's real response and every notebook event pass the pr
     );
     assert.deepEqual(
       [...new Set(events.map((event) => event.event))].sort(),
+      // A save is also a `files.changed` with the new revision (ADR-0060: one place announces a change).
       Object.keys(EVENTS)
-        .filter((name) => name.startsWith("notebook."))
+        .filter((name) => name.startsWith("notebook.") || name === "files.changed")
         .sort(),
       "every notebook event is emitted",
     );

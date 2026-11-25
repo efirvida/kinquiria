@@ -4,6 +4,7 @@
  * test validates results and events, with the same declarations.
  */
 
+import { FORMAT_IDS } from "@kinquiria/formats";
 import {
   ANNOTATION_METHODS,
   annotation,
@@ -473,6 +474,73 @@ const fileContent = tagged("kind", {
   image: object({ kind: lit("image"), mediaType: str(), dataUrl: str(), bytes: int() }),
   pdf: object({ kind: lit("pdf"), bytes: int(), byteHash: nonEmpty() }),
   binary: object({ kind: lit("binary"), bytes: int() }, { mediaType: str() }),
+});
+
+const formatId = oneOf(FORMAT_IDS);
+
+/**
+ * `files.read2` (ADR-0060 §2): the document service's read, told apart by `format`. `facts` are what the server derives
+ * from the file; `content` is the text, or the parsed JSON for a notebook and a canvas, and is absent when the file is
+ * streamed or above `maxBytes`, with `limit` saying why. `revision` is `sha256:<hex>` of the bytes.
+ */
+const documentBase = {
+  path: nonEmpty(),
+  candidates: array(formatId),
+  bytes: int(),
+  revision: nonEmpty(),
+};
+const documentContent: Schema<{ text: string } | { json: unknown }> = {
+  check: (value, path, problems) => {
+    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    const keys = Object.keys(value);
+    if (keys.length === 1 && keys[0] === "text" && typeof value.text === "string") return;
+    if (keys.length === 1 && keys[0] === "json") return;
+    problems.push(`${path}: expected { text: string } or { json: unknown }`);
+  },
+};
+const documentOptional = {
+  mediaType: str(),
+  content: documentContent,
+  /** Present when the content is not offered or must not be edited, with the reason in words. */
+  limit: object({ editable: lit(false), reason: nonEmpty() }),
+};
+const documentRead = variants("format", {
+  text: object({ ...documentBase, facts: object({}) }, documentOptional),
+  markdown: object({ ...documentBase, facts: object({}) }, documentOptional),
+  latex: object(
+    {
+      ...documentBase,
+      facts: object(
+        { outline: array(object({ level: int(), title: str(), line: int() })) },
+        { title: str() },
+      ),
+    },
+    documentOptional,
+  ),
+  csv: object(
+    {
+      ...documentBase,
+      facts: object({
+        delimiter: oneOf([",", "\t"]),
+        columns: array(str()),
+        totalRows: int(),
+        summary: array(columnSummary),
+      }),
+    },
+    documentOptional,
+  ),
+  ipynb: object(
+    { ...documentBase, facts: object({ cells: int() }, { language: nonEmpty(), problem: str() }) },
+    documentOptional,
+  ),
+  canvas: object(
+    { ...documentBase, facts: object({ nodes: int(), edges: int() }, { problem: str() }) },
+    documentOptional,
+  ),
+  image: object({ ...documentBase, facts: object({}) }, documentOptional),
+  pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
+  media: object({ ...documentBase, facts: object({}) }, documentOptional),
+  binary: object({ ...documentBase, facts: object({}) }, documentOptional),
 });
 
 /**
@@ -1661,6 +1729,29 @@ export const METHODS = {
     params: object({ path: nonEmpty() }, { maxBytes: int() }),
     result: fileContent,
   },
+  // ADR-0060: the generic document service. `files.read` keeps its `kind`-tagged result until the renderer moves to
+  // `files.read2` (R2); both are answered by the same server.
+  "files.read2": {
+    params: object({ path: nonEmpty() }, { maxBytes: int() }),
+    result: documentRead,
+  },
+  "files.write": {
+    params: object(
+      { path: nonEmpty(), baseRevision: nonEmpty() },
+      { text: str(), json: anything() },
+    ),
+    result: object({ revision: nonEmpty() }),
+  },
+  "files.create": {
+    params: object({ path: nonEmpty() }, { text: str(), json: anything() }),
+    result: object({ revision: nonEmpty() }),
+  },
+  "files.rename": { params: object({ from: nonEmpty(), to: nonEmpty() }), result: empty },
+  // A file is deleted at the revision the person saw (`conflict` otherwise); a directory only when it is empty.
+  "files.delete": {
+    params: object({ path: nonEmpty() }, { revision: nonEmpty() }),
+    result: empty,
+  },
   "manuscript.list": {
     params: empty,
     result: object({
@@ -1981,7 +2072,8 @@ export const EVENTS = {
   "discover.citations.changed": object({ libraryId }),
   /** The providers on offer changed on their own (plugins finished loading); read `providers.list` again. */
   "providers.changed": object({}),
-  "files.changed": object({ paths: array(nonEmpty()) }),
+  /** `revisions` is by path, `absent` for a path that no longer exists, for the changes the document service made. */
+  "files.changed": object({ paths: array(nonEmpty()) }, { revisions: record(nonEmpty()) }),
   "annotations.changed": object({}),
   "manuscript.changed": object({ path: nonEmpty(), revision }),
   "map.changed": object({ path: nonEmpty(), revision }),

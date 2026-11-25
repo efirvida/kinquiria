@@ -17,6 +17,9 @@
       "path": "./packages/discovery"
     },
     {
+      "path": "./packages/formats"
+    },
+    {
       "path": "./packages/writing"
     },
     {

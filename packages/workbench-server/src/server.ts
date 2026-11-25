@@ -16,6 +16,7 @@ import { createCredentialsStore } from "./credentials.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import { buildAskPrompt } from "./discover-ask.js";
 import { validateYears } from "./discover-state.js";
+import { createDocumentService } from "./documents.js";
 import {
   createEmbeddingTasks,
   type EmbeddingSupport,
@@ -394,7 +395,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     membership,
   });
 
+  // The one place a change made through the document service is announced: `files.changed` with the new
+  // revisions, and the typed event of each path's workspace (ADR-0060, Migration step 2).
+  const documents = createDocumentService({
+    projectDir: options.projectDir,
+    changed: (paths, revisions) => {
+      emit({ event: "files.changed", data: { paths: [...paths], revisions: { ...revisions } } });
+      for (const path of paths) {
+        const revision = revisions[path] as string;
+        const lower = path.toLowerCase();
+        if (lower.endsWith(".tex")) emit({ event: "manuscript.changed", data: { path, revision } });
+        else if (lower.endsWith(".canvas"))
+          emit({ event: "map.changed", data: { path, revision } });
+        else if (lower.endsWith(".ipynb"))
+          emit({ event: "notebook.changed", data: { path, revision } });
+      }
+    },
+  });
+
   const manuscript = createManuscriptService({
+    documents,
     projectDir: options.projectDir,
     ...(options.proposalsRoot === undefined ? {} : { proposalsRoot: options.proposalsRoot }),
     now,
@@ -402,6 +422,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const map = createMapService({
+    documents,
     projectDir: options.projectDir,
     sourceExists: (qualifiedRef) => {
       try {
@@ -497,6 +518,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           };
 
   const notebook = createNotebookService({
+    documents,
     projectDir: options.projectDir,
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
@@ -851,6 +873,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "import.folder.cancel": (params) => imports.cancel(params),
     "files.tree": (params) => files.tree(params),
     "files.read": (params) => files.read(params),
+    "files.read2": (params) => documents.read(params),
+    "files.write": (params) => documents.write(params),
+    "files.create": (params) => documents.create(params),
+    "files.rename": (params) => documents.rename(params),
+    "files.delete": (params) => documents.delete(params),
     "reader.open": (params) => reader.open(params),
     "reader.read": (params) => reader.read(params),
     "reader.objects": (params) => reader.objects(params),

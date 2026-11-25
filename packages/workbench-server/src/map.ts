@@ -5,11 +5,11 @@
  * `workspacePath`. Revisions are the `sha256:…` of the file's bytes, as for the manuscript. Agent
  * proposals for map nodes are not built here.
  */
-import { createHash, randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { link, lstat, mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { basename, extname, join, relative, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
+import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
@@ -28,13 +28,14 @@ export interface MapServiceOptions {
   /** Whether a qualified library reference (`<library>:<source>`) names a source that exists. */
   readonly sourceExists: (qualifiedRef: string) => boolean;
   readonly changed: (path: string, revision: string) => void;
+  /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
+  readonly documents?: DocumentService;
 }
 
 const posix = (path: string) => path.split(sep).join("/");
 const isCanvas = (path: string) => extname(path).toLowerCase() === ".canvas";
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
-const revisionOf = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 const IMAGE_EXTENSIONS = new Set([
   ".png",
@@ -100,6 +101,14 @@ function describeNote(path: string, text: string): Embed {
 const WIKILINK = /\[\[([^[\]\n]*)\]\]/g;
 
 export function createMapService(options: MapServiceOptions) {
+  const documents =
+    options.documents ??
+    createDocumentService({
+      projectDir: options.projectDir,
+      changed: (paths, revisions) => {
+        for (const path of paths) options.changed(path, revisions[path] as string);
+      },
+    });
   const confine = (path: string): { target: string; rel: string } => {
     if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
     const root = realpathSync(options.projectDir);
@@ -135,13 +144,6 @@ export function createMapService(options: MapServiceOptions) {
     const run = tail.then(operation, operation);
     tail = run.catch(() => undefined);
     return run;
-  };
-
-  // The revision last announced per file, so the watcher does not repeat what a save announced.
-  const announced = new Map<string, string>();
-  const announce = (path: string, revision: string) => {
-    announced.set(path, revision);
-    options.changed(path, revision);
   };
 
   /** What a `file` node points at. Anything unreadable, outside the project or absent is missing. */
@@ -239,26 +241,14 @@ export function createMapService(options: MapServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
-        const bytes = Buffer.from(serializeCanvas(params.canvas), "utf8");
-        if (bytes.length > MAX_CANVAS_BYTES) throw new MethodError("rejected", "canvas too large");
-        const current = revisionOf(await readBytes(target));
-        if (current !== params.baseRevision)
-          throw new MethodError("conflict", "the file changed since it was read", {
-            revision: current,
-          });
-        // A temporary file beside the target, then a rename: a reader sees the old file or the new.
-        const mode = (await lstat(target)).mode & 0o777;
-        const temporary = `${target}.${randomUUID()}.tmp`;
-        try {
-          await writeFile(temporary, bytes, { flag: "wx", mode });
-          await rename(temporary, target);
-        } catch (error) {
-          await unlink(temporary).catch(() => undefined);
-          throw error;
-        }
-        const revision = revisionOf(bytes);
-        announce(rel, revision);
-        return { revision };
+        return documents.commit({
+          rel,
+          target,
+          bytes: Buffer.from(serializeCanvas(params.canvas), "utf8"),
+          baseRevision: params.baseRevision,
+          limit: MAX_CANVAS_BYTES,
+          tooLarge: "canvas too large",
+        });
       }),
     );
   }
@@ -270,27 +260,9 @@ export function createMapService(options: MapServiceOptions) {
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
         const bytes = Buffer.from(serializeCanvas(emptyCanvas()), "utf8");
-        try {
-          await mkdir(join(target, ".."), { recursive: true });
-        } catch (error) {
-          if (errno(error) === "ENOTDIR" || errno(error) === "EEXIST")
-            throw new MethodError("rejected", "a parent of the path is not a folder");
-          throw error;
-        }
-        // Written whole beside the target and linked in: the name appears complete, or not at all,
-        // and an existing file is never replaced.
-        const temporary = `${target}.${randomUUID()}.tmp`;
-        try {
-          await writeFile(temporary, bytes, { flag: "wx" });
-          await link(temporary, target);
-        } catch (error) {
-          if (errno(error) === "EEXIST") throw new MethodError("rejected", "already exists");
-          throw error;
-        } finally {
-          await unlink(temporary).catch(() => undefined);
-        }
+        await documents.writeNew(target, bytes);
         const revision = revisionOf(bytes);
-        announce(rel, revision);
+        documents.announce(rel, revision);
         return { revision };
       }),
     );
@@ -306,7 +278,10 @@ export function createMapService(options: MapServiceOptions) {
           if (errno(error) === "ENOENT") return "absent";
           throw error;
         });
-        if (announced.get(rel) !== revision) announce(rel, revision);
+        if (documents.announced(rel) !== revision) {
+          documents.note(rel, revision);
+          options.changed(rel, revision);
+        }
       } catch {
         // Outside the project, a symlink, unreadable: not ours to announce.
       }

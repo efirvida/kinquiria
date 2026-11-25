@@ -38,6 +38,7 @@
     "@kinquiria/core": "workspace:*",
     "@kinquiria/discovery": "workspace:*",
     "@kinquiria/driver": "workspace:*",
+    "@kinquiria/formats": "workspace:*",
     "@kinquiria/harness": "workspace:*",
     "@kinquiria/library": "workspace:*",
     "pi-subagents": "0.82.1"

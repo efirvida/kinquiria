@@ -8,11 +8,12 @@
  * (decision 13) and is not built. Notebooks are project files: every path must resolve inside the
  * project and outside hidden folders, the same set `list` shows. Revisions are the `sha256:…` of the file's bytes, as for the manuscript.
  */
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { lstat, open, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { lstat, open, readdir, readFile, unlink } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { workspacePath } from "@kinquiria/harness";
+import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import {
   emptyNotebook,
@@ -178,6 +179,8 @@ export interface NotebookServiceOptions {
   /** The clock, for what is written with a time; default the system's. */
   readonly now?: () => Date;
   readonly changed: (path: string, revision: string) => void;
+  /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
+  readonly documents?: DocumentService;
   readonly output: (runId: string, cellId: string, output: NbOutput) => void;
   readonly done: (runId: string, status: RunStatus, report?: RunReport) => void;
   /** `clear_output` of a running cell (ADR-0064): the view clears the cell's outputs, now or with the next output. */
@@ -197,10 +200,17 @@ const hiddenName = (name: string) => name.startsWith(".") || name === "node_modu
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 /** The revision of a file `list` did not read: it names no content a save could be based on. */
 const UNREAD = "unread";
-const revisionOf = (bytes: Buffer) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 export function createNotebookService(options: NotebookServiceOptions) {
   const { kernel, kernels } = options;
+  const documents =
+    options.documents ??
+    createDocumentService({
+      projectDir: options.projectDir,
+      changed: (paths, revisions) => {
+        for (const path of paths) options.changed(path, revisions[path] as string);
+      },
+    });
   const language = kernel?.language ?? kernels?.language;
   const perNotebook = new Map<string, Kernel>();
   const kernelOf = (rel: string): Kernel | undefined => {
@@ -259,13 +269,6 @@ export function createNotebookService(options: NotebookServiceOptions) {
     const run = tail.then(operation, operation);
     tail = run.catch(() => undefined);
     return run;
-  };
-
-  // The revision last announced per file, so the watcher does not repeat what a save announced.
-  const announced = new Map<string, string>();
-  const announce = (path: string, revision: string) => {
-    announced.set(path, revision);
-    options.changed(path, revision);
   };
 
   async function list(): Promise<Methods["notebook.list"]["result"]> {
@@ -493,27 +496,14 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
-        const bytes = Buffer.from(serializeNotebook(params.notebook), "utf8");
-        if (bytes.length > MAX_NOTEBOOK_BYTES)
-          throw new MethodError("rejected", "notebook too large");
-        const current = revisionOf(await readBytes(target));
-        if (current !== params.baseRevision)
-          throw new MethodError("conflict", "the file changed since it was read", {
-            revision: current,
-          });
-        // A temporary file beside the target, then a rename: a reader sees the old file or the new.
-        const mode = (await lstat(target)).mode & 0o777;
-        const temporary = `${target}.${randomUUID()}.tmp`;
-        try {
-          await writeFile(temporary, bytes, { flag: "wx", mode });
-          await rename(temporary, target);
-        } catch (error) {
-          await unlink(temporary).catch(() => undefined);
-          throw error;
-        }
-        const revision = revisionOf(bytes);
-        announce(rel, revision);
-        return { revision };
+        return documents.commit({
+          rel,
+          target,
+          bytes: Buffer.from(serializeNotebook(params.notebook), "utf8"),
+          baseRevision: params.baseRevision,
+          limit: MAX_NOTEBOOK_BYTES,
+          tooLarge: "notebook too large",
+        });
       }),
     );
   }
@@ -547,7 +537,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
           }
           await handle.close();
           const revision = revisionOf(bytes);
-          announce(rel, revision);
+          documents.announce(rel, revision);
           return { path: rel, revision };
         }
         throw new MethodError("rejected", "too many untitled notebooks");
@@ -716,7 +706,10 @@ export function createNotebookService(options: NotebookServiceOptions) {
           if (errno(error) === "ENOENT") return "absent";
           throw error;
         });
-        if (announced.get(rel) !== revision) announce(rel, revision);
+        if (documents.announced(rel) !== revision) {
+          documents.note(rel, revision);
+          options.changed(rel, revision);
+        }
       } catch {
         // Outside the project, a symlink, unreadable: not ours to announce.
       }

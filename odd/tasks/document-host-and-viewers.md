@@ -1,7 +1,7 @@
 Make the Files view the document host of the project: one viewer per file type, editable where the type allows, over one generic document service. This implements [ADR-0060](../../docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md).
 Branch: one feature branch per phase (`feat/doc-host-<phase>`). Delivery: local work units; nothing is pushed without the owner. Runners: `node --test`, `tsc --build`, Vite, Playwright parity and screenshots, Biome.
 
-**Status (2026-11-03): design only. Nothing below is started.** The owner asked for the architecture and the documentation first, and no development.
+**Status (2026-11-25): ADR-0060 accepted by the owner; S1, S2 and S4 are built (server side, see `## Observed`). Everything else is not started.** On 2026-11-03 the owner had asked for design and documentation only.
 
 ## Specs (the owner's words)
 
@@ -59,13 +59,13 @@ Columns: id | specs | depends on | status | what, and the evidence that closes i
 
 ### Server
 
-S1 | S7,S12 | — | pending | **Pure format package.**
+S1 | S7,S12 | — | done 2026-11-25 | **Pure format package.**
 - Create `packages/formats` (no Node I/O, importable by both server and renderer). Move `workbench-server/src/csv.ts` into it.
 - Add `FormatId`, the extension table, `sniff(bytes)` (a NUL byte in the first 8 KB, or invalid UTF-8, means binary), and per-format `validate` (wrapping `validateCanvas` and the nbformat validator, which stay where they are and are re-exported).
 - CSV: `parse` keeps every cell's byte range, quoting and the line ending; `applyCellEdits(text, edits)` rewrites only the edited cells (ADR-0060 principle 5).
 - Tests: a round trip with no edits returns the same bytes, over fixtures with CRLF, BOM, quoted newlines, `""` escapes, TSV, ragged rows and a missing final newline. An edit changes only the bytes of its cell.
 
-S2 | S1,S7 | S1 | pending | **Generic document service** (`workbench-server/src/documents.ts`).
+S2 | S1,S7 | S1 | done 2026-11-25 | **Generic document service** (`workbench-server/src/documents.ts`).
 - Adds `files.read` v2, `files.write`, `files.create`, `files.rename` and `files.delete` (schemas in ADR-0060 *Protocol*).
 - One `revisionOf` and one atomic write, moved out of `manuscript.ts`, `map.ts` and `notebook.ts`.
 - `files.read` v2 returns `format`, `candidates`, `facts` and the content, by the format's loading.
@@ -79,7 +79,7 @@ S3 | S5,S6 | S2 | pending | **Byte stream.**
 - CSP in `renderer/index.html`: add `kq-file:` to `img-src`, `media-src` and `connect-src`, and add `worker-src 'self'` (for U1). Record the new policy in ADR-0060.
 - Tests: range reads, 416 on a bad range, confinement, a non-project path refused, MIME by format.
 
-S4 | S12 | S2 | pending | **Aliases.**
+S4 | S12 | S2 | done 2026-11-25 | **Aliases.**
 - `manuscript.save`, `map.save` and `notebook.save` become thin calls into `files.write`. `manuscript.changed`, `map.changed` and `notebook.changed` are emitted from the same place as `files.changed`.
 - No change in their results or errors. The existing server tests of the three services pass unchanged, and that is the evidence.
 
@@ -232,4 +232,31 @@ L3. Corrections during design: the chart library is not a new decision (ADR-0013
 
 ## Observed
 
-Nothing yet.
+### S1, S2, S4 (2026-11-25, server side only; nothing committed)
+
+**Built**
+- `packages/formats` (workspace link only; `pnpm install --offline` changed `pnpm-lock.yaml` by the new importer `packages/formats` and the `link:../formats` of the server, nothing else). Holds `csv.ts` and `latex-outline.ts` moved from the server (with their tests, `git mv`), `csv-document.ts`, `formats.ts`, `index.ts`.
+- CSV document: every cell keeps its range (UTF-16 offsets into the original text, BOM included), its quoting and the line ending of its record; blank lines are kept. `parseCsv` is now derived from the same parse, so there is one reader. `applyCellEdits(text, edits, delimiter)` rewrites only the edited cells: a quoted cell stays quoted, a new value is quoted only if needed, an edit past the end of a ragged row appends the cells it needs, a row that does not exist or a cell edited twice is refused.
+- `formats.ts`: ids `text markdown latex csv ipynb canvas image pdf media binary`, extension table, `sniff` (NUL in the first 8 KB, or bad UTF-8; a character cut by the end of the head is not a fault), `formatOf`, `candidatesOf`, `mediaTypeOf`, `delimiterOf`, `validateContent(format, text, validators)`. The nbformat and canvas validators stay in the server and are passed in (the package cannot import the server).
+- `workbench-server/src/documents.ts`: `files.read2`, `files.write`, `files.create`, `files.rename`, `files.delete`; the one `revisionOf`, one atomic write (`commit`), one atomic creation (`writeNew`). Schemas in `methods.ts`; wired in `server.ts`.
+- S4: `manuscript.save`, `map.save`, `notebook.save` keep their validation and refusals and end in `documents.commit` (the same function `files.write` ends in); `map.create` uses `writeNew`; the three services share one `DocumentService` in the server (and make their own when built alone, so their tests construct them unchanged). Typed `*.changed` events and `files.changed` (now with `revisions`) are emitted from one callback in `server.ts`.
+
+**Decisions recorded in ADR-0060 Implementation:** `files.read2` as a new method name (`files.read` untouched, so the renderer needs no change and tsc stays green); delete's `revision` optional (required for a file); `absent` as the revision of a gone path; mutating methods also refuse paths outside the project (the harness admits library roots), `.git`, and `ledger/journal`; aliases do not call `files.write` itself, to keep their errors.
+
+**Deviation from the task text:** the renderer's `latex.ts` has no outline logic (it is CodeMirror highlighting); the outline lived in the server's `latex-outline.ts`, so that is what moved to `packages/formats`. `latex.ts` and the renderer are untouched.
+
+**RED then GREEN**
+- RED: `tsc -p packages/formats` failed with `TS2307 Cannot find module './csv-document.js'` and `'./formats.js'` before they existed; likewise `./documents.js` for `documents.test.ts`.
+- GREEN: `node --test packages/formats/dist/*.test.js`: 35 pass, 0 fail (includes the 18 moved CSV and outline tests). One test first failed because it was wrong (a quoted cell stays quoted on edit): corrected, not the code.
+- `node_modules/.bin/tsc --build`: clean.
+- `node --test` over `packages/workbench-server/dist/*.test.js` except the kernel tests: 588 pass, 0 fail (`KINQUIRIA_PYTHON` not set; `kernel.test.ts` and `kernel-wiring.test.ts` not run). `manuscript.test.ts`, `map.test.ts`, `notebook*.test.ts` and `files.test.ts` are unchanged and pass. `files.test.ts` "a burst of writes produces one debounced files.changed" failed once in the full parallel run and passed 3 of 3 alone: a timing flake of the watcher, not touched by this work.
+- Two existing tests changed, both because the contract changed on purpose: `contract.test.ts` now exercises the five new methods and, in the notebook-only run, expects `files.changed` among the events a save emits.
+- Evidence lines: round trip over 15 fixtures (plain, CRLF, lone CR, BOM, quoted newline, quoted CRLF, `""` escapes, ragged, no final newline, blank lines, unterminated quote, TSV, empty, only newline, mixed endings); an edit of every cell of every fixture changes only its bytes. Documents: conflict with `data.revision`, validation refusal for canvas and notebook (JSON and schema) and NUL, no temporary left after a failed rename, two writes at one base revision (second conflicts), delete refusing a non-empty directory, confinement of write, create, rename (from and to), delete and read against `..`, absolute, NUL, symlink file, symlinked directory, symlink inside a real folder, `.git` and `ledger/journal` (messages checked for not echoing content or paths).
+- `biome check` on the touched files: clean (3 infos in other, untouched test files, as before).
+
+**Open**
+- Kernel tests were not run here.
+- S3 (stream), S5 (associations), R1 to R3 and all U units are not started. `files.read` (old shape) is to be removed at R2.
+- `files.rename` of a folder announces each file under it; a very large folder would emit a long `files.changed`.
+- The `rename` of a file is link-then-unlink (never replaces a target); for a folder it checks the target first and then renames, which has a small race window.
+- `files.read2` hashes the whole file for pdf, media, image and binary (streamed, not held in memory); fine for now, to revisit with S3.

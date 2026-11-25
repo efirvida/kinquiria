@@ -26,6 +26,9 @@
     },
     {
       "path": "../driver"
+    },
+    {
+      "path": "../formats"
     }
   ]
 }

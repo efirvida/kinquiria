@@ -1,0 +1,585 @@
+/**
+ * The generic document service (ADR-0060 §2): one read that tells the format, one write against a
+ * revision, create, rename and delete, and the one `revisionOf` and the one atomic write that
+ * `manuscript.ts`, `map.ts` and `notebook.ts` used to repeat. Every path is confined to the
+ * project by the harness's `workspacePath`, and for these mutating methods also kept inside the
+ * project itself (the harness lets a read reach a library folder outside it), out of `.git` and
+ * out of the ledger journal. A message never echoes file content or a path outside the project.
+ */
+import { createHash, randomUUID } from "node:crypto";
+import { realpathSync } from "node:fs";
+import {
+  link,
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rmdir,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, isAbsolute, relative, sep } from "node:path";
+import {
+  candidatesOf,
+  delimiterOf,
+  type FormatId,
+  formatOf,
+  isTextFormat,
+  type JsonValidators,
+  mediaTypeOf,
+  outlineOf,
+  parseCsv,
+  SNIFF_BYTES,
+  summarizeColumns,
+  titleOf,
+  validateContent,
+} from "@kinquiria/formats";
+import { workspacePath } from "@kinquiria/harness";
+import { domainAsync, InvalidParams, MethodError } from "./errors.js";
+import {
+  emptyNotebook,
+  languageOf,
+  parseNotebook,
+  serializeNotebook,
+  validateNotebook,
+} from "./ipynb.js";
+import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
+import type { Methods } from "./methods.js";
+
+/** Text the server reads whole, and so the most `maxBytes` may ask for. */
+export const MAX_READ_BYTES = 16 * 1024 * 1024;
+/** What `files.read2` hands back as content unless asked for more: the size the editor is built for. */
+export const DEFAULT_READ_BYTES = 2 * 1024 * 1024;
+/** Above this a table is not parsed for its facts: parsing it whole would stall the server. */
+const MAX_CSV_BYTES = 16 * 1024 * 1024;
+
+/** The most `files.write` and `files.create` accept, by format. */
+const WRITE_LIMITS: Readonly<Partial<Record<FormatId, number>>> = {
+  latex: 8 * 1024 * 1024,
+  canvas: 8 * 1024 * 1024,
+  ipynb: 32 * 1024 * 1024,
+};
+const DEFAULT_WRITE_LIMIT = 16 * 1024 * 1024;
+
+const VALIDATORS: JsonValidators = { ipynb: validateNotebook, canvas: validateCanvas };
+
+type ReadResult = Methods["files.read2"]["result"];
+type Changed = (paths: readonly string[], revisions: Readonly<Record<string, string>>) => void;
+
+export interface DocumentServiceOptions {
+  readonly projectDir: string;
+  /** Called once per change made through this service, with the new revision of each path (`absent` when gone). */
+  readonly changed: Changed;
+  /** For tests: the rename that makes a write visible. */
+  readonly renameFn?: typeof rename;
+}
+
+export interface Commit {
+  /** The path as the project names it, and the absolute path to write. */
+  readonly rel: string;
+  readonly target: string;
+  readonly bytes: Buffer;
+  readonly baseRevision: string;
+  /** The most the file may be, before and after the write. */
+  readonly limit: number;
+  /** The refusal for bytes above `limit`. */
+  readonly tooLarge: string;
+}
+
+const posix = (path: string) => path.split(sep).join("/");
+const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
+const LEDGER_JOURNAL = /(^|\/)ledger\/journal(\/|$)/;
+
+/** The one `revisionOf`: `sha256:` and the hex of the bytes. */
+export const revisionOf = (bytes: Buffer): string =>
+  `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+
+const ABSENT = "absent";
+
+export function createDocumentService(options: DocumentServiceOptions) {
+  const renameFn = options.renameFn ?? rename;
+
+  /** The path inside the project, as the project names it. Resolved per call: the harness realpaths the root itself. */
+  const confine = (path: string): { root: string; target: string; rel: string } => {
+    if (path.includes("\0")) throw new InvalidParams("path must not contain a NUL byte");
+    const root = realpathSync(options.projectDir);
+    let target: string;
+    try {
+      target = workspacePath(options.projectDir, path);
+    } catch (error) {
+      // Something on the way is a file, not a folder: there is nothing there.
+      if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+      throw error;
+    }
+    const rel = posix(relative(root, target));
+    if (rel === ".." || rel.startsWith("../") || isAbsolute(rel))
+      throw new MethodError("rejected", "path must remain inside the project");
+    return { root, target, rel };
+  };
+
+  /** A path that does not exist yet: a file where a folder should be is a refusal, not an absence. */
+  const writableNew = (path: string) => {
+    try {
+      return writable(path);
+    } catch (error) {
+      if (error instanceof MethodError && error.code === "not_found")
+        throw new MethodError("rejected", "a parent of the path is not a folder");
+      throw error;
+    }
+  };
+
+  /** Where a write may go: not the project itself, not `.git`, not the ledger's journal. */
+  const writable = (path: string) => {
+    const place = confine(path);
+    if (place.rel === "" || place.rel === ".")
+      throw new MethodError("rejected", "the project folder itself cannot be changed");
+    if (place.rel.split("/").includes(".git"))
+      throw new MethodError("rejected", "the .git folder is not changed from here");
+    if (LEDGER_JOURNAL.test(place.rel))
+      throw new MethodError("rejected", "the ledger is changed only through its own tools");
+    return place;
+  };
+
+  // Writes, creations, renames and deletions take one at a time, so a revision check and its write are one step.
+  let tail: Promise<unknown> = Promise.resolve();
+  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
+    const run = tail.then(operation, operation);
+    tail = run.catch(() => undefined);
+    return run;
+  };
+
+  // The revision last announced per file, so a watcher does not repeat what a change here announced.
+  const announced = new Map<string, string>();
+  const announce = (revisions: Readonly<Record<string, string>>) => {
+    for (const [path, revision] of Object.entries(revisions)) announced.set(path, revision);
+    options.changed(Object.keys(revisions), revisions);
+  };
+
+  /** The bytes of a regular file small enough to hold in memory. */
+  async function readBytes(target: string, limit: number): Promise<Buffer> {
+    try {
+      const stat = await lstat(target);
+      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+      if (stat.size > limit) throw new MethodError("rejected", "file too large");
+      return await readFile(target);
+    } catch (error) {
+      if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+      throw error;
+    }
+  }
+
+  /** A temporary file beside the target, then a rename: a reader sees the old file or the new. */
+  async function replaceFile(target: string, bytes: Buffer): Promise<void> {
+    const mode = (await lstat(target)).mode & 0o777;
+    const temporary = `${target}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, bytes, { flag: "wx", mode });
+      await renameFn(temporary, target);
+    } catch (error) {
+      await unlink(temporary).catch(() => undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * The one write of an existing file: check the size, then the revision, then replace it and
+   * announce. The three aliases and `files.write` all end here.
+   */
+  function commit(change: Commit): Promise<{ revision: string }> {
+    return serial(async () => {
+      if (change.bytes.length > change.limit) throw new MethodError("rejected", change.tooLarge);
+      const current = revisionOf(await readBytes(change.target, change.limit));
+      if (current !== change.baseRevision)
+        throw new MethodError("conflict", "the file changed since it was read", {
+          revision: current,
+        });
+      await replaceFile(change.target, change.bytes);
+      const revision = revisionOf(change.bytes);
+      announce({ [change.rel]: revision });
+      return { revision };
+    });
+  }
+
+  /**
+   * The one creation: the name appears complete or not at all, and an existing file is never
+   * replaced (written whole beside the target and linked in).
+   */
+  async function writeNew(target: string, bytes: Buffer): Promise<void> {
+    try {
+      await mkdir(dirname(target), { recursive: true });
+    } catch (error) {
+      if (errno(error) === "ENOTDIR" || errno(error) === "EEXIST")
+        throw new MethodError("rejected", "a parent of the path is not a folder");
+      throw error;
+    }
+    const temporary = `${target}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, bytes, { flag: "wx" });
+      await link(temporary, target);
+    } catch (error) {
+      if (errno(error) === "EEXIST") throw new MethodError("rejected", "already exists");
+      throw error;
+    } finally {
+      await unlink(temporary).catch(() => undefined);
+    }
+  }
+
+  /** What `text` or `json` says, as the bytes to write for this format. */
+  function bytesOf(
+    format: FormatId,
+    params: { readonly text?: string; readonly json?: unknown },
+    fallback?: () => string,
+  ): Buffer {
+    const { text, json } = params;
+    if (text !== undefined && json !== undefined)
+      throw new InvalidParams("give text or json, not both");
+    if (!isTextFormat(format))
+      throw new MethodError("rejected", `a ${format} file cannot be written as text`);
+    let content: string;
+    if (json !== undefined) {
+      if (format === "canvas") content = serializeCanvas(json);
+      else if (format === "ipynb") content = serializeNotebook(json);
+      else throw new InvalidParams("json is only for a notebook or a canvas");
+    } else if (text !== undefined) content = text;
+    else if (fallback !== undefined) content = fallback();
+    else throw new InvalidParams("give text or json");
+    const [problem] = validateContent(format, content, VALIDATORS);
+    if (problem !== undefined) throw new InvalidParams(`content: ${problem}`);
+    return Buffer.from(content, "utf8");
+  }
+
+  async function hashFile(target: string): Promise<string> {
+    const hash = createHash("sha256");
+    const handle = await open(target, "r");
+    try {
+      for await (const chunk of handle.createReadStream()) hash.update(chunk as Buffer);
+    } finally {
+      await handle.close();
+    }
+    return `sha256:${hash.digest("hex")}`;
+  }
+
+  async function readHead(target: string, length: number): Promise<Buffer> {
+    const handle = await open(target, "r");
+    try {
+      const buffer = Buffer.alloc(length);
+      const { bytesRead } = await handle.read(buffer, 0, length, 0);
+      return buffer.subarray(0, bytesRead);
+    } finally {
+      await handle.close();
+    }
+  }
+
+  const decode = (bytes: Buffer): string | undefined => {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      return undefined;
+    }
+  };
+
+  /** `files.read2`: the format, what can open it, its facts and, when it fits, its content. */
+  async function read(params: Methods["files.read2"]["params"]): Promise<ReadResult> {
+    // The branches build the variant their format names; the protocol's validator checks each one.
+    return (await readDocument(params)) as ReadResult;
+  }
+
+  async function readDocument(params: Methods["files.read2"]["params"]): Promise<object> {
+    const limit = params.maxBytes ?? DEFAULT_READ_BYTES;
+    if (limit < 1 || limit > MAX_READ_BYTES)
+      throw new InvalidParams(`maxBytes must be between 1 and ${MAX_READ_BYTES}`);
+    return domainAsync(async () => {
+      const { target, rel } = confine(params.path);
+      let stat: Awaited<ReturnType<typeof lstat>>;
+      try {
+        stat = await lstat(target);
+      } catch (error) {
+        if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+        throw error;
+      }
+      if (!stat.isFile()) throw new MethodError("rejected", "not a file");
+      const bytes = stat.size;
+      let format = formatOf(rel, await readHead(target, Math.min(bytes, SNIFF_BYTES)));
+      const mediaType = mediaTypeOf(rel);
+      const where = {
+        path: rel,
+        bytes,
+        ...(mediaType === undefined ? {} : { mediaType }),
+      };
+
+      if (!isTextFormat(format)) {
+        const revision = await hashFile(target);
+        const base = { ...where, candidates: candidatesOf(format), revision };
+        return format === "pdf"
+          ? { format, ...base, facts: { byteHash: revision } }
+          : { format, ...base, facts: {} };
+      }
+
+      // A text format is read whole when it fits what is offered, or when its facts need the whole file.
+      const needsAll = format === "csv" && bytes <= MAX_CSV_BYTES;
+      const hold = bytes <= limit || needsAll;
+      const raw = hold ? await readFile(target) : undefined;
+      const text = raw === undefined ? undefined : decode(raw);
+      if (raw !== undefined && text === undefined) format = "binary";
+      const revision = raw === undefined ? await hashFile(target) : revisionOf(raw);
+      if (format === "binary") return { format, ...where, candidates: [], revision, facts: {} };
+
+      const tooLarge =
+        bytes > limit
+          ? {
+              limit: {
+                editable: false as const,
+                reason: `The file is larger than ${limit} bytes, so it is not opened here.`,
+              },
+            }
+          : {};
+      const offered = bytes <= limit && text !== undefined;
+      const base = { ...where, candidates: candidatesOf(format), revision, ...tooLarge };
+      const asText = offered ? { content: { text } } : {};
+
+      if (format === "csv") {
+        if (text === undefined) return { format, ...base, facts: csvFacts(undefined, rel) };
+        return { format, ...base, ...asText, facts: csvFacts(text, rel) };
+      }
+      if (format === "latex") {
+        const title = text === undefined ? undefined : titleOf(text);
+        return {
+          format,
+          ...base,
+          ...asText,
+          facts: {
+            outline: text === undefined ? [] : outlineOf(text).map((item) => ({ ...item })),
+            ...(title === undefined ? {} : { title }),
+          },
+        };
+      }
+      if (format === "ipynb" || format === "canvas")
+        return jsonRead(format, base, offered ? text : undefined, text);
+      return { format, ...base, ...asText, facts: {} };
+    });
+  }
+
+  function csvFacts(text: string | undefined, rel: string) {
+    const delimiter = delimiterOf(rel) as "," | "\t";
+    if (text === undefined) return { delimiter, columns: [], totalRows: 0, summary: [] };
+    const [columns = [], ...body] = parseCsv(text, delimiter);
+    const table = body.map((row) => columns.map((_, index) => row[index] ?? ""));
+    return {
+      delimiter,
+      columns,
+      totalRows: table.length,
+      summary: summarizeColumns(columns, table),
+    };
+  }
+
+  /** A notebook or canvas: its parsed JSON as content, or its text and the first problem when it is not valid. */
+  function jsonRead(
+    format: "ipynb" | "canvas",
+    base: object,
+    offered: string | undefined,
+    whole: string | undefined,
+  ): ReadResult {
+    try {
+      if (whole === undefined) throw new Error("the file is too large to read as a document");
+      if (format === "ipynb") {
+        const notebook = parseNotebook(whole);
+        const language = languageOf(notebook);
+        return {
+          format,
+          ...base,
+          ...(offered === undefined ? {} : { content: { json: notebook } }),
+          facts: { cells: notebook.cells.length, ...(language === undefined ? {} : { language }) },
+        } as ReadResult;
+      }
+      const canvas = parseCanvas(whole);
+      return {
+        format,
+        ...base,
+        ...(offered === undefined ? {} : { content: { json: canvas } }),
+        facts: { nodes: canvas.nodes?.length ?? 0, edges: canvas.edges?.length ?? 0 },
+      } as ReadResult;
+    } catch (error) {
+      const facts =
+        format === "ipynb"
+          ? { cells: 0, problem: problemOf(error) }
+          : { nodes: 0, edges: 0, problem: problemOf(error) };
+      return {
+        format,
+        ...base,
+        ...(offered === undefined ? {} : { content: { text: offered } }),
+        facts,
+      } as ReadResult;
+    }
+  }
+
+  const problemOf = (error: unknown) =>
+    error instanceof Error && error.message !== ""
+      ? error.message.slice(0, 200)
+      : "not a valid document";
+
+  /** `files.write`: replace an existing file at the revision the person read. */
+  function write(
+    params: Methods["files.write"]["params"],
+  ): Promise<Methods["files.write"]["result"]> {
+    return domainAsync(async () => {
+      const { target, rel } = writable(params.path);
+      // Looked at before the format is trusted: a symlink or a directory is refused whatever its name.
+      const head = await lstat(target).catch((error: unknown) => {
+        if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+        throw error;
+      });
+      if (!head.isFile()) throw new MethodError("rejected", "not a file");
+      const format = formatOf(rel);
+      const bytes = bytesOf(format, params);
+      return commit({
+        rel,
+        target,
+        bytes,
+        baseRevision: params.baseRevision,
+        limit: WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT,
+        tooLarge: "content too large",
+      });
+    });
+  }
+
+  /** `files.create`: a new file, parents included; an existing path is refused. */
+  function create(
+    params: Methods["files.create"]["params"],
+  ): Promise<Methods["files.create"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writableNew(params.path);
+        const format = formatOf(rel);
+        const bytes = bytesOf(format, params, () =>
+          format === "canvas"
+            ? serializeCanvas(emptyCanvas())
+            : format === "ipynb"
+              ? serializeNotebook(emptyNotebook(randomUUID()))
+              : "",
+        );
+        if (bytes.length > (WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT))
+          throw new MethodError("rejected", "content too large");
+        await writeNew(target, bytes);
+        const revision = revisionOf(bytes);
+        announce({ [rel]: revision });
+        return { revision };
+      }),
+    );
+  }
+
+  /** `files.rename`: move a file or a folder; an existing target is never replaced. */
+  function renamePath(
+    params: Methods["files.rename"]["params"],
+  ): Promise<Methods["files.rename"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const from = writable(params.from);
+        const to = writableNew(params.to);
+        const source = await lstat(from.target).catch((error: unknown) => {
+          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          throw error;
+        });
+        if (!source.isFile() && !source.isDirectory())
+          throw new MethodError("rejected", "only files and folders are renamed");
+        if (to.rel === from.rel || to.rel.startsWith(`${from.rel}/`))
+          throw new MethodError("rejected", "a folder cannot move into itself");
+        if (
+          await lstat(to.target).then(
+            () => true,
+            () => false,
+          )
+        )
+          throw new MethodError("rejected", "already exists");
+        try {
+          await mkdir(dirname(to.target), { recursive: true });
+        } catch (error) {
+          if (errno(error) === "ENOTDIR" || errno(error) === "EEXIST")
+            throw new MethodError("rejected", "a parent of the path is not a folder");
+          throw error;
+        }
+        let revisions: Record<string, string> = {};
+        if (source.isFile()) {
+          // Linked, then the old name removed: the target can never replace a file that appeared meanwhile.
+          try {
+            await link(from.target, to.target);
+          } catch (error) {
+            if (errno(error) === "EEXIST") throw new MethodError("rejected", "already exists");
+            throw error;
+          }
+          await unlink(from.target);
+          revisions = { [to.rel]: await hashFile(to.target) };
+        } else {
+          await renameFn(from.target, to.target);
+          for (const path of await filesUnder(to.target, to.rel))
+            revisions[path.rel] = await hashFile(path.target);
+        }
+        announce({ [from.rel]: ABSENT, ...revisions });
+        return {};
+      }),
+    );
+  }
+
+  async function filesUnder(dir: string, rel: string): Promise<{ rel: string; target: string }[]> {
+    const found: { rel: string; target: string }[] = [];
+    for (const dirent of await readdir(dir, { withFileTypes: true })) {
+      const path = `${rel}/${dirent.name}`;
+      const target = `${dir}${sep}${dirent.name}`;
+      if (dirent.isDirectory()) found.push(...(await filesUnder(target, path)));
+      else if (dirent.isFile()) found.push({ rel: path, target });
+    }
+    return found;
+  }
+
+  /** `files.delete`: a file at the revision the person saw, or an empty folder. */
+  function remove(
+    params: Methods["files.delete"]["params"],
+  ): Promise<Methods["files.delete"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writable(params.path);
+        const stat = await lstat(target).catch((error: unknown) => {
+          if (errno(error) === "ENOTDIR") throw new MethodError("not_found", "not found");
+          throw error;
+        });
+        if (stat.isDirectory()) {
+          if ((await readdir(target)).length > 0)
+            throw new MethodError("rejected", "the folder is not empty");
+          await rmdir(target);
+          announce({ [rel]: ABSENT });
+          return {};
+        }
+        if (!stat.isFile()) throw new MethodError("rejected", "only files and folders are deleted");
+        if (params.revision === undefined)
+          throw new InvalidParams("a file is deleted at a revision: give `revision`");
+        const current = await hashFile(target);
+        if (current !== params.revision)
+          throw new MethodError("conflict", "the file changed since it was read", {
+            revision: current,
+          });
+        await unlink(target);
+        announce({ [rel]: ABSENT });
+        return {};
+      }),
+    );
+  }
+
+  return {
+    read,
+    write,
+    create,
+    rename: renamePath,
+    delete: remove,
+    commit,
+    writeNew,
+    announce: (path: string, revision: string) => announce({ [path]: revision }),
+    /** Remember a revision a watcher saw, without announcing it again as a change made here. */
+    note: (path: string, revision: string) => void announced.set(path, revision),
+    /** The revision last announced for a path, if any. */
+    announced: (path: string): string | undefined => announced.get(path),
+    revisionOf,
+  };
+}
+
+export type DocumentService = ReturnType<typeof createDocumentService>;

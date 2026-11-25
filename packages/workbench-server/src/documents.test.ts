@@ -1,0 +1,455 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { createDocumentService, revisionOf } from "./documents.js";
+import { InvalidParams, MethodError } from "./errors.js";
+import { emptyNotebook, serializeNotebook } from "./ipynb.js";
+import { emptyCanvas, serializeCanvas } from "./json-canvas.js";
+import { validateResult } from "./protocol.js";
+
+type Change = { paths: string[]; revisions: Record<string, string> };
+
+async function withProject(
+  run: (ctx: {
+    dir: string;
+    outside: string;
+    docs: ReturnType<typeof createDocumentService>;
+    changes: Change[];
+  }) => Promise<void>,
+) {
+  const root = await mkdtemp(join(tmpdir(), "wb-docs-"));
+  const dir = join(root, "project");
+  const outside = join(root, "outside");
+  await mkdir(dir);
+  await mkdir(outside);
+  const changes: Change[] = [];
+  const docs = createDocumentService({
+    projectDir: dir,
+    changed: (paths, revisions) => changes.push({ paths: [...paths], revisions: { ...revisions } }),
+  });
+  try {
+    await run({ dir, outside, docs, changes });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+/** The facts of a result, whatever its format. */
+const factsOf = (result: { readonly facts: unknown }) => result.facts as Record<string, unknown>;
+const sha = (text: string | Buffer) => `sha256:${createHash("sha256").update(text).digest("hex")}`;
+const code = async (operation: Promise<unknown>) => {
+  try {
+    await operation;
+  } catch (error) {
+    if (error instanceof MethodError) return error;
+    if (error instanceof InvalidParams) return error;
+    throw error;
+  }
+  assert.fail("expected a refusal");
+};
+
+test("one revisionOf: the sha256 of the bytes", () => {
+  assert.equal(revisionOf(Buffer.from("abc")), sha("abc"));
+});
+
+// ---- files.read2 ----
+
+test("read2 answers the format, its candidates, the media type, bytes, revision and facts", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "t.csv"), "a,b\n1,x\n2,\n");
+    const r = await docs.read({ path: "t.csv" });
+    assert.equal(r.format, "csv");
+    assert.deepEqual(r.candidates, ["text"]);
+    assert.equal(r.mediaType, "text/csv");
+    assert.equal(r.bytes, 11);
+    assert.equal(r.revision, sha("a,b\n1,x\n2,\n"));
+    assert.deepEqual(r.content, { text: "a,b\n1,x\n2,\n" });
+    assert.equal(factsOf(r).totalRows, 2);
+    assert.deepEqual(factsOf(r).columns, ["a", "b"]);
+    assert.equal(factsOf(r).delimiter, ",");
+    assert.deepEqual(validateResult("files.read2", r), []);
+  }));
+
+test("read2 of latex has the outline as facts, markdown and text the text", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "m.tex"), "\\title{T}\n\\section{One}\n");
+    const tex = await docs.read({ path: "m.tex" });
+    assert.equal(tex.format, "latex");
+    assert.deepEqual(tex.facts, { title: "T", outline: [{ level: 2, title: "One", line: 2 }] });
+    await writeFile(join(dir, "n.md"), "# hi\n");
+    const md = await docs.read({ path: "n.md" });
+    assert.equal(md.format, "markdown");
+    assert.deepEqual(md.content, { text: "# hi\n" });
+    await writeFile(join(dir, "x.dat"), "plain");
+    assert.equal((await docs.read({ path: "x.dat" })).format, "text");
+    for (const r of [tex, md]) assert.deepEqual(validateResult("files.read2", r), []);
+  }));
+
+test("read2 of a notebook and a canvas has json content; an invalid one keeps its text and says why", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "a.ipynb"), serializeNotebook(emptyNotebook("c1")));
+    await writeFile(join(dir, "m.canvas"), serializeCanvas(emptyCanvas()));
+    await writeFile(join(dir, "bad.canvas"), "{not json");
+    const nb = await docs.read({ path: "a.ipynb" });
+    assert.equal(nb.format, "ipynb");
+    assert.ok(nb.content && "json" in nb.content);
+    assert.equal(factsOf(nb).cells, 1);
+    const cv = await docs.read({ path: "m.canvas" });
+    assert.deepEqual(cv.facts, { nodes: 0, edges: 0 });
+    const bad = await docs.read({ path: "bad.canvas" });
+    assert.equal(bad.format, "canvas");
+    assert.deepEqual(bad.content, { text: "{not json" });
+    assert.equal(typeof factsOf(bad).problem, "string");
+    for (const r of [nb, cv, bad]) assert.deepEqual(validateResult("files.read2", r), []);
+  }));
+
+test("read2 of image, pdf, media and binary has no content, and unknown files are told apart by their bytes", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "p.png"), Buffer.from("89504e470d0a1a0a", "hex"));
+    await writeFile(join(dir, "d.pdf"), "%PDF-1.4 fake");
+    await writeFile(join(dir, "v.mp4"), Buffer.from([0, 1, 2]));
+    await writeFile(join(dir, "b.weird"), Buffer.from([0, 255]));
+    await writeFile(join(dir, "ok.weird"), "words");
+    const formats: [string, string][] = [
+      ["p.png", "image"],
+      ["d.pdf", "pdf"],
+      ["v.mp4", "media"],
+      ["b.weird", "binary"],
+      ["ok.weird", "text"],
+    ];
+    for (const [path, format] of formats) {
+      const r = await docs.read({ path });
+      assert.equal(r.format, format, path);
+      assert.deepEqual(validateResult("files.read2", r), [], path);
+      if (format !== "text") assert.equal(r.content, undefined, path);
+    }
+    const pdf = await docs.read({ path: "d.pdf" });
+    assert.equal(factsOf(pdf).byteHash, sha("%PDF-1.4 fake"));
+  }));
+
+test("read2 of a text file above maxBytes has no content and a read-only reason; a csv still has its facts", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "big.txt"), "x".repeat(100));
+    const r = await docs.read({ path: "big.txt", maxBytes: 10 });
+    assert.equal(r.content, undefined);
+    assert.equal(r.limit?.editable, false);
+    assert.match(r.limit?.reason ?? "", /larger/);
+    await writeFile(join(dir, "big.csv"), "a\n1\n2\n3\n4\n");
+    const c = await docs.read({ path: "big.csv", maxBytes: 4 });
+    assert.equal(c.content, undefined);
+    assert.equal(factsOf(c).totalRows, 4);
+    await assert.rejects(docs.read({ path: "big.txt", maxBytes: 0 }), InvalidParams);
+  }));
+
+test("read2 refuses a directory and a missing file, and the old kind result is untouched", async () =>
+  withProject(async ({ dir, docs }) => {
+    await mkdir(join(dir, "d"));
+    assert.equal((await code(docs.read({ path: "d" }))).message, "not a file");
+    assert.equal((await code(docs.read({ path: "nope.txt" }))).message, "not found");
+  }));
+
+// ---- files.write ----
+
+test("write replaces the text at the base revision, atomically, and announces the new revision", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await writeFile(join(dir, "a.txt"), "old");
+    const { revision } = await docs.write({ path: "a.txt", baseRevision: sha("old"), text: "new" });
+    assert.equal(revision, sha("new"));
+    assert.equal(await readFile(join(dir, "a.txt"), "utf8"), "new");
+    assert.deepEqual(changes, [{ paths: ["a.txt"], revisions: { "a.txt": sha("new") } }]);
+    assert.deepEqual(await readdir(dir), ["a.txt"], "no temporary file is left");
+  }));
+
+test("write answers conflict with the current revision and writes nothing", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await writeFile(join(dir, "a.txt"), "theirs");
+    const error = await code(docs.write({ path: "a.txt", baseRevision: sha("old"), text: "mine" }));
+    assert.ok(error instanceof MethodError);
+    assert.equal(error.code, "conflict");
+    assert.deepEqual(error.data, { revision: sha("theirs") });
+    assert.equal(await readFile(join(dir, "a.txt"), "utf8"), "theirs");
+    assert.deepEqual(changes, []);
+  }));
+
+test("write validates per format first: canvas and notebook need a valid document, text needs no NUL", async () =>
+  withProject(async ({ dir, docs }) => {
+    const canvas = serializeCanvas(emptyCanvas());
+    await writeFile(join(dir, "m.canvas"), canvas);
+    await writeFile(join(dir, "n.ipynb"), serializeNotebook(emptyNotebook("c")));
+    await writeFile(join(dir, "a.txt"), "x");
+    const base = (text: string) => sha(text);
+    const bad = await code(
+      docs.write({ path: "m.canvas", baseRevision: base(canvas), text: "{not json" }),
+    );
+    assert.ok(bad instanceof InvalidParams);
+    assert.match(bad.message, /JSON/);
+    const notCanvas = await code(
+      docs.write({ path: "m.canvas", baseRevision: base(canvas), json: { nodes: 5 } }),
+    );
+    assert.ok(notCanvas instanceof InvalidParams);
+    const notNotebook = await code(
+      docs.write({
+        path: "n.ipynb",
+        baseRevision: sha(serializeNotebook(emptyNotebook("c"))),
+        json: { cells: "no" },
+      }),
+    );
+    assert.ok(notNotebook instanceof InvalidParams);
+    const nul = await code(docs.write({ path: "a.txt", baseRevision: base("x"), text: "a\0b" }));
+    assert.ok(nul instanceof InvalidParams);
+    // Nothing was written by any refusal.
+    assert.equal(await readFile(join(dir, "m.canvas"), "utf8"), canvas);
+    assert.equal(await readFile(join(dir, "a.txt"), "utf8"), "x");
+    // A valid canvas as json is accepted and serialised the way map.save does.
+    const ok = await docs.write({
+      path: "m.canvas",
+      baseRevision: base(canvas),
+      json: { nodes: [], edges: [] },
+    });
+    assert.equal(ok.revision, sha(serializeCanvas({ nodes: [], edges: [] })));
+  }));
+
+test("write needs exactly one of text and json, json only for notebook and canvas, and never a binary format", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "a.txt"), "x");
+    await writeFile(join(dir, "p.png"), "png");
+    const both = await code(
+      docs.write({ path: "a.txt", baseRevision: sha("x"), text: "a", json: {} }),
+    );
+    assert.ok(both instanceof InvalidParams);
+    const none = await code(docs.write({ path: "a.txt", baseRevision: sha("x") }));
+    assert.ok(none instanceof InvalidParams);
+    const jsonText = await code(docs.write({ path: "a.txt", baseRevision: sha("x"), json: {} }));
+    assert.ok(jsonText instanceof InvalidParams);
+    const binary = await code(docs.write({ path: "p.png", baseRevision: sha("png"), text: "x" }));
+    assert.ok(binary instanceof MethodError);
+    assert.equal(binary.code, "rejected");
+  }));
+
+test("write refuses a missing file (create is for new ones), a directory and a write above the limit", async () =>
+  withProject(async ({ dir, docs }) => {
+    const missing = await code(docs.write({ path: "n.txt", baseRevision: "x", text: "a" }));
+    assert.ok(missing instanceof MethodError);
+    assert.equal(missing.code, "not_found");
+    await mkdir(join(dir, "d.txt"));
+    const directory = await code(docs.write({ path: "d.txt", baseRevision: "x", text: "a" }));
+    assert.ok(directory instanceof MethodError && directory.code === "rejected");
+  }));
+
+test("write keeps the file's mode", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "run.sh"), "old", { mode: 0o755 });
+    await docs.write({ path: "run.sh", baseRevision: sha("old"), text: "new" });
+    assert.equal((await stat(join(dir, "run.sh"))).mode & 0o777, 0o755);
+  }));
+
+test("atomicity: a failure between the temporary file and the rename leaves the old file and no temporary", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "a.txt"), "old");
+    const failing = createDocumentService({
+      projectDir: dir,
+      changed: () => {},
+      renameFn: async () => {
+        throw new Error("disk went away");
+      },
+    });
+    await assert.rejects(failing.write({ path: "a.txt", baseRevision: sha("old"), text: "new" }));
+    assert.equal(await readFile(join(dir, "a.txt"), "utf8"), "old");
+    assert.deepEqual(await readdir(dir), ["a.txt"]);
+    void docs;
+  }));
+
+test("two writes at the same base revision: the second one conflicts", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "a.txt"), "old");
+    const results = await Promise.allSettled([
+      docs.write({ path: "a.txt", baseRevision: sha("old"), text: "one" }),
+      docs.write({ path: "a.txt", baseRevision: sha("old"), text: "two" }),
+    ]);
+    assert.equal(results[0]?.status, "fulfilled");
+    assert.equal(results[1]?.status, "rejected");
+    assert.equal(await readFile(join(dir, "a.txt"), "utf8"), "one");
+  }));
+
+// ---- files.create ----
+
+test("create makes a new file, with its parents, and refuses an existing one", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    const r = await docs.create({ path: "deep/er/a.md", text: "# hi\n" });
+    assert.equal(r.revision, sha("# hi\n"));
+    assert.equal(await readFile(join(dir, "deep/er/a.md"), "utf8"), "# hi\n");
+    assert.deepEqual(changes.at(-1), {
+      paths: ["deep/er/a.md"],
+      revisions: { "deep/er/a.md": sha("# hi\n") },
+    });
+    const again = await code(docs.create({ path: "deep/er/a.md", text: "other" }));
+    assert.ok(again instanceof MethodError && again.code === "rejected");
+    assert.equal(await readFile(join(dir, "deep/er/a.md"), "utf8"), "# hi\n");
+    assert.deepEqual(await readdir(join(dir, "deep/er")), ["a.md"], "no temporary file is left");
+  }));
+
+test("create with no content makes an empty text, an empty canvas or an empty notebook", async () =>
+  withProject(async ({ dir, docs }) => {
+    await docs.create({ path: "e.txt" });
+    assert.equal(await readFile(join(dir, "e.txt"), "utf8"), "");
+    await docs.create({ path: "m.canvas" });
+    assert.equal(await readFile(join(dir, "m.canvas"), "utf8"), serializeCanvas(emptyCanvas()));
+    await docs.create({ path: "n.ipynb" });
+    const notebook = JSON.parse(await readFile(join(dir, "n.ipynb"), "utf8"));
+    assert.equal(notebook.nbformat, 4);
+  }));
+
+test("create validates like write and never makes a binary format", async () =>
+  withProject(async ({ docs, dir }) => {
+    const bad = await code(docs.create({ path: "m.canvas", text: "nope" }));
+    assert.ok(bad instanceof InvalidParams);
+    const binary = await code(docs.create({ path: "p.png", text: "x" }));
+    assert.ok(binary instanceof MethodError && binary.code === "rejected");
+    const both = await code(docs.create({ path: "a.txt", text: "x", json: {} }));
+    assert.ok(both instanceof InvalidParams);
+    assert.deepEqual(await readdir(dir), []);
+  }));
+
+test("create refuses a path whose parent is a file", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "f"), "x");
+    const error = await code(docs.create({ path: "f/a.txt", text: "x" }));
+    assert.ok(error instanceof MethodError && error.code === "rejected");
+  }));
+
+// ---- files.rename ----
+
+test("rename moves a file and refuses an existing target or a missing source", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await writeFile(join(dir, "a.txt"), "one");
+    await writeFile(join(dir, "b.txt"), "two");
+    await docs.rename({ from: "a.txt", to: "sub/c.txt" });
+    assert.equal(await readFile(join(dir, "sub/c.txt"), "utf8"), "one");
+    await assert.rejects(stat(join(dir, "a.txt")));
+    assert.deepEqual(changes.at(-1), {
+      paths: ["a.txt", "sub/c.txt"],
+      revisions: { "a.txt": "absent", "sub/c.txt": sha("one") },
+    });
+    const taken = await code(docs.rename({ from: "sub/c.txt", to: "b.txt" }));
+    assert.ok(taken instanceof MethodError && taken.code === "rejected");
+    assert.equal(await readFile(join(dir, "b.txt"), "utf8"), "two");
+    const gone = await code(docs.rename({ from: "nope.txt", to: "z.txt" }));
+    assert.ok(gone instanceof MethodError && gone.code === "not_found");
+  }));
+
+test("rename moves a directory", async () =>
+  withProject(async ({ dir, docs }) => {
+    await mkdir(join(dir, "d"));
+    await writeFile(join(dir, "d/a.txt"), "one");
+    await docs.rename({ from: "d", to: "e" });
+    assert.equal(await readFile(join(dir, "e/a.txt"), "utf8"), "one");
+  }));
+
+// ---- files.delete ----
+
+test("delete removes a file at its revision, and answers conflict for another", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await writeFile(join(dir, "a.txt"), "one");
+    const stale = await code(docs.delete({ path: "a.txt", revision: sha("old") }));
+    assert.ok(stale instanceof MethodError && stale.code === "conflict");
+    assert.deepEqual(stale.data, { revision: sha("one") });
+    await stat(join(dir, "a.txt"));
+    const needs = await code(docs.delete({ path: "a.txt" }));
+    assert.ok(needs instanceof InvalidParams);
+    await docs.delete({ path: "a.txt", revision: sha("one") });
+    await assert.rejects(stat(join(dir, "a.txt")));
+    assert.deepEqual(changes.at(-1), { paths: ["a.txt"], revisions: { "a.txt": "absent" } });
+  }));
+
+test("delete refuses a directory that is not empty, removes an empty one, and never the project", async () =>
+  withProject(async ({ dir, docs }) => {
+    await mkdir(join(dir, "full"));
+    await writeFile(join(dir, "full/a.txt"), "x");
+    await mkdir(join(dir, "empty"));
+    const full = await code(docs.delete({ path: "full" }));
+    assert.ok(full instanceof MethodError && full.code === "rejected");
+    assert.match(full.message, /not empty/);
+    await docs.delete({ path: "empty" });
+    await assert.rejects(stat(join(dir, "empty")));
+    const root = await code(docs.delete({ path: "." }));
+    assert.ok(root instanceof MethodError && root.code === "rejected");
+    await stat(dir);
+  }));
+
+// ---- confinement, for every mutating method ----
+
+test("confinement: .., absolute paths, NUL bytes, symlinks at any level and .git are refused by every write method", async () =>
+  withProject(async ({ dir, outside, docs }) => {
+    await writeFile(join(outside, "secret.txt"), "secret");
+    await writeFile(join(dir, "ok.txt"), "ok");
+    await symlink(outside, join(dir, "linkdir"));
+    await symlink(join(outside, "secret.txt"), join(dir, "linkfile.txt"));
+    await mkdir(join(dir, "real"));
+    await symlink(outside, join(dir, "real", "inner"));
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    await writeFile(join(dir, ".git", "config-x"), "x");
+    await mkdir(join(dir, "research/ledger/journal"), { recursive: true });
+    await writeFile(join(dir, "research/ledger/journal/a.json"), "{}");
+
+    const paths = [
+      "../outside/secret.txt",
+      "../outside/new.txt",
+      join(outside, "secret.txt"),
+      "a\0b.txt",
+      "linkdir/secret.txt",
+      "linkdir/new.txt",
+      "linkfile.txt",
+      "real/inner/secret.txt",
+      "real/inner/new.txt",
+      ".git/config-x",
+      ".git/new.txt",
+      "research/ledger/journal/a.json",
+    ];
+    for (const path of paths) {
+      const label = JSON.stringify(path);
+      const attempts: [string, Promise<unknown>][] = [
+        ["write", docs.write({ path, baseRevision: sha("secret"), text: "pwned" })],
+        ["create", docs.create({ path, text: "pwned" })],
+        ["rename from", docs.rename({ from: path, to: "moved.txt" })],
+        ["rename to", docs.rename({ from: "ok.txt", to: path })],
+        ["delete", docs.delete({ path, revision: sha("secret") })],
+        // A read may look at .git and the journal; it never leaves the project.
+        ...(path.startsWith(".git") || path.startsWith("research")
+          ? []
+          : [["read", docs.read({ path })] as [string, Promise<unknown>]]),
+      ];
+      for (const [name, attempt] of attempts) {
+        const error = await code(attempt);
+        assert.ok(
+          error instanceof InvalidParams ||
+            (error instanceof MethodError && ["rejected", "not_found"].includes(error.code)),
+          `${name} ${label}`,
+        );
+        assert.ok(
+          !/secret|pwned|outside/.test(error.message),
+          `${name} ${label} echoes: ${error.message}`,
+        );
+      }
+    }
+    assert.equal(await readFile(join(outside, "secret.txt"), "utf8"), "secret");
+    assert.deepEqual(await readdir(outside), ["secret.txt"]);
+    assert.equal(await readFile(join(dir, ".git", "config-x"), "utf8"), "x");
+    assert.equal(await readFile(join(dir, "research/ledger/journal/a.json"), "utf8"), "{}");
+    assert.equal(await readFile(join(dir, "ok.txt"), "utf8"), "ok");
+    await assert.rejects(stat(join(dir, "moved.txt")));
+  }));
+
+test("confinement: a symlink target of rename's destination or a file that is itself a symlink is never followed", async () =>
+  withProject(async ({ dir, outside, docs }) => {
+    await writeFile(join(outside, "secret.txt"), "secret");
+    await symlink(join(outside, "secret.txt"), join(dir, "linkfile.txt"));
+    const error = await code(
+      docs.write({ path: "linkfile.txt", baseRevision: sha("secret"), text: "pwned" }),
+    );
+    assert.ok(error instanceof MethodError);
+    assert.equal(await readFile(join(outside, "secret.txt"), "utf8"), "secret");
+  }));

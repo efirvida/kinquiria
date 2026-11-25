@@ -3,6 +3,7 @@
  * forgiving where real exports are not clean: a lone CR ends a record, a BOM is dropped, an
  * unterminated quote takes the rest of the input, and blank lines are skipped.
  */
+import { parseCsvDocument } from "./csv-document.js";
 
 export type NumberSummary = {
   type: "number";
@@ -26,52 +27,9 @@ const TOP_VALUES = 5;
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
 export function parseCsv(input: string, delimiter = ","): string[][] {
-  const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-  let touched = false;
-
-  const endCell = () => {
-    row.push(cell);
-    cell = "";
-  };
-  const endRow = () => {
-    // A line with no characters at all is not a record.
-    if (touched) {
-      endCell();
-      rows.push(row);
-    }
-    row = [];
-    cell = "";
-    touched = false;
-  };
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i] as string;
-    if (quoted) {
-      if (ch !== '"') cell += ch;
-      else if (text[i + 1] === '"') {
-        cell += '"';
-        i++;
-      } else quoted = false;
-    } else if (ch === '"' && cell === "") {
-      quoted = true;
-      touched = true;
-    } else if (ch === delimiter) {
-      touched = true;
-      endCell();
-    } else if (ch === "\r" || ch === "\n") {
-      if (ch === "\r" && text[i + 1] === "\n") i++;
-      endRow();
-    } else {
-      cell += ch;
-      touched = true;
-    }
-  }
-  endRow();
-  return rows;
+  return parseCsvDocument(input, delimiter).records.map((record) =>
+    record.cells.map((cell) => cell.value),
+  );
 }
 
 const median = (sorted: readonly number[]): number => {

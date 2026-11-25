@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  candidatesOf,
+  FORMAT_IDS,
+  formatOf,
+  mediaTypeOf,
+  sniff,
+  validateContent,
+} from "./formats.js";
+
+test("every format id of the MVP exists", () => {
+  assert.deepEqual(
+    [...FORMAT_IDS],
+    ["text", "markdown", "latex", "csv", "ipynb", "canvas", "image", "pdf", "media", "binary"],
+  );
+});
+
+test("the extension decides the format, case-insensitively", () => {
+  const cases: [string, string][] = [
+    ["notes.md", "markdown"],
+    ["a/b/Main.TEX", "latex"],
+    ["data.csv", "csv"],
+    ["data.tsv", "csv"],
+    ["run.ipynb", "ipynb"],
+    ["map.canvas", "canvas"],
+    ["fig.PNG", "image"],
+    ["fig.svg", "image"],
+    ["paper.pdf", "pdf"],
+    ["talk.mp4", "media"],
+    ["clip.wav", "media"],
+    ["bundle.zip", "binary"],
+    ["table.parquet", "binary"],
+    ["script.py", "text"],
+    ["README", "text"],
+  ];
+  for (const [path, format] of cases) assert.equal(formatOf(path), format, path);
+});
+
+test("an unknown extension is told apart by the bytes: a NUL byte in the first 8 KB, or bad UTF-8, is binary", () => {
+  assert.equal(formatOf("x.weird", Buffer.from("plain words")), "text");
+  assert.equal(formatOf("x.weird", Buffer.from([0x61, 0, 0x62])), "binary");
+  assert.equal(formatOf("x.weird", Buffer.from([0xff, 0xfe, 0xfd])), "binary");
+  assert.equal(sniff(Buffer.from("héllo")), "text");
+  const late = Buffer.concat([Buffer.alloc(8192, 0x61), Buffer.from([0])]);
+  assert.equal(sniff(late), "text", "a NUL after the first 8 KB is not looked at");
+  assert.equal(sniff(Buffer.alloc(0)), "text");
+});
+
+test("a cut inside a character at the end of the sniffed head is not binary", () => {
+  const bytes = Buffer.concat([Buffer.alloc(8191, 0x61), Buffer.from("é")]); // é straddles byte 8192
+  assert.equal(sniff(bytes), "text");
+});
+
+test("a text format whose bytes are binary is binary", () => {
+  assert.equal(formatOf("data.csv", Buffer.from([0, 1, 2])), "binary");
+  assert.equal(formatOf("notes.md", Buffer.from([0xff, 0xff])), "binary");
+});
+
+test("candidates are the other formats that can open the file", () => {
+  assert.deepEqual(candidatesOf("csv"), ["text"]);
+  assert.deepEqual(candidatesOf("markdown"), ["text"]);
+  assert.deepEqual(candidatesOf("image"), []);
+  assert.deepEqual(candidatesOf("binary"), []);
+  assert.deepEqual(candidatesOf("text"), []);
+});
+
+test("media types", () => {
+  assert.equal(mediaTypeOf("a.csv"), "text/csv");
+  assert.equal(mediaTypeOf("a.md"), "text/markdown");
+  assert.equal(mediaTypeOf("a.png"), "image/png");
+  assert.equal(mediaTypeOf("a.pdf"), "application/pdf");
+  assert.equal(mediaTypeOf("a.mp4"), "video/mp4");
+  assert.equal(mediaTypeOf("a.zip"), "application/zip");
+  assert.equal(mediaTypeOf("a.unknown"), undefined);
+});
+
+test("validation per format: text formats need UTF-8, JSON formats need a valid document", () => {
+  const canvas = (value: unknown) =>
+    (value as { ok?: boolean }).ok === true ? [] : ["bad canvas"];
+  const validators = { canvas };
+  assert.deepEqual(validateContent("text", "anything", validators), []);
+  assert.deepEqual(validateContent("csv", "a,b\n1,2\n", validators), []);
+  assert.deepEqual(validateContent("canvas", '{"ok":true}', validators), []);
+  assert.deepEqual(validateContent("canvas", '{"ok":false}', validators), ["bad canvas"]);
+  assert.match(validateContent("canvas", "{not json", validators)[0] ?? "", /JSON/);
+  assert.match(validateContent("ipynb", "{}", {})[0] ?? "", /validator/);
+  assert.match(validateContent("text", "a\0b", validators)[0] ?? "", /NUL/);
+  for (const format of ["image", "pdf", "media", "binary"] as const)
+    assert.match(validateContent(format, "x", validators)[0] ?? "", /text/);
+});
