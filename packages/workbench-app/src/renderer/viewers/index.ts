@@ -1,3 +1,4 @@
+import { parseCsv, sniffDelimiter } from "@kinquiria/formats";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { languageOf } from "../languages/index.ts";
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
@@ -5,6 +6,35 @@ import { formatBytes } from "../ui/paths.ts";
 import type { Contributions, DocumentHandle, FormatId, ViewerDefinition } from "./types.ts";
 
 const VIEW = [{ id: "view", label: "View" }] as const;
+/** The delimiter of a table by its name, in words; once the text is there it says (a changed delimiter keeps the extension). */
+function delimiterName(text: string | undefined, path: string): string {
+  const byName = path.toLowerCase().endsWith(".tsv") ? "\t" : ",";
+  const delimiter = text === undefined ? byName : sniffDelimiter(text, byName);
+  return delimiter === "\t" ? "tab" : delimiter === ";" ? "semicolon" : "comma";
+}
+
+/** The line ending a text mostly uses, as the head names it; "" when it has no line break. */
+function eolName(text: string): string {
+  const at = text.search(/[\r\n]/);
+  if (at < 0) return "";
+  return text[at] === "\n" ? "LF" : text[at + 1] === "\n" ? "CRLF" : "CR";
+}
+
+/** Rows and columns of the text as it is now, parsed once per text (the head asks on every render). */
+let sized: { text: string; delimiter: string; rows: number; columns: number } | undefined;
+function sizeOf(text: string, delimiter: string): { rows: number; columns: number } {
+  if (sized?.text !== text || sized.delimiter !== delimiter) {
+    const table = parseCsv(text, delimiter);
+    sized = {
+      text,
+      delimiter,
+      rows: Math.max(table.length - 1, 0),
+      columns: table[0]?.length ?? 0,
+    };
+  }
+  return sized;
+}
+
 const none: Contributions = { meta: [], status: [], actions: [] };
 
 /** The action that hands a file to the application the system uses for it (files-media.html). */
@@ -112,12 +142,21 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     contributions: ({ read, path, text }) => {
       if (read.format !== "csv") return none;
       const { totalRows, columns } = read.facts;
+      const shape =
+        text === undefined
+          ? undefined
+          : sizeOf(text, sniffDelimiter(text, path.toLowerCase().endsWith(".tsv") ? "\t" : ","));
       return {
         // The server reads a CSV or TSV only when it is UTF-8, and splits by the extension; it sends no line ending yet.
+        // The size, the shape as the buffer has it now, the encoding, the delimiter and, when the text is there, its line ending.
         meta: [
-          `${totalRows} rows × ${columns.length} columns`,
+          formatBytes(read.bytes),
+          shape === undefined
+            ? `${totalRows} rows × ${columns.length} columns`
+            : `${shape.rows} rows × ${shape.columns} columns`,
           "UTF-8",
-          path.toLowerCase().endsWith(".tsv") ? "tab" : "comma",
+          delimiterName(text, path),
+          ...(text === undefined || eolName(text) === "" ? [] : [eolName(text)]),
         ],
         status: [
           { text: `${totalRows} × ${columns.length}`, title: "Rows × columns" },

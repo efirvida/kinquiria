@@ -36,7 +36,12 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
           path,
         );
         // The text editor is its own lazy chunk (ADR-0060 §6, ui/TextEditor.tsx): 3.1 MB, loaded when a text file opens.
-        const budget = /^monaco-[\w-]+\.js$/.test(name) ? 3_300_000 : 500_000;
+        // The CSV table's chunk carries Jspreadsheet CE and jsuites (ADR-0060, "CSV table: Jspreadsheet CE"): about 0.5 MB, loaded when a CSV opens.
+        const budget = /^monaco-[\w-]+\.js$/.test(name)
+          ? 3_300_000
+          : /^CsvViewer-[\w-]+\.js$/.test(name)
+            ? 600_000
+            : 500_000;
         assert.ok(
           Buffer.byteLength(code) <= budget,
           `${path} exceeds its chunk budget (${budget} bytes)`,

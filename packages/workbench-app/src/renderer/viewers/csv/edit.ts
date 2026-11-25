@@ -1,20 +1,27 @@
 import {
   applyCellEdits,
-  deleteColumn,
-  deleteRow,
+  changeDelimiter,
+  deleteColumns,
+  deleteRows,
+  duplicateColumn,
+  duplicateRow,
   insertColumn,
-  insertRow,
+  insertRows,
+  moveColumn,
+  moveRow,
   parseCsv,
+  removeDuplicateRows,
   summarizeColumns,
+  trimWhitespace,
 } from "@kinquiria/formats";
 
-/** A cell of the table: data row `row` (0 is the first row under the header) and column `col`. */
+/** A cell of the file's table: data row `row` (0 is the first row under the header) and column `col`. */
 export interface Cell {
   readonly row: number;
   readonly col: number;
 }
 
-export type Delimiter = "," | "\t";
+export type Delimiter = "," | "\t" | ";";
 
 /** The table the text holds: its header, its rows as wide as the header, and the summary of every column. */
 export function tableOf(text: string, delimiter: Delimiter) {
@@ -23,18 +30,65 @@ export function tableOf(text: string, delimiter: Delimiter) {
   return { columns, rows, summary: summarizeColumns(columns, rows) };
 }
 
-/** The text with one cell changed: that cell's bytes are rewritten, and only that cell is quoted anew (ADR-0060 §5). */
-export function setCell(text: string, delimiter: Delimiter, cell: Cell, value: string): string {
-  return applyCellEdits(text, [{ row: cell.row + 1, col: cell.col, value }], delimiter);
+/** `count` empty rows after data row `after`; -1 puts them right under the header. */
+export function addRows(text: string, delimiter: Delimiter, after: number, count: number): string {
+  return insertRows(text, after + 1, count, delimiter);
 }
 
-/** An empty row after data row `after`; -1 puts it right under the header. */
-export function addRow(text: string, delimiter: Delimiter, after: number): string {
-  return insertRow(text, after + 1, delimiter);
+/** Removes data rows (0-based), all in one pass. */
+export function removeRows(text: string, delimiter: Delimiter, rows: readonly number[]): string {
+  return deleteRows(
+    text,
+    rows.map((row) => row + 1),
+    delimiter,
+  );
 }
 
-export function removeRow(text: string, delimiter: Delimiter, row: number): string {
-  return deleteRow(text, row + 1, delimiter);
+/** A copy of data row `row` right under it. */
+export function copyRow(text: string, delimiter: Delimiter, row: number): string {
+  return duplicateRow(text, row + 1, delimiter);
+}
+
+/** Moves data row `row` to be data row `to`. */
+export function shiftRow(text: string, delimiter: Delimiter, row: number, to: number): string {
+  return moveRow(text, row + 1, to + 1, delimiter);
+}
+
+/** Cells of the file changed in one go: a row of -1 is the header (a column's name). Two edits of one cell: the last wins. */
+export function setCells(
+  text: string,
+  delimiter: Delimiter,
+  edits: readonly { readonly row: number; readonly col: number; readonly value: string }[],
+): string {
+  const last = new Map<string, { row: number; col: number; value: string }>();
+  for (const edit of edits) last.set(`${edit.row},${edit.col}`, { ...edit, row: edit.row + 1 });
+  return applyCellEdits(text, [...last.values()], delimiter);
+}
+
+/** A copy of column `col` right after it. */
+export function copyColumn(text: string, delimiter: Delimiter, col: number): string {
+  return duplicateColumn(text, col, delimiter);
+}
+
+export function removeColumns(text: string, delimiter: Delimiter, cols: readonly number[]): string {
+  return deleteColumns(text, cols, delimiter);
+}
+
+export function shiftColumn(text: string, delimiter: Delimiter, from: number, to: number): string {
+  return moveColumn(text, from, to, delimiter);
+}
+
+export function dropDuplicateRows(text: string, delimiter: Delimiter) {
+  return removeDuplicateRows(text, delimiter);
+}
+
+export function trim(text: string, delimiter: Delimiter): string {
+  return trimWhitespace(text, delimiter);
+}
+
+/** The same table with another delimiter. */
+export function withDelimiter(text: string, from: Delimiter, to: Delimiter): string {
+  return changeDelimiter(text, from, to);
 }
 
 /** The name of a column the person adds: one the header does not have yet. */
@@ -52,8 +106,4 @@ export function addColumn(
   columns: readonly string[],
 ): string {
   return insertColumn(text, after, newColumnName(columns), delimiter);
-}
-
-export function removeColumn(text: string, delimiter: Delimiter, col: number): string {
-  return deleteColumn(text, col, delimiter);
 }

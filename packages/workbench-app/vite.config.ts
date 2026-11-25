@@ -89,6 +89,9 @@ export default defineConfig({
       onwarn(warning, defaultHandler) {
         if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.id?.includes("node_modules"))
           return;
+        // Jspreadsheet CE evaluates formulas with `eval`. The table turns formulas off (`parseFormulas: false`), and the
+        // page's CSP has no `unsafe-eval`, so that path cannot run; the warning is about code that is never reached.
+        if (warning.code === "EVAL" && warning.id?.includes("jspreadsheet-ce")) return;
         defaultHandler(warning);
       },
     },

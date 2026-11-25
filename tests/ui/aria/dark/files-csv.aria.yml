@@ -33,19 +33,19 @@
     - treeitem "analysis/" [level=1]
     - treeitem "bin/" [level=1]
     - treeitem "data/ modified" [expanded] [level=1]:
-      - text: data/
+      - text: ""
       - img "modified"
     - treeitem "raw/" [level=2]
     - treeitem "coupons.csv" [level=2] [selected]
     - treeitem "new-notes.txt new" [level=2]:
-      - text: new-notes.txt
+      - text: ""
       - img "new"
     - treeitem "figures/" [level=1]
     - treeitem "libs/" [level=1]
     - treeitem "manuscript/" [level=1]
     - treeitem "maps/" [level=1]
     - treeitem "notes/ modified" [level=1]:
-      - text: notes/
+      - text: ""
       - img "modified"
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
@@ -54,105 +54,107 @@
 - main "File viewer":
   - tablist "Open files":
     - tab "coupons.csv Close coupons.csv" [selected]:
-      - text: coupons.csv
+      - text: ""
       - img "Close coupons.csv"
   - tabpanel "coupons.csv Close coupons.csv":
     - heading "data/coupons.csv" [level=1]
-    - paragraph: 6 rows × 4 columns ·UTF-8 ·comma
+    - paragraph: /\d+ B ·6 rows × 4 columns ·UTF-8 ·comma ·LF/
     - searchbox "Find in table"
     - group "Mode":
       - button "Table" [pressed]
       - button "Text"
     - button "Copy path"
-    - button "Save Ctrl+S"
+    - button "Save Ctrl+S" [disabled]
     - button "Open in notebook" [disabled]
-    - toolbar "Edit table":
-      - button "Add row"
-      - button "Delete row" [disabled]
-      - button "Add column"
-      - button "Delete column" [disabled]
     - table "Column summary":
       - rowgroup:
-        - 'row "spread Spread of sample: not yet available, the server sends no distribution Spread of batch: not yet available, the server sends no distribution Spread of stress_mpa: not yet available, the server sends no distribution Spread of cycles: not yet available, the server sends no distribution"':
+        - 'row /spread 6 unique Spread of batch: B1 2, B2 2, B3 2 Spread of stress_mpa: 5 equal bins from \d+\.\d+ to \d+\.\d+ Spread of cycles: 6 equal bins from \d+ to \d+/':
           - rowheader "spread"
-          - 'cell "Spread of sample: not yet available, the server sends no distribution"':
-            - 'img "Spread of sample: not yet available, the server sends no distribution"'
-          - 'cell "Spread of batch: not yet available, the server sends no distribution"':
-            - 'img "Spread of batch: not yet available, the server sends no distribution"'
-          - 'cell "Spread of stress_mpa: not yet available, the server sends no distribution"':
-            - 'img "Spread of stress_mpa: not yet available, the server sends no distribution"'
-          - 'cell "Spread of cycles: not yet available, the server sends no distribution"':
-            - 'img "Spread of cycles: not yet available, the server sends no distribution"'
-        - row "type text text number number":
+          - cell "6 unique"
+          - 'cell "Spread of batch: B1 2, B2 2, B3 2"':
+            - 'img "Spread of batch: B1 2, B2 2, B3 2"'
+          - 'cell /Spread of stress_mpa: 5 equal bins from \d+\.\d+ to \d+\.\d+/':
+            - 'img /Spread of stress_mpa: 5 equal bins from \d+\.\d+ to \d+\.\d+/'
+          - 'cell /Spread of cycles: 6 equal bins from \d+ to \d+/':
+            - 'img /Spread of cycles: 6 equal bins from \d+ to \d+/'
+        - row "type text category float int":
           - rowheader "type"
           - cell "text"
-          - cell "text"
-          - cell "number"
-          - cell "number"
+          - cell "category"
+          - cell "float"
+          - cell "int"
         - row "missing 0 0 1 0":
           - rowheader "missing"
           - cell "0"
           - cell "0"
           - cell "1"
           - cell "0"
-        - row /min \d+ \d+/:
+        - row /min S1 B1 \d+\.\d+ \d+/:
           - rowheader "min"
-          - cell
-          - cell
-          - cell /\d+/
-          - cell /\d+/
-        - row /max \d+ \d+/:
-          - rowheader "max"
-          - cell
-          - cell
-          - cell /\d+/
-          - cell /\d+/
-    - table "coupons.csv, rows 1 to 6 of 6":
-      - rowgroup:
-        - row "# sample batch stress_mpa cycles":
-          - columnheader "#"
-          - columnheader "sample"
-          - columnheader "batch"
-          - columnheader "stress_mpa"
-          - columnheader "cycles"
-      - rowgroup:
-        - row /1 S1 B1 \d+\.\d+ \d+/:
-          - rowheader "1"
           - cell "S1"
           - cell "B1"
           - cell /\d+\.\d+/
           - cell /\d+/
-        - row /2 S2 B1 \d+\.\d+ \d+/:
-          - rowheader "2"
-          - cell "S2"
-          - cell "B1"
-          - cell /\d+\.\d+/
-          - cell /\d+/
-        - row /3 S3 B2 NA \d+/:
-          - rowheader "3"
-          - cell "S3"
-          - cell "B2"
-          - cell "NA"
-          - cell /\d+/
-        - row /4 S4 B2 \d+\.\d+ \d+/:
-          - rowheader "4"
-          - cell "S4"
-          - cell "B2"
-          - cell /\d+\.\d+/
-          - cell /\d+/
-        - row /5 S5 B3 \d+\.\d+ \d+/:
-          - rowheader "5"
-          - cell "S5"
-          - cell "B3"
-          - cell /\d+\.\d+/
-          - cell /\d+/
-        - row /6 S6 B3 \d+\.\d+ \d+/:
-          - rowheader "6"
+        - row /max S6 B3 \d+\.\d+ \d+/:
+          - rowheader "max"
           - cell "S6"
           - cell "B3"
           - cell /\d+\.\d+/
           - cell /\d+/
-    - text: Rows 1–6 of 6 Enter edits a cell, Esc cancels
+    - group "coupons.csv, rows 1 to 6 of 6":
+      - region "Tab Panels":
+        - table:
+          - rowgroup:
+            - row "sample batch stress_mpa cycles":
+              - cell
+              - cell "sample"
+              - cell "batch"
+              - cell "stress_mpa"
+              - cell "cycles"
+            - row:
+              - cell
+              - cell
+              - cell
+              - cell
+              - cell
+          - rowgroup:
+            - row /1 S1 B1 \d+\.\d+ \d+/:
+              - cell "1"
+              - cell "S1"
+              - cell "B1"
+              - cell /\d+\.\d+/
+              - cell /\d+/
+            - row /2 S2 B1 \d+\.\d+ \d+/:
+              - cell "2"
+              - cell "S2"
+              - cell "B1"
+              - cell /\d+\.\d+/
+              - cell /\d+/
+            - row /3 S3 B2 \d+/:
+              - cell "3"
+              - cell "S3"
+              - cell "B2"
+              - cell
+              - cell /\d+/
+            - row /4 S4 B2 \d+\.\d+ \d+/:
+              - cell "4"
+              - cell "S4"
+              - cell "B2"
+              - cell /\d+\.\d+/
+              - cell /\d+/
+            - row /5 S5 B3 \d+\.\d+ \d+/:
+              - cell "5"
+              - cell "S5"
+              - cell "B3"
+              - cell /\d+\.\d+/
+              - cell /\d+/
+            - row /6 S6 B3 \d+\.\d+ \d+/:
+              - cell "6"
+              - cell "S6"
+              - cell "B3"
+              - cell /\d+\.\d+/
+              - cell /\d+/
+    - text: Rows 1–6 of 6 No rows referenced by the agent
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent" [selected]

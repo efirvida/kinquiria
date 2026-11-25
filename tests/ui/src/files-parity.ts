@@ -153,27 +153,47 @@ export async function openFilesBinaryParity(page: Page): Promise<void> {
   await page.getByText("Files cannot show this file.").waitFor();
 }
 
-export type FilesCsvState = "edit" | "text" | "conflict";
+export type FilesCsvState =
+  | "edit"
+  | "text"
+  | "conflict"
+  | "select"
+  | "find"
+  | "rename"
+  | "cell"
+  | "row"
+  | "column"
+  | "corner";
 
-/** The sample project of files-csv-edit.html: the same coupons table and image as files.html. */
+/** The sample project of files-csv-sheet.html: the same coupons table and image as files.html. */
 export async function seedFilesCsvParity(app: LibraryApp): Promise<void> {
   await seedFilesParity(app);
 }
 
+// The grid is Jspreadsheet CE (ADR-0060, "CSV table: Jspreadsheet CE"): cells are td[data-x][data-y], heads thead td[data-x].
+const csvCell = (page: Page, row: number, col: number) => page.locator(`.sheet-host tbody td[data-x="${col}"][data-y="${row}"]`);
+const csvHead = (page: Page, col: number) => page.locator(`.sheet-host thead tr:first-child td[data-x="${col}"]`);
+const csvMenu = (page: Page, item: string) => page.locator(".jcontextmenu > div:not(.header)", { hasText: item }).first();
+
+/** files.html draws the table sorted by cycles, ascending: a person sorts from the head's context menu. */
+export async function sortByCycles(page: Page): Promise<void> {
+  await csvHead(page, 4).click({ button: "right" });
+  await csvMenu(page, "Sort ascending").click();
+  await page.getByText("Sorted by").waitFor();
+}
+
 /**
- * The states files-csv-edit.html draws, reached the way a person reaches them: coupons.csv and setup.png are open, the
- * stress of BJ-B1-03 (row 3) is changed to 60.5 (the tab gets its dot), and then
- * `edit` opens that cell again, `text` switches to Text mode with the caret at the end of line 4, and `conflict`
- * has the file change outside.
+ * The states files-csv-sheet.html draws, reached the way a person reaches them: coupons.csv and setup.png are open, the
+ * stress of BJ-B1-03 (row 3) is changed to 60.5 (the tab gets its dot), the table is sorted by cycles as files.html
+ * draws it, and then `edit` opens that cell again, `text` switches to Text mode with the caret at the end of line 4,
+ * `conflict` has the file change outside, and the others select, find, rename a head or open a context menu.
  */
 export async function openFilesCsvParity(page: Page, projectDir: string, state: FilesCsvState): Promise<void> {
   await openFilesParity(page);
-  const table = page.getByRole("table", { name: /^coupons\.csv, rows/ });
-  const cell = table.locator('[data-cell="2,2"]');
-  await cell.dblclick();
-  const input = page.getByRole("textbox", { name: "stress_max_mpa, row 3" });
-  await input.fill("60.5");
-  await input.press("Enter");
+  const cell = csvCell(page, 2, 2);
+  await cell.click();
+  await page.keyboard.type("60.5");
+  await page.keyboard.press("Enter");
   await page.getByRole("tab", { name: /^coupons\.csv/ }).locator(".mod-dot").waitFor();
   if (state === "text") {
     await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Text" }).click();
@@ -185,13 +205,32 @@ export async function openFilesCsvParity(page: Page, projectDir: string, state: 
     await page.keyboard.press("End");
     return;
   }
-  if (state === "edit") {
-    await cell.dblclick();
-    await input.waitFor();
-    return;
-  }
-  // Enter moved the selection down a row; the mockup has row 3 selected.
+  await sortByCycles(page);
   await cell.click();
-  appendFileSync(join(projectDir, "data", "coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
-  await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
+  if (state === "edit") {
+    await page.keyboard.press("Enter");
+  } else if (state === "conflict") {
+    appendFileSync(join(projectDir, "data", "coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
+    await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
+  } else if (state === "select") {
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Shift+ArrowRight");
+  } else if (state === "find") {
+    await page.keyboard.press("Control+f");
+    const find = page.getByRole("textbox", { name: "Find in cells" });
+    await find.fill("B3");
+    await find.press("Enter");
+  } else if (state === "rename") {
+    await csvHead(page, 5).dblclick();
+    await page.getByRole("textbox", { name: "Column name, failure_mode" }).waitFor();
+  } else if (state === "cell") {
+    await cell.click({ button: "right" });
+  } else if (state === "row") {
+    await page.locator('.sheet-host tbody td.jss_row[data-y="3"]').click({ button: "right" });
+  } else if (state === "column") {
+    await csvHead(page, 1).click({ button: "right" });
+  } else if (state === "corner") {
+    await page.locator(".sheet-host .jss_selectall").click({ button: "right" });
+  }
 }

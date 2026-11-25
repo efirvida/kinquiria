@@ -222,37 +222,165 @@ function lineEnd(doc: CsvDocument, index: number): number {
   return (last === undefined ? lineStart(doc, index) : last.end) + line.eol.length;
 }
 
+/** The text of a record as written, from its first cell to its last (no line ending). */
+function rawOf(doc: CsvDocument, record: CsvLine): string {
+  const first = record.cells[0] as CsvCell;
+  const last = record.cells[record.cells.length - 1] as CsvCell;
+  return doc.text.slice(first.start, last.end);
+}
+
+/** Adds `raws` as records after record `after`, each written as given. Only the new lines are written. */
+function insertRecords(
+  text: string,
+  after: number,
+  raws: readonly string[],
+  delimiter: string,
+): string {
+  if (raws.length === 0) return text;
+  const doc = parseCsvDocument(text, delimiter);
+  const index = lineOfRecord(doc, after);
+  const line = doc.lines[index] as CsvLine;
+  const eol = eolOf(doc);
+  const end = lineEnd(doc, index);
+  // The last line has no ending: it takes one, and the new last line takes none.
+  if (line.eol === "") return splice(text, [{ start: end, end, insert: eol + raws.join(eol) }]);
+  return splice(text, [{ start: end, end, insert: raws.map((raw) => raw + eol).join("") }]);
+}
+
 /**
  * Adds an empty record after record `after` (0 is the header, so the first data row is `after = 0`), with as many
  * empty cells as the header has columns. Only the new line is written; every other byte is the original.
  */
 export function insertRow(text: string, after: number, delimiter = ","): string {
+  return insertRows(text, after, 1, delimiter);
+}
+
+/** `count` empty records after record `after`, in one pass. */
+export function insertRows(text: string, after: number, count: number, delimiter = ","): string {
   const doc = parseCsvDocument(text, delimiter);
-  const index = lineOfRecord(doc, after);
-  const line = doc.lines[index] as CsvLine;
+  lineOfRecord(doc, after);
   const columns = (doc.records[0] as CsvLine).cells.length;
-  const blank = delimiter.repeat(columns - 1);
-  const eol = eolOf(doc);
-  const end = lineEnd(doc, index);
-  // The last line has no ending: it takes one, and the new line, the last now, takes none.
-  if (line.eol === "") return splice(text, [{ start: end, end, insert: eol + blank }]);
-  return splice(text, [{ start: end, end, insert: blank + eol }]);
+  return insertRecords(
+    text,
+    after,
+    Array.from({ length: count }, () => delimiter.repeat(columns - 1)),
+    delimiter,
+  );
+}
+
+/** A copy of data record `row`, right under it, written exactly as the original. */
+export function duplicateRow(text: string, row: number, delimiter = ","): string {
+  if (row < 1) throw new RangeError("the header row cannot be duplicated");
+  const doc = parseCsvDocument(text, delimiter);
+  const record = doc.records[row];
+  if (record === undefined) throw new RangeError(`row ${row} does not exist`);
+  return insertRecords(text, row, [rawOf(doc, record)], delimiter);
 }
 
 /** Removes data record `row` (the header, record 0, is not a row that can be removed). */
 export function deleteRow(text: string, row: number, delimiter = ","): string {
-  if (row < 1) throw new RangeError("the header row cannot be deleted");
+  return deleteRows(text, [row], delimiter);
+}
+
+/**
+ * Removes data records in one pass. The lines that stay are the original bytes; when the last line goes, the line
+ * before it gives up its ending, so the file ends as it did.
+ */
+export function deleteRows(text: string, rows: readonly number[], delimiter = ","): string {
+  if (rows.some((row) => !Number.isInteger(row) || row < 1))
+    throw new RangeError("the header row cannot be deleted");
   const doc = parseCsvDocument(text, delimiter);
-  const index = lineOfRecord(doc, row);
-  const line = doc.lines[index] as CsvLine;
-  const start = lineStart(doc, index);
-  const end = lineEnd(doc, index);
-  // The last line has no ending: the line before gives up its own, so the file ends as it did.
-  if (line.eol === "" && index > 0) {
-    const before = doc.lines[index - 1] as CsvLine;
-    return splice(text, [{ start: start - before.eol.length, end, insert: "" }]);
+  const gone = new Set<CsvLine>();
+  for (const row of rows) {
+    const record = doc.records[row];
+    if (record === undefined) throw new RangeError(`row ${row} does not exist`);
+    gone.add(record);
   }
-  return splice(text, [{ start, end, insert: "" }]);
+  if (gone.size === 0) return text;
+  const kept = doc.lines.filter((line) => !gone.has(line));
+  const finalLine = doc.lines[doc.lines.length - 1] as CsvLine;
+  const lastGone = finalLine.eol === "" && gone.has(finalLine);
+  let out = doc.bom ? "\ufeff" : "";
+  kept.forEach((line, index) => {
+    const eol = lastGone && index === kept.length - 1 ? "" : line.eol;
+    out += (line.cells.length === 0 ? "" : rawOf(doc, line)) + eol;
+  });
+  return out;
+}
+
+/**
+ * Puts the data records in a new order: `order[i]` is the record (1-based, the header stays first) that ends up at
+ * position `i + 1`. The line endings stay where they were, so only the lines that moved change.
+ */
+export function reorderRows(text: string, order: readonly number[], delimiter = ","): string {
+  const doc = parseCsvDocument(text, delimiter);
+  const count = doc.records.length - 1;
+  if (
+    order.length !== count ||
+    new Set(order).size !== count ||
+    order.some((n) => !(n >= 1 && n <= count))
+  )
+    throw new RangeError("the new order must name every data row once");
+  const raws = doc.records.map((record) => rawOf(doc, record));
+  const targets = new Map<CsvLine, string>();
+  order.forEach((from, index) => {
+    targets.set(doc.records[index + 1] as CsvLine, raws[from] as string);
+  });
+  let out = doc.bom ? "\ufeff" : "";
+  for (const line of doc.lines)
+    out += (line.cells.length === 0 ? "" : (targets.get(line) ?? rawOf(doc, line))) + line.eol;
+  return out;
+}
+
+/** Moves data record `row` so that it ends up at position `to` (both 1-based records). */
+export function moveRow(text: string, row: number, to: number, delimiter = ","): string {
+  const count = parseCsvDocument(text, delimiter).records.length - 1;
+  if (!(row >= 1 && row <= count && to >= 1 && to <= count))
+    throw new RangeError("the row and its place must be data rows");
+  const order = Array.from({ length: count }, (_, index) => index + 1);
+  order.splice(row - 1, 1);
+  order.splice(to - 1, 0, row);
+  return reorderRows(text, order, delimiter);
+}
+
+/** Removes the data rows that repeat an earlier row cell for cell; says how many it removed. */
+export function removeDuplicateRows(
+  text: string,
+  delimiter = ",",
+): { readonly text: string; readonly removed: number } {
+  const doc = parseCsvDocument(text, delimiter);
+  const seen = new Set<string>();
+  const rows: number[] = [];
+  doc.records.forEach((record, row) => {
+    if (row === 0) return;
+    const key = JSON.stringify(record.cells.map((cell) => cell.value));
+    if (seen.has(key)) rows.push(row);
+    else seen.add(key);
+  });
+  return { text: deleteRows(text, rows, delimiter), removed: rows.length };
+}
+
+/** Cuts the spaces around every cell that has some (the header included); only those cells are rewritten. */
+export function trimWhitespace(text: string, delimiter = ","): string {
+  const doc = parseCsvDocument(text, delimiter);
+  const edits: CellEdit[] = [];
+  doc.records.forEach((record, row) => {
+    record.cells.forEach((cell, col) => {
+      const value = cell.value.trim();
+      if (value !== cell.value) edits.push({ row, col, value });
+    });
+  });
+  return applyCellEdits(text, edits, delimiter);
+}
+
+/** The same table written with another delimiter: a cell keeps its quotes, and gains them when the new delimiter needs. */
+export function changeDelimiter(text: string, from: string, to: string): string {
+  if (from === to) return text;
+  const doc = parseCsvDocument(text, from);
+  let out = doc.bom ? "\ufeff" : "";
+  for (const line of doc.lines)
+    out += line.cells.map((cell) => encodeCsvCell(cell.value, to, cell.quoted)).join(to) + line.eol;
+  return out;
 }
 
 /**
@@ -260,12 +388,35 @@ export function deleteRow(text: string, row: number, delimiter = ","): string {
  * A ragged row shorter than the place gets the cells it lacks.
  */
 export function insertColumn(text: string, after: number, name: string, delimiter = ","): string {
+  return insertColumnWith(text, after, delimiter, (_record, row) =>
+    row === 0 ? encodeCsvCell(name, delimiter) : "",
+  );
+}
+
+/** A copy of column `col`, right after it: every cell written as the original (a row without that cell gets an empty one). */
+export function duplicateColumn(text: string, col: number, delimiter = ","): string {
+  const doc = parseCsvDocument(text, delimiter);
+  const width = (doc.records[0] as CsvLine).cells.length;
+  if (!Number.isInteger(col) || col < 0 || col >= width)
+    throw new RangeError(`column ${col} does not exist`);
+  return insertColumnWith(text, col, delimiter, (record) => {
+    const cell = record.cells[col];
+    return cell === undefined ? "" : doc.text.slice(cell.start, cell.end);
+  });
+}
+
+function insertColumnWith(
+  text: string,
+  after: number,
+  delimiter: string,
+  cellFor: (record: CsvLine, row: number) => string,
+): string {
   if (!Number.isInteger(after) || after < -1)
     throw new RangeError("a column is a whole number from -1");
   const doc = parseCsvDocument(text, delimiter);
   const splices: Splice[] = [];
   doc.records.forEach((record, row) => {
-    const value = row === 0 ? encodeCsvCell(name, delimiter) : "";
+    const value = cellFor(record, row);
     const at = after + 1;
     const cell = record.cells[at];
     if (cell !== undefined)
@@ -301,4 +452,73 @@ export function deleteColumn(text: string, col: number, delimiter = ","): string
     }
   }
   return splice(text, splices);
+}
+
+/** Removes several columns in one pass; the only column of a table stays. */
+export function deleteColumns(text: string, cols: readonly number[], delimiter = ","): string {
+  const doc = parseCsvDocument(text, delimiter);
+  const width = (doc.records[0] as CsvLine).cells.length;
+  const gone = new Set(cols);
+  if (cols.some((col) => !Number.isInteger(col) || col < 0 || col >= width))
+    throw new RangeError("a column to delete does not exist");
+  if (gone.size >= width) throw new RangeError("the only column of a table cannot be deleted");
+  let out = doc.bom ? "\ufeff" : "";
+  for (const line of doc.lines) {
+    out +=
+      line.cells
+        .filter((_, col) => !gone.has(col))
+        .map((cell) => doc.text.slice(cell.start, cell.end))
+        .join(delimiter) + line.eol;
+  }
+  return out;
+}
+
+/** Moves column `from` so that it ends up at position `to`; a row shorter than the table is padded to reach it. */
+export function moveColumn(text: string, from: number, to: number, delimiter = ","): string {
+  const doc = parseCsvDocument(text, delimiter);
+  const width = (doc.records[0] as CsvLine).cells.length;
+  if (!(from >= 0 && from < width && to >= 0 && to < width))
+    throw new RangeError("the column and its place must be columns of the table");
+  if (from === to) return text;
+  let out = doc.bom ? "\ufeff" : "";
+  for (const line of doc.lines) {
+    if (line.cells.length === 0) {
+      out += line.eol;
+      continue;
+    }
+    const raws = line.cells.map((cell) => doc.text.slice(cell.start, cell.end));
+    while (raws.length < width) raws.push("");
+    const [moved] = raws.splice(from, 1);
+    raws.splice(to, 0, moved as string);
+    out += raws.join(delimiter) + line.eol;
+  }
+  return out;
+}
+
+/**
+ * The delimiter the header line of `text` is written with: the one of `fallback` (the extension's) when the line has it,
+ * otherwise the one of comma, semicolon and tab that the line has most. A file whose delimiter was changed in the table
+ * keeps its extension, so the text, not the name, says how it is split.
+ */
+export function sniffDelimiter(text: string, fallback = ","): string {
+  const header = text.replace(/^﻿/, "").split(/\r\n|\r|\n/, 1)[0] ?? "";
+  const counts = new Map<string, number>([
+    [",", 0],
+    [";", 0],
+    ["\t", 0],
+  ]);
+  let quoted = false;
+  for (const ch of header) {
+    if (ch === '"') quoted = !quoted;
+    else if (!quoted && counts.has(ch)) counts.set(ch, (counts.get(ch) as number) + 1);
+  }
+  if ((counts.get(fallback) ?? 0) > 0) return fallback;
+  let best = fallback;
+  let most = 0;
+  for (const [delimiter, count] of counts)
+    if (count > most) {
+      best = delimiter;
+      most = count;
+    }
+  return best;
 }

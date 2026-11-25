@@ -286,7 +286,7 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
 
   await openFile(page, ["data/"], "coupons.csv");
   await expect(
-    viewer(page).getByRole("table", { name: /^coupons\.csv, rows 1 to 6 of 6$/ }),
+    viewer(page).getByRole("group", { name: /^coupons\.csv, rows 1 to 6 of 6$/ }),
   ).toBeVisible();
 
   await openFile(page, ["figures/"], "setup.png");
@@ -334,21 +334,18 @@ test("the CSV summary reads its denominators", async ({ page, app }) => {
   // One column each: sample, batch, stress_mpa, cycles. The summary shares them with the table below.
   const summary = viewer(page).getByRole("table", { name: "Column summary" });
   const row = (name: string) => summary.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
-  await expect(row("type").getByRole("cell")).toHaveText(["text", "text", "number", "number"]);
+  await expect(row("type").getByRole("cell")).toHaveText(["text", "category", "float", "int"]);
   await expect(row("missing").getByRole("cell")).toHaveText(["0", "0", "1", "0"]);
-  await expect(row("min").getByRole("cell")).toHaveText(["", "", "44", "4870"]);
-  await expect(row("max").getByRole("cell")).toHaveText(["", "", "60", "97800"]);
-  // The server sends no distribution, and the spread row says so.
-  await expect(row("spread").getByRole("img")).toHaveCount(4);
-  await expect(row("spread").getByRole("img").first()).toHaveAccessibleName(/not yet available/);
+  await expect(row("min").getByRole("cell")).toHaveText(["S1", "B1", "44.0", "4870"]);
+  await expect(row("max").getByRole("cell")).toHaveText(["S6", "B3", "60.0", "97800"]);
+  // The spread: "6 unique" for a column whose values all differ, bars for the rest, as many as the values or the bins.
+  await expect(row("spread").getByRole("cell").first()).toHaveText("6 unique");
+  await expect(row("spread").getByRole("img")).toHaveCount(3);
+  await expect(row("spread").getByRole("img").first()).toHaveAccessibleName("Spread of batch: B1 2, B2 2, B3 2");
 
-  // The missing cell is written out in the table, and the header stays in view.
-  await expect(viewer(page).getByRole("table").getByText("NA")).toHaveCount(1);
-  expect(
-    await viewer(page)
-      .getByRole("columnheader", { name: "cycles" })
-      .evaluate((th) => getComputedStyle(th).position),
-  ).toBe("sticky");
+  // The missing cell is empty in the grid, and the heads are the file's.
+  await expect(viewer(page).locator('.sheet-host tbody td[data-x="2"][data-y="2"]')).toHaveText("");
+  await expect(viewer(page).locator(".sheet-host thead tr:first-child td[data-x]")).toHaveText(["sample", "batch", "stress_mpa", "cycles"]);
 
   // Other kinds do not pretend to have a summary.
   await openFile(page, ["notes/"], "readme.md");
@@ -361,12 +358,10 @@ test("Find in table keeps the rows that match and counts them", async ({ page, a
   await openFile(page, ["data/"], "coupons.csv");
   const find = viewer(page).getByRole("searchbox", { name: "Find in table" });
   await find.fill("b2");
-  await expect(
-    viewer(page).getByRole("table", { name: "coupons.csv, 2 matching rows of 6" }),
-  ).toBeVisible();
   await expect(viewer(page)).toContainText("2 of 6 rows match");
+  await expect(viewer(page).locator(".sheet-host tbody tr:visible")).toHaveCount(2);
   await find.fill("");
-  await expect(viewer(page).getByRole("table", { name: /^coupons\.csv, rows 1 to 6 of 6$/ })).toBeVisible();
+  await expect(viewer(page).locator(".sheet-host tbody tr:visible")).toHaveCount(6);
 });
 
 test("the controls the mockup draws are there, and those without a method say so", async ({

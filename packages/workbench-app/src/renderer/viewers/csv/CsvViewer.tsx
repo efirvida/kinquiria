@@ -1,3 +1,4 @@
+import { sniffDelimiter } from "@kinquiria/formats";
 import { useEffect, useMemo, useState } from "react";
 import { languageOf } from "../../languages";
 import { Icon } from "../../ui/Icon";
@@ -6,15 +7,7 @@ import { TextEditor } from "../../ui/TextEditor";
 import { useLegacyRead } from "../shared/legacyRead";
 import type { ViewerProps } from "../types";
 import { CsvTable, type TableEdit } from "./CsvTable";
-import {
-  addColumn,
-  addRow,
-  type Delimiter,
-  removeColumn,
-  removeRow,
-  setCell,
-  tableOf,
-} from "./edit";
+import { type Delimiter, tableOf } from "./edit";
 
 type Mode = "table" | "text";
 
@@ -55,25 +48,18 @@ export default function CsvViewer({ document, host, find }: ViewerProps) {
         : () => {},
     [contribute, editable, mode],
   );
-  const delimiter: Delimiter =
+  // The text, not the file's name, says how it is split: a table whose delimiter was changed keeps its extension.
+  const byName: Delimiter =
     document.read.format === "csv" && document.read.facts.delimiter === "\t" ? "\t" : ",";
+  const delimiter = (text === undefined ? byName : sniffDelimiter(text, byName)) as Delimiter;
   const table = useMemo(
     () => (text === undefined ? undefined : tableOf(text, delimiter)),
     [text, delimiter],
   );
   const { setText } = document;
   const edit = useMemo<TableEdit | undefined>(
-    () =>
-      text === undefined || table === undefined
-        ? undefined
-        : {
-            setCell: (cell, value) => setText(setCell(text, delimiter, cell, value)),
-            addRow: (after) => setText(addRow(text, delimiter, after)),
-            removeRow: (row) => setText(removeRow(text, delimiter, row)),
-            addColumn: (after) => setText(addColumn(text, delimiter, after, table.columns)),
-            removeColumn: (col) => setText(removeColumn(text, delimiter, col)),
-          },
-    [text, table, delimiter, setText],
+    () => (text === undefined ? undefined : { text, delimiter, setText }),
+    [text, delimiter, setText],
   );
   const name = baseName(document.path);
   const { read, error } = useLegacyRead(host, document.path, document.revision, !editable);

@@ -27,21 +27,79 @@
 /* The current line is drawn between two rules (files-text.css `.code-line.is-cur .lc`), not boxed. */
 .ed-monaco .monaco-editor .view-overlays .current-line { border-width: 1px 0; }
 
-/* Editing a CSV or TSV (files-csv-edit.css): the row and column actions, the selected cell and the one being edited. */
-.edit-bar {
+/* The head never wraps or stacks: the title and the facts under it are one line each and give way (an ellipsis) before the
+   find box, Copy path, Save and Open in notebook do; the find box shrinks first. */
+.viewer-head { position: relative; }
+.viewer-head > .grow { min-width: 0; }
+.viewer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.viewer-meta span { flex: none; }
+.viewer-head .find { flex: 0 1 140px; width: auto; min-width: 88px; }
+/* The Table / Text switch and Save sit at the right end of the tab bar, in the empty part of it, so the head keeps the room
+   files.html gives its title, its facts, the find box, Copy path and Open in notebook, at any width the head fits in. */
+.viewer-head > .seg { position: absolute; top: -33px; right: calc(var(--s-3) + 148px); }
+.viewer-head > .btn:has(> kbd) { position: absolute; top: -35px; right: var(--s-3); width: 140px; justify-content: center; }
+
+/* A CSV or TSV as a table (ADR-0060, "CSV table: Jspreadsheet CE"): find and replace, and the grid, which is Jspreadsheet CE
+   dressed in the tokens (it takes its colours from the variables below, so light and dark and the Appearance sizes follow). */
+.find-bar {
   display: flex; align-items: center; gap: var(--s-2); flex: none; padding: var(--s-2) var(--s-3);
   border-bottom: 1px solid var(--border); background: var(--paper);
 }
-.edit-hint { font-size: var(--text-sm); color: var(--ink-muted); }
-.tab-fill > .notice.conflict + .edit-bar { margin-top: var(--s-3); border-top: 1px solid var(--border); }
-.data-table td[data-cell] { cursor: cell; }
-.data-table td.is-selected { outline: 2px solid var(--primary); outline-offset: -2px; background: var(--surface); }
-.data-table td.is-editing { padding: 0; }
-.cell-input {
-  display: block; width: 100%; height: 100%; min-height: 30px; padding: 0 var(--s-2); border: 0; outline: 0;
-  background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-md);
+.find-bar { flex-wrap: wrap; row-gap: var(--s-1); }
+.find-bar > * { flex: none; }
+.find-bar .field { flex: 1 1 120px; min-width: 100px; max-width: 200px; }
+.find-bar .input { height: 24px; padding-left: var(--s-2); font-size: var(--text-sm); }
+.find-bar .btn[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.find-bar .btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+.find-count { min-width: 56px; font-size: var(--text-sm); color: var(--ink-muted); }
+.tab-fill > .notice.conflict + .find-bar { margin-top: var(--s-3); border-top: 1px solid var(--border); }
+.agent-ref.is-none { color: var(--ink-faint); }
+
+/* The summary strip above the grid is ours; the grid scrolls under it, and the strip scrolls sideways with it. */
+.grid-wrap.is-sheet { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.sum-strip { flex: none; overflow: hidden; border-bottom: 1px solid var(--border-strong); background: var(--paper); }
+.sum-strip > div { will-change: transform; }
+.sum-strip .summary { border-bottom: 0; }
+.sheet-host { position: relative; flex: 1; min-height: 0; background: var(--surface); }
+.sheet-host .jss_spreadsheet, .sheet-host .jtabs-content, .sheet-host .jss_container { height: 100%; width: 100%; }
+.sheet-host .jss_content { height: 100% !important; max-height: none !important; width: 100% !important; max-width: none !important; }
+.sheet-host {
+  --border_color: var(--border);
+  --header_background: var(--paper);
+  --header_color: var(--ink-muted);
+  --header_background_highlighted: var(--primary-soft);
+  --header_color_highlighted: var(--primary);
+  --content_background: var(--surface);
+  --content_color: var(--ink);
+  --selection: var(--primary-soft);
+  --border_color_highlighted: var(--primary);
+  font-family: var(--font-sans, inherit); font-size: var(--text-md); color: var(--ink);
 }
-.cell-input.r { text-align: right; }
+.sheet-host .jss_worksheet, .sheet-host .jss_worksheet td { font-family: inherit; font-size: var(--text-md); }
+.sheet-host .jss_worksheet { font-variant-numeric: tabular-nums; }
+.sheet-host .jss_worksheet > thead > tr > td { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+.sheet-host .jss_worksheet > tbody > tr > td:first-child { font-size: var(--text-sm); color: var(--ink-faint); }
+.sheet-host .jss_worksheet > tbody > tr > td { color: var(--ink); }
+.sheet-host .jss_worksheet td.readonly { color: var(--ink); }
+.sheet-host .jss_selectall { background: var(--paper); }
+.sheet-host .jss_worksheet td.highlight-selected, .sheet-host .jss_worksheet td.highlight-selected.highlight { background-color: var(--sunken); }
+.sheet-host .jss_corner { background-color: var(--primary); }
+.sheet-host .jss_filter > div { background: var(--paper); }
+.sheet-host .jss_filter { background: var(--paper); color: var(--ink-muted); }
+.sheet-host input, .sheet-host textarea { font: inherit; color: var(--ink); background: var(--surface); }
+.sheet-host .jss_worksheet .editor { background: var(--surface); color: var(--ink); }
+/* No icon font is loaded (CSP, offline): whatever the library draws as a ligature is hidden, its shapes are drawn with SVG. */
+.sheet-host .material-icons, .jcontextmenu > div::before { display: none; }
+.jcontextmenu .header { display: none; }
+.head-input { position: absolute; z-index: 5; min-height: 0; border: 2px solid var(--primary); font-weight: 600; font-size: var(--text-sm); }
+.jcontextmenu { z-index: 60; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float); color: var(--ink); font-family: inherit; font-size: var(--text-md); }
+.jcontextmenu > div { color: var(--ink); }
+.jcontextmenu > div:hover { background: var(--sunken); }
+.jcontextmenu > div a { color: var(--ink); }
+.jcontextmenu > div span { color: var(--ink-muted); }
+.jcontextmenu hr, .jcontextmenu > hr { border-color: var(--border); }
+
 /* Save with nothing to save, and the unsaved mark beside the title (owner, 2026-11-25) */
 .viewer-head .btn-primary[aria-disabled="true"] { opacity: 0.55; cursor: default; box-shadow: none; }
 .viewer-title .mod-dot.is-head { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }

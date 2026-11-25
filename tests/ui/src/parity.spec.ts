@@ -11,7 +11,7 @@ import { seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
-import { type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity } from "./files-parity.ts";
+import { type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity, sortByCycles } from "./files-parity.ts";
 import { seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
@@ -58,10 +58,17 @@ const screens = [
   { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
   { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
   // A CSV open for editing (files-csv-edit.html, ADR-0060 U3): a cell being edited, the Text mode, and the conflict card over the table.
-  { screen: "files csv edit", mockup: "files-csv-edit.html", route: "#/files", mockupHash: "#edit" },
-  { screen: "files csv text", mockup: "files-csv-edit.html", route: "#/files", mockupHash: "#text" },
-  { screen: "files csv conflict", mockup: "files-csv-edit.html", route: "#/files", mockupHash: "#conflict" },
-  // A binary file (files-media.html#binary, ADR-0060 U6): its size and type, and Open in system application. Video and audio need the desktop app's player, which the browser build cannot draw.
+  // files-csv-sheet.html supersedes files-csv-edit.html (drawn by the agent, ADR-0060 U3 spreadsheet behaviour): its states.
+  { screen: "files csv edit", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#edit" },
+  { screen: "files csv text", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#text" },
+  { screen: "files csv conflict", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#conflict" },
+  { screen: "files csv select", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#select" },
+  { screen: "files csv find", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#find" },
+  { screen: "files csv rename", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#rename" },
+  { screen: "files csv cell", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#cell" },
+  { screen: "files csv row", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#row" },
+  { screen: "files csv column", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#column" },
+  { screen: "files csv corner", mockup: "files-csv-sheet.html", route: "#/files", mockupHash: "#corner" },
   { screen: "files binary", mockup: "files-media.html", route: "#/files", mockupHash: "#binary" },
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
   // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
@@ -247,7 +254,7 @@ for (const pair of screens) {
       await seedFilesTextParity(app, filesText);
       await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
     }
-    const filesCsv: FilesCsvState | undefined = pair.screen === "files csv edit" ? "edit" : pair.screen === "files csv text" ? "text" : pair.screen === "files csv conflict" ? "conflict" : undefined;
+    const filesCsv: FilesCsvState | undefined = pair.screen.startsWith("files csv ") ? (pair.screen.slice("files csv ".length) as FilesCsvState) : undefined;
     if (filesCsv !== undefined) {
       await seedFilesCsvParity(app);
       await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
@@ -358,6 +365,8 @@ for (const pair of screens) {
         await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("heading", { level: 2 })).toBeVisible();
       } else if (pair.screen === "files") {
         await openFilesParity(page);
+        // files.html draws the table sorted by cycles, ascending.
+        await sortByCycles(page);
         await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
       } else if (pair.screen === "files binary") {
         await openFilesBinaryParity(page);
