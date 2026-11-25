@@ -2,7 +2,7 @@
    settings-providers, settings-sources, settings-tools, settings-notifications). A page writes
    <aside class="sidepanel" aria-label="Settings sections" data-current="…"></aside> followed by
    <script src="settings-sidepanel.js"></script>. data-current: models | providers (also lights the
-   Models row) | sources | tools | permissions | notifications. */
+   Models row) | sources | tools | permissions | notifications | appearance. */
 (() => {
   const aside = document.currentScript.previousElementSibling;
   if (!aside || !aside.classList.contains('sidepanel')) return;
@@ -25,13 +25,13 @@
           <a class="tree-row" href="environments.html"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="label">Environments</span></a>
           <a class="tree-row" href="settings.html"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="label">Permissions and sandbox</span></a>
           <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="label">Editor and LaTeX</span></a>
-          <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span class="label">Appearance</span></a>
+          <a class="tree-row" href="settings-appearance.html"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span class="label">Appearance</span></a>
           <a class="tree-row" href="settings-notifications.html"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="label">Notifications</span></a>
           <a class="tree-row" href="#"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span class="label">About</span></a>
         </nav>
       </div>
 `;
-  const links = { models: 'settings-models.html', providers: 'settings-models.html', sources: 'settings-sources.html', tools: 'settings-tools.html', permissions: 'settings.html', notifications: 'settings-notifications.html' };
+  const links = { models: 'settings-models.html', providers: 'settings-models.html', sources: 'settings-sources.html', tools: 'settings-tools.html', permissions: 'settings.html', notifications: 'settings-notifications.html', appearance: 'settings-appearance.html' };
   const current = aside.dataset.current;
   aside.querySelector('a.tree-row[href="' + links[current] + '"]')?.setAttribute('aria-current', 'page');
   /* The Models page updates this tag when no provider is connected. */

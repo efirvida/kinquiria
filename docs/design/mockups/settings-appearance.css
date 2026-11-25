@@ -1,0 +1,71 @@
+/* Settings > Appearance. Loaded after mockup.css and settings.css.
+   Chrome uses tokens. The scheme colours (--pv-*) are the one place a page draws colours of its own: they are the schemes
+   of ADR-0065, and a scheme is by definition independent of the theme tokens. */
+
+.set-foot { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-8); padding-top: var(--s-4); border-top: 1px solid var(--border); }
+.set-foot .meta { max-width: 80ch; }
+
+/* Steppers and the live sample of the interface size */
+.stepper { gap: var(--s-2); }
+.set-row .ctl.stepper .input-num { width: 56px; text-align: center; }
+.stepper .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.set-row .ctl .seg { flex: none; }
+.sample-wrap { padding: var(--s-3) var(--s-4) var(--s-4); border-top: 1px solid var(--border); overflow: hidden; }
+.sample {
+  --z: 1; zoom: var(--z); display: flex; flex-direction: column; gap: var(--s-2); width: 360px; max-width: 100%;
+  padding: var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface);
+}
+.sample-row { display: flex; align-items: center; gap: var(--s-2); }
+.sample-row .i { color: var(--ink-muted); }
+.sample-row > span:nth-child(2) { flex: 1; min-width: 0; }
+.warn-inline { display: inline-flex; align-items: center; gap: 4px; color: var(--inconclusive); font-weight: 500; }
+.warn-inline .i { width: 14px; height: 14px; }
+
+/* Scheme cards: a radio, a small drawing in real token colours, the name */
+.sub-title { margin-top: var(--s-6); font-size: var(--text-md); font-weight: 600; }
+.more-note { margin: 2px 0 var(--s-3); max-width: 68ch; }
+.schemes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.scheme {
+  display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: hidden;
+}
+.scheme.is-picked { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.scheme:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.scheme-pick { position: relative; display: flex; flex-direction: column; flex: 1; cursor: pointer; }
+.scheme-pick input {
+  position: absolute; top: var(--s-3); right: var(--s-3); margin: 0; width: 16px; height: 16px; appearance: none; -webkit-appearance: none;
+  border: 2px solid var(--ink-muted); border-radius: 50%; background: var(--surface);
+}
+.scheme-pick input:checked { border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 3px, var(--surface) 3.5px); }
+.scheme-pick input:disabled { border-color: var(--border-strong); }
+.scheme-pick:has(input:disabled) { cursor: default; }
+.scheme-text { display: flex; flex-direction: column; gap: 2px; padding: var(--s-3) var(--s-4) var(--s-3); }
+.scheme-name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); font-weight: 500; padding-right: 28px; }
+.scheme-act { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); border-top: 1px solid var(--border); background: var(--sunken); }
+.scheme-act .st { margin-right: auto; }
+
+.mini {
+  display: flex; flex-direction: column; gap: 1px; padding: var(--s-3) var(--s-4);
+  background: var(--pv-bg); color: var(--pv-fg); font: 400 12px / 18px var(--font-mono); white-space: pre; overflow: hidden;
+}
+.ml { display: block; }
+
+/* Preview: the editor surface in the chosen scheme at the chosen size (mockup.css .code-line grid) */
+.pv {
+  --pv-size: 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); overflow: hidden;
+  background: var(--pv-bg); color: var(--pv-fg); font: 400 var(--pv-size) / 1.5 var(--font-mono); tab-size: 2;
+}
+.pv-file { padding: var(--s-1) var(--s-3); border-bottom: 1px solid color-mix(in srgb, var(--pv-fg) 25%, var(--pv-bg)); font: 500 var(--text-sm) / 20px var(--font-sans); color: var(--pv-fg); }
+.pv-file:not(:first-child) { border-top: 1px solid color-mix(in srgb, var(--pv-fg) 25%, var(--pv-bg)); }
+.pv .code-line { grid-template-columns: 52px minmax(0, 1fr); }
+.pv .code-line .ln { color: var(--pv-ln); }
+.pv .code-line.is-cur .lc { background: color-mix(in srgb, var(--pv-fg) 9%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pv-fg) 25%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--pv-fg) 25%, transparent); }
+.pv .code-line.is-cur .ln { color: var(--pv-fg); font-weight: 500; }
+.pv .code-line .lc { white-space: pre-wrap; }
+.t-cmd, .mini .t-cmd { color: var(--pv-cmd); font-weight: 500; }
+.t-math { color: var(--pv-math); }
+.t-com { color: var(--pv-com); font-style: italic; }
+.t-str { color: var(--pv-str); }
+.t-num { color: var(--pv-num); }
+.t-fn { color: var(--pv-fn); }
+.t-ty { color: var(--pv-ty); }
+.t-env { color: var(--pv-fg); font-weight: 600; }
