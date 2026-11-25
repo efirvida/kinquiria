@@ -9,3 +9,12 @@
 
 /* The restart question: as wide as the app's other confirmations (workbench.css gives every .modal this width in the app). */
 .restart-ask { width: min(440px, calc(100vw - 2 * var(--s-6))); }
+
+/* "Do not ask me again" in the restart question: the same box as the agent's confirmation draws (notebook.css, .ask-card .ask-remember). */
+.restart-ask .ask-remember { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); font-weight: 500; cursor: pointer; }
+.restart-ask .ask-remember input { margin: 0; accent-color: var(--primary); }
+
+/* Shift+R: a Markdown cell beside its source, two equal columns; the source reads as a raw cell's does. */
+.md-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.md-side .md { max-width: none; }
+.md-side .src { white-space: pre-wrap; overflow-wrap: anywhere; }

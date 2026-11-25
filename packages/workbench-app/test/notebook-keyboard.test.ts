@@ -146,9 +146,9 @@ describe("command keys (JupyterLab 4 defaults)", () => {
     assert.equal(cmd(stroke("ArrowLeft")), "headingLeft");
     assert.equal(cmd(stroke("ArrowRight")), "headingRight");
   });
-  it("Shift+O (scrolling) and Shift+R (side-by-side render) are not taken", () => {
+  it("Shift+O (scrolling) is not taken; Shift+R is the side-by-side render (notebook-leftovers.test.ts)", () => {
     assert.equal(commandFor(stroke("O", { shiftKey: true }), undefined, 0).taken, false);
-    assert.equal(commandFor(stroke("R", { shiftKey: true }), undefined, 0).taken, false);
+    assert.equal(commandFor(stroke("R", { shiftKey: true }), undefined, 0).command, "sideBySide");
   });
 });
 

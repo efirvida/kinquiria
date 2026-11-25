@@ -37,7 +37,10 @@ export type Command =
   | "restart"
   | "toggleOutputs"
   | "headingLeft"
-  | "headingRight";
+  | "headingRight"
+  | "collapseAll"
+  | "expandAll"
+  | "sideBySide";
 
 export interface Stroke {
   key: string;
@@ -94,6 +97,7 @@ const SHIFTED: Record<string, Command> = {
   z: "redo",
   m: "merge",
   l: "lineNumbers",
+  r: "sideBySide",
 };
 
 const CHORDS: Record<string, Command> = { d: "delete", i: "interrupt", "0": "restart" };
@@ -118,6 +122,8 @@ export function commandFor(stroke: Stroke, pending: Pending | undefined, now: nu
     if (stroke.shiftKey && key === "m") return { command: "mergeBelow", taken: true };
     if (stroke.shiftKey && key === "arrowup") return { command: "moveUp", taken: true };
     if (stroke.shiftKey && key === "arrowdown") return { command: "moveDown", taken: true };
+    if (stroke.shiftKey && key === "arrowleft") return { command: "collapseAll", taken: true };
+    if (stroke.shiftKey && key === "arrowright") return { command: "expandAll", taken: true };
     return { taken: false };
   }
   if (mod || stroke.altKey) return { taken: false };

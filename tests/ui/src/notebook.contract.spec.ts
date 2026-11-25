@@ -135,7 +135,7 @@ test.describe("with a fake kernel", () => {
     // Save the outputs; then an outside write and a second save, which conflicts; keep mine.
     await page.keyboard.press("ControlOrMeta+s");
     await expect(page.getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
-    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Clear outputs" }).click();
+    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Clear outputs", exact: true }).click();
     const theirs = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
     theirs["x-theirs"] = true;
     writeFileSync(path, `${JSON.stringify(theirs, null, 1)}\n`);

@@ -3,7 +3,7 @@ import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { Section } from "./shared";
 
-/** ADR-0052: what the person chose to stop being asked about, each with a Forget that makes the agent ask again. */
+/** ADR-0052: what the person chose to stop being asked about, each with a Forget that makes the agent ask again; with the notebook's restart question (ADR-0064), which they answer themselves. */
 export function NotebookPermissions() {
   const bridge = useBridge();
   const list = useRequest("notebook.permissions.list", {});
@@ -52,7 +52,12 @@ export function NotebookPermissions() {
       ) : (
         <ul className="rows card" aria-label="Remembered notebook permissions">
           {permissions.map((row) => {
-            const what = row.kind === "run" ? "run cells" : "edit cells";
+            const what =
+              row.kind === "run"
+                ? "run cells"
+                : row.kind === "restart"
+                  ? "restart the kernel"
+                  : "edit cells";
             const where =
               row.scope === "notebook"
                 ? `in ${row.notebook}`
@@ -62,10 +67,20 @@ export function NotebookPermissions() {
             return (
               <li key={`${row.kind}:${row.scope}:${row.notebook ?? ""}`}>
                 <span className="tile">
-                  <Icon name={row.kind === "run" ? "cpu" : "pencil"} />
+                  <Icon
+                    name={
+                      row.kind === "run" ? "cpu" : row.kind === "restart" ? "refresh" : "pencil"
+                    }
+                  />
                 </span>
                 <div className="grow">
-                  <p className="row-title">{row.kind === "run" ? "Run cells" : "Edit cells"}</p>
+                  <p className="row-title">
+                    {row.kind === "run"
+                      ? "Run cells"
+                      : row.kind === "restart"
+                        ? "Restart the kernel"
+                        : "Edit cells"}
+                  </p>
                   <p className="meta">
                     {row.scope === "notebook" ? (
                       <span className="mono">{row.notebook}</span>

@@ -210,6 +210,7 @@ export const CellView = memo(function CellView({
   onDuplicate,
   collapsed,
   hiding,
+  side,
   onToggleHeading,
   onShowOutputs,
 }: {
@@ -251,6 +252,8 @@ export const CellView = memo(function CellView({
   /** A heading whose section is collapsed (JupyterLab's `heading_collapsed`), and how many cells it hides. */
   collapsed: boolean;
   hiding: number;
+  /** A Markdown cell drawn beside its source (Shift+R). */
+  side: boolean;
   /** The chevron of a heading. */
   onToggleHeading(key: string): void;
   /** The line that stands for hidden outputs (`O`): shows them. */
@@ -388,6 +391,17 @@ export const CellView = memo(function CellView({
       </p>
     );
   const source = textOf(cell);
+  // The Markdown or raw cell's source field.
+  const sourceField = (
+    <textarea
+      className="nb-md"
+      ref={text}
+      rows={Math.max(2, source.split("\n").length)}
+      aria-label={cell.cell_type === "markdown" ? "Markdown source" : "Raw source"}
+      value={source}
+      onChange={(event) => onText(row.key, event.target.value)}
+    />
+  );
   const lines = useMemo(() => (isCode ? linesOf(highlightPython(source)) : []), [isCode, source]);
   const runButton = running ? (
     <button
@@ -607,15 +621,13 @@ export const CellView = memo(function CellView({
               {...(complete === undefined ? {} : { complete })}
               handle={editor}
             />
+          ) : side && cell.cell_type === "markdown" ? (
+            <div className="md-side">
+              {sourceField}
+              <MarkdownText text={source} math />
+            </div>
           ) : (
-            <textarea
-              className="nb-md"
-              ref={text}
-              rows={Math.max(2, source.split("\n").length)}
-              aria-label={cell.cell_type === "markdown" ? "Markdown source" : "Raw source"}
-              value={source}
-              onChange={(event) => onText(row.key, event.target.value)}
-            />
+            sourceField
           )
         ) : isCode ? (
           // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
@@ -650,7 +662,17 @@ export const CellView = memo(function CellView({
         ) : cell.cell_type === "markdown" ? (
           // biome-ignore lint/a11y/noStaticElementInteractions: the pointer's way into the editor; the keyboard's is Enter on the cell
           <div onDoubleClick={() => edit()}>
-            <MarkdownText text={source} math />
+            {side ? (
+              <div className="md-side">
+                {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: named like the mockup's `pre.src` */}
+                <pre className="src" aria-label="Markdown source">
+                  <code>{source}</code>
+                </pre>
+                <MarkdownText text={source} math />
+              </div>
+            ) : (
+              <MarkdownText text={source} math />
+            )}
             {collapsed && hiding > 0 && headingLevel(cell) !== undefined && (
               <p className="meta heading-hidden">
                 {hiding === 1 ? "1 cell hidden" : `${hiding} cells hidden`}

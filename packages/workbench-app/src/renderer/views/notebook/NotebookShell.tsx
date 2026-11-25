@@ -48,6 +48,7 @@ import {
   headingKey,
   hiddenCounts,
   hiding,
+  setAllCollapsed,
   setCollapsed,
   toggleOutputs,
   widen,
@@ -59,8 +60,10 @@ import { type Command, commandFor, type Pending } from "./keys";
 import { NotebookDock } from "./NotebookDock";
 import { notebookPanelId, OpenNotebooks } from "./OpenNotebooks";
 import type { RunHow } from "./python";
+import { type RestartThen, restartAsk, restartRemembered } from "./restart";
 import { cellsToRun, runAll } from "./runAll";
 import { SidePanel } from "./SidePanel";
+import { sideBySideKeys, toggleSideBySide } from "./sidebyside";
 import { Toolbar } from "./Toolbar";
 import { baseName, notebookName, type Row } from "./types";
 import { useArtifacts } from "./useArtifacts";
@@ -301,15 +304,18 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const [restarting, setRestarting] = useState(false);
   const [restartFailure, setRestartFailure] = useState<string>();
   const restartPath = doc.path;
-  const restartKernel = useCallback(async () => {
-    if (restartPath === undefined) return;
+  /** Whether the kernel was restarted: Restart and run all goes on only when it was. */
+  const restartKernel = useCallback(async (): Promise<boolean> => {
+    if (restartPath === undefined) return false;
     stopRunAll.current = true;
     setRestarting(true);
     setRestartFailure(undefined);
     try {
       await bridge.request("notebook.restart", { path: restartPath });
+      return true;
     } catch (error) {
       setRestartFailure(messageOf(error));
+      return false;
     } finally {
       setRestarting(false);
     }
@@ -320,8 +326,44 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
       : restarting
         ? "the kernel is restarting"
         : undefined;
-  // `0 0` asks before it restarts (ADR-0064 decision 1, notebook-keys.html); the toolbar's and the side panel's Restart act at once, as before.
-  const [askRestart, setAskRestart] = useState(false);
+  // `0 0`, Restart and run all and Restart and clear outputs ask before they restart (ADR-0064, notebook-keys.html), unless the person
+  // ticked "Do not ask me again"; the toolbar's and the side panel's Restart act at once, as before.
+  const [askRestart, setAskRestart] = useState<RestartThen>();
+  const [doNotAsk, setDoNotAsk] = useState(false);
+  const remembered = useRequest("notebook.permissions.list", {});
+  const restartThen = useCallback(
+    async (then: RestartThen) => {
+      if (!(await restartKernel())) return;
+      if (then === "runAll") await runAllNotebook();
+      else if (then === "clearOutputs") clearAllRef.current();
+    },
+    [restartKernel, runAllNotebook],
+  );
+  const clearAllRef = useRef<() => void>(() => undefined);
+  const wantRestart = useCallback(
+    (then: RestartThen) => {
+      if (restartRemembered(remembered.data?.permissions ?? [])) void restartThen(then);
+      else {
+        setDoNotAsk(false);
+        setAskRestart(then);
+      }
+    },
+    [remembered.data, restartThen],
+  );
+  const confirmRestart = async (then: RestartThen) => {
+    setAskRestart(undefined);
+    if (doNotAsk) {
+      try {
+        await bridge.request("notebook.permissions.grant", { kind: "restart" });
+        remembered.reload();
+      } catch (error) {
+        setRestartFailure(messageOf(error));
+      }
+    }
+    await restartThen(then);
+  };
+  // Shift+R: the Markdown cells shown beside their source. A view's state, not the file's.
+  const [sideKeys, setSideKeys] = useState<ReadonlySet<string>>(new Set());
 
   // Command mode (ADR-0064): the keys of JupyterLab 4 act on the selection when the focus is on a cell and not in a field.
   const { perform, undo, redo } = doc;
@@ -433,8 +475,14 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
           return;
         case "restart":
           // `0 0` asks first, as JupyterLab does: the kernel's variables are lost.
-          if (restartBlocked === undefined) setAskRestart(true);
+          if (restartBlocked === undefined) wantRestart("restart");
           return;
+        case "collapseAll":
+          return apply(setAllCollapsed(true));
+        case "expandAll":
+          return apply(setAllCollapsed(false));
+        case "sideBySide":
+          return setSideKeys((now) => toggleSideBySide(rows, current, sideBySideKeys(rows, now)));
         case "toggleOutputs":
           return apply(toggleOutputs);
         case "headingLeft":
@@ -459,6 +507,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
       runs.interruptible,
       interruptKernel,
       restartBlocked,
+      wantRestart,
     ],
   );
   const chord = useRef<Pending | undefined>(undefined);
@@ -544,6 +593,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
   const clearAll = () => {
     for (const row of rowsRef.current) if (outputsOf(row.cell).length > 0) clearCell(row.key);
   };
+  clearAllRef.current = clearAll;
 
   // Ctrl+S or ⌘S saves wherever the focus is: a cell removed with the focus on its button leaves the focus on the page.
   const { save } = doc;
@@ -622,6 +672,8 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
               onRunAll={() => void runAllNotebook()}
               onInterrupt={interruptKernel}
               onRestart={() => void restartKernel()}
+              onRestartRunAll={() => wantRestart("runAll")}
+              onRestartClearAll={() => wantRestart("clearOutputs")}
               onAdd={add}
               onClearAll={clearAll}
             />
@@ -677,6 +729,7 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
                       onDuplicate={onDuplicate}
                       collapsed={headingCollapsed(row.cell)}
                       hiding={hiddenCount.get(row.key) ?? 0}
+                      side={sideKeys.has(row.key)}
                       onToggleHeading={onToggleHeading}
                       onShowOutputs={onShowOutputs}
                     />
@@ -712,34 +765,41 @@ export function NotebookShell({ onStatus }: { onStatus(status: ViewStatus): void
         tab={dockTab}
         onTab={setDockTab}
       />
-      {askRestart && (
-        <Modal
-          title="Restart the kernel?"
-          alert
-          className="restart-ask"
-          onCancel={() => setAskRestart(false)}
-        >
-          <p className="dialog-note">
-            Restart the kernel of {baseName(doc.path ?? "")}? All variables will be lost.
-          </p>
-          <div className="dialog-actions">
-            <button className="btn" type="button" onClick={() => setAskRestart(false)}>
-              Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              type="button"
-              data-autofocus
-              onClick={() => {
-                setAskRestart(false);
-                void restartKernel();
-              }}
+      {askRestart !== undefined &&
+        (() => {
+          const words = restartAsk(askRestart, baseName(doc.path ?? ""));
+          return (
+            <Modal
+              title={words.title}
+              alert
+              className="restart-ask"
+              onCancel={() => setAskRestart(undefined)}
             >
-              Restart
-            </button>
-          </div>
-        </Modal>
-      )}
+              <p className="dialog-note">{words.note}</p>
+              <label className="ask-remember">
+                <input
+                  type="checkbox"
+                  checked={doNotAsk}
+                  onChange={(event) => setDoNotAsk(event.target.checked)}
+                />
+                <span>Do not ask me again</span>
+              </label>
+              <div className="dialog-actions">
+                <button className="btn" type="button" onClick={() => setAskRestart(undefined)}>
+                  Cancel
+                </button>
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  data-autofocus
+                  onClick={() => void confirmRestart(askRestart)}
+                >
+                  {words.confirm}
+                </button>
+              </div>
+            </Modal>
+          );
+        })()}
       {leaving !== undefined && (
         <Modal title="Leave without saving?" alert onCancel={() => setLeaving(undefined)}>
           <p className="dialog-message">

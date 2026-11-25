@@ -317,7 +317,7 @@ test("cells are added, moved by keyboard, cleared and deleted; the file changes 
   await expect(cell(page, 3).getByRole("group", { name: "Output of cell 3" })).toContainText(
     "stress_max_mpa",
   );
-  await toolbar(page).getByRole("button", { name: "Clear outputs" }).click();
+  await toolbar(page).getByRole("button", { name: "Clear outputs", exact: true }).click();
   await expect(cell(page, 2).getByRole("group", { name: "Output of cell 2" })).toHaveCount(0);
   await expect(cell(page, 3).getByRole("group", { name: "Output of cell 3" })).toHaveCount(0);
 
@@ -435,7 +435,7 @@ test.describe("with a fake kernel", () => {
     app,
   }) => {
     await openNotebook(page, app);
-    await toolbar(page).getByRole("button", { name: "Clear outputs" }).click();
+    await toolbar(page).getByRole("button", { name: "Clear outputs", exact: true }).click();
     await expect(cell(page, 3).getByRole("group", { name: "Output of cell 3" })).toHaveCount(0);
     await runButton(page, 3).click();
     const output = cell(page, 3).getByRole("group", { name: "Output of cell 3" });
