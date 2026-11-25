@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -56,4 +57,80 @@ export async function openFilesParity(page: Page): Promise<void> {
   await page.getByRole("tab", { name: /^setup\.png/ }).waitFor();
   await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
   await page.getByRole("heading", { level: 1, name: /coupons\.csv/ }).waitFor();
+}
+
+/** The 19 lines of files-text.html's batch-notes.txt. */
+export const BATCH_NOTES = [
+  "batch-notes.txt",
+  "Blade fatigue study: coupon batches",
+  "",
+  "B1  cast 2026-03-02, resin lot R-4417, cured 16 h at 23 C",
+  "B2  cast 2026-03-09, resin lot R-4417, cured 16 h at 23 C",
+  "B3  cast 2026-03-16, resin lot R-4502 (new lot), cured 16 h at 23 C",
+  "",
+  "Surface preparation",
+  "  grit blast, acetone wipe, bond within 30 min",
+  "  B2 coupons 07 and 11 were bonded after 50 min: aborted at load-up",
+  "",
+  "Test frame",
+  "  servo-hydraulic, 25 kN cell, R = 0.1, 5 Hz",
+  "  grips re-aligned before B2; alignment check sheet in figures/setup.png",
+  "",
+  "Open questions",
+  "  - is the resin lot change visible in the B3 scatter?",
+  "  - re-test BJ-B2-07 and BJ-B2-11 or leave them out of the fit?",
+  "  - humidity was not logged for B1",
+  "",
+].join("\n");
+
+/** A log above the 2 MB edit limit: 41 872 lines, 3.4 MB, as files-text.html's too-large state. */
+export function rawLog(): string {
+  const lines: string[] = [];
+  for (let cycle = 1; cycle <= 41_872; cycle++)
+    lines.push(
+      `2026-03-18T09:41:${String(7 + Math.floor(cycle / 4) % 50).padStart(2, "0")}Z  frame1  cycle=${String(cycle).padStart(6, "0")}  load_kn=${(10 + (cycle % 5) / 100).toFixed(2)}  disp_mm=${(0.311 + (cycle % 4) / 1000).toFixed(3)}  ${"-".repeat(5)}`,
+    );
+  return `${lines.join("\n")}\n`;
+}
+
+export type FilesTextState = "conflict" | "edit" | "too-large";
+
+/** data/batch-notes.txt, and for the too-large state data/raw-log.txt, written into the sample project. */
+export async function seedFilesTextParity(app: LibraryApp, state: FilesTextState): Promise<void> {
+  await seedFilesParity(app);
+  const data = join(app.fixture.projectDir, "data");
+  await writeFile(join(data, "batch-notes.txt"), BATCH_NOTES);
+  if (state === "too-large") await writeFile(join(data, "raw-log.txt"), rawLog());
+}
+
+const ownerTree = (page: Page) => page.getByRole("tree", { name: "Project files" });
+
+/**
+ * The states files-text.html draws, reached the way a person reaches them: coupons.csv then batch-notes.txt are opened;
+ * in `edit` the notes are typed in (the tab gets its dot), in `conflict` the file also changes outside, and in
+ * `too-large` raw-log.txt is opened after batch-notes.txt.
+ */
+export async function openFilesTextParity(page: Page, projectDir: string, state: FilesTextState): Promise<void> {
+  const tree = ownerTree(page);
+  await tree.getByRole("treeitem", { name: /^data\// }).click();
+  await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
+  await page.getByRole("tab", { name: /^coupons\.csv/ }).waitFor();
+  await tree.getByRole("treeitem", { name: /^batch-notes\.txt/ }).click();
+  if (state === "too-large") {
+    await tree.getByRole("treeitem", { name: /^raw-log\.txt/ }).click();
+    await page.getByRole("textbox", { name: "raw-log.txt, read-only" }).waitFor({ state: "attached" });
+    return;
+  }
+  const editor = page.getByRole("textbox", { name: "batch-notes.txt", exact: true });
+  await editor.waitFor({ state: "attached" });
+  // The caret is on line 13, at the end of the line, as the mockup draws it.
+  await editor.focus();
+  await page.keyboard.press("Control+Home");
+  for (let line = 0; line < 12; line++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await page.keyboard.type(" ");
+  await page.getByRole("tab", { name: /^batch-notes\.txt/ }).locator(".mod-dot").waitFor();
+  if (state === "edit") return;
+  appendFileSync(join(projectDir, "data", "batch-notes.txt"), "  - checked outside\n");
+  await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
 }

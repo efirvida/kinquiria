@@ -76,6 +76,21 @@ export function FileViewer({
         >
           <Icon name="copy" />
         </button>
+        {contributions?.save && (
+          // files-text.html: Save is drawn for a text file, and drawn unavailable, with its reason, for one it cannot edit.
+          <button
+            className="btn btn-primary"
+            type="button"
+            title={contributions.save.editable ? "Save (Ctrl+S)" : contributions.save.reason}
+            aria-disabled={contributions.save.editable ? undefined : true}
+            onClick={() => {
+              if (contributions.save?.editable) void document?.save();
+            }}
+          >
+            <Icon name="check" />
+            Save <kbd>Ctrl+S</kbd>
+          </button>
+        )}
         {contributions?.actions.map((action) => (
           <button
             className="btn btn-primary"

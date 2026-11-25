@@ -12,10 +12,11 @@ export interface Port {
 }
 
 /**
- * What the host asks `files.read2` to hold as content. A text above it is not offered whole, and the viewer shows its
- * beginning through the old `files.read` until the byte stream (S3) exists.
+ * What the host asks `files.read2` to hold as content, and so the edit limit (ADR-0060 §11): a text above it is not
+ * offered whole, it opens read-only, and the viewer shows its beginning through the old `files.read` until the byte
+ * stream (S3) exists.
  */
-export const OFFERED_BYTES = 512 * 1024;
+export const OFFERED_BYTES = 2 * 1024 * 1024;
 
 /** A changed path names an open file when it is the file itself or a dir above it. */
 const names = (changed: string, path: string): boolean =>
@@ -154,6 +155,8 @@ export class DocumentStore {
   private async save(path: string, overwrite?: string): Promise<void> {
     const entry = this.entries.get(path);
     if (entry === undefined || entry.text === undefined || entry.saving) return;
+    // Nothing to write for a clean buffer, unless the person chose to keep it over a file that changed.
+    if (overwrite === undefined && !this.isDirty(entry) && entry.conflict === undefined) return;
     const sent = entry.text;
     entry.saving = true;
     this.rebuild(path, entry);

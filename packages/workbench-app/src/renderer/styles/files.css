@@ -11,3 +11,18 @@
 
 /* The import review's `.summary` is a line of text capped at 80ch (folder-import.css); the CSV's summary is a table. */
 .grid-wrap .summary { max-width: none; }
+
+/* The text editor (Monaco) fills the mockup's .ed-scroll and scrolls itself; the page around it does not scroll. */
+.ed-scroll { overflow: hidden; }
+.ed-scroll > .ed-monaco { position: absolute; inset: 0; }
+
+/* The conflict card and the read-only reason sit in the viewer's column as files-text.css draws them: a card with the page's margins. */
+.tab-fill > .notice.conflict,
+.tab-fill > .notice.is-readonly { margin: var(--s-3) var(--s-3) 0; border-radius: var(--radius-card); }
+.tab-fill > .notice.is-readonly { border-color: var(--border-strong); background: var(--sunken); }
+.tab-fill > .notice.is-readonly > .i { color: var(--ink-muted); }
+
+/* files-text.css `.notice + .ed-scroll`: the editor sits 12px under what is above it and has a rule on top, whether or not a notice is shown. */
+.tab-fill > .ed-scroll { margin-top: var(--s-3); border-top: 1px solid var(--border); }
+/* The current line is drawn between two rules (files-text.css `.code-line.is-cur .lc`), not boxed. */
+.ed-monaco .monaco-editor .view-overlays .current-line { border-width: 1px 0; }

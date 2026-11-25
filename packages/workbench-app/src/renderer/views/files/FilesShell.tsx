@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent } from "../../bridge/bridge";
 import { goImport } from "../../route";
 import { copyText } from "../../ui/clipboard";
@@ -33,7 +33,21 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
   const bridge = useBridge();
   const documents = useDocuments();
   const file = useFile(documents, active);
-  const host = useMemo<HostApi>(() => ({ request: (m, p) => bridge.request(m, p) }), [bridge]);
+  const [caret, setCaret] = useState<{ path: string; line: number; column: number }>();
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const host = useMemo<HostApi>(
+    () => ({
+      request: (m, p) => bridge.request(m, p),
+      publishSelection: (selection) =>
+        setCaret(
+          selection === undefined || activeRef.current === undefined
+            ? undefined
+            : { path: activeRef.current, ...selection },
+        ),
+    }),
+    [bridge],
+  );
   const [dockTab, setDockTab] = useState<DockTab>("agent");
 
   const { refresh } = tree;
@@ -104,7 +118,13 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
             },
           ]
         : [],
-    end: contributions?.status ?? [],
+    // The caret leads the viewer's own items (files-text.html: "Ln 13, Col 38", then the encoding, the language, the line ending).
+    end: [
+      ...(caret !== undefined && caret.path === active
+        ? [{ text: `Ln ${caret.line}, Col ${caret.column}`, title: "Go to line" }]
+        : []),
+      ...(contributions?.status ?? []),
+    ],
   };
   usePublishStatus(status, JSON.stringify(status));
   return (
@@ -167,7 +187,13 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
           <p className="empty">Open a file from the tree to read it here.</p>
         ) : (
           <>
-            <OpenFiles paths={tabs} active={active} onSelect={setActive} onClose={close} />
+            <OpenFiles
+              paths={tabs}
+              active={active}
+              dirty={(path) => documents.state(path).document?.dirty === true}
+              onSelect={setActive}
+              onClose={close}
+            />
             <TabPanel prefix={PREFIX} id={active} className="tab-fill" focusable={!viewer?.scrolls}>
               <FileViewer
                 key={active}

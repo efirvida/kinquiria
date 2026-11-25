@@ -19,9 +19,19 @@ S3 (byte stream), 2026-11-25:
 - **Browser build:** `GET /files/<path>` (and `HEAD`) on the existing server, with the session token in the `token` query (an `<img>` or `<video>` cannot set headers, as for `/events`) or as a Bearer header. It is on only when `projectDir` is given to `serveHttp` (`http-entry.ts` gives it). The path is read from the raw request line, so an encoded `%2e%2e` reaches the streamer as `..` and is refused with `400` rather than folded away by URL parsing.
 - **The Content-Security-Policy of `renderer/index.html` is now:**
 
-  `default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: kq-file:; media-src 'self' kq-file:; font-src 'self'; connect-src 'self' kq-file:; object-src 'none'; base-uri 'none'; form-action 'none'`
+  `default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: kq-file:; media-src 'self' kq-file:; font-src 'self'; connect-src 'self' kq-file:; object-src 'none'; base-uri 'none'; form-action 'none'`
 
-  Only `worker-src 'self'`, and `kq-file:` in `img-src`, `media-src` and `connect-src`, were added. In the browser build the same origin serves `/files/`, so `'self'` already covers it. `tests/ui/src/app.spec.ts` still passes its CSP assertions by reading (`default-src 'self'`, `connect-src 'self'`, no unsafe-*); not run here.
+  Only `worker-src 'self'`, and `kq-file:` in `img-src`, `media-src` and `connect-src`, were added by S3; `'unsafe-inline'` in `style-src` was added by U1 (below). In the browser build the same origin serves `/files/`, so `'self'` already covers it. `tests/ui/src/app.spec.ts` still passes its CSP assertions by reading (`default-src 'self'`, `connect-src 'self'`, no unsafe-*); not run here.
+
+### U1, what a text above the edit limit cannot say
+
+U1 (Monaco), 2026-11-25, text viewer:
+
+- **A text above the edit limit (2 MB) is read-only and the server does not read it whole**, so the host cannot count its lines or tell its line ending. `files-text.html` `#too-large` draws "41 872 lines" under the title and an "LF" item in the status bar; the app draws neither for such a file (the title keeps its size and "UTF-8", the status bar keeps "Read-only", the encoding and the language). It says nothing rather than guess a line ending: a CRLF log would show "LF". The parity gate lists the missing status item against this paragraph.
+
+U1 (Monaco), 2026-11-25, CSP:
+
+- **`style-src` is now `'self' 'unsafe-inline'`; nothing else changed.** *Why:* Monaco 0.58 writes `<style>` elements (its theme, token colours and widget rules) and sets `style` attributes through `setAttribute`. Measured in the built app under `style-src 'self'`: 2 `style-src-elem` and about 15 `style-src-attr` violations, each a console error, with the theme, the token colours and the current line not applied. *What stays strict:* `script-src 'self'`, `worker-src 'self'`, `connect-src 'self' kq-file:`, `default-src 'self'`, `object-src 'none'`. *Risk:* CSS injection only, no script execution; the app renders no remote or untrusted HTML (file text goes to the editor as text, Markdown is rendered by the sanitising pipeline). *Reversible:* drop the keyword and the editor loses its theme (an editor with a strict policy would need a library that styles through CSSOM only). Decided by the orchestrator, under the owner's standing "proceed without asking" instruction, on 2026-11-25. `tests/ui/src/app.spec.ts` now asserts each directive: `script-src 'self'`, `worker-src 'self'`, and that `'unsafe-inline'` appears in `style-src` only.
 
 S5 (associations), 2026-11-25:
 

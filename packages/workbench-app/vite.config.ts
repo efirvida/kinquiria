@@ -52,6 +52,10 @@ export default defineConfig({
     emptyOutDir: true,
     // Minifying rewrites \`transparent\` as \`#0000\`; the UI tests check the shipped CSS for hard-coded colours.
     cssMinify: false,
+    // The text editor (Monaco) is one lazy chunk of about 3.1 MB that Vite cannot split without breaking its start order
+    // (a size-split chunk fails with "t is not a constructor"). Every other chunk keeps the default 500 kB budget, which
+    // test/vite-build.test.ts checks file by file; this limit only silences the warning for the editor's own chunk.
+    chunkSizeWarningLimit: 3300,
     rolldownOptions: {
       output: {
         // The browser-mode server (transport-http.ts) knows `.js` but not `.mjs` as JavaScript; a module worker
@@ -63,6 +67,8 @@ export default defineConfig({
         codeSplitting: {
           // Keep the shared runtime, text pipeline and library workspace independently cacheable.
           groups: [
+            // The text editor is loaded when a text file is first opened; its code and its worker stay out of the main chunk.
+            { name: "monaco", test: /node_modules[\\/]monaco-editor[\\/]/ },
             { name: "react", test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
             {
               name: "markdown",

@@ -126,7 +126,7 @@ M8 | S7 | — | pending | *Open as…* and *Always open files like this with…*
 
 ### Renderer, visible
 
-U1 | S2,S3 | R3, S3, M1 | pending | **Monaco and the text viewer.**
+U1 | S2,S3 | R3, S3, M1 | done | **Monaco and the text viewer.**
 - `ui/TextEditor.tsx` as the only wrapper of Monaco, and `renderer/languages/` with the registry and the first languages: plain, Markdown, JSON, Python, LaTeX tokenizer.
 - Vite bundles the workers; Monaco is its own lazy chunk; the main chunk does not grow (measured and recorded).
 - Editing and saving any text file from Files.
@@ -309,3 +309,38 @@ L3. Corrections during design: the chart library is not a new decision (ADR-0013
 - `tests/ui/src/app.spec.ts` asserts the CSP by substring; it was not run.
 - The machine was heavily loaded (load average above 17): the server test files that start a server take 10 to 40 s each, so the default `--test-timeout` of a short run fails them; run with a long timeout.
 - `project.viewers.set` writes through `documents.commit`, so a hand edit of `project.yaml` between its read and write comes back as `conflict`.
+
+### U1 (2026-11-25, Monaco and the text viewer; nothing committed)
+
+**Dependency.** `monaco-editor@0.58.0`, licence MIT (package.json of the package), the one sanctioned network install; no other dependency. `pnpm-lock.yaml` +37 lines, 0 removed; `packages/workbench-app/package.json` +1 line.
+
+**Built**
+- `ui/TextEditor.tsx`: the only importer of Monaco (`monaco-editor/editor/editor.api` plus a hand-picked list of editing features: find, clipboard, comments, multicursor, lines, word ops, bracket match, go to line; no JSON/CSS/HTML/TS language service). One model per path; Ctrl/Cmd+S is a command of the editor that calls the host's save; theme `kinquiria` is defined from the design tokens of the theme on screen and redefined when `data-theme` changes. Only Monaco's own worker (`editor.worker?worker`) is bundled by Vite and served from the app origin.
+- `renderer/languages/`: `index.ts` (registry, `languageOf(path)`), `latex.ts` (Monarch tokenizer: comments, commands, `\begin`/`\end`, cite/ref, sections, inline, display and bracket maths; `%` line comment), `json.ts` (Monarch only); Markdown and Python load Monaco's own definitions lazily. Plain text is the fallback.
+- Text viewer edits the shared `DocumentHandle` buffer (`setText`, `save`). Host chrome from the mockup: Save button with `Ctrl+S` (draws `aria-disabled` with the reason above the limit), dot on the tab in place of the close mark while dirty, size / lines / UTF-8 / EOL under the title, status bar `Ln, Col`, `Read-only`, encoding, language, EOL, the existing `ConflictCard`, and the read-only notice. `HostApi.publishSelection` is added (the first piece of ADR-0060 §4's `HostApi` the open note named); `Contributions.save` and `StatusItem.icon` are added.
+- The edit limit is the host's read size: `OFFERED_BYTES` is now 2 MiB (was 512 KiB). `DocumentStore.save()` writes nothing for a clean buffer.
+- `files-text.css` of the mockups is imported by `app.css` after `files.css`; `styles/files.css` adds only what Monaco and the app's own `.notice` need (editor fills `.ed-scroll`, notice margins and radius, current line between two rules, the rule and gap above the editor in every state).
+
+**CSP (owner-approved through the orchestrator, recorded in ADR-0060).** `style-src` is now `'self' 'unsafe-inline'`, nothing else changed; `tests/ui/src/app.spec.ts` asserts each directive. Measured before: 2 `style-src-elem` and about 15 `style-src-attr` violations, and the theme not applied.
+
+**Size.** Main chunk `index-*.js`: 171 647 B (gzip 45 291) before, 173 920 B (gzip about 46 200) after: +2.3 kB, the host chrome (Save, dot, caret item, languages registry), not Monaco. Monaco is its own lazy chunk `monaco-*.js` 3 094 kB (gzip 790 kB) plus `monaco-*.css` and `editor.worker-*.js`, loaded when a text file is first opened. Splitting it with `maxSize` was tried and breaks it at run time (`t is not a constructor`), so it stays one chunk: `vite.config.ts` raises `chunkSizeWarningLimit` to 3300 and `test/vite-build.test.ts` gives `monaco-*.js` its own budget; every other chunk keeps 500 kB.
+
+**RED then GREEN.** RED: `languages.test.ts` failed with `ERR_MODULE_NOT_FOUND`, `text-viewer-chrome.test.ts` and the two new `document-store` tests failed on assertions before the code existed; `files-text.spec.ts` (written first) timed out waiting for the editor. GREEN: `node --test` in workbench-app 550 pass, 0 fail; `tsc --build` clean; biome clean on the touched files (the existing warning in `CsvViewer.tsx` is not mine); playwright `files-text.spec.ts` 6 x 2 themes pass; `files.spec.ts`, `files.contract.spec.ts`, `app.spec.ts` pass (52 tests with files-text); `parity.spec.ts` for `files`, `files text`, `files text edit`, `files text too-large` pass in light and dark; the aria baselines of the existing files screens are unchanged and pass.
+
+**Changed tests.** `files.spec.ts` "a long text file shows the truncation note" is replaced by "a text up to the 2 MB edit limit opens editable; above it, read-only with the reason": a 600 kB file is now editable, and the old "The end of this file is not shown" note is not in the mockup (rule 1: not invented), so it is gone.
+
+**Parity.** Three pairs registered (`files text` = #conflict, `files text edit` = #edit, `files text too-large` = #too-large) with seeds in `files-parity.ts`; allowlist rows: the two splitters (identity.md), the collapsed-dock rail's DOM order (ADR-0062, as Notebooks), and for #too-large the missing `LF` status item (new ADR-0060 heading "U1, what a text above the edit limit cannot say").
+
+**Screenshots looked at (app vs mockup, light and dark, three states; `/tmp/u1-shots`).** Remaining visible differences:
+1. Data only: project name, tree contents (the fixture project has other folders), file size (673 B vs 0.9 kB; 3.3 MB vs 3.4 MB), caret column (46 vs 38), counts in the status bar and legend (the app's fixture), "0 running" vs "2 running", no notification badge, "Sandbox: not reported" and "No kernel / No environment" (existing, as in `files`).
+2. Monaco shows the empty last line of a file that ends in a newline ("20" under 19 lines); the mockup draws 19.
+3. The current-line band starts at the text, 8 px right of where the mockup's starts (Monaco cannot start it in the gutter); the caret is only drawn while the editor has focus.
+4. Tab widths: the app's tabs are about 7 px wider than the mockup's (the `coupons.csv` tab, whose markup is unchanged).
+5. The mockup's collapsed dock rail sits in the middle of a 380 px empty column (its `.workbench` lacks the `has-rail` class its own CSS needs), so its editor column is narrower; the app's rail is at the right edge as in Notebooks. Needs an owner decision (mockup defect), not changed.
+6. #too-large: no "41 872 lines" under the title and no `LF` in the status bar (ADR-0060 U1 heading); the body shows the first 512 kB of the file (the old `files.read`), the notice's "search and copy" is as the mockup says.
+
+**Not done / open**
+- The tree does not show a modified dot for a dirty buffer: the mockup's tree has none (only the tab), so only the tab shows it.
+- A dirty tab has no close mark (as the mockup): closing it is by Delete or Ctrl+W, and drops the unsaved text without asking. A confirmation needs a mockup page.
+- Not run: real Electron window (no binary in this environment; `startup-parity.ts` fails there for that reason); Monaco under Electron's `file://` page is untested. `parity manuscript` and `parity map` fail waiting for a tree named "Project files" that the Manuscript and Map views do not render (their helpers are stale; not touched by this unit; not run on a clean checkout, an offline install of a second worktree failed). `mockups.spec.ts` fails for `environments*`, `notebook-*`, `agent-dock-grounded` and `files-manuscript` aria baselines (mockup files, not touched); its first run wrote new baselines for them, which I removed, keeping `files-text-html.aria.yml` for the new screen.
+- Q1 (does Monaco replace CodeMirror in notebook cells) is still open; this unit does not touch notebook cells.

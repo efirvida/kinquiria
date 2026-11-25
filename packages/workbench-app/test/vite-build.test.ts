@@ -35,9 +35,11 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
           /__vite-browser-external|node:(?:fs|path|crypto|sqlite|child_process)|require\(["'](?:fs|path|crypto)["']\)/,
           path,
         );
+        // The text editor is its own lazy chunk (ADR-0060 §6, ui/TextEditor.tsx): 3.1 MB, loaded when a text file opens.
+        const budget = /^monaco-[\w-]+\.js$/.test(name) ? 3_300_000 : 500_000;
         assert.ok(
-          Buffer.byteLength(code) <= 500_000,
-          `${path} exceeds Vite's default chunk budget`,
+          Buffer.byteLength(code) <= budget,
+          `${path} exceeds its chunk budget (${budget} bytes)`,
         );
       }
     }

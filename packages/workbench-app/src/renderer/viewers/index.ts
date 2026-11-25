@@ -1,12 +1,48 @@
 // @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
+import { languageOf } from "../languages/index.ts";
+// @ts-expect-error TS5097: native Node source tests require .ts; the renderer is bundled by Vite.
 import { formatBytes } from "../ui/paths.ts";
-import type { Contributions, FormatId, ViewerDefinition } from "./types.ts";
+import type { Contributions, DocumentHandle, FormatId, ViewerDefinition } from "./types.ts";
 
 const VIEW = [{ id: "view", label: "View" }] as const;
 const none: Contributions = { meta: [], status: [], actions: [] };
 
 const lines = (text: string): number =>
   text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+
+/** The edit limit as the person reads it (documents.ts holds the number). */
+const NOT_EDITABLE = "Not editable: the file is over the 2 MB edit limit";
+
+/** The text viewer's chrome, from the document alone: what a file it edits says about itself, and what one it only shows cannot say. */
+function textContributions({ text, read, path }: DocumentHandle): Contributions {
+  const size = formatBytes(read.bytes);
+  const language = languageOf(path).label;
+  // A notebook or a canvas is offered as JSON, not as text: this viewer shows it as the file's text and says nothing of it.
+  if (text === undefined && read.limit === undefined) return none;
+  if (text === undefined)
+    return {
+      ...none,
+      meta: [size, "UTF-8"],
+      save: { editable: false, reason: NOT_EDITABLE },
+      status: [
+        { icon: "lock", text: "Read-only", title: "Read-only: over the 2 MB edit limit" },
+        { text: "UTF-8", title: "Encoding" },
+        { text: language, title: "Language mode" },
+      ],
+    };
+  const eol = text.includes("\r\n") ? "CRLF" : "LF";
+  const count = lines(text);
+  return {
+    ...none,
+    meta: [size, `${count} ${count === 1 ? "line" : "lines"}`, "UTF-8", eol],
+    save: { editable: true },
+    status: [
+      { text: "UTF-8", title: "Encoding" },
+      { text: language, title: "Language mode" },
+      { text: eol, title: "End of line sequence" },
+    ],
+  };
+}
 
 /**
  * Every viewer of the app, in one list. A viewer is a folder here that the host loads only when a file of its format is
@@ -19,8 +55,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     priority: 0,
     modes: VIEW,
     scrolls: true,
-    contributions: ({ text }) =>
-      text === undefined ? none : { ...none, meta: [`${lines(text)} lines`] },
+    contributions: textContributions,
     load: () => import("./text/TextViewer"),
   },
   {

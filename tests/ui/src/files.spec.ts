@@ -311,15 +311,18 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
   await expect(panel.getByRole("img")).toHaveCount(0);
 });
 
-test("a long text file shows the truncation note", async ({ page, app }) => {
+test("a text up to the 2 MB edit limit opens editable; above it, read-only with the reason", async ({ page, app }) => {
   await seeded(app);
-  writeFileSync(join(app.fixture.projectDir, "notes/long.txt"), "x".repeat(600_000));
+  writeFileSync(join(app.fixture.projectDir, "notes/long.txt"), `${"x".repeat(100)}\n`.repeat(6_000));
+  writeFileSync(join(app.fixture.projectDir, "notes/huge.txt"), `${"y".repeat(100)}\n`.repeat(25_000));
   await openApp(page, app, "#/files");
   await item(page, "notes/").click();
   await item(page, "long.txt").click();
-  await expect(viewer(page).getByRole("tabpanel")).toContainText(
-    "The end of this file is not shown",
-  );
+  await expect(viewer(page).getByRole("textbox", { name: "long.txt", exact: true })).toBeAttached();
+  await expect(viewer(page).getByRole("status").filter({ hasText: "Read-only" })).toHaveCount(0);
+  await item(page, "huge.txt").click();
+  await expect(viewer(page).getByRole("textbox", { name: "huge.txt, read-only" })).toBeAttached();
+  await expect(viewer(page).getByRole("status").filter({ hasText: "Read-only: too large to edit" })).toBeVisible();
 });
 
 test("the CSV summary reads its denominators", async ({ page, app }) => {

@@ -11,7 +11,7 @@ import { seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
-import { openFilesParity, seedFilesParity } from "./files-parity.ts";
+import { type FilesTextState, openFilesParity, openFilesTextParity, seedFilesParity, seedFilesTextParity } from "./files-parity.ts";
 import { seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
@@ -53,6 +53,10 @@ const screens = [
   { screen: "folder import", mockup: "folder-import.html", route: "#/library/import" },
   { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
   { screen: "files", mockup: "files.html", route: "#/files" },
+  // A text file open in the editor (files-text.html): its three states, the conflict card, a dirty edit, and a file above the edit limit.
+  { screen: "files text", mockup: "files-text.html", route: "#/files", mockupHash: "#conflict" },
+  { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
+  { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
   // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
   { screen: "agent grounded", mockup: "agent.html", route: "#/agent", mockupHash: "#grounded" },
@@ -82,9 +86,8 @@ const screens = [
 ];
 const output = join(root, "tests/ui/test-results");
 /** files.html draws "5 changed" (3 modified, 2 new) and the legend with them: a git project with that many changes. */
-async function seedFilesChanges(dir: string): Promise<void> {
+async function seedFilesChanges(dir: string, notes = ["batch-notes.txt", "spectrum-notes.txt", "results-notes.txt"]): Promise<void> {
   const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, stdio: "ignore", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
-  const notes = ["batch-notes.txt", "spectrum-notes.txt", "results-notes.txt"];
   for (const name of notes) writeFileSync(join(dir, name), "first\n");
   git("init", "-q");
   git("add", "-A");
@@ -220,6 +223,12 @@ for (const pair of screens) {
       await seedFilesParity(app);
       await seedFilesChanges(app.fixture.projectDir);
     }
+    // files-text.html: data/batch-notes.txt is not one of the changed files; the same 3 modified and 2 new are other notes.
+    const filesText: FilesTextState | undefined = pair.screen === "files text" ? "conflict" : pair.screen === "files text edit" ? "edit" : pair.screen === "files text too-large" ? "too-large" : undefined;
+    if (filesText !== undefined) {
+      await seedFilesTextParity(app, filesText);
+      await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
+    }
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
@@ -257,7 +266,7 @@ for (const pair of screens) {
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
-      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
+      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || filesText !== undefined) await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
       await openApp(page, app, readerRoute ?? pair.route);
@@ -315,6 +324,8 @@ for (const pair of screens) {
       } else if (pair.screen === "files") {
         await openFilesParity(page);
         await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
+      } else if (filesText !== undefined) {
+        await openFilesTextParity(page, app.fixture.projectDir, filesText);
       } else if (pair.screen === "manuscript") {
         await openManuscriptParity(page);
         await expect(page.getByRole("textbox", { name: "main.tex source" })).toBeVisible();

@@ -139,6 +139,20 @@ describe("the host's document buffer", () => {
     assert.equal(store.state("a.txt").document?.text, "two");
   });
 
+  it("asks for the text up to the edit limit, 2 MB", async () => {
+    const server = project({ "a.txt": "one" });
+    await new DocumentStore(server.port).open("a.txt");
+    assert.equal(server.calls[0]?.params.maxBytes, 2 * 1024 * 1024);
+  });
+
+  it("writes nothing when a clean buffer is saved", async () => {
+    const server = project({ "a.txt": "one" });
+    const store = new DocumentStore(server.port);
+    await store.open("a.txt");
+    await store.state("a.txt").document?.save();
+    assert.equal(server.calls.filter((call) => call.method === "files.write").length, 0);
+  });
+
   it("tells subscribers when a buffer changes, and keeps a failed read apart", async () => {
     const server = project({ "a.txt": "one" });
     const store = new DocumentStore(server.port);

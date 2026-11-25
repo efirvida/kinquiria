@@ -76,7 +76,13 @@ test("the status screen connects over HTTP and passes every check", async ({ pag
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
     expect.soft(csp).toContain("default-src 'self'");
     expect.soft(csp).toContain("connect-src 'self'");
-    expect.soft(csp).not.toMatch(/unsafe-eval|unsafe-inline/);
+    // Only style-src allows inline styles (Monaco writes <style> elements and style attributes, ADR-0060); scripts stay strict.
+    const directive = (name: string) => (csp ?? "").split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `));
+    expect.soft(directive("script-src")).toBe("script-src 'self'");
+    expect.soft(directive("worker-src")).toBe("worker-src 'self'");
+    expect.soft(directive("style-src")).toBe("style-src 'self' 'unsafe-inline'");
+    expect.soft(csp).not.toMatch(/unsafe-eval/);
+    expect.soft((csp ?? "").replace("style-src 'self' 'unsafe-inline'", "")).not.toMatch(/unsafe-inline/);
     const inline = await page.evaluate(() => ({
       scripts: [...document.scripts].filter((s) => !s.src).length,
       styles: document.querySelectorAll("style").length,

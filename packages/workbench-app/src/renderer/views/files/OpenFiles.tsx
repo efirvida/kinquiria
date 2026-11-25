@@ -14,11 +14,14 @@ export const viewerPanelId = (path: string) => panelId(PREFIX, path);
 export function OpenFiles({
   paths,
   active,
+  dirty,
   onSelect,
   onClose,
 }: {
   paths: readonly string[];
   active: string | undefined;
+  /** Whether the tab's buffer holds text not yet saved. */
+  dirty(path: string): boolean;
   onSelect(path: string): void;
   onClose(path: string): void;
 }) {
@@ -70,21 +73,26 @@ export function OpenFiles({
           >
             <Icon name={iconOf({ kind: "file", name })} />
             {name}{" "}
-            {/* files.html: the mark is an image named "Close <file>" inside the tab, so the tab's name carries it.
-                A button cannot live inside a tab; the keyboard closes with Delete or Ctrl+W. */}
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes the tab with Delete or Ctrl+W (files.html) */}
-            <span
-              className="tab-close"
-              role="img"
-              aria-label={`Close ${name}`}
-              title={`Close ${name}`}
-              onClick={(event) => {
-                event.stopPropagation();
-                onClose(path);
-              }}
-            >
-              <Icon name="x" size="sm" />
-            </span>
+            {dirty(path) ? (
+              // files-text.html: a tab with unsaved changes shows the dot where the close mark is.
+              <span className="mod-dot" title="Unsaved changes" />
+            ) : (
+              // files.html: the mark is an image named "Close <file>" inside the tab, so the tab's name carries it.
+              // A button cannot live inside a tab; the keyboard closes with Delete or Ctrl+W.
+              // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes the tab with Delete or Ctrl+W (files.html)
+              <span
+                className="tab-close"
+                role="img"
+                aria-label={`Close ${name}`}
+                title={`Close ${name}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onClose(path);
+                }}
+              >
+                <Icon name="x" size="sm" />
+              </span>
+            )}
           </button>
         );
       })}

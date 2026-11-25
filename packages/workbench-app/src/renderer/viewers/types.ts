@@ -40,9 +40,12 @@ export interface HostApi {
     method: M,
     params: Methods[M]["params"],
   ): Promise<Methods[M]["result"]>;
+  /** Where the caret is, for the status bar's "Ln, Col" (1-based); `undefined` when the viewer has none to show. */
+  publishSelection(selection: { readonly line: number; readonly column: number } | undefined): void;
 }
 
 export interface StatusItem {
+  readonly icon?: IconName;
   readonly text: string;
   readonly title: string;
 }
@@ -55,6 +58,10 @@ export interface StatusItem {
 export interface Contributions {
   readonly meta: readonly string[];
   readonly status: readonly StatusItem[];
+  /** Whether the host's Save button saves this document, or why it cannot (the button is drawn, unavailable). */
+  readonly save?:
+    | { readonly editable: true }
+    | { readonly editable: false; readonly reason: string };
   readonly search?: { readonly label: string; readonly placeholder: string };
   readonly actions: readonly {
     readonly label: string;
