@@ -84,7 +84,9 @@ const bridge: WorkbenchBridge = {
     ) {
       return ipcRenderer.invoke(method) as Promise<Methods[M]["result"]>;
     }
-    if ((method as string) === "shell.openExternal" || (method as string) === "appearance.setZoom") {
+    if ((method as string) === "shell.openExternal" ||
+      (method as string) === "shell.openPath" ||
+      (method as string) === "appearance.setZoom") {
       return ipcRenderer.invoke(method, params) as Promise<Methods[M]["result"]>;
     }
     const id = `p${++counter}`;

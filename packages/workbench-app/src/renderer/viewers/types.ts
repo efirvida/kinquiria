@@ -107,6 +107,8 @@ export interface Contributions {
     readonly label: string;
     readonly icon: IconName;
     readonly feature: string;
+    /** Opens the file in the application the system uses for it (the desktop app only); the button is the plain one. */
+    readonly system?: true;
   }[];
 }
 

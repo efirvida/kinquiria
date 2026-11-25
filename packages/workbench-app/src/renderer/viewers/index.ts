@@ -7,6 +7,14 @@ import type { Contributions, DocumentHandle, FormatId, ViewerDefinition } from "
 const VIEW = [{ id: "view", label: "View" }] as const;
 const none: Contributions = { meta: [], status: [], actions: [] };
 
+/** The action that hands a file to the application the system uses for it (files-media.html). */
+const OPEN_IN_SYSTEM = {
+  label: "Open in system application",
+  icon: "external",
+  feature: "Opening a file in the system application",
+  system: true,
+} as const;
+
 const lines = (text: string): number =>
   text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 
@@ -146,12 +154,29 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     load: () => import("./pdf/PdfViewer"),
   },
   {
-    id: "binary",
-    formats: ["binary", "media"],
+    id: "media",
+    formats: ["media"],
     priority: 0,
     modes: VIEW,
     scrolls: false,
-    contributions: () => none,
+    contributions: ({ read, path }) => ({
+      meta: [read.mediaType ?? "media", formatBytes(read.bytes)],
+      status: [{ text: path.split(".").pop()?.toUpperCase() ?? "Media", title: "File type" }],
+      actions: [OPEN_IN_SYSTEM],
+    }),
+    load: () => import("./media/MediaViewer"),
+  },
+  {
+    id: "binary",
+    formats: ["binary"],
+    priority: 0,
+    modes: VIEW,
+    scrolls: false,
+    contributions: ({ read }) => ({
+      meta: [read.mediaType ?? "Unknown type", formatBytes(read.bytes)],
+      status: [{ text: "Binary", title: "File type" }],
+      actions: [OPEN_IN_SYSTEM],
+    }),
     load: () => import("./binary/BinaryViewer"),
   },
 ];

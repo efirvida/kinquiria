@@ -206,6 +206,31 @@ async function start(): Promise<void> {
     return true;
   });
 
+  // A project file the person asked to open in the application the system uses for it. The path is the project's own
+  // (confined, never a link out of it), and a program is refused: this opens documents, it never runs code.
+  ipcMain.handle("shell.openPath", async (event, params: unknown) => {
+    if (event.sender !== window.webContents || dialogProjectDir === undefined) return false;
+    const path = (params as { path?: unknown } | undefined)?.path;
+    if (typeof path !== "string" || path === "") return false;
+    const { resolve, relative, isAbsolute, extname } = await import("node:path");
+    const { realpath } = await import("node:fs/promises");
+    if (
+      /^(exe|bat|cmd|com|msi|scr|ps1|sh|bash|app|desktop|command|jar|appimage)$/i.test(
+        extname(path).slice(1),
+      )
+    )
+      return false;
+    try {
+      const root = await realpath(dialogProjectDir);
+      const target = await realpath(resolve(root, path));
+      const inside = relative(root, target);
+      if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return false;
+      return (await shell.openPath(target)) === "";
+    } catch {
+      return false;
+    }
+  });
+
   // The only window the page may open is the provider's own sign-in page, in the system browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\/auth\.openai\.com\//.test(url)) void shell.openExternal(url);

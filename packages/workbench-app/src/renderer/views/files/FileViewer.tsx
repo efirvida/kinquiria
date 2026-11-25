@@ -40,6 +40,12 @@ export function FileViewer({
   const viewer =
     document === undefined ? undefined : viewerFor(document.format, document.read.viewer);
   const contributions = viewer && document ? viewer.contributions(document) : undefined;
+  // Only the desktop app can hand a file to another application (main's `shell.openPath`).
+  const native = window.workbench as unknown as
+    | { request(method: "shell.openPath", params: { path: string }): Promise<boolean> }
+    | undefined;
+  const canOpenInSystem = native !== undefined;
+  const onOpenInSystem = () => void native?.request("shell.openPath", { path });
   const Body = viewer === undefined ? undefined : componentOf(viewer);
   return (
     <>
@@ -98,10 +104,18 @@ export function FileViewer({
         )}
         {contributions?.actions.map((action) => (
           <button
-            className="btn btn-primary"
+            className={action.system ? "btn" : "btn btn-primary"}
             type="button"
             key={action.label}
-            {...unavailable(action.feature)}
+            {...(action.system && canOpenInSystem
+              ? { title: "Open in the system application", onClick: onOpenInSystem }
+              : action.system
+                ? {
+                    "aria-disabled": true,
+                    title:
+                      "Needs the desktop app: the browser cannot open a file in another application",
+                  }
+                : unavailable(action.feature))}
           >
             <Icon name={action.icon} />
             {action.label}
