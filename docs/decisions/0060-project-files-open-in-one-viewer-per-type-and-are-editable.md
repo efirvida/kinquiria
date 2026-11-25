@@ -60,6 +60,17 @@ S5 (associations), 2026-11-25:
 **Refines:** [ADR-0013](0013-desktop-workbench.md) decision 11 (viewers are plugins by media type) and decision 15 (ECharts for charts, three.js only in viewer plugins). **Supersedes, when step 5 lands:** ADR-0013 decision 5 in its choice of CodeMirror 6.
 **Related:** [ADR-0006](0006-structural-locators.md) (locators); [ADR-0013](0013-desktop-workbench.md) decisions 4 (agent writes are proposals), 8 (anchored notes), 9 (charts carry their denominator), 10 (the file on disk is the only truth); [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md); [ADR-0052](0052-agent-notebook-changes-ask-with-a-remembered-choice.md); [ADR-0056](0056-pdf-reader-and-annotations.md).
 
+### U3. Editing a CSV or TSV
+
+U3 (CSV editing), 2026-11-25, built from `files-csv-edit.html` (drawn by the agent from `files.html` and `files-text.html`; the owner has not reviewed it yet):
+
+- **A CSV or TSV opens as an editable table with a Table / Text mode switch in the head.** Table edits a cell (double click, Enter or F2; Esc cancels, Enter and Tab commit), adds or deletes a row or a column from the edit bar, and Text is the shared buffer in Monaco. Both write the same buffer, so the host's single Save, the tab's dot and the conflict card are the ones of every text file. A cell edit rewrites only that cell's bytes and quotes only that cell (`applyCellEdits`); adding or deleting a row or a column (`insertRow`, `deleteRow`, `insertColumn`, `deleteColumn` in `@kinquiria/formats`) writes only the line or the cells it adds or removes.
+- **`files.html` shows the same file without the edit controls, so on that page the app draws extra: the Table and Text buttons, Save, and the four edit-bar buttons** (Add row, Delete row, Add column, Delete column; the two deletes are drawn unavailable until a cell is selected). `files.html` stays the mockup of the read view; `files-csv-edit.html` is the mockup of the same file once it can be edited.
+- **The summary above the table is computed from the buffer, so it follows every edit**; it is the same `summarizeColumns` the server uses. The spread row stays the honest "not yet available" line.
+- **A column name cannot be edited in the table**; a new column is named `new_column` (`new_column_2` and so on when taken) and is renamed in Text mode. *Why:* the mockup draws no editing of the header; asking the owner for it is open item U3-1.
+- **Above the 2 MB edit limit the table is read-only, as before: no mode switch and no edit bar, and Save is drawn unavailable with the reason**, as for a text above the limit (U1). The mockup draws no state for it.
+- **`@kinquiria/workbench-app` now depends on `@kinquiria/formats`** (workspace dependency, no new package): the renderer parses and edits the buffer itself rather than asking the server per keystroke.
+
 ## Context
 
 The researcher builds their work out of project files: data, notes, manuscripts, notebooks, maps, figures, papers. Every tool of the app (library, agent, notebook kernel, ledger) ends up reading or writing one of those files. This ADR therefore decides the centre of the app, not one view.
@@ -236,6 +247,15 @@ Built from `files-media.html` (drawn by the agent, as the owner allowed). Audio 
 The owner asked for one text editor, with one set of styles, everywhere. Notebook code cells move from CodeMirror 6 to the shared `ui/TextEditor.tsx` (Monaco), so the colour scheme, font and size of Settings > Appearance (ADR-0065) apply to cells exactly as to Files. The cell keeps what makes it a cell: run keys (Ctrl/⌘+Enter, Shift+Enter, Alt+Enter), split at the cursor (Ctrl+Shift+-), kernel completions, the cell-position label, the line-number switch (Shift+L), go to line, and focus handles. A notebook shows many editors: the cell that is not visible or focused draws its source as plain highlighted text and mounts Monaco on focus or when it scrolls in. The CodeMirror packages and the shadow-root workaround are removed when the last user is gone. Notebook mockups still draw the CodeMirror look; the difference is listed in the parity allowlist with this section.
 
 Built (T1): `CodeEditor` keeps its props and `FocusHandle` and mounts `ui/TextEditor.tsx` (`cell` mode: as tall as its text, wrapping, no scrollbars, kernel completions through a Monaco completion provider, Tab as Jupyter's, line numbers on/off, `selectLine`, `offset`). The editor exists only for the cell being edited (a read cell is the static `pre.src`), so a notebook holds one Monaco; the chunk is fetched when the page is idle and a focus or line asked before it has loaded waits for it. The read face has a small Python tokenizer of its own (`views/notebook/highlight.ts`). The CodeMirror packages and the shadow root are gone. The completions list is Monaco's widget (named *Suggest*, not *Completions*); `agent-dock-grounded` lists that in the parity allowlist with this section.
+
+### U9. New file and New folder in the Files tree (owner, 2026-11-25)
+
+Built from `files-new.html` (+ `files-new.css`), **a mockup drafted by the agent** from `files.html` with the owner's authorisation, since no mockup drew the flow. It draws an inline name row in the tree, one level under the chosen folder (the folder of the open file, or the root): an input with the file or folder icon, Enter creates, Esc cancels, and a refusal in words under the input; states `#file`, `#folder`, `#error`. The owner should review it like any mockup; it changes only when the owner asks.
+
+- `files.mkdir { path }` (new method) makes a folder, parents included, with the confinement of `files.create`: inside the project, never `.git`, never the project itself, never the ledger journal; an existing path is refused with `already exists`.
+- A file name is one name; a folder name may hold `/` to nest. The app refuses an empty name, an absolute path, `.`, `..` and `.git` before asking, and shows the server's reason otherwise.
+- After creating, the new file opens in its viewer (text for an extension no viewer knows); a new folder, and the folders on the way to it, open and the new one is selected. Choosing a folder in the tree now selects its row.
+- The folder's context menu gains `New file…` and `New folder…`, which context-menus.html already lists.
 
 ### 10. Proposed, not decided: the 3D scientific viewer
 

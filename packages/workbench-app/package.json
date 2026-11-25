@@ -17,6 +17,7 @@
     "node": ">=22.19.0"
   },
   "dependencies": {
+    "@kinquiria/formats": "workspace:*",
     "@kinquiria/library": "workspace:*",
     "@kinquiria/workbench-server": "workspace:*",
     "@xyflow/react": "12.12.0",

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyCellEdits, parseCsvDocument, serializeCsvDocument } from "./csv-document.js";
+import {
+  applyCellEdits,
+  deleteColumn,
+  deleteRow,
+  insertColumn,
+  insertRow,
+  parseCsvDocument,
+  serializeCsvDocument,
+} from "./csv-document.js";
 
 const FIXTURES: Readonly<Record<string, string>> = {
   plain: "a,b,c\n1,2,3\n4,5,6\n",
@@ -117,4 +125,34 @@ test("an edit of a row that does not exist, or of a cell twice, is refused", () 
       ]),
     /twice/,
   );
+});
+
+test("a row is added after a record and removed again, every other byte kept", () => {
+  assert.equal(insertRow("a,b\n1,2\n3,4\n", 1), "a,b\n1,2\n,\n3,4\n");
+  assert.equal(insertRow("a,b\r\n1,2\r\n", 0), "a,b\r\n,\r\n1,2\r\n");
+  assert.equal(insertRow("a,b\n1,2", 1), "a,b\n1,2\n,");
+  assert.equal(insertRow('a,b\n"x,y",2\n', 1), 'a,b\n"x,y",2\n,\n');
+  assert.equal(deleteRow("a,b\n1,2\n3,4\n", 1), "a,b\n3,4\n");
+  assert.equal(deleteRow("a,b\n1,2\n3,4", 2), "a,b\n1,2");
+  assert.equal(deleteRow('a,b\n"x\ny",2\n3,4\n', 1), "a,b\n3,4\n");
+  assert.equal(deleteRow("a,b\n\n1,2\n3,4\n", 1), "a,b\n\n3,4\n");
+  assert.throws(() => deleteRow("a,b\n1,2\n", 0), RangeError);
+  assert.throws(() => deleteRow("a,b\n1,2\n", 5), RangeError);
+  for (const text of ["a,b\n1,2\n3,4\n", "a,b\r\n1,2\r\n3,4", "a,b\n1,2\n3,4"])
+    assert.equal(deleteRow(insertRow(text, 1), 2), text);
+});
+
+test("a column is added and removed in every record, quoting of the others kept", () => {
+  assert.equal(insertColumn("a,b\n1,2\n", 0, "n"), "a,n,b\n1,,2\n");
+  assert.equal(insertColumn("a,b\n1,2\n", 1, "n"), "a,b,n\n1,2,\n");
+  assert.equal(insertColumn("a,b\n1,2\n", -1, "n"), "n,a,b\n,1,2\n");
+  assert.equal(insertColumn('a,b\n"x,y",2\n', 0, "n,m"), 'a,"n,m",b\n"x,y",,2\n');
+  assert.equal(insertColumn("a,b,c\n1\n", 2, "n"), "a,b,c,n\n1,,,\n");
+  assert.equal(deleteColumn("a,b,c\n1,2,3\n", 1), "a,c\n1,3\n");
+  assert.equal(deleteColumn("a,b,c\n1,2,3\n", 2), "a,b\n1,2\n");
+  assert.equal(deleteColumn("a,b,c\n1,2,3\n", 0), "b,c\n2,3\n");
+  assert.equal(deleteColumn('a,b\n"x,y",2\n', 1), 'a\n"x,y"\n');
+  assert.equal(deleteColumn("a,b,c\n1\n", 1), "a,c\n1\n");
+  assert.throws(() => deleteColumn("a\n1\n", 0), RangeError);
+  assert.throws(() => deleteColumn("a,b\n1,2\n", 2), RangeError);
 });

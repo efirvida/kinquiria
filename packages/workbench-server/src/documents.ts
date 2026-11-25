@@ -494,6 +494,36 @@ export function createDocumentService(options: DocumentServiceOptions) {
     );
   }
 
+  /** `files.mkdir`: a new folder, parents included; an existing path (file or folder) is refused. */
+  function makeFolder(
+    params: Methods["files.mkdir"]["params"],
+  ): Promise<Methods["files.mkdir"]["result"]> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writableNew(params.path);
+        const exists = await lstat(target).then(
+          () => true,
+          (error: unknown) => {
+            if (errno(error) === "ENOENT") return false;
+            if (errno(error) === "ENOTDIR")
+              throw new MethodError("rejected", "a parent of the path is not a folder");
+            throw error;
+          },
+        );
+        if (exists) throw new MethodError("rejected", "already exists");
+        try {
+          await mkdir(target, { recursive: true });
+        } catch (error) {
+          if (errno(error) === "ENOTDIR" || errno(error) === "EEXIST")
+            throw new MethodError("rejected", "a parent of the path is not a folder");
+          throw error;
+        }
+        options.changed([rel], {});
+        return {};
+      }),
+    );
+  }
+
   /** `files.rename`: move a file or a folder; an existing target is never replaced. */
   function renamePath(
     params: Methods["files.rename"]["params"],
@@ -594,6 +624,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     read,
     write,
     create,
+    mkdir: makeFolder,
     rename: renamePath,
     delete: remove,
     commit,

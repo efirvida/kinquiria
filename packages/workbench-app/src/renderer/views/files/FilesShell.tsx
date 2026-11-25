@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useBridge, useEvent } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import { goImport, takePendingFile } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { panelId, TabPanel, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
-import { Unavailable, unavailable } from "../../ui/Unavailable";
+import { Unavailable } from "../../ui/Unavailable";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { viewerFor } from "../../viewers";
 import type { HostApi, LiveContributions } from "../../viewers/types";
@@ -13,8 +13,9 @@ import { DockAgent } from "./DockAgent";
 import { FileTree, type MenuRequest, TreeLegend } from "./FileTree";
 import { FileViewer } from "./FileViewer";
 import { FolderMenu } from "./FolderMenu";
+import { checkName, type NewKind, reasonOf } from "./newEntry";
 import { OpenFiles, PREFIX } from "./OpenFiles";
-import { baseName, type Entry } from "./types";
+import { baseName, dirName, type Entry } from "./types";
 import { useDocuments, useFile } from "./useFile";
 import { useFileTree } from "./useFileTree";
 
@@ -34,6 +35,9 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
   const [tabs, setTabs] = useState<readonly string[]>([]);
   const [active, setActive] = useState<string>();
   const [menu, setMenu] = useState<MenuRequest>();
+  // What the person last chose in the tree: the file open, or a folder; New file and New folder start from it.
+  const [chosen, setChosen] = useState<{ path: string; dir: boolean }>();
+  const [creating, setCreating] = useState<{ kind: NewKind; dir: string }>();
   const bridge = useBridge();
   const documents = useDocuments();
   const file = useFile(documents, active);
@@ -116,7 +120,49 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
     [menu],
   );
 
-  const toggle = (entry: Entry) =>
+  // The open file is the choice, whenever it changes (a tab, a file opened from elsewhere).
+  useEffect(() => {
+    if (active !== undefined) setChosen({ path: active, dir: false });
+  }, [active]);
+
+  /** The folder a new entry goes in: the chosen folder, the folder of the chosen file, or the root. */
+  const targetDir = (): string =>
+    chosen === undefined ? "" : chosen.dir ? chosen.path : dirName(chosen.path);
+
+  const startCreate = (kind: NewKind, dir = targetDir()) => {
+    if (dir !== "" && !tree.rows.some((row) => row.entry.path === dir && row.expanded))
+      tree.expand(dir);
+    setCreating({ kind, dir });
+  };
+
+  const submitCreate = async (name: string): Promise<string | undefined> => {
+    if (creating === undefined) return undefined;
+    const { kind, dir } = creating;
+    const checked = checkName(name, kind, dir);
+    if ("error" in checked) return checked.error;
+    try {
+      if (kind === "file") await bridge.request("files.create", { path: checked.path });
+      else await bridge.request("files.mkdir", { path: checked.path });
+    } catch (failure) {
+      return reasonOf(messageOf(failure), name.trim().replace(/\/+$/, ""), dir);
+    }
+    setCreating(undefined);
+    if (kind === "file") openPath(checked.path);
+    else {
+      // The folder and every folder on the way to it are open, and the new one is chosen.
+      const parts = checked.path.split("/");
+      for (let depth = 1; depth <= parts.length; depth++)
+        tree.expand(parts.slice(0, depth).join("/"));
+      setChosen({ path: checked.path, dir: true });
+    }
+    return undefined;
+  };
+
+  const toggle = (entry: Entry) => {
+    setChosen({ path: entry.path, dir: true });
+    toggleRow(entry);
+  };
+  const toggleRow = (entry: Entry) =>
     tree.rows.find((row) => row.entry.path === entry.path)?.expanded
       ? tree.collapse(entry.path)
       : tree.expand(entry.path);
@@ -164,7 +210,8 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
             aria-label="New file"
-            {...unavailable("Creating a file")}
+            title="New file"
+            onClick={() => startCreate("file")}
           >
             <Icon name="file-plus" />
           </button>
@@ -172,7 +219,8 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
             aria-label="New folder"
-            {...unavailable("Creating a folder")}
+            title="New folder"
+            onClick={() => startCreate("folder")}
           >
             <Icon name="folder-plus" />
           </button>
@@ -195,10 +243,17 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
                 {tree.error}
               </p>
             )}
-            {tree.rows.length > 0 ? (
+            {tree.rows.length > 0 || creating !== undefined ? (
               <FileTree
                 rows={tree.rows}
-                selected={active}
+                selected={chosen?.path ?? active}
+                creating={
+                  creating && {
+                    ...creating,
+                    submit: submitCreate,
+                    cancel: () => setCreating(undefined),
+                  }
+                }
                 onToggle={toggle}
                 onOpen={open}
                 onMenu={setMenu}
@@ -236,6 +291,7 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
                 host={host}
                 error={file.error}
                 toolbar={live?.toolbar}
+                searchHidden={live?.hideSearch}
                 onCopyPath={() => void copyText(active)}
               />
             </TabPanel>
@@ -278,6 +334,10 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
           x={menu.x}
           y={menu.y}
           onImport={() => goImport(menu.entry.path)}
+          onNew={(kind) => {
+            closeMenu(false);
+            startCreate(kind, menu.entry.path);
+          }}
           onCopy={() => {
             void copyText(menu.entry.path);
             closeMenu(true);

@@ -2171,13 +2171,6 @@
   },
   {
     "screen": "files manuscript",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"false\"} icons=[\"i-pencil\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2283,13 +2276,6 @@
   },
   {
     "screen": "files manuscript",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2368,13 +2354,6 @@
   {
     "screen": "files manuscript build",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript build",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -2472,13 +2451,6 @@
   },
   {
     "screen": "files manuscript build",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript build",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2543,13 +2515,6 @@
   {
     "screen": "files manuscript comments",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript comments",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -2668,13 +2633,6 @@
   },
   {
     "screen": "files manuscript comments",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript comments",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2739,13 +2697,6 @@
   {
     "screen": "files manuscript complete",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript complete",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -2857,13 +2808,6 @@
   },
   {
     "screen": "files manuscript complete",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript complete",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2942,13 +2886,6 @@
   {
     "screen": "files manuscript agent",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript agent",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -3040,13 +2977,6 @@
   {
     "screen": "files manuscript agent",
     "item": "heading \"manuscript/main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript agent",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -3435,5 +3365,390 @@
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
     "reason": "The mockup draws the cell being edited without its tools; the app shows them, as the cell is selected and edited (data and state), as ADR-0062 allows for notebook-dock."
+  },
+  {
+    "screen": "files csv edit",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv text",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv conflict",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv edit",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv text",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv conflict",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv edit",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv text",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv conflict",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv edit",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv text",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv conflict",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv edit",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv text",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv conflict",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files new folder",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files new error",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files new",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "files new folder",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "files new error",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "files new",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files new folder",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files new error",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
   }
 ]

@@ -152,3 +152,46 @@ export async function openFilesBinaryParity(page: Page): Promise<void> {
   await tree.getByRole("treeitem", { name: /^frame-log\.bin/ }).click();
   await page.getByText("Files cannot show this file.").waitFor();
 }
+
+export type FilesCsvState = "edit" | "text" | "conflict";
+
+/** The sample project of files-csv-edit.html: the same coupons table and image as files.html. */
+export async function seedFilesCsvParity(app: LibraryApp): Promise<void> {
+  await seedFilesParity(app);
+}
+
+/**
+ * The states files-csv-edit.html draws, reached the way a person reaches them: coupons.csv and setup.png are open, the
+ * stress of BJ-B1-03 (row 3) is changed to 60.5 (the tab gets its dot), and then
+ * `edit` opens that cell again, `text` switches to Text mode with the caret at the end of line 4, and `conflict`
+ * has the file change outside.
+ */
+export async function openFilesCsvParity(page: Page, projectDir: string, state: FilesCsvState): Promise<void> {
+  await openFilesParity(page);
+  const table = page.getByRole("table", { name: /^coupons\.csv, rows/ });
+  const cell = table.locator('[data-cell="2,2"]');
+  await cell.dblclick();
+  const input = page.getByRole("textbox", { name: "stress_max_mpa, row 3" });
+  await input.fill("60.5");
+  await input.press("Enter");
+  await page.getByRole("tab", { name: /^coupons\.csv/ }).locator(".mod-dot").waitFor();
+  if (state === "text") {
+    await page.getByRole("group", { name: "Mode" }).getByRole("button", { name: "Text" }).click();
+    const editor = page.getByRole("textbox", { name: "coupons.csv", exact: true });
+    await editor.waitFor({ state: "attached" });
+    await editor.focus();
+    await page.keyboard.press("Control+Home");
+    for (let line = 0; line < 3; line++) await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("End");
+    return;
+  }
+  if (state === "edit") {
+    await cell.dblclick();
+    await input.waitFor();
+    return;
+  }
+  // Enter moved the selection down a row; the mockup has row 3 selected.
+  await cell.click();
+  appendFileSync(join(projectDir, "data", "coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
+  await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
+}

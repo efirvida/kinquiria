@@ -2,6 +2,8 @@
  * Files view: what the mockup's own stylesheet (docs/design/mockups/files.css, imported by app.css)
  * does not need to say for real data. Tokens only; no colours of its own.
  */
+@import url("../../../../../docs/design/mockups/files-new.css");
+
 
 /* The summary and the rows share the columns, whatever the file has: both fill the width. */
 .grid-wrap .table { width: 100%; }
@@ -26,3 +28,22 @@
 .tab-fill > .ed-scroll { margin-top: var(--s-3); border-top: 1px solid var(--border); }
 /* The current line is drawn between two rules (files-text.css `.code-line.is-cur .lc`), not boxed. */
 .ed-monaco .monaco-editor .view-overlays .current-line { border-width: 1px 0; }
+
+/* Editing a CSV or TSV (files-csv-edit.css): the row and column actions, the selected cell and the one being edited. */
+.edit-bar {
+  display: flex; align-items: center; gap: var(--s-2); flex: none; padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--border); background: var(--paper);
+}
+.edit-hint { font-size: var(--text-sm); color: var(--ink-muted); }
+.tab-fill > .notice.conflict + .edit-bar { margin-top: var(--s-3); border-top: 1px solid var(--border); }
+.data-table td[data-cell] { cursor: cell; }
+.data-table td.is-selected { outline: 2px solid var(--primary); outline-offset: -2px; background: var(--surface); }
+.data-table td.is-editing { padding: 0; }
+.cell-input {
+  display: block; width: 100%; height: 100%; min-height: 30px; padding: 0 var(--s-2); border: 0; outline: 0;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-md);
+}
+.cell-input.r { text-align: right; }
+/* Save with nothing to save, and the unsaved mark beside the title (owner, 2026-11-25) */
+.viewer-head .btn-primary[aria-disabled="true"] { opacity: 0.55; cursor: default; box-shadow: none; }
+.viewer-title .mod-dot.is-head { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }

@@ -25,6 +25,7 @@ export function FileViewer({
   host,
   error,
   toolbar,
+  searchHidden,
   onCopyPath,
 }: {
   path: string;
@@ -33,6 +34,8 @@ export function FileViewer({
   error: string | undefined;
   /** What the open viewer put beside Copy path (the manuscript's mode switch and Build). */
   toolbar?: ReactNode;
+  /** The viewer's own find is not drawn (its other mode has one of its own). */
+  searchHidden?: boolean | undefined;
   onCopyPath(): void;
 }) {
   const dir = dirName(path);
@@ -55,6 +58,9 @@ export function FileViewer({
           <h1 className="viewer-title">
             {dir !== "" && <span className="muted">{dir}/</span>}
             {baseName(path)}
+            {document?.dirty && (
+              <span className="mod-dot is-head" title="Unsaved changes" aria-hidden="true" />
+            )}
           </h1>
           {contributions && (
             <p className="meta viewer-meta">
@@ -64,7 +70,7 @@ export function FileViewer({
             </p>
           )}
         </div>
-        {contributions?.search && (
+        {contributions?.search && searchHidden !== true && (
           <div className="field find">
             <Icon name="search" />
             <input
@@ -92,10 +98,17 @@ export function FileViewer({
           <button
             className="btn btn-primary"
             type="button"
-            title={contributions.save.editable ? "Save (Ctrl+S)" : contributions.save.reason}
-            aria-disabled={contributions.save.editable ? undefined : true}
+            title={
+              !contributions.save.editable
+                ? contributions.save.reason
+                : document?.dirty
+                  ? "Save (Ctrl+S)"
+                  : "Nothing to save: no changes since the last save"
+            }
+            // Save is for a file that has changes: with none it is drawn unavailable, and says why (owner, 2026-11-25).
+            aria-disabled={contributions.save.editable && document?.dirty ? undefined : true}
             onClick={() => {
-              if (contributions.save?.editable) void document?.save();
+              if (contributions.save?.editable && document?.dirty) void document.save();
             }}
           >
             <Icon name="check" />

@@ -5,7 +5,10 @@ import type { ViewerProps } from "../types";
 export default function BinaryViewer({ document }: ViewerProps) {
   return (
     <div className="file-facts">
-      <BinaryFacts bytes={document.read.bytes} mediaType={document.read.mediaType ?? "application/octet-stream"} />
+      <BinaryFacts
+        bytes={document.read.bytes}
+        mediaType={document.read.mediaType ?? "application/octet-stream"}
+      />
       <p className="meta">
         Files cannot show this file. Open it in the application your system uses for it.
       </p>

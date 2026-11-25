@@ -11,7 +11,7 @@ import { seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
-import { type FilesTextState, openFilesBinaryParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesParity, seedFilesTextParity } from "./files-parity.ts";
+import { type FilesCsvState, type FilesTextState, openFilesBinaryParity, openFilesCsvParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesCsvParity, seedFilesParity, seedFilesTextParity } from "./files-parity.ts";
 import { seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
@@ -54,9 +54,17 @@ const screens = [
   { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
   { screen: "files", mockup: "files.html", route: "#/files" },
   // A text file open in the editor (files-text.html): its three states, the conflict card, a dirty edit, and a file above the edit limit.
+  // A name being typed in the tree (files-new.html, drafted by the agent: ADR-0060 note): New file, New folder, and an existing name refused.
+  { screen: "files new", mockup: "files-new.html", route: "#/files", mockupHash: "#file" },
+  { screen: "files new folder", mockup: "files-new.html", route: "#/files", mockupHash: "#folder" },
+  { screen: "files new error", mockup: "files-new.html", route: "#/files", mockupHash: "#error" },
   { screen: "files text", mockup: "files-text.html", route: "#/files", mockupHash: "#conflict" },
   { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
   { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
+  // A CSV open for editing (files-csv-edit.html, ADR-0060 U3): a cell being edited, the Text mode, and the conflict card over the table.
+  { screen: "files csv edit", mockup: "files-csv-edit.html", route: "#/files", mockupHash: "#edit" },
+  { screen: "files csv text", mockup: "files-csv-edit.html", route: "#/files", mockupHash: "#text" },
+  { screen: "files csv conflict", mockup: "files-csv-edit.html", route: "#/files", mockupHash: "#conflict" },
   // A binary file (files-media.html#binary, ADR-0060 U6): its size and type, and Open in system application. Video and audio need the desktop app's player, which the browser build cannot draw.
   { screen: "files binary", mockup: "files-media.html", route: "#/files", mockupHash: "#binary" },
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
@@ -233,7 +241,7 @@ for (const pair of screens) {
       // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
       await seedThemeProposalsParity(app);
     }
-    if (pair.screen === "files") {
+    if (pair.screen === "files" || pair.screen.startsWith("files new")) {
       await seedFilesParity(app);
       await seedFilesChanges(app.fixture.projectDir);
     }
@@ -241,6 +249,11 @@ for (const pair of screens) {
     const filesText: FilesTextState | undefined = pair.screen === "files text" ? "conflict" : pair.screen === "files text edit" ? "edit" : pair.screen === "files text too-large" ? "too-large" : undefined;
     if (filesText !== undefined) {
       await seedFilesTextParity(app, filesText);
+      await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
+    }
+    const filesCsv: FilesCsvState | undefined = pair.screen === "files csv edit" ? "edit" : pair.screen === "files csv text" ? "text" : pair.screen === "files csv conflict" ? "conflict" : undefined;
+    if (filesCsv !== undefined) {
+      await seedFilesCsvParity(app);
       await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
     }
     if (pair.screen === "files binary") {
@@ -290,7 +303,7 @@ for (const pair of screens) {
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
-      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || filesText !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
+      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || filesText !== undefined || filesCsv !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
@@ -350,8 +363,20 @@ for (const pair of screens) {
       } else if (pair.screen === "files") {
         await openFilesParity(page);
         await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
+      } else if (pair.screen.startsWith("files new")) {
+        // files-new.html: coupons.csv is open (the folder data/ is its folder), and a name is being typed under data/.
+        await openFilesParity(page);
+        await page.getByRole("button", { name: pair.screen === "files new folder" ? "New folder" : "New file", exact: true }).click();
+        const input = page.getByRole("textbox", { name: pair.screen === "files new folder" ? "New folder name" : "New file name" });
+        await input.fill(pair.screen === "files new folder" ? "analysis" : pair.screen === "files new error" ? "coupons.csv" : "notes.md");
+        if (pair.screen === "files new error") {
+          await input.press("Enter");
+          await expect(page.getByRole("alert").filter({ hasText: "already exists" })).toBeVisible();
+        }
       } else if (pair.screen === "files binary") {
         await openFilesBinaryParity(page);
+      } else if (filesCsv !== undefined) {
+        await openFilesCsvParity(page, app.fixture.projectDir, filesCsv);
       } else if (filesText !== undefined) {
         await openFilesTextParity(page, app.fixture.projectDir, filesText);
       } else if (filesManuscript !== undefined) {

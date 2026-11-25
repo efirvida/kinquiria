@@ -1772,6 +1772,8 @@ export const METHODS = {
     params: object({ path: nonEmpty() }, { text: str(), json: anything() }),
     result: object({ revision: nonEmpty() }),
   },
+  // A new folder, parents included; an existing path is refused. Confined like `files.create`.
+  "files.mkdir": { params: object({ path: nonEmpty() }), result: empty },
   "files.rename": { params: object({ from: nonEmpty(), to: nonEmpty() }), result: empty },
   // A file is deleted at the revision the person saw (`conflict` otherwise); a directory only when it is empty.
   "files.delete": {
