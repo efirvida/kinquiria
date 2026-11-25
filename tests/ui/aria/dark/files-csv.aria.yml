@@ -25,8 +25,8 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file" [disabled]
-  - button "New folder" [disabled]
+  - button "New file"
+  - button "New folder"
   - button "Refresh"
   - text: project
   - tree "Project files":
@@ -64,7 +64,7 @@
       - button "Table" [pressed]
       - button "Text"
     - button "Copy path"
-    - button "Save Ctrl+S"
+    - button "Save Ctrl+S" [disabled]
     - button "Open in notebook" [disabled]
     - toolbar "Edit table":
       - button "Add row"

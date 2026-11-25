@@ -39,13 +39,15 @@ test("edit batch-notes.txt: the tab shows a dot, Ctrl+S saves, the file changes 
   const { notes } = seed(app);
   await openApp(page, app, "#/files");
   await openNotes(page);
-  await expect(page.getByRole("button", { name: /^Save/ })).toBeEnabled();
+  // Save has nothing to save until the person changes the text (owner, 2026-11-25).
+  await expect(page.getByRole("button", { name: /^Save/ })).toHaveAttribute("aria-disabled", "true");
   await expect(tab(page, "batch-notes.txt").locator(".mod-dot")).toHaveCount(0);
 
   await editor(page).focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("  - dried overnight");
   await expect(tab(page, "batch-notes.txt").locator(".mod-dot")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Save/ })).not.toHaveAttribute("aria-disabled", "true");
   // Nothing is written before the person saves.
   expect(readFileSync(notes, "utf8")).toBe(BATCH_NOTES);
   await expect(page.getByRole("contentinfo", { name: "Status bar" })).toContainText("Ln 20, Col 20");

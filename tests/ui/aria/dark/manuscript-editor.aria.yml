@@ -25,8 +25,8 @@
 - separator "Dock width. Arrows resize, Enter hides or shows."
 - complementary "Files side panel":
   - heading "Files" [level=2]
-  - button "New file" [disabled]
-  - button "New folder" [disabled]
+  - button "New file"
+  - button "New folder"
   - button "Refresh"
   - text: project
   - tree "Project files":
@@ -60,7 +60,7 @@
       - button "Visual" [disabled]
     - button "Build"
     - button "Copy path"
-    - button "Save Ctrl+S"
+    - button "Save Ctrl+S" [disabled]
     - region "LaTeX source":
       - text: main.tex
       - button "Comment on the selection" [disabled]
