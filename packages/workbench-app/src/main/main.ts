@@ -1,4 +1,5 @@
 import { basename, dirname, join, resolve } from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   app,
@@ -7,6 +8,7 @@ import {
   ipcMain,
   Menu,
   MessageChannelMain,
+  protocol,
   session,
   shell,
   utilityProcess,
@@ -21,6 +23,22 @@ import {
   projectHistoryPath,
 } from "./project-lifecycle.js";
 import { createProjectProcess } from "./project-process.js";
+
+// `kq-file:` serves the project's bytes to the window (ADR-0060, Stream): images, media and PDFs without a base64
+// round trip. It must be declared before the app is ready. `corsEnabled` lets the window's `fetch` read it, `stream`
+// lets a media element seek by `Range`; it is not `bypassCSP`, so the page's policy still applies to it.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "kq-file",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true,
+    },
+  },
+]);
 
 const projectDir = explicitProject(process.argv, process.env);
 // Settings and Electron's own state live in the configuration folder, the person's libraries and shared data in the
@@ -67,6 +85,47 @@ async function start(): Promise<void> {
     return url.protocol === home.protocol && url.pathname === home.pathname;
   };
   let dialogProjectDir = projectDir;
+
+  // `kq-file://project/<path>`: the open project's files, through the server's own reader (confinement, `Range`, 416,
+  // the format's type, `nosniff`). The path is read from the raw URL so a `..` is refused, not folded away.
+  const projectPrefix = "kq-file://project/";
+  let streamer:
+    | {
+        dir: string;
+        serve: ReturnType<typeof import("@kinquiria/workbench-server").createFileStreamer>["serve"];
+      }
+    | undefined;
+  protocol.handle("kq-file", async (request) => {
+    const refuse = (status: number) => new Response(null, { status });
+    if (!request.url.startsWith(projectPrefix) || dialogProjectDir === undefined)
+      return refuse(404);
+    let path: string;
+    try {
+      path = decodeURIComponent(request.url.slice(projectPrefix.length).split(/[?#]/, 1)[0] ?? "");
+    } catch {
+      return refuse(400);
+    }
+    if (streamer?.dir !== dialogProjectDir) {
+      const { createFileStreamer } = await import("@kinquiria/workbench-server");
+      streamer = {
+        dir: dialogProjectDir,
+        serve: createFileStreamer({ projectDir: dialogProjectDir }).serve,
+      };
+    }
+    const answer = await streamer.serve({
+      path,
+      range: request.headers.get("range") ?? undefined,
+      method:
+        request.method === "HEAD" ? "HEAD" : request.method === "GET" ? "GET" : ("OTHER" as "GET"),
+    });
+    return new Response(
+      answer.body === undefined
+        ? null
+        : (Readable.toWeb(answer.body) as unknown as ConstructorParameters<typeof Response>[0]),
+      // The window is a `file:` page: its origin is opaque, so a `fetch` of this scheme needs CORS to read it.
+      { status: answer.status, headers: { ...answer.headers, "Access-Control-Allow-Origin": "*" } },
+    );
+  });
   // The native folder dialog is main's: the window asks, and receives a path or null.
   ipcMain.handle("dialog.chooseFolder", async (event) => {
     if (event.sender !== window.webContents) return null;

@@ -78,6 +78,7 @@ import { createReferencesService } from "./references.js";
 import { createRoutingService } from "./routing.js";
 import { createSettingsStore } from "./settings.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
+import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
 import { createVocabularyMigrationService } from "./vocabulary-migration.js";
 import { createVocabularyProposalsService } from "./vocabulary-proposals.js";
@@ -412,6 +413,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }
     },
   });
+
+  const viewerSettings = createViewerSettings({ projectDir: options.projectDir, documents });
 
   const manuscript = createManuscriptService({
     documents,
@@ -878,6 +881,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.create": (params) => documents.create(params),
     "files.rename": (params) => documents.rename(params),
     "files.delete": (params) => documents.delete(params),
+    "project.viewers.set": (params) => domainAsync(() => viewerSettings.set(params)),
     "reader.open": (params) => reader.open(params),
     "reader.read": (params) => reader.read(params),
     "reader.objects": (params) => reader.objects(params),

@@ -14,6 +14,7 @@ import { decideProposal, listProposals, workspacePath } from "@kinquiria/harness
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
+import { readViewerSettings } from "./viewers.js";
 
 /** The directory of `proposals/` and `decisions/` the harness reads and writes by default. */
 export const DEFAULT_PROPOSALS_ROOT = "proposals";
@@ -221,7 +222,13 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     params: Methods["manuscript.build"]["params"],
   ): Promise<Methods["manuscript.build"]["result"]> {
     return domainAsync(async () => {
-      await readTex(confine(params.path).target);
+      // No path: the project's main manuscript file, `locations.manuscript` of project.yaml (ADR-0025).
+      const path = params.path ?? readViewerSettings(options.projectDir).manuscriptMain;
+      if (path === undefined)
+        throw new InvalidParams(
+          "params.path: give a file, or name the main file in project.yaml (locations.manuscript)",
+        );
+      await readTex(confine(path).target);
       return { status: "toolchain_unavailable", reason: TOOLCHAIN_REASON };
     });
   }

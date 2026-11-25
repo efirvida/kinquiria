@@ -20,6 +20,7 @@ import { domainAsync, InvalidParams, MethodError } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { READER_INBOX_PATH, READER_MAX_CHUNK } from "./reader-methods.js";
 import { createReaderObjects, type StoredStructure } from "./reader-objects.js";
+import { readRange } from "./stream.js";
 
 const MAX_HANDLES = 16;
 /** Where the library keeps asset bytes, under a library's root (library/src/assets.ts). */
@@ -217,13 +218,9 @@ export function createReaderService(
     }
     entry.file ??= await open(entry.target, "r");
     const length = Math.min(params.length, entry.bytes - params.offset);
-    const buffer = Buffer.alloc(length);
-    const { bytesRead } = await entry.file.read(buffer, 0, length, params.offset);
-    return {
-      offset: params.offset,
-      length: bytesRead,
-      data: buffer.subarray(0, bytesRead).toString("base64"),
-    };
+    // The same ranged read the byte stream (`files.stream`) serves its answers with.
+    const bytes = await readRange(entry.file, params.offset, length);
+    return { offset: params.offset, length: bytes.length, data: bytes.toString("base64") };
   }
 
   const objectsEngine = createReaderObjects(readerObjectsOptions);

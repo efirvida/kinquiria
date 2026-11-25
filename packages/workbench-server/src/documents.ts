@@ -23,6 +23,7 @@ import {
 import { dirname, isAbsolute, relative, sep } from "node:path";
 import {
   candidatesOf,
+  chooseViewer,
   delimiterOf,
   type FormatId,
   formatOf,
@@ -47,6 +48,7 @@ import {
 } from "./ipynb.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
+import { readViewerSettings } from "./viewers.js";
 
 /** Text the server reads whole, and so the most `maxBytes` may ask for. */
 export const MAX_READ_BYTES = 16 * 1024 * 1024;
@@ -301,11 +303,25 @@ export function createDocumentService(options: DocumentServiceOptions) {
       }
       if (!stat.isFile()) throw new MethodError("rejected", "not a file");
       const bytes = stat.size;
-      let format = formatOf(rel, await readHead(target, Math.min(bytes, SNIFF_BYTES)));
+      // The project's association, else its main manuscript, else the extension, else the bytes (S5).
+      const settings = readViewerSettings(options.projectDir);
+      const chosen = chooseViewer({
+        path: rel,
+        head: await readHead(target, Math.min(bytes, SNIFF_BYTES)),
+        associations: settings.associations,
+        ...(settings.manuscriptMain === undefined
+          ? {}
+          : { manuscriptMain: settings.manuscriptMain }),
+      });
+      let format = chosen.format;
       const mediaType = mediaTypeOf(rel);
+      const problems = [...settings.problems, ...chosen.problems];
       const where = {
         path: rel,
         bytes,
+        viewer: chosen.viewer,
+        viewerFrom: chosen.from,
+        ...(problems.length === 0 ? {} : { problems }),
         ...(mediaType === undefined ? {} : { mediaType }),
       };
 
@@ -324,7 +340,16 @@ export function createDocumentService(options: DocumentServiceOptions) {
       const text = raw === undefined ? undefined : decode(raw);
       if (raw !== undefined && text === undefined) format = "binary";
       const revision = raw === undefined ? await hashFile(target) : revisionOf(raw);
-      if (format === "binary") return { format, ...where, candidates: [], revision, facts: {} };
+      if (format === "binary")
+        return {
+          format,
+          ...where,
+          viewer: "binary",
+          viewerFrom: "default",
+          candidates: [],
+          revision,
+          facts: {},
+        };
 
       const tooLarge =
         bytes > limit

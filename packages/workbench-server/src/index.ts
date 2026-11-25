@@ -20,5 +20,11 @@ export {
   type WorkbenchServer,
   type WorkbenchServerOptions,
 } from "./server.js";
+export {
+  createFileStreamer,
+  parseRange,
+  type StreamRequest,
+  type StreamResponse,
+} from "./stream.js";
 export { type HttpOptions, serveHttp } from "./transport-http.js";
 export { type MessagePortLike, servePort } from "./transport-port.js";

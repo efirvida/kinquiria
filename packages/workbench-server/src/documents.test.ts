@@ -453,3 +453,66 @@ test("confinement: a symlink target of rename's destination or a file that is it
     assert.ok(error instanceof MethodError);
     assert.equal(await readFile(join(outside, "secret.txt"), "utf8"), "secret");
   }));
+
+// ---- S5: associations in project.yaml choose the format and the viewer ----
+
+const PROJECT = "schema: kinquiria.project/1\nproject:\n  title: P\n";
+
+test("files.read2 reports the viewer: default, then the manuscript location, then an association", async () => {
+  await withProject(async ({ dir, docs }) => {
+    await mkdir(join(dir, "paper"));
+    await writeFile(join(dir, "paper", "main.md"), "# Title\n");
+    await writeFile(join(dir, "n.md"), "# note\n");
+    await writeFile(join(dir, "a.tex"), "\\title{A}\n");
+    await writeFile(join(dir, "x.dat"), "plain\n");
+    await writeFile(join(dir, "b.bin"), Buffer.from([0, 1, 2]));
+    const of = async (path: string) => {
+      const result = await docs.read({ path });
+      assert.deepEqual(validateResult("files.read2", result), []);
+      return result;
+    };
+    // No project.yaml: defaults.
+    assert.deepEqual(
+      [(await of("n.md")).viewer, (await of("n.md")).viewerFrom, (await of("a.tex")).viewer],
+      ["markdown", "default", "manuscript"],
+    );
+    assert.equal((await of("x.dat")).format, "text");
+    assert.equal((await of("b.bin")).viewer, "binary");
+
+    await writeFile(
+      join(dir, "project.yaml"),
+      `${PROJECT}locations:\n  manuscript:\n    path: paper/main.md\nviewers:\n  - glob: "*.dat"\n    viewer: csv\n  - glob: "*.{"\n    viewer: text\n  - glob: "*.bin"\n    viewer: text\n`,
+    );
+    const main = await of("paper/main.md");
+    assert.deepEqual(
+      [main.format, main.viewer, main.viewerFrom],
+      ["latex", "manuscript", "location"],
+    );
+    assert.equal(factsOf(main).outline !== undefined, true);
+    assert.equal((await of("n.md")).viewer, "markdown");
+    const dat = await of("x.dat");
+    assert.deepEqual([dat.format, dat.viewer, dat.viewerFrom], ["csv", "csv", "association"]);
+    assert.equal(
+      dat.problems?.some((p) => p.includes("*.{")),
+      true,
+      "the broken glob is reported with the read, not thrown",
+    );
+    // A text viewer on bytes that are binary is refused and says so; the file stays binary.
+    const bin = await of("b.bin");
+    assert.deepEqual([bin.format, bin.viewer], ["binary", "binary"]);
+    assert.equal(
+      bin.problems?.some((p) => p.includes("binary")),
+      true,
+    );
+  });
+});
+
+test("a project.yaml that does not parse does not stop a read: defaults and a problem", async () => {
+  await withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "project.yaml"), "schema: kinquiria.project/9\n");
+    await writeFile(join(dir, "n.md"), "x");
+    const result = await docs.read({ path: "n.md" });
+    assert.equal(result.viewer, "markdown");
+    assert.equal(result.problems?.length, 1);
+  });
+});
