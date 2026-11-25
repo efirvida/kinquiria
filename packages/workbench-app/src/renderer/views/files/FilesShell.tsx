@@ -291,6 +291,7 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
                 host={host}
                 error={file.error}
                 toolbar={live?.toolbar}
+                searchHidden={live?.hideSearch}
                 onCopyPath={() => void copyText(active)}
               />
             </TabPanel>

@@ -60,8 +60,17 @@
     - heading "data/coupons.csv" [level=1]
     - paragraph: 6 rows × 4 columns ·UTF-8 ·comma
     - searchbox "Find in table"
+    - group "Mode":
+      - button "Table" [pressed]
+      - button "Text"
     - button "Copy path"
+    - button "Save Ctrl+S"
     - button "Open in notebook" [disabled]
+    - toolbar "Edit table":
+      - button "Add row"
+      - button "Delete row" [disabled]
+      - button "Add column"
+      - button "Delete column" [disabled]
     - table "Column summary":
       - rowgroup:
         - 'row "spread Spread of sample: not yet available, the server sends no distribution Spread of batch: not yet available, the server sends no distribution Spread of stress_mpa: not yet available, the server sends no distribution Spread of cycles: not yet available, the server sends no distribution"':
@@ -143,7 +152,7 @@
           - cell "B3"
           - cell /\d+\.\d+/
           - cell /\d+/
-    - text: Rows 1–6 of 6
+    - text: Rows 1–6 of 6 Enter edits a cell, Esc cancels
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent" [selected]

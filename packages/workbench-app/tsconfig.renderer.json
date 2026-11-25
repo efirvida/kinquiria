@@ -14,5 +14,5 @@
     "jsx": "react-jsx"
   },
   "include": ["src/renderer"],
-  "references": [{ "path": "../workbench-server" }]
+  "references": [{ "path": "../workbench-server" }, { "path": "../formats" }]
 }
