@@ -242,6 +242,7 @@ test("our CSS holds the static colours and tokens rules; xyflow's own stylesheet
   expect(hrefs.length).toBeGreaterThan(0);
   const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
   const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
+  defined.add("--total-scale-factor"); // set by pdf.js on the page container at run time, read by the reader chrome
   const vendorFile = `${root}packages/workbench-app/node_modules/@xyflow/react/dist/base.css`;
   const vendor = await readFile(vendorFile, "utf8");
 
@@ -255,7 +256,7 @@ test("our CSS holds the static colours and tokens rules; xyflow's own stylesheet
       vendored++;
       continue;
     }
-    expect(checkCss(css, new Set()), `built ${href}`).toEqual([]);
+    expect(checkCss(css, defined), `built ${href}`).toEqual([]);
     ours += css;
   }
   expect(vendored, "xyflow's base.css is served, byte for byte").toBe(1);

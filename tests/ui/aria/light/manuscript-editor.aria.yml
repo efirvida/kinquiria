@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -43,7 +44,7 @@
 - main "Editor":
   - tablist "Open files":
     - tab "main.tex Close main.tex" [selected]:
-      - text: ""
+      - text: main.tex
       - img "Close main.tex"
   - button "Build PDF"
   - region "LaTeX source":

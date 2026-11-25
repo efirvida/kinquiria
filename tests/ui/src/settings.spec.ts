@@ -251,5 +251,5 @@ test("Settings tools: the environments link opens the Environments view", async 
   await expect(link).not.toHaveAttribute("aria-disabled", "true");
   await link.click();
   await expect(page).toHaveURL(/#\/environments$/);
-  await expect(page.getByRole("link", { name: "Environments", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Activities" }).getByRole("link", { name: "Environments", exact: true })).toHaveAttribute("aria-current", "page");
 });

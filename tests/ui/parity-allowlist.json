@@ -155,28 +155,28 @@
   },
   {
     "screen": "Settings models",
-    "item": "button \"Test connection for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[]",
+    "item": "button \"Test connection for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[\"i-plug\"]",
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
     "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
   },
   {
     "screen": "Settings models",
-    "item": "button \"Refresh models for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[]",
+    "item": "button \"Refresh models for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[\"i-refresh\"]",
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
     "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
   },
   {
     "screen": "Settings models",
-    "item": "button \"Edit for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {} icons=[]",
+    "item": "button \"Edit for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {} icons=[\"i-pencil\"]",
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
     "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."
   },
   {
     "screen": "Settings models",
-    "item": "button \"Disconnect for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[]",
+    "item": "button \"Disconnect for OpenAI-compatible endpoint\" in main \"Settings\" > region \"Providers\" {\"disabled\":true} icons=[\"i-link-off\"]",
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-23",
     "reason": "Owner decision 2026-10-26: the Providers section lists connected providers only; the mockup's not-connected row is an illustrated state."

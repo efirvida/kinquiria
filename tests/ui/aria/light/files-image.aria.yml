@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -34,7 +35,7 @@
     - treeitem "analysis/" [level=1]
     - treeitem "bin/" [level=1]
     - treeitem "data/ modified" [level=1]:
-      - text: ""
+      - text: data/
       - img "modified"
     - treeitem "figures/" [expanded] [level=1]
     - treeitem "curve.svg" [level=2]
@@ -43,7 +44,7 @@
     - treeitem "manuscript/" [level=1]
     - treeitem "maps/" [level=1]
     - treeitem "notes/ modified" [level=1]:
-      - text: ""
+      - text: notes/
       - img "modified"
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
@@ -52,7 +53,7 @@
 - main "File viewer":
   - tablist "Open files":
     - tab "setup.png Close setup.png" [selected]:
-      - text: ""
+      - text: setup.png
       - img "Close setup.png"
   - tabpanel "setup.png Close setup.png":
     - heading "figures/setup.png" [level=1]

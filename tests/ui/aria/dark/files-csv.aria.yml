@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -34,19 +35,19 @@
     - treeitem "analysis/" [level=1]
     - treeitem "bin/" [level=1]
     - treeitem "data/ modified" [expanded] [level=1]:
-      - text: ""
+      - text: data/
       - img "modified"
     - treeitem "raw/" [level=2]
     - treeitem "coupons.csv" [level=2] [selected]
     - treeitem "new-notes.txt new" [level=2]:
-      - text: ""
+      - text: new-notes.txt
       - img "new"
     - treeitem "figures/" [level=1]
     - treeitem "libs/" [level=1]
     - treeitem "manuscript/" [level=1]
     - treeitem "maps/" [level=1]
     - treeitem "notes/ modified" [level=1]:
-      - text: ""
+      - text: notes/
       - img "modified"
     - treeitem "papers/" [level=1]
     - treeitem "proposals/" [level=1]
@@ -55,7 +56,7 @@
 - main "File viewer":
   - tablist "Open files":
     - tab "coupons.csv Close coupons.csv" [selected]:
-      - text: ""
+      - text: coupons.csv
       - img "Close coupons.csv"
   - tabpanel "coupons.csv Close coupons.csv":
     - heading "data/coupons.csv" [level=1]

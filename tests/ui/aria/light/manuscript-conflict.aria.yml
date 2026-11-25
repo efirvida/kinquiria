@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -32,7 +33,7 @@
   - tree "Project files":
     - treeitem "manuscript" [expanded] [level=1]
     - treeitem "main.tex Unsaved changes" [level=2] [selected]:
-      - text: ""
+      - text: main.tex Unsaved changes
       - img "Unsaved changes"
   - text: Outline
   - list "Outline of main.tex":
@@ -45,7 +46,7 @@
 - main "Editor":
   - tablist "Open files":
     - tab "main.tex Close main.tex Unsaved changes" [selected]:
-      - text: ""
+      - text: main.tex
       - img "Close main.tex"
       - img "Unsaved changes"
   - button "Build PDF"

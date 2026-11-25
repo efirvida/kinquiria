@@ -148,41 +148,45 @@ export function ProviderRows({
                     <td>
                       <div className="prov-actions">
                         <button
-                          className="btn btn-ghost btn-sm"
+                          className="btn btn-ghost btn-icon btn-sm"
                           type="button"
                           aria-label={`Test connection for ${displayName}`}
+                          title={`Test connection for ${displayName}`}
                           disabled={checking !== undefined}
                           onClick={() => void action("providers.test", p.id)}
                         >
-                          Test connection
+                          <Icon name="plug" />
                         </button>
                         <button
-                          className="btn btn-ghost btn-sm"
+                          className="btn btn-ghost btn-icon btn-sm"
                           type="button"
                           aria-label={`Refresh models for ${displayName}`}
+                          title={`Refresh models for ${displayName}`}
                           disabled={checking !== undefined}
                           onClick={() => void action("providers.refreshModels", p.id)}
                         >
-                          Refresh models
+                          <Icon name="refresh" />
                         </button>
                         <button
-                          className="btn btn-ghost btn-sm"
+                          className="btn btn-ghost btn-icon btn-sm"
                           type="button"
                           aria-label={`Edit for ${displayName}`}
+                          title={`Edit for ${displayName}`}
                           onClick={() =>
                             onEdit ? onEdit(p) : window.location.assign(HREF["settings-providers"])
                           }
                         >
-                          Edit
+                          <Icon name="pencil" />
                         </button>
                         <button
-                          className="btn btn-ghost btn-sm"
+                          className="btn btn-ghost btn-icon btn-sm"
                           type="button"
                           aria-label={`Disconnect for ${displayName}`}
+                          title={`Disconnect for ${displayName}`}
                           disabled={checking !== undefined}
                           onClick={() => void action("providers.disconnect", p.id)}
                         >
-                          Disconnect
+                          <Icon name="link-off" />
                         </button>
                       </div>
                     </td>

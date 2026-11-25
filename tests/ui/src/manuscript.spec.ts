@@ -137,10 +137,11 @@ test("the renderer CSS, with the Manuscript styles, holds the static colours and
   expect(hrefs.length).toBeGreaterThan(0);
   const tokens = await readFile(`${root}docs/design/tokens.css`, "utf8");
   const defined = new Set([...tokens.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1] as string));
+  defined.add("--total-scale-factor"); // set by pdf.js on the page container at run time, read by the reader chrome
   let built = "";
   for (const href of hrefs) {
     const css = await (await page.context().request.get(href)).text();
-    expect(checkCss(css, new Set()), `built ${href}`).toEqual([]);
+    expect(checkCss(css, defined), `built ${href}`).toEqual([]);
     built += css;
   }
   expect(built, "the Manuscript rules are part of the built CSS").toContain(".conflict-title");

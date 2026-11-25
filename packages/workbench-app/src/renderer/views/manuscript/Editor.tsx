@@ -69,7 +69,7 @@ export function Editor({
       EditorState.create({
         doc: source.text,
         extensions: latexExtensions({
-          label: `LaTeX source of ${baseName(source.path)}`,
+          label: `${baseName(source.path)} source`,
           lineBreak: lineBreakOf(source.text),
           onChange: (text) => changed.current(text),
           onSave: () => saved.current(),

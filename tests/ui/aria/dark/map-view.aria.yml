@@ -19,7 +19,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -39,7 +40,7 @@
   - 'region "Map: fatigue.canvas"':
     - tablist "Open maps":
       - tab "fatigue.canvas Close fatigue.canvas" [selected]:
-        - text: ""
+        - text: fatigue.canvas
         - img "Close fatigue.canvas"
     - group "Canvas tools":
       - button "Select" [pressed]
