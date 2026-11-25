@@ -13,3 +13,9 @@ Product rule: a CSV/TSV in Files is a small spreadsheet for data tables in gener
 - **Accessibility:** ARIA grid pattern (role=grid, aria-rowindex/colindex, aria-selected), all of the above by keyboard, contrast and sizes follow Appearance.
 
 Evidence: unit tests for every file-changing operation (bytes before/after, quoting preserved), e2e journeys (select/copy/paste, filter then edit then save, undo), parity pairs + allowlist with ADR-0060 section, screenshots light and dark, remaining differences listed. Do not commit.
+
+## Owner decision 2026-11-25 (later): Jspreadsheet CE is the table editor
+The grid is Jspreadsheet CE (MIT) in React; its look may differ from files.html (owner: "no importa si no se ve como la maqueta"), recorded in ADR-0060 by the worker. Our csv-document stays the model; its events also feed charts later (U4, ECharts).
+
+## T3 (backlog, owner asked to add it): XLSX and ODS in Files
+Open `.xlsx`, `.xls`, `.ods` (and `.xlsm` read-only) as a table: SheetJS Community Edition (Apache-2.0; its npm package is not published to the registry, it ships from cdn.sheetjs.com tarballs, so vendor or pin the tarball and record it in the lockfile). Read-only first sheet with a sheet switcher, then "Save as CSV" per sheet into the project. Never write back to xlsx. New format ids `xlsx`/`ods` in `@kinquiria/formats`, a viewer over the same grid, mockup first.
