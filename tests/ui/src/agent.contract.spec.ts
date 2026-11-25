@@ -31,7 +31,7 @@ const stoppable: AgentScript = {
 };
 
 /** The Agent view may use the app and agent families only: never the library, files or tasks. */
-const ALLOWED = /^(app|agent|tasks|project|routing|vocabulary)\./;
+const ALLOWED = /^(app|agent|tasks|project|routing|vocabulary)\.|^settings\.get$/;
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */
 async function record(page: Page) {
@@ -167,7 +167,7 @@ test.describe("with a run that is stopped", () => {
 });
 
 test.describe("with no agent", () => {
-  test("only app.info, agent.status and the shell's tasks.list are asked, and both are valid", async ({ page, app }) => {
+  test("only app.info, agent.status, the shell's tasks.list and the person's appearance (settings.get) are asked, and all are valid", async ({ page, app }) => {
     const log = await record(page);
     await openApp(page, app, "#/agent");
     await expect(page.getByRole("heading", { name: "Agent unavailable" })).toBeVisible();
@@ -175,6 +175,7 @@ test.describe("with no agent", () => {
     expect([...new Set(log.exchanges.map((e) => e.method))].sort()).toEqual([
       "agent.status",
       "app.info",
+      "settings.get",
       "tasks.list",
     ]);
     expectHonoured(log.exchanges);

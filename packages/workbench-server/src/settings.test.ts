@@ -732,3 +732,95 @@ test("notebook kernel settings: a project value overrides the default and resets
     });
     assert.deepEqual(reset.values["notebook.idleSeconds"], { value: 3600, overridden: false });
   }));
+
+// ADR-0065: appearance is personal. Four keys (and the list of installed classic schemes) at user scope only.
+test("appearance settings: defaults, validated values, user scope only", () =>
+  fixture(async ({ call, raw }) => {
+    const before = await call("settings.get", { scope: "user" });
+    assert.deepEqual(before.values["appearance.theme"], { value: "system", overridden: false });
+    assert.deepEqual(before.values["appearance.interfaceScale"], { value: 100, overridden: false });
+    assert.deepEqual(before.values["appearance.editorFontSize"], { value: 14, overridden: false });
+    assert.deepEqual(before.values["appearance.editorScheme"], {
+      value: "default",
+      overridden: false,
+    });
+    assert.deepEqual(before.values["appearance.installedSchemes"], {
+      value: "",
+      overridden: false,
+    });
+    const good: [string, string | number][] = [
+      ["appearance.theme", "dark"],
+      ["appearance.interfaceScale", 150],
+      ["appearance.editorFontSize", 32],
+      ["appearance.editorFontSize", 10],
+      ["appearance.editorScheme", "hc-dark"],
+      ["appearance.editorScheme", "dracula"],
+      ["appearance.editorScheme", "default"],
+      ["appearance.installedSchemes", "dracula,monokai"],
+    ];
+    for (const [key, value] of good) {
+      const set = await call("settings.set", { scope: "user", key, value });
+      assert.equal(set.values[key]?.value, value, `${key}=${value}`);
+    }
+    const bad: [string, unknown][] = [
+      ["appearance.theme", "sepia"],
+      ["appearance.theme", 1],
+      ["appearance.interfaceScale", 90],
+      ["appearance.interfaceScale", "100"],
+      ["appearance.interfaceScale", 200],
+      ["appearance.editorFontSize", 9],
+      ["appearance.editorFontSize", 33],
+      ["appearance.editorFontSize", 14.5],
+      ["appearance.editorFontSize", "14"],
+      ["appearance.editorScheme", "nope"],
+      ["appearance.editorScheme", true],
+      ["appearance.installedSchemes", "hc-dark"],
+      ["appearance.installedSchemes", "dracula,dracula"],
+      ["appearance.installedSchemes", "nope"],
+      ["appearance.installedSchemes", 3],
+    ];
+    for (const [key, value] of bad) {
+      const refused = await raw("settings.set", { scope: "user", key, value });
+      assert.equal(refused.ok, false, `${key}=${String(value)}`);
+    }
+    // A refusal changes nothing.
+    const after = await call("settings.get", { scope: "user" });
+    assert.equal(after.values["appearance.interfaceScale"]?.value, 150);
+    assert.equal(after.values["appearance.editorFontSize"]?.value, 10);
+    // A reset returns to the default.
+    const reset = await call("settings.set", {
+      scope: "user",
+      key: "appearance.interfaceScale",
+      reset: true,
+    });
+    assert.deepEqual(reset.values["appearance.interfaceScale"], { value: 100, overridden: false });
+  }));
+
+test("appearance settings: a project can neither set nor reset one, and a project file holding one is refused", () =>
+  fixture(async ({ root, call, raw }) => {
+    await call("settings.set", { scope: "user", key: "appearance.interfaceScale", value: 130 });
+    const keys = [
+      ["appearance.theme", "dark"],
+      ["appearance.interfaceScale", 85],
+      ["appearance.editorFontSize", 20],
+      ["appearance.editorScheme", "hc-light"],
+      ["appearance.installedSchemes", "dracula"],
+    ] as const;
+    for (const [key, value] of keys) {
+      const set = await raw("settings.set", { scope: "project", key, value });
+      assert.equal(set.ok, false, key);
+      assert.match(JSON.stringify(set), /InvalidParams|invalid_params|personal/i, key);
+      const reset = await raw("settings.set", { scope: "project", key, reset: true });
+      assert.equal(reset.ok, false, `reset ${key}`);
+    }
+    // The project's view of the values is the person's, never overridden.
+    const view = await call("settings.get", { scope: "project" });
+    assert.deepEqual(view.values["appearance.interfaceScale"], { value: 130, overridden: false });
+    // A file written by hand (a collaborator's project) cannot impose one.
+    mkdirSync(join(root, "project", ".workbench"), { recursive: true });
+    writeFileSync(
+      join(root, "project", ".workbench", "settings.json"),
+      JSON.stringify({ values: { "appearance.interfaceScale": 150 } }),
+    );
+    assert.equal((await raw("settings.get", { scope: "project" })).ok, false);
+  }));

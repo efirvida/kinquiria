@@ -4,6 +4,7 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF, type Route } from "../../route";
 import { Icon, type IconName } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
+import { Appearance } from "./Appearance";
 import { Models } from "./Models";
 import { Notifications } from "./Notifications";
 import { Providers } from "./Providers";
@@ -18,7 +19,7 @@ const sections: readonly { route?: Route; label: string; icon: IconName }[] = [
   { route: "environments", label: "Environments", icon: "box" },
   { label: "Permissions and sandbox", icon: "shield-check" },
   { label: "Editor and LaTeX", icon: "file-code" },
-  { label: "Appearance", icon: "palette" },
+  { route: "settings-appearance", label: "Appearance", icon: "palette" },
   { route: "settings-notifications", label: "Notifications", icon: "bell" },
   { label: "About", icon: "info" },
 ];
@@ -112,7 +113,7 @@ export function SettingsShell({
           </button>
         </div>
         <SettingsValues scope={scope}>
-          {current !== "settings-providers" && (
+          {current !== "settings-providers" && current !== "settings-appearance" && (
             <div className="scope-bar">
               <div className="seg" role="group" aria-label="Scope of these settings">
                 <button
@@ -144,6 +145,7 @@ export function SettingsShell({
               {current === "settings-providers" && <Providers onChanged={providers.reload} />}
               {current === "settings-sources" && <Sources onChanged={credentials.reload} />}
               {current === "settings-tools" && <Tools />}
+              {current === "settings-appearance" && <Appearance />}
               {current === "settings-notifications" && <Notifications />}
             </div>
           </div>

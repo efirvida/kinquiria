@@ -10,6 +10,7 @@ const pages = [
   ["sources", "Data sources"],
   ["tools", "Tools and packages"],
   ["notifications", "Notifications"],
+  ["appearance", "Appearance"],
 ] as const;
 
 for (const [route, heading] of pages) {

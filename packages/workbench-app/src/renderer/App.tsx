@@ -1,5 +1,6 @@
 import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AppearanceSync } from "./appearance/sync";
 import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
 import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
@@ -210,6 +211,7 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
 export function App({ bridge }: { bridge: WorkbenchBridge }) {
   return (
     <BridgeProvider value={bridge}>
+      <AppearanceSync />
       <Desktop bridge={bridge} />
     </BridgeProvider>
   );

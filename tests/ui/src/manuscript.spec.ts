@@ -162,13 +162,13 @@ test("the renderer CSS, with the Manuscript styles, holds the static colours and
   for (const file of sources) {
     expect(checkCss(await readFile(file, "utf8"), defined), file).toEqual([]);
   }
-  // The editor's own theme (Monaco's, in ui/TextEditor.tsx) is built from the design tokens, never from literal colours.
+  // The editor's own theme (Monaco's, in ui/TextEditor.tsx) is built from the chosen scheme (appearance/schemes.ts, ADR-0065), never from literal colours.
   const theme = readFileSync(
     `${root}packages/workbench-app/src/renderer/ui/TextEditor.tsx`,
     "utf8",
   );
   expect(theme).not.toMatch(/#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i);
-  expect(theme).toContain('bare("--syn-cmd")');
+  expect(theme).toContain("monacoTheme(activeScheme())");
 });
 
 test("the editor shows the file exactly as it is on disk, highlighted with the syntax tokens", async ({
@@ -211,7 +211,9 @@ test("the editor shows the file exactly as it is on disk, highlighted with the s
       return `rgb(${r}, ${g}, ${b})`;
     }, name);
   expect(await colour(/^\\[a-zA-Z]+$/)).toBe(await token("--syn-cmd"));
-  expect(await colour(/^[{}]$/)).toBe(await token("--syn-brace"));
+  // A brace pair is drawn in the scheme's pair colours (ADR-0065 decision 4): the light scheme has one (the brace token), and
+  // the dark theme's default, high contrast dark, starts its six with gold (#ffd84a).
+  expect(await colour(/^[{}]$/)).toBe(test.info().project.name === "dark" ? "rgb(255, 216, 74)" : await token("--syn-brace"));
   await expect(page.locator(".monaco-editor .line-numbers").first()).toBeVisible();
   await expect(shown(page)).toHaveCSS("font-family", /Plex Mono|monospace/);
 });

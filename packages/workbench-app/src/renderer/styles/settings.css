@@ -162,3 +162,8 @@
 .settings-main .idx-prog { margin-top: var(--s-3); padding-left: calc(32px + var(--s-3)); }
 .settings-main .idx-prog .tool-prog { max-width: 420px; }
 .settings-main .idx-prog .meta { margin-top: var(--s-1); }
+/* Appearance: the stepper's number field is 56 px (settings-appearance.css); the generic row rule above is 260 px. */
+.settings-main .set-row .ctl.stepper .input-num { width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+/* The scheme colours of the Preview and the cards are set on the element from the scheme (Appearance.tsx); these are the
+   values they take before one is set, made of tokens. */
+.pv, .mini { --pv-bg: var(--surface); --pv-fg: var(--ink); --pv-ln: var(--ink-faint); --pv-com: var(--ink-muted); --pv-cmd: var(--syn-cmd); --pv-math: var(--syn-math); --pv-str: var(--supported); --pv-num: var(--inconclusive); --pv-fn: var(--primary); --pv-ty: var(--syn-cmd); }

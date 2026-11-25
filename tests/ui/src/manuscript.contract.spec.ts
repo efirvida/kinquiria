@@ -18,7 +18,7 @@ interface Exchange {
 }
 
 /** Every method the manuscript viewer is allowed to use: app, files and manuscript only (and no agent). */
-const ALLOWED = /^(app|files|manuscript|tasks|project|routing|vocabulary)\./;
+const ALLOWED = /^(app|files|manuscript|tasks|project|routing|vocabulary)\.|^settings\.get$/;
 const FILE = "manuscript/main.tex";
 
 /** Record every /rpc exchange, and the server-sent events the page receives. */

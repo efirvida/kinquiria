@@ -13,3 +13,19 @@ export async function seedSettingsModelsParity(app: LibraryApp): Promise<void> {
   await app.call("routing.set", { scope: "project", kind: "writing", model: opus, thinking: "high" });
   await app.call("routing.set", { scope: "project", kind: "code_verification", model: opus });
 }
+
+/**
+ * settings-appearance.html and its two states (ADR-0065): #large is 150 % and 24 px; #classics has every classic scheme
+ * installed and Dracula chosen. Appearance is personal, so these are user settings.
+ */
+export async function seedSettingsAppearanceParity(app: LibraryApp, state: "default" | "large" | "classics"): Promise<void> {
+  const set = (key: string, value: string | number) => app.call("settings.set", { scope: "user", key, value });
+  if (state === "large") {
+    await set("appearance.interfaceScale", 150);
+    await set("appearance.editorFontSize", 24);
+  }
+  if (state === "classics") {
+    await set("appearance.installedSchemes", "dark-plus,monokai,solarized-dark,solarized-light,dracula,github-dark,github-light");
+    await set("appearance.editorScheme", "dracula");
+  }
+}

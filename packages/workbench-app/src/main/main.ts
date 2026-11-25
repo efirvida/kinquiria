@@ -179,6 +179,16 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // The size of the interface (ADR-0065 decision 2): the shell's zoom factor. The window asks with one of the five
+  // percentages; anything else is refused here, and nothing else about the window can be changed from the page.
+  ipcMain.handle("appearance.setZoom", async (event, params: unknown) => {
+    if (event.sender !== window.webContents) return false;
+    const percent = (params as { percent?: unknown } | undefined)?.percent;
+    if (![85, 100, 115, 130, 150].includes(percent as number)) return false;
+    window.webContents.setZoomFactor((percent as number) / 100);
+    return true;
+  });
+
   // A web page the person asked to open (a DOI, or a site that wants a check): the system browser,
   // web addresses only, never a file or another scheme.
   ipcMain.handle("shell.openExternal", async (event, params: unknown) => {

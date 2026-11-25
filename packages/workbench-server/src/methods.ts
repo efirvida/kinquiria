@@ -1069,7 +1069,28 @@ export const NOTIFICATION_KINDS = [
   "failed",
   "background_started",
 ] as const;
+/** ADR-0065 decision 4: the scheme ids. The four built in, then the seven classics a person may install. */
+export const BUILT_IN_SCHEMES = ["light", "dark", "hc-dark", "hc-light"] as const;
+export const CLASSIC_SCHEMES = [
+  "dark-plus",
+  "monokai",
+  "solarized-dark",
+  "solarized-light",
+  "dracula",
+  "github-dark",
+  "github-light",
+] as const;
+/** ADR-0065 decision 1: personal settings; they have a user value and no project level. */
+export const APPEARANCE_KEYS = [
+  "appearance.theme",
+  "appearance.interfaceScale",
+  "appearance.editorFontSize",
+  "appearance.editorScheme",
+  "appearance.installedSchemes",
+] as const;
+export const INTERFACE_SCALES = [85, 100, 115, 130, 150] as const;
 export const SETTING_KEYS = [
+  ...APPEARANCE_KEYS,
   "thinkingCeiling",
   "packages.condaForge",
   "packages.juliaForge",

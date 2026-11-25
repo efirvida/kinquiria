@@ -88,7 +88,11 @@ const theme = EditorView.theme({
     fontSize: "var(--code-size)",
   },
   "&.cm-focused": { outline: "none", boxShadow: "inset 0 0 0 2px var(--primary)" },
-  ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "21px", overflow: "auto" },
+  ".cm-scroller": {
+    fontFamily: "var(--font-mono)",
+    lineHeight: "var(--code-line, 21px)",
+    overflow: "auto",
+  },
   ".cm-content": { padding: "10px 0", caretColor: "var(--ink)" },
   ".cm-line": { padding: "0 var(--s-3)" },
   ".cm-cursor": { borderLeftColor: "var(--ink)", borderLeftWidth: "1.5px" },

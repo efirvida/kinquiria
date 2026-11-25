@@ -50,3 +50,9 @@ fieldset.out { margin: var(--s-2) 0 0; padding: 0; border: 0; min-width: 0; }
 .nb-error-head { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; font-size: var(--text-md); }
 .nb-error-head .i { margin-top: 2px; flex: none; }
 .nb-traceback { margin: var(--s-2) 0 0; font: 400 var(--code-size) / 21px var(--font-mono); color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ADR-0065 decision 3: the editor font size sets `--code-size`, and the line is the size times 1.5 (`--code-line`, 21 px at
+   the default 14 px). The mockups state 21 px; these rules keep the same value at the default and follow the size elsewhere. */
+/* Before the setting is read: 14 px × 1.5. */
+:root { --code-line: 21px; }
+.src, .out-text, .complete, .stdin-prompt, .nb-traceback { line-height: var(--code-line, 21px); }

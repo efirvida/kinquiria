@@ -220,3 +220,34 @@ HC_EXTRAS = {
  'hc-light': {'line number': '#4a4a4a', 'active line number': '#000000', 'bracket 1': '#5c4200', 'bracket 2': '#6b1a7d', 'bracket 3': '#00457a', 'bracket 4': '#7a3300', 'bracket 5': '#0b5428', 'bracket 6': '#1633a0', 'diff added': '#00457a', 'diff modified': '#5c4200', 'diff deleted': '#8f1a66', 'error': '#a40000', 'warning': '#5c4200', 'cursor': '#000000', 'focus border': '#000000'},
 }
 ```
+
+## Implementation
+
+### T4: Settings > Appearance (2026-11-25)
+
+**Built.**
+
+- **Server** (`methods.ts`, `settings.ts`): `appearance.theme`, `appearance.interfaceScale`, `appearance.editorFontSize`, `appearance.editorScheme` in `SETTING_KEYS`, validated (theme `system|light|dark`; scale one of 85, 100, 115, 130, 150; font size an integer 10 to 32; scheme `default` or one of the eleven ids), user scope only. `settings.set` with scope `project` (a value or a reset) is `InvalidParams`, and a project `settings.json` that holds one is `rejected` when read. Tests in `settings.test.ts`.
+- **Schemes** (`renderer/appearance/schemes.ts`): one data module with the eleven palettes of the appendix, the contrast functions, `monacoTheme()` and `schemeProperties()`. `packages/workbench-app/test/appearance-schemes.test.ts` recomputes every ratio of table 1 (within 0.011), asserts 7:1 on the background and on the selection for every token of `hc-dark` and `hc-light`, 7:1 for their other foregrounds, that no classic reaches 7:1 by accident, and that the ids equal the server's.
+- **Store** (`renderer/appearance/appearance.ts`, `sync.tsx`): one store for the Appearance page, the title bar's theme menu (`ThemeMenu` now reads and writes it) and the editors. First paint reads `localStorage` (`gs-theme`, `gs-interface-scale`, `gs-editor-font-size`, `gs-editor-scheme`) from `main.tsx`; `AppearanceSync` reads `settings.get` (user) once the bridge is there, applies and mirrors what differs, and writes every change with `settings.set`. Ctrl/⌘ `+`, `-`, `0` step the five scales.
+- **Interface size.** Electron: the renderer asks main with `appearance.setZoom { percent }` over `ipcRenderer.invoke` (preload: one more channel name next to `shell.openExternal`, nothing exposed); main refuses anything but the five values and calls `webContents.setZoomFactor`. Browser build: CSS `zoom` on `<html>`.
+- **Editor font size.** `--code-size` and `--code-line` (size × 1.5) on `<html>`; Monaco takes `fontSize` and `lineHeight` and updates live; notebook source, output text, completions and stdin prompt take `--code-line` (21 px at 14 px, so the mockups' value is kept at the default); CodeMirror in the cells reads the same variables.
+- **Scheme.** `TextEditor` defines the Monaco theme from the chosen scheme and redefines it when the appearance changes. `--syn-*`, `--code-bg`, `--code-fg` are set on `<html>` only when the scheme is made for the mode on screen and is not today's own scheme of that mode (see deviations).
+- **View** (`views/settings/Appearance.tsx`, `settings-appearance.css` imported by `app.css`): every region, control, label and state of the mockup: header with the lock note, Theme, Interface size (sample, room note and the under-1000 warning), Editor font size (stepper), Editor colour scheme (four built-in cards, seven classics with Install/Installed/Remove), Preview, Reset to defaults with its note. No scope bar, as the mockup draws none. Settings side-panel row "Appearance" now links to `#/settings/appearance`. New icon `undo`.
+- **Tests.** `tests/ui/src/parity.spec.ts`: `Settings appearance`, `Settings appearance large` (`#large`, seeded 150 % and 24 px), `Settings appearance classics` (`#classics`, seven installed, Dracula chosen), light and dark. `tests/ui/src/settings-appearance.spec.ts`: the interface-size journey (applied, persisted, reload, Ctrl+0), the font (Monaco and a notebook cell at 20 px / 30 px, clamped), high contrast dark (kept after reload, editor `rgb(0, 0, 0)`), install and choose Dracula (`rgb(40, 42, 54)`) and remove, Reset to defaults, the theme menu and the page as one setting. `settings.spec.ts` gained the Appearance page (axe, both themes).
+
+**Deviations and decisions.**
+
+1. **A fifth key, `appearance.installedSchemes`**, a comma-separated list of installed classic ids (validated against the seven, no duplicates), holds Install/Remove. Decision 4 says Install copies the scheme into the app-owned themes folder; the schemes are bundled data and the setting is what the page reads, so nothing is copied. The file-based form stays open for the day a person's own scheme (decision 7) exists.
+2. **A server that still holds the default theme (`system`) while the browser holds a choice** keeps the browser's choice and writes it to the server (a person who chose a theme before this setting existed does not lose it).
+3. **The sample of the interface size does not scale itself** (`.sample { zoom: var(--z) }` in the mockup stands in for a page that does not zoom). In the app the page itself is zoomed, so the sample is already at the chosen size; scaling it again would draw it twice as large.
+4. **`--syn-*` on `<html>` follows the scheme only when the scheme is made for the mode on screen** (a light scheme in the dark theme would put dark ink on the agent's dark code blocks). Monaco and the Preview always draw the scheme whole.
+5. The black editor background of decision 6 is colour only: the structural parity gate does not see it, so no allowlist row cites this ADR. The three new parity screens carry the two standing rows every settings screen carries (the retired Manuscripts entry, the side-panel splitter).
+6. `tests/ui/src/parity.spec.ts`: `PARITY_HEIGHT=<px>` makes both pages that tall, so a long page is photographed whole.
+
+**Not done.**
+
+- The notebook's code cells follow the editor **font size** but not the colour **scheme** (they keep their own `--syn-kw` mapping and `--sunken` surface); decision 6's notebook allowlist row is therefore not needed yet.
+- The shapes of the diff gutter (bar, dot, triangle) of decision 4: Monaco's gutter colours are set, but there is no diff editor in the app to draw the shapes.
+- Narrow-window layout at 130–150 % (open item 2) and below 1000 CSS px: only the page's warning exists.
+- Electron: `setZoomFactor` is unit-tested only through the preload test (channel and payload); no Electron window was driven (the e2e journeys run in the browser build with CSS zoom).

@@ -18,6 +18,7 @@ type Bridge = {
 function loadPreload() {
   const code = readFileSync(new URL("../dist/preload/preload.cjs", import.meta.url), "utf8");
   const exposed: Record<string, Bridge> = {};
+  const invoked: { channel: string; params: unknown }[] = [];
   let onPort: ((event: { ports: Port[] }) => void) | undefined;
   const electron = {
     contextBridge: {
@@ -29,7 +30,10 @@ function loadPreload() {
       on: (_channel: string, listener: (event: { ports: Port[] }) => void) => {
         onPort = listener;
       },
-      invoke: async () => undefined,
+      invoke: async (channel: string, params?: unknown) => {
+        invoked.push({ channel, params });
+        return true;
+      },
     },
   };
   const required: string[] = [];
@@ -62,7 +66,7 @@ function loadPreload() {
       (failure: unknown) => failure as { message: string; code?: string; data?: unknown },
     );
   };
-  return { bridge, exposed, required, refused, port };
+  return { bridge, exposed, required, refused, port, invoked };
 }
 
 describe("the preload bridge", () => {
@@ -90,6 +94,16 @@ describe("the preload bridge", () => {
     stop();
     port.onmessage?.({ data: { event: "project.changed", data: state } });
     assert.equal(events.length, 1);
+  });
+
+  it("sends the interface size to main over IPC, never through the server's port (ADR-0065)", async () => {
+    const { bridge, port, invoked } = loadPreload();
+    assert.equal(await bridge.request("appearance.setZoom", { percent: 130 }), true);
+    assert.equal(
+      JSON.stringify(invoked),
+      JSON.stringify([{ channel: "appearance.setZoom", params: { percent: 130 } }]),
+    );
+    assert.equal(port.sent.length, 0);
   });
 
   it("exposes exactly request and subscribe, and requires nothing but electron", () => {

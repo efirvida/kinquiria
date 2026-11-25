@@ -1,6 +1,10 @@
 import { join } from "node:path";
 import { InvalidParams, MethodError } from "./errors.js";
 import {
+  APPEARANCE_KEYS,
+  BUILT_IN_SCHEMES,
+  CLASSIC_SCHEMES,
+  INTERFACE_SCALES,
   METHODS,
   type Methods,
   NOTIFICATION_KINDS,
@@ -15,6 +19,12 @@ type Value = Methods["settings.set"]["params"]["value"];
 type Route = Omit<Methods["routing.set"]["params"], "scope" | "kind" | "reset">;
 type Data = { values: Record<string, Value>; routing: Record<string, Route> };
 const defaults: Record<string, Value> = {
+  "appearance.theme": "system",
+  "appearance.interfaceScale": 100,
+  "appearance.editorFontSize": 14,
+  "appearance.editorScheme": "default",
+  // The classic schemes the person has installed (ADR-0065 decision 4), comma-separated ids.
+  "appearance.installedSchemes": "",
   thinkingCeiling: "high",
   "packages.condaForge": true,
   "packages.juliaForge": true,
@@ -71,6 +81,9 @@ for (const kind of NOTIFICATION_KINDS) {
   defaults[`notifications.${kind}.sound`] = false;
 }
 
+const isAppearance = (name: string): boolean =>
+  (APPEARANCE_KEYS as readonly string[]).includes(name);
+
 export function validateSetting(key: string, value: unknown): void {
   if (!SETTING_KEYS.includes(key)) throw new InvalidParams("Unknown non-secret setting.");
   const limit = NOTEBOOK_LIMITS[key];
@@ -87,7 +100,20 @@ export function validateSetting(key: string, value: unknown): void {
     return;
   }
   let valid = false;
-  if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);
+  if (key === "appearance.theme") valid = ["system", "light", "dark"].includes(value as string);
+  else if (key === "appearance.interfaceScale") valid = INTERFACE_SCALES.includes(value as never);
+  else if (key === "appearance.editorFontSize")
+    valid = Number.isSafeInteger(value) && (value as number) >= 10 && (value as number) <= 32;
+  else if (key === "appearance.editorScheme")
+    valid =
+      value === "default" || [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never);
+  else if (key === "appearance.installedSchemes") {
+    const ids = typeof value === "string" && value !== "" ? value.split(",") : [];
+    valid =
+      typeof value === "string" &&
+      ids.every((id) => CLASSIC_SCHEMES.includes(id as never)) &&
+      new Set(ids).size === ids.length;
+  } else if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);
   else if (key === "notifications.quietHours") {
     const v = value as { enabled?: unknown; start?: unknown; end?: unknown; days?: unknown } | null;
     const time = (s: unknown) => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
@@ -146,7 +172,14 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
     for (const entry of [v.values, v.routing])
       if (entry !== undefined && (!entry || typeof entry !== "object" || Array.isArray(entry)))
         throw new MethodError("rejected", "Invalid settings file.");
-    for (const [key, value] of Object.entries(v.values ?? {})) validateSetting(key, value);
+    for (const [key, value] of Object.entries(v.values ?? {})) {
+      validateSetting(key, value);
+      if (scope === "project" && isAppearance(key))
+        throw new MethodError(
+          "rejected",
+          "Appearance settings are personal: a project file cannot hold them.",
+        );
+    }
     for (const [kind, route] of Object.entries(v.routing ?? {})) {
       if (
         validate(METHODS["routing.set"].params, { scope, kind, ...route }).length ||
@@ -187,6 +220,9 @@ export function createSettingsStore(options: { dataDir: string; projectDir: stri
     set(params: Methods["settings.set"]["params"]) {
       if ((params.reset === true) === (params.value !== undefined))
         throw new InvalidParams("Provide a value or reset, not both.");
+      // ADR-0065 decision 1: appearance is a property of the person's eyes and screen, not of a project.
+      if (params.scope === "project" && isAppearance(params.key))
+        throw new InvalidParams("Appearance settings are personal: they have no project level.");
       const data = read(params.scope);
       if (params.reset) delete data.values[params.key];
       else {

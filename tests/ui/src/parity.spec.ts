@@ -12,7 +12,7 @@ import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { type FilesTextState, openFilesParity, openFilesTextParity, seedFilesParity, seedFilesTextParity } from "./files-parity.ts";
-import { seedSettingsModelsParity } from "./settings-parity.ts";
+import { seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
@@ -82,6 +82,10 @@ const screens = [
   { screen: "environments-new", mockup: "environments-new.html", route: "#/environments" },
   { screen: "environments-add", mockup: "environments-add.html", route: "#/environments" },
   ...["models", "providers", "sources", "tools", "notifications"].map((name) => ({ screen: `Settings ${name}`, mockup: `settings-${name}.html`, route: `#/settings/${name}` })),
+  // Appearance (ADR-0065) and its two reachable states: #large (150 %, 24 px) and #classics (every classic installed, Dracula chosen).
+  { screen: "Settings appearance", mockup: "settings-appearance.html", route: "#/settings/appearance" },
+  { screen: "Settings appearance large", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#large" },
+  { screen: "Settings appearance classics", mockup: "settings-appearance.html", route: "#/settings/appearance", mockupHash: "#classics" },
   { screen: "keyword-review", mockup: "keyword-review.html", route: "#/library/review-queue" },
   { screen: "taxonomy", mockup: "taxonomy.html", route: "#/library/taxonomy" },
   { screen: "vocabulary-map", mockup: "vocabulary-map.html", route: "#/library/vocabulary-map" },
@@ -240,6 +244,7 @@ for (const pair of screens) {
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
+    if (pair.screen.startsWith("Settings appearance")) await seedSettingsAppearanceParity(app, pair.screen.endsWith("large") ? "large" : pair.screen.endsWith("classics") ? "classics" : "default");
     const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState) : undefined;
     if (filesManuscript !== undefined) {
       await seedManuscriptParity(app);
@@ -265,7 +270,7 @@ for (const pair of screens) {
     if (["library", "bibliometrics", "library manager", "folder import", "discover", "imports inbox", "reader"].includes(pair.screen)) await seedPanelCounts(app);
     const result: Result = { screen: pair.screen, theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
-    const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", serviceWorkers: "block" });
+    const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: Number(process.env.PARITY_HEIGHT ?? 900) }, reducedMotion: "reduce", serviceWorkers: "block" });
     try {
       const allowlist = validateAllowlist(JSON.parse(readFileSync(join(root, "tests/ui/parity-allowlist.json"), "utf8")));
       expect(allowlist.filter((entry) => !screens.some((s) => s.screen === entry.screen && "route" in s) && !STARTUP_PARITY_STATES.some((state) => state === entry.screen)), "allowances for unknown or unbuilt screens are stale").toEqual([]);
@@ -281,6 +286,8 @@ for (const pair of screens) {
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
       if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || filesText !== undefined) await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
+      // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
+      if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
       if (pair.screen === "agent-dock-grounded") await startGroundedFromTheDock(page);
       await openApp(page, app, readerRoute ?? pair.route);
       await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), info.project.name);
@@ -455,6 +462,9 @@ for (const pair of screens) {
           await page.getByRole("button", { name: "Search", exact: true }).click();
           await expect(page.getByRole("list", { name: "Search results" })).toBeVisible();
         }
+        // The page reads the person's settings once the server answers: the state the mockup draws is on screen when they are.
+        if (pair.screen === "Settings appearance large") await expect(page.locator("#scale-seg [aria-pressed=true]")).toHaveText("150 %");
+        if (pair.screen === "Settings appearance classics") await expect(page.locator("#reset-note")).toContainText("Dracula");
         if (pair.screen === "Settings sources")
           await page.getByRole("row", { name: /Scopus/ }).getByRole("button", { name: "Set key…" }).click();
       } else if (pair.screen === "library manager") {

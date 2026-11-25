@@ -10,7 +10,7 @@ interface Exchange {
 }
 
 /** Every method the Files view is allowed to use: files and app only. */
-const ALLOWED = /^(app|files|tasks|project|routing|vocabulary)\./;
+const ALLOWED = /^(app|files|tasks|project|routing|vocabulary)\.|^settings\.get$/;
 
 test("every request the Files view makes honours the protocol, and none names an agent", async ({
   page,

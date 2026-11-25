@@ -1,0 +1,138 @@
+- banner:
+  - link "Welcome screen" [disabled]
+  - text: Kinquiria
+  - link "project" [disabled]
+  - button "Search everything ⌘K" [disabled]
+  - 'button "Notifications: 0 need you" [disabled]'
+  - 'button "Theme: System"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: "#/agent"
+  - link "Files":
+    - /url: "#/files"
+  - link "Library":
+    - /url: "#/library"
+  - link "Maps and notes":
+    - /url: "#/map"
+  - link "Notebooks":
+    - /url: "#/notebook"
+  - link "Ledger" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
+  - link "Settings":
+    - /url: "#/settings"
+- separator "Side panel width. Arrows resize, Enter hides or shows."
+- complementary "Settings sections":
+  - heading "Settings" [level=2]
+  - text: Search settings
+  - searchbox "Search settings"
+  - navigation "Settings sections":
+    - link "Models none connected":
+      - /url: "#/settings/models"
+    - link "Data sources 0 keys set":
+      - /url: "#/settings/sources"
+    - link "Tools and packages 0 installing":
+      - /url: "#/settings/tools"
+    - link "Environments":
+      - /url: "#/environments"
+    - link "Permissions and sandbox" [disabled]
+    - link "Editor and LaTeX" [disabled]
+    - link "Appearance":
+      - /url: "#/settings/appearance"
+    - link "Notifications":
+      - /url: "#/settings/notifications"
+    - link "About" [disabled]
+- main "Settings":
+  - tablist "Open views":
+    - tab "Settings" [selected]
+  - heading "Appearance" [level=1]
+  - paragraph: "How the app looks and how large it is. These settings are yours, on this computer: a project never changes them."
+  - paragraph: The agent cannot change these settings.
+  - region "Theme":
+    - heading "Theme" [level=2]
+    - paragraph: System follows the operating system. The title bar's theme menu sets the same choice.
+    - paragraph: Colour theme
+    - group "Colour theme":
+      - button "Light"
+      - button "Dark"
+      - button "System" [pressed]
+  - region "Interface size":
+    - heading "Interface size" [level=2]
+    - paragraph: "Scales the whole window: text, icons, spacing and controls. The system's own menus and notifications keep the system's size."
+    - paragraph: Size of the interface
+    - paragraph: /\d+ % is the default\./
+    - group "Size of the interface":
+      - button /\d+ %/
+      - button /\d+ %/ [pressed]
+      - button /\d+ %/
+      - button /\d+ %/
+      - button /\d+ %/
+    - group "Sample of the interface at the chosen size":
+      - text: Blade fatigue study 3 files manuscript.tex
+      - button "Open"
+      - paragraph: This is how text, icons and buttons look at the chosen size.
+    - paragraph:
+      - text: /At this size a \d+ px window has/
+      - strong: /\d+ px/
+      - text: of room.
+  - region "Editor font size":
+    - heading "Editor font size" [level=2]
+    - paragraph: For text files, manuscript source and notebook code cells. It is counted before the interface size.
+    - paragraph: Size of the code font
+    - paragraph: /\d+ px on screen\. Between \d+ and \d+ px\./
+    - group "Editor font size":
+      - button "Smaller"
+      - text: Editor font size in pixels
+      - textbox "Editor font size in pixels": /\d+/
+      - text: px
+      - button "Larger"
+  - region "Editor colour scheme":
+    - heading "Editor colour scheme" [level=2]
+    - paragraph: Colours the editor and code only, not the panels around it. High contrast schemes meet 7:1 for every colour on their background.
+    - group "Editor colour scheme":
+      - text: ""
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ Light Default Light background · Lowest colour \d+\.\d+:1/ [checked]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ Light Default Light background · Lowest colour \\d+\\.\\d+:1/"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ High contrast light High contrast Light background · Every colour at least 7:1/'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ High contrast light High contrast Light background · Every colour at least 7:1/"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ Dark Dark background · Lowest colour \d+\.\d+:1/'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ Dark Dark background · Lowest colour \\d+\\.\\d+:1/"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ High contrast dark High contrast Dark background · Every colour at least 7:1/'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ High contrast dark High contrast Dark background · Every colour at least 7:1/"
+    - heading "More schemes" [level=3]
+    - paragraph: "Classic schemes. They do not promise 7:1: the lowest colour of each is shown. Install adds a scheme to this computer and needs no network."
+    - group "More schemes":
+      - text: ""
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ Dark\+ Dark background · Lowest colour \d+\.\d+:1/ [disabled]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ Dark\\+ Dark background · Lowest colour \\d+\\.\\d+:1/"
+      - button "Install Dark+"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ Monokai Dark background · Lowest colour \d+\.\d+:1/ [disabled]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ Monokai Dark background · Lowest colour \\d+\\.\\d+:1/"
+      - button "Install Monokai"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ Solarized Dark Dark background · Lowest colour \d+\.\d+:1/ [disabled]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ Solarized Dark Dark background · Lowest colour \\d+\\.\\d+:1/"
+      - button "Install Solarized Dark"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ Solarized Light Light background · Lowest colour \d+\.\d+:1/ [disabled]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ Solarized Light Light background · Lowest colour \\d+\\.\\d+:1/"
+      - button "Install Solarized Light"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ Dracula Dark background · Lowest colour \d+\.\d+:1/ [disabled]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ Dracula Dark background · Lowest colour \\d+\\.\\d+:1/"
+      - button "Install Dracula"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ GitHub Dark Dark background · Lowest colour \d+\.\d+:1/ [disabled]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ GitHub Dark Dark background · Lowest colour \\d+\\.\\d+:1/"
+      - button "Install GitHub Dark"
+      - 'radio /\\section\{Method\} \$\\sigma_a = 3\.1\$ % fit def load\(n\): "B1" \d+ GitHub Light Light background · Lowest colour \d+\.\d+:1/ [disabled]'
+      - text: "/\\\\section\\{Method\\} \\$\\\\sigma_a = 3\\.1\\$ % fit def load\\(n\\): \"B1\" \\d+ GitHub Light Light background · Lowest colour \\d+\\.\\d+:1/"
+      - button "Install GitHub Light"
+  - region "Preview":
+    - heading "Preview" [level=2]
+    - paragraph: /Light, \d+ px\./
+    - img "Preview of LaTeX and Python in the chosen scheme and size": "/manuscript\\.tex 1 % Fatigue life, coupon batch B1 2 \\\\begin\\{equation\\} 3 N_f = C\\\\,\\\\Delta\\\\sigma\\^\\{-m\\} \\\\label\\{eq:basquin\\} 4 \\\\end\\{equation\\} 5 See \\\\cite\\{basquin1910\\} and \\\\ref\\{eq:basquin\\}\\. fit\\.py 1 # Fit the S-N curve 2 def fit\\(cycles, stress\\): 3 m, c = np\\.polyfit\\(np\\.log10\\(cycles\\), stress, 1\\) 4 return \\{\"m\": m, \"c\": c, \"n\": \\d+\\}/"
+  - button "Reset to defaults"
+  - text: "/Defaults: theme System, interface \\d+ %, editor \\d+ px, scheme Default\\. Now: System, \\d+ %, \\d+ px, Default\\./"
+- contentinfo "Status bar":
+  - status "Connected · protocol 1 · project"
+  - button "No environment" [disabled]
+  - button "No kernel" [disabled]
+  - button "0 running" [disabled]
+  - 'button "Sandbox: not reported" [disabled]'

@@ -1,0 +1,136 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+import { BATCH_NOTES } from "./files-parity.ts";
+import { type LibraryApp, openApp, test } from "./library-app.ts";
+
+/** ADR-0065: the interface size, the editor font and the editor colour scheme are personal settings the page changes and the server keeps. */
+const stored = async (app: LibraryApp, key: string) =>
+  ((await app.call("settings.get", { scope: "user" })) as { values: Record<string, { value: unknown }> }).values[key]?.value;
+const pressed = (page: Page) => page.locator("#scale-seg [aria-pressed=true]");
+const zoom = (page: Page) => page.evaluate(() => document.documentElement.style.zoom);
+const codeSize = (page: Page) => page.evaluate(() => document.documentElement.style.getPropertyValue("--code-size"));
+
+async function openNotes(page: Page, app: LibraryApp): Promise<void> {
+  writeFileSync(join(app.fixture.projectDir, "data", "batch-notes.txt"), BATCH_NOTES);
+  await openApp(page, app, "#/files");
+  const tree = page.getByRole("tree", { name: "Project files" });
+  await tree.getByRole("treeitem", { name: /^data\// }).click();
+  await tree.getByRole("treeitem", { name: /^batch-notes\.txt/ }).click();
+  await page.getByRole("textbox", { name: "batch-notes.txt", exact: true }).waitFor({ state: "attached" });
+}
+const background = (page: Page) => page.locator(".monaco-editor .monaco-editor-background").first().evaluate((node) => getComputedStyle(node).backgroundColor);
+
+test("interface size: a step is applied at once, kept by the server and still there after a reload", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  await expect(pressed(page)).toHaveText("100 %");
+  expect(await zoom(page)).toBe("");
+  await page.getByRole("group", { name: "Size of the interface" }).getByRole("button", { name: "130 %" }).click();
+  await expect(pressed(page)).toHaveText("130 %");
+  expect(await zoom(page)).toBe("1.3");
+  await expect(page.locator("#sz-note")).toHaveText("130 % (the default is 100 %).");
+  await expect.poll(() => stored(app, "appearance.interfaceScale")).toBe(130);
+  await page.reload();
+  await expect(pressed(page)).toHaveText("130 %");
+  expect(await zoom(page)).toBe("1.3");
+  // Ctrl+0 is one zoom with the setting: back to 100 %.
+  await page.keyboard.press("Control+0");
+  await expect(pressed(page)).toHaveText("100 %");
+  expect(await zoom(page)).toBe("");
+  await expect.poll(() => stored(app, "appearance.interfaceScale")).toBe(100);
+});
+
+test("editor font: Monaco and a notebook cell follow the size, and the size is clamped", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  const input = page.getByRole("textbox", { name: "Editor font size in pixels" });
+  await input.fill("20");
+  await input.press("Enter");
+  await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(20);
+  expect(await codeSize(page)).toBe("20px");
+  await expect(page.locator("#fs-note")).toHaveText("20 px on screen. Between 10 and 32 px.");
+  await input.fill("99");
+  await input.press("Enter");
+  await expect(input).toHaveValue("32");
+  await expect(page.getByRole("button", { name: "Larger" })).toHaveAttribute("aria-disabled", "true");
+  await input.fill("20");
+  await input.press("Enter");
+  await page.reload();
+  await expect(input).toHaveValue("20");
+
+  await openNotes(page, app);
+  await expect(page.locator(".monaco-editor .view-line").first()).toBeVisible();
+  expect(await page.locator(".monaco-editor .view-line").first().evaluate((node) => getComputedStyle(node).fontSize)).toBe("20px");
+  expect(await page.locator(".monaco-editor .view-line").first().evaluate((node) => getComputedStyle(node).lineHeight)).toBe("30px");
+
+  await openApp(page, app, "#/notebook");
+  // A code cell shows its source as text until it is edited; either way it takes the size and the 1.5 line.
+  const cell = page.getByRole("region", { name: /^Code cell/ }).first().locator("pre.src, .cm-content").first();
+  await expect(cell).toBeVisible();
+  expect(await cell.evaluate((node) => getComputedStyle(node).fontSize)).toBe("20px");
+  expect(await cell.evaluate((node) => getComputedStyle(node).lineHeight)).toBe("30px");
+  await cell.click();
+  await page.keyboard.press("Enter");
+  const edited = page.locator(".cm-content").first();
+  await expect(edited).toBeVisible();
+  expect(await edited.evaluate((node) => getComputedStyle(node).fontSize)).toBe("20px");
+});
+
+test("high contrast dark: chosen, kept after a reload, and the editor is pure black", async ({ page, app }, info) => {
+  await openApp(page, app, "#/settings/appearance");
+  const card = page.locator('[data-scheme="hc-dark"]');
+  await card.getByRole("radio").check();
+  await expect(card).toHaveClass(/is-picked/);
+  // The card of the mode's default stores `default` again (ADR-0065 decision 4); in the light theme it stores its own id.
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe(info.project.name === "dark" ? "default" : "hc-dark");
+  await page.reload();
+  await expect(page.locator('[data-scheme="hc-dark"]')).toHaveClass(/is-picked/);
+  await openNotes(page, app);
+  await expect.poll(() => background(page)).toBe("rgb(0, 0, 0)");
+});
+
+test("a classic scheme is installed (no network), chosen, drawn in the editor and removed", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  const dracula = page.locator('[data-scheme="dracula"]');
+  await expect(dracula.getByRole("radio")).toBeDisabled();
+  await dracula.getByRole("button", { name: "Install Dracula" }).click();
+  await expect(dracula.getByRole("radio")).toBeEnabled();
+  await dracula.getByRole("radio").check();
+  await expect.poll(() => stored(app, "appearance.installedSchemes")).toBe("dracula");
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("dracula");
+  await expect(page.locator("#pv-note, .set-section").filter({ hasText: "Dracula, 14 px." }).first()).toBeVisible();
+  await openNotes(page, app);
+  await expect.poll(() => background(page)).toBe("rgb(40, 42, 54)");
+  await openApp(page, app, "#/settings/appearance");
+  await page.locator('[data-scheme="dracula"]').getByRole("button", { name: "Remove Dracula" }).click();
+  await expect.poll(() => stored(app, "appearance.installedSchemes")).toBe("");
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("default");
+});
+
+test("Reset to defaults puts every value back, and the agent's own settings are untouched", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  await page.getByRole("group", { name: "Size of the interface" }).getByRole("button", { name: "115 %" }).click();
+  await page.getByRole("button", { name: "Larger" }).click();
+  await page.getByRole("group", { name: "Colour theme" }).getByRole("button", { name: "Light" }).click();
+  await expect.poll(() => stored(app, "appearance.theme")).toBe("light");
+  await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(15);
+  await page.getByRole("button", { name: "Reset to defaults" }).click();
+  await expect.poll(() => stored(app, "appearance.theme")).toBe("system");
+  await expect.poll(() => stored(app, "appearance.interfaceScale")).toBe(100);
+  await expect.poll(() => stored(app, "appearance.editorFontSize")).toBe(14);
+  await expect.poll(() => stored(app, "appearance.editorScheme")).toBe("default");
+  await expect(page.locator("#reset-note")).toContainText("Now: System, 100 %, 14 px, Default.");
+  // A project never imposes appearance: its scope is refused.
+  const refused = await app.call("settings.set", { scope: "project", key: "appearance.interfaceScale", value: 150 }).then(() => false, () => true);
+  expect(refused).toBe(true);
+});
+
+test("the title bar's theme menu and this page are one setting", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/appearance");
+  await page.getByRole("button", { name: /^Theme:/ }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await expect(page.getByRole("group", { name: "Colour theme" }).getByRole("button", { name: "Light" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => stored(app, "appearance.theme")).toBe("light");
+  await page.getByRole("group", { name: "Colour theme" }).getByRole("button", { name: "Dark" }).click();
+  await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  await expect.poll(() => stored(app, "appearance.theme")).toBe("dark");
+});

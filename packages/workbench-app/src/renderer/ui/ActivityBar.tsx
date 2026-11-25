@@ -46,6 +46,7 @@ const SETTINGS: Entry = {
     "settings-providers",
     "settings-sources",
     "settings-tools",
+    "settings-appearance",
     "settings-notifications",
   ],
 };

@@ -3,10 +3,10 @@ import { App } from "./App";
 import { PRODUCT_NAME } from "./product";
 import "./app.css";
 import "./startup.css";
-import { applyTheme } from "./theme";
+import { applyStoredAppearance } from "./appearance/appearance";
 import { createTransport } from "./transport";
 
-applyTheme();
+applyStoredAppearance();
 document.title = PRODUCT_NAME;
 const container = document.getElementById("root");
 if (!container) throw new Error("missing #root");

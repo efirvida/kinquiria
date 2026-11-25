@@ -18,6 +18,8 @@ import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/features/find/register";
+import { activeScheme, getAppearance } from "../appearance/appearance";
+import { monacoTheme } from "../appearance/schemes";
 
 /**
  * The editor's workers are bundled by Vite and served from this origin (the CSP allows `worker-src 'self'`). Only the
@@ -52,91 +54,17 @@ function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-let canvas: CanvasRenderingContext2D | null | undefined;
-/**
- * A colour token as `#rrggbb` (`#rrggbbaa` when it is translucent), resolved by the browser. Monaco reads hex only, and
- * a token such as `--syn-cmd` is a `color-mix()` of other tokens, so it is asked of the page and not parsed here.
- */
-function colour(name: string): string {
-  const probe = document.createElement("span");
-  probe.style.color = `var(${name})`;
-  document.documentElement.append(probe);
-  const resolved = getComputedStyle(probe).color;
-  probe.remove();
-  canvas ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const hex = (n: number) => n.toString(16).padStart(2, "0");
-  if (!canvas) return `#${hex(0)}${hex(0)}${hex(0)}`;
-  canvas.clearRect(0, 0, 1, 1);
-  canvas.fillStyle = resolved;
-  canvas.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0, a = 255] = canvas.getImageData(0, 0, 1, 1).data;
-  return `#${hex(r)}${hex(g)}${hex(b)}${a === 255 ? "" : hex(a)}`;
-}
-
-/** Colours the editor from the design tokens of the theme on screen (light or dark), never from values of its own. */
+/** Colours the editor from the scheme the person chose (ADR-0065 decision 5), `default` being the mode's own. */
 function applyTheme(): void {
-  const surface = colour("--surface").replace("#", "");
-  const [r = 255, g = 255, b = 255] = [0, 2, 4].map((at) =>
-    Number.parseInt(surface.slice(at, at + 2), 16),
-  );
-  const dark = (r * 299 + g * 587 + b * 114) / 1000 < 128;
-  const bare = (name: string) => colour(name).replace("#", "");
-  monaco.editor.defineTheme(THEME, {
-    base: dark ? "vs-dark" : "vs",
-    inherit: true,
-    // The syntax tokens of the design (`--syn-*`, as the mockups' `.tk-*` classes use them): commands, braces and maths; a
-    // comment is the muted ink in italics and an environment's name the ink in bold.
-    rules: [
-      { token: "", foreground: bare("--ink") },
-      { token: "comment", foreground: bare("--ink-muted"), fontStyle: "italic" },
-      { token: "keyword", foreground: bare("--syn-cmd") },
-      { token: "keyword.control", foreground: bare("--syn-cmd") },
-      { token: "keyword.math", foreground: bare("--syn-math") },
-      { token: "type.identifier", foreground: bare("--syn-cmd") },
-      { token: "type.env", foreground: bare("--ink"), fontStyle: "bold" },
-      { token: "type.property", foreground: bare("--primary") },
-      { token: "string", foreground: bare("--supported") },
-      { token: "string.math", foreground: bare("--syn-math") },
-      { token: "number", foreground: bare("--inconclusive") },
-      { token: "delimiter", foreground: bare("--syn-brace") },
-      { token: "delimiter.bracket", foreground: bare("--syn-brace") },
-    ],
-    colors: {
-      "editor.background": colour("--surface"),
-      "editor.foreground": colour("--ink"),
-      // mockup.css: in the dark theme a line number is the muted ink, not the faint one.
-      "editorLineNumber.foreground": colour(dark ? "--ink-muted" : "--ink-faint"),
-      "editorLineNumber.activeForeground": colour("--ink"),
-      // files-text.css: the current line is the ink at 4%, between two borders (the side borders are dropped in files.css).
-      "editor.lineHighlightBackground": `${colour("--ink")}0a`,
-      "editor.lineHighlightBorder": colour("--border"),
-      "editorCursor.foreground": colour("--primary"),
-      "editor.selectionBackground": colour("--primary-soft"),
-      "editor.inactiveSelectionBackground": colour("--primary-soft"),
-      "editorWidget.background": colour("--surface"),
-      "editorWidget.border": colour("--border-strong"),
-      "editorSuggestWidget.background": colour("--surface"),
-      "editorHoverWidget.background": colour("--surface"),
-      "input.background": colour("--surface"),
-      "input.foreground": colour("--ink"),
-      "input.border": colour("--border-strong"),
-      focusBorder: colour("--primary"),
-      "scrollbarSlider.background": colour("--border"),
-      "scrollbarSlider.hoverBackground": colour("--border-strong"),
-      "editorIndentGuide.background1": colour("--border"),
-      // Braces take the token colour of the language (the mockups' `.tk-br`), not Monaco's rotating pair colours.
-      "editorBracketHighlight.foreground1": colour("--syn-brace"),
-      "editorBracketHighlight.foreground2": colour("--syn-brace"),
-      "editorBracketHighlight.foreground3": colour("--syn-brace"),
-      "editorBracketHighlight.foreground4": colour("--syn-brace"),
-      "editorBracketHighlight.foreground5": colour("--syn-brace"),
-      "editorBracketHighlight.foreground6": colour("--syn-brace"),
-      "editorBracketMatch.border": colour("--primary"),
-      "editorBracketMatch.background": colour("--primary-soft"),
-    },
-  });
+  monaco.editor.defineTheme(THEME, monacoTheme(activeScheme()));
   monaco.editor.setTheme(THEME);
 }
+
+/** The editor font size of the appearance settings, and the line height that goes with it (size × 1.5). */
+const fontOptions = () => ({
+  fontSize: getAppearance().size,
+  lineHeight: getAppearance().size * 1.5,
+});
 
 export interface TextEditorProps {
   /** The path: one model per path, so undo history and the view are not shared between tabs. */
@@ -195,6 +123,12 @@ export function TextEditor(props: TextEditorProps) {
     });
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");
     scheme.addEventListener("change", applyTheme);
+    // The person changed the scheme, the size or the theme (appearance.ts fires this after each change).
+    const restyled = () => {
+      applyTheme();
+      editor.current?.updateOptions(fontOptions());
+    };
+    window.addEventListener("gs-appearance", restyled);
     const { path, language } = latest.current;
     void register(language).then(() => {
       if (disposed) return;
@@ -211,8 +145,7 @@ export function TextEditor(props: TextEditorProps) {
         ariaLabel: label,
         automaticLayout: true,
         fontFamily: token("--font-mono"),
-        fontSize: Number.parseFloat(token("--code-size")) || 13.5,
-        lineHeight: 21,
+        ...fontOptions(),
         lineNumbers: "on",
         // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
         renderFinalNewline: "on",
@@ -226,7 +159,8 @@ export function TextEditor(props: TextEditorProps) {
         hideCursorInOverviewRuler: true,
         overviewRulerBorder: false,
         renderLineHighlight: readOnly ? "none" : "line",
-        bracketPairColorization: { enabled: false },
+        // ADR-0065 decision 4: pairs are coloured with the scheme's six colours (one colour repeated in a scheme that has one).
+        bracketPairColorization: { enabled: true },
         guides: { indentation: false, highlightActiveIndentation: false, bracketPairs: false },
         renderWhitespace: "none",
         wordWrap: latest.current.wrap ? "on" : "off",
@@ -320,6 +254,7 @@ export function TextEditor(props: TextEditorProps) {
       disposed = true;
       rethemed.disconnect();
       scheme.removeEventListener("change", applyTheme);
+      window.removeEventListener("gs-appearance", restyled);
       for (const disposable of disposables) disposable.dispose();
       editor.current = undefined;
       if (latest.current.handle) latest.current.handle.current = null;

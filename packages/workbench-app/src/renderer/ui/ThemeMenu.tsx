@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { rememberTheme, storedTheme, THEME_MODES, type ThemeMode } from "../theme";
+import { type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { changeAppearance, getAppearance, subscribeAppearance } from "../appearance/appearance";
+import { THEME_MODES, type ThemeMode } from "../theme";
 import { Icon, type IconName } from "./Icon";
 
 const LABEL: Record<ThemeMode, string> = { system: "System", light: "Light", dark: "Dark" };
@@ -7,7 +8,8 @@ const ICON: Record<ThemeMode, IconName> = { system: "monitor", light: "sun", dar
 
 /** The title bar's theme menu: three radio items, remembered across loads. */
 export function ThemeMenu() {
-  const [mode, setMode] = useState<ThemeMode>(() => storedTheme());
+  // The same choice as Settings > Appearance: one setting, kept by the appearance store (ADR-0065).
+  const mode = useSyncExternalStore(subscribeAppearance, () => getAppearance().theme);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -23,8 +25,7 @@ export function ThemeMenu() {
   }, [open]);
 
   const choose = (next: ThemeMode) => {
-    setMode(next);
-    rememberTheme(next);
+    changeAppearance({ theme: next });
     setOpen(false);
     button.current?.focus();
   };
