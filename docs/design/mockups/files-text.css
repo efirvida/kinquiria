@@ -1,0 +1,37 @@
+/* Files with a text file open in the editor (files-text.html), and the editor pieces files-manuscript.html shares.
+   Loaded after mockup.css and files.css. Tokens only; no colours of its own. */
+
+/* The dock collapsed to a rail, as notebook.css draws it (the Files dock opens from it) */
+.workbench.has-rail { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr) 44px; }
+
+/* Anything a state hides stays hidden even where a class sets display */
+[data-show][hidden] { display: none !important; }
+
+/* ---------- Host: Save in the viewer head ---------- */
+.viewer-head .btn kbd { margin-left: 2px; padding: 0 4px; font-size: 10px; line-height: 14px; background: transparent; color: inherit; border-color: color-mix(in srgb, var(--on-primary) 55%, transparent); }
+.viewer-head .btn[aria-disabled="true"] { pointer-events: auto; }
+
+/* ---------- Editor (Monaco): line numbers, current line, caret ---------- */
+.ed-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
+.ed.code { min-height: 100%; }
+.ed .code-line { grid-template-columns: 64px minmax(0, 1fr); }
+.ed .code-line .ln { padding-right: var(--s-4); }
+.ed .code-line .lc { white-space: pre; }
+.code-line.is-cur .lc { background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 1px 0 var(--border), inset 0 -1px 0 var(--border); }
+.code-line.is-cur .ln { color: var(--ink); font-weight: 500; }
+.caret { display: inline-block; width: 2px; height: 1.25em; margin-left: -1px; vertical-align: text-bottom; background: var(--primary); }
+.ed[aria-readonly="true"] .caret { display: none; }
+
+/* ---------- Notice: the conflict card and the read-only reason ----------
+   .notice.is-warn.conflict is the markup of views/manuscript/ConflictCard.tsx. */
+.notice {
+  display: flex; align-items: flex-start; gap: var(--s-2); flex: none; margin: var(--s-3) var(--s-3) 0; padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--sunken);
+}
+.notice > .i { flex: none; margin-top: 2px; color: var(--ink-muted); }
+.notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
+.notice.is-warn > .i { color: var(--inconclusive); }
+.conflict-body { min-width: 0; }
+.conflict-title { font-size: var(--text-md); font-weight: 600; }
+.notice .card-actions { margin-top: var(--s-2); }
+.notice + .ed-scroll { margin-top: var(--s-3); border-top: 1px solid var(--border); }
