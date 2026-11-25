@@ -3,7 +3,7 @@ import { Icon } from "../../ui/Icon";
 import type { Entry } from "./types";
 
 const WIDTH = 232;
-const HEIGHT = 96;
+const HEIGHT = 168;
 
 /**
  * The context menu of a folder. It lists only what is built (ADR-0013 decision 19 and the
@@ -15,6 +15,7 @@ export function FolderMenu({
   y,
   onImport,
   onCopy,
+  onNew,
   onClose,
 }: {
   entry: Entry;
@@ -22,6 +23,8 @@ export function FolderMenu({
   y: number;
   onImport(): void;
   onCopy(): void;
+  /** New file… and New folder… in this folder (context-menus.html). */
+  onNew(kind: "file" | "folder"): void;
   /** `restoreFocus` is true when the person is still in the tree (Esc, or an action done here). */
   onClose(restoreFocus: boolean): void;
 }) {
@@ -83,6 +86,25 @@ export function FolderMenu({
       <button className="menu-item" type="button" role="menuitem" tabIndex={-1} onClick={onCopy}>
         <Icon name="copy" />
         Copy path
+      </button>
+      <hr className="menu-sep" />
+      <button
+        className="menu-item"
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        onClick={() => onNew("file")}
+      >
+        New file…
+      </button>
+      <button
+        className="menu-item"
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        onClick={() => onNew("folder")}
+      >
+        New folder…
       </button>
     </div>
   );

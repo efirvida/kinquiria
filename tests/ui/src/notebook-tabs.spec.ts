@@ -80,7 +80,7 @@ test("an edit survives showing another tab, and the other notebook is not unsave
   await expect(tab(page, FIT).getByRole("img", { name: "Unsaved changes" })).toHaveCount(0);
   await expect(tab(page, CLEANING).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
   await tab(page, CLEANING).click();
-  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).locator("pre.src, .cm-content")).toContainText("# MARK");
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).locator("pre.src, .ed-monaco.is-cell .view-lines")).toContainText("# MARK");
   await expect(unsaved(page)).toBeVisible();
   expect(diskOf(app, CLEANING)).toBe(before);
 });
@@ -142,7 +142,7 @@ test("closing a tab with unsaved edits asks first; a clean one closes at once", 
 
   // Reopened, the edit is gone.
   await tree(page).getByRole("treeitem", { name: /^coupon-cleaning/ }).click();
-  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).locator("pre.src, .cm-content")).not.toContainText("# MARK");
+  await expect(page.getByRole("region", { name: /^(Code|Markdown|Raw) cell/ }).nth(1).locator("pre.src, .ed-monaco.is-cell .view-lines")).not.toContainText("# MARK");
 
   // Nothing unsaved: it closes without asking, and the last tab closed leaves none shown.
   await page.getByRole("img", { name: `Close ${CLEANING}` }).click();

@@ -54,6 +54,10 @@ const screens = [
   { screen: "imports inbox", mockup: "imports-inbox.html", route: "#/library/imports" },
   { screen: "files", mockup: "files.html", route: "#/files" },
   // A text file open in the editor (files-text.html): its three states, the conflict card, a dirty edit, and a file above the edit limit.
+  // A name being typed in the tree (files-new.html, drafted by the agent: ADR-0060 note): New file, New folder, and an existing name refused.
+  { screen: "files new", mockup: "files-new.html", route: "#/files", mockupHash: "#file" },
+  { screen: "files new folder", mockup: "files-new.html", route: "#/files", mockupHash: "#folder" },
+  { screen: "files new error", mockup: "files-new.html", route: "#/files", mockupHash: "#error" },
   { screen: "files text", mockup: "files-text.html", route: "#/files", mockupHash: "#conflict" },
   { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
   { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
@@ -244,7 +248,7 @@ for (const pair of screens) {
       // ...and, under the toolbar, "N proposals waiting in the review queue": theme proposals wait (fixture.themeProposals).
       await seedThemeProposalsParity(app);
     }
-    if (pair.screen === "files") {
+    if (pair.screen === "files" || pair.screen.startsWith("files new")) {
       await seedFilesParity(app);
       await seedFilesChanges(app.fixture.projectDir);
     }
@@ -368,6 +372,16 @@ for (const pair of screens) {
         // files.html draws the table sorted by cycles, ascending.
         await sortByCycles(page);
         await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
+      } else if (pair.screen.startsWith("files new")) {
+        // files-new.html: coupons.csv is open (the folder data/ is its folder), and a name is being typed under data/.
+        await openFilesParity(page);
+        await page.getByRole("button", { name: pair.screen === "files new folder" ? "New folder" : "New file", exact: true }).click();
+        const input = page.getByRole("textbox", { name: pair.screen === "files new folder" ? "New folder name" : "New file name" });
+        await input.fill(pair.screen === "files new folder" ? "analysis" : pair.screen === "files new error" ? "coupons.csv" : "notes.md");
+        if (pair.screen === "files new error") {
+          await input.press("Enter");
+          await expect(page.getByRole("alert").filter({ hasText: "already exists" })).toBeVisible();
+        }
       } else if (pair.screen === "files binary") {
         await openFilesBinaryParity(page);
       } else if (filesCsv !== undefined) {
@@ -427,9 +441,10 @@ for (const pair of screens) {
         const second = page.getByRole("region", { name: "Code cell, run 2" });
         await second.focus();
         await page.keyboard.press("Enter");
+        await expect(second.getByRole("textbox", { name: "Python source" })).toBeFocused();
         await page.keyboard.press("Control+End");
         await page.keyboard.type("\nb, logA = np.poly");
-        await expect(second.locator(".cm-tooltip-autocomplete li").first()).toBeVisible();
+        await expect(second.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
         await page.getByRole("row", { name: /coupons/ }).click();
       } else if (pair.screen === "agent-dock-grounded") {
         // The mockup is fatigue-sn-fit with its dock on the Agent tab, after one grounded question.
@@ -438,9 +453,10 @@ for (const pair of screens) {
         const second = page.getByRole("region", { name: "Code cell, run 2" });
         await second.focus();
         await page.keyboard.press("Enter");
+        await expect(second.getByRole("textbox", { name: "Python source" })).toBeFocused();
         await page.keyboard.press("Control+End");
         await page.keyboard.type("\nb, logA = np.poly");
-        await expect(second.locator(".cm-tooltip-autocomplete li").first()).toBeVisible();
+        await expect(second.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
       } else if (pair.screen === "notebook-first-use") {
         await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
       } else if (pair.screen === "environments") {

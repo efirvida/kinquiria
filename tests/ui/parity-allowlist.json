@@ -1743,20 +1743,6 @@
     "reason": "The Agent tab's panel starts a code session about the notebook with the first message (decision 1), so the dock draws the composer, its model choice and Send; the mockup draws the finished turn only."
   },
   {
-    "screen": "agent-dock-grounded",
-    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\",\"listbox \\\"Completions\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
-    "screen": "agent-dock-grounded",
-    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\",\"listbox \\\"Completions\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The mockup draws the cell being edited without its tools and its notebook tab without the unsaved mark; the app shows both, as the cell is selected and edited (data and state)."
-  },
-  {
     "screen": "environments",
     "item": "link \"Used by # runs\" in main \"Environment fatigue-fe\" {} icons=[]",
     "kind": "missing",
@@ -3458,251 +3444,6 @@
     "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
   },
   {
-    "screen": "files csv select",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv select",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv select",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "files csv select",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv select",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv find",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv find",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv find",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "files csv find",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv find",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv rename",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv rename",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv rename",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "files csv rename",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv rename",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv cell",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv cell",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv cell",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "files csv cell",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv cell",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv row",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv row",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv row",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "files csv row",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv row",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv column",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv column",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv column",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "files csv column",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv column",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv corner",
-    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv corner",
-    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/design/identity.md#workbench-layout",
-    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
-  },
-  {
-    "screen": "files csv corner",
-    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
-  },
-  {
-    "screen": "files csv corner",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
-    "screen": "files csv corner",
-    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
-    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
-  },
-  {
     "screen": "files",
     "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
     "kind": "extra",
@@ -3722,6 +3463,251 @@
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
     "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files csv select",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv select",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv select",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv select",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv select",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv find",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv find",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv find",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv find",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv find",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv rename",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv rename",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv rename",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv rename",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv rename",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv cell",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv cell",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv cell",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv cell",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv cell",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv row",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv row",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv row",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv row",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv row",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv column",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv column",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv column",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv column",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv column",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv corner",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv corner",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files csv corner",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files csv corner",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files csv corner",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
   },
   {
     "screen": "files",
@@ -4870,5 +4856,264 @@
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
     "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "listbox \"Completions\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
+    "reason": "The completions list is the shared editor's own widget (Monaco, ADR-0060 Q1), drawn over the cell; the mockup draws the CodeMirror popup."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "listbox \"Suggest\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
+    "reason": "The completions list is the shared editor's own widget (Monaco, ADR-0060 Q1); it names itself Suggest, where the mockup's popup is Completions."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
+    "reason": "The mockup draws the cell being edited without its tools; the app shows them, as the cell is selected and edited (data and state), as ADR-0062 allows for notebook-dock."
+  },
+  {
+    "screen": "agent-dock-grounded",
+    "item": "ordering in main \"Notebook fatigue-sn-fit\" > region \"Code cell, run #, selected\": [\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"button \\\"Run cell\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[\\\"i-play\\\"]\",\"textbox \\\"Python source\\\" in main \\\"Notebook fatigue-sn-fit\\\" > region \\\"Code cell, run #, selected\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#q1-decided-monaco-in-notebook-cells-owner-2026-11-25",
+    "reason": "The mockup draws the cell being edited without its tools; the app shows them, as the cell is selected and edited (data and state), as ADR-0062 allows for notebook-dock."
+  },
+  {
+    "screen": "files new",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files new folder",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files new error",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files new",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "files new folder",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "files new error",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (right, resizable, 340–420 px)."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
+  },
+  {
+    "screen": "files new",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files new folder",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files new error",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Table\" in main \"File viewer\" {\"pressed\":\"true\"} icons=[\"i-table\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Text\" in main \"File viewer\" {\"pressed\":\"false\"} icons=[\"i-file-text\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
+    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
   }
 ]

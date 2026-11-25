@@ -321,6 +321,33 @@ test("create refuses a path whose parent is a file", async () =>
     assert.ok(error instanceof MethodError && error.code === "rejected");
   }));
 
+// ---- files.mkdir ----
+
+test("mkdir makes a folder, with its parents, announces it, and refuses what exists", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await docs.mkdir({ path: "a/b/c" });
+    assert.deepEqual(await readdir(join(dir, "a/b")), ["c"]);
+    assert.deepEqual(changes.at(-1), { paths: ["a/b/c"], revisions: {} });
+    for (const path of ["a/b/c", "a"]) {
+      const again = await code(docs.mkdir({ path }));
+      assert.ok(again instanceof MethodError && again.code === "rejected");
+    }
+    await writeFile(join(dir, "f"), "x");
+    for (const path of ["f", "f/sub"]) {
+      const onFile = await code(docs.mkdir({ path }));
+      assert.ok(onFile instanceof MethodError && onFile.code === "rejected", path);
+    }
+  }));
+
+test("mkdir is confined like create: outside, absolute, .git, the project itself", async () =>
+  withProject(async ({ dir, docs }) => {
+    for (const path of ["../out", "/tmp/out-of-project", ".git", "x/.git/y", ".", "a/../../out"]) {
+      const error = await code(docs.mkdir({ path }));
+      assert.ok(error instanceof MethodError && error.code === "rejected", path);
+    }
+    assert.deepEqual(await readdir(dir), []);
+  }));
+
 // ---- files.rename ----
 
 test("rename moves a file and refuses an existing target or a missing source", async () =>

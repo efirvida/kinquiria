@@ -72,7 +72,7 @@ test.describe("working in a notebook", () => {
     await expect(source.locator("pre.src .ln")).toHaveText(["1", "2", "3"].slice(0, await source.locator("pre.src .line").count()));
     await source.focus();
     await page.keyboard.press("Enter");
-    await expect(source.locator(".cm-lineNumbers .cm-gutterElement").nth(1)).toHaveText("1");
+    await expect(source.locator(".line-numbers").first()).toHaveText("1");
     // The numbers are the editor's, not text to copy.
     await expect(source.locator("pre.src")).toHaveCount(0);
   });
@@ -81,14 +81,15 @@ test.describe("working in a notebook", () => {
     await openApp(page, app, "#/notebook");
     await cell(page, 2).focus();
     await page.keyboard.press("Enter");
+    await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toBeFocused();
     await page.keyboard.press("Control+End");
     await page.keyboard.type("\nnp.poly");
-    const options = cell(page, 2).locator(".cm-tooltip-autocomplete li");
+    const options = cell(page, 2).locator(".suggest-widget .monaco-list-row");
     await expect(options).toHaveCount(2);
     await expect(options.first()).toContainText("polyfit");
     await expect(options.first()).toContainText("(x, y, deg)");
     await page.keyboard.press("Tab");
-    await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toContainText("np.polyfit");
+    await expect(cell(page, 2).locator(".view-lines")).toContainText("np.polyfit");
     // Tab never leaves the cell (ADR-0064 decision 2, amending ADR-0062 decision 3): Escape is the way out.
     await page.keyboard.press("Escape");
     await expect(cell(page, 2)).toBeFocused();
@@ -235,6 +236,7 @@ test.describe("making notes and keeping outputs", () => {
     await open(page, app);
     await cell(page, 2).focus();
     await page.keyboard.press("Enter");
+    await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toBeFocused();
     await page.keyboard.type("x = 1");
     const keep = cell(page, 3).getByRole("button", { name: /^Keep as artifact:/ });
     await expect(keep).toHaveAttribute("aria-disabled", "true");

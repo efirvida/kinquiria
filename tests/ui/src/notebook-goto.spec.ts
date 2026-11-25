@@ -64,12 +64,16 @@ async function failed(page: Page, app: LibraryApp, theme: string) {
   return { cell, go: output.getByRole("button", { name: "Go to line 3" }) };
 }
 
-/** What the editor has selected, read from the shadow root CodeMirror lives in. */
+/** The text of the line the editor has selected: Monaco draws a selection as boxes, so the line is the one under the first box. */
 const selected = (page: Page) =>
   page.evaluate(() => {
-    const host = document.querySelector(".src-host");
-    const root = host?.shadowRoot as (ShadowRoot & { getSelection?(): Selection | null }) | null;
-    return root?.getSelection?.()?.toString() ?? "";
+    const box = document.querySelector(".src-host .selected-text")?.getBoundingClientRect();
+    if (!box) return "";
+    for (const line of document.querySelectorAll(".src-host .view-line")) {
+      const at = line.getBoundingClientRect();
+      if (Math.abs(at.top - box.top) < 3) return (line.textContent ?? "").replace(/\u00a0/g, " ").trim();
+    }
+    return "";
   });
 
 test.describe("with a kernel that names the line", () => {
@@ -83,7 +87,7 @@ test.describe("with a kernel that names the line", () => {
     const editor = cell.getByRole("textbox", { name: "Python source" });
     await expect(editor).toBeFocused();
     await expect.poll(() => selected(page)).toBe("RAISE = c");
-    await expect(cell.locator(".cm-cursor").first()).toBeAttached();
+    await expect(cell.locator(".cursor").first()).toBeAttached();
     await page.screenshot({ path: `/tmp/gl/after-${info.project.name}.png`, fullPage: true });
   });
 

@@ -1,7 +1,12 @@
-import { Compartment } from "@codemirror/state";
-import { EditorView, lineNumbers } from "@codemirror/view";
-import { type RefObject, useEffect, useRef } from "react";
-import { type Completions, labelled, pythonExtensions, type RunHow, stateOf } from "./python";
+import { lazy, type RefObject, Suspense, useCallback, useEffect, useRef } from "react";
+import { LANGUAGES } from "../../languages";
+import type { TextEditorHandle } from "../../ui/TextEditor";
+import { type Completions, editorCompletions, type RunHow } from "./python";
+
+// Monaco is a chunk of its own, fetched when the notebook has been idle a moment, so that Enter on a cell finds it ready.
+const loadEditor = () => import("../../ui/TextEditor").then((m) => ({ default: m.TextEditor }));
+const TextEditor = lazy(loadEditor);
+setTimeout(() => void loadEditor(), 1500);
 
 export interface FocusHandle {
   focus(): void;
@@ -9,9 +14,13 @@ export interface FocusHandle {
   goTo?(line: number): boolean;
 }
 
+const PYTHON = LANGUAGES.find((language) => language.id === "python") ?? (LANGUAGES[0] as never);
+let made = 0;
+
 /**
- * One Python cell in CodeMirror 6. The editor starts from `text` and owns it from then on; a
- * reload of the notebook mounts new editors, so the text never has to be pushed back in.
+ * One Python cell in the shared text editor (ADR-0060 Q1). It exists only while the cell is edited, so a notebook
+ * holds one Monaco, not one per cell; the others show their source as text. The editor starts from `text` and owns it
+ * from then on; a reload of the notebook mounts new editors, so the text never has to be pushed back in.
  */
 export function CodeEditor({
   text,
@@ -35,76 +44,95 @@ export function CodeEditor({
   complete?(source: string, cursor: number): Promise<Completions | undefined>;
   handle: RefObject<FocusHandle | null>;
 }) {
-  const host = useRef<HTMLDivElement>(null);
-  const changed = useRef(onChange);
+  const path = useRef(`notebook-cell-${++made}.py`);
+  const inner = useRef<TextEditorHandle | null>(null);
+  const lines = useRef(text.split("\n").length);
+  lines.current = text.split("\n").length;
+  // The focus and the line are asked for the moment the cell is edited, before Monaco has loaded: they wait for it.
+  const pending = useRef<{ line?: number } | undefined>(undefined);
   const ran = useRef(onRun);
   const splitting = useRef(onSplit);
-  const gutter = useRef(new Compartment());
   const asked = useRef(complete);
-  const initial = useRef({ text, label, numbers });
-  const name = useRef(new Compartment());
-  const view = useRef<EditorView>(null);
-  useEffect(() => {
-    changed.current = onChange;
-    ran.current = onRun;
-    splitting.current = onSplit;
-    asked.current = complete;
-  });
+  ran.current = onRun;
+  splitting.current = onSplit;
+  asked.current = complete;
+
+  const arrive = useCallback(() => {
+    const want = pending.current;
+    const editor = inner.current;
+    if (!want || !editor) return;
+    pending.current = undefined;
+    if (want.line !== undefined) editor.selectLine(want.line);
+    else editor.focus();
+  }, []);
 
   useEffect(() => {
-    if (!host.current) return;
-    // CodeMirror writes its styles into a <style> element, which the page's CSP (style-src 'self')
-    // refuses. Inside a shadow root it adopts a constructable stylesheet instead, which the CSP
-    // allows. Custom properties inherit through the boundary, so the theme still reads our tokens.
-    const root = host.current.shadowRoot ?? host.current.attachShadow({ mode: "open" });
-    const created = new EditorView({
-      root,
-      parent: root,
-      state: stateOf(
-        initial.current.text,
-        pythonExtensions({
-          label: name.current.of(labelled(initial.current.label)),
-          numbers: gutter.current.of(initial.current.numbers ? lineNumbers() : []),
-          onChange: (value) => changed.current(value),
-          // The editor is made once: these ask the latest callbacks, which change with the cell.
-          onRun: (how) => ran.current?.(how),
-          onSplit: (offset) => splitting.current?.(offset),
-          complete: (source, cursor) =>
-            asked.current?.(source, cursor) ?? Promise.resolve(undefined),
-        }),
-      ),
-    });
-    view.current = created;
     handle.current = {
-      focus: () => created.focus(),
-      goTo: (line) => {
-        const { doc } = created.state;
-        if (!Number.isInteger(line) || line < 1 || line > doc.lines) return false;
-        const at = doc.line(line);
-        // The head is at the start of the line, so the cursor sits there and the line is selected.
-        created.dispatch({
-          selection: { anchor: at.to, head: at.from },
-          effects: EditorView.scrollIntoView(at.from, { y: "center" }),
-        });
-        created.focus();
+      focus() {
+        if (inner.current) inner.current.focus();
+        else pending.current = {};
+      },
+      goTo(line) {
+        if (!Number.isInteger(line) || line < 1 || line > lines.current) return false;
+        if (inner.current) return inner.current.selectLine(line);
+        pending.current = { line };
         return true;
       },
     };
     return () => {
       handle.current = null;
-      view.current = null;
-      created.destroy();
     };
   }, [handle]);
 
-  // The cell's position is part of its name and changes when cells are added or moved.
-  useEffect(() => {
-    view.current?.dispatch({ effects: name.current.reconfigure(labelled(label)) });
-  }, [label]);
+  const onKey = useCallback((event: KeyboardEvent) => {
+    if (
+      event.key === "Enter" &&
+      (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    ) {
+      ran.current?.(event.altKey ? "insert" : event.shiftKey ? "advance" : "stay");
+      return ran.current !== undefined;
+    }
+    // Ctrl+Shift+-: the cell ends at the caret and the rest becomes a new cell.
+    if (
+      event.ctrlKey &&
+      (event.code === "Minus" || event.key === "_" || event.key === "-") &&
+      (event.shiftKey || event.key === "_")
+    ) {
+      const offset = inner.current?.offset();
+      if (offset === undefined || splitting.current === undefined) return false;
+      splitting.current(offset);
+      return true;
+    }
+    return false;
+  }, []);
 
-  useEffect(() => {
-    view.current?.dispatch({ effects: gutter.current.reconfigure(numbers ? lineNumbers() : []) });
-  }, [numbers]);
+  const kernel = useCallback(
+    async (source: string, cursor: number) =>
+      editorCompletions(await asked.current?.(source, cursor)),
+    [],
+  );
 
-  return <div className="src-host" ref={host} />;
+  return (
+    <Suspense fallback={<div className="src-host is-loading" />}>
+      <div className="src-host">
+        <TextEditor
+          path={path.current}
+          value={text}
+          language={PYTHON}
+          readOnly={false}
+          label={label}
+          cell
+          numbers={numbers}
+          tabSize={4}
+          handle={inner}
+          onReady={arrive}
+          onChange={onChange}
+          onSave={() => undefined}
+          onCursor={() => undefined}
+          onKey={onKey}
+          {...(complete === undefined ? {} : { complete: kernel })}
+        />
+      </div>
+    </Suspense>
+  );
 }

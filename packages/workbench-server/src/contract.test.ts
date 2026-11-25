@@ -420,6 +420,9 @@ test("every method's real response and every emitted event pass the protocol val
       };
       await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
       await exercise("files.delete", { path: "scratch" });
+      await exercise("files.mkdir", { path: "scratch/deeper" });
+      await exercise("files.delete", { path: "scratch/deeper" });
+      await exercise("files.delete", { path: "scratch" });
       // The project's viewer associations: one is set, shows in the next read, and is removed.
       await exercise("project.viewers.set", { glob: "*.dat", viewer: "csv" });
       await exercise("project.viewers.set", { glob: "*.dat", remove: true });

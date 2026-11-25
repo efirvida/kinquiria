@@ -18,6 +18,8 @@ import "monaco-editor/editor/contrib/lineSelection/browser/lineSelection";
 import "monaco-editor/editor/contrib/linesOperations/browser/linesOperations";
 import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution";
+import "monaco-editor/editor/contrib/snippet/browser/snippetController2";
+import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/features/find/register";
@@ -88,7 +90,33 @@ export interface TextEditorProps {
   handle?: RefObject<TextEditorHandle | null>;
   /** A key pressed in the editor; answering `true` takes it, and the editor does not act on it. */
   onKey?(event: KeyboardEvent): boolean;
+  /** The editor of a notebook cell (ADR-0060 Q1): it is as tall as its text, wraps, completes from `complete` and has no scrollbars of its own. */
+  cell?: boolean;
+  /** Line numbers (a cell's Shift+L switches them). */
+  numbers?: boolean;
+  /** Spaces of one indent level. */
+  tabSize?: number;
+  /** What can follow the caret, asked of the kernel; without it the editor completes nothing. */
+  complete?(source: string, cursor: number): Promise<EditorCompletions | undefined>;
+  /** The editor exists and `handle` is set. */
+  onReady?(): void;
 }
+
+/** What a completion source offered at a caret: where the replaced text begins (an offset) and the names. */
+export interface EditorCompletions {
+  from: number;
+  items: readonly { label: string; kind: string; detail?: string }[];
+}
+
+const KINDS: Record<string, monaco.languages.CompletionItemKind> = {
+  namespace: monaco.languages.CompletionItemKind.Module,
+  class: monaco.languages.CompletionItemKind.Class,
+  function: monaco.languages.CompletionItemKind.Function,
+  variable: monaco.languages.CompletionItemKind.Variable,
+  property: monaco.languages.CompletionItemKind.Property,
+  keyword: monaco.languages.CompletionItemKind.Keyword,
+  text: monaco.languages.CompletionItemKind.Text,
+};
 
 /** What a viewer may do to the editor without seeing Monaco. */
 export interface TextEditorHandle {
@@ -99,6 +127,10 @@ export interface TextEditorHandle {
   caret(): { line: number; column: number; before: string; left: number; top: number } | undefined;
   /** Replaces what the caret's line holds from `fromColumn` (1-based) up to the caret. */
   replaceBeforeCaret(fromColumn: number, text: string): void;
+  /** The caret as an offset in the text. */
+  offset(): number | undefined;
+  /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
+  selectLine(line: number): boolean;
 }
 
 /**
@@ -141,6 +173,9 @@ export function TextEditor(props: TextEditorProps) {
         monaco.editor.getModel(uri) ?? monaco.editor.createModel(value, language.id, uri);
       if (model.getValue() !== value) model.setValue(value);
       agreed.current = value;
+      const cell = latest.current.cell === true;
+      if (cell)
+        node.style.height = `${Math.max(1, model.getLineCount()) * fontOptions().lineHeight + 20}px`;
       const made = monaco.editor.create(node, {
         model,
         theme: THEME,
@@ -149,11 +184,11 @@ export function TextEditor(props: TextEditorProps) {
         automaticLayout: true,
         fontFamily: token("--font-mono"),
         ...fontOptions(),
-        lineNumbers: "on",
+        lineNumbers: latest.current.numbers === false ? "off" : "on",
         // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
         renderFinalNewline: "on",
-        lineNumbersMinChars: 6,
-        lineDecorationsWidth: 24,
+        lineNumbersMinChars: cell ? 3 : 6,
+        lineDecorationsWidth: cell ? 12 : 24,
         glyphMargin: false,
         folding: true,
         foldingStrategy: "auto",
@@ -168,13 +203,28 @@ export function TextEditor(props: TextEditorProps) {
         bracketPairColorization: { enabled: true },
         guides: { indentation: false, highlightActiveIndentation: false, bracketPairs: false },
         renderWhitespace: "none",
-        wordWrap: latest.current.wrap ? "on" : "off",
-        tabSize: 2,
-        padding: { top: 8, bottom: 8 },
-        scrollbar: { alwaysConsumeMouseWheel: false },
+        wordWrap: latest.current.wrap || cell ? "on" : "off",
+        tabSize: latest.current.tabSize ?? 2,
+        insertSpaces: true,
+        detectIndentation: false,
+        padding: cell ? { top: 10, bottom: 10 } : { top: 8, bottom: 8 },
+        scrollbar: cell
+          ? {
+              vertical: "hidden",
+              horizontal: "hidden",
+              handleMouseWheel: false,
+              alwaysConsumeMouseWheel: false,
+            }
+          : { alwaysConsumeMouseWheel: false },
         contextmenu: true,
-        quickSuggestions: false,
-        suggestOnTriggerCharacters: false,
+        // A cell asks the kernel as the person types a name or a dot; the editor's own words are never offered.
+        quickSuggestions: cell ? { other: true, comments: false, strings: false } : false,
+        suggestOnTriggerCharacters: cell,
+        wordBasedSuggestions: "off",
+        acceptSuggestionOnCommitCharacter: false,
+        snippetSuggestions: "none",
+        suggest: { showIcons: false, showStatusBar: false, preview: false },
+        fixedOverflowWidgets: cell,
         occurrencesHighlight: "off",
         selectionHighlight: false,
         links: false,
@@ -183,6 +233,13 @@ export function TextEditor(props: TextEditorProps) {
         accessibilitySupport: "auto",
       });
       editor.current = made;
+      if (cell)
+        disposables.push(
+          made.onDidContentSizeChange(({ contentHeight }) => {
+            node.style.height = `${contentHeight}px`;
+            made.layout();
+          }),
+        );
       disposables.push(
         made,
         made.onDidChangeModelContent(() => {
@@ -197,7 +254,9 @@ export function TextEditor(props: TextEditorProps) {
             latest.current.onCursor({ line: position.lineNumber, column: position.column });
         }),
       );
-      made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latest.current.onSave());
+      // A cell does not take Ctrl+S: it is the notebook's, and reaches it.
+      if (!cell)
+        made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latest.current.onSave());
       disposables.push(
         made.onKeyDown((event) => {
           if (latest.current.onKey?.(event.browserEvent)) {
@@ -206,6 +265,85 @@ export function TextEditor(props: TextEditorProps) {
           }
         }),
       );
+      // What the kernel offered for the Tab that asked, so that the list it opens does not ask again.
+      let asked:
+        | { source: string; cursor: number; answer: EditorCompletions | undefined }
+        | undefined;
+      const ask = (source: string, cursor: number): Promise<EditorCompletions | undefined> => {
+        if (asked?.source === source && asked.cursor === cursor) {
+          const { answer } = asked;
+          asked = undefined;
+          return Promise.resolve(answer);
+        }
+        return latest.current.complete?.(source, cursor) ?? Promise.resolve(undefined);
+      };
+      if (cell && latest.current.complete) {
+        disposables.push(
+          monaco.languages.registerCompletionItemProvider(language.id, {
+            triggerCharacters: ["."],
+            async provideCompletionItems(on, at) {
+              if (on !== model) return null;
+              const answer = await ask(on.getValue(), on.getOffsetAt(at));
+              if (!answer || answer.items.length === 0) return null;
+              const start = on.getPositionAt(answer.from);
+              return {
+                suggestions: answer.items.map((item, order) => ({
+                  label: item.detail
+                    ? { label: item.label, detail: ` ${item.detail}` }
+                    : item.label,
+                  kind: KINDS[item.kind] ?? monaco.languages.CompletionItemKind.Variable,
+                  insertText: item.label,
+                  filterText: item.label,
+                  sortText: String(order).padStart(6, "0"),
+                  range: {
+                    startLineNumber: start.lineNumber,
+                    startColumn: start.column,
+                    endLineNumber: at.lineNumber,
+                    endColumn: at.column,
+                  },
+                })),
+              };
+            },
+          }),
+        );
+        // Tab is Jupyter's (ADR-0064 decision 2): with the list open it accepts (Monaco's own); after a name it asks the
+        // kernel and shows what it offers; with nothing to complete it indents.
+        const indent = () => made.trigger("tab", "tab", null);
+        made.addCommand(
+          monaco.KeyCode.Tab,
+          () => {
+            const at = made.getPosition();
+            const selection = made.getSelection();
+            const before = at
+              ? model.getValueInRange({
+                  startLineNumber: at.lineNumber,
+                  startColumn: Math.max(1, at.column - 1),
+                  endLineNumber: at.lineNumber,
+                  endColumn: at.column,
+                })
+              : "";
+            if (!at || !selection?.isEmpty() || !/[\w.]/.test(before)) return indent();
+            const source = model.getValue();
+            const cursor = model.getOffsetAt(at);
+            latest.current.complete?.(source, cursor).then(
+              (answer) => {
+                const now = made.getPosition();
+                if (
+                  model.getValue() !== source ||
+                  now?.lineNumber !== at.lineNumber ||
+                  now.column !== at.column
+                )
+                  return;
+                if (!answer || answer.items.length === 0) return indent();
+                asked = { source, cursor, answer };
+                made.trigger("tab", "editor.action.triggerSuggest", {});
+              },
+              () => indent(),
+            );
+          },
+          "editorTextFocus && !editorReadonly && !suggestWidgetVisible",
+        );
+      }
       const handle = latest.current.handle;
       if (handle)
         handle.current = {
@@ -233,6 +371,23 @@ export function TextEditor(props: TextEditorProps) {
               top: shown.top + shown.height,
             };
           },
+          offset() {
+            const position = made.getPosition();
+            return position ? model.getOffsetAt(position) : undefined;
+          },
+          selectLine(line) {
+            if (!Number.isInteger(line) || line < 1 || line > model.getLineCount()) return false;
+            // The caret is at the start of the line and the line is selected.
+            made.setSelection({
+              selectionStartLineNumber: line,
+              selectionStartColumn: model.getLineMaxColumn(line),
+              positionLineNumber: line,
+              positionColumn: 1,
+            });
+            made.revealLineInCenter(line);
+            made.focus();
+            return true;
+          },
           replaceBeforeCaret(fromColumn, text) {
             const position = made.getPosition();
             if (!position) return;
@@ -254,6 +409,7 @@ export function TextEditor(props: TextEditorProps) {
       const at = made.getPosition();
       if (at && !latest.current.readOnly)
         latest.current.onCursor({ line: at.lineNumber, column: at.column });
+      latest.current.onReady?.();
     });
     return () => {
       disposed = true;
@@ -278,6 +434,10 @@ export function TextEditor(props: TextEditorProps) {
   }, [props.value]);
 
   useEffect(() => {
+    editor.current?.updateOptions({ lineNumbers: props.numbers === false ? "off" : "on" });
+  }, [props.numbers]);
+
+  useEffect(() => {
     editor.current?.updateOptions({
       readOnly: props.readOnly,
       ariaLabel: props.label,
@@ -285,5 +445,5 @@ export function TextEditor(props: TextEditorProps) {
     });
   }, [props.readOnly, props.label]);
 
-  return <div className="ed-monaco" ref={host} />;
+  return <div className={props.cell ? "ed-monaco is-cell" : "ed-monaco"} ref={host} />;
 }

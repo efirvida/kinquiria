@@ -19,8 +19,14 @@
 /* The cell's tools sit in a row above its source, so that they are always reachable by keyboard. */
 .nb-tools { position: static; justify-content: flex-end; margin: 0 0 var(--s-1) auto; width: fit-content; }
 
-/* Code: the editor mounts in a shadow root inside this host. */
-.src-host { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); }
+/* Code: the shared editor (Monaco, ADR-0060 Q1) sits inside this host, as tall as its text. */
+.src-host { display: flex; flex-direction: column; min-width: 0; min-height: 43px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--sunken); }
+.src-host:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+/* The host's colour shows through (an agent's cell is tinted), and the editor draws no focus ring of its own. */
+.src-host .ed-monaco.is-cell { flex: none; min-width: 0; }
+.src-host .monaco-editor, .src-host .monaco-editor .monaco-editor-background, .src-host .monaco-editor .margin { background-color: transparent; outline: none; }
+.src-host .monaco-editor .margin { box-shadow: inset -1px 0 0 var(--border); }
+.src-host .monaco-editor .current-line { border-width: 1px 0; }
 
 /* Markdown is plain text in the reading face; rendering it is not built. */
 .nb-md {
