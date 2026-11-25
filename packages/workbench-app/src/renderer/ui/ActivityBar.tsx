@@ -13,7 +13,6 @@ interface Entry {
 const ENTRIES: readonly Entry[] = [
   { label: "Agent", icon: "sparkle", route: "agent" },
   { label: "Files", icon: "folder", route: "files" },
-  { label: "Manuscripts", icon: "file-text", route: "manuscript" },
   {
     label: "Library",
     icon: "library",

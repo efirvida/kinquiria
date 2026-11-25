@@ -18,29 +18,38 @@ import { APP_ROUTE, type LibraryApp, openApp, test, type Watch, watch } from "./
 
 const FILE = "manuscript/main.tex";
 
+/** The editor's textbox (Monaco's input); its text is read from the lines it draws, see `shown`. */
 const source = (page: Page) => page.getByRole("textbox", { name: "main.tex source" });
+/** What the editor draws: its lines (Monaco only draws the lines in view, and the fixture files are short). */
+const shown = (page: Page) => page.locator(".monaco-editor .view-lines");
 const outline = (page: Page) => page.getByRole("list", { name: "Outline of main.tex" });
 const review = (page: Page) => page.getByRole("complementary", { name: "Dock" });
-/** The dot that says a file has unsaved changes: on the tab, in the source pane's head, and in the tree. */
-const unsaved = (page: Page) => page.getByRole("img", { name: "Unsaved changes" });
+/** The dot that says a file has unsaved changes: the mockup draws it on the tab only (files-text.html), not in the pane's head or the tree. */
+const unsaved = (page: Page) => page.getByRole("tablist", { name: "Open files" }).locator(".mod-dot");
 const disk = (app: LibraryApp) => readFileSync(join(app.fixture.projectDir, FILE), "utf8");
 const writeDisk = (app: LibraryApp, text: string) =>
   writeFileSync(join(app.fixture.projectDir, FILE), text);
-/** The editor's text, line by line as CodeMirror holds it (it draws leading and trailing spaces as no-break spaces). */
+/** The editor's text, line by line as Monaco draws it (it draws spaces as no-break spaces, and positions each line by its top). */
 const lines = async (page: Page) =>
-  (await page.locator(".cm-content .cm-line").allTextContents()).map((line) =>
-    line.replace(/\u00a0/g, " "),
-  );
+  (
+    await page.locator(".monaco-editor .view-lines .view-line").evaluateAll((nodes) =>
+      nodes
+        .map((node) => ({ top: Number.parseFloat((node as HTMLElement).style.top), text: node.textContent ?? "" }))
+        .sort((a, b) => a.top - b.top)
+        .map((line) => line.text),
+    )
+  ).map((line) => line.replace(/\u00a0/g, " "));
 
+/** `#/manuscript` hands the main manuscript to Files, which opens it in the manuscript viewer. */
 async function openManuscript(page: Page, app: LibraryApp) {
   await openApp(page, app, "#/manuscript");
-  await expect(source(page)).toBeVisible();
-  await expect(source(page)).toContainText("Fatigue life of bonded joints");
+  await source(page).waitFor({ state: "attached" });
+  await expect(shown(page)).toContainText("Fatigue life of bonded joints");
 }
 
-/** Click into the editor, go to the end of the text, and type. */
+/** Focus the editor, go to the end of the text, and type. */
 async function typeAtEnd(page: Page, text: string) {
-  await source(page).click();
+  await source(page).focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(text);
 }
@@ -141,7 +150,9 @@ test("the renderer CSS, with the Manuscript styles, holds the static colours and
   let built = "";
   for (const href of hrefs) {
     const css = await (await page.context().request.get(href)).text();
-    expect(checkCss(css, defined), `built ${href}`).toEqual([]);
+    // Monaco's own stylesheet (a lazy chunk of the editor, loaded with the first text file) is the vendor's, with its own
+    // colours; the editor is coloured from the design tokens by ui/TextEditor.tsx, which is checked below.
+    if (!/\/monaco-[^/]*\.css$/.test(href)) expect(checkCss(css, defined), `built ${href}`).toEqual([]);
     built += css;
   }
   expect(built, "the Manuscript rules are part of the built CSS").toContain(".conflict-title");
@@ -151,13 +162,13 @@ test("the renderer CSS, with the Manuscript styles, holds the static colours and
   for (const file of sources) {
     expect(checkCss(await readFile(file, "utf8"), defined), file).toEqual([]);
   }
-  // The editor's own theme is built from CSS variables, never from literal colours.
+  // The editor's own theme (Monaco's, in ui/TextEditor.tsx) is built from the design tokens, never from literal colours.
   const theme = readFileSync(
-    `${root}packages/workbench-app/src/renderer/views/manuscript/latex.ts`,
+    `${root}packages/workbench-app/src/renderer/ui/TextEditor.tsx`,
     "utf8",
   );
   expect(theme).not.toMatch(/#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i);
-  expect(theme).toContain("var(--syn-cmd)");
+  expect(theme).toContain('bare("--syn-cmd")');
 });
 
 test("the editor shows the file exactly as it is on disk, highlighted with the syntax tokens", async ({
@@ -165,12 +176,26 @@ test("the editor shows the file exactly as it is on disk, highlighted with the s
   app,
 }) => {
   await openManuscript(page, app);
-  expect((await lines(page)).join("\n")).toBe(disk(app));
-  const colour = (selector: string) =>
+  // The source wraps (files-manuscript.html): a long line is drawn as several rows, broken wherever Monaco chooses. Every line
+  // of the file must be exactly the rows that make it up, in order, and no row may be left over: the text is the file's.
+  const rows = await lines(page);
+  const text = disk(app).split("\n");
+  let at = 0;
+  for (const [number, line] of text.entries()) {
+    let joined = "";
+    while (joined.length < line.length && at < rows.length) joined += rows[at++];
+    expect(joined, `line ${number + 1} of the file`).toBe(line);
+    // An empty line is one empty row (the last, after the final newline, may be drawn or not).
+    if (line === "" && rows[at] === "") at++;
+  }
+  expect(at, "rows left over").toBe(rows.length);
+  const colour = (text: RegExp) =>
     page
-      .locator(selector)
+      .locator(".monaco-editor .view-line span span")
+      .filter({ hasText: text })
       .first()
       .evaluate((element) => getComputedStyle(element).color);
+  // A token is a `color-mix()` of other tokens: the page resolves it, and a pixel of it gives the rgb the editor draws.
   const token = (name: string) =>
     page.evaluate((property) => {
       const probe = document.createElement("span");
@@ -178,12 +203,17 @@ test("the editor shows the file exactly as it is on disk, highlighted with the s
       document.body.append(probe);
       const value = getComputedStyle(probe).color;
       probe.remove();
-      return value;
+      const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("no canvas");
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+      return `rgb(${r}, ${g}, ${b})`;
     }, name);
-  expect(await colour(".cm-tex-cmd")).toBe(await token("--syn-cmd"));
-  expect(await colour(".cm-tex-brace")).toBe(await token("--syn-brace"));
-  await expect(page.locator(".cm-lineNumbers")).toBeVisible();
-  await expect(page.locator(".cm-content")).toHaveCSS("font-family", /Plex Mono|monospace/);
+  expect(await colour(/^\\[a-zA-Z]+$/)).toBe(await token("--syn-cmd"));
+  expect(await colour(/^[{}]$/)).toBe(await token("--syn-brace"));
+  await expect(page.locator(".monaco-editor .line-numbers").first()).toBeVisible();
+  await expect(shown(page)).toHaveCSS("font-family", /Plex Mono|monospace/);
 });
 
 test("typing and saving writes the file with Ctrl+S, and the unsaved dot follows", async ({
@@ -194,8 +224,8 @@ test("typing and saving writes the file with Ctrl+S, and the unsaved dot follows
   const before = disk(app);
   await expect(unsaved(page)).toHaveCount(0);
   await typeAtEnd(page, "% one");
-  // On the tab, in the head of the source pane and in the tree.
-  await expect(unsaved(page)).toHaveCount(3);
+  // On the tab, where files-text.html draws it (the pane's head and the tree have none).
+  await expect(unsaved(page)).toHaveCount(1);
   await page.keyboard.press("Control+s");
   await expect(unsaved(page)).toHaveCount(0);
   expect(disk(app)).toBe(`${before}% one`);
@@ -249,8 +279,8 @@ test("an outside write and then a save asks what to do; Reload theirs replaces t
   const card = page.getByRole("alert").filter({ hasText: "The file changed outside the app" });
   await card.getByRole("button", { name: "Reload theirs" }).click();
   await expect(card).toHaveCount(0);
-  await expect(source(page)).toContainText("% theirs");
-  await expect(source(page)).not.toContainText("% mine");
+  await expect(shown(page)).toContainText("% theirs");
+  await expect(shown(page)).not.toContainText("% mine");
   expect(disk(app)).toBe(theirs);
   await expect(unsaved(page)).toHaveCount(0);
 });
@@ -261,7 +291,7 @@ test("an outside write while nothing is unsaved reloads the editor on its own", 
 }) => {
   await openManuscript(page, app);
   writeDisk(app, `${disk(app)}% from outside\n`);
-  await expect(source(page)).toContainText("% from outside", { timeout: 10_000 });
+  await expect(shown(page)).toContainText("% from outside", { timeout: 10_000 });
   await expect(page.getByRole("alert").filter({ hasText: "changed outside" })).toHaveCount(0);
 });
 
@@ -275,7 +305,7 @@ test("accepting the fresh proposal goes through a confirmation and the editor sh
   app,
 }) => {
   await openManuscript(page, app);
-  await expect(source(page)).not.toContainText("Bonded joints fail");
+  await expect(shown(page)).not.toContainText("Bonded joints fail");
   await expect(freshCard(page).getByText("Agent proposes")).toBeVisible();
   expect(disk(app), "a proposal is not in the file until accepted").not.toContain("Bonded joints");
 
@@ -292,7 +322,7 @@ test("accepting the fresh proposal goes through a confirmation and the editor sh
     .getByRole("alertdialog", { name: "Accept this change?" })
     .getByRole("button", { name: "Accept change" })
     .click();
-  await expect(source(page)).toContainText("Bonded joints fail by cumulative damage");
+  await expect(shown(page)).toContainText("Bonded joints fail by cumulative damage");
   expect(disk(app)).toContain("Bonded joints fail by cumulative damage");
   await expect(freshCard(page)).toHaveCount(0);
 });
@@ -320,7 +350,9 @@ test("Build says the TeX toolchain is not available, with the reason, in the PDF
   await openManuscript(page, app);
   const pane = page.getByRole("region", { name: "PDF preview" });
   await expect(pane).not.toBeEmpty();
-  await page.getByRole("button", { name: "Build PDF", exact: true }).click();
+  // Build PDF is in the dock's Build tab (the head's Build button asks the same thing).
+  await review(page).getByRole("tab", { name: "Build" }).click();
+  await review(page).getByRole("button", { name: "Build PDF", exact: true }).click();
   await expect(pane.getByText("TeX toolchain not available in this build")).toBeVisible();
   await expect(pane.getByText(/ships no TeX toolchain/)).toBeVisible();
 });
@@ -341,18 +373,13 @@ test("the outline moves the editor by keyboard: arrows move along it, Enter goes
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(source(page)).toBeFocused();
-  // The editor lives in a shadow root (its styles need one under the page's CSP).
-  const line = await page.evaluate(() => {
-    const root = document.querySelector(".editor-host")?.shadowRoot as
-      | (ShadowRoot & { getSelection(): Selection | null })
-      | null
-      | undefined;
-    return root?.getSelection()?.anchorNode?.parentElement?.closest(".cm-line")?.textContent;
-  });
-  expect(line).toBe("\\section{Methods}");
+  // The caret is at the start of the line of `\section{Methods}`; the status bar says where it is.
+  const row = disk(app).split("\n").indexOf("\\section{Methods}") + 1;
+  expect(row).toBeGreaterThan(0);
+  await expect(page.getByRole("contentinfo", { name: "Status bar" }).getByRole("button", { name: `Ln ${row}, Col 1` })).toBeVisible();
 });
 
-test("several files are open as tabs, each keeps its own text, and a bibliography is only read", async ({
+test("several files are open as tabs, each keeps its own text, and a bibliography opens as text", async ({
   page,
   app,
 }) => {
@@ -364,44 +391,37 @@ test("several files are open as tabs, each keeps its own text, and a bibliograph
   const tree = page.getByRole("tree", { name: "Project files" });
   await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/]);
 
-  await tree.getByRole("treeitem", { name: "sections" }).click();
+  await tree.getByRole("treeitem", { name: /^manuscript\// }).click();
+  await tree.getByRole("treeitem", { name: /^sections\// }).click();
   await tree.getByRole("treeitem", { name: "results.tex" }).click();
-  await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/, /sections\/results\.tex/]);
-  const results = page.getByRole("textbox", { name: "sections/results.tex source" });
-  await expect(results).toContainText("\\section{Results}");
-  await results.click();
+  await expect(tabs.getByRole("tab")).toHaveText([/main\.tex/, /results\.tex/]);
+  const results = page.getByRole("textbox", { name: "results.tex source" });
+  await results.waitFor({ state: "attached" });
+  await expect(shown(page)).toContainText("\\section{Results}");
+  await results.focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("% draft");
-  await expect(tabs.getByRole("tab", { name: /results\.tex/ }).getByRole("img", { name: "Unsaved changes" })).toBeVisible();
+  await expect(tabs.getByRole("tab", { name: /results\.tex/ }).locator(".mod-dot")).toBeVisible();
 
-  // The bibliography opens too, and only for reading.
+  // The bibliography opens too, as text.
   await tree.getByRole("treeitem", { name: "refs.bib" }).click();
-  const bib = page.getByRole("textbox", { name: "refs.bib source" });
-  await expect(bib).toContainText("@article{a");
-  await expect(bib).toHaveAttribute("aria-readonly", "true");
+  const bib = page.getByRole("textbox", { name: "refs.bib", exact: true });
+  await bib.waitFor({ state: "attached" });
+  await expect(shown(page)).toContainText("@article{a");
 
   // Back to the first file and to the second: the unsaved text is still there, and nothing was written.
   await tabs.getByRole("tab", { name: /main\.tex/ }).click();
-  await expect(source(page)).toContainText("Fatigue life of bonded joints");
+  await expect(shown(page)).toContainText("Fatigue life of bonded joints");
   await tabs.getByRole("tab", { name: /results\.tex/ }).click();
-  await expect(results).toContainText("% draft");
+  await expect(shown(page)).toContainText("% draft");
   expect(readFileSync(join(app.fixture.projectDir, "manuscript", "sections", "results.tex"), "utf8")).toBe("\\section{Results}\n");
-
-  // Closing a file with unsaved text asks first; the close mark is on the tab being read.
-  await tabs.getByRole("tab", { name: /results\.tex/ }).getByRole("img", { name: "Close sections/results.tex" }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Leave without saving?" });
-  await dialog.getByRole("button", { name: "Keep editing" }).click();
-  await expect(tabs.getByRole("tab")).toHaveCount(3);
-  await tabs.getByRole("tab", { name: /results\.tex/ }).getByRole("img", { name: "Close sections/results.tex" }).click();
-  await page.getByRole("alertdialog", { name: "Leave without saving?" }).getByRole("button", { name: "Discard changes" }).click();
-  await expect(tabs.getByRole("tab")).toHaveCount(2);
 });
 
 test("the status bar follows the cursor and says what has no data behind it", async ({ page, app }) => {
   await openManuscript(page, app);
   const bar = page.getByRole("contentinfo", { name: "Status bar" });
   await expect(bar.getByRole("button", { name: "Ln 1, Col 1" })).toBeVisible();
-  await source(page).click();
+  await source(page).focus();
   await page.keyboard.press("Control+End");
   await expect(bar.getByRole("button", { name: /^Ln \d+, Col \d+$/ })).not.toHaveText("Ln 1, Col 1");
   await expect(bar.getByRole("button", { name: "LaTeX" })).toBeVisible();
@@ -409,19 +429,16 @@ test("the status bar follows the cursor and says what has no data behind it", as
   await expect(bar.getByRole("button", { name: /agent proposals? pending/ })).toBeVisible();
 });
 
-test("the Manuscripts entry of the activity bar is the current page on #/manuscript", async ({
+test("the activity bar has no Manuscripts entry, and #/manuscript opens the main manuscript in Files", async ({
   page,
   app,
 }) => {
-  await openManuscript(page, app);
-  await expect(page.getByRole("link", { name: "Manuscripts" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(page.getByRole("link", { name: "Files" })).not.toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await openApp(page, app, "#/manuscript");
+  await source(page).waitFor({ state: "attached" });
+  await expect(page).toHaveURL(/#\/files$/);
+  await expect(page.getByRole("link", { name: "Manuscripts" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Files" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("tablist", { name: "Open files" }).getByRole("tab")).toHaveText([/main\.tex/]);
 });
 
 test("in the real app a conflict reaches the renderer with its code and revision, through the preload", async ({}, info) => {
@@ -462,7 +479,8 @@ test("in the real app a conflict reaches the renderer with its code and revision
     await page.evaluate(() => {
       location.hash = "#/manuscript";
     });
-    await expect(source(page)).toContainText("Fatigue life of bonded joints", { timeout: 30_000 });
+    await source(page).waitFor({ state: "attached", timeout: 30_000 });
+    await expect(shown(page)).toContainText("Fatigue life of bonded joints", { timeout: 30_000 });
 
     await test.step("the bridge still has exactly request and subscribe", async () => {
       const keys = await page.evaluate(() =>
@@ -500,7 +518,7 @@ test("in the real app a conflict reaches the renderer with its code and revision
     });
 
     await test.step("the view offers Keep mine and saves over the outside change", async () => {
-      await source(page).click();
+      await source(page).focus();
       await page.keyboard.press("Control+End");
       await page.keyboard.type("% mine");
       writeFileSync(join(fixture.projectDir, FILE), `${readFileSync(join(fixture.projectDir, FILE), "utf8")}% theirs\n`);

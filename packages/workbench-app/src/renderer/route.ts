@@ -103,9 +103,31 @@ export const clearImportFolder = (): void => {
   importFolder = undefined;
 };
 
+/** The file the Manuscripts entry opens in Files: the project's main manuscript, else the first `.tex` file. */
+export const mainManuscript = (list: {
+  files: readonly { path: string }[];
+  main?: string | undefined;
+}): string | undefined => list.main ?? list.files[0]?.path;
+
+/**
+ * The file another view asks Files to open (the Manuscripts entry opens the project's main manuscript). Like the import
+ * folder, it travels here because the route is a bare hash; Files takes it when it opens.
+ */
+let pendingFile: string | undefined;
+export const goFile = (path: string | undefined): void => {
+  pendingFile = path;
+  go("files");
+};
+export const takePendingFile = (): string | undefined => {
+  const path = pendingFile;
+  pendingFile = undefined;
+  return path;
+};
+
 /** Pending cross-view handoffs are workspace-local, never carried into another project. */
 export const resetProjectNavigation = (): void => {
   importFolder = undefined;
+  pendingFile = undefined;
   pendingReference = undefined;
 };
 

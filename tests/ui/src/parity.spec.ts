@@ -16,7 +16,7 @@ import { seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
 import { mainScript as groundedParityScript, openGroundedParity, seedGrounded } from "./agent-grounded.ts";
-import { openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
+import { type FilesManuscriptState, openManuscriptParity, seedManuscriptParity } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 import { type InboxDraft, recordInboxDocuments } from "../../../packages/library/dist/index.js";
@@ -61,7 +61,13 @@ const screens = [
   // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
   { screen: "agent grounded", mockup: "agent.html", route: "#/agent", mockupHash: "#grounded" },
   { screen: "discover", mockup: "discover.html", route: "#/discover" },
-  { screen: "manuscript", mockup: "manuscript.html", route: "#/manuscript" },
+  // The manuscript as a viewer inside Files (files-manuscript.html, ADR-0060 U2): the dock on Proposals, the \cite{ list open, and the other dock tabs.
+  // The Manuscript route is retired (U8): its page, manuscript.html, stays a mockup until the owner retires it, and is no longer compared.
+  { screen: "files manuscript", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#proposals" },
+  { screen: "files manuscript complete", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#complete" },
+  { screen: "files manuscript comments", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#comments" },
+  { screen: "files manuscript build", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#build" },
+  { screen: "files manuscript agent", mockup: "files-manuscript.html", route: "#/files", mockupHash: "#agent" },
   { screen: "map", mockup: "map.html", route: "#/map" },
   { screen: "notebook", mockup: "notebook.html", route: "#/notebook" },
   // A notebook with no environment: the create-environment screen (ADR-0050).
@@ -187,6 +193,8 @@ for (const pair of screens) {
   const group = (register: () => void) => (pair.screen === "notebook-keys" ? test.describe("with a kernel", () => { test.use({ kernel: fakeKernel }); register(); }) : pair.screen === "agent" || pair.screen === "agent grounded" || pair.screen === "agent-dock-grounded" ? test.describe("agent session", () => { test.use({ agent: pair.screen === "agent" ? agentParityScript : groundedParityScript }); register(); }) : register());
   group(() => test(`parity ${pair.screen}`, async ({ page, app, browser }, info) => {
     let readerRoute: string | undefined;
+    // The vocabulary fixture imports hundreds of sources through the server before the page opens: about 2 minutes on a loaded machine, as long as the default timeout.
+    if (pair.screen === "vocabulary-map") test.setTimeout(300_000);
     if (pair.screen === "keywords") {
       await seedKeywordParity(app);
     }
@@ -232,7 +240,12 @@ for (const pair of screens) {
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
-    if (pair.screen === "manuscript") await seedManuscriptParity(app);
+    const filesManuscript: FilesManuscriptState | undefined = pair.screen.startsWith("files manuscript") ? ((pair.screen.split(" ")[2] ?? "proposals") as FilesManuscriptState) : undefined;
+    if (filesManuscript !== undefined) {
+      await seedManuscriptParity(app);
+      // files-manuscript.html draws "5 changed" (3 modified, 2 new) in the status bar and the legend: a git project with that many changes.
+      await seedFilesChanges(app.fixture.projectDir);
+    }
     // reader.html reads a PDF: the project holds one (a two-page fixture).
     if (pair.screen === "reader") {
       mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
@@ -326,9 +339,8 @@ for (const pair of screens) {
         await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
       } else if (filesText !== undefined) {
         await openFilesTextParity(page, app.fixture.projectDir, filesText);
-      } else if (pair.screen === "manuscript") {
-        await openManuscriptParity(page);
-        await expect(page.getByRole("textbox", { name: "main.tex source" })).toBeVisible();
+      } else if (filesManuscript !== undefined) {
+        await openManuscriptParity(page, filesManuscript);
       } else if (pair.screen === "reader") {
         await expect(page.locator('.rd-slot[data-page="1"] .rd-text')).toContainText("Fatigue tests");
         // The mockup is on page 2 with one highlight selected: a person goes to page 2, marks a passage and opens its row.

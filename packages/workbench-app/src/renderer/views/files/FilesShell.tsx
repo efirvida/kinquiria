@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent } from "../../bridge/bridge";
-import { goImport } from "../../route";
+import { goImport, takePendingFile } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
-import { TabPanel, type TabSpec, Tabs } from "../../ui/Tabs";
+import { useDockDefault } from "../../ui/panels";
+import { panelId, TabPanel, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import { Unavailable, unavailable } from "../../ui/Unavailable";
 import { usePublishStatus } from "../../ui/viewStatus";
 import { viewerFor } from "../../viewers";
-import type { HostApi } from "../../viewers/types";
+import type { HostApi, LiveContributions } from "../../viewers/types";
 import { DockAgent } from "./DockAgent";
 import { FileTree, type MenuRequest, TreeLegend } from "./FileTree";
 import { FileViewer } from "./FileViewer";
@@ -17,7 +18,8 @@ import { baseName, type Entry } from "./types";
 import { useDocuments, useFile } from "./useFile";
 import { useFileTree } from "./useFileTree";
 
-type DockTab = "agent" | "review" | "claim";
+type DockTab = string;
+const AGENT_TAB: TabSpec<DockTab> = { id: "agent", label: "Agent", icon: "sparkle" };
 const DOCK_TABS: readonly TabSpec<DockTab>[] = [
   { id: "agent", label: "Agent", icon: "sparkle" },
   { id: "review", label: "Review", icon: "comment" },
@@ -26,6 +28,8 @@ const DOCK_TABS: readonly TabSpec<DockTab>[] = [
 
 /** The Files activity: the project tree, the open files, and the dock (files.html). */
 export function FilesShell({ projectName }: { projectName: string | undefined }) {
+  // files.html and its states draw the dock 380 px wide.
+  useDockDefault(380);
   const tree = useFileTree();
   const [tabs, setTabs] = useState<readonly string[]>([]);
   const [active, setActive] = useState<string>();
@@ -34,11 +38,17 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
   const documents = useDocuments();
   const file = useFile(documents, active);
   const [caret, setCaret] = useState<{ path: string; line: number; column: number }>();
+  // What the open viewer adds to the side panel, the head, the dock and the status bar (ADR-0060 §4).
+  const [live, setLive] = useState<LiveContributions>();
   const activeRef = useRef(active);
   activeRef.current = active;
   const host = useMemo<HostApi>(
     () => ({
       request: (m, p) => bridge.request(m, p),
+      contribute: (contributions) => {
+        setLive(contributions);
+        return () => setLive((current) => (current === contributions ? undefined : current));
+      },
       publishSelection: (selection) =>
         setCaret(
           selection === undefined || activeRef.current === undefined
@@ -48,7 +58,8 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
     }),
     [bridge],
   );
-  const [dockTab, setDockTab] = useState<DockTab>("agent");
+  // `undefined`: the person has not chosen, so the viewer's own first tab (or the Agent) is shown.
+  const [chosenDock, setDockTab] = useState<DockTab>();
 
   const { refresh } = tree;
   useEvent("files.changed", ({ paths, revisions }) => {
@@ -56,10 +67,17 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
     void documents.changed(paths, revisions);
   });
 
-  const open = useCallback((entry: Entry) => {
-    setTabs((current) => (current.includes(entry.path) ? current : [...current, entry.path]));
-    setActive(entry.path);
+  const openPath = useCallback((path: string) => {
+    setTabs((current) => (current.includes(path) ? current : [...current, path]));
+    setActive(path);
   }, []);
+  const open = useCallback((entry: Entry) => openPath(entry.path), [openPath]);
+
+  // A file another view asked Files to open (the Manuscripts entry opens the main manuscript).
+  useEffect(() => {
+    const pending = takePendingFile();
+    if (pending !== undefined) openPath(pending);
+  }, [openPath]);
 
   const close = useCallback(
     (path: string) => {
@@ -104,12 +122,19 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
       : tree.expand(entry.path);
 
   const doc = file.document;
-  const viewer = doc === undefined ? undefined : viewerFor(doc.format);
+  // Dock tabs: the viewer's own (Build, Proposals, Comments), then the Agent; without a viewer's, Agent, Review and Claim.
+  const dockTabs: readonly TabSpec<DockTab>[] =
+    live?.dock === undefined ? DOCK_TABS : [...live.dock.tabs, AGENT_TAB];
+  const dockTab =
+    chosenDock !== undefined && dockTabs.some((tab) => tab.id === chosenDock)
+      ? chosenDock
+      : (live?.dock?.initial ?? "agent");
+  const viewer = doc === undefined ? undefined : viewerFor(doc.format, doc.read.viewer);
   const contributions = viewer && doc ? viewer.contributions(doc) : undefined;
   const changed = tree.changes.modified + tree.changes.new;
   const status = {
-    items:
-      tree.vcs === "git"
+    items: [
+      ...(tree.vcs === "git"
         ? [
             {
               icon: "diff" as const,
@@ -117,7 +142,9 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
               title: `Files changed since the last snapshot: ${tree.changes.modified} modified, ${tree.changes.new} new`,
             },
           ]
-        : [],
+        : []),
+      ...(live?.status ?? []),
+    ],
     // The caret leads the viewer's own items (files-text.html: "Ln 13, Col 38", then the encoding, the language, the line ending).
     end: [
       ...(caret !== undefined && caret.path === active
@@ -126,6 +153,7 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
       ...(contributions?.status ?? []),
     ],
   };
+
   usePublishStatus(status, JSON.stringify(status));
   return (
     <>
@@ -179,6 +207,12 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
               tree.ready && <p className="empty">This project has no files yet.</p>
             )}
           </div>
+          {live?.sections?.map((section) => (
+            <div className="panel-section" key={section.id}>
+              <div className="section-label">{section.label}</div>
+              {section.children}
+            </div>
+          ))}
         </div>
         <TreeLegend vcs={tree.vcs} changes={tree.changes} />
       </aside>
@@ -201,6 +235,7 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
                 document={doc}
                 host={host}
                 error={file.error}
+                toolbar={live?.toolbar}
                 onCopyPath={() => void copyText(active)}
               />
             </TabPanel>
@@ -211,24 +246,29 @@ export function FilesShell({ projectName }: { projectName: string | undefined })
         <Tabs<DockTab>
           prefix="dock"
           label="Dock panels"
-          tabs={DOCK_TABS}
+          tabs={dockTabs}
           selected={dockTab}
           onSelect={setDockTab}
         />
         {dockTab === "agent" ? (
-          <DockAgent file={active === undefined ? undefined : baseName(active)} />
+          <DockAgent
+            file={active === undefined ? undefined : baseName(active)}
+            idle={live?.dock !== undefined}
+          />
         ) : (
           <div
             className="dock-body"
             role="tabpanel"
-            id={`panel-dock-${dockTab}`}
-            aria-labelledby={`tab-dock-${dockTab}`}
+            id={panelId("dock", dockTab)}
+            aria-labelledby={tabId("dock", dockTab)}
           >
-            <Unavailable title={dockTab === "review" ? "Review" : "Claim"}>
-              {dockTab === "review"
-                ? "Comments and threads on a file have no review sidecar server method."
-                : "Claim bindings have no server method."}
-            </Unavailable>
+            {live?.dock?.tabs.find((tab) => tab.id === dockTab)?.panel ?? (
+              <Unavailable title={dockTab === "review" ? "Review" : "Claim"}>
+                {dockTab === "review"
+                  ? "Comments and threads on a file have no review sidecar server method."
+                  : "Claim bindings have no server method."}
+              </Unavailable>
+            )}
           </div>
         )}
       </aside>

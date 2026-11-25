@@ -30,7 +30,10 @@ export const latex: languages.IMonarchLanguage & { conf: languages.LanguageConfi
   tokenizer: {
     root: [
       [/%.*$/, "comment"],
-      [/\\(?:begin|end)(?=\s*\{)/, "keyword.control"],
+      [
+        /(\\(?:begin|end))(\s*)(\{)([^{}]*)(\})/,
+        ["keyword.control", "", "delimiter.bracket", "type.env", "delimiter.bracket"],
+      ],
       [/\\(?:cite[a-zA-Z]*|ref|eqref|autoref|cref|label)(?=\s*[{[])/, "type.identifier"],
       [
         /\\(?:part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?(?=\s*[{[])/,

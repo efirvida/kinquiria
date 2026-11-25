@@ -17,7 +17,7 @@ interface Exchange {
   response: unknown;
 }
 
-/** Every method the Manuscript view is allowed to use: app and manuscript only. */
+/** Every method the manuscript viewer is allowed to use: app, files and manuscript only (and no agent). */
 const ALLOWED = /^(app|files|manuscript|tasks|project|routing|vocabulary)\./;
 const FILE = "manuscript/main.tex";
 
@@ -57,7 +57,7 @@ async function record(page: Page) {
   };
 }
 
-test("every request and event of a walk through the Manuscript view honours the protocol", async ({
+test("every request and event of a walk through the manuscript viewer honours the protocol", async ({
   page,
   app,
 }) => {
@@ -66,11 +66,12 @@ test("every request and event of a walk through the Manuscript view honours the 
   const log = await record(page);
   await openApp(page, app, "#/manuscript");
   const source = page.getByRole("textbox", { name: "main.tex source" });
-  const unsaved = page.getByRole("img", { name: "Unsaved changes" });
-  await expect(source).toContainText("Fatigue life of bonded joints");
+  const unsaved = page.getByRole("tablist", { name: "Open files" }).locator(".mod-dot");
+  await source.waitFor({ state: "attached" });
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Fatigue life of bonded joints");
 
   // Type and save; an outside write and a second save, which conflicts; keep mine, which does not.
-  await source.click();
+  await source.focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("% mine");
   await page.keyboard.press("Control+s");
@@ -92,15 +93,20 @@ test("every request and event of a walk through the Manuscript view honours the 
     .getByRole("button", { name: "Reject proposal" })
     .click();
   await expect(cards).toHaveCount(1);
-  await page.getByRole("button", { name: "Build PDF", exact: true }).click();
-  await expect(page.getByText("TeX toolchain not available in this build")).toBeVisible();
+  await dock.getByRole("tab", { name: "Build" }).click();
+  await dock.getByRole("button", { name: "Build PDF", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "PDF preview" }).getByText("TeX toolchain not available in this build"),
+  ).toBeVisible();
   await log.settle();
 
   const methods = new Set(log.exchanges.map((exchange) => exchange.method));
+  // The viewer reads and saves through the document service (`files.read2`, `files.write`), and `manuscript.list` names the
+  // main manuscript for the redirect; proposals, decisions and builds stay the manuscript's.
   for (const expected of [
     "manuscript.list",
-    "manuscript.read",
-    "manuscript.save",
+    "files.read2",
+    "files.write",
     "manuscript.proposals",
     "manuscript.decide",
     "manuscript.build",
@@ -115,12 +121,12 @@ test("every request and event of a walk through the Manuscript view honours the 
     if (body.ok) expect(validateResult(method, body.result), `result of ${method}`).toEqual([]);
     else {
       // The one refusal this walk provokes: a conflict, which names the current revision as data.
-      expect(method).toBe("manuscript.save");
+      expect(method).toBe("files.write");
       expect(body.error?.code).toBe("conflict");
       expect(body.error?.data).toEqual({ revision: expect.stringMatching(/^sha256:/) });
     }
   }
-  const saves = log.exchanges.filter((exchange) => exchange.method === "manuscript.save");
+  const saves = log.exchanges.filter((exchange) => exchange.method === "files.write");
   expect(saves.filter((exchange) => (exchange.response as { ok: boolean }).ok)).toHaveLength(2);
   expect(saves.filter((exchange) => !(exchange.response as { ok: boolean }).ok)).toHaveLength(1);
 

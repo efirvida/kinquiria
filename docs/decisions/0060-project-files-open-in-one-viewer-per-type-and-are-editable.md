@@ -33,6 +33,23 @@ U1 (Monaco), 2026-11-25, CSP:
 
 - **`style-src` is now `'self' 'unsafe-inline'`; nothing else changed.** *Why:* Monaco 0.58 writes `<style>` elements (its theme, token colours and widget rules) and sets `style` attributes through `setAttribute`. Measured in the built app under `style-src 'self'`: 2 `style-src-elem` and about 15 `style-src-attr` violations, each a console error, with the theme, the token colours and the current line not applied. *What stays strict:* `script-src 'self'`, `worker-src 'self'`, `connect-src 'self' kq-file:`, `default-src 'self'`, `object-src 'none'`. *Risk:* CSS injection only, no script execution; the app renders no remote or untrusted HTML (file text goes to the editor as text, Markdown is rendered by the sanitising pipeline). *Reversible:* drop the keyword and the editor loses its theme (an editor with a strict policy would need a library that styles through CSSOM only). Decided by the orchestrator, under the owner's standing "proceed without asking" instruction, on 2026-11-25. `tests/ui/src/app.spec.ts` now asserts each directive: `script-src 'self'`, `worker-src 'self'`, and that `'unsafe-inline'` appears in `style-src` only.
 
+### U2 and U8: the manuscript as a viewer, and the retired activity-bar entry
+
+U2 and U8, 2026-11-25:
+
+- **Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them.** `files-manuscript.html`'s rail lists "Manuscripts" because it copied the rail of `files.html`; the owner's S8 ("podemos eliminar la pestaña de manuscrito") wins. The app has no such entry, and the parity gate lists the missing link against this paragraph. `#/manuscript` still resolves: it hands `locations.manuscript` (else the first `.tex`) to Files, which opens it in the manuscript viewer.
+- **`HostApi.contribute(LiveContributions)`** is added as §4 names it. Deviation: a built-in viewer contributes React nodes for the content of a slot (side-panel sections, head toolbar, dock tabs, status items); a plugin viewer behind a frame (§9) will contribute data through the same slots. `manuscript.list` gains an optional `main`.
+- **Citation completion** reads `library.sources` (filtered by what is typed); the server states no citation key, so the key shown is derived (`surname + year`).
+- **What `files-manuscript.html` draws that the app does not (listed in the parity allowlist against this heading):**
+  - the activity-bar *Manuscripts* link (above);
+  - the second and third tabs `sections/results.tex` and `refs.bib`: the host names a tab by the file's base name, with a close mark on every tab that is not dirty (`files.html`, `files-text.html`), and the viewer head shows the path in full (`manuscript/main.tex`, the fixture's folder);
+  - *Save* is drawn enabled for a clean file (`files-text.html`); the mockup draws it unavailable ("Nothing to save");
+  - *Editing* / *Suggesting*: Suggesting is not available, so Editing is the one pressed;
+  - the comment markers in the gutter, *Make review comment*, the human tracked-change card in Proposals (its Accept and Reject) and the Comments cards (Reply, Resolve, Re-anchor…): comments and tracked changes have no server method;
+  - the rendered PDF page's headings: this build ships no TeX toolchain;
+  - the status item "build ✓ 2.1 s": the build state is "no build yet" with a hammer icon until a build runs.
+- **Unavailable, drawn honestly:** Visual mode, Suggesting, comment and note on a selection, Discuss, the Evidence row, "Synced to line" (no TeX toolchain), grammar, and the Comments tab (no review method).
+
 S5 (associations), 2026-11-25:
 
 - **Pure part** in `packages/formats/src/associations.ts`: `compileGlob`, `chooseViewer`, `DEFAULT_VIEWERS` (every format has one), `viewerFormat`. Glob syntax: `*` (not `/`), `**`, `?`, `{a,b}` (not nested); a glob with no `/` matches the file name at any depth, one with a `/` the project-relative path. Broken: empty, NUL, absolute, a `..` segment, an unclosed or nested brace. Precedence: association, then the manuscript location, then the extension, then the sniff. An association to a viewer that opens text, on bytes that sniff as binary, is skipped with a problem. An association to a viewer id the code does not know (a plugin's) is kept and the format stays that of the extension.

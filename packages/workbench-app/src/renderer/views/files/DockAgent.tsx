@@ -8,11 +8,18 @@ const NO_PROPOSALS = "Agent proposals on data files are not available yet";
  * proposal card with its three decisions, and the message box. The server has no session or
  * proposal bound to a file yet, so every control is present and says so (CLAUDE.md rule 1).
  */
-export function DockAgent({ file }: { file: string | undefined }) {
+export function DockAgent({
+  file,
+  idle = false,
+}: {
+  file: string | undefined;
+  /** The viewer's own dock (the manuscript's) draws the Agent tab as files-manuscript.html does: no session and no proposal yet. */
+  idle?: boolean;
+}) {
   return (
     <div className="dock-body" role="tabpanel" id="panel-dock-agent" aria-label="Agent">
       <div className="dock-head">
-        <h2>{file === undefined ? "Agent" : `Check ${file}`}</h2>
+        <h2>{file === undefined || idle ? "Agent" : `Check ${file}`}</h2>
         <button
           className="btn btn-ghost btn-icon btn-sm"
           type="button"
@@ -23,38 +30,40 @@ export function DockAgent({ file }: { file: string | undefined }) {
         </button>
       </div>
       <div className="dock-scroll">
-        <article className="proposal" aria-label="Agent proposal">
-          <div className="proposal-head">
-            <Icon name="sparkle" className="ico-agent" />
-            <span className="label">Agent proposes</span>
-          </div>
-          <p className="proposal-text">{NO_PROPOSALS}.</p>
-          <div className="card-actions">
-            <button
-              className="btn btn-sm btn-primary"
-              type="button"
-              {...unavailable("Accept a proposal on a data file")}
-            >
-              <Icon name="check" />
-              Accept
-            </button>
-            <button
-              className="btn btn-sm"
-              type="button"
-              {...unavailable("Reject a proposal on a data file")}
-            >
-              Reject
-            </button>
-            <button
-              className="btn btn-sm btn-ghost"
-              type="button"
-              {...unavailable("Discuss a proposal on a data file")}
-            >
-              <Icon name="comment" />
-              Discuss
-            </button>
-          </div>
-        </article>
+        {!idle && (
+          <article className="proposal" aria-label="Agent proposal">
+            <div className="proposal-head">
+              <Icon name="sparkle" className="ico-agent" />
+              <span className="label">Agent proposes</span>
+            </div>
+            <p className="proposal-text">{NO_PROPOSALS}.</p>
+            <div className="card-actions">
+              <button
+                className="btn btn-sm btn-primary"
+                type="button"
+                {...unavailable("Accept a proposal on a data file")}
+              >
+                <Icon name="check" />
+                Accept
+              </button>
+              <button
+                className="btn btn-sm"
+                type="button"
+                {...unavailable("Reject a proposal on a data file")}
+              >
+                Reject
+              </button>
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                {...unavailable("Discuss a proposal on a data file")}
+              >
+                <Icon name="comment" />
+                Discuss
+              </button>
+            </div>
+          </article>
+        )}
       </div>
       <div className="composer">
         <div className="composer-box">

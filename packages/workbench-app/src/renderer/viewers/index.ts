@@ -44,6 +44,33 @@ function textContributions({ text, read, path }: DocumentHandle): Contributions 
   };
 }
 
+/** The manuscript's chrome (files-manuscript.html): the main manuscript says so, then the encoding and the line ending. */
+function manuscriptContributions({ text, read, path }: DocumentHandle): Contributions {
+  const language = languageOf(path).label;
+  if (text === undefined)
+    return {
+      ...none,
+      meta: ["UTF-8"],
+      save: { editable: false, reason: NOT_EDITABLE },
+      status: [
+        { icon: "lock", text: "Read-only", title: "Read-only: over the 2 MB edit limit" },
+        { text: "UTF-8", title: "Encoding" },
+        { text: language, title: "Language mode" },
+      ],
+    };
+  const eol = text.includes("\r\n") ? "CRLF" : "LF";
+  return {
+    ...none,
+    meta: [...(read.viewerFrom === "location" ? ["Main manuscript"] : []), "UTF-8", eol],
+    save: { editable: true },
+    status: [
+      { text: "UTF-8", title: "Encoding" },
+      { text: language, title: "Language mode" },
+      { text: eol, title: "End of line sequence" },
+    ],
+  };
+}
+
 /**
  * Every viewer of the app, in one list. A viewer is a folder here that the host loads only when a file of its format is
  * open; the host knows viewers through this list and nothing else (ADR-0060 §4). To add a viewer, add a folder and a line.
@@ -57,6 +84,16 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     scrolls: true,
     contributions: textContributions,
     load: () => import("./text/TextViewer"),
+  },
+  {
+    // The text viewer also opens `latex`, for a person who chooses it (project.yaml's `viewers`); the manuscript is the default.
+    id: "manuscript",
+    formats: ["latex"],
+    priority: 10,
+    modes: [{ id: "code", label: "Code" }],
+    scrolls: false,
+    contributions: manuscriptContributions,
+    load: () => import("./manuscript/ManuscriptViewer"),
   },
   {
     id: "csv",

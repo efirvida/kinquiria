@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * Width and visibility of the side panel and the dock. docs/design/identity.md fixes the ranges
@@ -46,6 +46,18 @@ function read(): State {
   return state;
 }
 
+/** Whether the person ever dragged the dock: only then does their width win over a view's own default. */
+let dockChosen = (() => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? "{}") as { dock?: { width?: unknown } };
+    return typeof stored.dock?.width === "number";
+  } catch {
+    return false;
+  }
+})();
+/** The dock width the open view draws when the person has not chosen one (the Files mockups draw 380 px). */
+let viewDock: number | undefined;
+
 let state = read();
 const listeners = new Set<() => void>();
 let sheet: CSSStyleSheet | undefined;
@@ -54,7 +66,7 @@ function paint() {
   if (typeof CSSStyleSheet === "undefined") return;
   sheet ??= new CSSStyleSheet();
   const rule = (panel: PanelId) =>
-    `${VARIABLE[panel]}: ${state[panel].hidden ? (panel === "dock" ? STRIP : 0) : state[panel].width}px;`;
+    `${VARIABLE[panel]}: ${state[panel].hidden ? (panel === "dock" ? STRIP : 0) : panel === "dock" && !dockChosen && viewDock !== undefined ? viewDock : state[panel].width}px;`;
   sheet.replaceSync(`:root { ${rule("side")} ${rule("dock")} }`);
   if (!document.adoptedStyleSheets.includes(sheet))
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -71,14 +83,28 @@ function commit(next: State) {
   for (const listener of listeners) listener();
 }
 
-export const resizePanel = (panel: PanelId, width: number) =>
+export const resizePanel = (panel: PanelId, width: number) => {
+  if (panel === "dock") dockChosen = true;
   commit({ ...state, [panel]: { width: clamp(panel, width), hidden: false } });
+};
 export const resetPanel = (panel: PanelId) => resizePanel(panel, LIMITS[panel].fallback);
 export const togglePanel = (panel: PanelId, hidden?: boolean) =>
   commit({
     ...state,
     [panel]: { ...state[panel], hidden: hidden ?? !state[panel].hidden },
   });
+
+/** While the calling view is mounted, its dock opens at `width` unless the person has set one. */
+export function useDockDefault(width: number): void {
+  useEffect(() => {
+    viewDock = width;
+    paint();
+    return () => {
+      viewDock = undefined;
+      paint();
+    };
+  }, [width]);
+}
 
 export const usePanels = (): State =>
   useSyncExternalStore(

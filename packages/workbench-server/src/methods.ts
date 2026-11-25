@@ -1764,9 +1764,13 @@ export const METHODS = {
   },
   "manuscript.list": {
     params: empty,
-    result: object({
-      files: array(object({ path: nonEmpty(), bytes: int(), revision }, { title: str() })),
-    }),
+    result: object(
+      {
+        files: array(object({ path: nonEmpty(), bytes: int(), revision }, { title: str() })),
+      },
+      // `locations.manuscript` of project.yaml, when it names a file inside the project.
+      { main: nonEmpty() },
+    ),
   },
   "manuscript.read": {
     params: object({ path: nonEmpty() }),

@@ -398,3 +398,14 @@ test("errors other than conflict carry no data", () =>
     const response = await h.raw("manuscript.read", { path: "nope.tex" });
     assert.equal("data" in (errorOf(response) as object), false);
   }));
+
+test("list names the main manuscript when project.yaml has locations.manuscript, and not otherwise", () =>
+  withHarness(async (h) => {
+    assert.equal((await h.call("manuscript.list", {})).main, undefined);
+    const file = join(h.fixture.projectDir, "project.yaml");
+    await writeFile(
+      file,
+      `schema: kinquiria.project/1\nproject:\n  id: project-b7980a10\n  title: project\nlocations:\n  manuscript:\n    path: ${h.fixture.manuscript}\n`,
+    );
+    assert.equal((await h.call("manuscript.list", {})).main, h.fixture.manuscript);
+  }));

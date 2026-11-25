@@ -1,4 +1,5 @@
 import { Icon } from "../../ui/Icon";
+import { unavailable } from "../../ui/Unavailable";
 import type { Decision, Proposal } from "./types";
 
 /** The change as the file would read: the quote struck through and the replacement after it. */
@@ -57,6 +58,13 @@ function ProposalCard({
       </div>
       <Change proposal={proposal} />
       {proposal.rationale !== undefined && <p className="meta rationale">{proposal.rationale}</p>}
+      <div className="evidence">
+        <span>Evidence </span>
+        {/* The server binds no claim or run to a proposal yet: the row is drawn, and says so. */}
+        <span className="meta" title="Evidence: not yet available">
+          Claims and runs: not yet available
+        </span>
+      </div>
       {stale && (
         <p className="notice is-warn" role="status">
           <Icon name="alert" />
@@ -76,12 +84,32 @@ function ProposalCard({
         <button className="btn btn-sm" type="button" onClick={() => onDecide(proposal, "reject")}>
           Reject
         </button>
+        <button
+          className="btn btn-sm btn-ghost"
+          type="button"
+          {...unavailable("Discussing a proposal with the agent")}
+        >
+          <Icon name="comment" />
+          Discuss
+        </button>
       </div>
     </article>
   );
 }
 
-/** The Review dock: the open file's proposals that still wait for a person. */
+/** The proposals that still wait for a person: the ones that can be accepted first, then the stale; ties by when they were made, then by what they change. */
+export function waitingOf(proposals: readonly Proposal[] | undefined): Proposal[] {
+  return (proposals ?? [])
+    .filter((proposal) => proposal.status === "pending" || proposal.status === "stale")
+    .sort(
+      (a, b) =>
+        staleRank(a) - staleRank(b) ||
+        a.ts.localeCompare(b.ts) ||
+        changeKey(a).localeCompare(changeKey(b)),
+    );
+}
+
+/** The Proposals dock tab: the open file's proposals that still wait for a person (files-manuscript.html). */
 export function Proposals({
   proposals,
   error,
@@ -93,22 +121,12 @@ export function Proposals({
   notice: string | undefined;
   onDecide(proposal: Proposal, decision: Decision): void;
 }) {
-  // The ones that can be accepted come first, then the stale; ties by when they were made, then by what they change.
-  const waiting = (proposals ?? [])
-    .filter((proposal) => proposal.status === "pending" || proposal.status === "stale")
-    .sort(
-      (a, b) =>
-        staleRank(a) - staleRank(b) ||
-        a.ts.localeCompare(b.ts) ||
-        changeKey(a).localeCompare(changeKey(b)),
-    );
+  const waiting = waitingOf(proposals);
   return (
-    <div className="dock-body">
+    <>
       <div className="dock-head">
-        <h2>Review</h2>
-        <span className="meta tnum">
-          {waiting.length === 1 ? "1 proposal waiting" : `${waiting.length} proposals waiting`}
-        </span>
+        <h2>Proposals</h2>
+        <span className="meta tnum">{waiting.length} open</span>
       </div>
       <div className="dock-scroll">
         {error !== undefined && (
@@ -130,6 +148,6 @@ export function Proposals({
           <ProposalCard key={proposal.id} proposal={proposal} onDecide={onDecide} />
         ))}
       </div>
-    </div>
+    </>
   );
 }

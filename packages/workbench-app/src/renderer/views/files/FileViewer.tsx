@@ -1,4 +1,4 @@
-import { type ComponentType, lazy, Suspense, useState } from "react";
+import { type ComponentType, lazy, type ReactNode, Suspense, useState } from "react";
 import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
 import { unavailable } from "../../ui/Unavailable";
@@ -24,17 +24,21 @@ export function FileViewer({
   document,
   host,
   error,
+  toolbar,
   onCopyPath,
 }: {
   path: string;
   document: DocumentHandle | undefined;
   host: HostApi;
   error: string | undefined;
+  /** What the open viewer put beside Copy path (the manuscript's mode switch and Build). */
+  toolbar?: ReactNode;
   onCopyPath(): void;
 }) {
   const dir = dirName(path);
   const [query, setQuery] = useState("");
-  const viewer = document === undefined ? undefined : viewerFor(document.format);
+  const viewer =
+    document === undefined ? undefined : viewerFor(document.format, document.read.viewer);
   const contributions = viewer && document ? viewer.contributions(document) : undefined;
   const Body = viewer === undefined ? undefined : componentOf(viewer);
   return (
@@ -67,6 +71,7 @@ export function FileViewer({
             />
           </div>
         )}
+        {toolbar}
         <button
           className="btn btn-icon btn-ghost"
           type="button"

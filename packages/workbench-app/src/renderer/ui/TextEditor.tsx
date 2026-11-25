@@ -1,6 +1,6 @@
 import * as monaco from "monaco-editor/editor/editor.api";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import type { LanguageDef, LanguageSyntax } from "../languages";
 // The editing features of the editor, each one its own module: what Files needs of a text editor and nothing of the
 // language services (JSON, CSS, HTML, TypeScript), which would add workers this app does not load.
@@ -47,60 +47,92 @@ function register(language: LanguageDef): Promise<void> {
 
 const THEME = "kinquiria";
 
-/** A design token as the editor needs it: `#rrggbb` from the stylesheet, so the editor follows the theme. */
+/** A design token that is not a colour (a font, a size), as the stylesheet states it. */
 function token(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+let canvas: CanvasRenderingContext2D | null | undefined;
+/**
+ * A colour token as `#rrggbb` (`#rrggbbaa` when it is translucent), resolved by the browser. Monaco reads hex only, and
+ * a token such as `--syn-cmd` is a `color-mix()` of other tokens, so it is asked of the page and not parsed here.
+ */
+function colour(name: string): string {
+  const probe = document.createElement("span");
+  probe.style.color = `var(${name})`;
+  document.documentElement.append(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  canvas ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const hex = (n: number) => n.toString(16).padStart(2, "0");
+  if (!canvas) return `#${hex(0)}${hex(0)}${hex(0)}`;
+  canvas.clearRect(0, 0, 1, 1);
+  canvas.fillStyle = resolved;
+  canvas.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0, a = 255] = canvas.getImageData(0, 0, 1, 1).data;
+  return `#${hex(r)}${hex(g)}${hex(b)}${a === 255 ? "" : hex(a)}`;
+}
+
 /** Colours the editor from the design tokens of the theme on screen (light or dark), never from values of its own. */
 function applyTheme(): void {
-  const hex = token("--surface").replace("#", "");
+  const surface = colour("--surface").replace("#", "");
   const [r = 255, g = 255, b = 255] = [0, 2, 4].map((at) =>
-    Number.parseInt(hex.slice(at, at + 2), 16),
+    Number.parseInt(surface.slice(at, at + 2), 16),
   );
   const dark = (r * 299 + g * 587 + b * 114) / 1000 < 128;
-  const bare = (name: string) => token(name).replace("#", "");
+  const bare = (name: string) => colour(name).replace("#", "");
   monaco.editor.defineTheme(THEME, {
     base: dark ? "vs-dark" : "vs",
     inherit: true,
+    // The syntax tokens of the design (`--syn-*`, as the mockups' `.tk-*` classes use them): commands, braces and maths; a
+    // comment is the muted ink in italics and an environment's name the ink in bold.
     rules: [
       { token: "", foreground: bare("--ink") },
-      { token: "comment", foreground: bare("--ink-faint"), fontStyle: "italic" },
-      { token: "keyword", foreground: bare("--primary") },
-      { token: "keyword.control", foreground: bare("--primary"), fontStyle: "bold" },
-      { token: "keyword.math", foreground: bare("--agent") },
-      { token: "type.identifier", foreground: bare("--inconclusive") },
+      { token: "comment", foreground: bare("--ink-muted"), fontStyle: "italic" },
+      { token: "keyword", foreground: bare("--syn-cmd") },
+      { token: "keyword.control", foreground: bare("--syn-cmd") },
+      { token: "keyword.math", foreground: bare("--syn-math") },
+      { token: "type.identifier", foreground: bare("--syn-cmd") },
+      { token: "type.env", foreground: bare("--ink"), fontStyle: "bold" },
       { token: "type.property", foreground: bare("--primary") },
       { token: "string", foreground: bare("--supported") },
-      { token: "string.math", foreground: bare("--agent") },
+      { token: "string.math", foreground: bare("--syn-math") },
       { token: "number", foreground: bare("--inconclusive") },
-      { token: "delimiter", foreground: bare("--ink-muted") },
-      { token: "delimiter.bracket", foreground: bare("--ink-muted") },
+      { token: "delimiter", foreground: bare("--syn-brace") },
+      { token: "delimiter.bracket", foreground: bare("--syn-brace") },
     ],
     colors: {
-      "editor.background": token("--surface"),
-      "editor.foreground": token("--ink"),
-      "editorLineNumber.foreground": token("--ink-faint"),
-      "editorLineNumber.activeForeground": token("--ink"),
+      "editor.background": colour("--surface"),
+      "editor.foreground": colour("--ink"),
+      // mockup.css: in the dark theme a line number is the muted ink, not the faint one.
+      "editorLineNumber.foreground": colour(dark ? "--ink-muted" : "--ink-faint"),
+      "editorLineNumber.activeForeground": colour("--ink"),
       // files-text.css: the current line is the ink at 4%, between two borders (the side borders are dropped in files.css).
-      "editor.lineHighlightBackground": `${token("--ink")}0a`,
-      "editor.lineHighlightBorder": token("--border"),
-      "editorCursor.foreground": token("--primary"),
-      "editor.selectionBackground": token("--primary-soft"),
-      "editor.inactiveSelectionBackground": token("--primary-soft"),
-      "editorWidget.background": token("--surface"),
-      "editorWidget.border": token("--border-strong"),
-      "editorSuggestWidget.background": token("--surface"),
-      "editorHoverWidget.background": token("--surface"),
-      "input.background": token("--surface"),
-      "input.foreground": token("--ink"),
-      "input.border": token("--border-strong"),
-      focusBorder: token("--primary"),
-      "scrollbarSlider.background": token("--border"),
-      "scrollbarSlider.hoverBackground": token("--border-strong"),
-      "editorIndentGuide.background1": token("--border"),
-      "editorBracketMatch.border": token("--primary"),
-      "editorBracketMatch.background": token("--primary-soft"),
+      "editor.lineHighlightBackground": `${colour("--ink")}0a`,
+      "editor.lineHighlightBorder": colour("--border"),
+      "editorCursor.foreground": colour("--primary"),
+      "editor.selectionBackground": colour("--primary-soft"),
+      "editor.inactiveSelectionBackground": colour("--primary-soft"),
+      "editorWidget.background": colour("--surface"),
+      "editorWidget.border": colour("--border-strong"),
+      "editorSuggestWidget.background": colour("--surface"),
+      "editorHoverWidget.background": colour("--surface"),
+      "input.background": colour("--surface"),
+      "input.foreground": colour("--ink"),
+      "input.border": colour("--border-strong"),
+      focusBorder: colour("--primary"),
+      "scrollbarSlider.background": colour("--border"),
+      "scrollbarSlider.hoverBackground": colour("--border-strong"),
+      "editorIndentGuide.background1": colour("--border"),
+      // Braces take the token colour of the language (the mockups' `.tk-br`), not Monaco's rotating pair colours.
+      "editorBracketHighlight.foreground1": colour("--syn-brace"),
+      "editorBracketHighlight.foreground2": colour("--syn-brace"),
+      "editorBracketHighlight.foreground3": colour("--syn-brace"),
+      "editorBracketHighlight.foreground4": colour("--syn-brace"),
+      "editorBracketHighlight.foreground5": colour("--syn-brace"),
+      "editorBracketHighlight.foreground6": colour("--syn-brace"),
+      "editorBracketMatch.border": colour("--primary"),
+      "editorBracketMatch.background": colour("--primary-soft"),
     },
   });
   monaco.editor.setTheme(THEME);
@@ -113,12 +145,29 @@ export interface TextEditorProps {
   value: string;
   language: LanguageDef;
   readOnly: boolean;
+  /** Wraps long lines (the manuscript's source does, as files-manuscript.html draws it); a text file scrolls sideways. */
+  wrap?: boolean;
   /** The accessible name of the editor (its textbox). */
   label: string;
   onChange(text: string): void;
   onSave(): void;
   /** 1-based; `undefined` when the editor is gone. */
   onCursor(position: { line: number; column: number } | undefined): void;
+  /** For a viewer that has to move the caret or draw something at it (the manuscript's outline and citation list). */
+  handle?: RefObject<TextEditorHandle | null>;
+  /** A key pressed in the editor; answering `true` takes it, and the editor does not act on it. */
+  onKey?(event: KeyboardEvent): boolean;
+}
+
+/** What a viewer may do to the editor without seeing Monaco. */
+export interface TextEditorHandle {
+  focus(): void;
+  /** Puts the caret at the start of a 1-based line and scrolls it into view. */
+  goToLine(line: number): void;
+  /** The caret: its line text before it, and where its line ends on screen (pixels from the editor's top left). */
+  caret(): { line: number; column: number; before: string; left: number; top: number } | undefined;
+  /** Replaces what the caret's line holds from `fromColumn` (1-based) up to the caret. */
+  replaceBeforeCaret(fromColumn: number, text: string): void;
 }
 
 /**
@@ -165,6 +214,8 @@ export function TextEditor(props: TextEditorProps) {
         fontSize: Number.parseFloat(token("--code-size")) || 13.5,
         lineHeight: 21,
         lineNumbers: "on",
+        // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
+        renderFinalNewline: "on",
         lineNumbersMinChars: 6,
         lineDecorationsWidth: 24,
         glyphMargin: false,
@@ -175,9 +226,10 @@ export function TextEditor(props: TextEditorProps) {
         hideCursorInOverviewRuler: true,
         overviewRulerBorder: false,
         renderLineHighlight: readOnly ? "none" : "line",
+        bracketPairColorization: { enabled: false },
         guides: { indentation: false, highlightActiveIndentation: false, bracketPairs: false },
         renderWhitespace: "none",
-        wordWrap: "off",
+        wordWrap: latest.current.wrap ? "on" : "off",
         tabSize: 2,
         padding: { top: 8, bottom: 8 },
         scrollbar: { alwaysConsumeMouseWheel: false },
@@ -207,6 +259,59 @@ export function TextEditor(props: TextEditorProps) {
         }),
       );
       made.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latest.current.onSave());
+      disposables.push(
+        made.onKeyDown((event) => {
+          if (latest.current.onKey?.(event.browserEvent)) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }),
+      );
+      const handle = latest.current.handle;
+      if (handle)
+        handle.current = {
+          focus: () => made.focus(),
+          goToLine(line) {
+            const at = Math.max(1, Math.min(line, model.getLineCount()));
+            made.setPosition({ lineNumber: at, column: 1 });
+            made.revealLineNearTop(at);
+            made.focus();
+          },
+          caret() {
+            const position = made.getPosition();
+            const shown = position && made.getScrolledVisiblePosition(position);
+            if (!position || !shown) return undefined;
+            return {
+              line: position.lineNumber,
+              column: position.column,
+              before: model.getValueInRange({
+                startLineNumber: position.lineNumber,
+                startColumn: 1,
+                endLineNumber: position.lineNumber,
+                endColumn: position.column,
+              }),
+              left: shown.left,
+              top: shown.top + shown.height,
+            };
+          },
+          replaceBeforeCaret(fromColumn, text) {
+            const position = made.getPosition();
+            if (!position) return;
+            made.executeEdits("complete", [
+              {
+                range: {
+                  startLineNumber: position.lineNumber,
+                  startColumn: fromColumn,
+                  endLineNumber: position.lineNumber,
+                  endColumn: position.column,
+                },
+                text,
+                forceMoveMarkers: true,
+              },
+            ]);
+            made.focus();
+          },
+        };
       const at = made.getPosition();
       if (at && !latest.current.readOnly)
         latest.current.onCursor({ line: at.lineNumber, column: at.column });
@@ -217,6 +322,7 @@ export function TextEditor(props: TextEditorProps) {
       scheme.removeEventListener("change", applyTheme);
       for (const disposable of disposables) disposable.dispose();
       editor.current = undefined;
+      if (latest.current.handle) latest.current.handle.current = null;
       monaco.editor.getModel(monaco.Uri.from({ scheme: "project", path: `/${path}` }))?.dispose();
       latest.current.onCursor(undefined);
     };

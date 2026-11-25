@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { messageOf } from "../../bridge/refusal";
+import { languageOf } from "../../languages";
+import { Icon } from "../../ui/Icon";
+import { baseName } from "../../ui/paths";
+import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
+import { unavailable } from "../../ui/Unavailable";
+import type { LiveContributions, StatusItem, ViewerProps } from "../types";
+import { BuildPanel } from "./BuildPanel";
+import { useBuild } from "./build";
+import { CitePopup } from "./CitePopup";
+import { Comments } from "./Comments";
+import { DecideDialog } from "./DecideDialog";
+import { useCitations, useOutline, useProposals } from "./hooks";
+import { Outline } from "./Outline";
+import { PdfPane } from "./PdfPane";
+import { Proposals, waitingOf } from "./Proposals";
+import { Toolbar } from "./Toolbar";
+import type { Decision, Proposal } from "./types";
+
+/**
+ * A LaTeX file as the manuscript (ADR-0060 §11, files-manuscript.html): the source in the editor beside the PDF preview. It
+ * edits the document's shared buffer; what it adds around itself goes through the host's slots: the Outline under the tree,
+ * Build and the mode switch in the head, Build, Proposals and Comments in the dock, and its items in the status bar.
+ */
+export default function ManuscriptViewer({ document, host }: ViewerProps) {
+  const { path } = document;
+  const name = baseName(path);
+  const editor = useRef<TextEditorHandle>(null);
+  const [line, setLine] = useState(1);
+  const { build, run } = useBuild(host, path);
+  const found = useProposals(host, path, document.revision);
+  const outline = useOutline(host, document);
+  const cite = useCitations(host, editor);
+  const [deciding, setDeciding] = useState<{ proposal: Proposal; decision: Decision }>();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string>();
+
+  const { reload } = found;
+  const decide = useCallback(async () => {
+    if (!deciding) return;
+    setBusy(true);
+    try {
+      const result = await host.request("manuscript.decide", {
+        proposalId: deciding.proposal.id,
+        decision: deciding.decision,
+        confirmed: true,
+      });
+      setNotice(
+        result.status === "stale"
+          ? "The file changed since it was proposed, so nothing was applied."
+          : undefined,
+      );
+    } catch (error) {
+      setNotice(messageOf(error));
+    } finally {
+      setBusy(false);
+      setDeciding(undefined);
+      reload();
+    }
+  }, [deciding, host, reload]);
+
+  const onDecide = useCallback(
+    (proposal: Proposal, decision: Decision) => setDeciding({ proposal, decision }),
+    [],
+  );
+  const goTo = useCallback((target: number) => editor.current?.goToLine(target), []);
+
+  const waiting = waitingOf(found.proposals).length;
+  const status = useMemo<readonly StatusItem[]>(
+    () => [
+      build.state === "idle"
+        ? { icon: "hammer", text: "no build yet", title: "No build has run in this session" }
+        : build.state === "building"
+          ? { icon: "hammer", text: "building…", title: "Building the PDF" }
+          : {
+              icon: "alert",
+              text: build.state === "failed" ? "build failed" : "build unavailable",
+              title:
+                build.state === "failed"
+                  ? build.message
+                  : "This build ships no TeX toolchain, so no PDF can be made",
+            },
+      {
+        icon: "sparkle",
+        text: `${waiting} agent proposal${waiting === 1 ? "" : "s"} pending`,
+        title: "Agent proposals waiting for a person to accept or reject them",
+      },
+      {
+        icon: "alert",
+        text: "grammar: not yet available",
+        title: "Grammar and spelling findings (LTeX+): not yet available",
+        disabled: true,
+      },
+    ],
+    [build, waiting],
+  );
+
+  const contribution = useMemo<LiveContributions>(
+    () => ({
+      sections: [
+        {
+          id: "outline",
+          label: "Outline",
+          children: <Outline path={path} outline={outline} onGoTo={goTo} />,
+        },
+      ],
+      toolbar: <Toolbar build={build} onBuild={run} />,
+      dock: {
+        initial: "proposals",
+        tabs: [
+          {
+            id: "build",
+            label: "Build",
+            icon: "hammer",
+            panel: <BuildPanel file={name} build={build} onBuild={run} />,
+          },
+          {
+            id: "proposals",
+            label: "Proposals",
+            icon: "diff",
+            panel: (
+              <Proposals
+                proposals={found.proposals}
+                error={found.error}
+                notice={notice}
+                onDecide={onDecide}
+              />
+            ),
+          },
+          { id: "comments", label: "Comments", icon: "comment", panel: <Comments /> },
+        ],
+      },
+      status,
+    }),
+    [path, name, outline, goTo, build, run, found.proposals, found.error, notice, onDecide, status],
+  );
+  const { contribute } = host;
+  useEffect(() => contribute(contribution), [contribute, contribution]);
+
+  if (document.text === undefined)
+    return (
+      <p className="notice is-warn" role="status">
+        <Icon name="lock" />
+        Not editable: the file is over the 2 MB edit limit
+      </p>
+    );
+  return (
+    <>
+      <div className="split">
+        <section className="pane" aria-label="LaTeX source">
+          <div className="pane-head">
+            <span className="path">{name}</span>
+            <span className="grow" />
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label="Comment on the selection"
+              {...unavailable("Commenting on a selection")}
+            >
+              <Icon name="comment" />
+            </button>
+            <button
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label="Note on the selection"
+              {...unavailable("A note on a selection")}
+            >
+              <Icon name="note" />
+            </button>
+            {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the mode switch as a div with role="group" */}
+            <div className="seg" role="group" aria-label="Editing mode">
+              <button type="button" aria-pressed="true">
+                <Icon name="pencil" size="sm" />
+                Editing
+              </button>
+              <button
+                type="button"
+                aria-pressed="false"
+                aria-disabled="true"
+                title="Suggesting: not yet available. Edits go straight into the file."
+              >
+                <Icon name="pencil" size="sm" />
+                Suggesting
+              </button>
+            </div>
+          </div>
+          <div className="pane-body ed-pane">
+            <div className="ed-scroll">
+              <TextEditor
+                path={path}
+                value={document.text}
+                language={languageOf(path)}
+                readOnly={false}
+                wrap
+                label={`${name} source`}
+                handle={editor}
+                onChange={document.setText}
+                onSave={() => void document.save()}
+                onKey={cite.onKey}
+                onCursor={(position) => {
+                  host.publishSelection(position);
+                  if (position !== undefined) setLine(position.line);
+                  cite.refresh();
+                }}
+              />
+              {cite.open && (
+                <CitePopup
+                  options={cite.open.options}
+                  selected={cite.open.selected}
+                  top={cite.open.top}
+                  onPick={cite.pick}
+                />
+              )}
+            </div>
+          </div>
+        </section>
+        <PdfPane file={name} line={line} build={build} />
+      </div>
+      {deciding && (
+        <DecideDialog
+          proposal={deciding.proposal}
+          decision={deciding.decision}
+          busy={busy}
+          onConfirm={() => void decide()}
+          onCancel={() => setDeciding(undefined)}
+        />
+      )}
+    </>
+  );
+}

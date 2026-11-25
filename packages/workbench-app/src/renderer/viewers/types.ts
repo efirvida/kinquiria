@@ -1,5 +1,5 @@
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { IconName } from "../ui/Icon";
 
 /** What the server read a file as (`files.read2`): the variants are told apart by `format`. */
@@ -34,8 +34,46 @@ export interface DocumentHandle {
   reload(): Promise<void>;
 }
 
+/** One tab of the dock that a viewer adds, with the panel the host shows when it is selected. */
+export interface DockTabContribution {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: IconName;
+  /** The panel's content: the `.dock-head` and `.dock-scroll` the viewer draws; the host draws the tabpanel around it. */
+  readonly panel: ReactNode;
+}
+
+/** A section the viewer adds to the side panel, under the tree (ADR-0060 Open item 2: the Outline of files-manuscript.html). */
+export interface SectionContribution {
+  readonly id: string;
+  readonly label: string;
+  readonly children: ReactNode;
+}
+
+/**
+ * What a viewer adds to the host's slots while it is open (ADR-0060 §4): side-panel sections, the toolbar beside Copy
+ * path, dock tabs (the host adds its own Agent tab after them) and status-bar items. The host draws each slot where the
+ * mockup draws it; the viewer never draws chrome of its own outside its body.
+ *
+ * Deviation from §4, recorded in the ADR: the built-in viewers contribute React nodes for the content of a slot. A
+ * plugin viewer behind a frame (§9) will contribute data only, over `postMessage`, through the same slots.
+ */
+export interface LiveContributions {
+  readonly sections?: readonly SectionContribution[];
+  readonly toolbar?: ReactNode;
+  readonly dock?: {
+    readonly tabs: readonly DockTabContribution[];
+    /** The tab shown until the person chooses another. */
+    readonly initial: string;
+  };
+  /** At the left of the status bar, after the host's own items. */
+  readonly status?: readonly StatusItem[];
+}
+
 /** What a viewer may ask of the host. Data in, data out, so a viewer can later run behind a frame. */
 export interface HostApi {
+  /** Adds the viewer's pieces to the host's slots; the returned function takes them away, and a new call replaces them. */
+  contribute(contributions: LiveContributions): Dispose;
   request<M extends MethodName>(
     method: M,
     params: Methods[M]["params"],
@@ -48,6 +86,8 @@ export interface StatusItem {
   readonly icon?: IconName;
   readonly text: string;
   readonly title: string;
+  /** Drawn but cannot act yet; `title` says why. */
+  readonly disabled?: boolean;
 }
 
 /**

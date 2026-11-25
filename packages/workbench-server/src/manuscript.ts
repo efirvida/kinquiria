@@ -121,7 +121,17 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         }
       };
       await walk(root);
-      return { files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)) };
+      // The researcher's main manuscript (ADR-0025): the file the Manuscripts entry opens in Files.
+      // A derived location is a folder (the default `manuscript/`); only a file can be the main manuscript.
+      const named = readViewerSettings(options.projectDir).manuscriptMain;
+      const main =
+        named !== undefined && (await lstat(join(root, named)).catch(() => undefined))?.isFile()
+          ? named
+          : undefined;
+      return {
+        files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
+        ...(main === undefined ? {} : { main }),
+      };
     });
   }
 

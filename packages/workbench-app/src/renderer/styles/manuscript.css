@@ -1,32 +1,27 @@
 /*
- * Manuscript view: what the mockup's static page does not need. Tokens only; no colours of its own.
- * The editor's own colours are in the CodeMirror theme (views/manuscript/latex.ts), also tokens.
+ * The manuscript viewer (viewers/manuscript): what the mockups' own stylesheets (files-manuscript.css, manuscript-comment.css,
+ * imported by app.css) do not need to say for real data. Tokens only; no colours of its own.
  */
 
-/* The source pane stacks its head, the notices and the editor; the editor fills what is left and scrolls itself. */
-.split > .pane > .editor-pane { display: flex; flex-direction: column; overflow: hidden; }
-.editor-host { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* The source pane stacks its head and the editor; the editor fills what is left and scrolls itself. */
+.pane-body.ed-pane { display: flex; flex-direction: column; overflow: hidden; }
+.pane-body.ed-pane > .ed-scroll { flex: 1; }
 
+/* The outline's entries are buttons so the keyboard reaches them; they look like the mockup's tree rows. */
 button.tree-row {
   width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left;
 }
 button.tree-row:hover { background: var(--sunken); }
 button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: none; }
-.tree-row[aria-current="true"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
-.tree-row[aria-current="true"] .i { color: var(--primary); }
-.tree-row[aria-current="true"] .badge-count { color: var(--primary); }
 
-.notice.is-warn { border-color: var(--inconclusive); background: var(--inconclusive-soft); }
-.notice.is-warn > .i { color: var(--inconclusive); }
-.pane > .notice { margin: var(--s-2) var(--s-3) 0; }
-.conflict-body { min-width: 0; }
-.conflict-title { font-size: var(--text-md); font-weight: 600; }
-.conflict .card-actions { margin-top: var(--s-2); }
+/* The citation list is the mockup's `.cite-pop`, which its page hides unless its demo state is set; here the editor opens it. */
+.ed-scroll > .cite-pop { display: block; }
 
 .pdf-state { padding: var(--s-4); background: var(--sunken); }
 .pdf-state > .empty { padding: 0; }
 .pdf-state .notice { margin: 0; }
 .build-title { font-weight: 600; }
+.pane-head .chip[aria-disabled="true"] { cursor: default; }
 
 .proposal .rationale { margin-top: var(--s-2); }
 .proposal .notice { margin: var(--s-2) 0 0; }

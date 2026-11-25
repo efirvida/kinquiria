@@ -2,7 +2,7 @@ import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/proto
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BridgeProvider, type Request, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
-import { go, resetProjectNavigation, useRoute } from "./route";
+import { go, goFile, mainManuscript, resetProjectNavigation, useRoute } from "./route";
 import { ActivityBar } from "./ui/ActivityBar";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
@@ -25,15 +25,28 @@ const MapShell = lazy(() =>
   import("./views/map/MapShell").then((module) => ({ default: module.MapShell })),
 );
 
-// The manuscript and notebook views bring CodeMirror and its stylesheet; same treatment.
-const ManuscriptShell = lazy(() =>
-  import("./views/manuscript/ManuscriptShell").then((module) => ({
-    default: module.ManuscriptShell,
-  })),
-);
+// The notebook view brings CodeMirror and its stylesheet; same treatment.
 const NotebookShell = lazy(() =>
   import("./views/notebook/NotebookShell").then((module) => ({ default: module.NotebookShell })),
 );
+
+/**
+ * The Manuscripts entry of the activity bar (ADR-0060, S8): the manuscript is a viewer inside Files, so `#/manuscript` hands
+ * the project's main manuscript to Files and leaves.
+ */
+function ManuscriptRedirect() {
+  const list = useRequest("manuscript.list", {});
+  const { data, error } = list;
+  useEffect(() => {
+    if (data !== undefined) goFile(mainManuscript(data));
+    else if (error !== undefined) goFile(undefined);
+  }, [data, error]);
+  return (
+    <main className="main" aria-label="File viewer">
+      <p className="empty">Opening the manuscript…</p>
+    </main>
+  );
+}
 
 function connection(info: Request<AppInfo>): string {
   if (info.data) return `Connected · protocol ${info.data.protocol} · ${info.data.projectName}`;
@@ -108,17 +121,7 @@ function Workbench({
         )}
         {view === "agent" && <AgentShell onStatus={setSessions} />}
         {view === "files" && <FilesShell projectName={info.data?.projectName} />}
-        {view === "manuscript" && (
-          <Suspense
-            fallback={
-              <main className="main" aria-label="Manuscript">
-                <p className="empty">Loading…</p>
-              </main>
-            }
-          >
-            <ManuscriptShell />
-          </Suspense>
-        )}
+        {view === "manuscript" && <ManuscriptRedirect />}
         {view === "map" && (
           <Suspense
             fallback={

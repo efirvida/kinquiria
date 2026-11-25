@@ -74,6 +74,8 @@ test("the notebook's page chrome matches notebook.html", async ({ page, app, bro
       // The two restart entries of the toolbar are drawn by notebook-keys.html (ADR-0064), not by notebook.html.
       'extra: button "Restart and run all"',
       'extra: button "Restart and clear outputs"',
+      // The Manuscripts entry of the rail is retired (owner S8): docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md, "U2 and U8".
+      'missing: link "Manuscripts"',
     ];
     for (const start of expected) expect(named.some((text) => text.startsWith(start)), start).toBe(true);
     expect(named, "page chrome differences").toHaveLength(expected.length);

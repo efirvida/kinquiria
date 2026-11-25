@@ -10,8 +10,6 @@
     - /url: "#/agent"
   - link "Files":
     - /url: "#/files"
-  - link "Manuscripts":
-    - /url: "#/manuscript"
   - link "Library":
     - /url: "#/library"
   - link "Maps and notes":
@@ -25,16 +23,22 @@
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
 - separator "Dock width. Arrows resize, Enter hides or shows."
-- complementary "Manuscripts side panel":
-  - heading "Manuscripts" [level=2]
+- complementary "Files side panel":
+  - heading "Files" [level=2]
   - button "New file" [disabled]
-  - button "Refresh file tree"
-  - text: Project files
+  - button "New folder" [disabled]
+  - button "Refresh"
+  - text: project
   - tree "Project files":
-    - treeitem "manuscript" [expanded] [level=1]
-    - treeitem "main.tex Unsaved changes" [level=2] [selected]:
-      - text: main.tex Unsaved changes
-      - img "Unsaved changes"
+    - treeitem "analysis/" [level=1]
+    - treeitem "data/" [level=1]
+    - treeitem "libs/" [level=1]
+    - treeitem "manuscript/" [level=1]
+    - treeitem "maps/" [level=1]
+    - treeitem "notes/" [level=1]
+    - treeitem "papers/" [level=1]
+    - treeitem "proposals/" [level=1]
+    - treeitem "project.yaml" [level=1]
   - text: Outline
   - list "Outline of main.tex":
     - listitem:
@@ -43,50 +47,53 @@
       - button "Methods"
     - listitem:
       - button "Results"
-- main "Editor":
+- main "File viewer":
   - tablist "Open files":
-    - tab "main.tex Close main.tex Unsaved changes" [selected]:
-      - text: main.tex
-      - img "Close main.tex"
-      - img "Unsaved changes"
-  - button "Build PDF"
-  - region "LaTeX source":
-    - text: main.tex
-    - img "Unsaved changes"
-    - button "Comment on the selection" [disabled]
-    - button "Note on the selection" [disabled]
-    - group "Editing mode":
-      - button "Editing" [pressed]
-      - button "Suggesting" [disabled]
+    - tab "main.tex Unsaved changes" [selected]
+  - tabpanel "main.tex Unsaved changes":
+    - heading "manuscript/main.tex" [level=1]
+    - paragraph: UTF-8 ·LF
+    - group "Mode":
+      - button "Code" [pressed]
+      - button "Visual" [disabled]
+    - button "Build"
+    - button "Copy path"
+    - button "Save Ctrl+S"
     - alert "The file changed outside the app":
       - heading "The file changed outside the app" [level=3]
       - paragraph: Your text is still here and has not been saved.
       - button "Reload theirs"
       - button "Keep mine (overwrite)"
-    - textbox "main.tex source"
-    - paragraph: "Comments and notes on a selection: not yet available"
-  - region "PDF preview":
-    - text: main.pdf
-    - paragraph: No PDF yet. Build asks the server to compile main.tex.
+    - region "LaTeX source":
+      - text: main.tex
+      - button "Comment on the selection" [disabled]
+      - button "Note on the selection" [disabled]
+      - group "Editing mode":
+        - button "Editing" [pressed]
+        - button "Suggesting" [disabled]
+      - code:
+        - textbox "main.tex source"
+    - region "PDF preview":
+      - text: /main\.pdf Synced to line \d+/
+      - paragraph: No PDF yet. Build asks the server to compile main.tex.
 - complementary "Dock":
   - tablist "Dock panels":
+    - tab "Build"
+    - tab "Proposals" [selected]
+    - tab "Comments"
     - tab "Agent"
-    - tab "Review 2" [selected]
-    - tab "Claim"
-  - tabpanel "Review":
-    - heading "Review" [level=2]
-    - text: 2 proposals waiting
-    - group "Filter review items":
-      - button "All" [pressed]
-      - button "Changes"
+  - button "Hide dock"
+  - tabpanel "Proposals":
+    - heading "Proposals" [level=2]
+    - text: 2 open
     - article "Agent proposal":
       - text: /Agent proposes replace text \d+-\d+-\d+ manuscript\/main\.tex · not in the file until accepted …/
       - deletion: Joints fail
       - insertion: Bonded joints fail
       - text: by cumulative…
       - paragraph: Say which joints.
-      - status: "Stale: the file changed since it was proposed"
-      - button "Accept" [disabled]
+      - text: "Evidence Claims and runs: not yet available"
+      - button "Accept"
       - button "Reject"
       - button "Discuss" [disabled]
     - article "Agent proposal":
@@ -95,13 +102,11 @@
       - insertion: rose markedly
       - text: .…
       - paragraph: The result sentence says nothing measurable.
+      - text: "Evidence Claims and runs: not yet available"
       - status: "Stale: the file changed since it was proposed"
       - button "Accept" [disabled]
       - button "Reject"
       - button "Discuss" [disabled]
-    - paragraph: "Comments and tracked changes: not yet available"
-    - paragraph: Comments, replies and a person's tracked changes have no server method.
-  - button "Hide dock"
 - contentinfo "Status bar":
   - status "Connected · protocol 1 · project"
   - button "no build yet"
@@ -111,5 +116,9 @@
   - button "No environment" [disabled]
   - button "0 running" [disabled]
   - button /Ln \d+, Col 6/
+  - button "UTF-8"
   - button "LaTeX"
+  - button "LF"
   - 'button "Sandbox: not reported" [disabled]'
+- alert
+- alert

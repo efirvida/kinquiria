@@ -132,7 +132,7 @@ U1 | S2,S3 | R3, S3, M1 | done | **Monaco and the text viewer.**
 - Editing and saving any text file from Files.
 - Evidence: parity of the M1 states, both themes, with screenshots looked at by the orchestrator.
 
-U2 | S8 | U1, M6 | pending | **Manuscript viewer.**
+U2 | S8 | U1, M6 | done 2026-11-25 | **Manuscript viewer.**
 - `viewers/manuscript` over `TextEditor` with the LaTeX language.
 - Its contributions: outline, Build, Proposals, Comments. The existing `Proposals`, `DecideDialog` and `BuildPane` are moved, not copied.
 - The citation completion provider from the project's libraries is the first integration provider.
@@ -172,7 +172,7 @@ U10 | S15 | S4, A3, A4, M9 | pending | **Mind-map preview in Files and *Open in 
   - an e2e journey: click the `.canvas` in the tree, see it rendered, press *Open in Maps*, move a card and save there, and see the Files preview follow;
   - the map specs unchanged.
 
-U8 | S8 | U2 | pending | **Retire the Manuscript route and rail entry** (owner's request).
+U8 | S8 | U2 | done 2026-11-25 | **Retire the Manuscript route and rail entry** (owner's request).
 - `#/manuscript` redirects to the main manuscript in Files.
 - Remove `manuscript.html` from the parity map only when the owner retires the mockup.
 - Regenerate the affected aria baselines and say which, and why.
@@ -344,3 +344,22 @@ L3. Corrections during design: the chart library is not a new decision (ADR-0013
 - A dirty tab has no close mark (as the mockup): closing it is by Delete or Ctrl+W, and drops the unsaved text without asking. A confirmation needs a mockup page.
 - Not run: real Electron window (no binary in this environment; `startup-parity.ts` fails there for that reason); Monaco under Electron's `file://` page is untested. `parity manuscript` and `parity map` fail waiting for a tree named "Project files" that the Manuscript and Map views do not render (their helpers are stale; not touched by this unit; not run on a clean checkout, an offline install of a second worktree failed). `mockups.spec.ts` fails for `environments*`, `notebook-*`, `agent-dock-grounded` and `files-manuscript` aria baselines (mockup files, not touched); its first run wrote new baselines for them, which I removed, keeping `files-text-html.aria.yml` for the new screen.
 - Q1 (does Monaco replace CodeMirror in notebook cells) is still open; this unit does not touch notebook cells.
+
+### U2, U8 (2026-11-25, manuscript viewer inside Files, Manuscript route retired; nothing committed)
+
+**Built**
+- `viewers/manuscript/` (one component per piece): `ManuscriptViewer` over `ui/TextEditor` with the LaTeX language, `Outline`, `Proposals` and `DecideDialog` (moved with `git mv` from `views/manuscript`), `PdfPane` (was `BuildPane`), `BuildPanel`, `Comments`, `Toolbar`, `CitePopup`, `citations.ts`, `hooks.ts`. Registry entry `manuscript` (format `latex`, priority 10); the host passes `read.viewer` to `viewerFor`.
+- Host slots through `HostApi.contribute(LiveContributions)`: side-panel sections (Outline as a second section under the tree), head toolbar (Code/Visual with Visual unavailable and its reason, Build), dock tabs (Build, Proposals, Comments, then Agent), status items (build state, agent proposals pending, grammar unavailable; Ln/Col, encoding, LaTeX, EOL from the host). Deviation recorded in ADR-0060 (React nodes for built-in viewers).
+- Citation completion after `\cite{` (and the other cite commands) from `library.sources`, drawn as `#complete`; the key shown is derived (`surname+year`, the server states none).
+- `ui/TextEditor` gains `handle`, `onKey`, `wrap`; the theme takes `--syn-*` tokens via browser-resolved colours; LaTeX tokenizer marks environment names.
+- Server: `manuscript.list` gains optional `main` (`locations.manuscript` when it is a file).
+- U8: the *Manuscripts* activity-bar entry is gone (owner S8 over the mockup rail; ADR-0060 Implementation names it); `#/manuscript` hands `main` (else the first `.tex`) to Files through `goFile`/`takePendingFile`. Removed `views/manuscript/{ManuscriptShell,Editor,OpenTabs,SidePanel,DockTabs,latex,types,useManuscript}`.
+- Parity: `manuscript` pair replaced by `files manuscript` (+ `complete`, `comments`, `build`, `agent`); allowlist rows against the new ADR heading (named elements), and one *Manuscripts* link row per other pair (30).
+
+**Aria baselines regenerated, and why:** `manuscript-editor` and `manuscript-conflict` (light and dark): new layout (Files host, Outline section, dock tabs). 48 other app baselines: only the *Manuscripts* link line removed (retired entry). No `-html` (mockup) baseline touched.
+
+**RED then GREEN:** RED: `manuscript-citations.test.ts` failed `ERR_MODULE_NOT_FOUND` before `citations.ts`; `route.test.ts` failed on the missing `mainManuscript`; the server test for `main` failed (`undefined`); the 7 manuscript specs failed at the start (Files layout). GREEN: tsc clean; app `node --test` 562 pass; server manuscript/viewers/contract 38 pass; playwright `src/manuscript* src/files* src/app.spec.ts` 89 pass (both themes); parity: all pairs pass in both themes except `map`, `vocabulary-map` (2 min timeouts, not touched; map was failing before) and `startup-parity`. Biome clean on touched files.
+
+**Screenshots looked at (`/tmp/t6shots`, 5 states x 2 themes). Remaining visible differences (data or listed in the ADR):** project name and tree contents (fixture folders); the tabs `results.tex`/`refs.bib` come in open order, base names, close mark on non-dirty tabs; head title `manuscript/main.tex`; Save enabled; Editing pressed, no Suggesting; no gutter comment markers, no `Make review comment`, no claim chip or val-pill, no squiggle, no tracked-change/agent diff in the source; PDF pane has no page (no TeX toolchain), no "page 1 of 9", the chip is unavailable; Proposals shows the fixture's one proposal without the human card, Evidence row says unavailable; Comments tab is one unavailable notice; status bar build item reads "no build yet", no "kernel idle/env"; cite list rows are the fixture's libraries and sit under the caret line, as the mockup; the source scroll position differs (mockup starts at line 7).
+
+**Open:** *Save* enabled when clean (mockup: unavailable); tab labels as paths; Visual/Suggesting/comments/Evidence need server methods; Electron window not run; `map`, `vocabulary-map`, `startup` parity not fixed.
