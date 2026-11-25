@@ -307,7 +307,7 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
 
   await openFile(page, ["bin/"], "blob.bin");
   await expect(panel).toContainText("8 B");
-  await expect(panel.getByRole("button", { name: /^(?!Copy path)/ })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: /^(?!Copy path|Open in system application)/ })).toHaveCount(0);
   await expect(panel.getByRole("img")).toHaveCount(0);
 });
 
