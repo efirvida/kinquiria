@@ -26,3 +26,7 @@
 .tab-fill > .ed-scroll { margin-top: var(--s-3); border-top: 1px solid var(--border); }
 /* The current line is drawn between two rules (files-text.css `.code-line.is-cur .lc`), not boxed. */
 .ed-monaco .monaco-editor .view-overlays .current-line { border-width: 1px 0; }
+
+/* Save with nothing to save, and the unsaved mark beside the title (owner, 2026-11-25) */
+.viewer-head .btn-primary[aria-disabled="true"] { opacity: 0.55; cursor: default; box-shadow: none; }
+.viewer-title .mod-dot.is-head { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }
