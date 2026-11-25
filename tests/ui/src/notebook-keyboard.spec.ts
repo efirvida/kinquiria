@@ -87,7 +87,7 @@ test.describe("command mode and edit mode (B2)", () => {
     await expect(editor).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(cell(page, 3)).toBeFocused();
-    await expect(cell(page, 3).locator(".cm-content")).toHaveCount(0);
+    await expect(cell(page, 3).locator(".ed-monaco.is-cell .view-lines")).toHaveCount(0);
     await page.keyboard.press("Enter");
     await expect(editor).toBeFocused();
     await page.keyboard.press("Control+m");
@@ -178,7 +178,7 @@ test.describe("cell operations (B16)", () => {
     await page.keyboard.press("b");
     await expect(cells(page)).toHaveCount(6);
     await expect(cell(page, 4)).toBeFocused();
-    await expect(cell(page, 4).locator(".cm-content")).toHaveCount(0);
+    await expect(cell(page, 4).locator(".ed-monaco.is-cell .view-lines")).toHaveCount(0);
     await expect(unsaved(page)).toBeVisible();
     await page.keyboard.press("a");
     await expect(cells(page)).toHaveCount(7);
@@ -446,8 +446,9 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
   test("Tab indents and Shift+Tab dedents; Escape is the way out", async ({ page, app }) => {
     await start(page, app);
     await cell(page, 3).focus();
-    await press(page, "Enter", "Tab");
+    await press(page, "Enter");
     await expect(cell(page, 3).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await press(page, "Tab");
     expect((await sources(page, app))[2]).toBe("    b = 2");
     await press(page, "Shift+Tab");
     expect((await sources(page, app))[2]).toBe("b = 2");
@@ -458,9 +459,8 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
     await expect(cell(page, 3).getByRole("textbox", { name: "Python source" })).toBeFocused();
     // The kernel is asked first: the indentation comes with its answer.
     await expect
-      .poll(() => cell(page, 3).locator(".cm-content").innerText())
+      .poll(async () => (await sources(page, app))[2])
       .toBe("b = 2zzz    ");
-    expect((await sources(page, app))[2]).toBe("b = 2zzz    ");
     await page.keyboard.press("Escape");
     await expect(cell(page, 3)).toBeFocused();
   });
@@ -468,24 +468,27 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
   test("a selection is indented by Tab as a block", async ({ page, app }) => {
     await start(page, app, [code("m", "x = 1\ny = 2")]);
     await cell(page, 1).focus();
-    await press(page, "Enter", "ControlOrMeta+a", "Tab");
+    await press(page, "Enter");
+    await expect(cell(page, 1).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await press(page, "ControlOrMeta+a", "Tab");
     expect((await sources(page, app))[0]).toBe("    x = 1\n    y = 2");
   });
 
   test("Tab asks the kernel after a name and takes what it offers; Tab again accepts", async ({ page, app }) => {
     await start(page, app);
     await cell(page, 3).focus();
-    await press(page, "Enter", "End");
+    await press(page, "Enter");
+    await expect(cell(page, 3).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await press(page, "End");
     await page.keyboard.type("\nnp.poly");
-    const options = cell(page, 3).locator(".cm-tooltip-autocomplete li");
+    const options = cell(page, 3).locator(".suggest-widget .monaco-list-row");
     await expect(options).toHaveCount(2);
-    // The list is closed by moving away; Tab asks again.
-    await press(page, "ArrowLeft");
+    // Escape closes the list and stays in the cell; Tab asks again.
+    await press(page, "Escape");
     await expect(options).toHaveCount(0);
-    await press(page, "ArrowRight", "Tab");
+    await expect(cell(page, 3).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await press(page, "Tab");
     await expect(options).toHaveCount(2);
-    // CodeMirror ignores a key in the first instants of a list; a person is slower.
-    await page.waitForTimeout(150);
     await press(page, "Tab");
     expect((await sources(page, app))[2]).toBe("b = 2\nnp.polyfit");
   });
@@ -493,7 +496,9 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
   test("Ctrl+/ comments and uncomments the line", async ({ page, app }) => {
     await start(page, app);
     await cell(page, 3).focus();
-    await press(page, "Enter", "ControlOrMeta+/");
+    await press(page, "Enter");
+    await expect(cell(page, 3).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await press(page, "ControlOrMeta+/");
     expect((await sources(page, app))[2]).toBe("# b = 2");
     await press(page, "ControlOrMeta+/");
     expect((await sources(page, app))[2]).toBe("b = 2");
@@ -502,7 +507,9 @@ test.describe("the editor in edit mode (ADR-0064 decision 2)", () => {
   test("Ctrl+Shift+- splits the cell at the cursor; the new cell is edited and Z undoes the split", async ({ page, app }) => {
     await start(page, app, [code("s", "x = 1\ny = 2", 4)]);
     await cell(page, 1).focus();
-    await press(page, "Enter", "ControlOrMeta+Home", "End", "Control+Shift+Minus");
+    await press(page, "Enter");
+    await expect(cell(page, 1).getByRole("textbox", { name: "Python source" })).toBeFocused();
+    await press(page, "ControlOrMeta+Home", "End", "Control+Shift+Minus");
     await expect(cells(page)).toHaveCount(2);
     await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toBeFocused();
     await page.keyboard.press("Escape");
@@ -523,11 +530,11 @@ test.describe("line numbers (Shift+L)", () => {
     await page.keyboard.press("Shift+l");
     await expect(numbers.first()).toBeHidden();
     await press(page, "Enter");
-    await expect(cell(page, 3).locator(".cm-lineNumbers")).toHaveCount(0);
+    await expect(cell(page, 3).locator(".line-numbers")).toHaveCount(0);
     await press(page, "Escape", "Shift+l");
     await expect(numbers.first()).toBeVisible();
     await press(page, "Enter");
-    await expect(cell(page, 3).locator(".cm-lineNumbers")).toHaveCount(1);
+    await expect(cell(page, 3).locator(".line-numbers").first()).toBeVisible();
   });
 });
 
@@ -860,6 +867,7 @@ test.describe("Ctrl+Shift+← and Ctrl+Shift+→ collapse and expand every headi
     await start(page, app, OUTLINE());
     await cell(page, 2).focus();
     await press(page, "Enter");
+    await expect(cell(page, 2).getByRole("textbox", { name: "Python source" })).toBeFocused();
     await press(page, "Control+Shift+ArrowLeft");
     await expect(cells(page)).toHaveCount(6);
   });

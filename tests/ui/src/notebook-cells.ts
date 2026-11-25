@@ -1,7 +1,7 @@
 import { expect, type Locator } from "@playwright/test";
 
 /** A cell's source as it is read (the mockup's `pre.src`) or, once edited, as the editor shows it. */
-export const sourceOf = (cell: Locator): Locator => cell.locator("pre.src, .cm-content");
+export const sourceOf = (cell: Locator): Locator => cell.locator("pre.src, .ed-monaco.is-cell .view-lines");
 
 /**
  * Edits a cell the way a person does with the keyboard: the cell takes the focus, Enter opens its

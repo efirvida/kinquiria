@@ -64,13 +64,13 @@ test("editor font: Monaco and a notebook cell follow the size, and the size is c
 
   await openApp(page, app, "#/notebook");
   // A code cell shows its source as text until it is edited; either way it takes the size and the 1.5 line.
-  const cell = page.getByRole("region", { name: /^Code cell/ }).first().locator("pre.src, .cm-content").first();
+  const cell = page.getByRole("region", { name: /^Code cell/ }).first().locator("pre.src, .ed-monaco.is-cell .view-lines").first();
   await expect(cell).toBeVisible();
   expect(await cell.evaluate((node) => getComputedStyle(node).fontSize)).toBe("20px");
   expect(await cell.evaluate((node) => getComputedStyle(node).lineHeight)).toBe("30px");
   await cell.click();
   await page.keyboard.press("Enter");
-  const edited = page.locator(".cm-content").first();
+  const edited = page.locator(".ed-monaco.is-cell .view-lines").first();
   await expect(edited).toBeVisible();
   expect(await edited.evaluate((node) => getComputedStyle(node).fontSize)).toBe("20px");
 });

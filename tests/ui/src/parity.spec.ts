@@ -407,9 +407,10 @@ for (const pair of screens) {
         const second = page.getByRole("region", { name: "Code cell, run 2" });
         await second.focus();
         await page.keyboard.press("Enter");
+        await expect(second.getByRole("textbox", { name: "Python source" })).toBeFocused();
         await page.keyboard.press("Control+End");
         await page.keyboard.type("\nb, logA = np.poly");
-        await expect(second.locator(".cm-tooltip-autocomplete li").first()).toBeVisible();
+        await expect(second.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
         await page.getByRole("row", { name: /coupons/ }).click();
       } else if (pair.screen === "agent-dock-grounded") {
         // The mockup is fatigue-sn-fit with its dock on the Agent tab, after one grounded question.
@@ -418,9 +419,10 @@ for (const pair of screens) {
         const second = page.getByRole("region", { name: "Code cell, run 2" });
         await second.focus();
         await page.keyboard.press("Enter");
+        await expect(second.getByRole("textbox", { name: "Python source" })).toBeFocused();
         await page.keyboard.press("Control+End");
         await page.keyboard.type("\nb, logA = np.poly");
-        await expect(second.locator(".cm-tooltip-autocomplete li").first()).toBeVisible();
+        await expect(second.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
       } else if (pair.screen === "notebook-first-use") {
         await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
       } else if (pair.screen === "environments") {

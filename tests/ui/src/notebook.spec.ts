@@ -67,7 +67,7 @@ const CELL = /^(Code|Markdown|Raw) cell/;
 const cell = (page: Page, n: number, _kind: "Code" | "Markdown" = "Code"): Locator =>
   page.getByRole("region", { name: CELL }).nth(n - 1);
 /** A cell's source, read or being edited. */
-const python = (page: Page, n: number) => cell(page, n).locator("pre.src, .cm-content");
+const python = (page: Page, n: number) => cell(page, n).locator("pre.src, .ed-monaco.is-cell .view-lines");
 const editor = (page: Page, n: number) =>
   cell(page, n).getByRole("textbox", { name: "Python source" });
 /** The gutter's button: a selected cell has a second Run in its tools. */
@@ -182,7 +182,7 @@ test("our CSS holds the static colours and tokens rules and no <style> is inject
     .map((name) => `${root}packages/workbench-app/src/renderer/${name}`);
   for (const source of sources)
     expect(checkCss(await readFile(source, "utf8"), defined), source).toEqual([]);
-  // The strict CSP (style-src 'self') refuses an injected <style>; the editors mount in shadow roots.
+  // The strict CSP (style-src 'self') refuses an injected <style>; the editor's own styles come from its stylesheet.
   expect(await page.locator("style").count(), "no <style> element on the page").toBe(0);
   expect(seen.errors, "console and uncaught errors (CSP violations are reported there)").toEqual(
     [],

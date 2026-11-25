@@ -1,30 +1,7 @@
-import { StringStream } from "@codemirror/language";
-import { python } from "@codemirror/legacy-modes/mode/python";
-
 /** A run of source text and the mockup's class for it (`k` keyword, `s` string, `n` number, `c` comment, `b` built-in, `f` definition). */
 export interface Piece {
   text: string;
   cls?: string;
-}
-
-/** The styles the Python legacy mode gives its tokens, and the class the mockup's `.src` styles for each. */
-const CLASSES: Record<string, string> = {
-  keyword: "k",
-  string: "s",
-  number: "n",
-  comment: "c",
-  def: "f",
-  builtin: "b",
-  meta: "f",
-};
-
-/** The class of a token style such as `"keyword"`; a style may name several (`"string-2 meta"`), the first known one counts. */
-function classOf(style: string | null): string | undefined {
-  for (const name of style?.split(" ") ?? []) {
-    const found = CLASSES[name];
-    if (found !== undefined) return found;
-  }
-  return undefined;
 }
 
 /** The pieces of each line, in order: what the read face draws beside a line number. An empty cell has one empty line. */
@@ -43,12 +20,26 @@ export function linesOf(pieces: readonly Piece[]): Piece[][] {
   return lines;
 }
 
+const KEYWORDS = new Set(
+  "False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case".split(
+    " ",
+  ),
+);
+const BUILTINS = new Set(
+  "abs all any bin bool bytes callable chr dict dir divmod enumerate eval filter float format frozenset getattr hasattr hash hex id input int isinstance issubclass iter len list map max min next object oct open ord pow print range repr reversed round set setattr slice sorted str sum super tuple type vars zip".split(
+    " ",
+  ),
+);
+/** A string literal's start: an optional prefix, then one or three quotes. */
+const OPENING = /^(?:[rRbBuUfF]{1,2})?('''|"""|'|")/;
+const NUMBER =
+  /^(?:0[xX][\da-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][+-]?\d+)?[jJ]?)/;
+
 /**
- * A cell's Python as the pieces the read face draws, from the same mode the editor uses, so that a
- * cell looks the same read as edited. The pieces always add up to the source.
+ * A cell's Python as the pieces the read face draws. A small tokenizer of its own, so that the read face needs no
+ * editor: the editor (Monaco) colours the same names with the scheme's colours. The pieces always add up to the source.
  */
 export function highlightPython(source: string): Piece[] {
-  const state = python.startState?.(2) ?? {};
   const pieces: Piece[] = [];
   const push = (text: string, cls: string | undefined) => {
     if (text === "") return;
@@ -56,17 +47,53 @@ export function highlightPython(source: string): Piece[] {
     if (last !== undefined && last.cls === cls) last.text += text;
     else pieces.push(cls === undefined ? { text } : { text, cls });
   };
-  const lines = source.split("\n");
-  lines.forEach((line, index) => {
-    const stream = new StringStream(line, 4, 2);
-    while (!stream.eol()) {
-      stream.start = stream.pos;
-      const style = python.token(stream, state);
-      // A mode that did not move would loop forever: take one character as plain text.
-      if (stream.pos === stream.start) stream.next();
-      push(stream.current(), classOf(style));
+  let at = 0;
+  let afterDef = false;
+  while (at < source.length) {
+    const rest = source.slice(at);
+    const ch = rest[0] as string;
+    if (ch === "#") {
+      const end = rest.indexOf("\n");
+      const text = end < 0 ? rest : rest.slice(0, end);
+      push(text, "c");
+      at += text.length;
+      continue;
     }
-    if (index < lines.length - 1) push("\n", undefined);
-  });
+    const opening = OPENING.exec(rest);
+    if (opening) {
+      const quote = opening[1] as string;
+      let end = opening[0].length;
+      for (; end < rest.length; end++) {
+        if (rest[end] === "\\") end++;
+        else if (rest.startsWith(quote, end)) {
+          end += quote.length;
+          break;
+        } else if (quote.length === 1 && rest[end] === "\n") break;
+      }
+      const text = rest.slice(0, Math.min(end, rest.length));
+      push(text, "s");
+      at += text.length;
+      afterDef = false;
+      continue;
+    }
+    const word = /^[A-Za-z_]\w*/.exec(rest);
+    if (word) {
+      const name = word[0];
+      const cls = KEYWORDS.has(name) ? "k" : afterDef ? "f" : BUILTINS.has(name) ? "b" : undefined;
+      afterDef = name === "def" || name === "class";
+      push(name, cls);
+      at += name.length;
+      continue;
+    }
+    const number = /^\d|^\.\d/.test(rest) ? NUMBER.exec(rest) : null;
+    if (number) {
+      push(number[0], "n");
+      at += number[0].length;
+      continue;
+    }
+    if (!/\s/.test(ch)) afterDef = false;
+    push(ch, undefined);
+    at += 1;
+  }
   return pieces;
 }
