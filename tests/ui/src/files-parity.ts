@@ -134,3 +134,21 @@ export async function openFilesTextParity(page: Page, projectDir: string, state:
   appendFileSync(join(projectDir, "data", "batch-notes.txt"), "  - checked outside\n");
   await page.getByRole("alert").filter({ hasText: "The file changed outside the app" }).waitFor({ timeout: 15_000 });
 }
+
+/** data/batch-notes.txt and data/frame-log.bin (212 kB, with NUL bytes so the server reads it as binary), as files-media.html#binary. */
+export async function seedFilesBinaryParity(app: LibraryApp): Promise<void> {
+  await seedFilesParity(app);
+  const data = join(app.fixture.projectDir, "data");
+  await writeFile(join(data, "batch-notes.txt"), BATCH_NOTES);
+  await writeFile(join(data, "frame-log.bin"), Buffer.alloc(212_000, 0));
+}
+
+/** files-media.html#binary: the binary file is opened after coupons.csv, as a person opens it from the tree. */
+export async function openFilesBinaryParity(page: Page): Promise<void> {
+  const tree = ownerTree(page);
+  await tree.getByRole("treeitem", { name: /^data\// }).click();
+  await tree.getByRole("treeitem", { name: /^coupons\.csv/ }).click();
+  await page.getByRole("tab", { name: /^coupons\.csv/ }).waitFor();
+  await tree.getByRole("treeitem", { name: /^frame-log\.bin/ }).click();
+  await page.getByText("Files cannot show this file.").waitFor();
+}

@@ -173,7 +173,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     modes: VIEW,
     scrolls: false,
     contributions: ({ read }) => ({
-      meta: [read.mediaType ?? "Unknown type", formatBytes(read.bytes)],
+      meta: [read.mediaType ?? "application/octet-stream", formatBytes(read.bytes)],
       status: [{ text: "Binary", title: "File type" }],
       actions: [OPEN_IN_SYSTEM],
     }),

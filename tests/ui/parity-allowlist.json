@@ -3372,5 +3372,54 @@
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files binary",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files binary",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files binary",
+    "item": "link \"Manuscripts\" in navigation \"Activities\" {} icons=[\"i-file-text\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
+    "reason": "Activity-bar Manuscripts entry retired, owner S8, 2026-11-03; the mockups still draw it until the owner edits them."
+  },
+  {
+    "screen": "files binary",
+    "item": "button \"Open in system application\" in main \"File viewer\" {} icons=[\"i-external\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "Opening a file in another application is the desktop app's (main's shell.openPath): in the browser build the button is drawn disabled, with its reason (ADR-0060, U6)."
+  },
+  {
+    "screen": "files binary",
+    "item": "button \"Open in system application\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-external\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "Opening a file in another application is the desktop app's (main's shell.openPath): in the browser build the button is drawn disabled, with its reason (ADR-0060, U6)."
+  },
+  {
+    "screen": "files binary",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
+  },
+  {
+    "screen": "files binary",
+    "item": "ordering in page: [\"banner \\\"\\\" in page {} icons=[]\",\"navigation \\\"Activities\\\" in page {} icons=[]\",\"complementary \\\"Dock, collapsed\\\" in page {} icons=[]\",\"complementary \\\"Files side panel\\\" in page {} icons=[]\",\"main \\\"File viewer\\\" in page {} icons=[]\",\"contentinfo \\\"Status bar\\\" in page {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md#decisions",
+    "reason": "The rail is the dock's tabs and the dock is the one of every view (decision 1): the app draws the rail before the side panel in the page, as it does for Notebooks; the mockup draws it after the main."
   }
 ]

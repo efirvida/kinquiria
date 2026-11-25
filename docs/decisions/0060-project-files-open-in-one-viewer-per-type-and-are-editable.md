@@ -227,6 +227,10 @@ The owner, 2026-11-03: "lo que no se puede es que se salte de un espacio de trab
 - **Domain viewers are packages with a manifest** (ADR-0013 decision 11): formats, extensions and a viewer entry. Because the CSP forbids loading package code into the app origin, a plugin viewer runs in a **sandboxed frame on its own origin**, speaking the §4 contract over `postMessage`. It receives bytes through `files.stream` and never reaches the bridge directly. A plugin can also bring a server format, running where Pi packages already run (`package-port.ts`).
 - The security review of plugin viewers belongs to the ADR that builds them, not to this one.
 
+### U6. Media, binary files and Open in system application
+
+Built from `files-media.html` (drawn by the agent, as the owner allowed). Audio and video play in the browser's own element, streamed through `kq-file:` (so seeking uses `Range`); the browser build has no stream address on the page yet, so there it shows the facts and an honest "Playing here: not yet available". A binary file shows its size and type. *Open in system application* is main's `shell.openPath`: the path is confined to the open project (realpath, no link out), and a program (`.exe`, `.sh`, `.app`, `.desktop`, `.jar`, ...) is refused, because this opens documents and never runs code. In the browser build the button is drawn disabled with its reason (it needs the desktop app); the mockup draws it enabled, and that is the one listed difference (parity allowlist, screen *files binary*). Video and audio are not in the parity gate for the same reason: the player runs in the desktop app only.
+
 ### 10. Proposed, not decided: the 3D scientific viewer
 
 `.vtk`, `.vtu`, `.stl` and similar need a `mesh` viewer. It is the natural first plugin viewer. It needs its own study:

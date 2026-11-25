@@ -11,7 +11,7 @@ import { seedMapParity } from "./map-parity.ts";
 import { seedLegacyVocabulary } from "./vocabulary-migration-seed.ts";
 import { seedNotebookDockParity, seedNotebookKeysParity, seedNotebookParity } from "./notebook-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
-import { type FilesTextState, openFilesParity, openFilesTextParity, seedFilesParity, seedFilesTextParity } from "./files-parity.ts";
+import { type FilesTextState, openFilesBinaryParity, openFilesParity, openFilesTextParity, seedFilesBinaryParity, seedFilesParity, seedFilesTextParity } from "./files-parity.ts";
 import { seedSettingsAppearanceParity, seedSettingsModelsParity } from "./settings-parity.ts";
 import { agentParityScript, openAgentParity } from "./agent-parity.ts";
 import { askGroundedInTheDock, startGroundedFromTheDock } from "./grounded-dock-seed.ts";
@@ -57,6 +57,8 @@ const screens = [
   { screen: "files text", mockup: "files-text.html", route: "#/files", mockupHash: "#conflict" },
   { screen: "files text edit", mockup: "files-text.html", route: "#/files", mockupHash: "#edit" },
   { screen: "files text too-large", mockup: "files-text.html", route: "#/files", mockupHash: "#too-large" },
+  // A binary file (files-media.html#binary, ADR-0060 U6): its size and type, and Open in system application. Video and audio need the desktop app's player, which the browser build cannot draw.
+  { screen: "files binary", mockup: "files-media.html", route: "#/files", mockupHash: "#binary" },
   { screen: "agent", mockup: "agent.html", route: "#/agent" },
   // The grounded research session of agent.html (#grounded): a session made grounded through the server, one answer with citations.
   { screen: "agent grounded", mockup: "agent.html", route: "#/agent", mockupHash: "#grounded" },
@@ -241,6 +243,10 @@ for (const pair of screens) {
       await seedFilesTextParity(app, filesText);
       await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
     }
+    if (pair.screen === "files binary") {
+      await seedFilesBinaryParity(app);
+      await seedFilesChanges(app.fixture.projectDir, ["spectrum-notes.txt", "results-notes.txt", "field-notes.txt"]);
+    }
     // Every Library mockup in INBOX_PANEL draws the side panel's Documents to review chip with 14 waiting.
     if (INBOX_PANEL.includes(pair.screen)) await seedInboxParity(app);
     if (pair.screen === "Settings models") await seedSettingsModelsParity(app);
@@ -284,7 +290,7 @@ for (const pair of screens) {
       const seen = await watch(page, app.origin);
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       // notebook.html and notebook-first-use.html draw the dock collapsed to its rail.
-      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || filesText !== undefined) await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
+      if (pair.screen === "notebook" || pair.screen === "notebook-first-use" || pair.screen === "notebook-keys" || filesText !== undefined || pair.screen === "files binary") await page.addInitScript(() => { localStorage.setItem("gs-panels", JSON.stringify({ dock: { hidden: true } })); });
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
       if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
@@ -344,6 +350,8 @@ for (const pair of screens) {
       } else if (pair.screen === "files") {
         await openFilesParity(page);
         await expect(page.getByRole("heading", { level: 1, name: /coupons\.csv/ })).toBeVisible();
+      } else if (pair.screen === "files binary") {
+        await openFilesBinaryParity(page);
       } else if (filesText !== undefined) {
         await openFilesTextParity(page, app.fixture.projectDir, filesText);
       } else if (filesManuscript !== undefined) {
