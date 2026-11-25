@@ -231,6 +231,10 @@ The owner, 2026-11-03: "lo que no se puede es que se salte de un espacio de trab
 
 Built from `files-media.html` (drawn by the agent, as the owner allowed). Audio and video play in the browser's own element, streamed through `kq-file:` (so seeking uses `Range`); the browser build has no stream address on the page yet, so there it shows the facts and an honest "Playing here: not yet available". A binary file shows its size and type. *Open in system application* is main's `shell.openPath`: the path is confined to the open project (realpath, no link out), and a program (`.exe`, `.sh`, `.app`, `.desktop`, `.jar`, ...) is refused, because this opens documents and never runs code. In the browser build the button is drawn disabled with its reason (it needs the desktop app); the mockup draws it enabled, and that is the one listed difference (parity allowlist, screen *files binary*). Video and audio are not in the parity gate for the same reason: the player runs in the desktop app only.
 
+### Q1 decided: Monaco in notebook cells (owner, 2026-11-25)
+
+The owner asked for one text editor, with one set of styles, everywhere. Notebook code cells move from CodeMirror 6 to the shared `ui/TextEditor.tsx` (Monaco), so the colour scheme, font and size of Settings > Appearance (ADR-0065) apply to cells exactly as to Files. The cell keeps what makes it a cell: run keys (Ctrl/⌘+Enter, Shift+Enter, Alt+Enter), split at the cursor (Ctrl+Shift+-), kernel completions, the cell-position label, the line-number switch (Shift+L), go to line, and focus handles. A notebook shows many editors: the cell that is not visible or focused draws its source as plain highlighted text and mounts Monaco on focus or when it scrolls in. The CodeMirror packages and the shadow-root workaround are removed when the last user is gone. Notebook mockups still draw the CodeMirror look; the difference is listed in the parity allowlist with this section.
+
 ### 10. Proposed, not decided: the 3D scientific viewer
 
 `.vtk`, `.vtu`, `.stl` and similar need a `mesh` viewer. It is the natural first plugin viewer. It needs its own study:
