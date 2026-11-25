@@ -4985,38 +4985,87 @@
   },
   {
     "screen": "files new",
-    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new",
-    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new",
-    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new",
-    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new",
     "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
     "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new",
+    "item": "region \"Tab Panels\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"#\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"batch\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"coupon_id\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"cycles\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"failure_mode\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"r_ratio\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"stress_max_mpa\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "columnheader \"temp_c\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "table \"coupons.csv, rows # to # of #\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new",
+    "item": "table \"\" in main \"File viewer\" > region \"Tab Panels\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
   },
   {
     "screen": "files new folder",
@@ -5034,38 +5083,87 @@
   },
   {
     "screen": "files new folder",
-    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new folder",
-    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new folder",
-    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new folder",
-    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new folder",
     "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
     "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new folder",
+    "item": "region \"Tab Panels\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"#\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"batch\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"coupon_id\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"cycles\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"failure_mode\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"r_ratio\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"stress_max_mpa\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "columnheader \"temp_c\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "table \"coupons.csv, rows # to # of #\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new folder",
+    "item": "table \"\" in main \"File viewer\" > region \"Tab Panels\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
   },
   {
     "screen": "files new error",
@@ -5083,37 +5181,86 @@
   },
   {
     "screen": "files new error",
-    "item": "button \"Add row\" in main \"File viewer\" {} icons=[\"i-plus\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new error",
-    "item": "button \"Delete row\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new error",
-    "item": "button \"Add column\" in main \"File viewer\" {} icons=[\"i-plus\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new error",
-    "item": "button \"Delete column\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-trash\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
-    "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws them (ADR-0060, U3), as files-csv-edit.html does."
-  },
-  {
-    "screen": "files new error",
     "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u3-editing-a-csv-or-tsv",
     "reason": "files.html draws the CSV without edit controls; once the file can be edited the app draws Save, unavailable until there are changes (ADR-0060, U3), as files-csv-edit.html does."
+  },
+  {
+    "screen": "files new error",
+    "item": "region \"Tab Panels\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"#\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"batch\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"coupon_id\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"cycles\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"failure_mode\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"r_ratio\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"stress_max_mpa\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "columnheader \"temp_c\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "table \"coupons.csv, rows # to # of #\" in main \"File viewer\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25), which draws its own table, heads, row numbers and context menu: what files-csv-sheet.html draws there is not in its DOM. The summary strip, the head and the foot are ours and match."
+  },
+  {
+    "screen": "files new error",
+    "item": "table \"\" in main \"File viewer\" > region \"Tab Panels\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#csv-table-jspreadsheet-ce-owner-decision-2026-11-25",
+    "reason": "The grid body is Jspreadsheet CE (owner decision 2026-11-25): its own filter row, cells, heads and context menu are in the app and not in files-csv-sheet.html. The summary strip, the head and the foot are ours and match."
   }
 ]
