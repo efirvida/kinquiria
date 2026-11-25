@@ -16,20 +16,26 @@ import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
 export type PermissionScope = "notebook" | "project" | "everywhere";
 
+/**
+ * What can be remembered: the agent's run and edit (ADR-0052) and the person's own "Do not ask me again" on the notebook's restart
+ * question (ADR-0064). `restart` is remembered everywhere only, as JupyterLab remembers it for the app, and is never a question the agent asks.
+ */
+export type PermissionKind = NotebookPermissionKind | "restart";
+
 export interface PermissionRow {
-  readonly kind: NotebookPermissionKind;
+  readonly kind: PermissionKind;
   readonly scope: PermissionScope;
   readonly notebook?: string;
   readonly grantedAt: string;
 }
 
 export interface ForgetInput {
-  readonly kind: NotebookPermissionKind;
+  readonly kind: PermissionKind;
   readonly scope: PermissionScope;
   readonly notebook?: string;
 }
 
-const KINDS: readonly string[] = ["run", "edit"];
+const KINDS: readonly string[] = ["run", "edit", "restart"];
 const SCOPES: readonly string[] = ["notebook", "project", "everywhere"];
 
 function load(path: string): PermissionRow[] {
@@ -51,7 +57,7 @@ function load(path: string): PermissionRow[] {
     )
       throw new MethodError("rejected", "Invalid notebook permissions file.");
     return {
-      kind: r.kind as NotebookPermissionKind,
+      kind: r.kind as PermissionKind,
       scope: r.scope as PermissionScope,
       ...(r.scope === "notebook" ? { notebook: r.notebook as string } : {}),
       grantedAt: r.grantedAt,
@@ -77,7 +83,9 @@ export function createNotebookPermissions(options: {
 
   const list = (): PermissionRow[] => [...load(files.everywhere), ...load(files.project)];
 
-  function grant(kind: NotebookPermissionKind, scope: PermissionScope, notebook: string): void {
+  function grant(kind: PermissionKind, scope: PermissionScope, notebook: string): boolean {
+    if (kind === "restart" && scope !== "everywhere")
+      throw new InvalidParams("the restart question is remembered everywhere only");
     const file = fileOf(scope);
     const row: PermissionRow = {
       kind,
@@ -86,13 +94,14 @@ export function createNotebookPermissions(options: {
       grantedAt: now().toISOString(),
     };
     const rows = load(file);
-    if (rows.some((existing) => same(existing, row))) return;
+    if (rows.some((existing) => same(existing, row))) return false;
     writeConfiguration(file, { grants: [...rows, row] });
+    return true;
   }
 
   return {
     /** The question the agent's tools ask. A file that cannot be read means "not remembered": the person is asked. */
-    allows(kind: NotebookPermissionKind, notebook: string): boolean {
+    allows(kind: PermissionKind, notebook: string): boolean {
       try {
         return list().some(
           (row) => row.kind === kind && (row.scope !== "notebook" || row.notebook === notebook),

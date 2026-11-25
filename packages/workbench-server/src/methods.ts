@@ -1912,7 +1912,7 @@ export const METHODS = {
       permissions: array(
         object(
           {
-            kind: oneOf(["run", "edit"]),
+            kind: oneOf(["run", "edit", "restart"]),
             scope: oneOf(["notebook", "project", "everywhere"]),
             grantedAt: nonEmpty(),
           },
@@ -1923,10 +1923,19 @@ export const METHODS = {
   },
   "notebook.permissions.forget": {
     params: object(
-      { kind: oneOf(["run", "edit"]), scope: oneOf(["notebook", "project", "everywhere"]) },
+      {
+        kind: oneOf(["run", "edit", "restart"]),
+        scope: oneOf(["notebook", "project", "everywhere"]),
+      },
       { notebook: nonEmpty() },
     ),
     result: object({ forgotten: bool() }),
+  },
+  // "Do not ask me again" on the restart question of the notebook (ADR-0064): the person's own answer, remembered everywhere.
+  // It grants only this kind; the agent's run and edit are granted by its own confirmation (ADR-0052).
+  "notebook.permissions.grant": {
+    params: object({ kind: oneOf(["restart"]) }),
+    result: object({ granted: bool() }),
   },
   "tasks.list": { params: empty, result: object({ tasks: array(task) }) },
   "agent.status": { params: empty, result: object({ available: bool() }, { reason: str() }) },

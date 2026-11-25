@@ -11,6 +11,8 @@ export function Toolbar({
   onRunAll,
   onInterrupt,
   onRestart,
+  onRestartRunAll,
+  onRestartClearAll,
   onAdd,
   onClearAll,
 }: {
@@ -25,6 +27,9 @@ export function Toolbar({
   onRunAll(): void;
   onInterrupt(): void;
   onRestart(): void;
+  /** Restart and run all, Restart and clear outputs: each asks first (ADR-0064). */
+  onRestartRunAll(): void;
+  onRestartClearAll(): void;
   onAdd(kind: "code" | "markdown"): void;
   onClearAll(): void;
 }) {
@@ -57,6 +62,30 @@ export function Toolbar({
         {...(restartBlocked === undefined ? { onClick: onRestart } : notAvailable(restartBlocked))}
       >
         <Icon name="refresh" />
+      </button>
+      <button
+        className="btn btn-sm btn-icon btn-ghost"
+        type="button"
+        aria-label="Restart and run all"
+        title={restartBlocked === undefined ? "Restart the kernel, then run every cell" : undefined}
+        {...(restartBlocked === undefined
+          ? { onClick: onRestartRunAll }
+          : notAvailable(restartBlocked))}
+      >
+        <Icon name="corner-down" />
+      </button>
+      <button
+        className="btn btn-sm btn-icon btn-ghost"
+        type="button"
+        aria-label="Restart and clear outputs"
+        title={
+          restartBlocked === undefined ? "Restart the kernel, then clear every output" : undefined
+        }
+        {...(restartBlocked === undefined
+          ? { onClick: onRestartClearAll }
+          : notAvailable(restartBlocked))}
+      >
+        <Icon name="eye-off" />
       </button>
       <span className="tb-sep" aria-hidden="true" />
       <button className="btn btn-sm btn-ghost" type="button" onClick={() => onAdd("code")}>

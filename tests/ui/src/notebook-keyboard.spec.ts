@@ -811,7 +811,7 @@ test.describe("headings collapse with ← and → (B20, §3.2)", () => {
     seed(app, list);
     await openApp(page, app, "#/notebook");
     await expect(cells(page)).toHaveCount(3);
-    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Run all" }).click();
+    await page.getByRole("toolbar", { name: "Notebook actions" }).getByRole("button", { name: "Run all", exact: true }).click();
     await expect.poll(() => seen.filter((call) => call.method === "notebook.run").length).toBe(3);
     expect(seen.filter((call) => call.method === "notebook.run").map((call) => call.params.cellId)).toEqual(["a1", "a2", "b1"]);
   });
@@ -826,5 +826,138 @@ test.describe("headings collapse with ← and → (B20, §3.2)", () => {
     await press(page, "Shift+Enter");
     await expect.poll(() => seen.filter((call) => call.method === "notebook.run").length).toBe(2);
     await expect(cell(page, 2)).toBeFocused();
+  });
+});
+
+test.describe("Ctrl+Shift+← and Ctrl+Shift+→ collapse and expand every heading (§3.2)", () => {
+  const OUTLINE = (): Cell[] => [
+    md("hA", "# A"),
+    code("a1", "a1 = 1", 1),
+    md("hA1", "## A.1"),
+    code("a2", "a2 = 2"),
+    md("hB", "# B"),
+    code("b1", "b1 = 3"),
+  ];
+  test("collapse all leaves the headings, expand all brings every cell back, Z undoes each, the file keeps JupyterLab's key", async ({ page, app }) => {
+    await start(page, app, OUTLINE());
+    await cell(page, 4).focus();
+    await press(page, "Control+Shift+ArrowLeft");
+    await expect(cells(page)).toHaveCount(2);
+    await expect(cell(page, 1)).toContainText("3 cells hidden");
+    await expect(cell(page, 1)).toBeFocused();
+    await save(page);
+    expect(disk(app).cells.map((c) => (c.metadata as { heading_collapsed?: boolean }).heading_collapsed === true)).toEqual([true, false, true, false, true, false]);
+    await press(page, "Control+Shift+ArrowRight");
+    await expect(cells(page)).toHaveCount(6);
+    await press(page, "z");
+    await expect(cells(page)).toHaveCount(2);
+    await press(page, "z");
+    await expect(cells(page)).toHaveCount(6);
+    await press(page, "Shift+z");
+    await expect(cells(page)).toHaveCount(2);
+  });
+  test("in edit mode the keys are the editor's: nothing collapses", async ({ page, app }) => {
+    await start(page, app, OUTLINE());
+    await cell(page, 2).focus();
+    await press(page, "Enter");
+    await press(page, "Control+Shift+ArrowLeft");
+    await expect(cells(page)).toHaveCount(6);
+  });
+});
+
+test.describe("Shift+R draws a Markdown cell beside its source (§3.3)", () => {
+  test("the source is on the left, the cell as it reads on the right; again, and it is as before; the file is untouched", async ({ page, app }) => {
+    await start(page, app, [md("m", "The fit leaves out the **aborted** tests."), code("a", "a = 1")]);
+    await cell(page, 1).focus();
+    await expect(cell(page, 1).getByLabel("Markdown source")).toHaveCount(0);
+    await press(page, "Shift+r");
+    const source = cell(page, 1).getByLabel("Markdown source");
+    await expect(source).toContainText("The fit leaves out the **aborted** tests.");
+    await expect(cell(page, 1).locator("strong")).toHaveText("aborted");
+    const a = await source.boundingBox();
+    const b = await cell(page, 1).locator(".md").boundingBox();
+    expect(a && b && a.x + a.width <= b.x + 1 && Math.abs(a.y - b.y) < 12).toBe(true);
+    await expect(unsaved(page)).toHaveCount(0);
+    // R alone is still "raw"; on a code cell Shift+R changes nothing.
+    await cell(page, 2).focus();
+    await press(page, "Shift+r");
+    await expect(cells(page).nth(1).getByLabel("Markdown source")).toHaveCount(0);
+    await cell(page, 1).focus();
+    await press(page, "Shift+r");
+    await expect(cell(page, 1).getByLabel("Markdown source")).toHaveCount(0);
+    await expect(cell(page, 1).locator("strong")).toHaveText("aborted");
+  });
+  test("a cell being edited shows the source field and the cell as it reads, side by side", async ({ page, app }) => {
+    await start(page, app, [md("m", "plain text")]);
+    await cell(page, 1).focus();
+    await press(page, "Shift+r", "Enter");
+    const field = cell(page, 1).getByRole("textbox", { name: "Markdown source" });
+    await expect(field).toBeFocused();
+    await page.keyboard.type(" **bold**");
+    await expect(cell(page, 1).locator("strong")).toHaveText("bold");
+  });
+});
+
+test.describe("Restart and run all, Restart and clear outputs (§3.4)", () => {
+  const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Notebook actions" });
+  const WITH_OUTPUT = (): Cell[] => [code("a", "a = 1", 1), md("n", "note"), code("b", "b = 2", 2)];
+  test("Restart and run all asks in its own words, then restarts and runs every code cell in order", async ({ page, app }) => {
+    const seen = rpc(page);
+    await start(page, app, WITH_OUTPUT());
+    const dialog = page.getByRole("alertdialog", { name: "Restart the kernel and run all cells?" });
+    await toolbar(page).getByRole("button", { name: "Restart and run all" }).click();
+    await expect(dialog).toContainText("and run all cells? All variables will be lost.");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(seen.filter((call) => call.method === "notebook.restart")).toHaveLength(0);
+    await toolbar(page).getByRole("button", { name: "Restart and run all" }).click();
+    await dialog.getByRole("button", { name: "Restart and run all" }).click();
+    await expect.poll(() => seen.filter((call) => call.method === "notebook.run").map((c) => c.params.cellId)).toEqual(["a", "b"]);
+    const order = seen.map((call) => call.method).filter((m) => m === "notebook.restart" || m === "notebook.run");
+    expect(order).toEqual(["notebook.restart", "notebook.run", "notebook.run"]);
+  });
+  test("Restart and clear outputs asks, restarts, and empties every output", async ({ page, app }) => {
+    const seen = rpc(page);
+    await start(page, app, WITH_OUTPUT());
+    await expect(cell(page, 1).getByRole("group", { name: "Output of cell 1" })).toBeVisible();
+    await toolbar(page).getByRole("button", { name: "Restart and clear outputs" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Restart the kernel and clear all outputs?" });
+    await expect(dialog).toContainText("and clear all outputs? All variables will be lost.");
+    await dialog.getByRole("button", { name: "Restart and clear outputs" }).click();
+    await expect.poll(() => seen.filter((call) => call.method === "notebook.restart").length).toBe(1);
+    await expect(page.getByRole("group", { name: /^Output of cell/ })).toHaveCount(0);
+    await save(page);
+    expect(disk(app).cells.every((c) => ((c as Cell & { outputs?: unknown[] }).outputs ?? []).length === 0)).toBe(true);
+  });
+  test("Do not ask me again: remembered in the configuration, 0 0 and the toolbar then act at once; Settings forgets it", async ({ page, app }) => {
+    const seen = rpc(page);
+    await start(page, app, WITH_OUTPUT());
+    const restarts = () => seen.filter((call) => call.method === "notebook.restart").length;
+    await toolbar(page).getByRole("button", { name: "Restart and run all" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Restart the kernel and run all cells?" });
+    const box = dialog.getByRole("checkbox", { name: "Do not ask me again" });
+    await expect(box).not.toBeChecked();
+    await box.check();
+    await dialog.getByRole("button", { name: "Restart and run all" }).click();
+    await expect.poll(restarts).toBe(1);
+    await expect.poll(async () => ((await app.call("notebook.permissions.list", {})) as { permissions: { kind: string; scope: string }[] }).permissions).toEqual([
+      expect.objectContaining({ kind: "restart", scope: "everywhere" }),
+    ]);
+    await cell(page, 1).focus();
+    await press(page, "0", "0");
+    await expect.poll(restarts).toBe(2);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await toolbar(page).getByRole("button", { name: "Restart and clear outputs" }).click();
+    await expect.poll(restarts).toBe(3);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    // Settings lists it next to the other remembered permissions, and Forget makes the question come back.
+    await openApp(page, app, "#/settings/tools");
+    await page.getByRole("button", { name: "Forget: restart the kernel everywhere", exact: true }).click();
+    await expect(page.getByText("Nothing remembered", { exact: true })).toBeVisible();
+    await openApp(page, app, "#/notebook");
+    await expect(cells(page)).toHaveCount(3);
+    await cell(page, 1).focus();
+    await press(page, "0", "0");
+    await expect(page.getByRole("alertdialog", { name: "Restart the kernel?" })).toBeVisible();
   });
 });

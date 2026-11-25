@@ -71,6 +71,9 @@ test("the notebook's page chrome matches notebook.html", async ({ page, app, bro
       'missing: button "Open the Agent panel, # cell waiting"',
       'extra: button "Open the Variables panel"',
       'extra: button "Open the Agent panel"',
+      // The two restart entries of the toolbar are drawn by notebook-keys.html (ADR-0064), not by notebook.html.
+      'extra: button "Restart and run all"',
+      'extra: button "Restart and clear outputs"',
     ];
     for (const start of expected) expect(named.some((text) => text.startsWith(start)), start).toBe(true);
     expect(named, "page chrome differences").toHaveLength(expected.length);
@@ -94,7 +97,7 @@ test.describe("with a kernel", () => {
     const toolbar = page.getByRole("toolbar", { name: "Notebook actions" });
     await expect(toolbar.getByText("3 of 4 code cells run")).toBeVisible();
     // Run all and Restart are live with a kernel (notebook-restart-runall.spec.ts runs them).
-    await expect(toolbar.getByRole("button", { name: "Run all" })).not.toHaveAttribute("aria-disabled", "true");
+    await expect(toolbar.getByRole("button", { name: "Run all", exact: true })).not.toHaveAttribute("aria-disabled", "true");
     await expect(toolbar.getByRole("button", { name: "Restart kernel" })).not.toHaveAttribute("aria-disabled", "true");
     await expect(toolbar.getByRole("button", { name: "Interrupt kernel" })).toBeDisabled();
     await expect(toolbar.getByRole("button", { name: "Interrupt kernel" })).toHaveAttribute("title", "Not available: no cell is running");

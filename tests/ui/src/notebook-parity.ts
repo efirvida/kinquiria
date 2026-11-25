@@ -100,3 +100,27 @@ export async function seedNotebookDockParity(app: LibraryApp): Promise<void> {
   ]);
   await writeFile(join(analysis, "fatigue-sn-fit.ipynb"), `${JSON.stringify(dock, null, 1)}\n`);
 }
+
+/**
+ * The notebook of notebook-keys.html: a collapsed heading with its two cells, the heading of the S–N fit, a code cell whose output is
+ * hidden (`outputs_hidden`) and a Markdown cell. `coupon-cleaning.ipynb` is the other notebook of the side list, as in notebook.html.
+ */
+export async function seedNotebookKeysParity(app: LibraryApp): Promise<void> {
+  await seedNotebookParity(app);
+  const keys = notebook([
+    { ...md("prep", "# Data preparation"), metadata: { heading_collapsed: true } },
+    // The cell the agent wrote, not yet run, is under the collapsed heading: the side panel, the rail and the status bar count it.
+    code("p1", null, 'coupons = pd.read_csv("data/coupons.csv")', [], { kinquiria: { origin: "agent" } }),
+    md("p2", "Aborted tests are left out."),
+    md("fit-head", "# S–N fit"),
+    code(
+      "fit",
+      2,
+      'b, logA = np.polyfit(logN, logS, 1)\nprint(f"b = {b:.3f}   R² = {r2:.3f}")',
+      [{ output_type: "stream", name: "stdout", text: ["b = -0.088   R² = 0.883\n"] }],
+      { jupyter: { outputs_hidden: true } },
+    ),
+    md("side", "The fit leaves out the **aborted** tests."),
+  ]);
+  await writeFile(join(app.fixture.projectDir, "analysis", "fatigue-sn-fit.ipynb"), `${JSON.stringify(keys, null, 1)}\n`);
+}

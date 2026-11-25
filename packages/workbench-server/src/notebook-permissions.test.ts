@@ -127,6 +127,53 @@ describe("the notebook permission methods", () => {
     }));
 });
 
+describe("the restart question's remembered answer (ADR-0064)", () => {
+  it("is remembered everywhere, apart from run and edit, listed and forgotten like the rest", () =>
+    withHarness(async ({ call, raw }) => {
+      assert.equal(
+        (await call("notebook.permissions.list", {})).permissions.some((r) => r.kind === "restart"),
+        false,
+      );
+      assert.deepEqual(await call("notebook.permissions.grant", { kind: "restart" }), {
+        granted: true,
+      });
+      assert.deepEqual(await call("notebook.permissions.grant", { kind: "restart" }), {
+        granted: false,
+      });
+      const listed = (await call("notebook.permissions.list", {})).permissions;
+      assert.deepEqual(
+        listed.map((r) => [r.kind, r.scope]),
+        [["restart", "everywhere"]],
+      );
+      assert.deepEqual(
+        await call("notebook.permissions.forget", { kind: "restart", scope: "everywhere" }),
+        {
+          forgotten: true,
+        },
+      );
+      assert.deepEqual((await call("notebook.permissions.list", {})).permissions, []);
+      // The method grants this one kind: the agent's run and edit are only ever granted by its own confirmation.
+      const run = await raw("notebook.permissions.grant", { kind: "run" });
+      assert.equal(errorOf(run).code, "invalid_params");
+    }));
+  it("does not let the agent's run and edit through", () => {
+    const dir = mkdtempSync(join(tmpdir(), "wb-nbrestart-"));
+    try {
+      const store = createNotebookPermissions({
+        configDir: join(dir, "c"),
+        projectDir: join(dir, "p"),
+      });
+      store.grant("restart", "everywhere", "");
+      assert.equal(store.allows("restart", "a.ipynb"), true);
+      assert.equal(store.allows("run", "a.ipynb"), false);
+      assert.equal(store.allows("edit", "a.ipynb"), false);
+      assert.throws(() => store.grant("restart", "project", "a.ipynb"), InvalidParams);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("a person's answer to the agent's notebook confirmation", () => {
   let dir: string;
   before(() => {

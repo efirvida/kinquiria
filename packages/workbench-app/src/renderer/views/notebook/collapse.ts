@@ -171,6 +171,31 @@ export function setCollapsed(collapsed: boolean): Op {
 }
 
 /**
+ * Ctrl+Shift+← / Ctrl+Shift+→ (JupyterLab's `collapse-all-headings` / `expand-all-headings`): every heading of the notebook collapses or
+ * expands, in one step for Z. The selection stays where it is, unless it ends up under a collapsed heading: then it is that heading
+ * (the outermost one), so that the cell with the keyboard is always one that is shown.
+ */
+export function setAllCollapsed(collapsed: boolean): Op {
+  return (rows, sel) => {
+    let changed = false;
+    const next = rows.map((row) => {
+      if (headingLevel(row.cell) === undefined) return row;
+      const cell = withHeadingCollapsed(row.cell, collapsed);
+      if (cell === row.cell) return row;
+      changed = true;
+      return { ...row, cell };
+    });
+    if (!changed) return undefined;
+    const owners = hiding(next);
+    const owner = owners.get(sel.active) ?? owners.get(sel.from) ?? owners.get(sel.to);
+    return {
+      rows: next,
+      sel: owner === undefined ? sel : { active: owner, from: owner, to: owner },
+    };
+  };
+}
+
+/**
  * `O`: the outputs of the selected code cells that have any go, or come back. When every one of them is hidden they all come back;
  * otherwise they are all hidden, so one key press always leaves the selection in one state.
  */

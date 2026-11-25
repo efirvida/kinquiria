@@ -918,6 +918,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       domainAsync(async () => ({ packages: await environments.packages(params.name) })),
     "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
     "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
+    "notebook.permissions.grant": () => ({
+      granted: notebookPermissions.grant("restart", "everywhere", ""),
+    }),
     "tasks.list": () => ({
       tasks: [...imports.list().tasks, ...fullText.list(), ...embeddings.list()],
     }),

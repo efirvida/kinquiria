@@ -125,6 +125,7 @@ const readCalls: Calls = [
   ["environments.check", {}],
   ["notebook.permissions.list", {}],
   ["notebook.permissions.forget", { kind: "run", scope: "project" }],
+  ["notebook.permissions.grant", { kind: "restart" }],
   ["notebook.run", { path: "analysis/coupons.ipynb", cellId: "load" }],
   ["tasks.list", {}],
   ["discover.providers", {}],
@@ -906,6 +907,7 @@ test("every notebook method's real response and every notebook event pass the pr
     await exercise("notebook.create", {});
     await exercise("notebook.permissions.list", {});
     await exercise("notebook.permissions.forget", { kind: "run", scope: "project" });
+    await exercise("notebook.permissions.grant", { kind: "restart" });
     for (
       let attempt = 0;
       attempt < 200 && !events.some((e) => e.event === "notebook.run.done");
