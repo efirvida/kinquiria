@@ -2185,13 +2185,6 @@
   },
   {
     "screen": "files manuscript",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"false\"} icons=[\"i-pencil\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2297,13 +2290,6 @@
   },
   {
     "screen": "files manuscript",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2382,13 +2368,6 @@
   {
     "screen": "files manuscript build",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript build",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -2486,13 +2465,6 @@
   },
   {
     "screen": "files manuscript build",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript build",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2557,13 +2529,6 @@
   {
     "screen": "files manuscript comments",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript comments",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -2682,13 +2647,6 @@
   },
   {
     "screen": "files manuscript comments",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript comments",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2753,13 +2711,6 @@
   {
     "screen": "files manuscript complete",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript complete",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -2871,13 +2822,6 @@
   },
   {
     "screen": "files manuscript complete",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript complete",
     "item": "button \"Editing\" in main \"File viewer\" > region \"LaTeX source\" {\"pressed\":\"true\"} icons=[\"i-pencil\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
@@ -2956,13 +2900,6 @@
   {
     "screen": "files manuscript agent",
     "item": "heading \"main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript agent",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {\"disabled\":true} icons=[\"i-check\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
@@ -3054,13 +2991,6 @@
   {
     "screen": "files manuscript agent",
     "item": "heading \"manuscript/main.tex\" in main \"File viewer\" {\"level\":1} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
-    "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."
-  },
-  {
-    "screen": "files manuscript agent",
-    "item": "button \"Save Ctrl+S\" in main \"File viewer\" {} icons=[\"i-check\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u2-and-u8-the-manuscript-as-a-viewer-and-the-retired-activity-bar-entry",
     "reason": "ADR-0060 U2/U8: the mockup draws this and the app cannot yet, or the host draws it differently (see the list under this heading)."

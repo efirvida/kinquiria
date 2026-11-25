@@ -42,3 +42,6 @@
   background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-md);
 }
 .cell-input.r { text-align: right; }
+/* Save with nothing to save, and the unsaved mark beside the title (owner, 2026-11-25) */
+.viewer-head .btn-primary[aria-disabled="true"] { opacity: 0.55; cursor: default; box-shadow: none; }
+.viewer-title .mod-dot.is-head { display: inline-block; margin-left: var(--s-2); vertical-align: middle; }
