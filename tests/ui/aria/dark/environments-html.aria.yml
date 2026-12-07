@@ -43,11 +43,12 @@
   - tablist "Open views":
     - tab "fatigue-fe" [selected]
   - heading "fatigue-fe" [level=1]
-  - text: fatigue-fe 3f9c1a7e locked
+  - text: fatigue-fe 3f9c1a7e locked Default
   - paragraph:
     - text: /Python \d+\.\d+\.7 · FEniCSx 0\.9 Created Sep 3, \d+ Updated Oct \d+, \d+/
     - link "Used by 4 runs":
       - /url: "#runs"
+  - button "Make default" [disabled]
   - button "Check for updates"
   - button "More actions"
   - tablist "Environment details":

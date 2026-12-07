@@ -1,0 +1,127 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Notebooks side panel":
+  - heading "Notebooks" [level=2]
+  - button "New notebook"
+  - text: In this project 4
+  - tree "Notebooks":
+    - treeitem "fatigue-sn-fit fatigue-fe" [level=1] [selected]
+    - treeitem "coupon-cleaning" [level=1]
+    - treeitem "fractography base" [level=1]
+    - treeitem "mesh-convergence fatigue-fe" [level=1]
+  - region "Kernel":
+    - heading "Kernel" [level=3]
+    - text: Idle
+    - term: Environment
+    - definition: fatigue-fe
+    - term: Lockfile
+    - definition: e7f3a91c
+    - term: Python
+    - definition: /\d+\.\d+\.4/
+    - term: Sandbox
+    - definition: Sandboxed
+    - term: Started
+    - definition: /\d+:\d+ · 3 runs/
+    - button "Interrupt" [disabled]
+    - button "Restart"
+  - region "Jobs":
+    - heading "Jobs" [level=3]
+    - text: /Bootstrap \d+ % interval running/
+    - term: Deadline
+    - definition: /\d+:\d+ · \d+ min left/
+    - term: Grace
+    - definition: /\d+ s/
+    - term: Provider
+    - definition: local sandbox
+    - term: Logs
+    - definition: /runs\/\d+\/job\.log/
+    - text: Fatigue sweep, B1–B3 succeeded
+    - term: Harvest
+    - definition: 3 files · 2.4 MiB
+    - term: Archive
+    - definition: sweep-b1-b3.tar.zst
+    - button "Open outputs" [disabled]
+- main "Notebook fatigue-sn-fit":
+  - tablist "Open notebooks":
+    - tab "fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb" [selected]:
+      - text: ""
+      - img "Close fatigue-sn-fit.ipynb"
+  - toolbar "Notebook actions":
+    - button "Run all"
+    - button "Interrupt kernel" [disabled]
+    - button "Restart kernel"
+    - button "Code"
+    - button "Markdown"
+    - button "Clear outputs"
+    - text: /3 of 4 code cells run fatigue-fe · Python \d+\.\d+ · idle/
+  - region "Code cell, running, asking for input":
+    - button "Run cell"
+    - text: "[*] running"
+    - code: "name = input(\"Operator initials: \") print(f\"batch logged by {name}\")"
+    - form "Input requested by cell 1":
+      - text: "Operator initials:"
+      - textbox "Operator initials:"
+      - button "Send"
+    - paragraph: The cell is waiting for this answer. Interrupt stops it.
+  - region "Code cell, run 2, coloured text":
+    - button "Run cell"
+    - text: "[2] 0.3 s"
+    - code: from rich import print print("[green]B1[/] fitted", "[red]B4[/] file missing")
+    - text: /B1 fitted B4 file missing fit n = \d+ R² = \d+\.\d+/
+    - paragraph: stderr
+    - text: "DeprecationWarning: np.find_common_type is deprecated"
+  - region "Code cell, run 3, rich output":
+    - button "Run cell"
+    - text: "[3] 0.3 s"
+    - code: /from IPython\.display import Markdown, SVG display\(Markdown\("\*\*Basquin:\*\* \$S = A\\,N\^b\$ with \*b\* = -\d+\.\d+"\)\) display\(SVG\("sn-curve\.svg"\)\)/
+    - paragraph:
+      - strong: "Basquin:"
+      - math: S = A N b
+      - text: with
+      - emphasis: b
+      - text: /= -\d+\.\d+/
+    - math: S = A N b
+    - figure:
+      - img "S-N curve"
+  - button "Code"
+  - button "Markdown"
+- complementary "Dock, collapsed":
+  - button "Open the Agent panel, 1 cell waiting"
+  - button "Open the Review panel"
+  - button "Open the Claim panel"
+- contentinfo "Status bar":
+  - button "kernel idle"
+  - button "env fatigue-fe e7f3a91c":
+    - text: ""
+    - code: e7f3a91c
+  - button "1 agent cell not run"
+  - button "2 running"
+  - button "Cell 3 of 5"
+  - button /Python \d+\.\d+\.4/
+  - button "Sandboxed"

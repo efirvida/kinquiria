@@ -1,0 +1,156 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Notebooks side panel":
+  - heading "Notebooks" [level=2]
+  - button "New notebook"
+  - text: In this project 4
+  - tree "Notebooks":
+    - treeitem "fatigue-sn-fit fatigue-fe" [level=1] [selected]
+    - treeitem "coupon-cleaning" [level=1]
+    - treeitem "fractography base" [level=1]
+    - treeitem "mesh-convergence fatigue-fe" [level=1]
+  - region "Kernel":
+    - heading "Kernel" [level=3]
+    - text: Idle
+    - term: Environment
+    - definition: fatigue-fe
+    - term: Lockfile
+    - definition: e7f3a91c
+    - term: Python
+    - definition: /\d+\.\d+\.4/
+    - term: Sandbox
+    - definition: Sandboxed
+    - term: Started
+    - definition: /\d+:\d+ · 3 runs/
+    - button "Interrupt" [disabled]
+    - button "Restart"
+  - region "Jobs":
+    - heading "Jobs" [level=3]
+    - text: /Bootstrap \d+ % interval running/
+    - term: Deadline
+    - definition: /\d+:\d+ · \d+ min left/
+    - term: Grace
+    - definition: /\d+ s/
+    - term: Provider
+    - definition: local sandbox
+    - term: Logs
+    - definition: /runs\/\d+\/job\.log/
+    - text: Fatigue sweep, B1–B3 succeeded
+    - term: Harvest
+    - definition: 3 files · 2.4 MiB
+    - term: Archive
+    - definition: sweep-b1-b3.tar.zst
+    - button "Open outputs" [disabled]
+- main "Notebook fatigue-sn-fit":
+  - tablist "Open notebooks":
+    - tab "fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb" [selected]:
+      - text: ""
+      - img "Close fatigue-sn-fit.ipynb"
+  - toolbar "Notebook actions":
+    - button "Run all"
+    - button "Interrupt kernel" [disabled]
+    - button "Restart kernel"
+    - button "Code"
+    - button "Markdown"
+    - button "Clear outputs"
+    - text: /2 of 2 code cells run fatigue-fe · Python \d+\.\d+ · idle/
+  - region "Code cell, run 1":
+    - button "Run cell"
+    - text: "[1] 0.3 s"
+    - code: 1 import pandas as pd 2 import numpy as np 3 4 coupons = pd.read_csv("data/coupons.csv") 5 coupons.head()
+    - text: /Run \d+ succeeded fatigue-fe ·/
+    - code: e7f3a91c
+    - text: /0\.3 s · 0\.2 s CPU · \d+ MiB peak/
+  - region "Code cell, run 2, selected":
+    - button "Run cell"
+    - text: "[2] 1.2 s"
+    - textbox "Python source":
+      - code: 1 valid = coupons[coupons["cycles"] > 0] 2 logN = np.log10(valid["cycles"]) 3 b, logA = np.poly
+    - listbox "Completions":
+      - option "polyfit (x, y, deg, rcond, full, w, cov)" [selected]
+      - option "polyval (p, x)"
+      - option "polyder (p, m=1)"
+      - option "poly1d class"
+    - paragraph: Ctrl+Enter runs the cell · Shift+Enter runs it and goes to the next · Tab accepts a completion · Esc leaves the cell
+    - text: /Run \d+ succeeded fatigue-fe ·/
+    - code: e7f3a91c
+    - text: /1\.2 s · 1\.1 s CPU · \d+ MiB peak b = -\d+\.\d+ A = \d+\.\d+ MPa R² = \d+\.\d+ n = \d+/
+  - button "Code"
+  - button "Markdown"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Variables"
+    - tab "Agent 1" [selected]
+    - tab "Review"
+    - tab "Claim"
+  - tabpanel "Agent 1":
+    - heading "Agent" [level=2]
+    - region "Agent conversation":
+      - text: You
+      - paragraph: What do my sources say about the Basquin exponent for GFRP?
+      - text: Agent From your sources read-only
+      - group: Searched your libraries for “Basquin exponent, glass/epoxy” · 5 passages 0.2 s
+      - paragraph:
+        - text: Two sources in your libraries give a Basquin exponent for glass/epoxy laminates. Okonkwo et al. report
+        - code: /b = −\d+\.\d+/
+        - text: at R = 0.1
+        - link "[1]":
+          - /url: reader.html
+        - text: ; Reyes and Lindqvist fit
+        - code: /b = −\d+\.\d+/
+        - text: on a different layup
+        - link "[2]":
+          - /url: reader.html
+        - text: . The values are close, but they are not for the same laminate. Suresh defines the relation and gives no GFRP value
+        - link "[3]":
+          - /url: reader.html
+        - text: .
+      - paragraph: "Not found in the selected sources: the exponent under variable-amplitude loading — I will not assume one."
+      - region "Sources cited in this answer":
+        - text: Cited in this answer 3 sources
+        - list:
+          - listitem:
+            - text: /1 Okonkwo et al\. \d+ p\. 7 · §4\.1 · Table 3/
+            - button "Open source 1 at the passage"
+          - listitem:
+            - text: /2 Reyes & Lindqvist \d+ p\. 4 · §3\.2/
+            - button "Open source 2 at the passage"
+          - listitem:
+            - text: /3 Suresh \d+, Fatigue of Materials ch\. 4 · p\. \d+/
+            - button "Open source 3 at the passage"
+- contentinfo "Status bar":
+  - button "kernel idle"
+  - button "env fatigue-fe e7f3a91c":
+    - text: ""
+    - code: e7f3a91c
+  - button "1 agent cell not run"
+  - button "2 running"
+  - button "Cell 3 of 5"
+  - button /Python \d+\.\d+\.4/
+  - button "Sandboxed"

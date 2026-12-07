@@ -1,0 +1,142 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything ⌘K"
+  - 'button "Notifications: 3 need you"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Manuscripts":
+    - /url: manuscript.html
+  - link "Library":
+    - /url: library.html
+  - link "Maps and notes":
+    - /url: map.html
+  - link "Notebooks":
+    - /url: notebook.html
+  - link "Ledger":
+    - /url: ledger.html
+  - link "Environments":
+    - /url: environments.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Notebooks side panel":
+  - heading "Notebooks" [level=2]
+  - button "New notebook"
+  - text: In this project 4
+  - tree "Notebooks":
+    - treeitem "fatigue-sn-fit fatigue-fe" [level=1] [selected]
+    - treeitem "coupon-cleaning" [level=1]
+    - treeitem "fractography base" [level=1]
+    - treeitem "mesh-convergence fatigue-fe" [level=1]
+  - region "Kernel":
+    - heading "Kernel" [level=3]
+    - text: Idle
+    - term: Environment
+    - definition: fatigue-fe
+    - term: Lockfile
+    - definition: e7f3a91c
+    - term: Python
+    - definition: /\d+\.\d+\.4/
+    - term: Sandbox
+    - definition: Sandboxed
+    - term: Started
+    - definition: /\d+:\d+ · 3 runs/
+    - button "Interrupt" [disabled]
+    - button "Restart"
+  - region "Jobs":
+    - heading "Jobs" [level=3]
+    - text: /Bootstrap \d+ % interval running/
+    - term: Deadline
+    - definition: /\d+:\d+ · \d+ min left/
+    - term: Grace
+    - definition: /\d+ s/
+    - term: Provider
+    - definition: local sandbox
+    - term: Logs
+    - definition: /runs\/\d+\/job\.log/
+    - text: Fatigue sweep, B1–B3 succeeded
+    - term: Harvest
+    - definition: 3 files · 2.4 MiB
+    - term: Archive
+    - definition: sweep-b1-b3.tar.zst
+    - button "Open outputs" [disabled]
+- main "Notebook fatigue-sn-fit":
+  - tablist "Open notebooks":
+    - tab "fatigue-sn-fit.ipynb Close fatigue-sn-fit.ipynb" [selected]:
+      - text: ""
+      - img "Close fatigue-sn-fit.ipynb"
+  - toolbar "Notebook actions":
+    - button "Run all"
+    - button "Interrupt kernel" [disabled]
+    - button "Restart kernel"
+    - button "Restart and run all"
+    - button "Restart and clear outputs"
+    - button "Code"
+    - button "Markdown"
+    - button "Clear outputs"
+    - text: /3 of 4 code cells run fatigue-fe · Python \d+\.\d+ · idle/
+  - region "Markdown cell":
+    - text: ""
+    - button "Expand section"
+    - heading "Data preparation" [level=1]
+    - paragraph: 2 cells hidden
+  - region "Markdown cell, selected":
+    - text: ""
+    - button "Collapse section" [expanded]
+    - toolbar "Cell actions":
+      - button "Move cell up"
+      - button "Move cell down"
+      - button "Duplicate cell"
+      - button "Make a note from this cell" [disabled]
+      - button "Delete cell"
+    - heading "S–N fit" [level=1]
+  - region "Code cell, run 2":
+    - button "Run cell"
+    - text: "[2] 1.2 s"
+    - code: "b, logA = np.polyfit(logN, logS, 1) print(f\"b = {b:.3f} R² = {r2:.3f}\")"
+    - text: /Run \d+ succeeded fatigue-fe ·/
+    - code: e7f3a91c
+    - text: /1\.2 s · 1\.1 s CPU · \d+ MiB peak/
+    - group "Files this run touched":
+      - code: fit-params.json
+      - text: written
+    - button "Show the output of cell 2": Show output
+    - text: 1 output hidden
+  - region "Markdown cell":
+    - text: ""
+    - code: The fit leaves out the **aborted** tests.
+    - paragraph:
+      - text: The fit leaves out the
+      - strong: aborted
+      - text: tests.
+  - button "Code"
+  - button "Markdown"
+- complementary "Dock, collapsed":
+  - button "Open the Agent panel, 1 cell waiting"
+  - button "Open the Review panel"
+  - button "Open the Claim panel"
+- alertdialog "Restart the kernel?":
+  - button "Close"
+  - heading "Restart the kernel?" [level=2]
+  - paragraph: Restart the kernel of fatigue-sn-fit.ipynb? All variables will be lost.
+  - checkbox "Do not ask me again"
+  - text: Do not ask me again
+  - button "Cancel"
+  - button "Restart"
+- contentinfo "Status bar":
+  - button "kernel idle"
+  - button "env fatigue-fe e7f3a91c":
+    - text: ""
+    - code: e7f3a91c
+  - button "1 agent cell not run"
+  - button "2 running"
+  - button "Cell 3 of 3"
+  - button /Python \d+\.\d+\.4/
+  - button "Sandboxed"

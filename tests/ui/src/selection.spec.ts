@@ -64,7 +64,7 @@ async function audit(
     const reading = [...document.querySelectorAll(READING)].filter(visible);
     const notSelectable = reading.filter((el) => getComputedStyle(el).userSelect === "none").map(name);
     const CLICKABLE =
-      "button:not(:disabled):not([aria-disabled=true]), a[href]:not([aria-disabled=true]), [role=tab]:not([aria-disabled=true]), [role=menuitem]:not([aria-disabled=true]), [role=menuitemradio]:not([aria-disabled=true]), [role=treeitem]:not([aria-disabled=true]):not(.is-reserved), [role=option]:not([aria-disabled=true]), [role=switch]:not([aria-disabled=true]):not(:disabled), summary, select:not(:disabled), label[for], input[type=checkbox]:not(:disabled), input[type=radio]:not(:disabled), tbody tr[aria-selected]:not([aria-disabled=true]), .literature-main .table-scroll tbody tr";
+      "button:not(:disabled):not([aria-disabled=true]), a[href]:not([aria-disabled=true]), [role=tab]:not([aria-disabled=true]), [role=menuitem]:not([aria-disabled=true]), [role=menuitemradio]:not([aria-disabled=true]), [role=treeitem]:not([aria-disabled=true]):not(.is-reserved), [role=option]:not([aria-disabled=true]), [role=switch]:not([aria-disabled=true]):not(:disabled), summary, select:not(:disabled), label[for]:not(:has(input:disabled)), input[type=checkbox]:not(:disabled), input[type=radio]:not(:disabled), tbody tr[aria-selected]:not([aria-disabled=true]), .literature-main .table-scroll tbody tr";
     const DISABLED =
       "button:disabled, button[aria-disabled=true], a[aria-disabled=true], [role=tab][aria-disabled=true], [role=menuitem][aria-disabled=true], [role=treeitem][aria-disabled=true], [role=switch]:disabled, select:disabled, input:disabled";
     const disabledCursor = [...document.querySelectorAll(DISABLED)]

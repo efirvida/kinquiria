@@ -44,7 +44,7 @@
     - link "Editor and LaTeX":
       - /url: "#"
     - link "Appearance":
-      - /url: "#"
+      - /url: settings-appearance.html
     - link "Notifications":
       - /url: settings-notifications.html
     - link "About":
@@ -302,8 +302,15 @@
     - definition: /\d+ MB/
     - term: Sources
     - definition: /\d+ in the library/
+    - term: Languages
+    - definition: /Spanish \d+ · English \d+/
     - 'img /Coverage of \d+ sources: \d+ full text, \d+ abstract only, 0 not indexed/'
     - text: /Full text \d+ Abstract only \d+ Not indexed 0 of \d+ sources/
+    - paragraph: Search by meaning
+    - paragraph: Finds passages that say the same thing in other words, and across Spanish and English. It runs on this computer; no text leaves it. Without it, search matches words only.
+    - paragraph: /multilingual-e5-small · \d+ MB · MIT · downloaded once from huggingface\.co/
+    - paragraph: Not installed
+    - button "Download…"
   - region "Disk use":
     - heading "Disk use" [level=2]
     - button "Clean caches…"

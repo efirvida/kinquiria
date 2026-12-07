@@ -17,7 +17,8 @@
   - link "Notebooks":
     - /url: "#/notebook"
   - link "Ledger" [disabled]
-  - link "Environments" [disabled]
+  - link "Environments":
+    - /url: "#/environments"
   - link "Settings":
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
@@ -327,6 +328,8 @@
       - definition: —
       - term: Manuscripts
       - definition: —
+    - button "Edit metadata"
+    - button "Remove…"
     - button "Ask the agent about this" [disabled]
   - button "Hide dock"
 - contentinfo "Status bar":

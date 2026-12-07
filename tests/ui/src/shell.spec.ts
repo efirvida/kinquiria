@@ -33,15 +33,15 @@ const open = async (page: import("@playwright/test").Page, origin: string, conte
 test("the activity bar has the mockup's entries, and unbuilt ones have no address", async ({ page, context, origin }) => {
   await open(page, origin, context);
   const bar = page.getByRole("navigation", { name: "Activities" });
-  await expect(bar.getByRole("link")).toHaveText(["", "", "", "", "", "", "", "", ""]);
+  await expect(bar.getByRole("link")).toHaveText(["", "", "", "", "", "", "", ""]);
   await expect(bar.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "#/settings");
-  for (const name of ["Ledger", "Environments"]) {
-    const entry = bar.getByRole("link", { name, exact: true });
-    await expect(entry).toHaveAttribute("aria-disabled", "true");
-    await expect(entry).toHaveAttribute("title", `${name}: not yet available`);
-  }
+  // Manuscripts left the rail (ADR-0060 U8) and Environments is a live link (24fe242); Ledger is the one unbuilt entry.
+  const ledger = bar.getByRole("link", { name: "Ledger", exact: true });
+  await expect(ledger).toHaveAttribute("aria-disabled", "true");
+  await expect(ledger).toHaveAttribute("title", "Ledger: not yet available");
+  await expect(bar.getByRole("link", { name: "Environments", exact: true })).toHaveAttribute("href", "#/environments");
   // Unbuilt entries keep the link role of the mockups but have no address to follow.
-  await expect(bar.locator("a:not([href])")).toHaveCount(2);
+  await expect(bar.locator("a:not([href])")).toHaveCount(1);
 });
 
 test("the title bar shows the unavailable controls, disabled with their reason", async ({ page, context, origin }) => {

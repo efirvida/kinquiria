@@ -224,7 +224,7 @@
       - 'button /Claim C-\d+\. Locator: supported\. Semantic support: supported\. Execution: inconclusive\. Method: not run\./'
     - group "Make a reference from this figure":
       - heading "Make a reference from this figure" [level=3]
-      - paragraph: The kept artifact becomes a reference in Library · Blade fatigue study, with the file as its source. Edit it freely.
+      - paragraph: The kept artifact becomes a reference in Notes · Blade fatigue study, with the file as its source. Edit it freely.
       - text: Title
       - textbox "Title": /S–N curve of \d+ coupons, log–log/
       - text: Source
@@ -235,10 +235,10 @@
     - status:
       - text: Created
       - link /S–N curve of \d+ coupons, log–log/:
-        - /url: library.html
-      - text: in Library · Blade fatigue study.
+        - /url: map.html
+      - text: in Notes · Blade fatigue study.
       - link "Open reference":
-        - /url: library.html
+        - /url: map.html
     - 'group "Kept as artifact: fit-params.json"':
       - text: ""
       - code: fit-params.json
